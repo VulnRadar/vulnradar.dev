@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { cn } from "@/lib/ui/utils";
@@ -15,8 +16,9 @@ const ROWS = ["48%", "65%", "52%"];
 /** The list panel while /teams loads (teams-loading.html): the header band and
  *  three rows the height of real ones. The title and Create team stay real. */
 export function TeamsDataSkeleton() {
+  const t = useTranslations("teams");
   return (
-    <SkeletonRegion label="Loading your teams">
+    <SkeletonRegion label={t("loadingTeams")}>
       <div
         data-skeleton-section="teams-list"
         className="overflow-hidden rounded-xl border border-border bg-card"
@@ -60,8 +62,9 @@ export function TeamsDataSkeleton() {
 /** One team while it loads from a deep link (team-loading.html): the header
  *  panel and the members panel, below the real Back to teams control. */
 export function TeamDetailSkeleton() {
+  const t = useTranslations("teams");
   return (
-    <SkeletonRegion label="Loading this team" className="flex flex-col gap-4">
+    <SkeletonRegion label={t("loadingTeam")} className="flex flex-col gap-4">
       <div
         data-skeleton-section="team-header"
         className="flex items-center gap-3.5 rounded-xl border border-border bg-card px-5 py-5 sm:px-6"
@@ -126,12 +129,10 @@ export function TeamDetailSkeleton() {
  * Tier B title, the one-line intro and the 44px (40px from sm) Create team.
  */
 export function TeamsSkeleton() {
+  const t = useTranslations("teams");
   return (
     <AppPageShell className="flex flex-col gap-5">
-      <SkeletonRegion
-        label="Loading your teams"
-        className="flex flex-col gap-6"
-      >
+      <SkeletonRegion label={t("loadingTeams")} className="flex flex-col gap-6">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-col gap-1">
             <SkeletonBlock width={96} height={32} />

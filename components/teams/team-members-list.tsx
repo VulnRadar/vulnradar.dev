@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import {
   Eye,
   MoreHorizontal,
@@ -19,7 +20,7 @@ import { InfoHint } from "@/components/shared/info-hint";
 import { ActionMenu } from "@/components/shared/action-menu";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { cn } from "@/lib/ui/utils";
-import { formatDate } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import {
   TEAM_ROLES,
   STAFF_ROLES,
@@ -31,14 +32,12 @@ import {
 import {
   type Member,
   type Invite,
-  ROLE_ABILITIES,
+  ROLE_ABILITY_KEYS,
   INVITABLE_ROLES,
+  type TeamsT,
 } from "./teams-types";
 import { RolePill } from "./role-pill";
-
-/** A role change is not cosmetic: it moves what somebody else can do. */
-const ROLE_CHANGE_EFFECT =
-  "That changes what they can do with this team's scans straight away.";
+import { roleLabelOf } from "./use-role-text";
 
 /** Save is for picking a different role the viewer may actually grant. */
 export function canSaveRoleChange(
@@ -49,14 +48,16 @@ export function canSaveRoleChange(
   return picked !== current && assignableRoles.includes(picked);
 }
 
+/** A role change is not cosmetic: it moves what somebody else can do. */
 export function roleChangeDescription(
   label: string,
   current: string,
   picked: string,
+  t: TeamsT,
 ): string {
   return picked === current
-    ? `Choose a new role for ${label}. ${ROLE_CHANGE_EFFECT}`
-    : `${label} becomes ${picked}. ${ROLE_CHANGE_EFFECT}`;
+    ? t("changeRoleChoose", { name: label })
+    : t("changeRoleBecomes", { name: label, role: roleLabelOf(t, picked) });
 }
 
 /**
@@ -103,6 +104,7 @@ export function ChangeRoleDialog({
   onChangeRole: (userId: number, role: string) => void | Promise<void>;
   onClose: () => void;
 }) {
+  const t = useTranslations("teams");
   // Mounted only while open, so it always starts on the member's saved role.
   const [role, setRole] = useState(member.role);
   const label = member.name || member.email;
@@ -113,16 +115,18 @@ export function ChangeRoleDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Change role"
-      description={roleChangeDescription(label, member.role, role)}
+      title={t("changeRoleTitle")}
+      description={roleChangeDescription(label, member.role, role, t)}
       size="sm"
       dirty={role !== member.role}
       canSave={canSaveRoleChange(member.role, role, assignableRoles)}
-      saveLabel="Change role"
+      saveLabel={t("changeRoleTitle")}
       onSave={() => onChangeRole(member.user_id, role)}
     >
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-        <legend className="sr-only">Role for {label}</legend>
+        <legend className="sr-only">
+          {t("changeRoleFor", { name: label })}
+        </legend>
         {/* Most privileged first, the order team-role.html reads in. */}
         {[...assignableRoles].reverse().map((r) => {
           const checked = role === r;
@@ -147,15 +151,15 @@ export function ChangeRoleDialog({
               />
               <span className="min-w-0">
                 <span className="flex items-center gap-2 text-sm font-semibold capitalize text-foreground">
-                  {r}
+                  {roleLabelOf(t, r)}
                   {r === member.role && (
                     <span className="rounded-md bg-muted px-1.5 text-[11px] font-medium normal-case leading-normal text-muted-foreground">
-                      current
+                      {t("changeRoleCurrent")}
                     </span>
                   )}
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {ROLE_ABILITIES[r]}
+                  {t(ROLE_ABILITY_KEYS[r])}
                 </span>
               </span>
             </label>
@@ -171,8 +175,9 @@ export function ChangeRoleDialog({
 const ROW = "flex min-h-[60px] items-center gap-3 px-4 py-2.5";
 
 function MembersSkeleton() {
+  const t = useTranslations("teams");
   return (
-    <SkeletonRegion label="Loading members">
+    <SkeletonRegion label={t("loadingMembers")}>
       <div className="divide-y divide-border/70">
         {["48%", "65%", "52%", "69%"].map((w, i) => (
           <div key={i} className={ROW}>
@@ -226,6 +231,8 @@ export function TeamMembersList({
   onChangeRole,
   onInvite,
 }: TeamMembersListProps) {
+  const t = useTranslations("teams");
+  const fmt = useFormatters();
   const [roleTarget, setRoleTarget] = useState<Member | null>(null);
   const canManage = hasTeamPermission(currentRole, "manage_members");
   // Only the roles this viewer may actually grant. The team roles are a
@@ -243,8 +250,8 @@ export function TeamMembersList({
       <div data-skeleton-section="members">
         <EmptyState
           icon={Users}
-          title="It is just you so far"
-          description="Invite the people you scan with. They get every report run under this team, and you pick what they can do."
+          title={t("justYouTitle")}
+          description={t("justYouBody")}
           action={
             canManage && onInvite ? (
               <Button
@@ -254,7 +261,7 @@ export function TeamMembersList({
                 data-primary-action
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Invite someone
+                {t("inviteSomeone")}
               </Button>
             ) : undefined
           }
@@ -271,17 +278,14 @@ export function TeamMembersList({
       >
         <div className="flex items-center gap-1.5 border-b border-border px-4 py-3.5">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Members
+            {t("membersHeading")}
             {!loading && !loadError && (
               <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">
                 {members.length}
               </span>
             )}
           </h2>
-          <InfoHint label="About team roles">
-            Roles decide who can start scans and who can invite or remove
-            people. What the roles mean lists what each one allows.
-          </InfoHint>
+          <InfoHint label={t("aboutRoles")}>{t("aboutRolesBody")}</InfoHint>
         </div>
 
         {loading ? (
@@ -327,7 +331,7 @@ export function TeamMembersList({
                       </p>
                       {m.user_id === currentUserId && (
                         <span className="rounded-md bg-muted px-1.5 text-[11px] font-medium leading-normal text-muted-foreground">
-                          you
+                          {t("youTag")}
                         </span>
                       )}
                       {m.staff_role &&
@@ -355,13 +359,13 @@ export function TeamMembersList({
                   <RolePill role={m.role} />
 
                   <ActionMenu
-                    label={`Actions for ${label}`}
+                    label={t("actionsFor", { name: label })}
                     trigger={
                       <Button
                         variant="ghost"
                         size="sm"
                         className="h-11 w-11 sm:h-8 sm:w-8 p-0 shrink-0"
-                        aria-label={`Actions for ${label}`}
+                        aria-label={t("actionsFor", { name: label })}
                       >
                         <MoreHorizontal
                           className="h-4 w-4"
@@ -372,14 +376,14 @@ export function TeamMembersList({
                     items={[
                       {
                         key: "scans",
-                        label: "View scans",
+                        label: t("viewScans"),
                         icon: Eye,
                         onSelect: () => onViewScans(m),
                       },
                       { separator: true },
                       {
                         key: "role",
-                        label: "Change role...",
+                        label: t("changeRoleItem"),
                         icon: UserCog,
                         hidden: !can.changeRole,
                         // A frame late: the menu hands focus back to this
@@ -391,7 +395,7 @@ export function TeamMembersList({
                       { separator: true },
                       {
                         key: "remove",
-                        label: "Remove",
+                        label: t("remove"),
                         icon: UserMinus,
                         danger: true,
                         hidden: !can.remove,
@@ -422,7 +426,7 @@ export function TeamMembersList({
         >
           <div className="border-b border-border px-4 py-3.5">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Pending invites
+              {t("pendingInvitesHeading")}
               <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">
                 {invites.length}
               </span>
@@ -445,7 +449,9 @@ export function TeamMembersList({
                     {inv.email}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Expires {formatDate(inv.expires_at)}
+                    {t("inviteExpires", {
+                      date: fmt.date(inv.expires_at) ?? "",
+                    })}
                   </p>
                 </div>
                 <RolePill role={inv.role} />
@@ -455,7 +461,7 @@ export function TeamMembersList({
                     size="sm"
                     className="h-11 w-11 sm:h-8 sm:w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
                     onClick={() => onCancelInvite(inv.id)}
-                    aria-label={`Withdraw the invite to ${inv.email}`}
+                    aria-label={t("inviteWithdraw", { email: inv.email })}
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </Button>

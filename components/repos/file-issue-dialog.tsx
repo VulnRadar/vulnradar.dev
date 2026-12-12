@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,7 @@ export function FileRepoIssueDialog({
   scanId: string;
   defaultRepo: string;
 }) {
+  const t = useTranslations("repos");
   const [repo, setRepo] = useState(defaultRepo);
   const [filing, setFiling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function FileRepoIssueDialog({
     if (filing) return;
     const target = repo.trim();
     if (!REPO_RE.test(target)) {
-      setError("Enter a repository as owner/name (e.g. octocat/site).");
+      setError(t("issueRepoInvalid"));
       return;
     }
     setFiling(true);
@@ -62,11 +64,7 @@ export function FileRepoIssueDialog({
       setCreated(data.url);
     } catch (err) {
       setSignInHref(signInHrefOf(err));
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not file the issue. Try again.",
-      );
+      setError(err instanceof ApiError ? err.message : t("issueFailed"));
     } finally {
       setFiling(false);
     }
@@ -76,17 +74,14 @@ export function FileRepoIssueDialog({
     <Dialog open onOpenChange={(next) => !filing && onOpenChange(next)}>
       <DialogContent variant="shell" size="sm" phoneSheet>
         <DialogHeader>
-          <DialogTitle>File as GitHub issue</DialogTitle>
-          <DialogDescription>
-            Opens an issue listing this scan&apos;s findings by severity and
-            title. If the repository is public, anyone can read it.
-          </DialogDescription>
+          <DialogTitle>{t("fileAsIssue")}</DialogTitle>
+          <DialogDescription>{t("issueDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogBody>
           {created ? (
             <InlineAlert tone="success">
-              <p className="text-foreground">Issue created.</p>
+              <p className="text-foreground">{t("issueCreated")}</p>
               <a
                 href={safeHref(created)}
                 target="_blank"
@@ -98,7 +93,7 @@ export function FileRepoIssueDialog({
             </InlineAlert>
           ) : (
             <div className="space-y-2">
-              <Label htmlFor="repo-issue-target">Repository</Label>
+              <Label htmlFor="repo-issue-target">{t("scanPanelRepo")}</Label>
               <Input
                 id="repo-issue-target"
                 value={repo}
@@ -119,7 +114,7 @@ export function FileRepoIssueDialog({
 
         <DialogFooter>
           {created ? (
-            <Button onClick={() => onOpenChange(false)}>Done</Button>
+            <Button onClick={() => onOpenChange(false)}>{t("done")}</Button>
           ) : (
             <>
               <Button
@@ -127,7 +122,7 @@ export function FileRepoIssueDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={filing}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button onClick={fileIssue} disabled={filing} className="gap-2">
                 {filing && (
@@ -136,7 +131,7 @@ export function FileRepoIssueDialog({
                     aria-hidden="true"
                   />
                 )}
-                {filing ? "Filing..." : "Create issue"}
+                {filing ? t("filing") : t("createIssue")}
               </Button>
             </>
           )}

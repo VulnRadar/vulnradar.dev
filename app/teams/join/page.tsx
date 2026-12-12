@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import {
   AuthHeading,
@@ -21,6 +22,7 @@ import { APP_NAME } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 
 function JoinContent() {
+  const t = useTranslations("teams");
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const { me, isLoading } = useAuth();
@@ -29,8 +31,7 @@ function JoinContent() {
   if (!token) return <TeamJoinInvalid />;
   if (success) return <TeamJoinSuccess />;
 
-  if (isLoading)
-    return <TeamJoinLoading label="Checking who you are signed in as" />;
+  if (isLoading) return <TeamJoinLoading label={t("joinChecking")} />;
 
   // Accepting an invite needs a session. Sending an anonymous visitor into
   // the accept button just produced a 401 they could do nothing about.
@@ -39,7 +40,7 @@ function JoinContent() {
     return (
       <AuthOutcome
         tone="positive"
-        title="Sign in to accept this invitation"
+        title={t("joinSignInTitle")}
         actions={
           <>
             <Button
@@ -48,7 +49,7 @@ function JoinContent() {
               className={cn("h-11 w-full", authFocusRing)}
             >
               <Link href={`/login?redirect=${encodeURIComponent(back)}`}>
-                Sign in
+                {t("joinSignIn")}
               </Link>
             </Button>
             <Button
@@ -58,17 +59,14 @@ function JoinContent() {
               className={cn("h-11 w-full border-border/60", authFocusRing)}
             >
               <Link href={`/signup?redirect=${encodeURIComponent(back)}`}>
-                Create an account first
+                {t("joinCreateAccount")}
               </Link>
             </Button>
           </>
         }
-        footnote="Signing in brings you straight back to this invitation. So does signing up, if you open the verification email in this browser."
+        footnote={t("joinFootnote")}
       >
-        <p>
-          Team membership attaches to an account, so we need to know which one
-          to add. The invite stays valid in the meantime.
-        </p>
+        <p>{t("joinSignInBody")}</p>
       </AuthOutcome>
     );
   }
@@ -76,8 +74,8 @@ function JoinContent() {
   return (
     <>
       <AuthHeading
-        title="Team invitation"
-        description={`You have been invited to join a team on ${APP_NAME}. Accept to get access.`}
+        title={t("joinInviteTitle")}
+        description={t("joinInviteDescription", { app: APP_NAME })}
       />
       <TeamJoinForm token={token} onSuccess={() => setSuccess(true)} />
     </>

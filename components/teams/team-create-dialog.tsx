@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus, X, Loader2, Users } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -16,9 +17,10 @@ import { Label } from "@/components/ui/label";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
   INVITABLE_ROLES,
-  ROLE_ABILITIES,
+  ROLE_ABILITY_KEYS,
   type InvitableRole,
 } from "./teams-types";
+import { roleOptionOf } from "./use-role-text";
 
 export interface NewTeamInvite {
   email: string;
@@ -49,6 +51,7 @@ export function TeamCreateDialog({
   error = null,
   onCreate,
 }: TeamCreateDialogProps) {
+  const t = useTranslations("teams");
   const [name, setName] = useState("");
   const [invites, setInvites] = useState<NewTeamInvite[]>([]);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -95,18 +98,16 @@ export function TeamCreateDialog({
     <Dialog open={open} onOpenChange={creating ? undefined : onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Create a team</DialogTitle>
-          <DialogDescription>
-            You become the owner. Invites go out by email.
-          </DialogDescription>
+          <DialogTitle>{t("createTitle")}</DialogTitle>
+          <DialogDescription>{t("createDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-5 py-1">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-team-name">Team name</Label>
+            <Label htmlFor="new-team-name">{t("createName")}</Label>
             <Input
               id="new-team-name"
-              placeholder="e.g. Platform Security"
+              placeholder={t("createNamePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
@@ -117,16 +118,19 @@ export function TeamCreateDialog({
               id="new-team-name-help"
               className="text-xs text-muted-foreground"
             >
-              Everyone in the team sees this name.
+              {t("createNameHelp")}
             </p>
           </div>
 
           {maxInvites > 0 && (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <Label>Invite people (optional)</Label>
+                <Label>{t("createInvite")}</Label>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {invites.length} of {maxInvites}
+                  {t("createInviteCount", {
+                    count: invites.length,
+                    max: maxInvites,
+                  })}
                 </span>
               </div>
 
@@ -137,7 +141,7 @@ export function TeamCreateDialog({
                       type="email"
                       autoComplete="off"
                       placeholder="teammate@example.com"
-                      aria-label={`Invite ${i + 1} email`}
+                      aria-label={t("createInviteEmail", { n: i + 1 })}
                       value={inv.email}
                       onChange={(e) =>
                         updateInvite(i, { email: e.target.value })
@@ -145,7 +149,7 @@ export function TeamCreateDialog({
                       className="flex-1 min-w-0"
                     />
                     <select
-                      aria-label={`Invite ${i + 1} role`}
+                      aria-label={t("createInviteRole", { n: i + 1 })}
                       value={inv.role}
                       onChange={(e) =>
                         updateInvite(i, {
@@ -153,11 +157,11 @@ export function TeamCreateDialog({
                         })
                       }
                       className="h-10 shrink-0 rounded-md border border-input bg-background px-2.5 text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
-                      title={ROLE_ABILITIES[inv.role]}
+                      title={t(ROLE_ABILITY_KEYS[inv.role])}
                     >
                       {INVITABLE_ROLES.map((role) => (
                         <option key={role} value={role}>
-                          {role.charAt(0).toUpperCase() + role.slice(1)}
+                          {roleOptionOf(t, role)}
                         </option>
                       ))}
                     </select>
@@ -165,7 +169,7 @@ export function TeamCreateDialog({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`Remove invite ${i + 1}`}
+                      aria-label={t("createInviteRemove", { n: i + 1 })}
                       onClick={() => removeInvite(i)}
                       className="h-10 w-9 shrink-0 text-muted-foreground hover:text-foreground"
                     >
@@ -184,7 +188,7 @@ export function TeamCreateDialog({
                   className="w-fit gap-1.5"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Add another
+                  {t("createAddAnother")}
                 </Button>
               )}
             </div>
@@ -200,7 +204,7 @@ export function TeamCreateDialog({
             disabled={creating}
             data-primary-action
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -213,7 +217,7 @@ export function TeamCreateDialog({
             ) : (
               <Users className="h-4 w-4" aria-hidden="true" />
             )}
-            Create team
+            {t("createSubmit")}
           </Button>
         </DialogFooter>
       </DialogContent>

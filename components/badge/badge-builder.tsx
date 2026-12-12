@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/shared/info-hint";
 import { API, APP_NAME } from "@/lib/config/client-constants";
@@ -93,6 +94,7 @@ export function changedCount(
  * starts on the preset that shows the same.
  */
 export function useBadgeBuilder(url: string) {
+  const t = useTranslations("badge");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState<BadgeOptions | null>(null);
@@ -154,7 +156,7 @@ export function useBadgeBuilder(url: string) {
         body: JSON.stringify({ url, options: draft }),
       });
     } catch {
-      return "Could not reach the server. Your changes are still here.";
+      return t("saveOffline");
     }
     const body = (await res.json().catch(() => null)) as Record<
       string,
@@ -163,7 +165,7 @@ export function useBadgeBuilder(url: string) {
     if (!res.ok) {
       return typeof body?.error === "string" && body.error
         ? body.error
-        : "Could not save the badge. Your changes are still here.";
+        : t("saveFailed");
     }
     const saved = readOptions(body?.options);
     setLoaded((prev) => (prev ? { ...prev, saved } : prev));
@@ -226,52 +228,53 @@ export function svgTitle(svg: string): string {
 export function previewImages(
   draft: BadgeOptions | null,
   preview: BadgePreviewInfo | null,
-): { svg: string; caption?: string }[] {
+): { svg: string; captionKey?: string }[] {
   if (!preview) return [{ svg: renderExpiredBadge() }];
   if (!draft) return [{ svg: preview.legacySvg }];
   if (draft.theme === "auto") {
     return [
       {
         svg: renderBadgeSvg({ ...draft, theme: "light" }, preview.data),
-        caption: "On a light page",
+        captionKey: "captionLight",
       },
       {
         svg: renderBadgeSvg({ ...draft, theme: "dark" }, preview.data),
-        caption: "On a dark page",
+        captionKey: "captionDark",
       },
     ];
   }
   return [{ svg: renderBadgeSvg(draft, preview.data) }];
 }
 
+// The badge.json key of each option's name.
 const PRESET_NAMES: Record<BadgePresetName, string> = {
-  "grade-date": "Grade and date",
-  status: "Status",
+  "grade-date": "presetGradeDate",
+  status: "presetStatus",
 };
 const PART_NAMES: Record<BadgePart, string> = {
-  status: "Status word",
-  grade: "Grade",
-  date: "Scan date",
-  risk: "Risk score",
-  checks: "Checks run",
+  status: "partStatus",
+  grade: "partGrade",
+  date: "partDate",
+  risk: "partRisk",
+  checks: "partChecks",
 };
 const STYLE_NAMES: Record<BadgeStyle, string> = {
-  classic: "Classic",
-  flat: "Flat",
-  minimal: "Minimal",
-  compact: "Compact",
+  classic: "styleClassic",
+  flat: "styleFlat",
+  minimal: "styleMinimal",
+  compact: "styleCompact",
 };
 const SIZE_NAMES: Record<BadgeSize, string> = {
-  default: "Default",
-  large: "Large",
+  default: "sizeDefault",
+  large: "sizeLarge",
 };
 const THEME_NAMES: Record<BadgeTheme, string> = {
-  dark: "Dark",
-  light: "Light",
-  auto: "Match the page",
+  dark: "themeDark",
+  light: "themeLight",
+  auto: "themeAuto",
 };
 const DATE_FALLBACK: Record<BadgeDateFormat, string> = {
-  short: "Month day, year",
+  short: "dateFallbackShort",
   iso: "YYYY-MM-DD",
 };
 
@@ -439,6 +442,16 @@ function Segmented<T extends string>({
   );
 }
 
+/** A table of badge.json keys turned into the words of the reader. */
+function nameMap<K extends string>(
+  keys: Record<K, string>,
+  t: (key: string) => string,
+): Record<K, string> {
+  return Object.fromEntries(
+    Object.entries<string>(keys).map(([k, key]) => [k, t(key)]),
+  ) as Record<K, string>;
+}
+
 const CHIP =
   "h-9 rounded-md px-3.5 text-[13.5px] font-medium max-sm:h-11 max-sm:flex-auto";
 
@@ -453,9 +466,11 @@ export function BadgeBuilderControls({
   builder: BadgeBuilder;
   host: string | null;
 }) {
+  const t = useTranslations("badge");
   const { draft, current, loaded } = builder;
   const data = loaded?.preview?.data ?? null;
   const preset = draft ? presetOf(draft) : null;
+  const isCustom = preset === "custom";
   const onlyPart = current.parts.length === 1;
   const showsDate = current.parts.includes("date");
   const example = (part: BadgePart, options: BadgeOptions = current) =>
@@ -463,7 +478,7 @@ export function BadgeBuilderControls({
 
   return (
     <>
-      <Group legend="Start from">
+      <Group legend={t("groupStart")}>
         <div className="flex flex-wrap gap-2">
           {(Object.keys(BADGE_PRESETS) as BadgePresetName[]).map((name) => (
             <Button
@@ -475,17 +490,17 @@ export function BadgeBuilderControls({
               onClick={() => builder.applyPreset(name)}
               className={CHIP}
             >
-              {PRESET_NAMES[name]}
+              {t(PRESET_NAMES[name])}
             </Button>
           ))}
-          {preset === "custom" && (
+          {isCustom && (
             <span
               className={cn(
                 CHIP,
                 "inline-flex items-center border border-primary/40 bg-primary/10 text-foreground",
               )}
             >
-              Custom
+              {t("groupCustom")}
             </span>
           )}
         </div>
@@ -497,18 +512,17 @@ export function BadgeBuilderControls({
             onClick={builder.applyOriginal}
             className="mt-2 -ml-2 h-8 max-sm:h-11"
           >
-            Use the original badge
+            {t("useOriginal")}
           </Button>
         ) : (
           <p className="m-0 mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
-            This is the original badge, the look every badge had before these
-            options. Pick a preset or change an option to make your own.
+            {t("originalNote")}
           </p>
         )}
       </Group>
 
       <div className="grid grid-cols-1 md:grid-cols-2 md:[&>fieldset:nth-child(odd)]:border-r">
-        <Group legend="Label">
+        <Group legend={t("groupLabel")}>
           {BADGE_LABELS.map((label) => (
             <OptionRow
               key={label}
@@ -530,10 +544,8 @@ export function BadgeBuilderControls({
         </Group>
 
         <Group
-          legend="Show"
-          hint={
-            onlyPart ? "Last one, can't turn it off" : "At least one stays on"
-          }
+          legend={t("groupShow")}
+          hint={onlyPart ? t("showHintLast") : t("showHintAtLeast")}
         >
           {BADGE_PARTS.map((part) => {
             const on = current.parts.includes(part);
@@ -550,14 +562,11 @@ export function BadgeBuilderControls({
               >
                 {part === "risk" ? (
                   <span className="inline-flex items-center gap-1.5">
-                    {PART_NAMES[part]}
-                    <InfoHint label="About the risk score">
-                      A 0 to 10 figure worked out from the findings. Anyone who
-                      sees the badge sees it.
-                    </InfoHint>
+                    {t(PART_NAMES[part])}
+                    <InfoHint label={t("riskAbout")}>{t("riskBody")}</InfoHint>
                   </span>
                 ) : (
-                  PART_NAMES[part]
+                  t(PART_NAMES[part])
                 )}
               </OptionRow>
             );
@@ -565,8 +574,8 @@ export function BadgeBuilderControls({
         </Group>
 
         <Group
-          legend="Date format"
-          hint={showsDate ? undefined : "Needs Scan date"}
+          legend={t("groupDate")}
+          hint={showsDate ? undefined : t("dateHint")}
         >
           <Segmented
             name="date"
@@ -575,7 +584,8 @@ export function BadgeBuilderControls({
               Object.fromEntries(
                 BADGE_DATE_FORMATS.map((f) => [
                   f,
-                  example("date", { ...current, date: f }) ?? DATE_FALLBACK[f],
+                  example("date", { ...current, date: f }) ??
+                    (f === "short" ? t(DATE_FALLBACK[f]) : DATE_FALLBACK[f]),
                 ]),
               ) as Record<BadgeDateFormat, string>
             }
@@ -585,11 +595,11 @@ export function BadgeBuilderControls({
           />
         </Group>
 
-        <Group legend="Style">
+        <Group legend={t("groupStyle")}>
           <Segmented
             name="style"
             values={BADGE_STYLES}
-            names={STYLE_NAMES}
+            names={nameMap(STYLE_NAMES, t)}
             value={current.style}
             onChange={(v) => builder.setOption("style", v)}
             className="max-sm:grid-flow-row max-sm:grid-cols-2"
@@ -597,15 +607,13 @@ export function BadgeBuilderControls({
         </Group>
 
         <Group
-          legend="Size"
-          hint={
-            current.style === "compact" ? "Compact has one size" : undefined
-          }
+          legend={t("groupSize")}
+          hint={current.style === "compact" ? t("sizeHintCompact") : undefined}
         >
           <Segmented
             name="size"
             values={BADGE_SIZES}
-            names={SIZE_NAMES}
+            names={nameMap(SIZE_NAMES, t)}
             value={current.size}
             onChange={(v) => builder.setOption("size", v)}
             disabled={(v) => v === "large" && current.style === "compact"}
@@ -613,19 +621,19 @@ export function BadgeBuilderControls({
         </Group>
 
         <Group
-          legend="Theme"
+          legend={t("groupTheme")}
           hint={
             current.style === "minimal"
-              ? "Minimal is one colour"
+              ? t("themeHintMinimal")
               : current.theme === "auto"
-                ? "Follows light or dark"
+                ? t("themeHintAuto")
                 : undefined
           }
         >
           <Segmented
             name="theme"
             values={BADGE_THEMES}
-            names={THEME_NAMES}
+            names={nameMap(THEME_NAMES, t)}
             value={current.theme}
             onChange={(v) => builder.setOption("theme", v)}
           />

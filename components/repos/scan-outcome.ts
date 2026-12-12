@@ -1,7 +1,6 @@
 import type { ScanResult } from "@/lib/scanner/types";
-import { pluralize } from "@/lib/ui/plural";
-import { UNREADABLE_AI_KEY_MESSAGE } from "@/lib/ai/unreadable-key";
-import type { AiReviewCoverage, GithubScanOutcome } from "./types";
+import { APP_NAME } from "@/lib/config/client-constants";
+import type { AiReviewCoverage, GithubScanOutcome, ReposT } from "./types";
 
 /**
  * POST /api/v3/scan/github's body as the /repos page keeps it: the ScanResult
@@ -84,8 +83,10 @@ function parseCoverage(raw: unknown): AiReviewCoverage | null {
  */
 export function historyAiReviewNotice(
   data: Record<string, unknown>,
+  t: ReposT,
+  locale = "en",
 ): AiReviewNotice | null {
-  return aiReviewNotice(parseGithubScanResponse(data));
+  return aiReviewNotice(parseGithubScanResponse(data), t, locale);
 }
 
 export interface AiReviewNotice {
@@ -102,17 +103,22 @@ export interface AiReviewNotice {
 /** How many skipped paths the notice names before it counts the rest. */
 const NAMED_SKIPPED_FILES = 3;
 
-function skippedOverCapClause(paths: string[]): string {
-  if (paths.length === 1) {
-    return `The file ${paths[0]} is larger than this server's per-run AI review limit on its own and was skipped`;
-  }
+function skippedOverCapClause(
+  paths: string[],
+  t: ReposT,
+  locale: string,
+): string {
+  if (paths.length === 1) return t("aiCauseSkippedOne", { path: paths[0] });
   const named = paths.slice(0, NAMED_SKIPPED_FILES);
   const rest = paths.length - named.length;
   const list =
     rest > 0
-      ? `${named.join(", ")} and ${rest} more`
-      : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
-  return `${pluralize(paths.length, "file")} are each larger than this server's per-run AI review limit on their own and were skipped (${list})`;
+      ? t("aiListMore", { names: named.join(", "), rest })
+      : new Intl.ListFormat(locale, {
+          style: "long",
+          type: "conjunction",
+        }).format(named);
+  return t("aiCauseSkippedMany", { count: paths.length, list });
 }
 
 /**
@@ -130,6 +136,8 @@ function skippedOverCapClause(paths: string[]): string {
  */
 export function aiReviewNotice(
   outcome: GithubScanOutcome,
+  t: ReposT,
+  locale = "en",
 ): AiReviewNotice | null {
   const coverage = outcome.aiReviewCoverage;
   const total = coverage?.filesTotal ?? outcome.filesScanned;
@@ -147,19 +155,13 @@ export function aiReviewNotice(
     return null;
   }
 
-  const patternLine =
-    outcome.filesScanned === 1
-      ? "The pattern-based secret scan still checked the one file."
-      : `The pattern-based secret scan still checked all ${outcome.filesScanned} files.`;
+  const patternLine = t("aiPattern", { count: outcome.filesScanned });
 
   if (outcome.aiReviewDisabled) {
     return {
       kind: "skipped",
-      title: "AI review did not run",
-      paragraphs: [
-        "AI is switched off in your settings, so no file got an AI review.",
-        patternLine,
-      ],
+      title: t("aiTitleNotRun"),
+      paragraphs: [t("aiOff"), patternLine],
       filesReviewed: 0,
     };
   }
@@ -167,11 +169,11 @@ export function aiReviewNotice(
   if (outcome.aiReviewSkipped) {
     return {
       kind: "skipped",
-      title: "AI review did not run",
+      title: t("aiTitleNotRun"),
       paragraphs: [
         outcome.aiReviewKeyUnreadable
-          ? UNREADABLE_AI_KEY_MESSAGE
-          : "No AI provider is configured, yours or this server's, so no file got an AI review.",
+          ? t("aiKeyUnreadable", { app: APP_NAME })
+          : t("aiNoProvider"),
         patternLine,
       ],
       filesReviewed: 0,
@@ -196,55 +198,47 @@ export function aiReviewNotice(
   const failed =
     (failedBatches !== null && failedBatches > 0) || inferredFailure;
 
-  const clauses: string[] = [];
+  // One whole sentence per cause, in the order the run met them: a word order
+  // that joins fragments with a comma does not survive translation.
+  const causes: string[] = [];
   if (skippedFiles.length > 0) {
-    clauses.push(skippedOverCapClause(skippedFiles));
+    causes.push(skippedOverCapClause(skippedFiles, t, locale));
   }
   if (failed) {
-    clauses.push(
+    causes.push(
       reviewed === 0 && stop === null
-        ? "the AI provider returned an error or timed out on every batch"
+        ? t("aiCauseFailedEvery")
         : failedBatches === null
-          ? "the AI provider returned an error or timed out on part of the repo"
-          : `the AI provider returned an error or timed out on ${pluralize(failedBatches, "batch", "batches")}`,
+          ? t("aiCauseFailedPart")
+          : t("aiCauseFailedBatches", { count: failedBatches }),
     );
   }
   if (stop === "run_cap") {
-    clauses.push(
+    causes.push(
       anySent
-        ? "the rest of the repo is over this server's per-run AI review limit"
+        ? t("aiCauseCapSent")
         : skippedFiles.length > 0
-          ? "the files left are over this server's per-run AI review limit"
-          : "the first batch of files is over this server's per-run AI review limit",
+          ? t("aiCauseCapSkipped")
+          : t("aiCauseCapFirst"),
     );
   } else if (stop === "budget") {
-    clauses.push(
-      anySent
-        ? "your GitHub review allowance ran out before the rest of the repo"
-        : "your GitHub review allowance did not cover the first batch of files",
-    );
+    causes.push(anySent ? t("aiCauseBudgetSent") : t("aiCauseBudgetFirst"));
   }
-  if (clauses.length === 0) {
-    clauses.push("the AI review did not reach every file");
-  }
+  if (causes.length === 0) causes.push(t("aiCauseGeneric"));
 
   const missed = reviewed === null ? null : total - reviewed;
   const consequence =
     missed === null
-      ? "so it did not reach every file"
+      ? t("aiConsequenceUnknown")
       : reviewed === 0
-        ? "so no file got an AI review"
-        : `so ${pluralize(missed, "file")} got no AI review`;
-  const joined =
-    clauses.length > 1
-      ? `${clauses.slice(0, -1).join(", ")}, and ${clauses[clauses.length - 1]}`
-      : clauses[0];
-  const cause = `${joined.charAt(0).toUpperCase()}${joined.slice(1)}, ${consequence}.`;
+        ? t("aiConsequenceNone")
+        : t("aiConsequenceSome", { count: missed });
+  const cause = [...causes, consequence].join(" ");
 
   if (reviewed === 0) {
     return {
       kind: failed ? "failed" : "not_run",
-      title: failed ? "AI review failed" : "AI review did not run",
+      title: failed ? t("aiTitleFailed") : t("aiTitleNotRun"),
       paragraphs: [
         cause,
         patternLine,
@@ -260,12 +254,9 @@ export function aiReviewNotice(
     kind: "partial",
     title:
       reviewed === null
-        ? "AI review stopped early"
-        : `AI review covered ${reviewed} of ${pluralize(total, "file")}`,
-    paragraphs: [
-      `${cause} Treat the AI findings as a partial review.`,
-      patternLine,
-    ],
+        ? t("aiTitleStopped")
+        : t("aiTitleCovered", { reviewed, total }),
+    paragraphs: [`${cause} ${t("aiPartialTail")}`, patternLine],
     filesReviewed: reviewed,
   };
 }
@@ -274,12 +265,13 @@ export function aiReviewNotice(
 export function aiReviewStatValue(
   outcome: GithubScanOutcome,
   notice: AiReviewNotice | null,
+  t: ReposT,
 ): string {
-  if (!notice) return `${outcome.aiTokensUsed.toLocaleString()} tokens`;
-  if (notice.kind === "skipped") return "Skipped";
-  if (notice.kind === "not_run") return "Not run";
-  if (notice.kind === "failed") return "Failed";
-  if (notice.filesReviewed === null) return "Partial";
+  if (!notice) return t("aiStatTokens", { count: outcome.aiTokensUsed });
+  if (notice.kind === "skipped") return t("aiStatSkipped");
+  if (notice.kind === "not_run") return t("aiStatNotRun");
+  if (notice.kind === "failed") return t("aiStatFailed");
+  if (notice.filesReviewed === null) return t("aiStatPartial");
   const total = outcome.aiReviewCoverage?.filesTotal ?? outcome.filesScanned;
-  return `${notice.filesReviewed} of ${pluralize(total, "file")}`;
+  return t("aiStatCovered", { reviewed: notice.filesReviewed, total });
 }

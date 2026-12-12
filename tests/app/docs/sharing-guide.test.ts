@@ -73,10 +73,11 @@ describe("/docs/sharing as a guide", () => {
     expect(flat).toContain('href="/docs/reports"');
     expect(flat).toContain('href="/docs/results#grade"');
     const badge = read("components/badge/badge-preview.tsx");
-    for (const label of ["HTML", "Markdown", "Image URL"]) {
-      expect(badge).toContain(`label="${label}"`);
+    for (const label of ['label="HTML"', 'label={t("snippetMarkdown")}']) {
+      expect(badge).toContain(label);
     }
-    expect(badge).toContain("Update from anyone");
+    expect(badge).toContain('label={t("snippetImageUrl")}');
+    expect(badge).toContain('t("scopeTitle")');
     expect(flat).toContain("Update from anyone");
   });
 });

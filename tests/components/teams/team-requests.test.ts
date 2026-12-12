@@ -6,10 +6,16 @@
  * the sentence a person should read.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import {
-  sendTeamsRequest,
-  TEAMS_UNREACHABLE,
-} from "@/components/teams/team-requests";
+import { sendTeamsRequest as send } from "@/components/teams/team-requests";
+import { translatorFor } from "./_translate";
+
+const TEAMS_UNREACHABLE = (await translatorFor("teams"))("unreachable");
+const sendTeamsRequest = (
+  url: string,
+  method: "POST" | "PATCH" | "DELETE",
+  body: unknown,
+  fallback: string,
+) => send(url, method, body, fallback, TEAMS_UNREACHABLE);
 
 const mockFetch = vi.fn();
 

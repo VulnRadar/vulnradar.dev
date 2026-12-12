@@ -1,9 +1,16 @@
+import { useTranslations } from "next-intl";
 import { TEAM_ROLES } from "@/lib/config/client-constants";
-import { ROLE_ABILITIES, ROLE_ICONS, ROLE_ORDER } from "./teams-types";
+import {
+  ROLE_ABILITY_KEYS,
+  ROLE_ICONS,
+  ROLE_ORDER,
+  type TeamsT,
+} from "./teams-types";
+import { roleLabelOf } from "./use-role-text";
 
 /** "3 of 5", or the bare count when the plan sets no cap (-1). */
-export function ofLimit(count: number, limit: number): string {
-  return limit < 0 ? String(count) : `${count} of ${limit}`;
+export function ofLimit(count: number, limit: number, t: TeamsT): string {
+  return limit < 0 ? String(count) : t("ofLimit", { count, limit });
 }
 
 /**
@@ -30,6 +37,7 @@ export function TeamSideRail({
   memberCount: number;
   inviteCount: number;
 }) {
+  const t = useTranslations("teams");
   const showPlan = currentRole === TEAM_ROLES.OWNER && limits !== null;
   return (
     <aside
@@ -38,7 +46,7 @@ export function TeamSideRail({
     >
       <div className="px-4 py-4 sm:px-5">
         <h2 className="mb-2.5 text-base font-semibold tracking-tight text-foreground">
-          What the roles mean
+          {t("railRolesHeading")}
         </h2>
         <dl className="flex flex-col gap-2.5 text-sm">
           {ROLE_ORDER.map((role) => {
@@ -52,10 +60,10 @@ export function TeamSideRail({
                       aria-hidden="true"
                     />
                   )}
-                  {role}
+                  {roleLabelOf(t, role)}
                 </dt>
                 <dd className="mt-px text-muted-foreground">
-                  {ROLE_ABILITIES[role]}
+                  {t(ROLE_ABILITY_KEYS[role])}
                 </dd>
               </div>
             );
@@ -66,24 +74,24 @@ export function TeamSideRail({
       {showPlan && (
         <div className="px-4 py-4 sm:px-5">
           <h2 className="mb-2.5 text-base font-semibold tracking-tight text-foreground">
-            On your plan
+            {t("railPlanHeading")}
           </h2>
           <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Teams you own</dt>
+            <dt className="text-muted-foreground">{t("railTeamsOwned")}</dt>
             <dd className="text-right tabular-nums text-foreground">
-              {ofLimit(ownedTeams, limits.teams)}
+              {ofLimit(ownedTeams, limits.teams, t)}
             </dd>
             {/* A pending invite holds a seat (POST /teams/members counts
                 both), so the seats line is members plus invites. */}
-            <dt className="text-muted-foreground">Members in this team</dt>
+            <dt className="text-muted-foreground">{t("railMembers")}</dt>
             <dd className="text-right tabular-nums text-foreground">
               {memberCount}
             </dd>
-            <dt className="text-muted-foreground">Seats used</dt>
+            <dt className="text-muted-foreground">{t("railSeats")}</dt>
             <dd className="text-right tabular-nums text-foreground">
-              {ofLimit(memberCount + inviteCount, limits.teamMembers)}
+              {ofLimit(memberCount + inviteCount, limits.teamMembers, t)}
             </dd>
-            <dt className="text-muted-foreground">Pending invites</dt>
+            <dt className="text-muted-foreground">{t("railPending")}</dt>
             <dd className="text-right tabular-nums text-foreground">
               {inviteCount}
             </dd>
@@ -92,9 +100,7 @@ export function TeamSideRail({
       )}
 
       <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
-        Everyone in the team can open every report run under it. Leaving or
-        being removed ends that access right away; scan history stays with
-        whoever ran the scan.
+        {t("railNote")}
       </p>
     </aside>
   );

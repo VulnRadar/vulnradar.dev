@@ -10,11 +10,11 @@ import {
   Copy,
   Check,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { API, APP_NAME } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
-import { pluralize } from "@/lib/ui/plural";
 import { BADGE_MAX_AGE_CAP_SECONDS } from "@/lib/badge/options";
 import { badgeHeight } from "@/lib/badge/svg";
 import { SCORE_VERSION } from "@/lib/scanner/score-findings";
@@ -65,6 +65,7 @@ function RevokeBadge({
   scanId: number;
   onRevoked?: (scanId: number) => void;
 }) {
+  const t = useTranslations("badge");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,13 +79,13 @@ function RevokeBadge({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setError(data?.error || "Could not turn this badge off. Try again.");
+        setError(data?.error || t("revokeFailed"));
         return;
       }
       setConfirming(false);
       onRevoked?.(scanId);
     } catch {
-      setError("Could not turn this badge off. Try again.");
+      setError(t("revokeFailed"));
     } finally {
       setBusy(false);
     }
@@ -95,12 +96,10 @@ function RevokeBadge({
       <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="min-w-0">
           <p className="m-0 text-sm font-semibold text-foreground">
-            Turn this badge off
+            {t("revokeTitle")}
           </p>
           <p className="m-0 mt-1 text-[13px] leading-relaxed text-muted-foreground">
-            The image stops loading anywhere you embedded it and its link stops
-            resolving. You can generate a new badge for this site later, with a
-            new token.
+            {t("revokeBody")}
           </p>
         </div>
         <Button
@@ -114,14 +113,14 @@ function RevokeBadge({
           }}
           className="h-11 shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-8"
         >
-          Turn it off
+          {t("revokeButton")}
         </Button>
       </div>
       <ConfirmDialog
         open={confirming}
-        title="Turn this badge off?"
-        description="The image stops loading anywhere you have embedded it, and the share link it points at stops resolving. You can generate a badge for this site again afterwards, but it gets a new address, so any embed you have already placed stays broken."
-        confirmLabel="Turn it off"
+        title={t("revokeConfirmTitle")}
+        description={t("revokeConfirmBody")}
+        confirmLabel={t("revokeButton")}
         danger
         busy={busy}
         error={error}
@@ -141,6 +140,7 @@ function ScopeToggle({
   scope: "user" | "global";
   onScopeChange?: (scope: "user" | "global") => void;
 }) {
+  const t = useTranslations("badge");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isGlobal = scope === "global";
@@ -160,11 +160,9 @@ function ScopeToggle({
         return;
       }
       const data = await res.json().catch(() => null);
-      setError(
-        data?.error || "Could not change this setting. Nothing was changed.",
-      );
+      setError(data?.error || t("scopeFailed"));
     } catch {
-      setError("Could not reach the server. Nothing was changed.");
+      setError(t("scopeOffline"));
     } finally {
       setPending(false);
     }
@@ -179,12 +177,10 @@ function ScopeToggle({
               htmlFor="badge-scope-toggle"
               className="text-sm font-semibold text-foreground"
             >
-              Update from anyone&apos;s scan
+              {t("scopeTitle")}
             </label>
-            <InfoHint label="About updating from anyone's scan">
-              {isGlobal
-                ? "Their notes and identity stay private, only the findings summary shows."
-                : "Turn this on if other people also scan it and you want the badge to stay current either way."}
+            <InfoHint label={t("scopeAbout")}>
+              {isGlobal ? t("scopeHintOn") : t("scopeHintOff")}
             </InfoHint>
           </div>
           <Switch
@@ -195,9 +191,7 @@ function ScopeToggle({
           />
         </div>
         <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-          {isGlobal
-            ? "On: the badge shows the newest scan of this URL by anyone, not just you."
-            : "Off: the badge only updates when you scan this URL yourself."}
+          {isGlobal ? t("scopeOn") : t("scopeOff")}
         </p>
         {error && (
           <InlineAlert tone="error" className="mt-2">
@@ -264,6 +258,7 @@ function SnippetRow({
   copied: boolean;
   onCopy: () => void;
 }) {
+  const t = useTranslations("badge");
   return (
     <div className="flex items-start gap-3 px-4 py-3 sm:px-5">
       <span className="flex w-[86px] shrink-0 items-center gap-1.5 pt-1 text-xs font-medium text-muted-foreground">
@@ -279,7 +274,7 @@ function SnippetRow({
         variant="ghost"
         size="sm"
         onClick={onCopy}
-        aria-label={`Copy the ${label} snippet`}
+        aria-label={t("snippetCopyLabel", { label })}
         className="h-11 shrink-0 gap-1 px-2 text-xs sm:h-8"
       >
         {copied ? (
@@ -288,12 +283,12 @@ function SnippetRow({
               className="h-3 w-3 text-[hsl(var(--success))]"
               aria-hidden="true"
             />
-            Copied
+            {t("copied")}
           </>
         ) : (
           <>
             <Copy className="h-3 w-3" aria-hidden="true" />
-            Copy
+            {t("copy")}
           </>
         )}
       </Button>
@@ -310,10 +305,11 @@ export function BadgePreview({
   onRevoked,
   onDirtyChange,
 }: BadgePreviewProps) {
+  const t = useTranslations("badge");
   if (!selected) {
     return (
       <PreviewFrame
-        title="Badge preview"
+        title={t("previewTitle")}
         tone="empty"
         bodyClassName={PLACEHOLDER_BODY}
       >
@@ -322,7 +318,7 @@ export function BadgePreview({
           aria-hidden="true"
         />
         <p className="text-sm text-muted-foreground text-center">
-          Pick a scan to preview its badge
+          {t("pickScan")}
         </p>
       </PreviewFrame>
     );
@@ -331,7 +327,7 @@ export function BadgePreview({
   if (generating) {
     return (
       <PreviewFrame
-        title="Badge preview"
+        title={t("previewTitle")}
         bodyClassName={PLACEHOLDER_BODY}
         bodyRole="status"
       >
@@ -339,7 +335,7 @@ export function BadgePreview({
           className="h-6 w-6 animate-spin text-primary"
           aria-hidden="true"
         />
-        <p className="text-sm text-muted-foreground">Setting up your badge</p>
+        <p className="text-sm text-muted-foreground">{t("settingUp")}</p>
       </PreviewFrame>
     );
   }
@@ -349,8 +345,8 @@ export function BadgePreview({
       <EmptyState
         tone="error"
         icon={AlertTriangle}
-        title="The badge did not generate"
-        description="Pick the scan again to retry."
+        title={t("notGenerated")}
+        description={t("notGeneratedBody")}
         className="min-h-[300px] justify-center"
       />
     );
@@ -387,6 +383,7 @@ function BadgeWorkspace({
   selected: ScanEntry;
   token: string;
 }) {
+  const t = useTranslations("badge");
   const builder = useBadgeBuilder(selected.url);
   const { copied: copiedField, copy } = useCopyFeedback();
   const dirty = builder.changes > 0;
@@ -408,16 +405,16 @@ function BadgeWorkspace({
   const markdownSnippet = `[![${alt}](${badgeUrl})](${shareUrl})`;
   const images = loaded ? previewImages(draft, preview) : [];
   const stageHeight = STAGE_HEIGHT[preview ? height : 24];
-  const minutes = pluralize(BADGE_MAX_AGE_CAP_SECONDS / 60, "minute");
+  const minutes = BADGE_MAX_AGE_CAP_SECONDS / 60;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <PreviewFrame title="Badge preview">
+      <PreviewFrame title={t("previewTitle")}>
         <header className="flex items-center gap-3 border-b border-border px-4 py-3.5 sm:px-5">
           <div className="min-w-0 flex-1">
             <UrlDisplay url={selected.url} size="md" />
             <p className="m-0 mt-0.5 text-xs text-muted-foreground">
-              Updates on every new scan of this URL.
+              {t("updatesOnScan")}
             </p>
           </div>
         </header>
@@ -435,30 +432,26 @@ function BadgeWorkspace({
                     size="sm"
                     onClick={() => void builder.reload()}
                   >
-                    Try again
+                    {t("tryAgain")}
                   </Button>
                 }
               >
-                Could not load what this badge shows. Embedded badges are
-                unaffected.
+                {t("builderLoadFailed")}
               </InlineAlert>
             )}
             {loaded && !preview && (
               <InlineAlert tone="warning" live="off">
-                No public scan of this URL can be shown yet, so the badge reads
-                Link Expired. Make a scan of it public, one that did not run
-                behind a login, and the badge picks it up.
+                {t("noPublicScan")}
               </InlineAlert>
             )}
             {preview && (preview.scoreVersion ?? 0) < SCORE_VERSION && (
               <InlineAlert tone="info" live="off">
-                This scan was graded on the earlier scale. Scan the URL again to
-                update its grade.
+                {t("earlierScale")}
               </InlineAlert>
             )}
             {builder.justSaved && (
               <InlineAlert tone="success">
-                Saved. Embedded badges update within {minutes}.
+                {t("savedNote", { minutes })}
               </InlineAlert>
             )}
           </div>
@@ -473,19 +466,19 @@ function BadgeWorkspace({
               className="flex items-center gap-2 text-sm text-muted-foreground"
             >
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Loading the badge
+              {t("loadingBadge")}
             </span>
           ) : builder.failed ? (
             /* oxlint-disable-next-line @next/next/no-img-element */
             <img
               src={badgeUrl}
-              alt={`Secured by ${APP_NAME}`}
+              alt={t("badgeAlt", { app: APP_NAME })}
               className="h-10 w-auto max-w-full sm:h-12"
             />
           ) : (
-            images.map(({ svg, caption }) => (
+            images.map(({ svg, captionKey }) => (
               <figure
-                key={caption ?? "badge"}
+                key={captionKey ?? "badge"}
                 className="m-0 flex min-w-0 max-w-full flex-col items-center gap-2"
               >
                 <a
@@ -505,9 +498,9 @@ function BadgeWorkspace({
                     )}
                   />
                 </a>
-                {caption && (
+                {captionKey && (
                   <figcaption className="text-xs text-muted-foreground">
-                    {caption}
+                    {t(captionKey)}
                   </figcaption>
                 )}
               </figure>
@@ -522,10 +515,10 @@ function BadgeWorkspace({
             className="-my-1.5 inline-flex items-center gap-1.5 rounded-sm py-1.5 text-[13px] text-primary hover:underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            View full scan results
+            {t("viewFull")}
           </a>
           <span className="text-[13px] text-muted-foreground">
-            Preview, shown larger. Links to the shared report.
+            {t("previewShown")}
           </span>
         </div>
         {loaded && <BadgeBuilderControls builder={builder} host={host} />}
@@ -538,11 +531,11 @@ function BadgeWorkspace({
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
         <h2 className="m-0 border-b border-border px-4 py-3 text-base font-semibold tracking-tight text-foreground sm:px-5">
-          Embed code
+          {t("embedHeading")}
         </h2>
         <div className="divide-y divide-border/50">
           <SnippetRow
-            label="Markdown"
+            label={t("snippetMarkdown")}
             icon={Code2}
             code={markdownSnippet}
             copied={copiedField === "md"}
@@ -556,7 +549,7 @@ function BadgeWorkspace({
             onCopy={() => copy(htmlSnippet, "html")}
           />
           <SnippetRow
-            label="Image URL"
+            label={t("snippetImageUrl")}
             icon={ImageIcon}
             code={badgeUrl}
             copied={copiedField === "url"}
@@ -564,7 +557,7 @@ function BadgeWorkspace({
           />
         </div>
         <p className="m-0 border-t border-border/50 px-4 py-3 text-xs text-muted-foreground sm:px-5">
-          Your choices are saved with the badge, so this code never changes.
+          {t("embedNote")}
         </p>
       </section>
 
@@ -573,7 +566,7 @@ function BadgeWorkspace({
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
         <h2 className="m-0 border-b border-border px-4 py-3 text-base font-semibold tracking-tight text-foreground sm:px-5">
-          Settings
+          {t("settingsHeading")}
         </h2>
         <div className="divide-y divide-border/50">
           <ScopeToggle

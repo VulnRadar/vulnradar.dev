@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("badge");
   return (
     <RouteError
       area="Badge"
-      title="Couldn’t load the badge builder"
-      description="Something went wrong while loading this page. Any badge already embedded on your site keeps working."
+      title={t("errorTitle")}
+      description={t("errorDescription")}
       error={error}
       reset={reset}
     />

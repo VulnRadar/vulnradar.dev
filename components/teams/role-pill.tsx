@@ -1,3 +1,4 @@
+import { useRoleLabel } from "./use-role-text";
 import { cn } from "@/lib/ui/utils";
 import { ROLE_COLORS } from "./teams-types";
 
@@ -17,6 +18,7 @@ export function RolePill({
   size?: "sm" | "md";
   className?: string;
 }) {
+  const roleLabel = useRoleLabel();
   return (
     <span
       className={cn(
@@ -28,7 +30,7 @@ export function RolePill({
         className,
       )}
     >
-      {role}
+      {roleLabel(role)}
     </span>
   );
 }

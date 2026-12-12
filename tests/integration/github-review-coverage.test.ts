@@ -4,16 +4,22 @@ import pool from "@/lib/database/db";
 import { POST as scanGithubPOST } from "@/app/api/internal/scan/github/route";
 import { GET as historyItemGET } from "@/app/api/v4/history/[id]/route";
 import {
-  aiReviewNotice,
-  historyAiReviewNotice,
+  aiReviewNotice as notice,
+  historyAiReviewNotice as historyNotice,
   parseGithubScanResponse,
 } from "@/components/repos/scan-outcome";
+import { translatorFor } from "../components/teams/_translate";
 import {
   describeIntegration,
   createUser,
   setSettings,
   clearSettings,
 } from "./_db";
+
+const t = await translatorFor("repos");
+const aiReviewNotice = (o: Parameters<typeof notice>[0]) => notice(o, t);
+const historyAiReviewNotice = (d: Record<string, unknown>) =>
+  historyNotice(d, t);
 
 /**
  * A repo scan reopened from history shows the same AI review coverage notice

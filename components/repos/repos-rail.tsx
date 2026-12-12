@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
-import { pluralize } from "@/lib/ui/plural";
 
-/** What a repo scan looks at, in the words of the mock. */
+/** What a repo scan looks at: the keys of the words, in the order they read. */
 export const SCAN_LOOKS_AT = [
-  "Hardcoded secrets",
-  "SQL injection",
-  "Command injection",
-  "AI code review on top of pattern checks",
+  "tagSecrets",
+  "tagSql",
+  "tagCommand",
+  "looksAi",
 ] as const;
 
 function Row({
@@ -49,6 +49,7 @@ export function ReposRail({
   selectedCount: number;
   onChangeSelection: () => void;
 }) {
+  const t = useTranslations("repos");
   return (
     <aside
       data-skeleton-section="rail"
@@ -56,7 +57,7 @@ export function ReposRail({
     >
       <div className="px-4 py-4 sm:px-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          GitHub
+          {t("railGithub")}
         </h2>
         <div className="mt-3 flex items-center gap-3">
           <span
@@ -67,36 +68,36 @@ export function ReposRail({
           </span>
           <div className="min-w-0 flex-1">
             <p className="m-0 truncate text-sm font-semibold text-foreground">
-              {username ?? "Your account"}
+              {username ?? t("railAccount")}
             </p>
             <p className="m-0 text-xs text-muted-foreground">
-              Repo access granted
+              {t("railAccess")}
             </p>
           </div>
           <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-[hsl(var(--success))]">
-            Connected
+            {t("railConnected")}
           </span>
         </div>
         <ul className="m-0 mt-3 list-none p-0">
-          <Row label={`${pluralize(selectedCount, "repo")} selected`}>
+          <Row label={t("railSelected", { count: selectedCount })}>
             <button
               type="button"
               onClick={onChangeSelection}
               className={linkClass}
             >
-              Change
+              {t("railChange")}
             </button>
           </Row>
-          <Row label="Access and disconnect">
+          <Row label={t("railDisconnect")}>
             <Link href={`${ROUTES.PROFILE}?tab=social`} className={linkClass}>
-              Social settings
+              {t("railSocial")}
             </Link>
           </Row>
         </ul>
       </div>
       <div className="border-t border-border px-4 py-4 sm:px-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          What a scan looks at
+          {t("railLooksAt")}
         </h2>
         <ul className="m-0 mt-2 list-none p-0">
           {SCAN_LOOKS_AT.map((item) => (
@@ -104,7 +105,7 @@ export function ReposRail({
               key={item}
               className="border-t border-border/50 py-2.5 text-[13.5px] first:border-t-0"
             >
-              {item}
+              {t(item)}
             </li>
           ))}
         </ul>

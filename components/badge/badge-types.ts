@@ -1,7 +1,6 @@
 import type { Vulnerability } from "@/lib/scanner/types";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
-import { SAFETY_RATING_LABEL } from "@/components/public-scans/public-scans-types";
 
 export interface ScanEntry {
   id: number;
@@ -34,28 +33,27 @@ export interface ScanEntry {
  * "safe" has no severity equivalent, so it uses --success, the token the rest
  * of the product already uses for a clean result.
  *
- * `label` used to be its own literal here ("Unsafe"/"Caution"/"Safe"), which
- * had drifted from the "Clean"/"Caution"/"Exploitable" wording /assets and
- * /public-scans use for the exact same safetyRating -- SAFETY_RATING_LABEL is
- * the one place that word is decided now.
+ * `labelKey` names the word in the badge namespace: "Clean", "Caution" and
+ * "Exploitable", the wording /assets and /public-scans use for the same
+ * safetyRating, translated.
  */
 const RATING_TONE = {
   unsafe: {
     text: SEVERITY_TONE.critical.text,
     surface: SEVERITY_TONE.critical.surface,
-    label: SAFETY_RATING_LABEL.unsafe,
+    labelKey: "ratingUnsafe",
     solid: SEVERITY_TONE.critical.solid,
   },
   caution: {
     text: SEVERITY_TONE.medium.text,
     surface: SEVERITY_TONE.medium.surface,
-    label: SAFETY_RATING_LABEL.caution,
+    labelKey: "ratingCaution",
     solid: SEVERITY_TONE.medium.solid,
   },
   safe: {
     text: "text-[hsl(var(--success))]",
     surface: "bg-[hsl(var(--success))]/10",
-    label: SAFETY_RATING_LABEL.safe,
+    labelKey: "ratingSafe",
     solid: "bg-[hsl(var(--success))]",
   },
 } as const;
@@ -72,8 +70,9 @@ export function getSeverityBg(scan: ScanEntry) {
   return ratingTone(scan).surface;
 }
 
-export function getSeverityLabel(scan: ScanEntry) {
-  return ratingTone(scan).label;
+/** The badge.json key of the rating word, for t(). */
+export function getSeverityLabelKey(scan: ScanEntry) {
+  return ratingTone(scan).labelKey;
 }
 
 /**
@@ -86,9 +85,6 @@ export function getSeverityLabel(scan: ScanEntry) {
 export function getSeverityDot(scan: ScanEntry) {
   return ratingTone(scan).solid;
 }
-
-// Canonical relative-time formatter (see lib/ui/relative-time.ts).
-export { formatRelativeTime as getRelativeTime } from "@/lib/ui/relative-time";
 
 export function getHostname(url: string) {
   try {

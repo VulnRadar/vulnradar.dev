@@ -11,6 +11,7 @@ import path from "node:path";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -39,18 +40,20 @@ const MEMBER = {
 
 function panel(scans: object[]) {
   render(
-    <TeamMemberScans
-      member={MEMBER as never}
-      scans={scans as never}
-      loading={false}
-      page={1}
-      pageSize={10}
-      totalPages={1}
-      paginatedScans={scans as never}
-      onClose={() => {}}
-      onPageChange={() => {}}
-      onPageSizeChange={() => {}}
-    />,
+    <Intl>
+      <TeamMemberScans
+        member={MEMBER as never}
+        scans={scans as never}
+        loading={false}
+        page={1}
+        pageSize={10}
+        totalPages={1}
+        paginatedScans={scans as never}
+        onClose={() => {}}
+        onPageChange={() => {}}
+        onPageSizeChange={() => {}}
+      />
+    </Intl>,
   );
 }
 

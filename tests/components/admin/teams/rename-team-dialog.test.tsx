@@ -11,16 +11,13 @@
  * The dialog primitive renders through a portal, which renderToStaticMarkup
  * leaves empty, so it is mocked to pass its children through.
  */
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
+import { renderToStaticMarkup as renderStatic } from "react-dom/server";
+import { Intl } from "../../../_helpers/intl";
 
-// The component reads its words from the provider; no provider here, so the
-// hooks answer from the English catalog.
-vi.mock("next-intl", async (importOriginal) =>
-  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
-);
-
-import { renderToStaticMarkup } from "react-dom/server";
+const renderToStaticMarkup = (element: ReactElement) =>
+  renderStatic(<Intl>{element}</Intl>);
 
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;

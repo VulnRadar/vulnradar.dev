@@ -7,6 +7,7 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Dialog,
   DialogBody,
@@ -23,7 +24,7 @@ import {
 } from "@/components/scanner/severity-badge";
 import { Stat } from "@/components/scanner/scan-summary";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { pluralize } from "@/lib/ui/plural";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import type { Severity } from "@/lib/scanner/types";
 import { aiReviewNotice, aiReviewStatValue } from "./scan-outcome";
 import type { GithubScanOutcome } from "./types";
@@ -70,8 +71,11 @@ export function GithubScanResultModal({
   error,
   outcome,
 }: GithubScanResultModalProps) {
+  const t = useTranslations("repos");
+  const locale = useLocale();
+  const severityLabel = useSeverityLabel();
   const findings = outcome?.result.findings ?? [];
-  const notice = outcome ? aiReviewNotice(outcome) : null;
+  const notice = outcome ? aiReviewNotice(outcome, t, locale) : null;
   const counts = SEVERITY_ORDER.reduce(
     (acc, s) => {
       acc[s] = findings.filter((f) => f.severity === s).length;
@@ -83,22 +87,20 @@ export function GithubScanResultModal({
 
   let railClass = "bg-[hsl(var(--success))]";
   let textClass = "text-[hsl(var(--success))]";
-  let headline = "No issues found";
-  let detail = notice
-    ? "Pattern-based secret detection found nothing, and the AI review did not cover every file."
-    : "Pattern-based secret detection and AI code review both ran clean.";
+  let headline = t("resultNoIssues");
+  let detail = notice ? t("resultNoIssuesPartial") : t("resultNoIssuesClean");
 
   if (worst === "critical" || worst === "high") {
     const tone = SEVERITY_TONE[worst];
     railClass = tone.solid;
     textClass = tone.text;
-    headline = `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`;
-    detail = `Read the ${worst} entries first.`;
+    headline = t("findingsCount", { count: findings.length });
+    detail = t("resultReadFirst", { severity: severityLabel(worst) });
   } else if (worst) {
     railClass = SEVERITY_TONE.medium.solid;
     textClass = SEVERITY_TONE.medium.text;
-    headline = `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`;
-    detail = "Nothing immediately exploitable, but worth a look.";
+    headline = t("findingsCount", { count: findings.length });
+    detail = t("resultWorthALook");
   }
 
   return (
@@ -114,11 +116,11 @@ export function GithubScanResultModal({
           {loading
             ? ""
             : error
-              ? "The scan failed."
+              ? t("modalScanFailedSr")
               : outcome
                 ? notice
-                  ? `The scan finished. ${notice.title}.`
-                  : "The scan finished."
+                  ? t("modalFinishedTitle", { title: notice.title })
+                  : t("modalFinished")
                 : ""}
         </span>
         {loading ? (
@@ -133,14 +135,19 @@ export function GithubScanResultModal({
                 aria-hidden
                 className="h-4 w-4 shrink-0 animate-spin text-primary"
               />
-              <span className="shrink-0">Scanning</span>
-              <span className="truncate" title={repoFullName ?? undefined}>
-                {repoFullName}
-              </span>
+              {t.rich("modalScanningTitle", {
+                repo: () => (
+                  <span
+                    className="min-w-0 truncate"
+                    title={repoFullName ?? undefined}
+                  >
+                    {repoFullName}
+                  </span>
+                ),
+              })}
             </DialogTitle>
             <DialogDescription>
-              Running pattern-based secret detection and an AI code review over
-              the repo&apos;s source. Larger repos can take up to a minute.
+              {t("modalScanningDescription")}
             </DialogDescription>
           </DialogHeader>
         ) : error ? (
@@ -150,7 +157,7 @@ export function GithubScanResultModal({
                 className="h-5 w-5 text-destructive"
                 aria-hidden="true"
               />
-              Scan failed
+              {t("modalScanFailed")}
             </DialogTitle>
             <DialogDescription>{error}</DialogDescription>
           </DialogHeader>
@@ -205,20 +212,20 @@ export function GithubScanResultModal({
 
               <div className="flex flex-wrap items-stretch divide-x divide-border border-t border-border bg-muted/30">
                 <Stat
-                  label="Files scanned"
+                  label={t("statFilesScanned")}
                   value={String(outcome.filesScanned)}
                   icon={FileCode2}
                   tone="muted"
                 />
                 <Stat
-                  label="Ref"
-                  value={shortRef(outcome.ref) || "default"}
+                  label={t("statRef")}
+                  value={shortRef(outcome.ref) || t("refDefault")}
                   icon={GitBranch}
                   tone="muted"
                 />
                 <Stat
-                  label="AI review"
-                  value={aiReviewStatValue(outcome, notice)}
+                  label={t("statAiReview")}
+                  value={aiReviewStatValue(outcome, notice, t)}
                   icon={Sparkles}
                   tone={notice ? "orange" : "primary"}
                 />
@@ -229,14 +236,12 @@ export function GithubScanResultModal({
                 from the stat row. */}
               {outcome.filesSkippedByCaps > 0 && (
                 <p className="border-t border-border px-6 py-3 text-xs text-muted-foreground">
-                  {pluralize(outcome.filesSkippedByCaps, "file")} skipped to
-                  stay within the scan size limit.
+                  {t("skippedByCaps", { count: outcome.filesSkippedByCaps })}
                 </p>
               )}
               {outcome.treeTruncated && (
                 <p className="border-t border-border px-6 py-3 text-xs text-muted-foreground">
-                  GitHub listed only part of this repository&apos;s files, so
-                  the files past that point were not scanned.
+                  {t("treeTruncated")}
                 </p>
               )}
             </DialogBody>

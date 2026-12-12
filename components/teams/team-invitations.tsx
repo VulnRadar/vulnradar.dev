@@ -1,9 +1,11 @@
 "use client";
 
 import { Loader2, Check, Mail } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { type TeamInvitation } from "./teams-types";
+import { useRoleLabel } from "./use-role-text";
 
 interface TeamInvitationsProps {
   invitations: TeamInvitation[];
@@ -24,6 +26,8 @@ export function TeamInvitations({
   onAccept,
   onDecline,
 }: TeamInvitationsProps) {
+  const t = useTranslations("teams");
+  const roleLabel = useRoleLabel();
   if (invitations.length === 0) return null;
 
   return (
@@ -33,7 +37,7 @@ export function TeamInvitations({
       <div className="flex items-start gap-2">
         <LeadingIcon icon={Mail} line="base" className="text-primary" />
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Invitations
+          {t("invitationsHeading")}
           <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
             {invitations.length}
           </span>
@@ -54,9 +58,11 @@ export function TeamInvitations({
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {inv.invited_by_name
-                    ? `${inv.invited_by_name} invited you`
-                    : "You were invited"}{" "}
-                  as {inv.role}
+                    ? t("invitedYouAs", {
+                        name: inv.invited_by_name,
+                        role: roleLabel(inv.role),
+                      })
+                    : t("invitedAs", { role: roleLabel(inv.role) })}
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -75,7 +81,7 @@ export function TeamInvitations({
                   ) : (
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  Accept
+                  {t("accept")}
                 </Button>
                 <Button
                   size="sm"
@@ -86,7 +92,7 @@ export function TeamInvitations({
                   data-primary-action
                   className="h-11 flex-1 sm:h-8 sm:flex-none"
                 >
-                  Decline
+                  {t("decline")}
                 </Button>
               </div>
             </li>

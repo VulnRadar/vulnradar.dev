@@ -2,11 +2,21 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  aiReviewNotice,
-  aiReviewStatValue,
-  historyAiReviewNotice,
+  aiReviewNotice as notice,
+  aiReviewStatValue as statValue,
+  historyAiReviewNotice as historyNotice,
   parseGithubScanResponse,
 } from "@/components/repos/scan-outcome";
+import { translatorFor } from "../teams/_translate";
+
+const t = await translatorFor("repos");
+const aiReviewNotice = (o: Parameters<typeof notice>[0]) => notice(o, t);
+const aiReviewStatValue = (
+  o: Parameters<typeof statValue>[0],
+  n: Parameters<typeof statValue>[1],
+) => statValue(o, n, t);
+const historyAiReviewNotice = (d: Record<string, unknown>) =>
+  historyNotice(d, t);
 
 /**
  * A repo too large for the account's AI allowance, or for the server's
@@ -285,7 +295,7 @@ describe("aiReviewNotice: files skipped for the per-run cap, and failures before
     );
     expect(n?.kind).toBe("failed");
     expect(text(n)).toMatch(
-      /The AI provider returned an error or timed out on 1 batch, and your GitHub review allowance ran out before the rest of the repo, so no file got an AI review/,
+      /The AI provider returned an error or timed out on 1 batch\. Your GitHub review allowance ran out before the rest of the repo\. No file got an AI review/,
     );
     expect(text(n)).not.toMatch(/did not cover the first batch/);
   });
@@ -299,7 +309,7 @@ describe("aiReviewNotice: files skipped for the per-run cap, and failures before
     );
     expect(n?.kind).toBe("failed");
     expect(text(n)).toMatch(
-      /error or timed out on 1 batch, and the rest of the repo is over this server's per-run AI review limit/,
+      /error or timed out on 1 batch\. The rest of the repo is over this server's per-run AI review limit/,
     );
     expect(text(n)).not.toMatch(/first batch of files is over/);
   });
@@ -387,7 +397,9 @@ describe("a repo scan reopened from history (owner decision D20, 2026-11-07)", (
     // v4's Scan does not carry the coverage keys, so the row the route fills
     // from the scan's own record is where the notice is read, and the load
     // finds it by the id the row opens by.
-    expect(detail).toMatch(/historyAiReviewNotice\(row\.aiReview \?\? \{\}\)/);
+    expect(detail).toMatch(
+      /historyAiReviewNotice\(row\.aiReview \?\? \{\}, t, locale\)/,
+    );
     const load = detail.slice(detail.indexOf("const loadScanDetail"));
     expect(load).toMatch(/\.notice \?\? null/);
     expect(load).not.toMatch(/historyAiReviewNotice\(data\)/);
@@ -409,7 +421,7 @@ describe("the result modal", () => {
   it("renders the notice with InlineAlert, above the findings summary", () => {
     const alert = src.indexOf("<InlineAlert");
     const distribution = src.indexOf("<SeverityDistribution");
-    const stats = src.indexOf('label="Files scanned"');
+    const stats = src.indexOf('label={t("statFilesScanned")}');
     expect(alert).toBeGreaterThan(-1);
     expect(alert).toBeLessThan(distribution);
     expect(alert).toBeLessThan(stats);
@@ -428,13 +440,16 @@ describe("the result modal", () => {
     expect(alert).toBeGreaterThan(-1);
     expect(alert).toBeLessThan(detail.indexOf("<ScanSummary"));
     expect(alert).toBeLessThan(detail.indexOf("<ResultsList"));
-    expect(detail).toMatch(/aiReviewNotice\(outcome\)/);
+    expect(detail).toMatch(/aiReviewNotice\(outcome, t, locale\)/);
     expect(detail).toMatch(/scanNotice\.scanId === selectedScanId/);
   });
 
   it("does not claim the AI review ran clean when it did not cover every file", () => {
     expect(src).toMatch(
-      /let detail = notice\s*\?\s*"Pattern-based secret detection found nothing, and the AI review did not cover every file\."/,
+      /let detail = notice\s*\?\s*t\("resultNoIssuesPartial"\)/,
+    );
+    expect(t("resultNoIssuesPartial")).toBe(
+      "Pattern-based secret detection found nothing, and the AI review did not cover every file.",
     );
   });
 });

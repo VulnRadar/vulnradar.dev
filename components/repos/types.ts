@@ -5,6 +5,12 @@
 
 import type { ScanResult } from "@/lib/scanner/types";
 
+/** A translator for the repos namespace, as the pure helpers here take it. */
+export type ReposT = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 export interface GithubRepo {
   fullName: string;
   private: boolean;

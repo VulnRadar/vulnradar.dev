@@ -37,7 +37,7 @@ describe("a badge can be turned off from the badge page", () => {
     expect(ROUTE).toContain("badge_token = EXCLUDED.badge_token");
     expect(PREVIEW).toContain("<ConfirmDialog");
     expect(PREVIEW).toContain("danger");
-    expect(PREVIEW).toMatch(/new address/);
+    expect(PREVIEW).toContain('t("revokeConfirmBody")');
   });
 
   it("surfaces a failure rather than just stopping the spinner", () => {

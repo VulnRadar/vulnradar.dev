@@ -20,6 +20,11 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../_helpers/intl";
+
+function renderIntl(element: import("react").ReactElement): string {
+  return renderToStaticMarkup(<Intl>{element}</Intl>);
+}
 
 const seeds: unknown[] = [];
 
@@ -86,12 +91,8 @@ const { runEditSubmit } =
   await import("@/components/shared/edit-dialog-outcome");
 const { TeamDetailHeader } =
   await import("@/components/teams/team-detail-header");
-const {
-  TransferOwnershipDialog,
-  transferCandidates,
-  transferConfirmed,
-  TRANSFER_DESCRIPTION,
-} = await import("@/components/teams/transfer-ownership-dialog");
+const { TransferOwnershipDialog, transferCandidates, transferConfirmed } =
+  await import("@/components/teams/transfer-ownership-dialog");
 
 import type { Member, Team } from "@/components/teams/teams-types";
 
@@ -160,7 +161,7 @@ async function submit(props: DialogProps) {
 
 describe("the header's Transfer ownership item", () => {
   function renderHeader(currentRole: string, wired = true) {
-    return renderToStaticMarkup(
+    return renderIntl(
       <TeamDetailHeader
         team={team}
         currentRole={currentRole}
@@ -205,7 +206,7 @@ describe("the header's Transfer ownership item", () => {
 
 describe("the transfer dialog", () => {
   function renderDialog(onTransfer = vi.fn(), ownEmail = "owner@example.com") {
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <TransferOwnershipDialog
         members={members}
         ownEmail={ownEmail}
@@ -231,8 +232,9 @@ describe("the transfer dialog", () => {
     renderDialog();
     const props = lastDialog();
     expect(props.title).toBe("Transfer ownership");
-    expect(props.description).toBe(TRANSFER_DESCRIPTION);
-    expect(TRANSFER_DESCRIPTION).toContain("You become an admin.");
+    expect(props.description).toBe(
+      "The new owner can delete the team and change every role. You become an admin.",
+    );
     expect(props.saveLabel).toBe("Transfer ownership");
     expect(props.canSave).toBe(false);
     expect(props.dirty).toBe(false);
@@ -280,7 +282,7 @@ describe("the transfer dialog", () => {
   });
 
   it("says so when nobody else is on the team, and cannot be saved", () => {
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <TransferOwnershipDialog
         members={members.slice(0, 1)}
         onTransfer={vi.fn()}

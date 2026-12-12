@@ -51,7 +51,10 @@ describe("docs: GitHub scanning", () => {
       path.join(ROOT, "components/repos/repo-detail.tsx"),
       "utf8",
     );
-    expect(detail).toContain("File as GitHub issue");
+    expect(detail).toContain('t("fileAsIssue")');
+    expect(
+      readFileSync(path.join(ROOT, "lib/i18n/messages/en/repos.json"), "utf8"),
+    ).toContain('"fileAsIssue": "File as GitHub issue"');
   });
 
   it("leaves the session-only endpoints to the app", () => {

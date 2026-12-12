@@ -9,6 +9,11 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../_helpers/intl";
+
+function renderIntl(element: import("react").ReactElement): string {
+  return renderToStaticMarkup(<Intl>{element}</Intl>);
+}
 
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
@@ -31,7 +36,7 @@ const { TeamCreateDialog } =
   await import("@/components/teams/team-create-dialog");
 
 function render(error?: string | null) {
-  return renderToStaticMarkup(
+  return renderIntl(
     <TeamCreateDialog
       open
       onOpenChange={() => {}}

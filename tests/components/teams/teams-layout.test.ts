@@ -37,7 +37,7 @@ describe("renaming from the header on a phone", () => {
   });
 
   it("keeps the Rename team trigger at the 44px phone target", () => {
-    expect(headerBody).toContain('aria-label="Rename team"');
+    expect(headerBody).toContain('aria-label={t("renameLabel")}');
     expect(headerBody).toContain("h-11 w-11");
     expect(headerBody).toContain("sm:h-auto sm:w-auto sm:p-1.5");
   });

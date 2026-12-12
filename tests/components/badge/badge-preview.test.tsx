@@ -4,14 +4,15 @@
  * an unhandled rejection, and its snippet copy buttons announce the copy.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
-vi.mock("next-intl", async (importOriginal) =>
-  (await import("../shared/_intl")).englishIntl(await importOriginal()),
-);
-
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Intl });
 import "../../_helpers/dom";
 
 const copyMock = vi.hoisted(() => vi.fn().mockResolvedValue(true));

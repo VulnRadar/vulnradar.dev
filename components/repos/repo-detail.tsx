@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,9 +25,8 @@ import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import type { V4Scan } from "@/lib/api/v4/public-types";
 import { parseHistoryDetail } from "@/lib/history/detail";
 import { isLegacyScanId, resolveScanAccess } from "@/lib/history/scan-access";
-import { formatDateTime } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { focus } from "@/lib/ui/animations";
-import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
@@ -53,6 +53,7 @@ function LoadFailure({
   message: string;
   onRetry: () => void;
 }) {
+  const t = useTranslations("repos");
   return (
     <div
       role="alert"
@@ -66,7 +67,7 @@ function LoadFailure({
         onClick={onRetry}
         className="shrink-0 border-destructive/30 bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive"
       >
-        Try again
+        {t("tryAgain")}
       </Button>
     </div>
   );
@@ -129,6 +130,9 @@ export function RepoDetail({
   onScan,
   scanning,
 }: RepoDetailProps) {
+  const t = useTranslations("repos");
+  const locale = useLocale();
+  const fmt = useFormatters();
   const [scans, setScans] = useState<RepoScanRow[] | null>(null);
   const [scanRef, setScanRef] = useState("");
   const [filingIssue, setFilingIssue] = useState(false);
@@ -164,21 +168,17 @@ export function RepoDetail({
       );
       const data = await res.json();
       if (!res.ok) {
-        setLoadError(
-          data.error || "This repo's scan history could not be loaded.",
-        );
+        setLoadError(data.error || t("historyFailed"));
         return;
       }
       setScans(
         (data.scans as RepoScanRow[]).map((row) => ({
           ...row,
-          notice: historyAiReviewNotice(row.aiReview ?? {}),
+          notice: historyAiReviewNotice(row.aiReview ?? {}, t, locale),
         })),
       );
     } catch {
-      setLoadError(
-        "Could not reach the server to load this repo's scan history.",
-      );
+      setLoadError(t("historyOffline"));
     } finally {
       // Was a bare call after the try block, which the `return` in the
       // non-ok branch above skipped entirely: an API error left the skeleton
@@ -261,7 +261,7 @@ export function RepoDetail({
     // second unsaved scan and makes an un-openable row (selectedScanId null
     // also skipped the jump). The detail still shows below regardless.
     const scanHistoryId = outcome.scanHistoryId;
-    const notice = aiReviewNotice(outcome);
+    const notice = aiReviewNotice(outcome, t, locale);
     const freshId = scanHistoryId != null ? String(scanHistoryId) : null;
     setScanNotice(
       freshId !== null && notice ? { scanId: freshId, notice } : null,
@@ -317,7 +317,7 @@ export function RepoDetail({
         )}
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-        {selectedScanId !== null ? "Back to timeline" : "Back to repos"}
+        {selectedScanId !== null ? t("backToTimeline") : t("backToRepos")}
       </button>
 
       <div className="min-w-0">
@@ -332,7 +332,7 @@ export function RepoDetail({
           {repo.private && (
             <Lock
               className="h-4 w-4 shrink-0 text-muted-foreground"
-              aria-label="Private repository"
+              aria-label={t("privateRepository")}
             />
           )}
           {openIssue ? (
@@ -346,9 +346,12 @@ export function RepoDetail({
           )}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          {repo.description ?? "No description"}
-          {scanCount !== undefined &&
-            `. ${pluralize(scanCount, "scan")} on record.`}
+          {scanCount !== undefined
+            ? t("detailMeta", {
+                description: repo.description ?? t("noDescription"),
+                count: scanCount,
+              })
+            : (repo.description ?? t("noDescription"))}
         </p>
       </div>
 
@@ -362,7 +365,7 @@ export function RepoDetail({
         }}
       >
         <Label htmlFor="repo-scan-ref" className="sr-only">
-          Ref
+          {t("refLabel")}
         </Label>
         <div className="relative min-w-0 flex-1 sm:max-w-xs sm:flex-none sm:basis-80">
           <GithubIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -370,7 +373,7 @@ export function RepoDetail({
             id="repo-scan-ref"
             value={scanRef}
             onChange={(e) => setScanRef(e.target.value)}
-            placeholder="Default branch"
+            placeholder={t("defaultBranch")}
             maxLength={255}
             autoComplete="off"
             spellCheck={false}
@@ -394,7 +397,11 @@ export function RepoDetail({
               null into "Scan", labelling a repo with a year of history as
               never scanned until the fetch landed. "Run scan" is the label
               for a history we have not read yet, and claims neither. */}
-          {scans === null ? "Run scan" : scans.length > 0 ? "Rescan" : "Scan"}
+          {scans === null
+            ? t("runScan")
+            : scans.length > 0
+              ? t("rowRescan")
+              : t("rowScan")}
         </Button>
       </form>
 
@@ -439,7 +446,7 @@ export function RepoDetail({
                     className="gap-1.5"
                   >
                     <GithubIcon className="h-3.5 w-3.5" />
-                    File as GitHub issue
+                    {t("fileAsIssue")}
                   </Button>
                 </div>
                 <ScanSummary result={scanDetail} hideHeader filterFindings />
@@ -453,14 +460,14 @@ export function RepoDetail({
                   <EmptyState
                     tone="success"
                     size="sm"
-                    title="Nothing found on this scan"
+                    title={t("nothingFound")}
                   />
                 )}
               </>
             ))}
           {!detailLoading && !scanDetail && (
             <LoadFailure
-              message="That scan's findings could not be loaded."
+              message={t("scanFindingsFailed")}
               onRetry={() => {
                 if (selectedScanId !== null) loadScanDetail(selectedScanId);
               }}
@@ -468,7 +475,7 @@ export function RepoDetail({
           )}
         </div>
       ) : loadingScans ? (
-        <SkeletonRegion label="Loading this repo's scans">
+        <SkeletonRegion label={t("loadingRepoScans")}>
           <div
             data-skeleton-section="timeline"
             className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card"
@@ -491,8 +498,8 @@ export function RepoDetail({
       ) : !scans || scans.length === 0 ? (
         <EmptyState
           size="sm"
-          title="No scans yet"
-          description="A scan reads this repo's source and reports code-level issues: hardcoded secrets, injection bugs, unsafe deserialization."
+          title={t("noScansTitle")}
+          description={t("noScansBody")}
           action={
             <Button
               size="sm"
@@ -509,7 +516,7 @@ export function RepoDetail({
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              Scan this repo
+              {t("scanThisRepo")}
             </Button>
           }
         />
@@ -534,15 +541,20 @@ export function RepoDetail({
               />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">
-                  {scan.findingsCount} finding
-                  {scan.findingsCount === 1 ? "" : "s"}
+                  {t("findingsCount", { count: scan.findingsCount })}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {formatDateTime(scan.scannedAt)}
+                  {fmt.dateTime(scan.scannedAt) ?? ""}
                 </p>
               </div>
               <span className="hidden sm:inline text-[11px] text-muted-foreground shrink-0 tabular-nums">
-                {(scan.duration / 1000).toFixed(1)}s
+                {t("durationSeconds", {
+                  seconds:
+                    fmt.number(scan.duration / 1000, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }) ?? "",
+                })}
               </span>
               <ChevronRight
                 className="h-4 w-4 text-muted-foreground shrink-0"

@@ -5,14 +5,15 @@
  * address and no screen read it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
-vi.mock("next-intl", async (importOriginal) =>
-  (await import("../shared/_intl")).englishIntl(await importOriginal()),
-);
-
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Intl });
 import "../../_helpers/dom";
 import { FileRepoIssueDialog } from "@/components/repos/file-issue-dialog";
 import { SESSION_EXPIRED_MESSAGE } from "@/lib/api/client";

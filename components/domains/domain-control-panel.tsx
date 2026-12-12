@@ -9,6 +9,7 @@ import {
   Loader2,
   ShieldOff,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
@@ -18,9 +19,8 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SeverityPill } from "@/components/history/severity-pill";
 import { API, ROUTES, SEVERITY_ORDER } from "@/lib/config/client-constants";
-import { formatRelativeTime } from "@/lib/ui/relative-time";
-import { formatDate } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -81,6 +81,9 @@ export function DomainControlPanel({
    */
   className?: string;
 }) {
+  const t = useTranslations("domains");
+  const fmt = useFormatters();
+  const now = useNow();
   const [scans, setScans] = useState<DomainScan[] | null>(null);
   const [block, setBlock] = useState<DomainBlock | null>(null);
   // Whether `block` is an answer or just the initial null. Without this a
@@ -186,30 +189,30 @@ export function DomainControlPanel({
       body: JSON.stringify({ action, publicIds: ids }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "That did not go through.");
+    if (!res.ok) throw new Error(data.error || t("actionFailed"));
     setNotice(
       action === "unpublish"
-        ? `${pluralize(data.affected ?? 0, "scan")} taken off public pages.`
-        : `${pluralize(data.affected ?? 0, "share link")} revoked.`,
+        ? t("noticeUnpublished", { count: data.affected ?? 0 })
+        : t("noticeRevoked", { count: data.affected ?? 0 }),
     );
     reload();
   }
 
   function askScanAction(action: ScanAction, ids: string[]) {
-    const n = pluralize(ids.length, "scan");
-    const keep = `Nothing is deleted: ${ids.length === 1 ? "it stays" : "each stays"} in its owner's private history.`;
+    const count = ids.length;
+    const keep = t(count === 1 ? "keepOne" : "keepMany");
     if (action === "unpublish") {
       confirm({
-        title: `Take ${n} off public pages?`,
-        description: `${n} will come off this domain's host page straight away. A live share link keeps working, so revoke those too if you want it fully gone. ${keep}`,
-        confirmLabel: "Take off public pages",
+        title: t("unpublishTitle", { count }),
+        description: t("unpublishBody", { count, keep }),
+        confirmLabel: t("unpublishConfirm"),
         onConfirm: () => runScanAction(action, ids),
       });
     } else {
       confirm({
-        title: `Revoke the share links on ${n}?`,
-        description: `Links people may have shared stop working straight away, for everyone holding them, and the scans leave Public Scans. ${keep}`,
-        confirmLabel: "Revoke share links",
+        title: t("revokeTitle", { count }),
+        description: t("revokeBody", { keep }),
+        confirmLabel: t("revokeConfirm"),
         danger: true,
         onConfirm: () => runScanAction(action, ids),
       });
@@ -225,17 +228,13 @@ export function DomainControlPanel({
         method: next === "block" ? "POST" : "DELETE",
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "That did not go through.");
+      if (!res.ok) throw new Error(data.error || t("actionFailed"));
       setBlock(data.block ?? null);
       setBlockKnown(true);
       setBlockLoadFailed(false);
-      setNotice(
-        next === "block"
-          ? "Scanning is switched off for this domain and everything under it."
-          : "Scanning is allowed again.",
-      );
+      setNotice(next === "block" ? t("blockedToast") : t("allowedToast"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That did not go through.");
+      setError(e instanceof Error ? e.message : t("actionFailed"));
     } finally {
       setBusy(null);
       setConfirming(null);
@@ -253,16 +252,14 @@ export function DomainControlPanel({
       {refreshFailed && (
         <InlineAlert tone="warning">
           <span className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Could not refresh this panel. What is shown may be out of date.
-            </span>
+            <span>{t("refreshFailed")}</span>
             <Button
               size="sm"
               variant="outline"
               className="h-8 text-xs"
               onClick={retry}
             >
-              Retry
+              {t("retry")}
             </Button>
           </span>
         </InlineAlert>
@@ -290,22 +287,22 @@ export function DomainControlPanel({
               <span className="block font-medium text-foreground">
                 {!blockKnown
                   ? checkingBlock
-                    ? "Checking whether scanning is switched off"
-                    : "Could not check whether scanning is switched off"
+                    ? t("blockChecking")
+                    : t("blockCheckFailed")
                   : block
-                    ? "Scanning is switched off for this domain"
-                    : "Scanning is allowed"}
+                    ? t("blockedTitle")
+                    : t("allowedTitle")}
               </span>
               <span className="block text-muted-foreground">
                 {!blockKnown
                   ? checkingBlock
-                    ? "The block switch stays locked until we know."
-                    : "Scanning may or may not be blocked right now. Try again before changing it."
+                    ? t("blockCheckingBody")
+                    : t("blockCheckFailedBody")
                   : block
                     ? block.liftable
-                      ? "Nobody can scan this domain or any host under it. You put this in place, so you can lift it."
-                      : "This block was put in place by staff, so it cannot be lifted here."
-                    : "Anyone can run a scan against this domain. Switching it off refuses every scan of it, from every account, including yours."}
+                      ? t("blockedLiftable")
+                      : t("blockedStaff")
+                    : t("allowedBody")}
               </span>
             </span>
           </p>
@@ -317,7 +314,7 @@ export function DomainControlPanel({
                 className="h-9 gap-1.5"
                 onClick={retry}
               >
-                Retry
+                {t("retry")}
               </Button>
             )}
             {(!blockKnown || !block || block.liftable) && (
@@ -333,7 +330,7 @@ export function DomainControlPanel({
                 ) : (
                   <Ban aria-hidden className="h-3.5 w-3.5" />
                 )}
-                {block ? "Allow scanning" : "Block scanning"}
+                {block ? t("allowScanning") : t("blockScanning")}
               </Button>
             )}
           </div>
@@ -345,22 +342,11 @@ export function DomainControlPanel({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Scans anyone can see
+              {t("listHeading")}
             </h4>
-            <InfoHint label="About scans anyone can see" size="lg">
-              <span className="block">
-                Every scan of this domain that someone who is not signed in can
-                already read: published ones, and ones behind an unlisted share
-                link. Unpublishing one removes it from this domain&rsquo;s host
-                page.
-              </span>
-              <span className="mt-2 block">
-                A live share link keeps working, and that link is what lists a
-                scan on Public Scans, so revoke it too. Either way the scan
-                stays in its own owner&rsquo;s private history: this controls
-                who can see a scan of your domain, not whether someone else may
-                keep their own record of work they did.
-              </span>
+            <InfoHint label={t("listAbout")} size="lg">
+              <span className="block">{t("listAboutOne")}</span>
+              <span className="mt-2 block">{t("listAboutTwo")}</span>
             </InfoHint>
           </div>
           {scans && scans.length > 0 && (
@@ -373,7 +359,7 @@ export function DomainControlPanel({
                 onClick={() => askScanAction("unpublish", selectedIds)}
               >
                 <EyeOff aria-hidden className="h-3.5 w-3.5" />
-                Take off public pages
+                {t("listTakeOff")}
               </Button>
               <Button
                 size="sm"
@@ -383,16 +369,14 @@ export function DomainControlPanel({
                 onClick={() => askScanAction("revoke-shares", selectedIds)}
               >
                 <Link2Off aria-hidden className="h-3.5 w-3.5" />
-                Revoke share links
+                {t("listRevokeLinks")}
               </Button>
             </div>
           )}
         </div>
 
         <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
-          You choose which scans of your domain anyone can see. The person who
-          ran a scan keeps their private copy, and you can only withdraw a scan
-          from view, never publish one.
+          {t("listIntro")}
         </p>
 
         {scans && scans.length > 0 && (
@@ -406,44 +390,40 @@ export function DomainControlPanel({
                   )
                 }
               />
-              Select all
+              {t("selectAll")}
             </label>
             <span aria-live="polite">
-              {pluralize(selectedIds.length, "scan")} selected
+              {t("selectedCount", { count: selectedIds.length })}
             </span>
           </div>
         )}
 
         {othersCount > 0 && (
           <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
-            {pluralize(othersCount, "was", "were")} run by another account.
+            {t("othersRun", { count: othersCount })}
           </p>
         )}
 
         {scans === null && loading ? (
           <p className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
             <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-            Loading scans of this domain
+            {t("loadingScans")}
           </p>
         ) : scans === null ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3.5 py-3 text-sm text-muted-foreground">
-            <span>
-              Could not load scans of this domain, so we cannot say whether any
-              are public.
-            </span>
+            <span>{t("scansLoadFailed")}</span>
             <Button
               size="sm"
               variant="outline"
               className="h-8 text-xs"
               onClick={retry}
             >
-              Retry
+              {t("retry")}
             </Button>
           </div>
         ) : scans.length === 0 ? (
           <p className="rounded-lg border border-border bg-card px-3.5 py-3 text-sm text-muted-foreground">
-            Nothing published. No scan of this domain is readable by anyone who
-            is not signed in.
+            {t("emptyScans")}
           </p>
         ) : (
           <div className="overflow-hidden rounded-lg border border-border bg-card">
@@ -455,7 +435,10 @@ export function DomainControlPanel({
                 >
                   <label className="-ml-2 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center">
                     <Checkbox
-                      aria-label={`Select ${scan.url.replace(/^https?:\/\//, "")}, scanned ${formatDate(scan.scannedAt)}`}
+                      aria-label={t("selectRow", {
+                        url: scan.url.replace(/^https?:\/\//, ""),
+                        date: fmt.date(scan.scannedAt) ?? "",
+                      })}
                       checked={selected.has(scan.publicId)}
                       onCheckedChange={(on) =>
                         toggleOne(scan.publicId, on === true)
@@ -470,15 +453,17 @@ export function DomainControlPanel({
                       {scan.url.replace(/^https?:\/\//, "")}
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-                      <span>{formatRelativeTime(scan.scannedAt)}</span>
+                      <span>{fmt.relativeTime(scan.scannedAt, now) ?? ""}</span>
                       <span aria-hidden>&middot;</span>
-                      <span>{pluralize(scan.findingsCount, "finding")}</span>
+                      <span>
+                        {t("findingsCount", { count: scan.findingsCount })}
+                      </span>
                       {!scan.isOwnScan && (
                         <>
                           <span aria-hidden>&middot;</span>
                           {/* Never a name or an email: that the scan exists is
                               already public, who ran it is not. */}
-                          <span>another account</span>
+                          <span>{t("anotherAccount")}</span>
                         </>
                       )}
                     </p>
@@ -497,22 +482,22 @@ export function DomainControlPanel({
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     {scan.isOwnScan && (
                       <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        Your scan
+                        {t("tagOwn")}
                       </span>
                     )}
                     {scan.isPublic && (
                       <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        Public on host page
+                        {t("tagPublic")}
                       </span>
                     )}
                     {scan.hasShareLink && (
                       <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        Share link
+                        {t("tagShare")}
                       </span>
                     )}
                     {scan.listed && (
                       <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        Listed on public scans
+                        {t("tagListed")}
                       </span>
                     )}
                   </div>
@@ -528,7 +513,7 @@ export function DomainControlPanel({
                           askScanAction("unpublish", [scan.publicId])
                         }
                       >
-                        Take off
+                        {t("rowTakeOff")}
                       </Button>
                     )}
                     {scan.hasShareLink && (
@@ -541,7 +526,7 @@ export function DomainControlPanel({
                           askScanAction("revoke-shares", [scan.publicId])
                         }
                       >
-                        Revoke link
+                        {t("rowRevokeLink")}
                       </Button>
                     )}
                   </div>
@@ -556,7 +541,7 @@ export function DomainControlPanel({
             href={ROUTES.HOST(domain)}
             className="mt-2 inline-flex items-center gap-1.5 rounded-sm text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            See the public host page for this domain
+            {t("seeHostPage")}
             <ExternalLink aria-hidden className="h-3 w-3" />
           </a>
         )}
@@ -567,9 +552,9 @@ export function DomainControlPanel({
       <ConfirmDialog
         open={confirming === "block"}
         onCancel={() => setConfirming(null)}
-        title="Switch scanning off for this domain?"
-        description="Every scan of this domain and of any host beneath it will be refused, from every account, including your own. Existing results are untouched. You can switch it back on here at any time."
-        confirmLabel="Block scanning"
+        title={t("blockConfirmTitle")}
+        description={t("blockConfirmBody")}
+        confirmLabel={t("blockScanning")}
         danger
         onConfirm={() => toggleBlock("block")}
       />
@@ -577,9 +562,9 @@ export function DomainControlPanel({
       <ConfirmDialog
         open={confirming === "unblock"}
         onCancel={() => setConfirming(null)}
-        title="Allow scanning of this domain again?"
-        description="Anyone will be able to run a scan against this domain and publish the result."
-        confirmLabel="Allow scanning"
+        title={t("allowConfirmTitle")}
+        description={t("allowConfirmBody")}
+        confirmLabel={t("allowScanning")}
         onConfirm={() => toggleBlock("unblock")}
       />
     </div>

@@ -1,19 +1,20 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { UrlDisplay } from "@/components/shared/url-display";
 import { cn } from "@/lib/ui/utils";
-import { plural } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
 import { focus } from "@/lib/ui/animations";
 import {
   type ScanEntry,
   getSeverityColor,
   getSeverityDot,
-  getSeverityLabel,
-  getRelativeTime,
+  getSeverityLabelKey,
   parseUrl,
 } from "./badge-types";
 
@@ -37,6 +38,9 @@ export function BadgeScanList({
   onSearchChange,
   onSelect,
 }: BadgeScanListProps) {
+  const t = useTranslations("badge");
+  const fmt = useFormatters();
+  const now = useNow();
   const filteredScans = scans.filter((s) => {
     if (!searchQuery) return true;
     const { subdomain, host, path } = parseUrl(s.url);
@@ -51,10 +55,10 @@ export function BadgeScanList({
     >
       <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Select a scan
+          {t("selectScan")}
         </h2>
         <span className="text-xs text-muted-foreground">
-          {scans.length} {plural(scans.length, "scan")}
+          {t("scanCount", { count: scans.length })}
         </span>
       </header>
 
@@ -66,8 +70,8 @@ export function BadgeScanList({
         <ListSearchInput
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="Search by domain"
-          label="Search recent scans by domain"
+          placeholder={t("searchPlaceholder")}
+          label={t("searchLabel")}
           className="flex-none"
         />
       </div>
@@ -78,8 +82,8 @@ export function BadgeScanList({
             variant="inline"
             size="sm"
             icon={Search}
-            title="Nothing matches that search"
-            description={`No scanned domain contains "${searchQuery}".`}
+            title={t("noMatchTitle")}
+            description={t("noMatchBody", { query: searchQuery })}
             action={
               <Button
                 variant="outline"
@@ -87,7 +91,7 @@ export function BadgeScanList({
                 onClick={() => onSearchChange("")}
                 className="bg-transparent"
               >
-                Clear search
+                {t("clearSearch")}
               </Button>
             }
           />
@@ -110,7 +114,7 @@ export function BadgeScanList({
                 <div className="flex min-w-0 flex-1 flex-col">
                   <UrlDisplay url={scan.url} size="md" />
                   <span className="text-xs text-muted-foreground">
-                    {getRelativeTime(scan.scanned_at)}
+                    {fmt.relativeTime(scan.scanned_at, now) ?? ""}
                   </span>
                 </div>
                 <span
@@ -123,7 +127,7 @@ export function BadgeScanList({
                     aria-hidden
                     className={cn("size-2 rounded-full", getSeverityDot(scan))}
                   />
-                  {getSeverityLabel(scan)}
+                  {t(getSeverityLabelKey(scan))}
                 </span>
               </button>
             );

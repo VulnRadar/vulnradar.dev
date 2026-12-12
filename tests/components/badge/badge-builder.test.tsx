@@ -15,11 +15,14 @@ vi.mock("next-intl", async (importOriginal) =>
 
 import {
   fireEvent,
-  render,
+  render as rtlRender,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Intl });
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import "../../_helpers/dom";

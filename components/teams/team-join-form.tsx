@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { API } from "@/lib/config/client-constants";
@@ -15,6 +16,7 @@ interface TeamJoinFormProps {
 }
 
 export function TeamJoinForm({ token, onSuccess }: TeamJoinFormProps) {
+  const t = useTranslations("teams");
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -30,13 +32,13 @@ export function TeamJoinForm({ token, onSuccess }: TeamJoinFormProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to accept invite");
+        setError(data.error || t("joinFailed"));
         return;
       }
       onSuccess();
       setTimeout(() => router.push("/teams"), 2000);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("joinWentWrong"));
     } finally {
       setLoading(false);
     }
@@ -56,7 +58,7 @@ export function TeamJoinForm({ token, onSuccess }: TeamJoinFormProps) {
           {loading && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
-          {loading ? "Joining..." : "Accept invite"}
+          {loading ? t("joining") : t("acceptInvite")}
         </Button>
         <Button
           asChild
@@ -64,7 +66,7 @@ export function TeamJoinForm({ token, onSuccess }: TeamJoinFormProps) {
           size="lg"
           className={cn("h-11 w-full border-border/60", authFocusRing)}
         >
-          <Link href="/teams">Decline</Link>
+          <Link href="/teams">{t("decline")}</Link>
         </Button>
       </div>
     </div>

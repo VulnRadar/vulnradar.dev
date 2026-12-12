@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -17,8 +18,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
-import { formatMonthDay } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
 import type { GithubRepo } from "./types";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { GithubIcon } from "./github-icon";
@@ -53,6 +53,8 @@ export function GithubRepoPickerModal({
   initialSelected,
   onConfirm,
 }: GithubRepoPickerModalProps) {
+  const t = useTranslations("repos");
+  const fmt = useFormatters();
   const [repos, setRepos] = useState<GithubRepo[] | null>(null);
   // Starts true, not false: loadRepos() runs from the `open` effect, which
   // fires AFTER the first committed render with open === true. On that frame
@@ -74,12 +76,12 @@ export function GithubRepoPickerModal({
       const res = await fetch(API.ACCOUNT_GITHUB_REPOS);
       const data = await res.json();
       if (!res.ok) {
-        setLoadError(data.error || "Failed to load repositories.");
+        setLoadError(data.error || t("pickerLoadFailed"));
         return;
       }
       setRepos(data.repos);
     } catch {
-      setLoadError("Failed to load repositories.");
+      setLoadError(t("pickerLoadFailed"));
     } finally {
       // `finally`, not a bare call after the try: the non-ok branch above
       // returns straight past that, so an API error left the spinner up
@@ -138,7 +140,7 @@ export function GithubRepoPickerModal({
       onOpenChange(false);
     } catch (err) {
       setConfirmError(
-        err instanceof Error ? err.message : "Failed to save your selection.",
+        err instanceof Error ? err.message : t("saveSelectionFailed"),
       );
     } finally {
       setConfirming(false);
@@ -161,11 +163,8 @@ export function GithubRepoPickerModal({
               <GithubIcon className="h-6 w-6 text-background" />
             </div>
             <div className="min-w-0">
-              <DialogTitle>Select repositories</DialogTitle>
-              <DialogDescription>
-                Pick which repos show up on your Repos page. Change this
-                anytime.
-              </DialogDescription>
+              <DialogTitle>{t("selectRepos")}</DialogTitle>
+              <DialogDescription>{t("pickerDescription")}</DialogDescription>
             </div>
           </div>
         </DialogHeader>
@@ -178,16 +177,20 @@ export function GithubRepoPickerModal({
           <ListSearchInput
             value={filter}
             onChange={setFilter}
-            placeholder="Search your repos..."
-            label="Search your GitHub repositories"
+            placeholder={t("searchPlaceholder")}
+            label={t("searchLabel")}
             className="flex-none shrink-0"
             disabled={loading || !repos}
           />
 
           <div className="flex items-center justify-between text-xs text-muted-foreground shrink-0">
             <span>
-              {selectedCount} selected
-              {repos ? ` of ${repos.length}` : ""}
+              {repos
+                ? t("pickerSelectedOf", {
+                    selected: selectedCount,
+                    total: repos.length,
+                  })
+                : t("pickerSelected", { selected: selectedCount })}
             </span>
             {/* Both were bare text-xs runs with no height and no padding, so
                 the hit area was the glyphs themselves. Ghost buttons at the
@@ -202,7 +205,9 @@ export function GithubRepoPickerModal({
                 disabled={loading || filteredRepos.length === 0}
                 className="px-2.5 text-xs font-medium text-primary hover:text-primary"
               >
-                Select all{filter.trim() ? " matching" : " visible"}
+                {filter.trim()
+                  ? t("pickerSelectAllMatching")
+                  : t("pickerSelectAllVisible")}
               </Button>
               <Button
                 type="button"
@@ -212,7 +217,7 @@ export function GithubRepoPickerModal({
                 disabled={selectedCount === 0}
                 className="px-2.5 text-xs font-medium text-muted-foreground"
               >
-                Clear
+                {t("pickerClear")}
               </Button>
             </div>
           </div>
@@ -226,8 +231,11 @@ export function GithubRepoPickerModal({
             {loading || loadError || !repos
               ? ""
               : filter.trim()
-                ? `${filteredRepos.length} of ${pluralize(repos.length, "repository", "repositories")} match.`
-                : `${pluralize(repos.length, "repository", "repositories")} loaded.`}
+                ? t("pickerSrMatch", {
+                    shown: filteredRepos.length,
+                    total: repos.length,
+                  })
+                : t("pickerSrLoaded", { count: repos.length })}
           </p>
 
           {/* rounded-md, not rounded-lg: the modal panel around it is
@@ -243,7 +251,7 @@ export function GithubRepoPickerModal({
                 className="flex items-center justify-center h-64 text-muted-foreground"
               >
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                <span className="sr-only">Loading your repositories</span>
+                <span className="sr-only">{t("loadingRepos")}</span>
               </div>
             ) : loadError ? (
               <div className="flex flex-col items-center justify-center gap-3 h-64 px-6 text-center">
@@ -257,7 +265,7 @@ export function GithubRepoPickerModal({
                   className="gap-1.5"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Retry
+                  {t("retry")}
                 </Button>
               </div>
             ) : filteredRepos.length === 0 ? (
@@ -268,8 +276,8 @@ export function GithubRepoPickerModal({
                   <EmptyState
                     variant="inline"
                     size="sm"
-                    title="No repositories on this account"
-                    description="GitHub returned nothing for this account. If you just created a repo or were added to one, reload to pick it up."
+                    title={t("pickerEmptyTitle")}
+                    description={t("pickerEmptyBody")}
                     action={
                       <Button
                         size="sm"
@@ -278,7 +286,7 @@ export function GithubRepoPickerModal({
                         className="gap-1.5 bg-transparent"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        Reload from GitHub
+                        {t("pickerReload")}
                       </Button>
                     }
                   />
@@ -287,8 +295,8 @@ export function GithubRepoPickerModal({
                     variant="inline"
                     size="sm"
                     icon={Search}
-                    title="Nothing matches that search"
-                    description={`No repo name or description contains "${filter}".`}
+                    title={t("pickerNoMatchTitle")}
+                    description={t("pickerNoMatchBody", { filter })}
                     action={
                       <Button
                         size="sm"
@@ -296,7 +304,7 @@ export function GithubRepoPickerModal({
                         onClick={() => setFilter("")}
                         className="bg-transparent"
                       >
-                        Clear search
+                        {t("clearSearch")}
                       </Button>
                     }
                   />
@@ -317,7 +325,9 @@ export function GithubRepoPickerModal({
                       <Checkbox
                         checked={checked}
                         onCheckedChange={() => toggle(repo.fullName)}
-                        aria-label={`Select ${repo.fullName}`}
+                        aria-label={t("pickerSelectRepo", {
+                          repo: repo.fullName,
+                        })}
                       />
                       {repo.private ? (
                         <Lock
@@ -338,7 +348,9 @@ export function GithubRepoPickerModal({
                         )}
                       </div>
                       <span className="hidden sm:inline text-[11px] text-muted-foreground shrink-0 tabular-nums">
-                        updated {formatMonthDay(repo.updatedAt)}
+                        {t("pickerUpdated", {
+                          date: fmt.monthDay(repo.updatedAt) ?? "",
+                        })}
                       </span>
                     </label>
                   );
@@ -363,7 +375,7 @@ export function GithubRepoPickerModal({
             onClick={() => onOpenChange(false)}
             disabled={confirming}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             // With nothing ticked this button is a bulk clear: it drops every
@@ -374,10 +386,9 @@ export function GithubRepoPickerModal({
               selectedCount > 0
                 ? handleConfirm()
                 : confirm({
-                    title: "Clear every selected repository?",
-                    description:
-                      "Nothing is ticked, so saving now removes all of them from your list. The repositories themselves are untouched, and you can pick them again.",
-                    confirmLabel: "Clear selection",
+                    title: t("pickerClearTitle"),
+                    description: t("pickerClearBody"),
+                    confirmLabel: t("pickerClearConfirm"),
                     danger: true,
                     onConfirm: handleConfirm,
                   })
@@ -389,8 +400,8 @@ export function GithubRepoPickerModal({
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
             {selectedCount > 0
-              ? `Load ${selectedCount} repo${selectedCount === 1 ? "" : "s"}`
-              : "Clear selection"}
+              ? t("pickerLoad", { count: selectedCount })
+              : t("pickerClearConfirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

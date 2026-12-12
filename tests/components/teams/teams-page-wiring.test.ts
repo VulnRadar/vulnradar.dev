@@ -101,7 +101,7 @@ describe("changing a role", () => {
 
   it("is the role dialog's save, not a second confirmation", () => {
     expect(PAGE).toContain("onChangeRole={handleChangeRole}");
-    expect(PAGE).not.toContain("changeRole");
+    expect(PAGE).not.toMatch(/\bchangeRole\b/);
   });
 });
 

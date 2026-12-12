@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -32,6 +33,7 @@ export function RenameTeamDialog({
   onRename: (name: string) => EditSaveOutcome | Promise<EditSaveOutcome>;
   onClose: () => void;
 }) {
+  const t = useTranslations("teams");
   // Mounted only while open, so every opening starts from the saved name and a
   // refetch of the team list cannot reset a draft that is being typed.
   const [name, setName] = useState(team.name);
@@ -44,15 +46,15 @@ export function RenameTeamDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Rename team"
+      title={t("renameTitle")}
       size="sm"
-      saveLabel="Save"
+      saveLabel={t("save")}
       dirty={name !== team.name}
       canSave={next !== null}
       onSave={() => (next === null ? undefined : onRename(next))}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={fieldId}>Name</Label>
+        <Label htmlFor={fieldId}>{t("renameName")}</Label>
         <Input
           id={fieldId}
           name="name"
@@ -63,8 +65,7 @@ export function RenameTeamDialog({
           autoFocus
         />
         <p id={`${fieldId}-help`} className="text-xs text-muted-foreground">
-          Everyone in {team.name} sees the new name straight away. They are not
-          told it changed.
+          {t("renameHelp", { team: team.name })}
         </p>
       </div>
     </EditDialog>

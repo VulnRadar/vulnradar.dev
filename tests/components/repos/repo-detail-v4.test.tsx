@@ -8,7 +8,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Intl });
 import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
 

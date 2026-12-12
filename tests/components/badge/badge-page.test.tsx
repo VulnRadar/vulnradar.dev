@@ -5,14 +5,10 @@
  * 6k18), and the shipped badge's own image as the preview.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
-vi.mock("next-intl", async (importOriginal) =>
-  (await import("../shared/_intl")).englishIntl(await importOriginal()),
-);
-
-import { fireEvent, render, screen } from "@testing-library/react";
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Intl });
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import "../../_helpers/dom";
@@ -131,7 +127,7 @@ describe("the badge surfaces", () => {
 
   it("keeps the scope switch and the revoke dialog the way they work today", () => {
     const preview = read("components/badge/badge-preview.tsx");
-    expect(preview).toContain("Update from anyone");
+    expect(preview).toContain('t("scopeTitle")');
     expect(preview).toContain("<ConfirmDialog");
     expect(preview).toContain('method: "PATCH"');
     expect(preview).toContain('method: "DELETE"');

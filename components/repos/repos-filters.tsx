@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { ArrowUpDown, CircleDot } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   FilterDropdown,
   ListFilterBar,
@@ -24,18 +26,18 @@ export const REPO_QUERY_DEFAULTS: RepoQuery = {
 };
 
 // Declaration order is menu order.
-const STATUS_LABELS: Record<RepoStatus, string> = {
-  any: "Any status",
-  scanned: "Scanned",
-  unscanned: "Not scanned",
-  findings: "Has findings",
-  clean: "Clean",
+const STATUS_KEYS: Record<RepoStatus, string> = {
+  any: "statusAny",
+  scanned: "statScanned",
+  unscanned: "statusUnscanned",
+  findings: "statusFindings",
+  clean: "statusClean",
 };
 
-const SORT_LABELS: Record<RepoSort, string> = {
-  updated: "Recently updated",
-  name: "Name A-Z",
-  findings: "Most findings",
+const SORT_KEYS: Record<RepoSort, string> = {
+  updated: "sortUpdated",
+  name: "sortName",
+  findings: "sortFindings",
 };
 
 /** Findings on the repo's last scan, or null when it has never been scanned.
@@ -102,29 +104,44 @@ export function ReposFilters({
   /** Narrowing controls only. The search field is always rendered. */
   showDropdowns?: boolean;
 }) {
+  const t = useTranslations("repos");
+  const statusLabels = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(STATUS_KEYS).map(([value, key]) => [value, t(key)]),
+      ) as Record<RepoStatus, string>,
+    [t],
+  );
+  const sortLabels = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(SORT_KEYS).map(([value, key]) => [value, t(key)]),
+      ) as Record<RepoSort, string>,
+    [t],
+  );
   return (
     <ListFilterBar>
       <ListSearchInput
         value={query.search}
         onChange={(search) => onChange({ search })}
-        placeholder="Search your repos..."
-        label="Search your GitHub repositories"
+        placeholder={t("searchPlaceholder")}
+        label={t("searchLabel")}
       />
       {showDropdowns && (
         <div className="flex flex-wrap items-center gap-2">
           <FilterDropdown
             icon={CircleDot}
-            label="Filter repositories by scan status"
+            label={t("filterStatusLabel")}
             value={query.status}
-            labels={STATUS_LABELS}
+            labels={statusLabels}
             active={query.status !== REPO_QUERY_DEFAULTS.status}
             onChange={(status) => onChange({ status })}
           />
           <FilterDropdown
             icon={ArrowUpDown}
-            label="Sort repositories"
+            label={t("sortLabel")}
             value={query.sort}
-            labels={SORT_LABELS}
+            labels={sortLabels}
             active={query.sort !== REPO_QUERY_DEFAULTS.sort}
             onChange={(sort) => onChange({ sort })}
           />

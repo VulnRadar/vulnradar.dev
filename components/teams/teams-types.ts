@@ -82,20 +82,33 @@ export const ROLE_COLORS: Record<string, string> = {
   viewer: "bg-muted text-muted-foreground border-border",
 };
 
+/** A translator for the teams namespace, as the pure helpers here take it. */
+export type TeamsT = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/** The teams.json key of each role's name. */
+export const ROLE_LABEL_KEYS: Record<string, string> = {
+  owner: "roleOwner",
+  admin: "roleAdmin",
+  manager: "roleManager",
+  operator: "roleOperator",
+  member: "roleMember",
+  viewer: "roleViewer",
+};
+
 /**
- * What each role can actually do, in the words of the person doing it.
- * Mirrors TEAM_ROLE_PERMISSIONS in lib/config/constants.ts.
+ * The key of what each role can actually do, in the words of the person doing
+ * it. Mirrors TEAM_ROLE_PERMISSIONS in lib/config/constants.ts.
  */
-export const ROLE_ABILITIES: Record<string, string> = {
-  owner: "Everything, plus renaming and deleting the team.",
-  admin:
-    "Invite and remove people, run scans, rename the team, read every report.",
-  manager:
-    "Invite and remove people, rename the team, read every report. Doesn't run scans.",
-  operator:
-    "Run scans, rename the team, read every report. Doesn't manage people.",
-  member: "Run scans and read every report.",
-  viewer: "Read reports. Cannot start a scan.",
+export const ROLE_ABILITY_KEYS: Record<string, string> = {
+  owner: "abilityOwner",
+  admin: "abilityAdmin",
+  manager: "abilityManager",
+  operator: "abilityOperator",
+  member: "abilityMember",
+  viewer: "abilityViewer",
 };
 
 // Most to least privileged is TEAM_ROLES' own declared key order (owner
@@ -112,6 +125,3 @@ export type InvitableRole =
 export const INVITABLE_ROLES = Object.values(TEAM_ROLES)
   .filter((r) => r !== TEAM_ROLES.OWNER)
   .reverse() as InvitableRole[];
-
-// Canonical relative-time formatter (see lib/ui/relative-time.ts).
-export { formatRelativeTime } from "@/lib/ui/relative-time";

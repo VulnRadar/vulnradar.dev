@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   Plus,
@@ -14,7 +15,6 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
-import { plural, pluralize } from "@/lib/ui/plural";
 import { ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
@@ -68,6 +68,7 @@ export function TeamsList({
   onOpenTeam,
   onShowCreate,
 }: TeamsListProps) {
+  const t = useTranslations("teams");
   const filtered = teams.filter((t) =>
     t.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
@@ -89,7 +90,7 @@ export function TeamsList({
       <EmptyState
         icon={AlertTriangle}
         tone="error"
-        title="Could not load your teams"
+        title={t("listLoadFailed")}
         description={loadError}
         action={
           onRetry && (
@@ -100,7 +101,7 @@ export function TeamsList({
               data-primary-action
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Try again
+              {t("tryAgain")}
             </Button>
           )
         }
@@ -110,29 +111,33 @@ export function TeamsList({
     body = planHasNoTeams ? (
       <EmptyState
         icon={Users}
-        title="Teams are not on your plan"
-        description="A team shares scans, schedules and alerts with the people you work with. Your plan does not include creating one, but you can still be invited to someone else's team."
+        title={t("noPlanTitle")}
+        description={t("noPlanBody")}
         action={
           <Button asChild size="sm" className="h-11 sm:h-8" data-primary-action>
-            <Link href={ROUTES.PRICING}>See plans</Link>
+            <Link href={ROUTES.PRICING}>{t("seePlans")}</Link>
           </Button>
         }
       />
     ) : invitationTeams.length > 0 ? (
       <EmptyState
         icon={Users}
-        title="No teams yet"
+        title={t("noTeamsTitle")}
         description={
           invitationTeams.length === 1
-            ? `Accept the invitation above to join ${invitationTeams[0]}, or create your own.`
-            : "Accept an invitation above to join that team, or create your own."
+            ? t("noTeamsInvitedOne", { team: invitationTeams[0] })
+            : t("noTeamsInvitedMany")
         }
       />
     ) : (
       <EmptyState
         icon={Users}
-        title="You are not in a team"
-        description={`A team shares scans, schedules and alerts with the people you work with. Create one, or ask a teammate to invite ${ownEmail || "you"}.`}
+        title={t("notInTeamTitle")}
+        description={
+          ownEmail
+            ? t("notInTeamBodyEmail", { email: ownEmail })
+            : t("notInTeamBody")
+        }
         action={
           <Button
             size="sm"
@@ -141,7 +146,7 @@ export function TeamsList({
             data-primary-action
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Create a team
+            {t("createATeam")}
           </Button>
         }
       />
@@ -151,8 +156,8 @@ export function TeamsList({
       <EmptyState
         icon={Search}
         size="sm"
-        title={`No team matches ${searchQuery}`}
-        description={`Search looks at team names. Clear it to see all ${teams.length}.`}
+        title={t("noMatchTitle", { query: searchQuery })}
+        description={t("noMatchBody", { count: teams.length })}
         action={
           <Button
             variant="outline"
@@ -160,7 +165,7 @@ export function TeamsList({
             onClick={() => onSearchChange("")}
             className="h-11 sm:h-8"
           >
-            Clear search
+            {t("clearSearch")}
           </Button>
         }
       />
@@ -179,8 +184,8 @@ export function TeamsList({
             "hidden border-b border-border py-2.5 text-xs font-semibold text-muted-foreground sm:grid",
           )}
         >
-          <span className="col-span-2">Team</span>
-          <span>Your role</span>
+          <span className="col-span-2">{t("columnTeam")}</span>
+          <span>{t("columnRole")}</span>
           <span aria-hidden />
         </div>
         <ul className="divide-y divide-border/70">
@@ -208,11 +213,13 @@ export function TeamsList({
                   <p className="truncate text-sm font-semibold text-foreground">
                     {team.name}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {pluralize(team.member_count, "member")}
+                  <p className="mt-0.5 line-clamp-2 break-words text-xs text-muted-foreground">
                     {team.role === "owner"
-                      ? ", yours"
-                      : `, owned by ${team.owner_name || team.owner_email}`}
+                      ? t("memberCountYours", { count: team.member_count })
+                      : t("memberCountOwnedBy", {
+                          count: team.member_count,
+                          owner: team.owner_name || team.owner_email,
+                        })}
                   </p>
                 </div>
                 <RolePill
@@ -237,17 +244,11 @@ export function TeamsList({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Teams
+              {t("heading")}
             </h1>
-            <InfoHint label="About teams">
-              Everyone on a team can open every report run under it, and the
-              role you give someone decides whether they can also start scans or
-              invite people.
-            </InfoHint>
+            <InfoHint label={t("aboutTeams")}>{t("aboutTeamsBody")}</InfoHint>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            A team shares its scans.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         {/* No create on a plan without teams (teams-free-plan.html): the
             empty state below carries See plans instead. */}
@@ -260,7 +261,7 @@ export function TeamsList({
             data-qa="teams-create"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Create team
+            {t("createTeam")}
           </Button>
         )}
       </div>
@@ -268,16 +269,18 @@ export function TeamsList({
       {atLimit && (
         <InlineAlert tone="warning">
           <strong className="font-semibold">
-            {owned} of {teamLimit} {plural(teamLimit, "team")} on your plan.
+            {t("planQuota", { owned, limit: teamLimit })}
           </strong>{" "}
-          Delete or hand over a team you own to create another, or{" "}
-          <Link
-            href={ROUTES.PRICING}
-            className="font-medium underline underline-offset-2"
-          >
-            see plans with more
-          </Link>
-          .
+          {t.rich("atLimitRest", {
+            link: (chunks) => (
+              <Link
+                href={ROUTES.PRICING}
+                className="font-medium underline underline-offset-2"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
         </InlineAlert>
       )}
 
@@ -286,8 +289,8 @@ export function TeamsList({
       <ListSearchInput
         value={searchQuery}
         onChange={onSearchChange}
-        placeholder="Search teams..."
-        label="Search teams by name"
+        placeholder={t("searchPlaceholder")}
+        label={t("searchLabel")}
         className="flex-none sm:max-w-[360px]"
       />
 
@@ -296,14 +299,17 @@ export function TeamsList({
       {!loading &&
         (searchQuery && filtered.length > 0 ? (
           <p className="text-xs text-muted-foreground">
-            {filtered.length} of {pluralize(teams.length, "team")} match{" "}
-            {searchQuery}.
+            {t("matchLine", {
+              shown: filtered.length,
+              total: teams.length,
+              query: searchQuery,
+            })}
           </p>
         ) : (
           showsQuota &&
           !planHasNoTeams && (
             <p className="text-xs text-muted-foreground">
-              {owned} of {teamLimit} {plural(teamLimit, "team")} on your plan.
+              {t("planQuota", { owned, limit: teamLimit })}
             </p>
           )
         ))}

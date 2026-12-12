@@ -37,9 +37,34 @@ const PUBLIC_SCANS = "app/public-scans/page.tsx";
 const TEAMS = "components/teams/teams-list.tsx";
 const CREDITS = "components/billing/credits-overview.tsx";
 
+/**
+ * A translated surface keeps its words in lib/i18n/messages/en/<ns>.json, so
+ * the source holds t("key"). The English sentence is put back in its place
+ * before the source is read, which is what the rows below are written in.
+ */
+function withEnglish(source: string, ns?: string): string {
+  if (!ns) return source;
+  const en = JSON.parse(
+    fs.readFileSync(path.join(ROOT, `lib/i18n/messages/en/${ns}.json`), "utf8"),
+  ) as Record<string, string>;
+  return source.replace(
+    /\bt\("(\w+)"(?:,\s*\{[^}]*\})?\)/g,
+    (whole, key: string) => (key in en ? JSON.stringify(en[key]) : whole),
+  );
+}
+
+function sourceOf(row: Row): string {
+  return withEnglish(
+    fs.readFileSync(path.join(ROOT, row.file), "utf8"),
+    row.ns,
+  );
+}
+
 interface Row {
   id: string;
   file: string;
+  /** The i18n namespace the file reads its words from, when it does. */
+  ns?: string;
   label: string;
   /** Opening words of a sentence that now lives only inside the hint. */
   moved: string[];
@@ -71,6 +96,7 @@ const ROWS: Row[] = [
   },
   {
     id: "UP-04",
+    ns: "domains",
     file: DOMAIN_PAGE,
     label: "About managing this domain",
     moved: ["Verifying proved you own it"],
@@ -81,6 +107,7 @@ const ROWS: Row[] = [
   },
   {
     id: "UP-05",
+    ns: "domains",
     file: CONTROL_PANEL,
     label: "About scans anyone can see",
     moved: [
@@ -92,6 +119,7 @@ const ROWS: Row[] = [
   },
   {
     id: "UP-06",
+    ns: "badge",
     file: BADGE_PAGE,
     label: "About badge updates",
     moved: ["The badge is tied to the scanned URL"],
@@ -101,6 +129,7 @@ const ROWS: Row[] = [
   },
   {
     id: "UP-07",
+    ns: "badge",
     file: BADGE_PREVIEW,
     label: "About updating from anyone's scan",
     moved: ["Their notes and identity stay private", "Turn this on if other"],
@@ -111,6 +140,7 @@ const ROWS: Row[] = [
   },
   {
     id: "UP-09",
+    ns: "repos",
     file: REPOS,
     label: "About repo scanning",
     moved: ["Looks for hardcoded secrets"],
@@ -125,6 +155,7 @@ const ROWS: Row[] = [
   },
   {
     id: "UP-11",
+    ns: "teams",
     file: TEAMS,
     label: "About teams",
     moved: ["Everyone on a team can open every report"],
@@ -151,8 +182,8 @@ const ROWS: Row[] = [
 const flat = (s: string) => s.replace(/\s+/g, " ");
 
 describe.each(ROWS)("$id in $file", (row) => {
-  const hints = findInfoHints(row.file);
-  const outside = flat(textOutsideHints(row.file));
+  const hints = findInfoHintsInSource(sourceOf(row));
+  const outside = flat(textOutsideHintsInSource(sourceOf(row)));
 
   it("has the hint, named for what it explains", () => {
     expect(
@@ -166,7 +197,7 @@ describe.each(ROWS)("$id in $file", (row) => {
   });
 
   it("keeps the line that has to stay visible", () => {
-    const source = flat(fs.readFileSync(path.join(ROOT, row.file), "utf8"));
+    const source = flat(sourceOf(row));
     for (const text of row.kept ?? []) {
       expect(outside.includes(text) || source.includes(text), text).toBe(true);
     }
@@ -204,7 +235,11 @@ describe("UP-08 in app/compare/page.tsx", () => {
 describe("the attack surface says each fact once", () => {
   it("keeps subdomain coverage in the page hint and not in the section hint", () => {
     const section = flat(
-      (findInfoHints(DOMAINS_SECTION)[0]?.childText ?? []).join(" "),
+      (
+        findInfoHintsInSource(
+          fs.readFileSync(path.join(ROOT, DOMAINS_SECTION), "utf8"),
+        )[0]?.childText ?? []
+      ).join(" "),
     );
     expect(section).not.toContain("covers every subdomain");
   });

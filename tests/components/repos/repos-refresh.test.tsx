@@ -9,7 +9,11 @@ import { describe, expect, it, vi } from "vitest";
 import React from "react";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
+import { translatorFor } from "../teams/_translate";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Intl });
 import "../../_helpers/dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScanRepoPanel } from "@/components/repos/scan-repo-panel";
@@ -74,7 +78,7 @@ describe("ScanRepoPanel", () => {
 });
 
 describe("ReposRail", () => {
-  it("names the account, the selection and what a scan looks at", () => {
+  it("names the account, the selection and what a scan looks at", async () => {
     const onChange = vi.fn();
     render(
       <ReposRail
@@ -85,8 +89,9 @@ describe("ReposRail", () => {
     );
     expect(screen.getByText("alexrivera")).toBeTruthy();
     expect(screen.getByText("6 repos selected")).toBeTruthy();
+    const t = await translatorFor("repos");
     for (const line of SCAN_LOOKS_AT)
-      expect(screen.getByText(line)).toBeTruthy();
+      expect(screen.getByText(t(line))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(onChange).toHaveBeenCalled();
     expect(

@@ -2,15 +2,13 @@
 
 import Link from "next/link";
 import { X, ExternalLink } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { pluralize } from "@/lib/ui/plural";
-import {
-  type Member,
-  type MemberScan,
-  formatRelativeTime,
-} from "./teams-types";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
+import { type Member, type MemberScan } from "./teams-types";
 
 interface TeamMemberScansProps {
   member: Member;
@@ -37,8 +35,9 @@ const scanParam = (scan: MemberScan): string | number =>
 const ROW = "flex min-h-[60px] items-center gap-3 px-4 py-2.5";
 
 function ScansSkeleton() {
+  const t = useTranslations("teams");
   return (
-    <SkeletonRegion label="Loading scans">
+    <SkeletonRegion label={t("memberScansLoading")}>
       <div className="divide-y divide-border/50">
         {["55%", "40%", "62%"].map((w, i) => (
           <div key={i} className={ROW}>
@@ -67,6 +66,9 @@ export function TeamMemberScans({
   onPageChange,
   onPageSizeChange,
 }: TeamMemberScansProps) {
+  const t = useTranslations("teams");
+  const fmt = useFormatters();
+  const now = useNow();
   const label = member.name || member.email;
   // The nested tone: this panel is a drill-down opened from a row of the
   // members panel above it, so it reads as subordinate rather than as a peer.
@@ -78,12 +80,12 @@ export function TeamMemberScans({
       <div className="flex items-center justify-between gap-3 border-b border-border/50 px-4 py-3.5">
         <div className="min-w-0">
           <h2 className="truncate text-base font-semibold tracking-tight text-foreground">
-            {label}&apos;s scans
+            {t("memberScansHeading", { name: label })}
           </h2>
           {/* While loading the count is not known yet, so it is not stated. */}
           {!loading && !loadError && (
             <p className="text-xs text-muted-foreground">
-              {pluralize(scans.length, "scan")} total
+              {t("memberScansTotal", { count: scans.length })}
             </p>
           )}
         </div>
@@ -92,7 +94,7 @@ export function TeamMemberScans({
           size="sm"
           className="h-11 w-11 sm:h-8 sm:w-8 p-0 shrink-0"
           onClick={onClose}
-          aria-label="Close member scans"
+          aria-label={t("memberScansClose")}
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </Button>
@@ -107,8 +109,7 @@ export function TeamMemberScans({
       ) : scans.length === 0 ? (
         <div className="py-12 text-center px-5">
           <p className="text-sm text-muted-foreground">
-            {label} has not run a scan under this team yet. Scans they start
-            while signed in show up here.
+            {t("memberScansEmpty", { name: label })}
           </p>
         </div>
       ) : (
@@ -121,8 +122,10 @@ export function TeamMemberScans({
                     {scan.url}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatRelativeTime(new Date(scan.scanned_at))},{" "}
-                    {pluralize(scan.findings_count, "issue")}
+                    {t("memberScanMeta", {
+                      time: fmt.relativeTime(scan.scanned_at, now) ?? "",
+                      count: scan.findings_count,
+                    })}
                   </p>
                 </div>
                 <Button
@@ -135,7 +138,7 @@ export function TeamMemberScans({
                       keeps in its address bar. */}
                   <Link href={`/history?scan=${scanParam(scan)}`}>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    View
+                    {t("view")}
                   </Link>
                 </Button>
               </li>

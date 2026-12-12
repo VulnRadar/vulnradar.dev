@@ -12,8 +12,10 @@ import { roleNote } from "@/components/teams/team-detail-header";
 import { ofLimit } from "@/components/teams/team-side-rail";
 import { ownedTeamCount } from "@/components/teams/teams-list";
 import { inviteRolesNote } from "@/components/teams/team-invite-form";
+import { translatorFor } from "./_translate";
 import type { Member, Team } from "@/components/teams/teams-types";
 
+const t = await translatorFor("teams");
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
@@ -114,7 +116,7 @@ describe("the team page layout", () => {
 
   it("marks the primary phone actions for the QA gate", () => {
     expect(HEADER).toMatch(/onClick=\{onInvite\}\s+data-primary-action/);
-    expect(LIST).toMatch(/Create team/);
+    expect(LIST).toContain('t("createTeam")');
     expect(LIST).toContain("data-primary-action");
   });
 });
@@ -176,17 +178,17 @@ describe("roleNote", () => {
   ];
 
   it("says nothing to the owner", () => {
-    expect(roleNote("owner", roster, 1)).toBe("");
+    expect(roleNote("owner", roster, 1, t)).toBe("");
   });
 
   it("names who can change a viewer's role, never the viewer", () => {
-    expect(roleNote("viewer", roster, 3)).toBe(
+    expect(roleNote("viewer", roster, 3, t)).toBe(
       "As viewer you can read every report. You cannot run scans or invite people. Priya and Jordan can change your role.",
     );
   });
 
   it("does not name anyone for a role that manages people", () => {
-    expect(roleNote("admin", roster, 2)).toBe(
+    expect(roleNote("admin", roster, 2, t)).toBe(
       "As admin you can invite and remove people and run scans. Only the owner can delete the team.",
     );
   });
@@ -194,8 +196,8 @@ describe("roleNote", () => {
 
 describe("plan numbers", () => {
   it("prints the bare count for an uncapped plan", () => {
-    expect(ofLimit(3, 5)).toBe("3 of 5");
-    expect(ofLimit(3, -1)).toBe("3");
+    expect(ofLimit(3, 5, t)).toBe("3 of 5");
+    expect(ofLimit(3, -1, t)).toBe("3");
   });
 
   it("counts owned teams, which is what the create cap counts", () => {
@@ -206,10 +208,10 @@ describe("plan numbers", () => {
 
 describe("inviteRolesNote", () => {
   it("lists the grantable roles most privileged first", () => {
-    expect(inviteRolesNote("manager", ["viewer", "manager"])).toBe(
+    expect(inviteRolesNote("manager", ["viewer", "manager"], t)).toBe(
       "Roles you can give: manager, viewer.",
     );
-    expect(inviteRolesNote("owner", ["viewer", "admin"])).toBe(
+    expect(inviteRolesNote("owner", ["viewer", "admin"], t)).toBe(
       "Roles you can give: admin, viewer. Owner is not invitable; use Transfer ownership.",
     );
   });

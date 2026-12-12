@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { StatCards } from "@/components/shared/stat-cards";
 import type { GithubRepo, RepoScanSummary } from "./types";
 
@@ -22,6 +23,7 @@ export function ReposStats({
   repos: GithubRepo[];
   summaries: Record<string, RepoScanSummary>;
 }) {
+  const t = useTranslations("repos");
   if (repos.length === 0) return null;
 
   const scanned = repos.filter((r) => summaries[r.fullName]).length;
@@ -40,22 +42,22 @@ export function ReposStats({
       items={[
         {
           value: repos.length,
-          label: repos.length === 1 ? "Repo" : "Repos",
+          label: t("statRepos"),
         },
         {
           value: scanned,
-          label: "Scanned",
+          label: t("statScanned"),
         },
         {
           value: clean,
-          label: "Came back clean",
+          label: t("statClean"),
         },
         {
           // Counts the LATEST scan of each repo, not every scan ever run, so
           // rescanning a repo replaces its contribution rather than adding to
           // it. That is the number the rows below add up to.
           value: findings,
-          label: "Findings total",
+          label: t("statFindings"),
         },
       ]}
     />

@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../_helpers/intl";
 
 // The dialog renders through a portal, which renderToStaticMarkup leaves
 // empty; only the copy is under test here.
@@ -48,14 +49,16 @@ function render(extra: Record<string, unknown>): string {
     ...extra,
   });
   return renderToStaticMarkup(
-    <GithubScanResultModal
-      open
-      onOpenChange={() => {}}
-      loading={false}
-      repoFullName="octocat/hello-world"
-      error={null}
-      outcome={outcome}
-    />,
+    <Intl>
+      <GithubScanResultModal
+        open
+        onOpenChange={() => {}}
+        loading={false}
+        repoFullName="octocat/hello-world"
+        error={null}
+        outcome={outcome}
+      />
+    </Intl>,
   ).replace(/<!-- -->/g, "");
 }
 

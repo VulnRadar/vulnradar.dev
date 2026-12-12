@@ -30,6 +30,11 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../_helpers/intl";
+
+function renderIntl(element: import("react").ReactElement): string {
+  return renderToStaticMarkup(<Intl>{element}</Intl>);
+}
 
 const seeds: unknown[] = [];
 
@@ -96,7 +101,12 @@ const {
   memberActions,
   roleChangeDescription,
 } = await import("@/components/teams/team-members-list");
-const { ROLE_ABILITIES } = await import("@/components/teams/teams-types");
+const { translatorFor } = await import("./_translate");
+const t = await translatorFor("teams");
+const ROLE_ABILITIES = {
+  viewer: t("abilityViewer"),
+  manager: t("abilityManager"),
+};
 const { canAssignTeamRole } = await import("@/lib/config/client-constants");
 
 import type { Member, Team } from "@/components/teams/teams-types";
@@ -163,7 +173,7 @@ async function submit(props: DialogProps) {
 
 describe("rename team", () => {
   function renderRename(onRename = vi.fn(), onClose = vi.fn()) {
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <RenameTeamDialog team={team} onRename={onRename} onClose={onClose} />,
     );
     return { html, onRename, onClose };
@@ -262,7 +272,7 @@ describe("rename team", () => {
 
 describe("the header's Rename team trigger", () => {
   function renderHeader(currentRole: string) {
-    return renderToStaticMarkup(
+    return renderIntl(
       <TeamDetailHeader
         team={team}
         currentRole={currentRole}
@@ -311,7 +321,7 @@ describe("the header's Rename team trigger", () => {
 describe("invite someone", () => {
   function renderInvite(currentRole: string, onInvite = vi.fn()) {
     const onClose = vi.fn();
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <TeamInviteDialog
         currentRole={currentRole}
         onInvite={onInvite}
@@ -420,7 +430,7 @@ describe("invite someone", () => {
   });
 
   it("renders the copy-once link card after a successful send", () => {
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <TeamInviteLinkCard
         token="tok123"
         email="new@example.com"
@@ -441,7 +451,7 @@ describe("invite someone", () => {
   });
 
   it("says Copied once the link has been copied", () => {
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <TeamInviteLinkCard
         token="tok123"
         email="new@example.com"
@@ -455,7 +465,7 @@ describe("invite someone", () => {
   });
 
   it("announces nothing until the link has been copied", () => {
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <TeamInviteLinkCard
         token="tok123"
         email="new@example.com"
@@ -479,7 +489,7 @@ describe("change a member's role", () => {
     ) => void | Promise<void> = vi.fn(),
     onClose = vi.fn(),
   ) {
-    const html = renderToStaticMarkup(
+    const html = renderIntl(
       <ChangeRoleDialog
         member={sam}
         assignableRoles={assignable}
@@ -523,7 +533,7 @@ describe("change a member's role", () => {
   });
 
   it("names the person and the new role in the description", () => {
-    expect(roleChangeDescription("Sam Rivera", "manager", "viewer")).toBe(
+    expect(roleChangeDescription("Sam Rivera", "manager", "viewer", t)).toBe(
       "Sam Rivera becomes viewer. That changes what they can do with this team's scans straight away.",
     );
     seeds.push("viewer");
@@ -574,7 +584,7 @@ describe("change a member's role", () => {
 
 describe("the member row's Actions trigger", () => {
   function renderList(currentRole: string) {
-    return renderToStaticMarkup(
+    return renderIntl(
       <TeamMembersList
         // Two people: a team of one is the "just you" state, not a list.
         members={[owner, sam]}
@@ -620,7 +630,7 @@ describe("the member row's menu", () => {
     expect(src).toContain('from "@/components/shared/action-menu"');
     expect(src).toContain("<ActionMenu");
     expect(src).not.toContain("DropdownMenu");
-    expect(src).toContain("Change role...");
+    expect(src).toContain('t("changeRoleItem")');
   });
 
   it("gives an owner Change role and Remove on anyone but the owner", () => {

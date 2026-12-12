@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Globe, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { DomainControlPanel } from "@/components/domains/domain-control-panel";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -10,7 +11,7 @@ import { InfoHint } from "@/components/shared/info-hint";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { Button } from "@/components/ui/button";
 import { API, ROUTES } from "@/lib/config/client-constants";
-import { formatDate } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 
 /**
  * A verified domain's own page.
@@ -40,6 +41,8 @@ export default function DomainPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = useTranslations("domains");
+  const fmt = useFormatters();
   const { id } = use(params);
   const domainId = Number(id);
 
@@ -89,6 +92,7 @@ export default function DomainPage({
   // /attack-surface, not the Developer tab: the domains list moved there,
   // and the developer tab keeps only a pointer for old ?dtab=domains links.
   const backHref = ROUTES.ATTACK_SURFACE;
+  const isVerified = domain?.status === "verified";
 
   return (
     <AppPageShell maxWidth="max-w-4xl" padding="py-8 sm:py-10">
@@ -99,33 +103,33 @@ export default function DomainPage({
         className="-my-1.5 inline-flex items-center gap-1.5 py-1.5 text-sm text-muted-foreground hover:text-foreground rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        Attack surface
+        {t("backAttack")}
       </Link>
 
       <header className="mt-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              {loading ? "Domain" : (domain?.domain ?? "Domain")}
+              {loading
+                ? t("domainFallback")
+                : (domain?.domain ?? t("domainFallback"))}
             </h1>
-            <InfoHint label="About managing this domain" size="md">
-              Verifying proved you own it; this is what that ownership lets you
-              do about everyone else&apos;s scans: whether they stay published,
-              and whether their share links keep working.
+            <InfoHint label={t("aboutDomain")} size="md">
+              {t("aboutDomainBody")}
             </InfoHint>
           </div>
-          {domain?.status === "verified" && (
+          {isVerified && (
             <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
-              Verified
+              {t("verified")}
             </span>
           )}
         </div>
         <p className="mt-2 leading-relaxed text-muted-foreground">
-          Scans of this domain that other people have published.
+          {t("scansSubtitle")}
         </p>
         {domain?.verified_at && (
           <p className="mt-1 text-xs text-muted-foreground">
-            Verified {formatDate(domain.verified_at)}
+            {t("verifiedOn", { date: fmt.date(domain.verified_at) ?? "" })}
           </p>
         )}
       </header>
@@ -133,18 +137,18 @@ export default function DomainPage({
       {loading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Loading this domain
+          {t("loadingDomain")}
         </p>
       ) : notFound ? (
         <div className="rounded-xl border border-border bg-card p-6">
-          <InlineAlert tone="error" title="We could not find that domain">
-            It may have been removed, or it belongs to another account.
+          <InlineAlert tone="error" title={t("notFoundTitle")}>
+            {t("notFoundBody")}
           </InlineAlert>
           <Button asChild variant="outline" className="mt-4">
-            <Link href={backHref}>Back to attack surface</Link>
+            <Link href={backHref}>{t("backToAttack")}</Link>
           </Button>
         </div>
-      ) : domain?.status !== "verified" ? (
+      ) : !isVerified ? (
         // The controls below all rest on proven ownership, so there is nothing
         // to show until the DNS record is in place. That record, and the
         // Verify now button, stay on the domains list where adding one starts.
@@ -157,12 +161,10 @@ export default function DomainPage({
             />
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground">
-                This domain is not verified yet
+                {t("notVerifiedTitle")}
               </p>
               <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                Add the TXT record shown on the attack surface page and verify
-                it. These controls need proof you own the domain, because they
-                change what other people&apos;s scans of it can show.
+                {t("notVerifiedBody")}
               </p>
               {domain?.last_check_error && (
                 <p className="mt-2 text-xs text-destructive">
@@ -170,7 +172,7 @@ export default function DomainPage({
                 </p>
               )}
               <Button asChild variant="outline" size="sm" className="mt-3">
-                <Link href={backHref}>Go to attack surface</Link>
+                <Link href={backHref}>{t("goToAttack")}</Link>
               </Button>
             </div>
           </div>

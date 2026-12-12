@@ -15,16 +15,16 @@
  * one that knows why (a role ceiling, a seat cap, an owner told to transfer
  * the team before leaving it). A rejected fetch has no server message at all,
  * and its native text ("Failed to fetch") is not something to show a person,
- * so it becomes the connection sentence the rest of the page already uses.
+ * so it becomes the connection sentence the rest of the page already uses,
+ * which the caller passes in already translated.
  */
-export const TEAMS_UNREACHABLE =
-  "We could not reach the server. Check your connection and try again.";
 
 export async function sendTeamsRequest(
   url: string,
   method: "POST" | "PATCH" | "DELETE",
   body: unknown,
   fallback: string,
+  unreachable: string,
 ): Promise<void> {
   let res: Response;
   try {
@@ -34,7 +34,7 @@ export async function sendTeamsRequest(
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error(TEAMS_UNREACHABLE);
+    throw new Error(unreachable);
   }
   if (res.ok) return;
 

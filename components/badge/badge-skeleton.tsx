@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import {
@@ -19,8 +20,9 @@ const ROW_COUNT = 5;
  * so the page prints it on the first frame instead.
  */
 export function BadgeDataSkeleton() {
+  const t = useTranslations("badge");
   return (
-    <SkeletonRegion label="Loading your scans">
+    <SkeletonRegion label={t("loadingScans")}>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 max-lg:order-last">
           <section

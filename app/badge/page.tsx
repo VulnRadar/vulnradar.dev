@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 // AppPageShell, the signed-in app chrome, not PublicPageShell. /badge was in
 // PUBLIC_PATHS and briefly rendered the public marketing nav to match; it is a
 // builder over the caller's own scan history, so it is signed-in only now (see
@@ -24,6 +25,7 @@ import {
 } from "@/components/badge";
 
 export default function BadgePage() {
+  const t = useTranslations("badge");
   const [scans, setScans] = useState<ScanEntry[]>([]);
   const [loading, setLoading] = useState(true);
   // A failed load is not "nothing to badge": that state tells the user to
@@ -79,10 +81,9 @@ export default function BadgePage() {
   function handleSelect(scan: ScanEntry) {
     if (builderDirty && scan.id !== selected?.id) {
       confirm({
-        title: "Discard your badge changes?",
-        description:
-          "The changes you made to this badge are not saved. Switching to another scan throws them away.",
-        confirmLabel: "Discard changes",
+        title: t("discardTitle"),
+        description: t("discardBody"),
+        confirmLabel: t("discardConfirm"),
         danger: true,
         onConfirm: () => void selectScan(scan),
       });
@@ -154,18 +155,12 @@ export default function BadgePage() {
       <header className="mb-6 max-w-2xl">
         <div className="flex items-center gap-2">
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Badge
+            {t("heading")}
           </h1>
-          <InfoHint label="About badge updates">
-            The badge is tied to the scanned URL, not to one scan: every time
-            you scan it again, the badge updates on its own. Paste the embed
-            code once and forget it.
-          </InfoHint>
+          <InfoHint label={t("aboutUpdates")}>{t("aboutUpdatesBody")}</InfoHint>
         </div>
         <p className="text-muted-foreground mt-2 leading-relaxed">
-          Pick a scan, choose what the badge says, and get an image that links
-          back to the full report. Paste the embed code once, it keeps itself
-          current.
+          {t("intro")}
         </p>
       </header>
 
@@ -175,11 +170,11 @@ export default function BadgePage() {
         <EmptyState
           icon={AlertTriangle}
           tone="error"
-          title="Couldn't load your scans"
-          description="Your scans and any badges already embedded are unaffected. This only stopped the list from loading."
+          title={t("loadFailedTitle")}
+          description={t("loadFailedBody")}
           action={
             <Button variant="outline" size="sm" onClick={fetchBadgeScans}>
-              Try again
+              {t("tryAgain")}
             </Button>
           }
         />
@@ -189,8 +184,7 @@ export default function BadgePage() {
         <div className="flex flex-col gap-6">
           {truncatedAt !== null && (
             <InlineAlert tone="info" live="off">
-              Showing the {truncatedAt} URLs you scanned most recently. Badges
-              you already placed for older URLs keep working.
+              {t("truncated", { count: truncatedAt })}
             </InlineAlert>
           )}
           {/* The scan list is the page's first step, so on a phone it comes

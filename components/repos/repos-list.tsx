@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { SeverityPill } from "@/components/history/severity-pill";
 import {
@@ -9,9 +10,8 @@ import {
 } from "@/components/scanner/severity-badge";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
-import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
-import { formatMonthDay } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { GithubIcon } from "./github-icon";
 import type { GithubRepo, RepoScanSummary } from "./types";
 
@@ -78,13 +78,14 @@ function LastScan({
   summary: RepoScanSummary | undefined;
   summariesFailed: boolean;
 }) {
+  const t = useTranslations("repos");
   if (!summary) {
     return (
       <span className="text-[11px] text-muted-foreground/70">
         {/* "Not scanned yet" is a claim, and with the history fetch failed we
             do not know it: this row used to say it about a repo scanned
             yesterday, contradicting the banner above the list. */}
-        {summariesFailed ? "Last scan unknown" : "Not scanned yet"}
+        {summariesFailed ? t("lastScanUnknown") : t("notScannedYet")}
       </span>
     );
   }
@@ -92,7 +93,7 @@ function LastScan({
     return (
       <span className="inline-flex items-center gap-1.5 rounded-md border border-[hsl(var(--success))]/20 bg-[hsl(var(--success))]/10 px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--success))]">
         <ShieldCheck aria-hidden className="h-3 w-3" />
-        Clean
+        {t("statusClean")}
       </span>
     );
   }
@@ -124,6 +125,8 @@ function ReposRow({
   onOpen: (fullName: string) => void;
   onScan: (fullName: string) => void;
 }) {
+  const t = useTranslations("repos");
+  const fmt = useFormatters();
   const worst = worstSeverity(summary);
   const isClean = !!summary && !worst;
   const tone = worst ? severityTone(worst) : null;
@@ -182,13 +185,13 @@ function ReposRow({
           </span>
           {repo.private && (
             <span className="hidden shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground sm:inline">
-              Private
+              {t("private")}
             </span>
           )}
         </span>
         {summary ? (
           <span className="mt-0.5 block text-[11px] text-muted-foreground">
-            {pluralize(summary.scanCount, "scan")}
+            {t("scanCount", { count: summary.scanCount })}
           </span>
         ) : (
           repo.description && (
@@ -206,7 +209,7 @@ function ReposRow({
         <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
           <LastScan summary={summary} summariesFailed={summariesFailed} />
           <span className="text-[11px] tabular-nums text-muted-foreground">
-            Updated {formatMonthDay(repo.updatedAt)}
+            {t("updatedOn", { date: fmt.monthDay(repo.updatedAt) ?? "" })}
           </span>
         </span>
       </button>
@@ -219,9 +222,9 @@ function ReposRow({
         <LastScan summary={summary} summariesFailed={summariesFailed} />
       </div>
 
-      <div className="hidden w-16 sm:flex sm:items-center sm:justify-end">
+      <div className="hidden w-24 sm:flex sm:items-center sm:justify-end">
         <span className="text-xs tabular-nums text-muted-foreground">
-          {formatMonthDay(repo.updatedAt)}
+          {fmt.monthDay(repo.updatedAt) ?? ""}
         </span>
       </div>
 
@@ -230,7 +233,7 @@ function ReposRow({
         variant="outline"
         disabled={scanning}
         onClick={() => onScan(repo.fullName)}
-        className="h-11 w-11 shrink-0 p-0 sm:h-8 sm:w-24 sm:justify-self-end sm:gap-1.5 sm:px-3"
+        className="h-11 w-11 shrink-0 p-0 sm:h-8 sm:w-32 sm:justify-self-end sm:gap-1.5 sm:px-3"
       >
         {scanning ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -245,10 +248,16 @@ function ReposRow({
             label was the only thing making the column wide enough to squeeze
             the repository name on a narrow phone. */}
         <span className="hidden sm:inline">
-          {summary ? "Rescan" : summariesFailed ? "Run scan" : "Scan"}
+          {summary
+            ? t("rowRescan")
+            : summariesFailed
+              ? t("rowRunScan")
+              : t("rowScan")}
         </span>
         <span className="sr-only sm:hidden">
-          {summary ? "Rescan" : "Scan"} {repo.fullName}
+          {summary
+            ? t("rowRescanSr", { repo: repo.fullName })
+            : t("rowScanSr", { repo: repo.fullName })}
         </span>
       </Button>
     </div>
@@ -270,6 +279,7 @@ export function ReposList({
   onOpen: (fullName: string) => void;
   onScan: (fullName: string) => void;
 }) {
+  const t = useTranslations("repos");
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       {/* Every track here has a fixed width except the name, so a header
@@ -283,10 +293,10 @@ export function ReposList({
         )}
       >
         <span className="w-9" aria-hidden />
-        <span>Repository</span>
-        <span className="w-40 text-center">Last scan</span>
-        <span className="w-16 text-right">Updated</span>
-        <span className="w-24 text-right">Actions</span>
+        <span>{t("colRepository")}</span>
+        <span className="w-40 text-center">{t("colLastScan")}</span>
+        <span className="w-24 text-right">{t("colUpdated")}</span>
+        <span className="w-32 text-right">{t("colActions")}</span>
       </div>
 
       <div className="divide-y divide-border">

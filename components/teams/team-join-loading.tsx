@@ -1,4 +1,5 @@
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AuthLayout } from "@/components/auth/auth-layout";
 
 /**
@@ -6,11 +7,8 @@ import { AuthLayout } from "@/components/auth/auth-layout";
  * callers: the page's own Suspense fallback, the page's "checking who you are
  * signed in as" branch, and the route fallback below.
  */
-export function TeamJoinLoading({
-  label = "Checking your invitation",
-}: {
-  label?: string;
-}) {
+export function TeamJoinLoading({ label }: { label?: string }) {
+  const t = useTranslations("teams");
   return (
     <div className="border-l-2 border-border pl-4" aria-busy="true">
       <div className="flex items-center gap-2.5">
@@ -22,11 +20,11 @@ export function TeamJoinLoading({
             but the size stays on AuthHeading's Tier B scale so the heading
             does not change size when the invitation resolves. */}
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          One moment
+          {t("joinLoadingTitle")}
         </h1>
       </div>
       <p className="text-sm text-muted-foreground mt-2" role="status">
-        {label}
+        {label ?? t("joinLoadingInvite")}
       </p>
     </div>
   );

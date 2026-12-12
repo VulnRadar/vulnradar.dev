@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("token=a%26b"),
@@ -25,14 +26,22 @@ describe("/teams/join for someone signed out", () => {
     ["Sign in", "/login"],
     ["Create an account first", "/signup"],
   ])("%s carries the invitation", (name, path) => {
-    render(<JoinTeamPage />);
+    render(
+      <Intl>
+        <JoinTeamPage />
+      </Intl>,
+    );
     expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(
       `${path}?redirect=${BACK}`,
     );
   });
 
   it("no longer says the invitation has to be reopened from the email", () => {
-    render(<JoinTeamPage />);
+    render(
+      <Intl>
+        <JoinTeamPage />
+      </Intl>,
+    );
     expect(document.body.textContent).not.toContain(
       "invite link from your email",
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { X, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,13 +11,11 @@ import { CopiedAnnouncement } from "@/components/shared/copy-feedback";
 import { canAssignTeamRole } from "@/lib/config/client-constants";
 import {
   INVITABLE_ROLES,
-  ROLE_ABILITIES,
+  ROLE_ABILITY_KEYS,
   type InvitableRole,
+  type TeamsT,
 } from "./teams-types";
-
-function roleLabel(role: string): string {
-  return role.charAt(0).toUpperCase() + role.slice(1);
-}
+import { roleLabelOf, roleOptionOf } from "./use-role-text";
 
 /**
  * The roles this viewer may hand out, least privileged first. The team roles
@@ -40,11 +39,17 @@ export function defaultInviteRole(
 export function inviteRolesNote(
   currentRole: string,
   roles: readonly InvitableRole[],
+  t: TeamsT,
+  locale = "en",
 ): string {
-  const list = `Roles you can give: ${[...roles].reverse().join(", ")}.`;
-  return currentRole === "owner"
-    ? `${list} Owner is not invitable; use Transfer ownership.`
-    : list;
+  const list = new Intl.ListFormat(locale, {
+    style: "long",
+    type: "unit",
+  }).format([...roles].reverse().map((r) => roleLabelOf(t, r)));
+  return t(
+    currentRole === "owner" ? "inviteRolesOwnerNote" : "inviteRolesNote",
+    { roles: list },
+  );
 }
 
 /** The body POST /api/v3/teams/members takes for an invite. */
@@ -67,6 +72,8 @@ export function TeamInviteDialog({
   onInvite: (email: string, role: InvitableRole) => Promise<void>;
   onClose: () => void;
 }) {
+  const t = useTranslations("teams");
+  const locale = useLocale();
   const roles = assignableInviteRoles(currentRole);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<InvitableRole>(() =>
@@ -80,18 +87,18 @@ export function TeamInviteDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Invite someone"
-      description="We email them a link. You can also copy it and send it yourself."
+      title={t("inviteTitle")}
+      description={t("inviteDescription")}
       size="sm"
       dirty={email !== "" || role !== defaultInviteRole(roles)}
       canSave={canSave}
-      saveLabel="Send invite"
-      savingLabel="Sending..."
+      saveLabel={t("inviteSend")}
+      savingLabel={t("inviteSending")}
       onSave={() => onInvite(email.trim(), role)}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="invite-email">Email address</Label>
+          <Label htmlFor="invite-email">{t("inviteEmail")}</Label>
           <Input
             id="invite-email"
             type="email"
@@ -103,7 +110,7 @@ export function TeamInviteDialog({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="invite-role">Join as</Label>
+          <Label htmlFor="invite-role">{t("inviteJoinAs")}</Label>
           <select
             id="invite-role"
             value={role}
@@ -113,16 +120,16 @@ export function TeamInviteDialog({
           >
             {roles.map((r) => (
               <option key={r} value={r}>
-                {roleLabel(r)}
+                {roleOptionOf(t, r)}
               </option>
             ))}
           </select>
           <p id="invite-role-hint" className="text-xs text-muted-foreground">
-            {ROLE_ABILITIES[role]}
+            {t(ROLE_ABILITY_KEYS[role])}
           </p>
         </div>
         <p className="text-sm text-muted-foreground">
-          {inviteRolesNote(currentRole, roles)}
+          {inviteRolesNote(currentRole, roles, t, locale)}
         </p>
       </div>
     </EditDialog>
@@ -147,21 +154,22 @@ export function TeamInviteLinkCard({
   onCopy: () => void;
   onClose: () => void;
 }) {
+  const t = useTranslations("teams");
   const inviteUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/teams/join?token=${token}`;
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium">Invite sent to {email}</p>
+          <p className="text-sm font-medium">{t("inviteSentTo", { email })}</p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            This link works once. Copy it if you would rather send it yourself.
+            {t("inviteLinkOnce")}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Dismiss the invite link"
+          aria-label={t("inviteLinkDismiss")}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:w-9"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -182,7 +190,7 @@ export function TeamInviteLinkCard({
           ) : (
             <Copy className="h-4 w-4" aria-hidden="true" />
           )}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("copied") : t("copy")}
         </Button>
         <CopiedAnnouncement copied={copied} noun="invite link" />
       </div>

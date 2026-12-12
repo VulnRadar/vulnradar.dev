@@ -29,13 +29,13 @@ describe("repo picker accessibility", () => {
     expect(src).not.toContain("aria-live");
     expect(src).toMatch(/aria-busy=\{loading\}/);
     expect(src).toMatch(
-      /<p role="status" className="sr-only">[\s\S]{0,400}repositories"\)\} loaded\./,
+      /<p role="status" className="sr-only">[\s\S]{0,400}pickerSrLoaded/,
     );
   });
 
   it("names the spinner and gives the load failure an alert role", () => {
     expect(src).toMatch(
-      /role="status"[\s\S]{0,200}<Loader2[\s\S]{0,120}sr-only">Loading your repositories/,
+      /role="status"[\s\S]{0,200}<Loader2[\s\S]{0,120}sr-only">\{t\("loadingRepos"\)\}/,
     );
     expect(src).toMatch(/role="alert"[^>]*>\s*\{loadError\}/);
   });

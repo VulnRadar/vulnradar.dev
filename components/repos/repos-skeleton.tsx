@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { StatCardsSkeleton } from "@/components/shared/stat-cards";
@@ -18,8 +19,9 @@ const GRID = "sm:grid-cols-[1rem_minmax(0,1fr)_10.5rem_5.5rem_auto]";
  *  The page's title block is NOT here: it needs no data, so the page renders
  *  it for real and only this region waits. */
 export function ReposDataSkeleton() {
+  const t = useTranslations("repos");
   return (
-    <SkeletonRegion label="Loading your repositories">
+    <SkeletonRegion label={t("loadingRepos")}>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-5">
           {/* The Scan a repo panel: header band, then the select, the ref field

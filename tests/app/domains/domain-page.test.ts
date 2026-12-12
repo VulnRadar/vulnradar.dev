@@ -20,6 +20,9 @@ const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 const PAGE = read("app/domains/[id]/page.tsx");
+const EN = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "lib/i18n/messages/en/domains.json"), "utf8"),
+) as Record<string, string>;
 const PUBLIC_PATHS = read("lib/config/public-paths.ts");
 
 describe("the domain management page", () => {
@@ -49,13 +52,15 @@ describe("the domain management page", () => {
     // Both an unusable id and an id the caller cannot see collapse into one
     // rendered state, so the page cannot answer them differently.
     expect(PAGE).toContain("const notFound = !validId || missing;");
-    expect(PAGE).toMatch(/could not find that domain/i);
+    expect(PAGE).toContain('t("notFoundTitle")');
+    expect(EN.notFoundTitle).toMatch(/could not find that domain/i);
   });
 
   it("shows nothing to act on until the domain is verified", () => {
     // Every control in the panel rests on proven ownership.
-    expect(PAGE).toContain('domain?.status !== "verified"');
-    expect(PAGE).toMatch(/not verified yet/i);
+    expect(PAGE).toContain('const isVerified = domain?.status === "verified"');
+    expect(PAGE).toContain("!isVerified ?");
+    expect(EN.notVerifiedTitle).toMatch(/not verified yet/i);
   });
 
   it("offers the way back before the content, not after it", () => {

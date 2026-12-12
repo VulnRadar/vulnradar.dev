@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Play } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +29,7 @@ export function ScanRepoPanel({
   scanning: boolean;
   onScan: (repoFullName: string, ref?: string) => void;
 }) {
+  const t = useTranslations("repos");
   const [chosen, setChosen] = useState("");
   const [ref, setRef] = useState("");
   // The first repository until the reader picks one, so the panel is usable
@@ -43,11 +45,10 @@ export function ScanRepoPanel({
     >
       <header className="flex items-center gap-2 border-b border-border px-4 py-3 sm:px-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Scan a repo
+          {t("scanPanelTitle")}
         </h2>
-        <InfoHint label="About scanning a repo">
-          Pattern-based secret detection runs on every file. An AI code review
-          runs on top and may not cover every file in a large repo.
+        <InfoHint label={t("scanPanelAbout")}>
+          {t("scanPanelAboutBody")}
         </InfoHint>
       </header>
       <form
@@ -59,7 +60,7 @@ export function ScanRepoPanel({
       >
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="scan-repo-name" className="text-[13px] font-medium">
-            Repository
+            {t("scanPanelRepo")}
           </Label>
           <select
             id="scan-repo-name"
@@ -76,13 +77,13 @@ export function ScanRepoPanel({
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="scan-repo-ref" className="text-[13px] font-medium">
-            Branch or ref
+            {t("scanPanelRef")}
           </Label>
           <Input
             id="scan-repo-ref"
             value={ref}
             onChange={(e) => setRef(e.target.value)}
-            placeholder="Default branch"
+            placeholder={t("defaultBranch")}
             maxLength={255}
             autoComplete="off"
             spellCheck={false}
@@ -99,7 +100,7 @@ export function ScanRepoPanel({
           ) : (
             <Play className="h-4 w-4" aria-hidden="true" />
           )}
-          Run scan
+          {t("runScan")}
         </Button>
       </form>
     </section>

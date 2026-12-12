@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,6 +44,7 @@ export function TeamAvatarPicker({
   onChange: (avatarUrl: string | null) => void;
   onError: (message: string) => void;
 }) {
+  const t = useTranslations("teams");
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
@@ -56,11 +58,11 @@ export function TeamAvatarPicker({
     if (fileRef.current) fileRef.current.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      onError("Pick an image file for the team picture.");
+      onError(t("pictureNotImage"));
       return;
     }
     if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
-      onError(`That image is too big. Keep it under ${MAX_MB}MB.`);
+      onError(t("pictureTooBig", { max: MAX_MB }));
       return;
     }
     const reader = new FileReader();
@@ -69,7 +71,7 @@ export function TeamAvatarPicker({
       setOpen(false);
       setCropSrc(reader.result as string);
     };
-    reader.onerror = () => onError("That image could not be read.");
+    reader.onerror = () => onError(t("pictureUnreadable"));
     reader.readAsDataURL(file);
   }
 
@@ -83,15 +85,13 @@ export function TeamAvatarPicker({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onError(data.error || "That picture could not be saved. Try again.");
+        onError(data.error || t("pictureSaveFailed"));
         return;
       }
       onChange(data.avatarUrl ?? null);
       setCropSrc(null);
     } catch {
-      onError(
-        "We could not reach the server, so the picture was not changed. Check your connection and try again.",
-      );
+      onError(t("pictureUnreachable"));
     } finally {
       setSaving(false);
     }
@@ -114,16 +114,15 @@ export function TeamAvatarPicker({
         {saving && (
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
         )}
-        {team.avatar_url ? "Change picture" : "Add a picture"}
+        {team.avatar_url ? t("changePicture") : t("addPicture")}
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>Team picture</DialogTitle>
+            <DialogTitle>{t("pictureTitle")}</DialogTitle>
             <DialogDescription>
-              Shows next to the team name for everyone in it. Any image up to{" "}
-              {MAX_MB}MB, cropped to a square.
+              {t("pictureDescription", { max: MAX_MB })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-3.5">
@@ -142,7 +141,7 @@ export function TeamAvatarPicker({
                 disabled={saving}
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Upload
+                {t("upload")}
               </Button>
               {team.avatar_url && (
                 <Button
@@ -152,17 +151,16 @@ export function TeamAvatarPicker({
                   onClick={() => {
                     setOpen(false);
                     confirm({
-                      title: "Remove the team picture?",
-                      description:
-                        "The team goes back to its default initials for everyone in it. We do not keep a copy of the image.",
-                      confirmLabel: "Remove picture",
+                      title: t("removePictureTitle"),
+                      description: t("removePictureDescription"),
+                      confirmLabel: t("removePictureConfirm"),
                       danger: true,
                       onConfirm: () => save(""),
                     });
                   }}
                   disabled={saving}
                 >
-                  Remove
+                  {t("remove")}
                 </Button>
               )}
             </div>
@@ -173,7 +171,7 @@ export function TeamAvatarPicker({
               data-primary-action
               onClick={() => setOpen(false)}
             >
-              Close
+              {t("close")}
             </Button>
           </DialogFooter>
         </DialogContent>

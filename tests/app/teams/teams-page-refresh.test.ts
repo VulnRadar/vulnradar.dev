@@ -16,6 +16,10 @@ import { runOnce } from "@/components/teams/run-once";
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const PAGE = read("app/teams/page.tsx");
+const EN = JSON.parse(read("lib/i18n/messages/en/teams.json")) as Record<
+  string,
+  string
+>;
 
 function handler(name: string): string {
   const start = PAGE.search(new RegExp(`\\n  (?:async )?function ${name}\\(`));
@@ -131,21 +135,25 @@ describe("the confirm copy", () => {
   );
 
   it("withdraws an invite rather than cancelling a cancel", () => {
-    expect(copy).toContain('confirmLabel: "Withdraw invite"');
-    expect(copy).not.toContain('confirmLabel: "Cancel invite"');
+    expect(copy).toContain('confirmLabel: t("confirmWithdrawLabel")');
+    expect(EN.confirmWithdrawLabel).toBe("Withdraw invite");
   });
 
   it("no confirm button repeats the default dismiss verb, Cancel", () => {
-    const labels = copy.match(/confirmLabel: "[^"]*"/g) ?? [];
-    expect(labels).toHaveLength(5);
-    for (const label of labels) expect(label).not.toMatch(/Cancel/);
+    const keys = [...copy.matchAll(/confirmLabel: t\("(\w+)"\)/g)].map(
+      (m) => m[1],
+    );
+    expect(keys).toHaveLength(5);
+    for (const key of keys) expect(EN[key]).not.toMatch(/Cancel/);
   });
 
   it("names what each title acts on (team-delete-confirm and siblings)", () => {
-    expect(copy).toContain("title: `Delete ${c.teamName}?`");
-    expect(copy).toContain("title: `Leave ${c.teamName}?`");
-    expect(copy).toContain("title: `Withdraw the invite to ${c.label}?`");
-    expect(copy).toContain("title: `Decline the ${c.teamName} invitation?`");
+    expect(copy).toContain('t("confirmDeleteTitle", { team: c.teamName })');
+    expect(copy).toContain('t("confirmLeaveTitle", { team: c.teamName })');
+    expect(copy).toContain('t("confirmWithdrawTitle", { email: c.label })');
+    expect(copy).toContain('t("confirmDeclineTitle", { team: c.teamName })');
+    expect(EN.confirmDeleteTitle).toBe("Delete {team}?");
+    expect(EN.confirmDeclineTitle).toBe("Decline the {team} invitation?");
   });
 });
 
@@ -175,7 +183,8 @@ describe("declining an invitation", () => {
 
 describe("a ?team= that is not in the list", () => {
   it("says the team is gone instead of silently showing the list", () => {
-    expect(PAGE).toContain("You are no longer in this team");
+    expect(PAGE).toContain('t("goneTitle")');
+    expect(EN.goneTitle).toBe("You are no longer in this team");
     expect(PAGE).toMatch(/const missingTeam =\s*!loading &&\s*!loadError &&/);
   });
 });

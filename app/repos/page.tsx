@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -11,6 +12,7 @@ import { API, ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { GithubIcon } from "@/components/repos/github-icon";
+import { SCAN_LOOKS_AT } from "@/components/repos/repos-rail";
 import { GithubRepoPickerModal } from "@/components/repos/github-repo-picker-modal";
 import { GithubScanResultModal } from "@/components/repos/github-scan-result-modal";
 import { RepoDetail } from "@/components/repos/repo-detail";
@@ -44,13 +46,7 @@ interface GithubStatus {
   workingSetError?: string;
 }
 
-const STATUS_UNKNOWN_MESSAGE =
-  "Your GitHub connection status could not be loaded, so this page cannot tell whether you have connected an account.";
-
 type SummaryMap = Record<string, RepoScanSummary>;
-
-const WORKING_SET_UNKNOWN_MESSAGE =
-  "Your repositories could not be loaded. That is a problem on our side, not an empty working set.";
 
 /**
  * Null when the history could not be read, which is not the same as having
@@ -71,6 +67,7 @@ async function fetchSummaries(): Promise<SummaryMap | null> {
 }
 
 export default function ReposPage() {
+  const t = useTranslations("repos");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   /** A failed *load*, as opposed to a failed action. Never auto-dismissed. */
@@ -104,8 +101,8 @@ export default function ReposPage() {
 
   useEffect(() => {
     if (success) {
-      const t = setTimeout(() => setSuccess(null), 5000);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setSuccess(null), 5000);
+      return () => clearTimeout(timer);
     }
   }, [success]);
   // Only the action banner auto-dismisses. `error` is feedback on something
@@ -115,8 +112,8 @@ export default function ReposPage() {
   // it lives in loadError below, which never times out and offers a retry.
   useEffect(() => {
     if (error) {
-      const t = setTimeout(() => setError(null), 8000);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setError(null), 8000);
+      return () => clearTimeout(timer);
     }
   }, [error]);
 
@@ -161,7 +158,7 @@ export default function ReposPage() {
       // body that actually carries a boolean `connected` counts as an answer.
       if (!res.ok || typeof data?.connected !== "boolean") {
         setStatus(null);
-        setLoadError(data?.error || STATUS_UNKNOWN_MESSAGE);
+        setLoadError(data?.error || t("statusUnknown"));
       } else {
         setStatus(data);
         if (data.connected && data.selectedRepos?.length) {
@@ -173,17 +170,17 @@ export default function ReposPage() {
             // "No repos selected yet" empty state directly under the banner
             // saying this was NOT an empty working set. Left null, the
             // failure replaces that empty state instead of sitting above it.
-            setLoadError(data.workingSetError || WORKING_SET_UNKNOWN_MESSAGE);
+            setLoadError(data.workingSetError || t("workingSetUnknown"));
           }
           applySummaries(await summariesRequest);
         }
       }
     } catch {
       setStatus(null);
-      setLoadError(STATUS_UNKNOWN_MESSAGE);
+      setLoadError(t("statusUnknown"));
     }
     setLoading(false);
-  }, [applySummaries]);
+  }, [applySummaries, t]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- init() is a useCallback the rule cannot see into; its first statement is an awaited fetch, so nothing calls setState synchronously here. It is a useCallback rather than a function declared inside this effect so the load-failure banner's Try again button can re-run the identical load.
@@ -202,7 +199,7 @@ export default function ReposPage() {
     });
     const data = await res.json().catch(() => ({}) as { error?: string });
     if (!res.ok) {
-      throw new Error(data.error || "Failed to save your selection.");
+      throw new Error(data.error || t("saveSelectionFailed"));
     }
     // The picker is only reachable from a status we read back, so `prev` is
     // never null here; the guard is what keeps that true rather than
@@ -211,8 +208,8 @@ export default function ReposPage() {
     setRepos(fetchedRepos.filter((r) => selected.includes(r.fullName)));
     setSuccess(
       selected.length > 0
-        ? `${selected.length} repo${selected.length === 1 ? "" : "s"} loaded.`
-        : "Selection cleared.",
+        ? t("loadedCount", { count: selected.length })
+        : t("selectionCleared"),
     );
     loadSummaries();
   };
@@ -238,7 +235,7 @@ export default function ReposPage() {
         });
         const data = await res.json();
         if (!res.ok) {
-          const message = data.error || "Failed to scan this repository.";
+          const message = data.error || t("scanFailed");
           setScanModalError(message);
           return null;
         }
@@ -265,13 +262,13 @@ export default function ReposPage() {
         // Closing the modal aborts the request rather than just hiding it --
         // that's an intentional cancellation, not a failure worth surfacing.
         if (err instanceof Error && err.name === "AbortError") return null;
-        setScanModalError("Failed to scan this repository.");
+        setScanModalError(t("scanFailed"));
         return null;
       } finally {
         setScanningRepo(null);
       }
     },
-    [],
+    [t],
   );
 
   const activeRepo = activeRepoName
@@ -306,18 +303,14 @@ export default function ReposPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                Repos
+                {t("heading")}
               </h1>
-              <InfoHint label="About repo scanning">
-                Looks for hardcoded secrets, injection bugs, and other
-                code-level issues. Any kind of repo works, this isn&apos;t
-                web-app-only.
+              <InfoHint label={t("aboutScanning")}>
+                {t("aboutScanningBody")}
               </InfoHint>
             </div>
             <p className="text-sm text-muted-foreground mt-1 max-w-prose">
-              Run a security review on your repo source: bots, games, CLIs,
-              libraries, not only web apps. Code-level issues, not URL or HTTP
-              problems.
+              {t("intro")}
             </p>
           </div>
           {repos && repos.length > 0 && (
@@ -328,7 +321,7 @@ export default function ReposPage() {
               onClick={() => setPickerOpen(true)}
             >
               <GithubIcon className="h-3.5 w-3.5" />
-              Select repositories
+              {t("selectRepos")}
             </Button>
           )}
         </div>
@@ -342,8 +335,7 @@ export default function ReposPage() {
           role="status"
           className="text-xs text-muted-foreground px-1 leading-relaxed"
         >
-          Scan history could not be loaded, so the &ldquo;last scanned&rdquo;
-          line on each repository below is missing rather than empty.
+          {t("summariesFailedNote")}
         </p>
       )}
 
@@ -374,7 +366,7 @@ export default function ReposPage() {
             }}
             className="text-xs font-medium hover:underline opacity-70 hover:opacity-100 transition-opacity rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Dismiss
+            {t("dismiss")}
           </button>
         </div>
       )}
@@ -399,8 +391,8 @@ export default function ReposPage() {
         <EmptyState
           icon={AlertTriangle}
           tone="error"
-          title={loadError ?? STATUS_UNKNOWN_MESSAGE}
-          description="Nothing has changed about your GitHub connection or the repos you picked. This is a problem reading them, not a change to them."
+          title={loadError ?? t("statusUnknown")}
+          description={t("loadErrorDescription")}
           action={
             <Button
               variant="outline"
@@ -412,7 +404,7 @@ export default function ReposPage() {
                 init();
               }}
             >
-              Retry
+              {t("retry")}
             </Button>
           }
         />
@@ -421,39 +413,35 @@ export default function ReposPage() {
           <div className="flex flex-col gap-4 min-w-0">
             <div className="flex flex-col gap-1">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                Repos
+                {t("heading")}
               </h1>
               <p className="text-sm text-muted-foreground max-w-prose">
-                Run a security review on your repo source: any kind of repo, not
-                just web apps. Bots, games, CLIs, libraries, whatever. Not
-                URL/HTTP problems, actual code-level issues.
+                {t("introNotConnected")}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {["Hardcoded secrets", "SQL injection", "Command injection"].map(
-                (label) => (
-                  <span
-                    key={label}
-                    className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground"
-                  >
-                    {label}
-                  </span>
-                ),
-              )}
+              {SCAN_LOOKS_AT.slice(0, 3).map((key) => (
+                <span
+                  key={key}
+                  className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  {t(key)}
+                </span>
+              ))}
             </div>
             <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  Repo access hasn&apos;t been granted yet
+                  {t("notGrantedTitle")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Grant it from your GitHub connection in Social settings.
+                  {t("notGrantedBody")}
                 </p>
               </div>
               <Button asChild className="gap-2 shrink-0">
                 <Link href={`${ROUTES.PROFILE}?tab=social`}>
                   <GithubIcon className="h-4 w-4" />
-                  Go to Social settings
+                  {t("goSocial")}
                 </Link>
               </Button>
             </div>
@@ -506,8 +494,10 @@ export default function ReposPage() {
                 className="text-destructive"
               />
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-destructive">Critical:</span>{" "}
-                hardcoded credential committed to source control
+                <span className="font-medium text-destructive">
+                  {t("exampleCritical")}
+                </span>{" "}
+                {t("exampleBody")}
               </p>
             </div>
           </div>
@@ -528,14 +518,16 @@ export default function ReposPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">
-                  No repos selected yet
+                  {t("noReposTitle")}
                 </p>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Signed in as{" "}
-                  <span className="font-mono text-foreground/80">
-                    {status.githubUsername}
-                  </span>
-                  . Pick which repos should show up here.
+                  {t.rich("signedInAs", {
+                    name: () => (
+                      <span className="font-mono text-foreground/80">
+                        {status.githubUsername}
+                      </span>
+                    ),
+                  })}
                 </p>
               </div>
               <Button
@@ -543,7 +535,7 @@ export default function ReposPage() {
                 onClick={() => setPickerOpen(true)}
               >
                 <GithubIcon className="h-4 w-4" />
-                Select repositories
+                {t("selectRepos")}
               </Button>
             </div>
           ) : (
@@ -580,8 +572,8 @@ export default function ReposPage() {
                   <EmptyState
                     icon={Search}
                     size="sm"
-                    title="No repos match those filters"
-                    description="Search matches on the repository name and its description."
+                    title={t("noMatchTitle")}
+                    description={t("noMatchBody")}
                     action={
                       <Button
                         variant="outline"
@@ -589,7 +581,7 @@ export default function ReposPage() {
                         onClick={() => setRepoQuery(REPO_QUERY_DEFAULTS)}
                         className="bg-transparent"
                       >
-                        Clear filters
+                        {t("clearFilters")}
                       </Button>
                     }
                   />

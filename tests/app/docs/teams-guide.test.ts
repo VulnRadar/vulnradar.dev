@@ -31,9 +31,15 @@ describe("/docs/teams as a guide", () => {
     expect(toc.map((item) => item.id)).toContain("transfer");
     const dialog = read("components/teams/transfer-ownership-dialog.tsx");
     const header = read("components/teams/team-detail-header.tsx");
-    expect(header).toContain("Transfer ownership");
-    expect(dialog).toContain("New owner");
-    expect(dialog).toContain("You become an admin.");
+    const en = JSON.parse(read("lib/i18n/messages/en/teams.json")) as Record<
+      string,
+      string
+    >;
+    expect(header).toContain('t("transferOwnership")');
+    expect(en.transferOwnership).toBe("Transfer ownership");
+    expect(dialog).toContain('t("transferNewOwner")');
+    expect(en.transferNewOwner).toBe("New owner");
+    expect(en.transferDescription).toContain("You become an admin.");
     const section = page.slice(
       page.indexOf('id="transfer"'),
       page.indexOf('id="sharing"'),

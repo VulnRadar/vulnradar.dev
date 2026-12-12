@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, PowerOff, Users } from "lucide-react";
 
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -13,11 +14,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { usePagination } from "@/components/ui/pagination-control";
-import {
-  API,
-  TEAM_ROLE_INVITE_LABELS,
-  hasTeamPermission,
-} from "@/lib/config/client-constants";
+import { API, hasTeamPermission } from "@/lib/config/client-constants";
 import {
   type Team,
   type Member,
@@ -39,19 +36,19 @@ import { TeamSideRail } from "@/components/teams/team-side-rail";
 import { TeamDetailSkeleton } from "@/components/teams/teams-skeleton";
 import { ownedTeamCount } from "@/components/teams/teams-list";
 import { useCopyFeedback } from "@/components/shared/copy-feedback";
+import { roleLabelOf } from "@/components/teams/use-role-text";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
-import {
-  sendTeamsRequest,
-  TEAMS_UNREACHABLE,
-} from "@/components/teams/team-requests";
+import { sendTeamsRequest as sendRequest } from "@/components/teams/team-requests";
 import { inviteRequestBody } from "@/components/teams/team-invite-form";
 import { runOnce } from "@/components/teams/run-once";
 // The members list needs to know which row is you, so it can hide the
 // "Change role" item on your own membership: a team owner demoting
 // themselves would leave the team with nobody who can promote anyone back.
 import { useAuth } from "@/components/providers/auth-provider";
+
+type Translator = ReturnType<typeof useTranslations>;
 
 /** A destructive action awaiting confirmation, carrying what it will act on. */
 type Confirmation =
@@ -74,58 +71,74 @@ type Confirmation =
 /** Titles name the thing they act on (team-delete-confirm.html and its
  *  siblings). The confirm verbs never say "Cancel", so the default dismiss
  *  button beside them is never a second Cancel. */
-function confirmCopy(c: Confirmation): {
+function confirmCopy(
+  c: Confirmation,
+  t: Translator,
+): {
   title: string;
   confirmLabel: string;
 } {
   switch (c.kind) {
     case "deleteTeam":
-      return { title: `Delete ${c.teamName}?`, confirmLabel: "Delete team" };
+      return {
+        title: t("confirmDeleteTitle", { team: c.teamName }),
+        confirmLabel: t("confirmDeleteLabel"),
+      };
     case "removeMember":
-      return { title: "Remove this person?", confirmLabel: "Remove" };
+      return {
+        title: t("confirmRemoveTitle"),
+        confirmLabel: t("confirmRemoveLabel"),
+      };
     case "leaveTeam":
-      return { title: `Leave ${c.teamName}?`, confirmLabel: "Leave team" };
+      return {
+        title: t("confirmLeaveTitle", { team: c.teamName }),
+        confirmLabel: t("confirmLeaveLabel"),
+      };
     case "cancelInvite":
       return {
-        title: `Withdraw the invite to ${c.label}?`,
-        confirmLabel: "Withdraw invite",
+        title: t("confirmWithdrawTitle", { email: c.label }),
+        confirmLabel: t("confirmWithdrawLabel"),
       };
     case "declineInvite":
       return {
-        title: `Decline the ${c.teamName} invitation?`,
-        confirmLabel: "Decline invitation",
+        title: t("confirmDeclineTitle", { team: c.teamName }),
+        confirmLabel: t("confirmDeclineLabel"),
       };
   }
 }
 
-function confirmDescription(confirmation: Confirmation): React.ReactNode {
+function confirmDescription(
+  confirmation: Confirmation,
+  t: Translator,
+): React.ReactNode {
   switch (confirmation.kind) {
     case "deleteTeam":
       // Schedules and webhooks shared with the team are kept by whoever made
       // them (team_id is set to null), so "lose access" is the whole effect.
       return confirmation.memberCount > 1
-        ? `Its ${confirmation.memberCount} members lose access to every shared report, schedule and webhook now. Scans stay with whoever ran them. This cannot be undone.`
-        : "Its shared reports, schedules and webhooks stop being shared now. Scans stay with whoever ran them. This cannot be undone.";
+        ? t("confirmDeleteMany", { count: confirmation.memberCount })
+        : t("confirmDeleteOne");
     case "cancelInvite":
-      return "The link stops working. You can invite them again.";
+      return t("confirmWithdrawBody");
     case "declineInvite":
-      return `${confirmation.invitedBy ?? "Whoever invited you"} can invite you again. The invite link stops working.`;
+      return t("confirmDeclineBody", {
+        inviter: confirmation.invitedBy ?? t("confirmDeclineAnon"),
+      });
     case "removeMember":
-      return (
-        <>
+      return t.rich("confirmRemoveBody", {
+        name: () => (
           <span className="font-medium text-foreground">
             {confirmation.label}
-          </span>{" "}
-          loses access to this team&apos;s reports right away. Their own scan
-          history is untouched, and you can invite them back later.
-        </>
-      );
+          </span>
+        ),
+      });
     case "leaveTeam":
-      return "You lose access to every report run under it right away. Scans you ran stay in your own History.";
+      return t("confirmLeaveBody");
   }
 }
 
 export default function TeamsPage() {
+  const t = useTranslations("teams");
   const router = useRouter();
   const { me } = useAuth();
   const { toast } = useToast();
@@ -190,6 +203,14 @@ export default function TeamsPage() {
   // long member list.
   const { confirm, updateConfirm, confirmDialog } = useConfirm();
 
+  // sendTeamsRequest with the connection sentence in the reader's language.
+  const sendTeamsRequest = (
+    url: string,
+    method: "POST" | "PATCH" | "DELETE",
+    body: unknown,
+    fallback: string,
+  ) => sendRequest(url, method, body, fallback, t("unreachable"));
+
   // Member scans state
   const [viewingMember, setViewingMember] = useState<Member | null>(null);
   const [memberScans, setMemberScans] = useState<MemberScan[]>([]);
@@ -223,9 +244,7 @@ export default function TeamsPage() {
           router.push("/login");
           return;
         }
-        setLoadError(
-          "Your teams could not be loaded. You are still signed in, so this is a problem on our side.",
-        );
+        setLoadError(t("loadFailedServer"));
         return;
       }
       const data = await res.json();
@@ -233,11 +252,9 @@ export default function TeamsPage() {
       setLimits(data.limits ?? null);
       setLoadError(null);
     } catch {
-      setLoadError(
-        "Could not reach the server to load your teams. Check your connection and try again.",
-      );
+      setLoadError(t("loadFailedOffline"));
     }
-  }, [router]);
+  }, [router, t]);
 
   const fetchInvitations = useCallback(async () => {
     try {
@@ -292,6 +309,7 @@ export default function TeamsPage() {
     if (match) applyTeamSelection(match);
     // applyTeamSelection is left out of the deps on purpose: it is redeclared
     // every render, so including it would re-run this on every render.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [teamParam, teams, loading, selectedTeam]);
 
   async function handleCreateTeam(name: string, invites: NewTeamInvite[]) {
@@ -306,9 +324,7 @@ export default function TeamsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setCreateError(
-          data.error || "We could not create that team. Try again.",
-        );
+        setCreateError(data.error || t("createFailed"));
         return;
       }
 
@@ -332,11 +348,19 @@ export default function TeamsPage() {
             if (!ir.ok) {
               const idata = await ir.json().catch(() => ({}));
               failed.push(
-                `${inv.email}: ${idata.error || "the server rejected it"}`,
+                t("createInviteFailure", {
+                  email: inv.email,
+                  reason: idata.error || t("createInviteRejected"),
+                }),
               );
             }
           } catch {
-            failed.push(`${inv.email}: could not reach the server`);
+            failed.push(
+              t("createInviteFailure", {
+                email: inv.email,
+                reason: t("createInviteUnreachable"),
+              }),
+            );
           }
         }
       }
@@ -344,14 +368,10 @@ export default function TeamsPage() {
       await fetchTeams();
       setShowCreate(false);
       if (failed.length > 0) {
-        setActionError(
-          `Team created. These invites did not send: ${failed.join("; ")}. Invite them again from the team page.`,
-        );
+        setActionError(t("createPartial", { failed: failed.join("; ") }));
       }
     } catch {
-      setCreateError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setCreateError(t("unreachable"));
     } finally {
       setCreating(false);
     }
@@ -369,20 +389,21 @@ export default function TeamsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setActionError(data.error || "We could not accept that invite.");
+        setActionError(data.error || t("acceptFailed"));
         return;
       }
       await Promise.all([fetchTeams(), fetchInvitations()]);
       if (accepted) {
         toast({
           variant: "success",
-          title: `You joined ${accepted.team_name} as ${accepted.role}.`,
+          title: t("acceptedToast", {
+            team: accepted.team_name,
+            role: roleLabelOf(t, accepted.role),
+          }),
         });
       }
     } catch {
-      setActionError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setActionError(t("unreachable"));
     } finally {
       setInviteBusyId(null);
     }
@@ -396,19 +417,14 @@ export default function TeamsPage() {
       API.TEAMS_INVITATIONS,
       "DELETE",
       { inviteId },
-      "We could not decline that invite.",
+      t("declineFailed"),
     );
     await fetchInvitations();
   }
 
   async function handleDelete(teamId: number) {
     setActionError(null);
-    await sendTeamsRequest(
-      API.TEAMS,
-      "DELETE",
-      { teamId },
-      "We could not delete that team. Try again.",
-    );
+    await sendTeamsRequest(API.TEAMS, "DELETE", { teamId }, t("deleteFailed"));
     closeTeam();
     await fetchTeams();
   }
@@ -436,13 +452,9 @@ export default function TeamsPage() {
       // "Members 0" over a blank list is a state real data cannot produce, and
       // an empty currentRole silently strips every management control from the
       // owner. Say the load failed instead of rendering a lie.
-      setMembersError(
-        "This team's members could not be loaded. Nothing has changed. Reopen the team to try again.",
-      );
+      setMembersError(t("membersLoadFailed"));
     } catch {
-      setMembersError(
-        "Could not reach the server to load this team's members. Nothing has changed. Check your connection and reopen the team.",
-      );
+      setMembersError(t("membersLoadOffline"));
     } finally {
       setMembersLoading(false);
     }
@@ -499,14 +511,14 @@ export default function TeamsPage() {
           body: JSON.stringify(inviteRequestBody(team.id, email, role)),
         });
       } catch {
-        throw new Error(TEAMS_UNREACHABLE);
+        throw new Error(t("unreachable"));
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(
           typeof data.error === "string" && data.error
             ? data.error
-            : "We could not send that invite. Check the address and try again.",
+            : t("inviteFailed"),
         );
       }
       setInviteToken(data.token);
@@ -516,7 +528,7 @@ export default function TeamsPage() {
       await refreshMembers(team);
       toast({
         variant: "success",
-        title: `Invite sent to ${email}.`,
+        title: t("inviteSentToast", { email }),
       });
     });
   }
@@ -528,7 +540,7 @@ export default function TeamsPage() {
       API.TEAMS_MEMBERS,
       "DELETE",
       { teamId: selectedTeam.id, userId },
-      "We could not remove that member. Try again.",
+      t("removeFailed"),
     );
     // refreshMembers, not openTeam: openTeam throws away the copy-once link
     // an invite sent a moment ago is still showing, and pushes another
@@ -554,7 +566,7 @@ export default function TeamsPage() {
       API.TEAMS_MEMBERS,
       "PATCH",
       { teamId: selectedTeam.id, userId, role },
-      "We could not change that role. Try again.",
+      t("changeRoleFailed"),
     );
     // refreshMembers, not openTeam, for the same reason as a removal.
     await Promise.all([refreshMembers(selectedTeam), fetchTeams()]);
@@ -562,7 +574,10 @@ export default function TeamsPage() {
     if (changed) {
       toast({
         variant: "success",
-        title: `${changed.name || changed.email} is now ${TEAM_ROLE_INVITE_LABELS[role] ?? role}.`,
+        title: t("changeRoleToast", {
+          name: changed.name || changed.email,
+          role: roleLabelOf(t, role),
+        }),
       });
     }
   }
@@ -575,7 +590,7 @@ export default function TeamsPage() {
       API.TEAMS_MEMBERS,
       "DELETE",
       { teamId: selectedTeam.id, inviteId },
-      "We could not withdraw that invite. Try again.",
+      t("withdrawFailed"),
     );
     // The link card is left alone unless it shows the link of the invite that
     // was just withdrawn: that one is dead, and a dead copy-once link on screen
@@ -598,7 +613,7 @@ export default function TeamsPage() {
       // The server reads "self" as the caller, so an identity that has not
       // loaded yet still leaves the right team.
       { teamId: selectedTeam.id, userId: me?.userId ?? "self" },
-      "We could not remove you from that team.",
+      t("leaveFailed"),
     );
     closeTeam();
     await fetchTeams();
@@ -620,10 +635,10 @@ export default function TeamsPage() {
   }
 
   function askConfirmation(c: Confirmation) {
-    const copy = confirmCopy(c);
+    const copy = confirmCopy(c, t);
     confirm({
       title: copy.title,
-      description: confirmDescription(c),
+      description: confirmDescription(c, t),
       confirmLabel: copy.confirmLabel,
       danger: true,
       // Deleting a team is the one action here nobody can undo for anyone, so
@@ -641,7 +656,7 @@ export default function TeamsPage() {
       children: (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="delete-team-confirm">
-            Type {teamName} to confirm
+            {t("confirmDeleteTypeLabel", { team: teamName })}
           </Label>
           <Input
             id="delete-team-confirm"
@@ -669,7 +684,7 @@ export default function TeamsPage() {
       API.TEAMS,
       "PATCH",
       { teamId: selectedTeam.id, name },
-      "We could not rename that team. Try again.",
+      t("renameFailed"),
     );
     setSelectedTeam((prev) => (prev ? { ...prev, name } : prev));
     await fetchTeams();
@@ -686,7 +701,7 @@ export default function TeamsPage() {
       API.TEAMS,
       "PATCH",
       { teamId: selectedTeam.id, newOwnerId },
-      "We could not transfer ownership. Try again.",
+      t("transferFailed"),
     );
     await Promise.all([refreshMembers(selectedTeam), fetchTeams()]);
   }
@@ -733,16 +748,11 @@ export default function TeamsPage() {
         const body = (await res.json().catch(() => null)) as {
           error?: string;
         } | null;
-        setScansError(
-          body?.error ||
-            "This member's scans could not be loaded. That is a problem on our side, not an empty history.",
-        );
+        setScansError(body?.error || t("scansLoadFailed"));
       }
     } catch {
       if (reqId !== memberScansReqRef.current) return;
-      setScansError(
-        "Could not reach the server, so this member's scans were not loaded.",
-      );
+      setScansError(t("scansLoadOffline"));
     } finally {
       if (reqId === memberScansReqRef.current) setScansLoading(false);
     }
@@ -770,8 +780,8 @@ export default function TeamsPage() {
       <AppPageShell>
         <EmptyState
           icon={PowerOff}
-          title="Teams are turned off"
-          description="This deployment runs with the teams feature disabled, so there is nothing to create or join here. Your own scans, history and shared reports are unaffected."
+          title={t("offTitle")}
+          description={t("offBody")}
         />
       </AppPageShell>
     );
@@ -804,18 +814,18 @@ export default function TeamsPage() {
   if (resolvingTeam) {
     body = (
       <div className="flex flex-col gap-4">
-        <BackToTeams onClick={closeTeam} />
+        <BackToTeams onClick={closeTeam} label={t("backToTeams")} />
         <TeamDetailSkeleton />
       </div>
     );
   } else if (missingTeam) {
     body = (
       <div className="flex flex-col gap-4">
-        <BackToTeams onClick={closeTeam} />
+        <BackToTeams onClick={closeTeam} label={t("backToTeams")} />
         <EmptyState
           icon={Users}
-          title="You are no longer in this team"
-          description="It was deleted, or you were removed from it. Reports run under it are not visible to you now. Scans you ran stay in your History."
+          title={t("goneTitle")}
+          description={t("goneBody")}
           action={
             <Button
               size="sm"
@@ -823,7 +833,7 @@ export default function TeamsPage() {
               onClick={closeTeam}
               data-primary-action
             >
-              Back to teams
+              {t("backToTeams")}
             </Button>
           }
         />
@@ -864,11 +874,9 @@ export default function TeamsPage() {
         {seatsFull && limits && (
           <InlineAlert tone="warning">
             <strong className="font-semibold">
-              {limits.teamMembers} of {limits.teamMembers} seats used on your
-              plan.
+              {t("seatsFullTitle", { limit: limits.teamMembers })}
             </strong>{" "}
-            A pending invite holds a seat too. Remove someone or withdraw an
-            invite to invite more.
+            {t("seatsFullBody")}
           </InlineAlert>
         )}
 
@@ -913,7 +921,7 @@ export default function TeamsPage() {
                   askConfirmation({
                     kind: "removeMember",
                     userId,
-                    label: m?.name || m?.email || "this member",
+                    label: m?.name || m?.email || t("memberFallback"),
                   });
                 }}
                 onCancelInvite={(inviteId) => {
@@ -921,7 +929,7 @@ export default function TeamsPage() {
                   askConfirmation({
                     kind: "cancelInvite",
                     inviteId,
-                    label: invite?.email || "this address",
+                    label: invite?.email || t("addressFallback"),
                   });
                 }}
               />
@@ -1032,7 +1040,13 @@ export default function TeamsPage() {
 
 /** The way back from a team to the list, the same control the team header
  *  draws, for the states that have no header (loading, a team you left). */
-function BackToTeams({ onClick }: { onClick: () => void }) {
+function BackToTeams({
+  onClick,
+  label,
+}: {
+  onClick: () => void;
+  label: string;
+}) {
   return (
     <button
       type="button"
@@ -1040,7 +1054,7 @@ function BackToTeams({ onClick }: { onClick: () => void }) {
       className="inline-flex h-11 w-fit items-center gap-1.5 rounded-md border border-border/50 bg-muted/30 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-      Back to teams
+      {label}
     </button>
   );
 }

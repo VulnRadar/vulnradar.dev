@@ -7,6 +7,12 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
+vi.mock("next-intl", async () => {
+  const { translatorFor } = await import("../../teams/_translate");
+  const t = await translatorFor("teams");
+  return { useTranslations: () => t, useLocale: () => "en" };
+});
+
 vi.mock("react", async (importOriginal) => {
   const { mockReact } = await import("../users/_hook-harness");
   return mockReact(await importOriginal<typeof import("react")>());

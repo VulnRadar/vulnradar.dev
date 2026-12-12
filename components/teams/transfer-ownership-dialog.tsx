@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/components/shared/edit-dialog";
 import { TEAM_ROLES } from "@/lib/config/client-constants";
 import { type Member } from "./teams-types";
+import { useRoleLabel } from "./use-role-text";
 
 /**
  * Who a team can be handed to: everyone on it except the owner. PATCH
@@ -18,10 +20,6 @@ import { type Member } from "./teams-types";
 export function transferCandidates(members: readonly Member[]): Member[] {
   return members.filter((m) => m.role !== TEAM_ROLES.OWNER);
 }
-
-/** What happens, the same whoever is picked. */
-export const TRANSFER_DESCRIPTION =
-  "The new owner can delete the team and change every role. You become an admin.";
 
 /** The typed confirmation matches the owner's own address, any case. */
 export function transferConfirmed(
@@ -58,6 +56,8 @@ export function TransferOwnershipDialog({
   ) => EditSaveOutcome | Promise<EditSaveOutcome>;
   onClose: () => void;
 }) {
+  const t = useTranslations("teams");
+  const roleLabel = useRoleLabel();
   // Mounted only while open, so every opening starts with nobody picked.
   const [selected, setSelected] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
@@ -72,23 +72,20 @@ export function TransferOwnershipDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Transfer ownership"
-      description={TRANSFER_DESCRIPTION}
+      title={t("transferOwnership")}
+      description={t("transferDescription")}
       size="sm"
-      saveLabel="Transfer ownership"
+      saveLabel={t("transferOwnership")}
       dirty={selected !== null || typed !== ""}
       canSave={picked !== null && transferConfirmed(typed, ownEmail)}
       onSave={() => (picked ? onTransfer(picked.user_id) : undefined)}
     >
       {candidates.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Nobody else is on this team yet. Invite someone first: ownership can
-          only go to a member.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("transferEmpty")}</p>
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={pickId}>New owner</Label>
+            <Label htmlFor={pickId}>{t("transferNewOwner")}</Label>
             <select
               id={pickId}
               value={selected ?? ""}
@@ -99,18 +96,21 @@ export function TransferOwnershipDialog({
               className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
             >
               <option value="" disabled>
-                Choose a member
+                {t("transferChoose")}
               </option>
               {candidates.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
-                  {`${m.name || m.email}, ${m.role}`}
+                  {t("transferOption", {
+                    name: m.name || m.email,
+                    role: roleLabel(m.role),
+                  })}
                 </option>
               ))}
             </select>
           </div>
           {ownEmail && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={emailId}>Type your email to confirm</Label>
+              <Label htmlFor={emailId}>{t("transferConfirmEmail")}</Label>
               <Input
                 id={emailId}
                 type="email"

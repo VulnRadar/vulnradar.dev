@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   Award,
@@ -15,13 +16,12 @@ import { ActionMenu } from "@/components/shared/action-menu";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { Button } from "@/components/ui/button";
 import { focus } from "@/lib/ui/animations";
-import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import {
   canAssignTeamRole,
   hasTeamPermission,
 } from "@/lib/config/client-constants";
-import { type Member, type Team } from "./teams-types";
+import { type Member, type Team, type TeamsT } from "./teams-types";
 import { RolePill } from "./role-pill";
 import { TeamAvatar } from "./team-avatar";
 import { TeamAvatarPicker } from "./team-avatar-picker";
@@ -30,24 +30,15 @@ import { TransferOwnershipDialog } from "./transfer-ownership-dialog";
 
 /** What a role can and cannot do here, said once under the header for anyone
  *  who is not the owner, so a control that is missing reads as a rule rather
- *  than as a bug (team-role-*.html, the permission note of access-states). */
-const ROLE_NOTES: Record<string, string> = {
-  admin:
-    "As admin you can invite and remove people and run scans. Only the owner can delete the team.",
-  manager:
-    "As manager you can invite and remove people and read every report. You cannot run scans.",
-  operator:
-    "As operator you can run scans and read every report. You cannot invite or remove people.",
-  member:
-    "As member you can run scans and read every report. You cannot invite or remove people.",
-  viewer:
-    "As viewer you can read every report. You cannot run scans or invite people.",
+ *  than as a bug (team-role-*.html, the permission note of access-states).
+ *  The keys of the sentences; the owner has none. */
+const ROLE_NOTE_KEYS: Record<string, string> = {
+  admin: "noteAdmin",
+  manager: "noteManager",
+  operator: "noteOperator",
+  member: "noteMember",
+  viewer: "noteViewer",
 };
-
-function joinNames(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
 
 /**
  * The note for this role, naming who could change it when this role cannot
@@ -58,10 +49,13 @@ function joinNames(names: string[]): string {
 export function roleNote(
   role: string,
   members: readonly Member[],
-  ownUserId?: number,
+  ownUserId: number | undefined,
+  t: TeamsT,
+  locale = "en",
 ): string {
-  const note = ROLE_NOTES[role];
-  if (!note) return "";
+  const noteKey = ROLE_NOTE_KEYS[role];
+  if (!noteKey) return "";
+  const note = t(noteKey);
   if (hasTeamPermission(role, "manage_members")) return note;
   const granters = members
     .filter(
@@ -74,7 +68,11 @@ export function roleNote(
     .slice(0, 3)
     .map((m) => m.name || m.email);
   if (granters.length === 0) return note;
-  return `${note} ${joinNames(granters)} can change your role.`;
+  const names = new Intl.ListFormat(locale, {
+    style: "long",
+    type: "conjunction",
+  }).format(granters);
+  return t("noteChangeableBy", { note, names });
 }
 
 interface TeamDetailHeaderProps {
@@ -121,6 +119,8 @@ export function TeamDetailHeader({
   ownEmail,
   onTransferOwnership,
 }: TeamDetailHeaderProps) {
+  const t = useTranslations("teams");
+  const locale = useLocale();
   const [renaming, setRenaming] = useState(false);
   const [transferring, setTransferring] = useState(false);
   // "delete_team" is the owner's alone, and so is handing the team on: both
@@ -132,7 +132,9 @@ export function TeamDetailHeader({
   // the gate.
   const canRename = hasTeamPermission(currentRole, "manage_team");
   const canInvite = hasTeamPermission(currentRole, "manage_members");
-  const note = currentRole ? roleNote(currentRole, members, ownUserId) : "";
+  const note = currentRole
+    ? roleNote(currentRole, members, ownUserId, t, locale)
+    : "";
 
   return (
     <>
@@ -145,7 +147,7 @@ export function TeamDetailHeader({
         )}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to teams
+        {t("backToTeams")}
       </button>
 
       <section
@@ -172,8 +174,8 @@ export function TeamDetailHeader({
                   <button
                     type="button"
                     onClick={() => setRenaming(true)}
-                    aria-label="Rename team"
-                    title="Rename team"
+                    aria-label={t("renameLabel")}
+                    title={t("renameLabel")}
                     className={cn(
                       "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-auto sm:w-auto sm:p-1.5",
                       focus.ring,
@@ -188,8 +190,10 @@ export function TeamDetailHeader({
                   instead of stating "0 members" and a blank role as fact. */}
               {currentRole && (
                 <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
-                  {pluralize(memberCount, "member")}, you are
-                  <RolePill role={currentRole} size="sm" />
+                  {t.rich("memberSummary", {
+                    count: memberCount,
+                    pill: () => <RolePill role={currentRole} size="sm" />,
+                  })}
                 </p>
               )}
               {canRename && (
@@ -212,16 +216,16 @@ export function TeamDetailHeader({
                 data-qa="team-invite"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Invite
+                {t("invite")}
               </Button>
             )}
             <ActionMenu
-              label="Team actions"
+              label={t("teamActions")}
               trigger={
                 <Button
                   variant="outline"
                   className="h-11 w-11 sm:h-9 sm:w-9 p-0"
-                  aria-label="Team actions"
+                  aria-label={t("teamActions")}
                   data-primary-action
                 >
                   <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -230,7 +234,7 @@ export function TeamDetailHeader({
               items={[
                 {
                   key: "transfer",
-                  label: "Transfer ownership",
+                  label: t("transferOwnership"),
                   icon: Award,
                   hidden: !isOwner || !onTransferOwnership,
                   // A frame late: the menu hands focus back to its trigger as
@@ -241,7 +245,7 @@ export function TeamDetailHeader({
                 { separator: true },
                 {
                   key: "delete",
-                  label: "Delete team",
+                  label: t("deleteTeam"),
                   icon: Trash2,
                   danger: true,
                   hidden: !isOwner,
@@ -249,7 +253,7 @@ export function TeamDetailHeader({
                 },
                 {
                   key: "leave",
-                  label: "Leave team",
+                  label: t("leaveTeam"),
                   icon: LogOut,
                   danger: true,
                   hidden: isOwner,

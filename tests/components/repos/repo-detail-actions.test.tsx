@@ -7,7 +7,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Intl });
 import { submitForm } from "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
 
