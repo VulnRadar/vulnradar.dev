@@ -45,6 +45,7 @@ import {
 } from "@/lib/auth/team-ownership-guard";
 import { cancelSubscriptionsBeforeDeletion } from "@/lib/billing/cancel-before-deletion";
 import { sendEmailVerification } from "@/lib/auth/email-verification";
+import { normalizeLocale } from "@/lib/i18n/recipient-locale";
 import { resolveCurrentWindow } from "@/lib/billing/ai-usage";
 import { getPaidPlans, getPlanById } from "@/lib/billing/catalog";
 import {
@@ -712,7 +713,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
 
   // Get target user for logging
   const targetRes = await pool.query(
-    "SELECT email, totp_enabled, two_factor_method, email_verified_at, role, plan, name, unsubscribe_token, ai_chat_banned FROM users WHERE id = $1",
+    "SELECT email, totp_enabled, two_factor_method, email_verified_at, role, plan, name, unsubscribe_token, ai_chat_banned, locale FROM users WHERE id = $1",
     [userId],
   );
   if (!targetRes.rows[0])
@@ -2439,7 +2440,13 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         ],
         timestamp: new Date(),
       });
-      sendEmail({ to: oldEmail, ...emailPayloadOld }).catch(console.error);
+      // The address no longer belongs to the account, so sendEmail cannot
+      // look the owner's language up from it.
+      sendEmail({
+        to: oldEmail,
+        ...emailPayloadOld,
+        locale: normalizeLocale(targetUser.locale),
+      }).catch(console.error);
 
       // Notification to NEW email (welcome/verification)
       const emailPayloadNew = adminAccountChangeEmail({
