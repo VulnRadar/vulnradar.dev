@@ -8,12 +8,11 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
 vi.mock("next-intl", async (importOriginal) =>
-  (await import("../../../shared/_intl")).englishIntl(await importOriginal()),
+  (await import("./_mock-next-intl")).mockNextIntl(
+    await importOriginal<typeof import("next-intl")>(),
+  ),
 );
-
 import { renderToStaticMarkup } from "react-dom/server";
 import type { WebhookItem } from "@/components/profile/types";
 import { WebhooksSection } from "@/components/profile/tabs/developer/webhooks-section";

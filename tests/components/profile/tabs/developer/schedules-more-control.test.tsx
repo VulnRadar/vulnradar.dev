@@ -12,16 +12,19 @@ import {
   SCANNER_PREVIEW_COUNT,
 } from "@/components/profile/tabs/developer/schedules-section";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
+import { Intl } from "./_intl";
 
 function mount(chosen: readonly string[] = ALL_CATEGORIES, all = true) {
   const onToggle = vi.fn();
   render(
-    <ScannerCategories
-      idPrefix="t"
-      chosen={chosen}
-      all={all}
-      onToggle={onToggle}
-    />,
+    <Intl>
+      <ScannerCategories
+        idPrefix="t"
+        chosen={chosen}
+        all={all}
+        onToggle={onToggle}
+      />
+    </Intl>,
   );
   return onToggle;
 }

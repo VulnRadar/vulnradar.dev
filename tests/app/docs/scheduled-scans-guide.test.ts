@@ -8,7 +8,10 @@ import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
 const read = (file: string) => readFileSync(file, "utf8");
 const page = read("app/docs/scheduled-scans/page.tsx");
 const flat = page.replace(/\s+/g, " ");
-const ui = read("components/profile/tabs/developer/schedules-section.tsx");
+// The labels live in the English catalog now, not in the component.
+const ui =
+  read("components/profile/tabs/developer/schedules-section.tsx") +
+  read("lib/i18n/messages/en/profileDeveloper.json");
 const toc = DOCS_PAGES.find(
   (item) => item.href === "/docs/scheduled-scans",
 )!.toc;

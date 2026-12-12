@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 /**
@@ -39,8 +40,9 @@ function AddFormSkeleton({ fields }: { fields: number }) {
 }
 
 export function WebhooksPanelSkeleton() {
+  const t = useTranslations("profileDeveloper");
   return (
-    <SkeletonRegion label="Loading your webhooks">
+    <SkeletonRegion label={t("skeleton.webhooks")}>
       <section data-skeleton-section="webhooks" className="flex flex-col gap-4">
         <div className="flex flex-col gap-0.5">
           <SkeletonBlock width={192} height={24} />
@@ -74,8 +76,9 @@ export function WebhooksPanelSkeleton() {
 }
 
 export function SchedulesPanelSkeleton() {
+  const t = useTranslations("profileDeveloper");
   return (
-    <SkeletonRegion label="Loading your scheduled scans">
+    <SkeletonRegion label={t("skeleton.schedules")}>
       <section
         data-skeleton-section="schedules"
         className="flex flex-col gap-4"

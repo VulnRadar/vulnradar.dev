@@ -14,15 +14,22 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { withCatalog } from "./tabs/developer/_catalog-source";
 
-const SRC = readFileSync(
-  join(process.cwd(), "components/profile/tabs/developer/domains-section.tsx"),
-  "utf8",
+// The words live in the profileDeveloper catalog; withCatalog puts the English back.
+const SRC = withCatalog(
+  readFileSync(
+    join(
+      process.cwd(),
+      "components/profile/tabs/developer/domains-section.tsx",
+    ),
+    "utf8",
+  ),
 );
 
 describe("domain row actions", () => {
   it("shows Remove on the caller's own domains only", () => {
-    const remove = SRC.indexOf('title="Remove domain"');
+    const remove = SRC.indexOf('title={"Remove domain"}');
     const guard = SRC.lastIndexOf("{isOwn && (", remove);
     expect(guard).toBeGreaterThan(-1);
     expect(SRC.slice(guard, remove)).not.toContain(")}");

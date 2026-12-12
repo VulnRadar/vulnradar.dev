@@ -3,11 +3,10 @@
  * scans, the status line a row shows, and the PATCH body an edit sends.
  * Kept out of schedules-section.tsx so each can be tested without rendering.
  */
-import {
-  FREQUENCIES,
-  type ScheduleFrequency,
-} from "@/lib/scanner/schedule-timing";
+import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
 import type { ScheduleItem } from "@/components/profile/types";
+import { englishDevT } from "./english-translator";
+import type { DevTranslator } from "./types";
 import {
   localHourAndDomToUtc,
   localHourAndDowToUtc,
@@ -80,12 +79,21 @@ export function scanOptionsFromQuery(
   };
 }
 
+/** The catalog key of the sentence for an outcome the worker gave no reason for. */
 const GATED_FALLBACK: Record<string, string> = {
-  quota_gated: "your daily scan allowance was used up",
-  concurrency_gated: "too many of your scans were already running",
-  target_gated: "this site is at its scan limit",
-  blocked: "this URL can no longer be scanned",
+  quota_gated: "status.quota",
+  concurrency_gated: "status.concurrency",
+  target_gated: "status.target",
+  blocked: "status.blocked",
 };
+
+/** A cadence's name in the reader's language, or null for a value outside the known set. */
+export function frequencyLabel(
+  frequency: string,
+  t: DevTranslator,
+): string | null {
+  return frequency in FREQUENCIES ? t(`frequency.${frequency}`) : null;
+}
 
 export interface ScheduleStatus {
   kind: "not-running" | "failed";
@@ -94,33 +102,44 @@ export interface ScheduleStatus {
 
 /**
  * The line under a row saying why the last run did not produce a scan. The
- * worker writes the reason as the sentence to show; this only adds the
- * prefix, a fallback for a reason it did not write, and the failure streak.
- * A schedule that last ran fine, or has not come due yet, has no line.
+ * worker writes the reason as the sentence to show, in English, since it is
+ * stored with the row; this adds the translated prefix, a translated fallback
+ * for a reason it did not write, and the failure streak. A schedule that last
+ * ran fine, or has not come due yet, has no line.
  */
-export function scheduleStatus(sch: ScheduleRow): ScheduleStatus | null {
+export function scheduleStatus(
+  sch: ScheduleRow,
+  t: DevTranslator = englishDevT,
+): ScheduleStatus | null {
   const outcome = sch.last_outcome;
   if (!outcome || outcome === "scanned") return null;
   const reason = sch.last_outcome_reason?.trim() || null;
   if (outcome === "failed" || outcome === "error") {
     const streak = sch.consecutive_failures ?? 0;
-    const base = reason ?? "the scan did not finish";
+    const base = reason ?? t("status.didNotFinish");
     return {
       kind: "failed",
-      text: `Last run failed: ${base}${streak > 1 ? `, ${streak} in a row` : ""}`,
+      text:
+        streak > 1
+          ? t("status.failedStreak", { reason: base, streak })
+          : t("status.failed", { reason: base }),
     };
   }
   if (outcome === "plan_gated") {
-    const label =
-      FREQUENCIES[sch.frequency as ScheduleFrequency]?.label ?? "This cadence";
+    const cadence = frequencyLabel(sch.frequency, t) ?? t("status.thisCadence");
     return {
       kind: "not-running",
-      text: `Not running: ${reason ?? `${label} needs a higher plan. Switch to a slower cadence`}`,
+      text: t("status.notRunning", {
+        reason: reason ?? t("status.planGated", { cadence }),
+      }),
     };
   }
   const fallback = GATED_FALLBACK[outcome];
   if (!reason && !fallback) return null;
-  return { kind: "not-running", text: `Not running: ${reason ?? fallback}` };
+  return {
+    kind: "not-running",
+    text: t("status.notRunning", { reason: reason ?? t(fallback) }),
+  };
 }
 
 // Inverse of the helpers in schedule-time-utils.ts: the row stores UTC, the

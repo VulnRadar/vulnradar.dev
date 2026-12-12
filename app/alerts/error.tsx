@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("profileDeveloper");
   return (
     <RouteError
       area="Alerts"
-      title="Couldn’t load your alerts"
-      description="Something went wrong while loading your webhooks. They have not been changed or removed."
+      title={t("alertsPage.errorTitle")}
+      description={t("alertsPage.errorBody")}
       error={error}
       reset={reset}
     />

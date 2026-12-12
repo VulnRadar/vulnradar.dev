@@ -13,17 +13,24 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { withCatalog } from "./tabs/developer/_catalog-source";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 // The handlers moved from the Profile developer tab to the Alerts page's hook.
 const SHELL = read("components/profile/tabs/developer/use-webhooks-manager.ts");
-const SECTION = read("components/profile/tabs/developer/webhooks-section.tsx");
+const SECTION_SOURCE = read(
+  "components/profile/tabs/developer/webhooks-section.tsx",
+);
+// The words live in the profileDeveloper catalog; withCatalog puts the English back.
+const SECTION = withCatalog(SECTION_SOURCE);
 const SHEET = read(
   "components/profile/tabs/developer/webhook-deliveries-sheet.tsx",
 );
-const DISPLAY = read("components/profile/tabs/developer/webhook-display.ts");
+const DISPLAY = withCatalog(
+  read("components/profile/tabs/developer/webhook-display.ts"),
+);
 const COPY = read("components/profile/tabs/developer/confirm-copy.ts");
 const TYPES = read("components/profile/tabs/developer/types.ts");
 
@@ -155,7 +162,9 @@ describe("editing a webhook opens a dialog", () => {
       SECTION.indexOf('key: "test"'),
     );
     expect(item).toContain("hidden: !isWritable");
-    expect(SECTION).toMatch(/aria-label=\{`Edit webhook \$\{wh\.name\}`\}/);
+    expect(SECTION_SOURCE).toContain(
+      'aria-label={t("webhooks.editAria", { name: wh.name })}',
+    );
   });
 
   it("hands the dialog's draft to the shell as one call", () => {

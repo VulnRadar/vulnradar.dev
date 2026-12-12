@@ -9,6 +9,10 @@ import {
   type ScheduleRow,
 } from "@/components/profile/tabs/developer/schedule-form-utils";
 
+import { devT } from "./_intl";
+
+const statusOf = (r: ScheduleRow) => scheduleStatus(r, devT());
+
 const NOW = new Date("2026-12-06T10:30:00Z");
 
 function row(overrides: Partial<ScheduleRow> = {}): ScheduleRow {
@@ -31,13 +35,13 @@ function row(overrides: Partial<ScheduleRow> = {}): ScheduleRow {
 
 describe("scheduleStatus", () => {
   it("says nothing for a schedule that has not run or ran fine", () => {
-    expect(scheduleStatus(row())).toBeNull();
-    expect(scheduleStatus(row({ last_outcome: "scanned" }))).toBeNull();
+    expect(statusOf(row())).toBeNull();
+    expect(statusOf(row({ last_outcome: "scanned" }))).toBeNull();
   });
 
   it("shows the worker's sentence for a plan-gated run", () => {
     expect(
-      scheduleStatus(
+      statusOf(
         row({
           frequency: "hourly",
           last_outcome: "plan_gated",
@@ -52,8 +56,7 @@ describe("scheduleStatus", () => {
 
   it("writes its own plan sentence when the worker left no reason", () => {
     expect(
-      scheduleStatus(row({ frequency: "hourly", last_outcome: "plan_gated" }))
-        ?.text,
+      statusOf(row({ frequency: "hourly", last_outcome: "plan_gated" }))?.text,
     ).toBe(
       "Not running: Hourly needs a higher plan. Switch to a slower cadence",
     );
@@ -61,7 +64,7 @@ describe("scheduleStatus", () => {
 
   it("counts a failure streak, and leaves a single failure uncounted", () => {
     expect(
-      scheduleStatus(
+      statusOf(
         row({
           last_outcome: "failed",
           last_outcome_reason: "site unreachable",
@@ -73,7 +76,7 @@ describe("scheduleStatus", () => {
       text: "Last run failed: site unreachable, 3 in a row",
     });
     expect(
-      scheduleStatus(
+      statusOf(
         row({
           last_outcome: "failed",
           last_outcome_reason: "site unreachable",
@@ -84,12 +87,12 @@ describe("scheduleStatus", () => {
   });
 
   it("falls back for the other gates and ignores an outcome it does not know", () => {
-    expect(scheduleStatus(row({ last_outcome: "quota_gated" }))?.text).toMatch(
+    expect(statusOf(row({ last_outcome: "quota_gated" }))?.text).toMatch(
       /^Not running: your daily scan allowance/,
     );
-    expect(scheduleStatus(row({ last_outcome: "something_new" }))).toBeNull();
+    expect(statusOf(row({ last_outcome: "something_new" }))).toBeNull();
     expect(
-      scheduleStatus(
+      statusOf(
         row({ last_outcome: "something_new", last_outcome_reason: "Because" }),
       )?.text,
     ).toBe("Not running: Because");

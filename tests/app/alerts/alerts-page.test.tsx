@@ -19,6 +19,7 @@ vi.mock("next-intl", async (importOriginal) =>
 
 import { render, screen, waitFor } from "@testing-library/react";
 import { API, ROUTES } from "@/lib/config/client-constants";
+import { Intl } from "../../_helpers/intl";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -85,7 +86,11 @@ describe("/alerts signed in", () => {
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
-    render(<AlertsPage />);
+    render(
+      <Intl>
+        <AlertsPage />
+      </Intl>,
+    );
 
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent).toBe("Alerts and webhooks");
@@ -103,7 +108,11 @@ describe("/alerts signed in", () => {
       "fetch",
       vi.fn(() => new Promise(() => {})),
     );
-    render(<AlertsPage />);
+    render(
+      <Intl>
+        <AlertsPage />
+      </Intl>,
+    );
     const region = screen.getByRole("status");
     expect(region.getAttribute("aria-busy")).toBe("true");
     expect(region.textContent).toContain("Loading your webhooks");
@@ -118,7 +127,11 @@ describe("/alerts signed in", () => {
       "fetch",
       vi.fn(async () => json({ webhooks: [] })),
     );
-    render(<AlertsPage />);
+    render(
+      <Intl>
+        <AlertsPage />
+      </Intl>,
+    );
     expect(await screen.findByText("Webhooks are turned off")).toBeTruthy();
     expect(
       document.querySelector('[data-skeleton-section="webhooks"]'),
@@ -130,7 +143,11 @@ describe("/alerts signed in", () => {
       "fetch",
       vi.fn(async () => json({ error: "boom" }, 500)),
     );
-    render(<AlertsPage />);
+    render(
+      <Intl>
+        <AlertsPage />
+      </Intl>,
+    );
     expect(await screen.findByText(/could not be loaded/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
@@ -143,7 +160,11 @@ describe("/alerts signed out", () => {
       "fetch",
       vi.fn(async () => json({ error: "Unauthorized" }, 401)),
     );
-    render(<AlertsPage />);
+    render(
+      <Intl>
+        <AlertsPage />
+      </Intl>,
+    );
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(ROUTES.LOGIN));
     expect(screen.queryByText("Discord Alerts")).toBeNull();
   });

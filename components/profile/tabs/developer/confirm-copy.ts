@@ -1,49 +1,50 @@
-import type { ConfirmAction } from "./types";
+import { englishDevT } from "./english-translator";
+import type { ConfirmAction, DevTranslator } from "./types";
 
 /**
  * What each destructive Developer action asks before it runs. One table for the
  * API keys tab and the Alerts and Schedules pages, so a webhook delete says the
- * same thing wherever it was started.
+ * same thing wherever it was started. `t` is the `profileDeveloper` translator.
  */
-export function getConfirmCopy(action: ConfirmAction) {
+export function getConfirmCopy(
+  action: ConfirmAction,
+  t: DevTranslator = englishDevT,
+) {
+  const values = { label: action.label };
   switch (action.kind) {
     case "rotate-key":
       return {
-        title: `Rotate "${action.label}"?`,
-        description:
-          "The current secret stops working the moment you confirm. You'll get a new key to copy, so update it anywhere the old one is used.",
-        confirmLabel: "Rotate key",
+        title: t("confirm.rotateKeyTitle", values),
+        description: t("confirm.rotateKeyBody"),
+        confirmLabel: t("confirm.rotateKeyConfirm"),
         destructive: false,
       };
     case "revoke-key":
       return {
-        title: `Revoke "${action.label}"?`,
-        description:
-          "This key stops authenticating immediately and there is no replacement. Anything still calling the API with it will start failing.",
-        confirmLabel: "Revoke key",
+        title: t("confirm.revokeKeyTitle", values),
+        description: t("confirm.revokeKeyBody"),
+        confirmLabel: t("confirm.revokeKeyConfirm"),
         destructive: true,
       };
     case "delete-webhook":
       return {
-        title: `Delete the "${action.label}" webhook?`,
-        description:
-          "Finished scans stop posting here right away. You can add the same URL again later if you change your mind.",
-        confirmLabel: "Delete webhook",
+        title: t("confirm.deleteWebhookTitle", values),
+        description: t("confirm.deleteWebhookBody"),
+        confirmLabel: t("confirm.deleteWebhookConfirm"),
         destructive: true,
       };
     case "rotate-webhook-secret":
       return {
-        title: `Rotate the signing secret for "${action.label}"?`,
-        description:
-          "Every receiver checking signatures starts rejecting deliveries the moment you confirm, until you paste the new secret into it. You will see the new one once, on this page.",
-        confirmLabel: "Rotate secret",
+        title: t("confirm.rotateSecretTitle", values),
+        description: t("confirm.rotateSecretBody"),
+        confirmLabel: t("confirm.rotateSecretConfirm"),
         destructive: true,
       };
     case "delete-schedule":
       return {
-        title: "Remove this recurring scan?",
-        description: `${action.label} will no longer be re-scanned automatically. You can schedule it again any time.`,
-        confirmLabel: "Remove schedule",
+        title: t("confirm.deleteScheduleTitle"),
+        description: t("confirm.deleteScheduleBody", values),
+        confirmLabel: t("confirm.deleteScheduleConfirm"),
         destructive: true,
       };
   }

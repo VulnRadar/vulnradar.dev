@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 /**
@@ -8,8 +9,9 @@ import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
  * meta line 18px), so nothing moves when the real cards replace these.
  */
 export function DeveloperTabSkeleton() {
+  const t = useTranslations("profileDeveloper");
   return (
-    <SkeletonRegion label="Loading developer settings">
+    <SkeletonRegion label={t("skeleton.tab")}>
       <div className="flex flex-col gap-8">
         <div data-skeleton-section="keys" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-start justify-between gap-3">

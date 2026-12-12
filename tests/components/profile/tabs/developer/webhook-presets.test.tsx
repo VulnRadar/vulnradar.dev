@@ -13,12 +13,11 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
 vi.mock("next-intl", async (importOriginal) =>
-  (await import("../../../shared/_intl")).englishIntl(await importOriginal()),
+  (await import("./_mock-next-intl")).mockNextIntl(
+    await importOriginal<typeof import("next-intl")>(),
+  ),
 );
-
 import { renderToStaticMarkup } from "react-dom/server";
 
 const slots: unknown[] = [];
@@ -93,6 +92,7 @@ const {
 const { interpretEditSave } =
   await import("@/components/shared/edit-dialog-outcome");
 const { API } = await import("@/lib/config/client-constants");
+const { devT } = await import("./_intl");
 
 const SLACK_URL = "https://hooks.slack.com/services/T0/B0/x";
 const DISCORD_URL = "https://discord.com/api/webhooks/1/x";
@@ -251,6 +251,7 @@ describe("saving", () => {
       "slack",
       { name: " Slack alerts ", url: ` ${SLACK_URL} ` },
       null,
+      devT(),
     );
 
     expect(result).toEqual({ id: 5, error: null });
@@ -284,10 +285,11 @@ describe("saving", () => {
       "slack",
       { name: "", url: SLACK_URL },
       null,
+      devT(),
     );
 
     expect(result.id).toBe(5);
-    expect(result.error).toContain("Webhook returned 404: no_service");
+    expect(result.error).toBe(devT()("presets.testNotDelivered"));
     expect(result.error).toContain("fix the URL and save again");
   });
 
@@ -301,6 +303,7 @@ describe("saving", () => {
       "teams",
       { name: "Teams alerts", url: TEAMS_URL },
       5,
+      devT(),
     );
 
     expect(result).toEqual({ id: 5, error: null });
@@ -318,9 +321,10 @@ describe("saving", () => {
       "discord",
       { name: "", url: DISCORD_URL },
       null,
+      devT(),
     );
 
-    expect(result).toEqual({ id: null, error: "Webhooks limit reached." });
+    expect(result).toEqual({ id: null, error: devT()("reason.invalid") });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
@@ -345,7 +349,9 @@ describe("the dialog's Save", () => {
     const outcome = interpretEditSave((await last().onSave()) as never);
 
     expect(outcome.kind).toBe("failed");
-    expect((outcome as { message: string }).message).toContain("Timed out.");
+    expect((outcome as { message: string }).message).toBe(
+      devT()("presets.testNotDelivered"),
+    );
     expect(onCreated).toHaveBeenCalledTimes(1);
     // Nothing is thrown away by closing now, so it does not ask.
     captured.length = 0;

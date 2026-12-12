@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { useToast } from "@/components/ui/use-toast";
@@ -9,6 +10,7 @@ import { API, ROUTES } from "@/lib/config/client-constants";
 import { useAssignableTeams } from "@/lib/hooks/use-assignable-teams";
 import { eventsForNewWebhook } from "@/lib/webhooks/events";
 import { getConfirmCopy } from "./confirm-copy";
+import { statusReason } from "./failure-reason";
 import type { ConfirmAction, WebhookDelivery } from "./types";
 import type {
   WebhookEditDraft,
@@ -34,6 +36,7 @@ function listFrom(data: unknown): WebhookListItem[] {
  * dialog stays open with the reason.
  */
 export function useWebhooksManager() {
+  const t = useTranslations("profileDeveloper");
   const router = useRouter();
   const { me } = useAuth();
   const { toast } = useToast();
@@ -94,7 +97,8 @@ export function useWebhooksManager() {
   }, [load]);
 
   const teamName = (teamId: number) =>
-    teams.all.find((team) => team.id === teamId)?.name ?? "that team";
+    teams.all.find((team) => team.id === teamId)?.name ??
+    t("webhooksMgr.thatTeam");
 
   async function handleAddWebhook() {
     setAddingWebhook(true);
@@ -104,7 +108,7 @@ export function useWebhooksManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: webhookUrl,
-          name: webhookName || "Default",
+          name: webhookName || t("webhooks.defaultName"),
           type: "auto",
           events: eventsForNewWebhook(webhookEvents, webhookUrl),
         }),
@@ -121,21 +125,22 @@ export function useWebhooksManager() {
         setWebhookEvents(null);
         toast({
           variant: "success",
-          title: "Webhook added",
-          description: `Detected as ${data.type}. Copy its signing secret now: it is shown once.`,
+          title: t("webhooksMgr.added"),
+          description: t("webhooksMgr.addedBody", { type: String(data.type) }),
         });
       } else {
         toast({
           variant: "error",
-          title: "Could not add the webhook",
-          description: data.error || "Check the address and try again.",
+          title: t("webhooksMgr.addFailed"),
+          description:
+            statusReason(res.status, t) ?? t("webhooksMgr.addFailedBody"),
         });
       }
     } catch {
       toast({
         variant: "error",
-        title: "Could not add the webhook",
-        description: "Couldn't reach the server. Check your connection.",
+        title: t("webhooksMgr.addFailed"),
+        description: t("webhooksMgr.unreachable"),
       });
     }
     setAddingWebhook(false);
@@ -149,25 +154,25 @@ export function useWebhooksManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-      const data = await res.json();
       if (res.ok) {
         toast({
           variant: "success",
-          title: "Test webhook sent",
-          description: "Check the channel it posts to.",
+          title: t("webhooksMgr.testSent"),
+          description: t("webhooksMgr.testSentBody"),
         });
       } else {
         toast({
           variant: "error",
-          title: "The test did not go through",
-          description: data.error || "The endpoint did not accept it.",
+          title: t("webhooksMgr.testFailed"),
+          description:
+            statusReason(res.status, t) ?? t("webhooksMgr.testFailedBody"),
         });
       }
     } catch {
       toast({
         variant: "error",
-        title: "The test did not go through",
-        description: "Couldn't reach the server. Check your connection.",
+        title: t("webhooksMgr.testFailed"),
+        description: t("webhooksMgr.unreachable"),
       });
     }
     setTestingWebhookId(null);
@@ -185,8 +190,9 @@ export function useWebhooksManager() {
       if (!res.ok) {
         toast({
           variant: "error",
-          title: "Could not change the webhook",
-          description: data.error || "It is still as it was.",
+          title: t("webhooksMgr.changeFailed"),
+          description:
+            statusReason(res.status, t) ?? t("webhooksMgr.changeFailedBody"),
         });
         return;
       }
@@ -207,13 +213,13 @@ export function useWebhooksManager() {
       );
       toast({
         variant: "info",
-        title: nextActive ? "Webhook resumed" : "Webhook paused",
+        title: nextActive ? t("webhooksMgr.resumed") : t("webhooksMgr.paused"),
       });
     } catch {
       toast({
         variant: "error",
-        title: "Could not change the webhook",
-        description: "Couldn't reach the server. Check your connection.",
+        title: t("webhooksMgr.changeFailed"),
+        description: t("webhooksMgr.unreachable"),
       });
     } finally {
       setTogglingWebhookId(null);
@@ -226,7 +232,8 @@ export function useWebhooksManager() {
     id: number,
     teamId: number | null,
   ): Promise<string | null> {
-    const label = webhooks.find((w) => w.id === id)?.name ?? "That webhook";
+    const name =
+      webhooks.find((w) => w.id === id)?.name ?? t("webhooksMgr.thatWebhook");
     setAssigningTeamId(id);
     try {
       const res = await fetch(API.WEBHOOK(id), {
@@ -236,7 +243,7 @@ export function useWebhooksManager() {
       });
       const data = await res.json();
       if (!res.ok) {
-        return data.error || "Failed to change the webhook's team.";
+        return statusReason(res.status, t) ?? t("webhooksMgr.teamFailed");
       }
       setWebhooks((prev) =>
         prev.map((w) =>
@@ -247,16 +254,16 @@ export function useWebhooksManager() {
         variant: "success",
         title:
           teamId === null
-            ? `"${label}" is personal again`
-            : `"${label}" now posts for ${teamName(teamId)}`,
+            ? t("webhooksMgr.personalAgain", { name })
+            : t("webhooksMgr.postsForTeam", { name, team: teamName(teamId) }),
         description:
           teamId === null
-            ? "Only scans you run post to it."
-            : "That includes scans your teammates run.",
+            ? t("webhooksMgr.personalAgainBody")
+            : t("webhooksMgr.postsForTeamBody"),
       });
       return null;
     } catch {
-      return "Failed to change the webhook's team.";
+      return t("webhooksMgr.teamFailed");
     } finally {
       setAssigningTeamId(null);
     }
@@ -281,12 +288,14 @@ export function useWebhooksManager() {
       const data = await res.json();
       if (!current()) return;
       if (!res.ok) {
-        setDeliveriesError(data.error || "Could not load recent deliveries.");
+        setDeliveriesError(
+          statusReason(res.status, t) ?? t("webhooksMgr.deliveriesFailed"),
+        );
         return;
       }
       setDeliveries(Array.isArray(data.deliveries) ? data.deliveries : []);
     } catch {
-      if (current()) setDeliveriesError("Could not load recent deliveries.");
+      if (current()) setDeliveriesError(t("webhooksMgr.deliveriesFailed"));
     } finally {
       if (current()) setLoadingDeliveries(false);
     }
@@ -303,26 +312,27 @@ export function useWebhooksManager() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: draft.name || "Default",
+          name: draft.name || t("webhooks.defaultName"),
           ...(draft.events !== undefined && { events: draft.events }),
           ...(draft.url !== undefined && { url: draft.url, type: "auto" }),
         }),
       });
       const data = await res.json();
-      if (!res.ok) return data.error || "Failed to update webhook.";
+      if (!res.ok) {
+        return statusReason(res.status, t) ?? t("webhooksMgr.updateFailed");
+      }
       setWebhooks((prev) =>
         prev.map((w) => (w.id === id ? { ...w, ...data } : w)),
       );
-      toast({ variant: "success", title: "Webhook updated" });
+      toast({ variant: "success", title: t("webhooksMgr.updated") });
       return null;
     } catch {
-      return "Failed to update webhook.";
+      return t("webhooksMgr.updateFailed");
     }
   }
 
-  async function failWith(res: Response, fallback: string): Promise<never> {
-    const data = await res.json().catch(() => ({}) as { error?: string });
-    throw new Error(data.error || fallback);
+  function failWith(res: Response, fallback: string): never {
+    throw new Error(statusReason(res.status, t) ?? fallback);
   }
 
   async function handleDeleteWebhook(id: number, name: string) {
@@ -334,11 +344,14 @@ export function useWebhooksManager() {
         body: JSON.stringify({ id }),
       });
     } catch {
-      throw new Error("Failed to delete webhook.");
+      throw new Error(t("webhooksMgr.deleteFailed"));
     }
-    if (!res.ok) await failWith(res, "Failed to delete webhook.");
+    if (!res.ok) failWith(res, t("webhooksMgr.deleteFailed"));
     setWebhooks((prev) => prev.filter((w) => w.id !== id));
-    toast({ variant: "success", title: `"${name}" deleted` });
+    toast({
+      variant: "success",
+      title: t("webhooksMgr.deleted", { name }),
+    });
   }
 
   async function handleRotateWebhookSecret(id: number) {
@@ -348,7 +361,7 @@ export function useWebhooksManager() {
         method: "POST",
       });
       if (!res.ok) {
-        await failWith(res, "Failed to rotate the signing secret.");
+        failWith(res, t("webhooksMgr.rotateFailed"));
       }
       const data = await res.json();
       // Same one-time reveal the create response uses. The plaintext secret is
@@ -356,21 +369,20 @@ export function useWebhooksManager() {
       setNewSecret(data.secret ?? null);
       toast({
         variant: "success",
-        title: "Signing secret rotated",
-        description:
-          "Paste the new one into your receiver before the next scan finishes.",
+        title: t("webhooksMgr.secretRotated"),
+        description: t("webhooksMgr.secretRotatedBody"),
       });
     } catch (error) {
       throw error instanceof Error
         ? error
-        : new Error("Failed to rotate the signing secret.");
+        : new Error(t("webhooksMgr.rotateFailed"));
     } finally {
       setRotatingWebhookId(null);
     }
   }
 
   const requestConfirm = (action: ConfirmAction) => {
-    const copy = getConfirmCopy(action);
+    const copy = getConfirmCopy(action, t);
     confirm({
       title: copy.title,
       description: copy.description,

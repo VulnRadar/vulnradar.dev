@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { useToast } from "@/components/ui/use-toast";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/ui/url-state";
 import type { ScheduleItem } from "@/components/profile/types";
 import { getConfirmCopy } from "./confirm-copy";
+import { statusReason } from "./failure-reason";
 import type { ScheduleScanOptions } from "./schedule-form-utils";
 import {
   localHourAndDomToUtc,
@@ -53,6 +55,7 @@ export function scheduleTimestamp(
  * they made it.
  */
 export function useSchedulesManager() {
+  const t = useTranslations("profileDeveloper");
   const router = useRouter();
   const { me, isStaff, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -114,7 +117,8 @@ export function useSchedulesManager() {
   }, [load]);
 
   const teamName = (teamId: number) =>
-    teams.all.find((team) => team.id === teamId)?.name ?? "that team";
+    teams.all.find((team) => team.id === teamId)?.name ??
+    t("schedulesMgr.thatTeam");
 
   async function handleAddSchedule(options: ScheduleScanOptions) {
     setAddingSchedule(true);
@@ -174,24 +178,24 @@ export function useSchedulesManager() {
           data.existing
             ? {
                 variant: "info",
-                title: "Already scheduled",
-                description:
-                  "You already have an active schedule for this site. Its settings were not changed.",
+                title: t("schedulesMgr.alreadyScheduled"),
+                description: t("schedulesMgr.alreadyScheduledBody"),
               }
-            : { variant: "success", title: "Schedule created" },
+            : { variant: "success", title: t("schedulesMgr.created") },
         );
       } else {
         toast({
           variant: "error",
-          title: "Could not create the schedule",
-          description: data.error || "Check the address and try again.",
+          title: t("schedulesMgr.createFailed"),
+          description:
+            statusReason(res.status, t) ?? t("schedulesMgr.createFailedBody"),
         });
       }
     } catch {
       toast({
         variant: "error",
-        title: "Could not create the schedule",
-        description: "Couldn't reach the server. Check your connection.",
+        title: t("schedulesMgr.createFailed"),
+        description: t("schedulesMgr.unreachable"),
       });
     }
     setAddingSchedule(false);
@@ -209,21 +213,22 @@ export function useSchedulesManager() {
       if (!res.ok) {
         toast({
           variant: "error",
-          title: "Could not change the schedule",
-          description: data.error || "It is still as it was.",
+          title: t("schedulesMgr.changeFailed"),
+          description:
+            statusReason(res.status, t) ?? t("schedulesMgr.changeFailedBody"),
         });
         return;
       }
       setSchedules((prev) => prev.map((s) => (s.id === id ? data : s)));
       toast({
         variant: "info",
-        title: active ? "Schedule resumed" : "Schedule paused",
+        title: active ? t("schedulesMgr.resumed") : t("schedulesMgr.paused"),
       });
     } catch {
       toast({
         variant: "error",
-        title: "Could not change the schedule",
-        description: "Couldn't reach the server. Check your connection.",
+        title: t("schedulesMgr.changeFailed"),
+        description: t("schedulesMgr.unreachable"),
       });
     } finally {
       setTogglingScheduleId(null);
@@ -236,7 +241,8 @@ export function useSchedulesManager() {
     id: number,
     teamId: number | null,
   ): Promise<string | null> {
-    const label = schedules.find((s) => s.id === id)?.url ?? "That scan";
+    const url =
+      schedules.find((s) => s.id === id)?.url ?? t("schedulesMgr.thatScan");
     setAssigningTeamId(id);
     try {
       const res = await fetch(API.SCHEDULES, {
@@ -246,20 +252,21 @@ export function useSchedulesManager() {
       });
       const data = await res.json();
       if (!res.ok) {
-        return data.error || "Failed to change the schedule's team.";
+        return statusReason(res.status, t) ?? t("schedulesMgr.teamFailed");
       }
       setSchedules((prev) => prev.map((s) => (s.id === id ? data : s)));
       toast({
         variant: "success",
         title:
           teamId === null
-            ? `${label} is a personal schedule again`
-            : `${label} is now shared with ${teamName(teamId)}`,
-        description: teamId === null ? undefined : "They can see and pause it.",
+            ? t("schedulesMgr.personalAgain", { url })
+            : t("schedulesMgr.sharedWithTeam", { url, team: teamName(teamId) }),
+        description:
+          teamId === null ? undefined : t("schedulesMgr.sharedWithTeamBody"),
       });
       return null;
     } catch {
-      return "Failed to change the schedule's team.";
+      return t("schedulesMgr.teamFailed");
     } finally {
       setAssigningTeamId(null);
     }
@@ -278,14 +285,16 @@ export function useSchedulesManager() {
         body: JSON.stringify({ id, ...patch }),
       });
       const data = await res.json();
-      if (!res.ok) return data.error || "Failed to update schedule.";
+      if (!res.ok) {
+        return statusReason(res.status, t) ?? t("schedulesMgr.updateFailed");
+      }
       setSchedules((prev) =>
         prev.map((s) => (s.id === id ? { ...s, ...data } : s)),
       );
-      toast({ variant: "success", title: "Schedule updated" });
+      toast({ variant: "success", title: t("schedulesMgr.updated") });
       return null;
     } catch {
-      return "Failed to update schedule.";
+      return t("schedulesMgr.updateFailed");
     }
   }
 
@@ -298,18 +307,19 @@ export function useSchedulesManager() {
         body: JSON.stringify({ id }),
       });
     } catch {
-      throw new Error("Failed to remove the schedule.");
+      throw new Error(t("schedulesMgr.removeFailed"));
     }
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}) as { error?: string });
-      throw new Error(data.error || "Failed to remove the schedule.");
+      throw new Error(
+        statusReason(res.status, t) ?? t("schedulesMgr.removeFailed"),
+      );
     }
     setSchedules((prev) => prev.filter((s) => s.id !== id));
-    toast({ variant: "success", title: "Scheduled scan removed" });
+    toast({ variant: "success", title: t("schedulesMgr.removed") });
   }
 
   const requestConfirm = (action: ConfirmAction) => {
-    const copy = getConfirmCopy(action);
+    const copy = getConfirmCopy(action, t);
     confirm({
       title: copy.title,
       description: copy.description,

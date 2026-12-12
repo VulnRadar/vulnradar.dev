@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
-
 import {
   act,
   cleanup,
@@ -83,20 +82,13 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
     }),
 }));
 
-// The page chrome is not under test, so it says its keys; the shared dialogs
-// read the real English words.
-vi.mock("next-intl", async (importOriginal) => {
-  const english = (await import("./_intl")).englishIntl(
+// The real English catalog behind the hooks, so the Alerts page words its toasts
+// and refusals from profileDeveloper as it does in the app.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../profile/tabs/developer/_mock-next-intl")).mockNextIntl(
     await importOriginal<typeof import("next-intl")>(),
-  );
-  return {
-    ...english,
-    useTranslations: (namespace: string) =>
-      namespace === "common"
-        ? english.useTranslations(namespace)
-        : (key: string) => key,
-  };
-});
+  ),
+);
 
 // The site header and its nav: page chrome that needs a router.
 vi.mock("@/components/shared/app-page-shell", () => ({
@@ -293,8 +285,9 @@ describe("the Alerts page's handleSaveWebhookEdit", () => {
     const { toast } = await mount(() =>
       json({ error: "That URL is not allowed." }, 400),
     );
+    // The server's own sentence is English; the dialog words the refusal itself.
     await expect(saveEdit({ name: "A", url: "http://x" })).resolves.toBe(
-      "That URL is not allowed.",
+      "The server did not accept what was entered. Check it and try again.",
     );
     expect(toast).not.toHaveBeenCalled();
   });

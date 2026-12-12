@@ -8,13 +8,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { withCatalog } from "./developer/_catalog-source";
 
-const SHELL = fs.readFileSync(
-  path.resolve(
-    __dirname,
-    "../../../../components/profile/tabs/developer/use-schedules-manager.ts",
+const SHELL = withCatalog(
+  fs.readFileSync(
+    path.resolve(
+      __dirname,
+      "../../../../components/profile/tabs/developer/use-schedules-manager.ts",
+    ),
+    "utf8",
   ),
-  "utf8",
 );
 
 const start = SHELL.indexOf("async function handleAddSchedule");

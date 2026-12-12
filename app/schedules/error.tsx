@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("profileDeveloper");
   return (
     <RouteError
       area="Schedules"
-      title="Couldn’t load your scheduled scans"
-      description="Something went wrong while loading your schedules. They have not been changed or removed, and they keep running."
+      title={t("schedulesPage.errorTitle")}
+      description={t("schedulesPage.errorBody")}
       error={error}
       reset={reset}
     />

@@ -1,10 +1,10 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { cn } from "@/lib/ui/utils";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { plural } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
 import type { WebhookDelivery } from "./types";
 import { deliveryChip, type DeliveryTone } from "./webhook-display";
 
@@ -47,14 +47,16 @@ export function WebhookDeliveriesSheet({
   loading: boolean;
   error: string | null;
 }) {
+  const t = useTranslations("profileDeveloper");
+  const fmt = useFormatters();
   return (
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={`Deliveries: ${webhookName}`}
+      title={t("deliveries.title", { name: webhookName })}
       description={
         deliveries.length > 0
-          ? `Most recent first. The last ${deliveries.length} ${plural(deliveries.length, "attempt")}.`
+          ? t("deliveries.recent", { count: deliveries.length })
           : undefined
       }
       className="sm:mx-auto sm:max-w-xl"
@@ -67,7 +69,7 @@ export function WebhookDeliveriesSheet({
         {loading ? (
           <p className="flex items-center gap-2 px-2.5 py-4 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            Loading recent deliveries
+            {t("deliveries.loading")}
           </p>
         ) : error ? (
           <p role="alert" className="px-2.5 py-4 text-sm text-destructive">
@@ -75,13 +77,13 @@ export function WebhookDeliveriesSheet({
           </p>
         ) : deliveries.length === 0 ? (
           <p className="max-w-prose px-2.5 py-4 text-sm leading-relaxed text-muted-foreground">
-            Nothing has been delivered here yet. Finished scans post
-            automatically, or use Send test to try it now.
+            {t("deliveries.empty")}
           </p>
         ) : (
           <ul className="divide-y divide-border/60">
             {deliveries.map((d) => {
-              const chip = deliveryChip(d.http_status);
+              const chip = deliveryChip(d.http_status, t);
+              const showDot = chip.tone !== "failed";
               return (
                 <li
                   key={d.id}
@@ -89,11 +91,11 @@ export function WebhookDeliveriesSheet({
                 >
                   <span
                     className={cn(
-                      "inline-flex w-[6.5rem] items-center justify-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs font-semibold",
+                      "inline-flex w-[6.5rem] items-center justify-center gap-1.5 rounded-md px-2 py-1 text-center font-mono text-xs font-semibold leading-tight",
                       CHIP_TONE[chip.tone],
                     )}
                   >
-                    {chip.tone !== "failed" && (
+                    {showDot && (
                       <span
                         aria-hidden
                         className={cn(
@@ -111,7 +113,7 @@ export function WebhookDeliveriesSheet({
                     dateTime={d.attempted_at}
                     className="text-right text-xs text-muted-foreground"
                   >
-                    {formatDateTime(d.attempted_at)}
+                    {fmt.dateTime(d.attempted_at) ?? d.attempted_at}
                   </time>
                   {d.response_snippet && (
                     <span

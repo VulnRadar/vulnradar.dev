@@ -14,6 +14,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { withCatalog } from "./tabs/developer/_catalog-source";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -22,11 +23,16 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const SHELL =
   read("components/profile/tabs/developer/use-webhooks-manager.ts") +
   read("components/profile/tabs/developer/use-schedules-manager.ts");
-const WEBHOOKS = read("components/profile/tabs/developer/webhooks-section.tsx");
-const SCHEDULES = read(
-  "components/profile/tabs/developer/schedules-section.tsx",
+// The words live in the profileDeveloper catalog; withCatalog puts the English back.
+const WEBHOOKS = withCatalog(
+  read("components/profile/tabs/developer/webhooks-section.tsx"),
 );
-const DOMAINS = read("components/profile/tabs/developer/domains-section.tsx");
+const SCHEDULES = withCatalog(
+  read("components/profile/tabs/developer/schedules-section.tsx"),
+);
+const DOMAINS = withCatalog(
+  read("components/profile/tabs/developer/domains-section.tsx"),
+);
 const PICKER = read("components/shared/team-assign-select.tsx");
 // The picker's words are in the catalog; the English is what the page shows.
 const COMMON = JSON.parse(read("lib/i18n/messages/en/common.json")) as Record<
@@ -70,11 +76,11 @@ describe("team assignment is reachable from the UI, not only from curl", () => {
     // There is one of these per row, so "Team" on its own would leave a screen
     // reader with a column of identically named selects.
     expect(PICKER).toContain("aria-label={label}");
-    expect(WEBHOOKS).toContain("label={`Team for ${wh.name}`}");
+    expect(WEBHOOKS).toContain('label={"Team for {name}"}');
     expect(SCHEDULES).toContain(
-      "label={`Team for the scheduled scan of ${sch.url}`}",
+      'label={"Team for the scheduled scan of {url}"}',
     );
-    expect(DOMAINS).toContain("label={`Team for ${d.domain}`}");
+    expect(DOMAINS).toContain('label={"Team for {domain}"}');
   });
 
   it("offers 'not assigned to a team' as a real choice, and sends null for it", () => {

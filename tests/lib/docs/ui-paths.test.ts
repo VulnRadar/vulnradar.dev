@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { UI_PATHS, type UiPathKey } from "@/lib/docs/ui-paths";
+import { withCatalog } from "../../components/profile/tabs/developer/_catalog-source";
 
 /**
  * Every label in the table has to be what the app really draws, so a renamed
@@ -17,9 +18,11 @@ const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
 const profileSections = read("components/profile/profile-sections.ts");
 const developerTab = read("components/profile/tabs/profile-developer-tab.tsx");
-const apiKeysSection = read(
+// The words live in the profileDeveloper catalog; withCatalog puts the English back.
+const apiKeysSource = read(
   "components/profile/tabs/developer/api-keys-section.tsx",
 );
+const apiKeysSection = withCatalog(apiKeysSource);
 const socialTab = read("components/profile/tabs/profile-social-tab.tsx");
 const nav = JSON.parse(read("lib/i18n/messages/en/nav.json")) as Record<
   string,
@@ -60,7 +63,7 @@ describe("developer sub-tabs", () => {
       "API keys",
     ]);
     expect(profileTabLabel("developer")).toBe("Developer");
-    expect(apiKeysSection).toMatch(/<h2[^>]*>\s*API keys\s*<\/h2>/);
+    expect(apiKeysSection).toMatch(/<h2[^>]*>\s*\{?"?API keys"?\}?\s*<\/h2>/);
     expect(UI_PATHS["profile.developer.apiKeys"].href).toBe(
       "/profile?tab=developer",
     );
@@ -89,7 +92,7 @@ describe("developer sub-tabs", () => {
       "Attack Surface",
     ]);
     expect(apiKeysSection).toContain("Domain verification moved to");
-    expect(apiKeysSection).toContain("ROUTES.ATTACK_SURFACE");
+    expect(apiKeysSource).toContain("ROUTES.ATTACK_SURFACE");
     expect(UI_PATHS["profile.developer.domains"].href).toBe("/attack-surface");
   });
 

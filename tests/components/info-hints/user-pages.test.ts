@@ -13,9 +13,17 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   ROOT,
-  findInfoHints,
-  textOutsideHints,
+  findInfoHintsInSource,
+  textOutsideHintsInSource,
 } from "../shared/_info-hint-ast";
+import { withCatalog } from "../profile/tabs/developer/_catalog-source";
+
+/** A surface's source, with the Developer tab's catalog words put back in the JSX. */
+const sourceOf = (rel: string) =>
+  withCatalog(fs.readFileSync(path.join(ROOT, rel), "utf8"));
+const findInfoHints = (rel: string) => findInfoHintsInSource(sourceOf(rel));
+const textOutsideHints = (rel: string) =>
+  textOutsideHintsInSource(sourceOf(rel));
 
 const ATTACK_SURFACE = "app/attack-surface/page.tsx";
 const DOMAINS_SECTION = "components/profile/tabs/developer/domains-section.tsx";

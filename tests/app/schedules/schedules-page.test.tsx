@@ -17,6 +17,7 @@ vi.mock("next-intl", async (importOriginal) =>
 
 import { render, screen, waitFor } from "@testing-library/react";
 import { API, ROUTES } from "@/lib/config/client-constants";
+import { Intl } from "../../_helpers/intl";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -78,7 +79,11 @@ describe("/schedules signed in", () => {
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
-    render(<SchedulesPage />);
+    render(
+      <Intl>
+        <SchedulesPage />
+      </Intl>,
+    );
 
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent).toBe("Scheduled scans");
@@ -98,7 +103,11 @@ describe("/schedules signed in", () => {
       "fetch",
       vi.fn(async () => json({ schedules: [] })),
     );
-    render(<SchedulesPage />);
+    render(
+      <Intl>
+        <SchedulesPage />
+      </Intl>,
+    );
     const input = (await screen.findByLabelText(
       "URL to scan on a schedule",
     )) as HTMLInputElement;
@@ -110,7 +119,11 @@ describe("/schedules signed in", () => {
       "fetch",
       vi.fn(() => new Promise(() => {})),
     );
-    render(<SchedulesPage />);
+    render(
+      <Intl>
+        <SchedulesPage />
+      </Intl>,
+    );
     const region = screen.getByRole("status");
     expect(region.getAttribute("aria-busy")).toBe("true");
     expect(region.textContent).toContain("Loading your scheduled scans");
@@ -125,7 +138,11 @@ describe("/schedules signed in", () => {
       "fetch",
       vi.fn(async () => json({ schedules: [] })),
     );
-    render(<SchedulesPage />);
+    render(
+      <Intl>
+        <SchedulesPage />
+      </Intl>,
+    );
     expect(
       await screen.findByText("Scheduled scans are turned off"),
     ).toBeTruthy();
@@ -138,7 +155,11 @@ describe("/schedules signed out", () => {
       "fetch",
       vi.fn(async () => json({ error: "Unauthorized" }, 401)),
     );
-    render(<SchedulesPage />);
+    render(
+      <Intl>
+        <SchedulesPage />
+      </Intl>,
+    );
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(ROUTES.LOGIN));
   });
 });

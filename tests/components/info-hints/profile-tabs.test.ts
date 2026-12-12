@@ -11,11 +11,16 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ROOT,
-  findInfoHints,
   findInfoHintsInSource,
   textOutsideHintsInSource,
 } from "../shared/_info-hint-ast";
 import { englishSource } from "@/tests/components/profile/_english-source";
+
+/** A surface's source, with the profile catalogs' words put back in the JSX. */
+const findInfoHints = (rel: string) =>
+  findInfoHintsInSource(
+    englishSource(fs.readFileSync(path.join(ROOT, rel), "utf8")),
+  );
 
 const GENERAL = "components/profile/tabs/profile-general-tab.tsx";
 const PRIVACY = "components/profile/tabs/profile-privacy-tab.tsx";

@@ -1,3 +1,5 @@
+import type { DevTranslator } from "./types";
+
 /**
  * How a webhook reads on its card.
  *
@@ -9,7 +11,8 @@
  */
 export function maskWebhookDestination(
   url: string | null,
-  urlHost?: string | null,
+  urlHost: string | null | undefined,
+  t: DevTranslator,
 ): string {
   if (url) {
     try {
@@ -20,7 +23,7 @@ export function maskWebhookDestination(
       /* not a URL: fall through to the host the server sent */
     }
   }
-  return urlHost ?? "Address hidden";
+  return urlHost ?? t("webhooks.addressHidden");
 }
 
 export type DeliveryTone = "ok" | "failed" | "none";
@@ -32,13 +35,17 @@ export type DeliveryTone = "ok" | "failed" | "none";
  * hides the difference between "your endpoint is wrong" and "your endpoint was
  * not there".
  */
-export function deliveryChip(status: number | null): {
+export function deliveryChip(
+  status: number | null,
+  t: DevTranslator,
+): {
   label: string;
   tone: DeliveryTone;
 } {
-  if (status === null) return { label: "No response", tone: "none" };
+  if (status === null)
+    return { label: t("deliveries.noResponse"), tone: "none" };
   if (status >= 200 && status < 300) {
-    return { label: `OK ${status}`, tone: "ok" };
+    return { label: t("deliveries.ok", { status }), tone: "ok" };
   }
-  return { label: `Failed ${status}`, tone: "failed" };
+  return { label: t("deliveries.failed", { status }), tone: "failed" };
 }

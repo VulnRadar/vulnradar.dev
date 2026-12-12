@@ -14,12 +14,11 @@ import path from "node:path";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
 vi.mock("next-intl", async (importOriginal) =>
-  (await import("../../../shared/_intl")).englishIntl(await importOriginal()),
+  (await import("./_mock-next-intl")).mockNextIntl(
+    await importOriginal<typeof import("next-intl")>(),
+  ),
 );
-
 import { renderToStaticMarkup } from "react-dom/server";
 import type { WebhookItem } from "@/components/profile/types";
 
@@ -499,7 +498,7 @@ describe("the wiring on the Alerts page", () => {
     const save = body(SHELL, "async function handleSaveWebhookEdit", 900);
     expect(save).toContain("API.WEBHOOK(id)");
     expect(save).toContain('method: "PATCH"');
-    expect(save).toContain('name: draft.name || "Default"');
+    expect(save).toContain('name: draft.name || t("webhooks.defaultName")');
     expect(save).toContain("url: draft.url");
     expect(save).toContain('type: "auto"');
     expect(save).not.toContain("teamId");
@@ -507,11 +506,11 @@ describe("the wiring on the Alerts page", () => {
 
   it("returns the reason instead of writing the page banner", () => {
     const save = body(SHELL, "async function handleSaveWebhookEdit", 900);
-    expect(save).toContain('return data.error || "Failed to update webhook."');
-    expect(save).toContain('return "Failed to update webhook."');
+    expect(save).toContain('t("webhooksMgr.updateFailed")');
+    expect(save).not.toContain("data.error");
     expect(save).not.toContain("setError");
     expect(save).toContain("{ ...w, ...data }");
-    expect(save).toContain('title: "Webhook updated"');
+    expect(save).toContain('title: t("webhooksMgr.updated")');
     expect(save).toContain("return null;");
   });
 

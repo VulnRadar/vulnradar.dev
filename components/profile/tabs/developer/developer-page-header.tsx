@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
 
 /**
@@ -31,24 +32,28 @@ function DeveloperPageHeader({
 }
 
 export function AlertsPageHeader() {
+  const t = useTranslations("profileDeveloper");
   return (
-    <DeveloperPageHeader title="Alerts and webhooks">
-      Post finished scans where your team already looks. Emails are chosen in{" "}
-      <Link
-        href={`${ROUTES.PROFILE}?tab=notifications`}
-        className="-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline"
-      >
-        notification settings
-      </Link>
-      .
+    <DeveloperPageHeader title={t("alertsPage.title")}>
+      {t.rich("alertsPage.intro", {
+        link: (chunks) => (
+          <Link
+            href={`${ROUTES.PROFILE}?tab=notifications`}
+            className="-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline"
+          >
+            {chunks}
+          </Link>
+        ),
+      })}
     </DeveloperPageHeader>
   );
 }
 
 export function SchedulesPageHeader() {
+  const t = useTranslations("profileDeveloper");
   return (
-    <DeveloperPageHeader title="Scheduled scans">
-      Pick a site, a time and how much of it to scan.
+    <DeveloperPageHeader title={t("schedulesPage.title")}>
+      {t("schedulesPage.intro")}
     </DeveloperPageHeader>
   );
 }

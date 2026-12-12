@@ -98,9 +98,9 @@ describe("the run-from-source steps", () => {
       '<DocsUiPath to="profile.developer.apiKeys" />',
     );
     expect(flat(verify)).toContain("click Create key. The key is shown once.");
-    expect(
-      read("components/profile/tabs/developer/api-keys-section.tsx"),
-    ).toContain('"Create key"');
+    expect(read("lib/i18n/messages/en/profileDeveloper.json")).toContain(
+      '"createKey": "Create key"',
+    );
   });
 
   it("names the scopes a new key starts with", () => {

@@ -14,10 +14,15 @@
  * timezone or the actual wall-clock date.
  */
 
-/** Label for an hour-of-day <option>, given a LOCAL hour (0-23). */
+/**
+ * Label for an hour-of-day <option>, given a LOCAL hour (0-23). `locale` is
+ * the reader's language: without it the browser's own is used, which is not
+ * always the one the page is written in.
+ */
 export function localHourLabel(
   hourLocal: number,
   now: Date = new Date(),
+  locale?: string,
 ): string {
   const d = new Date(
     now.getFullYear(),
@@ -25,7 +30,7 @@ export function localHourLabel(
     now.getDate(),
     hourLocal,
   );
-  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 }
 
 /** Convert a locally-selected hour (0-23) into the UTC hour to store. */

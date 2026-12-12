@@ -32,5 +32,15 @@ export interface WebhookDelivery {
   attempted_at: string;
 }
 
+/**
+ * The `profileDeveloper` translator, as the pure helpers in this folder take
+ * it. A plain call signature so a test can hand over a stub and the helpers
+ * never import next-intl themselves.
+ */
+export type DevTranslator = (
+  key: string,
+  values?: Record<string, string | number | Date>,
+) => string;
+
 export type DeveloperSection =
   "api-keys" | "webhooks" | "schedules" | "domains";

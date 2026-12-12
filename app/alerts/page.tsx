@@ -1,6 +1,7 @@
 "use client";
 
 import { Webhook } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { AlertsPageHeader } from "@/components/profile/tabs/developer/developer-page-header";
@@ -17,6 +18,7 @@ import { useClientConfig } from "@/lib/hooks/use-client-config";
  * session that has just expired there too, the way the profile page does.
  */
 export default function AlertsPage() {
+  const t = useTranslations("profileDeveloper");
   const flags = useClientConfig();
   const { loading, sectionProps, confirmDialog } = useWebhooksManager();
 
@@ -29,8 +31,8 @@ export default function AlertsPage() {
       ) : !flags.featureWebhooks ? (
         <EmptyState
           icon={Webhook}
-          title="Webhooks are turned off"
-          description="This deployment has webhooks disabled, so there is nothing to set up here."
+          title={t("alertsPage.offTitle")}
+          description={t("alertsPage.offBody")}
         />
       ) : (
         <WebhooksSection {...sectionProps} />

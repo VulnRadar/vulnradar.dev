@@ -23,10 +23,11 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { ROUTES, BILLING_ENABLED } from "@/lib/config/client-constants";
 import { hasFeatureAccess } from "@/components/modals/premium-upgrade-modal";
 import { getPlanById } from "@/lib/billing/catalog";
-import { formatDateTime } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import {
   FREQUENCIES,
   SCHEDULE_FREQUENCIES,
@@ -36,7 +37,6 @@ import { useState } from "react";
 import { EditDialog, KEEP_OPEN } from "@/components/shared/edit-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
-import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { getCrawlPageSelectionLimit } from "@/lib/billing/crawl-page-limits";
 import { getQueryParam } from "@/lib/ui/url-state";
 import { localHourLabel } from "./schedule-time-utils";
@@ -44,6 +44,7 @@ import {
   DEFAULT_SCAN_OPTIONS,
   buildSchedulePatch,
   editDraftOf,
+  frequencyLabel,
   scanOptionsFromQuery,
   scheduleStatus,
   type ScheduleEditDraft,
@@ -56,15 +57,13 @@ import type { AssignableTeamsResult } from "@/lib/hooks/use-assignable-teams";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { focus } from "@/lib/ui/animations";
 
-const DAY_LABELS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+/** The weekday's name in the reader's language (0 is Sunday). 2024-01-07 was a Sunday. */
+function dayName(dow: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2024, 0, 7 + dow)));
+}
 
 export interface SchedulesSectionProps {
   schedules: ScheduleRow[];
@@ -127,13 +126,6 @@ export interface SchedulesSectionProps {
   ) => Promise<string | null>;
 }
 
-// "Never" for a schedule that hasn't run yet isn't a date at all, so it
-// stays a local wrapper around the shared formatter.
-function formatScheduleTime(iso: string | null): string {
-  if (!iso) return "Never";
-  return formatDateTime(iso);
-}
-
 const SELECT_CLASS =
   "h-9 px-2.5 rounded-md border border-border bg-card text-foreground text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -162,6 +154,7 @@ function FrequencySelect({
   userPlan: string | null;
   className?: string;
 }) {
+  const t = useTranslations("profileDeveloper");
   return (
     <select
       id={id}
@@ -174,7 +167,7 @@ function FrequencySelect({
         const locked = isFrequencyLocked(freq, userPlan);
         return (
           <option key={freq} value={freq} disabled={locked}>
-            {def.label}
+            {t(`frequency.${freq}`)}
             {locked
               ? ` (${getPlanById(def.minPlan!)?.name ?? def.minPlan})`
               : ""}
@@ -204,6 +197,8 @@ function TimeFields({
   dayOfMonth: number;
   onDayOfMonthChange: (value: number) => void;
 }) {
+  const t = useTranslations("profileDeveloper");
+  const locale = useLocale();
   const showHour = frequency !== "hourly";
   const showDayOfWeek = frequency === "weekly";
   const showDayOfMonth = frequency === "monthly";
@@ -212,42 +207,42 @@ function TimeFields({
     <div className="flex flex-wrap items-center gap-2">
       {showDayOfWeek && (
         <select
-          aria-label="Day of week"
+          aria-label={t("schedules.dayOfWeek")}
           value={dayOfWeek}
           onChange={(e) => onDayOfWeekChange(Number(e.target.value))}
           className={SELECT_CLASS}
         >
-          {DAY_LABELS.map((label, dow) => (
+          {[0, 1, 2, 3, 4, 5, 6].map((dow) => (
             <option key={dow} value={dow}>
-              {label}
+              {dayName(dow, locale)}
             </option>
           ))}
         </select>
       )}
       {showDayOfMonth && (
         <select
-          aria-label="Day of month"
+          aria-label={t("schedules.dayOfMonth")}
           value={dayOfMonth}
           onChange={(e) => onDayOfMonthChange(Number(e.target.value))}
           className={SELECT_CLASS}
         >
           {Array.from({ length: 28 }, (_, i) => i + 1).map((dom) => (
             <option key={dom} value={dom}>
-              Day {dom}
+              {t("schedules.dayN", { day: dom })}
             </option>
           ))}
         </select>
       )}
       {showHour && (
         <select
-          aria-label="Time of day"
+          aria-label={t("schedules.timeOfDay")}
           value={hour}
           onChange={(e) => onHourChange(Number(e.target.value))}
           className={SELECT_CLASS}
         >
           {Array.from({ length: 24 }, (_, h) => h).map((h) => (
             <option key={h} value={h}>
-              {localHourLabel(h)}
+              {localHourLabel(h, undefined, locale)}
             </option>
           ))}
         </select>
@@ -279,6 +274,7 @@ export function ScannerCategories({
   all: boolean;
   onToggle: (category: string, on: boolean) => void;
 }) {
+  const t = useTranslations("profileDeveloper");
   const [expanded, setExpanded] = useState(false);
   const shown = expanded
     ? ALL_CATEGORIES
@@ -288,12 +284,15 @@ export function ScannerCategories({
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="mb-1 text-xs font-medium text-foreground">
-        Scanner categories
+        {t("schedules.categories")}
       </legend>
       <p className="text-xs text-muted-foreground">
         {all
-          ? `All ${ALL_CATEGORIES.length} selected. Untick to narrow it (at least one stays on).`
-          : `${picked} of ${ALL_CATEGORIES.length} selected. At least one stays on.`}
+          ? t("schedules.categoriesAll", { count: ALL_CATEGORIES.length })
+          : t("schedules.categoriesSome", {
+              picked,
+              count: ALL_CATEGORIES.length,
+            })}
       </p>
       <div
         className={cn(
@@ -312,7 +311,7 @@ export function ScannerCategories({
               checked={chosen.includes(category)}
               onCheckedChange={(on) => onToggle(category, on === true)}
             />
-            {CATEGORY_META[category]?.label ?? category}
+            {t(`categories.${category}`)}
           </label>
         ))}
         {(hidden > 0 || expanded) && (
@@ -326,7 +325,9 @@ export function ScannerCategories({
               expanded && "sm:col-span-2 sm:justify-self-start",
             )}
           >
-            {expanded ? "Show fewer" : `Show ${hidden} more`}
+            {expanded
+              ? t("schedules.showFewer")
+              : t("schedules.showMore", { count: hidden })}
           </button>
         )}
       </div>
@@ -351,10 +352,12 @@ function ScanOptionsFields({
   onChange: (value: ScheduleScanOptions) => void;
   userPlan: string | null;
 }) {
+  const t = useTranslations("profileDeveloper");
   const crawlCap =
     BILLING_ENABLED && userPlan !== null
       ? getCrawlPageSelectionLimit(userPlan)
       : null;
+  const deep = value.mode === "deep";
   const chosen: readonly string[] = value.scanners ?? ALL_CATEGORIES;
   // Selectors the list has no checkbox for (an active probe set through the
   // API) ride along untouched rather than vanishing on the first toggle.
@@ -379,7 +382,7 @@ function ScanOptionsFields({
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-visibility`} className="text-xs">
-            Who can see the results
+            {t("schedules.visibility")}
           </Label>
           <select
             id={`${idPrefix}-visibility`}
@@ -389,13 +392,13 @@ function ScanOptionsFields({
             }
             className={SELECT_CLASS}
           >
-            <option value="private">Private, only you and your team</option>
-            <option value="public">Public, on the site&apos;s host page</option>
+            <option value="private">{t("schedules.visibilityPrivate")}</option>
+            <option value="public">{t("schedules.visibilityPublic")}</option>
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-mode`} className="text-xs">
-            How much of the site
+            {t("schedules.mode")}
           </Label>
           <select
             id={`${idPrefix}-mode`}
@@ -408,15 +411,17 @@ function ScanOptionsFields({
             }
             className={SELECT_CLASS}
           >
-            <option value="quick">Start page only</option>
-            <option value="deep">Crawl the site</option>
+            <option value="quick">{t("schedules.modeQuick")}</option>
+            <option value="deep">{t("schedules.modeDeep")}</option>
           </select>
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        {value.mode === "deep"
-          ? `Follows links from the start page${crawlCap && crawlCap > 0 ? `, up to ${crawlCap} pages on your plan` : ""}.`
-          : "Scans the start page only. Pick Crawl the site to cover the pages it links to."}
+        {deep
+          ? crawlCap && crawlCap > 0
+            ? t("schedules.modeDeepCapped", { count: crawlCap })
+            : t("schedules.modeDeepNote")
+          : t("schedules.modeQuickNote")}
       </p>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <label className="flex min-h-6 items-center gap-2 text-sm text-foreground">
@@ -426,7 +431,7 @@ function ScanOptionsFields({
               onChange({ ...value, captureScreenshot: on === true })
             }
           />
-          Capture a screenshot
+          {t("schedules.screenshot")}
         </label>
         <label className="flex min-h-6 items-center gap-2 text-sm text-foreground">
           <Checkbox
@@ -435,12 +440,12 @@ function ScanOptionsFields({
               onChange({ ...value, portScan: on === true })
             }
           />
-          Scan common ports
+          {t("schedules.ports")}
         </label>
       </div>
       {value.portScan && (
         <p className="text-xs text-muted-foreground">
-          Port scans only run against a domain you have verified.
+          {t("schedules.portsNote")}
         </p>
       )}
       <ScannerCategories
@@ -476,6 +481,7 @@ export function ScheduleEditDialog({
   ) => Promise<string | null>;
   onClose: () => void;
 }) {
+  const t = useTranslations("profileDeveloper");
   const [draft, setDraft] = useState<ScheduleEditDraft>(() =>
     editDraftOf(schedule),
   );
@@ -495,9 +501,9 @@ export function ScheduleEditDialog({
   const save = () => {
     if (patch.isPublic !== true) return onSave(schedule.id, patch);
     confirm({
-      title: "Make the results of this schedule public?",
-      description: `From the next run, the results for ${schedule.url} are public, on the site's host page.`,
-      confirmLabel: "Make public",
+      title: t("schedules.publicTitle"),
+      description: t("schedules.publicBody", { url: schedule.url }),
+      confirmLabel: t("schedules.publicConfirm"),
       onConfirm: async () => {
         const error = await onSave(schedule.id, patch);
         if (error) throw new Error(error);
@@ -514,7 +520,7 @@ export function ScheduleEditDialog({
         onOpenChange={(open) => {
           if (!open) onClose();
         }}
-        title="Edit recurring scan"
+        title={t("schedules.editTitle")}
         size="md"
         dirty={dirty}
         canSave={dirty && !locked && draft.url.trim() !== ""}
@@ -523,7 +529,9 @@ export function ScheduleEditDialog({
         <div className="grid gap-4">
           {isOwner ? (
             <div className="flex flex-col gap-2">
-              <Label htmlFor="edit-schedule-url">URL</Label>
+              <Label htmlFor="edit-schedule-url">
+                {t("schedules.editUrl")}
+              </Label>
               <Input
                 id="edit-schedule-url"
                 type="url"
@@ -539,7 +547,9 @@ export function ScheduleEditDialog({
             </p>
           )}
           <div className="flex flex-col gap-2">
-            <Label htmlFor="edit-schedule-freq">How often to scan</Label>
+            <Label htmlFor="edit-schedule-freq">
+              {t("schedules.frequency")}
+            </Label>
             <FrequencySelect
               id="edit-schedule-freq"
               value={draft.frequency}
@@ -566,8 +576,7 @@ export function ScheduleEditDialog({
             />
           ) : (
             <p className="text-xs text-muted-foreground">
-              Only the person who created this schedule can change its address,
-              who can see the results, or what it scans.
+              {t("schedules.editOwnerOnly")}
             </p>
           )}
         </div>
@@ -610,8 +619,12 @@ export function SchedulesSection({
   assigningTeamScheduleId,
   onAssignScheduleTeam,
 }: SchedulesSectionProps) {
+  const t = useTranslations("profileDeveloper");
+  const fmt = useFormatters();
   const teamLabel = (teamId: number) =>
-    teams.all.find((team) => team.id === teamId)?.name ?? "A team";
+    teams.all.find((team) => team.id === teamId)?.name ?? t("schedules.aTeam");
+  const formatScheduleTime = (iso: string | null) =>
+    iso ? (fmt.dateTime(iso) ?? iso) : t("schedules.never");
   const [scanOptions, setScanOptions] = useState<ScheduleScanOptions>(() => ({
     ...DEFAULT_SCAN_OPTIONS,
     ...scanOptionsFromQuery(getQueryParam),
@@ -639,24 +652,17 @@ export function SchedulesSection({
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Recurring scans
+            {t("schedules.heading")}
           </h2>
-          <InfoHint label="About recurring scans">
-            <span className="block">
-              Scheduled scans run automatically at the configured frequency.
-              Results are saved to your scan history and any active webhooks
-              will be notified.
-            </span>
+          <InfoHint label={t("schedules.hintLabel")}>
+            <span className="block">{t("schedules.hintRuns")}</span>
             {teams.assignable.length > 0 && (
-              <span className="mt-2 block">
-                Share one with a team and every co-member can see it and pause
-                it.
-              </span>
+              <span className="mt-2 block">{t("schedules.hintTeam")}</span>
             )}
           </InfoHint>
         </div>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Re-scan a URL on a schedule and get told when something regresses.
+          {t("schedules.intro")}
         </p>
       </div>
       <Card className="border-border/50 bg-card/50">
@@ -669,7 +675,7 @@ export function SchedulesSection({
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="flex-1 min-w-0">
                 <Label htmlFor="schedule-url" className="sr-only">
-                  URL to scan on a schedule
+                  {t("schedules.urlLabel")}
                 </Label>
                 <Input
                   id="schedule-url"
@@ -681,7 +687,7 @@ export function SchedulesSection({
               </div>
               <div>
                 <Label htmlFor="schedule-freq" className="sr-only">
-                  How often to scan
+                  {t("schedules.frequency")}
                 </Label>
                 <FrequencySelect
                   id="schedule-freq"
@@ -703,7 +709,7 @@ export function SchedulesSection({
                 ) : (
                   <Plus className="h-4 w-4" />
                 )}
-                <span className="ml-1.5">Add</span>
+                <span className="ml-1.5">{t("schedules.add")}</span>
               </Button>
             </div>
 
@@ -729,13 +735,18 @@ export function SchedulesSection({
             {isLocked && requiredPlanName && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                {freqDef.label} scans need the {requiredPlanName} plan.{" "}
-                <Link
-                  href={ROUTES.PRICING}
-                  className="text-primary hover:underline"
-                >
-                  Upgrade
-                </Link>
+                {t.rich("schedules.needsPlan", {
+                  cadence: frequencyLabel(scheduleFreq, t) ?? "",
+                  plan: requiredPlanName,
+                  link: (chunks) => (
+                    <Link
+                      href={ROUTES.PRICING}
+                      className="text-primary hover:underline"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </p>
             )}
           </div>
@@ -744,21 +755,17 @@ export function SchedulesSection({
           {loadFailed ? (
             <div className="flex flex-col items-start gap-3">
               <InlineAlert tone="error">
-                Your scheduled scans could not be loaded, so the list is not
-                shown and nothing can be added until it is. They have not been
-                removed.
+                {t("schedules.loadFailed")}
               </InlineAlert>
               {onRetryLoad && (
                 <Button variant="outline" size="sm" onClick={onRetryLoad}>
-                  Retry
+                  {t("retry")}
                 </Button>
               )}
             </div>
           ) : schedules.length === 0 ? (
             <p className="text-sm text-muted-foreground py-2 max-w-prose leading-relaxed">
-              No recurring scans yet. Add a URL above to have it re-scanned on a
-              schedule, so a regression shows up without anyone remembering to
-              check.
+              {t("schedules.empty")}
             </p>
           ) : (
             <div
@@ -769,8 +776,9 @@ export function SchedulesSection({
                 const nextRun = scheduleTimestamp(sch, "next_run");
                 const lastRun = scheduleTimestamp(sch, "last_run");
                 const isPaused = sch.active === false;
-                const status = scheduleStatus(sch);
+                const status = scheduleStatus(sch, t);
                 const isToggling = togglingScheduleId === sch.id;
+                const crawls = sch.mode === "deep";
 
                 // Pause and delete both need canWrite on the server, and this
                 // list mixes the caller's own schedules with ones a teammate
@@ -810,15 +818,15 @@ export function SchedulesSection({
                           {/* The raw frequency enum ("weekly") is an
                               implementation detail, not copy -- shown only if
                               a value ever lands outside the known set. */}
-                          {FREQUENCIES[sch.frequency as ScheduleFrequency]
-                            ?.label ?? "Custom"}
+                          {frequencyLabel(sch.frequency, t) ??
+                            t("schedules.custom")}
                         </Badge>
                         {isPaused && (
                           <Badge
                             variant="outline"
                             className="text-[10px] px-1.5 py-0 uppercase font-semibold border-[hsl(var(--warning))]/40 text-[hsl(var(--warning))]"
                           >
-                            Paused
+                            {t("schedules.paused")}
                           </Badge>
                         )}
                         {sch.team_id != null && (
@@ -839,21 +847,31 @@ export function SchedulesSection({
                           ) : (
                             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                           )}
-                          {sch.is_public === true ? "Public" : "Private"}
+                          {sch.is_public === true
+                            ? t("schedules.public")
+                            : t("schedules.private")}
                         </Badge>
-                        {sch.mode === "deep" && (
+                        {crawls && (
                           <Badge
                             variant="outline"
                             className="px-1.5 py-0 text-[10px] font-semibold uppercase"
                           >
-                            Crawls site
+                            {t("schedules.crawls")}
                           </Badge>
                         )}
                         {nextRun && (
-                          <span>Next: {formatScheduleTime(nextRun)}</span>
+                          <span>
+                            {t("schedules.next", {
+                              when: formatScheduleTime(nextRun),
+                            })}
+                          </span>
                         )}
                         {lastRun && (
-                          <span>Last: {formatScheduleTime(lastRun)}</span>
+                          <span>
+                            {t("schedules.last", {
+                              when: formatScheduleTime(lastRun),
+                            })}
+                          </span>
                         )}
                       </div>
                       {status && (
@@ -893,8 +911,8 @@ export function SchedulesSection({
                                 : null
                             }
                             busy={assigningTeamScheduleId === sch.id}
-                            label={`Team for the scheduled scan of ${sch.url}`}
-                            description="Your teammates can see and pause it."
+                            label={t("schedules.teamFor", { url: sch.url })}
+                            description={t("schedules.teamDescription")}
                             onChange={(teamId) =>
                               onAssignScheduleTeam(sch.id, teamId)
                             }
@@ -906,7 +924,7 @@ export function SchedulesSection({
                           size="icon"
                           className="h-11 w-11 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground shrink-0"
                           onClick={() => setEditingId(sch.id)}
-                          aria-label={`Edit scheduled scan for ${sch.url}`}
+                          aria-label={t("schedules.editAria", { url: sch.url })}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
@@ -920,8 +938,8 @@ export function SchedulesSection({
                           onClick={() => onToggleSchedule(sch.id, !isPaused)}
                           aria-label={
                             isPaused
-                              ? `Resume scheduled scan for ${sch.url}`
-                              : `Pause scheduled scan for ${sch.url}`
+                              ? t("schedules.resumeAria", { url: sch.url })
+                              : t("schedules.pauseAria", { url: sch.url })
                           }
                         >
                           {isToggling ? (
@@ -945,7 +963,9 @@ export function SchedulesSection({
                               label: sch.url,
                             })
                           }
-                          aria-label={`Delete scheduled scan for ${sch.url}`}
+                          aria-label={t("schedules.deleteAria", {
+                            url: sch.url,
+                          })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>

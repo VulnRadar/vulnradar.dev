@@ -10,9 +10,10 @@ import {
 const read = (file: string) => readFileSync(file, "utf8");
 const page = read("app/docs/alerts/page.tsx");
 const flat = page.replace(/\s+/g, " ");
-const webhookUi = read(
-  "components/profile/tabs/developer/webhooks-section.tsx",
-);
+// The labels live in the English catalog now, not in the component.
+const webhookUi =
+  read("components/profile/tabs/developer/webhooks-section.tsx") +
+  read("lib/i18n/messages/en/profileDeveloper.json");
 
 describe("/docs/alerts", () => {
   const entry = DOCS_PAGES.find((item) => item.href === "/docs/alerts");

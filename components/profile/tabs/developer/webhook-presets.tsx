@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,8 @@ import { EditDialog } from "@/components/shared/edit-dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { API } from "@/lib/config/client-constants";
 import { useQueryParam } from "@/lib/ui/url-state";
+import { statusReason } from "./failure-reason";
+import type { DevTranslator } from "./types";
 import { isDiscordHost } from "@/lib/net/discord-webhook";
 import {
   detectWebhookType,
@@ -27,52 +30,35 @@ import { SCAN_REGRESSED_EVENT } from "@/lib/webhooks/events";
  */
 
 interface WebhookPreset {
+  /** The service's own name, the same in every language. */
   label: string;
   type: WebhookType;
-  steps: readonly string[];
   placeholder: string;
-  /** Shown under the URL field when the pasted URL is not this service's. */
-  wrongUrl: string;
 }
 
+/**
+ * The steps and the wrong-URL line are sentences, so they live in the catalog
+ * as `presets.<id>.step1` to `step3` and `presets.<id>.wrongUrl`.
+ */
 export const WEBHOOK_PRESETS = {
   slack: {
     label: "Slack",
     type: "slack",
-    steps: [
-      "Open api.slack.com/apps, create an app from scratch and pick your workspace.",
-      "Under Incoming Webhooks, switch them on and click Add New Webhook to Workspace.",
-      "Choose the channel and copy the URL Slack shows you.",
-    ],
     placeholder: "https://hooks.slack.com/services/...",
-    wrongUrl:
-      "That is not a Slack webhook URL. It starts with https://hooks.slack.com/services/.",
   },
   discord: {
     label: "Discord",
     type: "discord",
-    steps: [
-      "In Discord, open the channel's settings with the gear next to its name.",
-      "Go to Integrations, then Webhooks, and click New Webhook.",
-      "Click Copy Webhook URL.",
-    ],
     placeholder: "https://discord.com/api/webhooks/...",
-    wrongUrl:
-      "That is not a Discord webhook URL. It starts with https://discord.com/api/webhooks/.",
   },
   teams: {
     label: "Microsoft Teams",
     type: "teams",
-    steps: [
-      "In Teams, open the channel's menu (the three dots) and choose Workflows.",
-      "Pick the template Post to a channel when a webhook request is received and finish its steps.",
-      "Copy the URL it gives you at the end.",
-    ],
     placeholder: "https://...logic.azure.com/workflows/...",
-    wrongUrl:
-      "That is not a Teams Workflows URL. It is on logic.azure.com or powerplatform.com. Old Office 365 connector URLs no longer work.",
   },
 } as const satisfies Record<string, WebhookPreset>;
+
+const PRESET_STEPS = [1, 2, 3] as const;
 
 export type WebhookPresetId = keyof typeof WEBHOOK_PRESETS;
 
@@ -93,8 +79,11 @@ export function presetAcceptsUrl(id: WebhookPresetId, url: string): boolean {
   return id !== "slack" || !isDiscordHost(new URL(trimmed).hostname);
 }
 
-export function presetDefaultName(id: WebhookPresetId): string {
-  return `${WEBHOOK_PRESETS[id].label} alerts`;
+export function presetDefaultName(
+  id: WebhookPresetId,
+  t: DevTranslator,
+): string {
+  return t("presets.defaultName", { service: WEBHOOK_PRESETS[id].label });
 }
 
 /** What a channel gets: new critical or high findings, not every scan. */
@@ -104,18 +93,14 @@ async function sendJson(
   url: string,
   method: string,
   body: unknown,
-): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  return { ok: res.ok, data };
-}
-
-function message(data: Record<string, unknown>, fallback: string): string {
-  return typeof data.error === "string" && data.error ? data.error : fallback;
+  return { ok: res.ok, status: res.status, data };
 }
 
 /**
@@ -128,10 +113,11 @@ export async function savePreset(
   preset: WebhookPresetId,
   draft: { name: string; url: string },
   savedId: number | null,
+  t: DevTranslator,
 ): Promise<{ id: number | null; error: string | null }> {
   const fields = {
     url: draft.url.trim(),
-    name: draft.name.trim() || presetDefaultName(preset),
+    name: draft.name.trim() || presetDefaultName(preset, t),
     type: WEBHOOK_PRESETS[preset].type,
   };
   let id = savedId;
@@ -144,24 +130,24 @@ export async function savePreset(
           })
         : await sendJson(API.WEBHOOK(id), "PATCH", fields);
     if (!saved.ok) {
-      return { id, error: message(saved.data, "The webhook was not saved.") };
+      return {
+        id,
+        error: statusReason(saved.status, t) ?? t("presets.notSaved"),
+      };
     }
     if (id === null && typeof saved.data.id === "number") id = saved.data.id;
   } catch {
-    return { id, error: "Could not reach the server. Nothing was saved." };
+    return { id, error: t("presets.unreachable") };
   }
-  if (id === null) return { id, error: "The webhook was not saved." };
+  if (id === null) return { id, error: t("presets.notSaved") };
 
-  const kept =
-    "The webhook is saved: fix the URL and save again to resend the test.";
   try {
     const test = await sendJson(API.WEBHOOKS, "PATCH", { id });
     if (!test.ok || test.data.success !== true) {
-      const reason = message(test.data, "The test message was not delivered.");
-      return { id, error: `${reason} ${kept}` };
+      return { id, error: t("presets.testNotDelivered") };
     }
   } catch {
-    return { id, error: `Could not send the test message. ${kept}` };
+    return { id, error: t("presets.testNotSent") };
   }
   return { id, error: null };
 }
@@ -177,8 +163,9 @@ function PresetDialog({
   onCreated?: () => void;
   onDelivered: (message: string) => void;
 }) {
-  const { label, steps, placeholder, wrongUrl } = WEBHOOK_PRESETS[preset];
-  const [name, setName] = useState(presetDefaultName(preset));
+  const t = useTranslations("profileDeveloper");
+  const { label, placeholder } = WEBHOOK_PRESETS[preset];
+  const [name, setName] = useState(presetDefaultName(preset, t));
   const [url, setUrl] = useState("");
   const [savedId, setSavedId] = useState<number | null>(null);
   const urlOk = presetAcceptsUrl(preset, url);
@@ -190,15 +177,15 @@ function PresetDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={`Send alerts to ${label}`}
-      description="Posts when a scan finds a new critical or high finding."
-      saveLabel="Save and send a test"
-      savingLabel="Sending a test..."
+      title={t("presets.dialogTitle", { service: label })}
+      description={t("presets.dialogBody")}
+      saveLabel={t("presets.save")}
+      savingLabel={t("presets.saving")}
       // Once the webhook exists, closing throws nothing away.
       dirty={savedId === null && url.trim() !== ""}
       canSave={urlOk}
       onSave={async () => {
-        const result = await savePreset(preset, { name, url }, savedId);
+        const result = await savePreset(preset, { name, url }, savedId, t);
         // Also after a re-save, which may have changed the URL or name the
         // list shows.
         if (result.id !== null) {
@@ -206,17 +193,17 @@ function PresetDialog({
           onCreated?.();
         }
         if (result.error) return result.error;
-        onDelivered(`Test message delivered to ${label}`);
+        onDelivered(t("presets.delivered", { service: label }));
       }}
     >
       <div className="grid gap-4">
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-          {steps.map((step) => (
-            <li key={step}>{step}</li>
+          {PRESET_STEPS.map((step) => (
+            <li key={step}>{t(`presets.${preset}.step${step}`)}</li>
           ))}
         </ol>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="preset-webhook-url">Webhook URL</Label>
+          <Label htmlFor="preset-webhook-url">{t("presets.urlLabel")}</Label>
           <Input
             id="preset-webhook-url"
             type="url"
@@ -235,12 +222,12 @@ function PresetDialog({
               id="preset-webhook-url-error"
               className="text-xs text-destructive"
             >
-              {wrongUrl}
+              {t(`presets.${preset}.wrongUrl`)}
             </p>
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="preset-webhook-name">Name</Label>
+          <Label htmlFor="preset-webhook-name">{t("presets.nameLabel")}</Label>
           <Input
             id="preset-webhook-name"
             value={name}
@@ -261,6 +248,7 @@ export function WebhookPresets({
   /** A preset created or changed a webhook, so the list should be fetched again. */
   onCreated?: () => void;
 }) {
+  const t = useTranslations("profileDeveloper");
   const [presetParam, setPresetParam] = useQueryParam<string>("preset", "");
   const open = disabled ? null : presetFromParam(presetParam);
   const [delivered, setDelivered] = useState<string | null>(null);
@@ -268,7 +256,7 @@ export function WebhookPresets({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-muted-foreground">Set up alerts in</p>
+        <p className="text-sm text-muted-foreground">{t("presets.setUp")}</p>
         {PRESET_IDS.map((id) => (
           <Button
             key={id}

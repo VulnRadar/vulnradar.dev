@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SchedulesPageHeader } from "@/components/profile/tabs/developer/developer-page-header";
@@ -16,6 +17,7 @@ import { useClientConfig } from "@/lib/hooks/use-client-config";
  * by the same middleware and list-request guard as the Alerts page.
  */
 export default function SchedulesPage() {
+  const t = useTranslations("profileDeveloper");
   const flags = useClientConfig();
   const { loading, sectionProps, confirmDialog } = useSchedulesManager();
 
@@ -28,8 +30,8 @@ export default function SchedulesPage() {
       ) : !flags.featureScheduledScans ? (
         <EmptyState
           icon={CalendarClock}
-          title="Scheduled scans are turned off"
-          description="This deployment has scheduled scans disabled, so there is nothing to set up here."
+          title={t("schedulesPage.offTitle")}
+          description={t("schedulesPage.offBody")}
         />
       ) : (
         <SchedulesSection {...sectionProps} />

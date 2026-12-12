@@ -10,17 +10,17 @@
 import "../../../../_helpers/dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
 vi.mock("next-intl", async (importOriginal) =>
-  (await import("../../../shared/_intl")).englishIntl(await importOriginal()),
+  (await import("./_mock-next-intl")).mockNextIntl(
+    await importOriginal<typeof import("next-intl")>(),
+  ),
 );
-
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   WebhooksSection,
   type WebhooksSectionProps,
 } from "@/components/profile/tabs/developer/webhooks-section";
+import { devT } from "./_intl";
 import { WebhookDeliveriesSheet } from "@/components/profile/tabs/developer/webhook-deliveries-sheet";
 import {
   deliveryChip,
@@ -98,14 +98,16 @@ describe("the destination on a card", () => {
   });
 
   it("masks by rule: host only for a bare address, the host the server sent for a withheld one", () => {
-    expect(maskWebhookDestination("https://hooks.example.test/", null)).toBe(
+    const t = devT();
+    expect(maskWebhookDestination("https://hooks.example.test/", null, t)).toBe(
       "https://hooks.example.test",
     );
-    expect(maskWebhookDestination("https://a.test/x?y=1", null)).toBe(
+    expect(maskWebhookDestination("https://a.test/x?y=1", null, t)).toBe(
       "https://a.test/…",
     );
-    expect(maskWebhookDestination(null, "discord.com")).toBe("discord.com");
-    expect(maskWebhookDestination("not a url", "h.test")).toBe("h.test");
+    expect(maskWebhookDestination(null, "discord.com", t)).toBe("discord.com");
+    expect(maskWebhookDestination("not a url", "h.test", t)).toBe("h.test");
+    expect(maskWebhookDestination(null, null, t)).toBe("Address hidden");
   });
 });
 
@@ -277,9 +279,13 @@ describe("the deliveries sheet", () => {
   });
 
   it("tells no response from a failing endpoint", () => {
-    expect(deliveryChip(null)).toEqual({ label: "No response", tone: "none" });
-    expect(deliveryChip(503).tone).toBe("failed");
-    expect(deliveryChip(200).tone).toBe("ok");
+    const t = devT();
+    expect(deliveryChip(null, t)).toEqual({
+      label: "No response",
+      tone: "none",
+    });
+    expect(deliveryChip(503, t).tone).toBe("failed");
+    expect(deliveryChip(200, t).tone).toBe("ok");
   });
 
   it("announces loading and an error inside one live region", async () => {

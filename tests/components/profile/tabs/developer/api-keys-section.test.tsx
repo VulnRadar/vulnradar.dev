@@ -19,13 +19,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   cleanup,
   fireEvent,
-  render as mount,
+  render as mountPlain,
   screen,
   waitFor,
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { ApiKeysSection } from "@/components/profile/tabs/developer/api-keys-section";
 import type { ApiKey } from "@/components/profile/types";
+import { Intl } from "./_intl";
 
 type Props = ComponentProps<typeof ApiKeysSection>;
 
@@ -72,7 +73,15 @@ function props(overrides: Partial<Props> = {}): Props {
 }
 
 function render(overrides: Partial<Props> = {}): string {
-  return renderToStaticMarkup(<ApiKeysSection {...props(overrides)} />);
+  return renderToStaticMarkup(
+    <Intl>
+      <ApiKeysSection {...props(overrides)} />
+    </Intl>,
+  );
+}
+
+function mount(ui: React.ReactElement) {
+  return mountPlain(<Intl>{ui}</Intl>);
 }
 
 beforeEach(() => {

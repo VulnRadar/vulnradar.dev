@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,8 +19,9 @@ import {
 import { TeamAssignSelect } from "@/components/shared/team-assign-select";
 import { useAssignableTeams } from "@/lib/hooks/use-assignable-teams";
 import { useAuth } from "@/components/providers/auth-provider";
-import { formatDate } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { API } from "@/lib/config/client-constants";
+import { statusReason } from "./failure-reason";
 import {
   Plus,
   Trash2,
@@ -67,28 +69,28 @@ function statusMeta(status: DomainStatus) {
   switch (status) {
     case "verified":
       return {
-        label: "Verified",
+        labelKey: "domains.statusVerified",
         icon: ShieldCheck,
         className:
           "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/25",
       };
     case "reverify_failed":
       return {
-        label: "Needs re-verification",
+        labelKey: "domains.statusReverify",
         icon: ShieldAlert,
         className:
           "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/25",
       };
     case "failed":
       return {
-        label: "Not verified",
+        labelKey: "domains.statusFailed",
         icon: ShieldQuestion,
         className: "bg-muted text-muted-foreground border-border",
       };
     case "pending":
     default:
       return {
-        label: "Pending",
+        labelKey: "domains.statusPending",
         icon: ShieldQuestion,
         className: "bg-muted text-muted-foreground border-border",
       };
@@ -104,6 +106,8 @@ function statusMeta(status: DomainStatus) {
  * dialog follows for the same reason.
  */
 export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
+  const t = useTranslations("profileDeveloper");
+  const fmt = useFormatters();
   const [domains, setDomains] = useState<DomainItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [newDomain, setNewDomain] = useState("");
@@ -122,7 +126,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
   const [assigningTeamId, setAssigningTeamId] = useState<number | null>(null);
 
   const teamLabel = (teamId: number) =>
-    teams.all.find((team) => team.id === teamId)?.name ?? "A team";
+    teams.all.find((team) => team.id === teamId)?.name ?? t("domains.aTeam");
 
   // A failed load used to read as "No domains yet", the same words an empty
   // account sees, on the page whose whole purpose is these domains. The
@@ -197,15 +201,13 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
         setExpandedId(data.id);
         setNewDomain("");
         setSuccess(
-          data.alreadyExists
-            ? "That domain is already on your list."
-            : "Domain added. Publish the DNS record below to verify it.",
+          data.alreadyExists ? t("domains.alreadyListed") : t("domains.added"),
         );
       } else {
-        setError(data.error || "Failed to add domain.");
+        setError(statusReason(res.status, t) ?? t("domains.addFailed"));
       }
     } catch {
-      setError("Failed to add domain.");
+      setError(t("domains.addFailed"));
     }
     setAdding(false);
   }
@@ -235,19 +237,16 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
           ),
         );
         if (data.verified) {
-          setSuccess(`${domain.domain} is verified.`);
+          setSuccess(t("domains.verified", { domain: domain.domain }));
           setExpandedId(null);
         } else {
-          setError(
-            data.error ||
-              "Verification failed. Check the DNS record and try again.",
-          );
+          setError(t("domains.verifyFailed"));
         }
       } else {
-        setError(data.error || "Failed to check verification.");
+        setError(statusReason(res.status, t) ?? t("domains.verifyCheckFailed"));
       }
     } catch {
-      setError("Failed to check verification.");
+      setError(t("domains.verifyCheckFailed"));
     }
     setVerifyingId(null);
   }
@@ -269,7 +268,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        return data.error || "Failed to change the domain's team.";
+        return statusReason(res.status, t) ?? t("domains.teamFailed");
       }
       setDomains((prev) =>
         prev.map((d) =>
@@ -278,12 +277,15 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
       );
       setSuccess(
         teamId === null
-          ? `${domain.domain} is yours alone again.`
-          : `${domain.domain} is shared with ${teamLabel(teamId)}, who can now run Active Probing against it.`,
+          ? t("domains.yoursAlone", { domain: domain.domain })
+          : t("domains.sharedWith", {
+              domain: domain.domain,
+              team: teamLabel(teamId),
+            }),
       );
       return null;
     } catch {
-      return "Failed to change the domain's team.";
+      return t("domains.teamFailed");
     } finally {
       setAssigningTeamId(null);
     }
@@ -306,20 +308,17 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
         body: JSON.stringify({ teamId: null }),
       });
     } catch {
-      throw new Error("We could not reach the server. Try again.");
+      throw new Error(t("domains.unreachable"));
     }
     if (!res.ok) {
-      const data = (await res.json().catch(() => null)) as {
-        error?: unknown;
-      } | null;
       throw new Error(
-        typeof data?.error === "string" && data.error
-          ? data.error
-          : "We could not stop sharing that domain. Try again.",
+        statusReason(res.status, t) ?? t("domains.stopSharingFailed"),
       );
     }
     setDomains((prev) => prev.filter((d) => d.id !== domain.id));
-    setSuccess(`${domain.domain} is no longer shared with ${teamName}.`);
+    setSuccess(
+      t("domains.noLongerShared", { domain: domain.domain, team: teamName }),
+    );
   }
 
   async function handleDelete() {
@@ -333,14 +332,15 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
       });
       if (res.ok) {
         setDomains((prev) => prev.filter((d) => d.id !== deleteTarget.id));
-        setSuccess(`${deleteTarget.domain} removed.`);
+        setSuccess(t("domains.removed", { domain: deleteTarget.domain }));
         setDeleteTarget(null);
       } else {
-        const data = await res.json().catch(() => ({}));
-        setDeleteError(data.error || "Failed to remove domain.");
+        setDeleteError(
+          statusReason(res.status, t) ?? t("domains.removeFailed"),
+        );
       }
     } catch {
-      setDeleteError("Failed to remove domain.");
+      setDeleteError(t("domains.removeFailed"));
     } finally {
       setDeleting(false);
     }
@@ -355,24 +355,17 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Verified domains
+            {t("domains.heading")}
           </h2>
-          <InfoHint label="About domain verification" size="lg">
-            <span className="block">
-              A verified domain is required before Active Probing (real
-              SQLi/XSS/SSTI canary payloads submitted to the target) can run
-              against it.
-            </span>
+          <InfoHint label={t("domains.hintLabel")} size="lg">
+            <span className="block">{t("domains.hintRequired")}</span>
             {teams.assignable.length > 0 && (
-              <span className="mt-2 block">
-                Assign one to a team and your teammates can probe it too,
-                without each proving the domain themselves.
-              </span>
+              <span className="mt-2 block">{t("domains.hintTeam")}</span>
             )}
           </InfoHint>
         </div>
         <p className="text-sm text-muted-foreground mt-0.5 max-w-prose leading-relaxed">
-          Prove you control a domain by publishing a DNS TXT record.
+          {t("domains.intro")}
         </p>
       </div>
 
@@ -381,7 +374,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
           <div className="flex flex-col sm:flex-row gap-2 p-4 rounded-lg border border-border bg-secondary/30">
             <div className="flex-1 min-w-0">
               <Label htmlFor="domain-input" className="sr-only">
-                Domain
+                {t("domains.inputLabel")}
               </Label>
               <Input
                 id="domain-input"
@@ -404,7 +397,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
               ) : (
                 <Plus className="h-4 w-4" />
               )}
-              <span className="ml-1.5">Add domain</span>
+              <span className="ml-1.5">{t("domains.add")}</span>
             </Button>
           </div>
 
@@ -420,20 +413,19 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
               role="alert"
               className="flex flex-wrap items-center gap-3 py-2 text-sm text-destructive"
             >
-              <span>Couldn&apos;t load your domains.</span>
+              <span>{t("domains.loadFailed")}</span>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8"
                 onClick={() => setReloadKey((k) => k + 1)}
               >
-                Try again
+                {t("domains.tryAgain")}
               </Button>
             </div>
           ) : domains.length === 0 ? (
             <p className="text-sm text-muted-foreground py-2 max-w-prose leading-relaxed">
-              No domains yet. Add one above to unlock Active Probing against it
-              (and everything under it) once you've proven you control it.
+              {t("domains.empty")}
             </p>
           ) : (
             <div className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden">
@@ -442,6 +434,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                 const StatusIcon = meta.icon;
                 const isExpanded = expandedId === d.id;
                 const needsRecord = d.status !== "verified";
+                const isVerified = !needsRecord;
 
                 // Verify needs canWrite on the server, and the list carries
                 // domains a teammate shared as well as the caller's own. Same
@@ -500,7 +493,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                               meta.className,
                             )}
                           >
-                            {meta.label}
+                            {t(meta.labelKey)}
                           </Badge>
                           {/* Names the team rather than just flagging "shared":
                               this list also holds domains a teammate proved. */}
@@ -517,9 +510,11 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                             </Badge>
                           )}
                         </div>
-                        {d.status === "verified" && d.verified_at && (
+                        {isVerified && d.verified_at && (
                           <p className="text-xs text-muted-foreground">
-                            Verified {formatDate(d.verified_at)}
+                            {t("domains.verifiedOn", {
+                              date: fmt.date(d.verified_at) ?? d.verified_at,
+                            })}
                           </p>
                         )}
                       </div>
@@ -539,8 +534,8 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                                 d.team_id != null ? teamLabel(d.team_id) : null
                               }
                               busy={assigningTeamId === d.id}
-                              label={`Team for ${d.domain}`}
-                              description="Teammates can run Active Probing against it."
+                              label={t("domains.teamFor", { domain: d.domain })}
+                              description={t("domains.teamDescription")}
                               onChange={(teamId) => handleAssignTeam(d, teamId)}
                             />
                           )}
@@ -565,7 +560,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                               setExpandedId(isExpanded ? null : d.id)
                             }
                           >
-                            DNS record
+                            {t("domains.dnsRecord")}
                             <ChevronDown
                               className={cn(
                                 "h-3.5 w-3.5 transition-transform",
@@ -583,9 +578,11 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                           >
                             <Link
                               href={`/domains/${d.id}`}
-                              aria-label={`Manage ${d.domain}`}
+                              aria-label={t("domains.manageAria", {
+                                domain: d.domain,
+                              })}
                             >
-                              Manage
+                              {t("domains.manage")}
                               <ChevronRight
                                 className="h-3.5 w-3.5"
                                 aria-hidden="true"
@@ -604,7 +601,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                             {verifyingId === d.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              "Verify now"
+                              t("domains.verifyNow")
                             )}
                           </Button>
                         )}
@@ -615,10 +612,12 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                             className="h-11 sm:h-7 gap-1.5 text-xs"
                             onClick={() =>
                               confirm({
-                                title: `Stop sharing ${d.domain} with ${sharedTeam.name}?`,
-                                description:
-                                  "Nobody on the team can run Active Probing or a port sweep against it any more. It stays verified for the teammate who proved it, and only they can share it again.",
-                                confirmLabel: "Stop sharing",
+                                title: t("domains.stopSharingTitle", {
+                                  domain: d.domain,
+                                  team: sharedTeam.name,
+                                }),
+                                description: t("domains.stopSharingBody"),
+                                confirmLabel: t("domains.stopSharing"),
                                 danger: true,
                                 onConfirm: () =>
                                   handleStopSharing(d, sharedTeam.name),
@@ -629,7 +628,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                               className="h-3.5 w-3.5"
                               aria-hidden="true"
                             />
-                            Stop sharing
+                            {t("domains.stopSharing")}
                           </Button>
                         )}
                         {isOwn && (
@@ -641,8 +640,10 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                               setDeleteError(null);
                               setDeleteTarget(d);
                             }}
-                            title="Remove domain"
-                            aria-label={`Remove domain ${d.domain}`}
+                            title={t("domains.removeTitle")}
+                            aria-label={t("domains.removeAria", {
+                              domain: d.domain,
+                            })}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -658,7 +659,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                           </p>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          Add a TXT record at this name:
+                          {t("domains.txtName")}
                         </p>
                         <div className="flex items-center gap-2">
                           <code className="flex-1 min-w-0 rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap">
@@ -674,11 +675,11 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                                 d.verificationRecordName,
                               )
                             }
-                            title="Copy record name"
+                            title={t("domains.copyName")}
                             aria-label={
                               copiedField === `name-${d.id}`
-                                ? "Record name copied"
-                                : "Copy record name"
+                                ? t("domains.nameCopied")
+                                : t("domains.copyName")
                             }
                           >
                             {copiedField === `name-${d.id}` ? (
@@ -689,13 +690,13 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                           </Button>
                           <CopiedAnnouncement
                             copied={copiedField === `name-${d.id}`}
-                            noun="record name"
+                            noun={t("domains.nameNoun")}
                           />
                         </div>
                         {d.verificationRecordValue ? (
                           <>
                             <p className="text-xs text-muted-foreground">
-                              With this value:
+                              {t("domains.txtValue")}
                             </p>
                             <div className="flex items-center gap-2">
                               <code className="flex-1 min-w-0 rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap">
@@ -711,11 +712,11 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                                     d.verificationRecordValue!,
                                   )
                                 }
-                                title="Copy record value"
+                                title={t("domains.copyValue")}
                                 aria-label={
                                   copiedField === `value-${d.id}`
-                                    ? "Record value copied"
-                                    : "Copy record value"
+                                    ? t("domains.valueCopied")
+                                    : t("domains.copyValue")
                                 }
                               >
                                 {copiedField === `value-${d.id}` ? (
@@ -726,20 +727,17 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                               </Button>
                               <CopiedAnnouncement
                                 copied={copiedField === `value-${d.id}`}
-                                noun="record value"
+                                noun={t("domains.valueNoun")}
                               />
                             </div>
                           </>
                         ) : (
                           <p className="text-xs text-muted-foreground italic">
-                            The record value was only shown when this domain was
-                            added. If you lost it, remove and re-add the domain
-                            for a fresh one.
+                            {t("domains.valueLost")}
                           </p>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          DNS changes can take a few minutes to propagate. Click
-                          &quot;Verify now&quot; once it&apos;s live.
+                          {t("domains.propagation")}
                         </p>
                       </div>
                     )}
@@ -756,9 +754,11 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
         danger
         busy={deleting}
         error={deleteError}
-        title={`Remove ${deleteTarget?.domain}?`}
-        description="Active Probing will no longer be allowed against this domain (or its subdomains) until it's verified again."
-        confirmLabel="Remove domain"
+        title={t("domains.removeConfirmTitle", {
+          domain: deleteTarget?.domain ?? "",
+        })}
+        description={t("domains.removeConfirmBody")}
+        confirmLabel={t("domains.removeConfirm")}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
