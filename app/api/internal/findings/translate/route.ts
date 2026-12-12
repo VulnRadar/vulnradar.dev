@@ -21,10 +21,10 @@ import {
 const READER_LIMIT = { maxAttempts: 30, windowSeconds: 60 };
 
 /**
- * New translations per instance per day, cached answers not counted. Every
- * check in every language is a few hundred, so this bounds what an anonymous
- * caller can make the operator's provider spend without ever stopping a
- * normal instance from filling its cache.
+ * New translations per instance per day, cached answers not counted. Readers
+ * only translate the checks they open, so a normal instance fills its cache
+ * well inside this; it bounds what an anonymous caller asking for every check
+ * in every language (thousands of pairs) can make the operator's provider spend.
  */
 const DAILY_NEW_TRANSLATIONS = { maxAttempts: 500, windowSeconds: 86_400 };
 
