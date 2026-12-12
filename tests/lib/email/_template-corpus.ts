@@ -58,6 +58,7 @@ export async function buildTemplateCorpus(
       ...(await e.emailVerificationEmail(
         "Sam",
         "https://vulnradar.dev/verify-email?token=6f1c0b9e4a2d",
+        "en",
       )),
     },
     { name: "emailVerified", ...e.emailVerifiedEmail("Sam") },

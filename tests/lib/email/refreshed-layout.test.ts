@@ -376,7 +376,7 @@ describe("rendered through sendEmail", () => {
     const reset = "https://vulnradar.dev/reset-password?token=a1b2c3d4e5f6&x=1";
     const verify = "https://vulnradar.dev/verify-email?token=6f1c0b9e4a2d";
     const resetMail = email.passwordResetEmail(reset);
-    const verifyMail = await email.emailVerificationEmail("Sam", verify);
+    const verifyMail = await email.emailVerificationEmail("Sam", verify, "en");
     const signIn = email.signupAttemptOnExistingAccountEmail(
       "Sam",
       "https://vulnradar.dev/login",

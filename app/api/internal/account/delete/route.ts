@@ -10,6 +10,7 @@ import { deleteUserAccountData } from "@/lib/auth/account-deletion";
 import { cancelSubscriptionsBeforeDeletion } from "@/lib/billing/cancel-before-deletion";
 import { hasGodMode, isStaffRole } from "@/lib/auth/permissions-client";
 import { sendEmail, accountDeletedEmail } from "@/lib/email/email";
+import { normalizeLocale } from "@/lib/i18n/recipient-locale";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
 import { revokeStoredGithubToken } from "@/lib/github/github-connections";
@@ -79,9 +80,11 @@ export const POST = withErrorHandling(async (request: Request) => {
     email: string;
     name: string | null;
     role: string | null;
-  }>("SELECT password_hash, email, name, role FROM users WHERE id = $1", [
-    session.userId,
-  ]);
+    locale: string | null;
+  }>(
+    "SELECT password_hash, email, name, role, locale FROM users WHERE id = $1",
+    [session.userId],
+  );
   // No row at all (a stale/corrupted session referencing an already-gone
   // user) must fail closed, the same as a wrong password.
   if (!pwRow.rows[0]) {
@@ -133,6 +136,9 @@ export const POST = withErrorHandling(async (request: Request) => {
   // be built from values read now, while the row still exists.
   const deletedEmail = pwRow.rows[0].email;
   const deletedName = pwRow.rows[0].name;
+  // Read now for the same reason: after the purge there is no account left
+  // for sendEmail to look the recipient's language up from.
+  const deletedLocale = normalizeLocale(pwRow.rows[0].locale);
 
   // Before the subscription is cancelled and the connections revoked, neither
   // of which a refusal can give back. deleteUserAccountData checks again under
@@ -209,6 +215,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   sendEmail({
     to: deletedEmail,
     ...accountDeletedEmail(deletedName),
+    locale: deletedLocale,
   }).catch((err) => console.error("Account deleted email failed:", err));
 
   return ApiResponse.success({ message: "Account deleted successfully" });

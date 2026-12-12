@@ -1255,7 +1255,11 @@ describe("names printed to an address nobody has verified", () => {
 
   it("greets a real name in the verification email", async () => {
     const { emailVerificationEmail } = await loadEmail();
-    const mail = await emailVerificationEmail("Ada Lovelace", VERIFY_LINK);
+    const mail = await emailVerificationEmail(
+      "Ada Lovelace",
+      VERIFY_LINK,
+      "en",
+    );
     expect(mail.text).toContain("Hi Ada Lovelace,");
     expect(mail.html).toContain("Hi Ada Lovelace,");
   });
@@ -1270,7 +1274,7 @@ describe("names printed to an address nobody has verified", () => {
     "leaves a name carrying %s out of the verification email",
     async (_label, name) => {
       const { emailVerificationEmail } = await loadEmail();
-      const mail = await emailVerificationEmail(name, VERIFY_LINK);
+      const mail = await emailVerificationEmail(name, VERIFY_LINK, "en");
       expect(mail.text).not.toContain(name);
       expect(mail.html).not.toContain(name);
       expect(mail.text).not.toMatch(/^Hi /);
@@ -2068,8 +2072,10 @@ describe("email_logs delivery detail", () => {
   it("says so when the log row itself cannot be written, instead of going silent", async () => {
     configureSmtp();
     sendMailMock.mockResolvedValueOnce({ messageId: "1" });
-    // The first query is the From-address setting lookup, which must succeed;
-    // the second is the email_logs INSERT, which is the one that fails.
+    // The first two queries are the recipient's language and the From-address
+    // setting, which must succeed; the third is the email_logs INSERT, which
+    // is the one that fails.
+    mockDbQuery.mockImplementationOnce(async () => ({ rows: [] }));
     mockDbQuery.mockImplementationOnce(async () => ({ rows: [] }));
     mockDbQuery.mockRejectedValueOnce(new Error("db unavailable"));
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});

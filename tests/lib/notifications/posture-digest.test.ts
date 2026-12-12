@@ -79,6 +79,7 @@ function installQueryMock({
     id: number;
     email: string;
     last_digest_sent_at: Date | null;
+    locale?: string | null;
   }[],
 } = {}) {
   mockQuery.mockImplementation(async (sql: string) => {
@@ -305,6 +306,37 @@ describe("sendWeeklyDigests", () => {
     );
     expect(updateCall).toBeDefined();
     expect(updateCall![1][1]).toBe(5);
+  });
+
+  it("writes the digest in its reader's saved language, from the row it already read", async () => {
+    installQueryMock({
+      dueUsers: [
+        { id: 9, email: "kai@x.com", last_digest_sent_at: null, locale: "de" },
+        { id: 10, email: "new@x.com", last_digest_sent_at: null, locale: null },
+      ],
+      current: [{ url: "https://a.com", findings: [] }],
+    });
+
+    await sendWeeklyDigests();
+
+    const sent = mockSendNotificationEmail.mock.calls.map(
+      ([input]) => input as { userId: number; emailContent: object },
+    );
+    expect(sent.find((s) => s.userId === 9)?.emailContent).toMatchObject({
+      locale: "de",
+    });
+    expect(sent.find((s) => s.userId === 10)?.emailContent).toMatchObject({
+      locale: "en",
+    });
+    const select = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("digest_email_enabled = true"),
+    );
+    expect(String(select![0])).toContain("locale");
+    expect(
+      mockQuery.mock.calls.filter(([sql]) =>
+        String(sql).includes("SELECT locale FROM users"),
+      ),
+    ).toHaveLength(0);
   });
 
   it("skips sending (but still stamps the timestamp) for a due user with no completed scans", async () => {

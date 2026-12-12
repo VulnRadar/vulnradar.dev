@@ -294,7 +294,7 @@ describe("templates state the lifetime they were given", () => {
   it("emailVerificationEmail defaults to the shipped window", async () => {
     const { emailVerificationEmail } = await loadEmail();
 
-    const mail = await emailVerificationEmail("Sam", LINK);
+    const mail = await emailVerificationEmail("Sam", LINK, "en");
 
     expect(mail.text).toContain("next 24 hours");
     expect(mail.preheader).toContain("next 24 hours");

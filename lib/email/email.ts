@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { getTranslator } from "@/lib/i18n/translate";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   APP_NAME,
   APP_URL,
@@ -188,7 +189,8 @@ interface SendEmailOptions {
   /**
    * The language the message is written in, which the shell and its footer
    * follow. A translated builder returns it so a spread into sendEmail carries
-   * it. Leaving it out means English.
+   * it. Leaving it out means the recipient's own saved language, looked up by
+   * the `to` address (lib/i18n/recipient-locale.ts), never the sender's.
    */
   locale?: Locale;
 }
@@ -1012,9 +1014,12 @@ export async function sendEmail({
   unsubscribeColumn,
   preheader,
   template,
-  locale = DEFAULT_LOCALE,
+  locale: builtIn,
 }: SendEmailOptions) {
   const linkOrigin = secretLinkAppUrl();
+  const locale =
+    builtIn ??
+    (skipLayout ? DEFAULT_LOCALE : await resolveRecipientLocale({ email: to }));
   const unsubscribeUrl = unsubscribeToken
     ? preferencesUrl(linkOrigin, unsubscribeToken)
     : undefined;
@@ -1292,7 +1297,8 @@ export function contactConfirmationEmail(input: { category: string }) {
 export async function emailVerificationEmail(
   name: string,
   verifyLink: string,
-  locale: Locale = DEFAULT_LOCALE,
+  // Required: a default here is how a caller forgets to look the recipient up.
+  locale: Locale,
   // EMAIL_VERIFICATION_HOURS is admin-editable, and the copy has to say what
   // the link's real lifetime is. The default matches an untouched install.
   hours: number = CONFIG_EMAIL_VERIFICATION_HOURS,
