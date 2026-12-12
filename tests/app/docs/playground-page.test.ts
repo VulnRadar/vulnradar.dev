@@ -1,5 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
+
 import { createElement, type ReactNode } from "react";
 import {
   cleanup,

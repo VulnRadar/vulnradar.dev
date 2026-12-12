@@ -19,11 +19,12 @@ const view = read("components/shared/not-found-view.tsx");
 describe("the 404 route", () => {
   it("is a server component, or it could not export metadata", () => {
     expect(route).not.toMatch(/^\s*["']use client["']/m);
-    expect(route).toMatch(/export const metadata\b/);
+    expect(route).toMatch(/export async function generateMetadata\b/);
   });
 
   it("has its own title and stays out of search", () => {
-    expect(route).toMatch(/title:\s*"Page not found"/);
+    // The title is words, so it is read from the catalog in the reader's language.
+    expect(route).toMatch(/title:\s*t\("notFoundMetaTitle"\)/);
     expect(route).toMatch(
       /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/,
     );

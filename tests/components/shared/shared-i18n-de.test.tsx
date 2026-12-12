@@ -145,7 +145,7 @@ describe("dialogs and alerts", () => {
         <SaveConfirmationModal
           isOpen
           onClose={() => {}}
-          onConfirm={() => {}}
+          onConfirm={async () => {}}
           title="Plan ändern"
           changes={[
             { field: "plan", label: "Plan", oldValue: "free", newValue: "" },

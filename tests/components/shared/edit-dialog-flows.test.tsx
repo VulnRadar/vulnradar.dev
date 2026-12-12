@@ -86,7 +86,9 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
 // The page chrome is not under test, so it says its keys; the shared dialogs
 // read the real English words.
 vi.mock("next-intl", async (importOriginal) => {
-  const english = (await import("./_intl")).englishIntl(await importOriginal());
+  const english = (await import("./_intl")).englishIntl(
+    await importOriginal<typeof import("next-intl")>(),
+  );
   return {
     ...english,
     useTranslations: (namespace: string) =>

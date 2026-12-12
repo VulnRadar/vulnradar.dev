@@ -87,7 +87,14 @@ export function waitSeconds(err: LimitError, now = Date.now()): number | null {
   return null;
 }
 
-type Translate = (key: string, values?: Record<string, number>) => string;
+type Translate = (
+  key:
+    | "limitWaitSeconds"
+    | "limitWaitMinutes"
+    | "limitWaitHours"
+    | "limitWaitHoursMinutes",
+  values: Record<string, number>,
+) => string;
 
 /**
  * "45 seconds", "42 minutes", "2 hours 12 minutes". How long is left, never a

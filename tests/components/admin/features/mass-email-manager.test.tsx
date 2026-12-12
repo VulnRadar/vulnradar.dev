@@ -7,7 +7,14 @@
  * single named address on Product Updates, and the composer has to say so,
  * or an admin picks the default believing it reaches people who opted out.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   MassEmailManager,

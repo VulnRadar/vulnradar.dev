@@ -101,7 +101,7 @@ describe("apiErrorText", () => {
       signInHref: "/login?redirect=%2Fhistory",
     });
     expect(apiErrorText(translator("de"), error)).toBe(
-      (CATALOG.de.errors as Record<string, string>).sessionExpired,
+      (CATALOG.de.errors as unknown as Record<string, string>).sessionExpired,
     );
   });
 
@@ -110,7 +110,7 @@ describe("apiErrorText", () => {
       "Could not load scans.",
     );
     expect(apiErrorText(en, {})).toBe(
-      (CATALOG.en.errors as Record<string, string>).generic,
+      (CATALOG.en.errors as unknown as Record<string, string>).generic,
     );
   });
 

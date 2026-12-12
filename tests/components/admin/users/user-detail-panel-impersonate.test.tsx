@@ -12,6 +12,13 @@
  * (see _hook-harness.ts) and their handlers are driven directly.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import fs from "node:fs";
 import path from "node:path";
 

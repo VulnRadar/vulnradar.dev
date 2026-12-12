@@ -12,6 +12,13 @@
  * them apart from the live ones and the modal lists them for revoking.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 
 let role = "admin";
