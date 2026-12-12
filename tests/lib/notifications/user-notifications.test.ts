@@ -63,6 +63,8 @@ describe("createUserNotification", () => {
       null,
       "team_invite",
       7,
+      null,
+      null,
     ]);
   });
 
@@ -86,7 +88,61 @@ describe("createUserNotification", () => {
       null,
       null,
       null,
+      null,
+      null,
     ]);
+  });
+
+  it("stores a key and its values beside the English text", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await createUserNotification({
+      userId: 42,
+      type: "team_invite",
+      title: "Team invite from Alice",
+      message: 'Alice invited you to join "Acme" as a viewer.',
+      key: "notifications.teamInvite",
+      params: { inviter: "Alice", team: "Acme", role: "viewer" },
+    });
+
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toContain("message_key, message_params");
+    // The English text is still written, for a reader from before keys.
+    expect(params?.slice(2, 4)).toEqual([
+      "Team invite from Alice",
+      'Alice invited you to join "Acme" as a viewer.',
+    ]);
+    expect(params?.slice(8)).toEqual([
+      "notifications.teamInvite",
+      JSON.stringify({ inviter: "Alice", team: "Acme", role: "viewer" }),
+    ]);
+  });
+
+  it("stores no values without a key, since nothing could render them", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await createUserNotification({
+      userId: 1,
+      type: "cert_expiry",
+      title: "t",
+      message: "m",
+      params: { host: "example.com" },
+    });
+
+    expect(mockQuery.mock.calls[0][1]?.slice(8)).toEqual([null, null]);
+  });
+
+  it("refuses a key longer than the column holds, rather than losing the row", async () => {
+    await expect(
+      createUserNotification({
+        userId: 1,
+        type: "cert_expiry",
+        title: "t",
+        message: "m",
+        key: "k".repeat(101),
+      }),
+    ).rejects.toThrow(/at most 100/);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });
 
@@ -104,6 +160,8 @@ describe("listUnreadUserNotifications", () => {
           action_url: null,
           related_type: "team_invite",
           related_id: 7,
+          message_key: "notifications.teamInvite",
+          message_params: { inviter: "Alice", team: "Acme" },
           created_at: new Date().toISOString(),
         },
       ],
@@ -119,8 +177,16 @@ describe("listUnreadUserNotifications", () => {
     expect(mockBusinessQuery.mock.calls[1][0]).toContain(
       "SELECT id, type, title, message",
     );
+    expect(mockBusinessQuery.mock.calls[1][0]).toContain(
+      "message_key, message_params",
+    );
     expect(result).toHaveLength(1);
     expect(result[0].title).toBe("Team invite from Alice");
+    expect(result[0].message_key).toBe("notifications.teamInvite");
+    expect(result[0].message_params).toEqual({
+      inviter: "Alice",
+      team: "Acme",
+    });
   });
 
   it("returns an empty list when there is nothing unread", async () => {

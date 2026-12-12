@@ -19,11 +19,33 @@ import { getSetting } from "@/lib/config/runtime-config";
 export type UserNotificationType =
   "team_invite" | "support_reply" | "domain_reverify_failed" | "cert_expiry";
 
+/**
+ * The words of a notification as a catalog key and its values, so the bell
+ * renders them in the READER's language when it is opened rather than in the
+ * language of whoever caused it. The key names an entry with `title` and
+ * `message`; params are the values those sentences take (a team name, a
+ * host), never words of their own.
+ */
+export interface UserNotificationMessage {
+  key: string;
+  params?: Record<string, string | number>;
+}
+
+/** message_key is VARCHAR(100). */
+const MESSAGE_KEY_MAX = 100;
+
 export interface CreateUserNotificationInput {
   userId: number;
   type: UserNotificationType;
+  /**
+   * The English title and message are always written as well: a client
+   * from before keys existed, and a key a later catalog no longer has, still
+   * have text to show.
+   */
   title: string;
   message: string;
+  key?: UserNotificationMessage["key"];
+  params?: UserNotificationMessage["params"];
   actionLabel?: string | null;
   actionUrl?: string | null;
   /** What this notification is about, e.g. "team_invite". */
@@ -41,16 +63,26 @@ export interface UserNotificationRow {
   action_url: string | null;
   related_type: string | null;
   related_id: number | null;
+  /** Null on a row written before keys, which renders its stored text. */
+  message_key: string | null;
+  message_params: Record<string, string | number> | null;
   created_at: string;
 }
 
 export async function createUserNotification(
   input: CreateUserNotificationInput,
 ): Promise<void> {
+  if (input.key !== undefined && input.key.length > MESSAGE_KEY_MAX) {
+    throw new Error(
+      `A notification key is at most ${MESSAGE_KEY_MAX} characters`,
+    );
+  }
+  const key = input.key || null;
   await pool.query(
     `INSERT INTO user_notifications
-       (user_id, type, title, message, action_label, action_url, related_type, related_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+       (user_id, type, title, message, action_label, action_url, related_type, related_id,
+        message_key, message_params)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       input.userId,
       input.type,
@@ -60,6 +92,8 @@ export async function createUserNotification(
       input.actionUrl ?? null,
       input.relatedType ?? null,
       input.relatedId ?? null,
+      key,
+      key && input.params ? JSON.stringify(input.params) : null,
     ],
   );
 }
@@ -95,7 +129,8 @@ export async function listUnreadUserNotifications(
 
   const defaultPageSize = await getSetting("PAGINATION_DEFAULT_PAGE_SIZE");
   const result = await pool.query<UserNotificationRow>(
-    `SELECT id, type, title, message, action_label, action_url, related_type, related_id, created_at
+    `SELECT id, type, title, message, action_label, action_url, related_type, related_id,
+            message_key, message_params, created_at
      FROM user_notifications
      WHERE user_id = $1 AND read_at IS NULL
      ORDER BY created_at DESC

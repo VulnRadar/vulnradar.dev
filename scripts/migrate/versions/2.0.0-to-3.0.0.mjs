@@ -244,6 +244,7 @@ import {
   LIFECYCLE_EMAILS_SQL,
 } from "../../../lib/database/schema/02-features.mjs";
 import { GOOGLE_REMOVAL_SQL } from "../../../lib/database/schema/google-removal.mjs";
+import { FINDING_TRANSLATIONS_SQL } from "../../../lib/database/schema/03-integrations.mjs";
 import {
   BILLING_EVENTS_BACKFILL_SQL,
   BILLING_EVENTS_SQL,
@@ -1028,6 +1029,7 @@ export const upgrade = {
     { name: "check_overrides", sql: CHECK_OVERRIDES_SQL },
     { name: "lifecycle_emails", sql: LIFECYCLE_EMAILS_SQL },
     { name: "backup_targets", sql: BACKUP_TARGETS_SQL },
+    { name: "finding_translations", sql: FINDING_TRANSLATIONS_SQL },
   ],
 
   addColumns: [
@@ -1268,6 +1270,20 @@ export const upgrade = {
       table: "support_ticket_messages",
       column: "translations",
       definition: "JSONB NOT NULL DEFAULT '{}'::jsonb",
+    },
+    {
+      // The bell in the reader's language
+      // (lib/notifications/user-notifications.ts): a notification's words as
+      // a catalog key and its values. user_notifications is created by this
+      // upgrade, so the downgrade's DROP TABLE takes both columns with it.
+      table: "user_notifications",
+      column: "message_key",
+      definition: "VARCHAR(100)",
+    },
+    {
+      table: "user_notifications",
+      column: "message_params",
+      definition: "JSONB",
     },
     {
       table: "webhooks",
@@ -2783,6 +2799,7 @@ export const downgrade = {
     // rather than none.
     "scan_history_teams",
     "broadcast_templates",
+    "finding_translations",
   ],
 
   dropColumns: [

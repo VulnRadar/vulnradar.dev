@@ -65,4 +65,7 @@ export const REQUIRED_TABLES = [
   // Off-site backup destinations. Without it the admin Backup panel and the
   // upload after every backup fail, and the instance's only copy stays local.
   "backup_targets",
+  // The cache of check text in the reader's language. Without it a finding
+  // shown in another language is translated again on every view.
+  "finding_translations",
 ] as const;
