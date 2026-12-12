@@ -55,9 +55,9 @@ export function signedInCodeEmail(
     html: `
       ${emailHeading(copy.heading)}
       ${emailLead(copy.lead)}
-      ${emailCodeBlock(code)}
+      ${emailCodeBlock(code, `Works for ${window}`)}
       ${emailNote(
-        `The code expires in ${window}. Don't share it with anyone; ${APP_NAME} will never ask you for it. ${warning}`,
+        `Don't share it with anyone; ${APP_NAME} will never ask you for it. ${warning}`,
         "warn",
       )}
     `,
