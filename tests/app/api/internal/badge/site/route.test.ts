@@ -32,6 +32,7 @@ vi.mock("@/lib/badge/resolve", async (importOriginal) => ({
 const { GET, POST, PATCH, DELETE } =
   await import("@/app/api/internal/badge/site/route");
 const { BADGE_PRESETS } = await import("@/lib/badge/options");
+const { renderLegacyBadgeFor } = await import("@/lib/badge/svg");
 
 function getRequest(url?: string): NextRequest {
   const qs = url === undefined ? "" : `?url=${encodeURIComponent(url)}`;
@@ -264,7 +265,11 @@ describe("GET /api/internal/badge/site", () => {
       scope: "user",
       options: BADGE_PRESETS.status,
       preset: "status",
-      preview: { data, scoreVersion: 2 },
+      preview: {
+        data,
+        scoreVersion: 2,
+        legacySvg: renderLegacyBadgeFor(data as never),
+      },
     });
     expect(mockResolveBadge).toHaveBeenCalledWith("h".repeat(64));
   });

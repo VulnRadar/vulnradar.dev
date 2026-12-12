@@ -13,6 +13,7 @@ import {
   type BadgeOptions,
 } from "@/lib/badge/options";
 import { hostOf, resolveBadge } from "@/lib/badge/resolve";
+import { renderLegacyBadgeFor } from "@/lib/badge/svg";
 
 /** Stored options as the API answers them: null for the legacy badge. */
 function storedOptions(raw: unknown): BadgeOptions | null {
@@ -28,7 +29,9 @@ const presetName = (options: BadgeOptions | null) =>
  * The caller's own live badge for `url`, with what its image shows right now:
  * the same resolveBadge the public image calls, so the builder's preview and
  * the embed describe the same scan. `preview` is null when no publishable
- * scan resolves, where the image draws Link Expired.
+ * scan resolves, where the image draws Link Expired. `legacySvg` is the
+ * original badge for that scan, drawn here with the image route's own call so
+ * its date is in the server's zone like the embed's, not the browser's.
  */
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -61,7 +64,11 @@ export async function GET(req: NextRequest) {
     preset: presetName(options),
     preview:
       resolved.kind === "ok"
-        ? { data: resolved.data, scoreVersion: resolved.scoreVersion }
+        ? {
+            data: resolved.data,
+            scoreVersion: resolved.scoreVersion,
+            legacySvg: renderLegacyBadgeFor(resolved.data),
+          }
         : null,
   });
 }

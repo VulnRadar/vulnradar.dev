@@ -29,7 +29,6 @@ import {
   badgePartText,
   renderBadgeSvg,
   renderExpiredBadge,
-  renderLegacyBadgeFor,
   type BadgeData,
   type BadgeStatus,
 } from "@/lib/badge/svg";
@@ -40,6 +39,8 @@ export interface BadgePreviewInfo {
   data: BadgeData & { status: BadgeStatus; grade: string };
   /** result_meta.scoreVersion of the scan; null predates version 2. */
   scoreVersion: number | null;
+  /** The original badge, drawn by the server so its date matches the embed. */
+  legacySvg: string;
 }
 
 interface Loaded {
@@ -61,6 +62,7 @@ function readPreview(raw: unknown): BadgePreviewInfo | null {
     data: preview.data,
     scoreVersion:
       typeof preview.scoreVersion === "number" ? preview.scoreVersion : null,
+    legacySvg: typeof preview.legacySvg === "string" ? preview.legacySvg : "",
   };
 }
 
@@ -226,7 +228,7 @@ export function previewImages(
   preview: BadgePreviewInfo | null,
 ): { svg: string; caption?: string }[] {
   if (!preview) return [{ svg: renderExpiredBadge() }];
-  if (!draft) return [{ svg: renderLegacyBadgeFor(preview.data) }];
+  if (!draft) return [{ svg: preview.legacySvg }];
   if (draft.theme === "auto") {
     return [
       {

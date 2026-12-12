@@ -56,6 +56,12 @@ const PREVIEW: BadgePreviewInfo = {
     host: "blog.fernway.test",
   },
   scoreVersion: 2,
+  // Drawn by the server, so it can differ from what this browser would draw.
+  legacySvg: renderLegacyBadgeFor({
+    status: "safe",
+    grade: "A",
+    scannedAt: "2026-12-04T10:00:00.000Z",
+  }).replace("Dec 4, 2026", "Dec 4, 2026 (server)"),
 };
 
 function entry(id: number, url: string): ScanEntry {
@@ -263,7 +269,8 @@ describe("the preview", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Use the original badge" }),
     );
-    expect(previews(container)).toEqual([renderLegacyBadgeFor(PREVIEW.data)]);
+    expect(PREVIEW.legacySvg).toContain("(server)");
+    expect(previews(container)).toEqual([PREVIEW.legacySvg]);
     fireEvent.click(
       within(saveBar()!).getByRole("button", { name: "Save changes" }),
     );
