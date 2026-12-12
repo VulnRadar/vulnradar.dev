@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
+import { useLocale, useTranslations } from "next-intl";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { API } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
@@ -44,7 +45,6 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FloatingSaveBar } from "@/components/shared/floating-save-bar";
 import { SectionPicker } from "@/components/shared/section-picker";
 import { useConfirm } from "@/components/shared/use-confirm";
-import { pluralize } from "@/lib/ui/plural";
 import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 
 // Every tab is code-split. All eight were static imports (~9,500 lines once the
@@ -130,47 +130,40 @@ const prefetchTab = (id: ProfileTab) => {
 // The section picker draws its own entries, so the page finds which one the
 // pointer or focus is on from the entry's text: the desktop entry reads just
 // the label, a sheet row the label and then its description, and no label is
-// the start of another.
+// the start of another. The labels are the reader's language's, so the caller
+// passes them in.
 const ALL_SECTIONS = PROFILE_SECTION_GROUPS.flatMap((g) => g.sections);
-function sectionUnder(target: EventTarget | null): ProfileTab | null {
+function sectionUnder(
+  target: EventTarget | null,
+  labelOf: (id: ProfileTab) => string,
+): ProfileTab | null {
   if (!(target instanceof Element)) return null;
   const entry = target.closest("button, a");
   const text = entry?.textContent?.trim() ?? "";
-  return ALL_SECTIONS.find((s) => text.startsWith(s.label))?.id ?? null;
+  return ALL_SECTIONS.find((s) => text.startsWith(labelOf(s.id)))?.id ?? null;
 }
 
 // Keyed by the ?github_error= the OAuth callback sends back. A Map, not an
 // object literal: the code comes from the URL, and ?github_error=constructor
 // read Object.prototype.constructor off a plain object and handed setError a
 // function instead of a sentence.
+// The values are keys of the profile namespace, not sentences.
 const GITHUB_CONNECT_ERRORS = new Map<string, string>([
-  ["denied", "Granting repo access was cancelled."],
-  ["invalid", "The GitHub callback was missing required parameters."],
-  [
-    "invalid_state",
-    "That link expired or was already used. Try granting access again.",
-  ],
-  ["expired", "That link expired. Try granting access again."],
-  [
-    "session_expired",
-    "Your session expired before GitHub redirected back. Log in and try again.",
-  ],
-  ["not_configured", "GitHub integration is not configured on this server."],
-  [
-    "already_linked",
-    "That GitHub account is already connected to another VulnRadar account.",
-  ],
-  [
-    "impersonation_blocked",
-    "You are signed in as this user from the admin panel, so repo access cannot be granted from here. Only the account owner can grant it.",
-  ],
-  ["failed", "Could not grant repo access. Try again."],
+  ["denied", "githubConnect.denied"],
+  ["invalid", "githubConnect.invalid"],
+  ["invalid_state", "githubConnect.invalidState"],
+  ["expired", "githubConnect.expired"],
+  ["session_expired", "githubConnect.sessionExpired"],
+  ["not_configured", "githubConnect.notConfigured"],
+  ["already_linked", "githubConnect.alreadyLinked"],
+  ["impersonation_blocked", "githubConnect.impersonationBlocked"],
+  ["failed", "githubConnect.failed"],
 ]);
 
 // The one list the Developer tab loads here: where its GET lives and the key
 // the list sits under in the answer. Webhooks and schedules load on /alerts
 // and /schedules.
-const API_KEYS_LIST = { url: API.KEYS, key: "keys", noun: "API keys" };
+const API_KEYS_LIST = { url: API.KEYS, key: "keys" };
 
 function listFrom<T>(data: unknown, key: string): T[] {
   if (Array.isArray(data)) return data as T[];
@@ -183,6 +176,8 @@ export default function ProfilePage() {
 }
 
 function ProfileContent() {
+  const t = useTranslations("profile");
+  const locale = useLocale();
   const router = useRouter();
   const [activeProfileTab, setActiveProfileTabRaw] = useQueryParam<string>(
     "tab",
@@ -205,6 +200,7 @@ function ProfileContent() {
   const activeProfileTabSafe: ProfileTab =
     target.kind === "section" && tabEnabled(target.id) ? target.id : "general";
   const movedTo = target.kind === "page" ? target.href : null;
+  const onTab = (id: ProfileTab) => activeProfileTabSafe === id;
 
   // The redirect keeps whatever else the old link carried (?preset=,
   // ?schedule=), minus the two parameters that named this page's section.
@@ -325,7 +321,7 @@ function ProfileContent() {
         // made the banner condition below falsy, so the upload failed with
         // no message at all and the crop dialog stayed open as if nothing
         // had happened.
-        setError(data.error || "Failed to upload profile picture.");
+        setError(data.error || t("page.avatarFailed"));
       } else {
         setUser((prev) =>
           prev ? { ...prev, avatarUrl: data.avatarUrl } : prev,
@@ -334,12 +330,12 @@ function ProfileContent() {
         // updates this page's own local `user` state, not the app-wide
         // useAuth() cache the nav avatar and everywhere else reads from.
         refreshAuthCache();
-        setSuccess("Profile picture updated.");
+        setSuccess(t("page.avatarUpdated"));
         setCropDialogOpen(false);
         setCropImageSrc(null);
       }
     } catch {
-      setError("Failed to upload profile picture.");
+      setError(t("page.avatarFailed"));
     } finally {
       setUploadingAvatar(false);
     }
@@ -385,12 +381,10 @@ function ProfileContent() {
 
     if (connected) {
       // oxlint-disable-next-line react/set-state-in-effect -- reads the OAuth redirect's URL query params (an external system) to seed a one-time success message
-      setSuccess(
-        "Repo access granted. Pick which repos to scan on the Repos page.",
-      );
+      setSuccess(t("githubConnect.granted"));
     } else if (errorCode) {
       setError(
-        GITHUB_CONNECT_ERRORS.get(errorCode) ?? "Could not grant repo access.",
+        t(GITHUB_CONNECT_ERRORS.get(errorCode) ?? "githubConnect.unknown"),
       );
     }
 
@@ -408,8 +402,9 @@ function ProfileContent() {
       },
       { replace: true },
     );
-    // Runs once on mount to consume the redirect's query params.
-  }, []);
+    // Consumes the redirect's query params. They are stripped above, so a later
+    // run (the language changed, so `t` did) finds nothing and returns.
+  }, [t]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -451,9 +446,7 @@ function ProfileContent() {
           router.push("/login");
           return;
         }
-        setLoadFailed(
-          "The server did not return your account. You are still signed in, so this is a problem on our side.",
-        );
+        setLoadFailed(t("page.serverNoAccount"));
         return;
       }
 
@@ -469,13 +462,13 @@ function ProfileContent() {
       // duplicate. Empty and failed have to look different, so track which
       // ones failed and say so.
       const failedSections: string[] = [];
-      if (!keysRes.ok) failedSections.push("API keys");
+      if (!keysRes.ok) failedSections.push(t("page.failedKeys"));
       // The two privacy defaults matter more than the rest: their fallbacks
       // render as "scans are public by default", so a failed request could
       // tell someone their scans are public when they are not, or the
       // reverse. A privacy control must never display a guess.
-      if (!privacyRes.ok) failedSections.push("scan privacy default");
-      if (!sharePrivacyRes.ok) failedSections.push("public listing default");
+      if (!privacyRes.ok) failedSections.push(t("page.failedScanPrivacy"));
+      if (!sharePrivacyRes.ok) failedSections.push(t("page.failedListing"));
       // The same rule for the three below, each of which used to fail
       // silently into something that reads as a settled answer: the twenty
       // notification switches fell back to every category ON (so someone who
@@ -483,12 +476,18 @@ function ProfileContent() {
       // posture-digest opt-in fell back to OFF, and Billing fell back to a
       // skeleton that never resolves on the tab that charges people money.
       // The tabs now render those as unknown; this is what announces why.
-      if (!notifsRes.ok) failedSections.push("email notification settings");
-      if (!postureDigestRes.ok) failedSections.push("posture digest setting");
-      if (!billingRes.ok) failedSections.push("billing details");
+      if (!notifsRes.ok) {
+        failedSections.push(t("page.failedNotifications"));
+      }
+      if (!postureDigestRes.ok) failedSections.push(t("page.failedDigest"));
+      if (!billingRes.ok) failedSections.push(t("page.failedBilling"));
       if (failedSections.length > 0) {
         setError(
-          `Could not load your ${failedSections.join(", ")}. Each of those sections says so where it would be, and any setting we could not read is shown as unknown rather than guessed.`,
+          t("page.partialLoad", {
+            sections: new Intl.ListFormat(locale, {
+              type: "conjunction",
+            }).format(failedSections),
+          }),
         );
       }
 
@@ -537,11 +536,11 @@ function ProfileContent() {
         setDigestEmailEnabled(Boolean(postureDigestData.digestEmailEnabled));
       }
     } catch {
-      setLoadFailed("Could not reach the server to load your account.");
+      setLoadFailed(t("page.unreachable"));
     } finally {
       setLoading(false);
     }
-  }, [router, setError, setApiKeys, setLoadFailed, setLoading]);
+  }, [router, setError, setApiKeys, setLoadFailed, setLoading, t, locale]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
@@ -551,29 +550,29 @@ function ProfileContent() {
   // Retry for the failed API keys list, without reloading the rest of the
   // page (which would reset every other tab's unsaved state).
   async function retryApiKeys() {
-    const { url, key, noun } = API_KEYS_LIST;
+    const { url, key } = API_KEYS_LIST;
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setApiKeys(listFrom<ApiKey>(await res.json(), key));
       setApiKeysLoadFailed(false);
     } catch {
-      setError(`Still could not load your ${noun}. Try again in a moment.`);
+      setError(t("page.keysRetryFailed"));
     }
   }
 
   // Clear messages after 5 seconds
   useEffect(() => {
     if (success) {
-      const t = setTimeout(() => setSuccess(null), 5000);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setSuccess(null), 5000);
+      return () => clearTimeout(timer);
     }
   }, [success]);
 
   useEffect(() => {
     if (error) {
-      const t = setTimeout(() => setError(null), 8000);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setError(null), 8000);
+      return () => clearTimeout(timer);
     }
   }, [error]);
 
@@ -610,10 +609,7 @@ function ProfileContent() {
           body: JSON.stringify(pendingChanges.notifications),
         });
         if (!res.ok) {
-          return {
-            ok: false,
-            error: "Failed to update notification preferences.",
-          };
+          return { ok: false, error: t("page.saveNotifications") };
         }
         // The tab seeds its switches from notifPrefs every time it mounts, so
         // without this a saved switch flipped back after leaving the tab and
@@ -633,7 +629,7 @@ function ProfileContent() {
           }),
         });
         if (!res.ok) {
-          return { ok: false, error: "Failed to update scan privacy default." };
+          return { ok: false, error: t("page.savePrivacy") };
         }
         const data = await res.json();
         setScansPrivateByDefault(Boolean(data.scansPrivateByDefault));
@@ -650,10 +646,7 @@ function ProfileContent() {
           }),
         });
         if (!res.ok) {
-          return {
-            ok: false,
-            error: "Failed to update Public Scans directory listing default.",
-          };
+          return { ok: false, error: t("page.saveListing") };
         }
         const data = await res.json();
         setSharePubliclyListedByDefault(
@@ -671,10 +664,7 @@ function ProfileContent() {
           }),
         });
         if (!res.ok) {
-          return {
-            ok: false,
-            error: "Failed to update posture digest setting.",
-          };
+          return { ok: false, error: t("page.saveDigest") };
         }
         const data = await res.json();
         setDigestEmailEnabled(Boolean(data.digestEmailEnabled));
@@ -695,10 +685,10 @@ function ProfileContent() {
 
       setPendingChanges({});
       setSaveKey((prev) => prev + 1); // Trigger child components to update their original values
-      setSuccess(`Changes saved successfully.`);
+      setSuccess(t("page.saved"));
       return { ok: true };
     } catch {
-      return { ok: false, error: "Failed to save some changes." };
+      return { ok: false, error: t("page.saveSome") };
     }
   }
 
@@ -708,10 +698,10 @@ function ProfileContent() {
   // and the bar is the only place they were held.
   function requestDiscard() {
     confirm({
-      title: `Discard ${pluralize(pendingCount, "unsaved change")}?`,
-      description: "The switches go back to what is saved.",
-      confirmLabel: "Discard changes",
-      cancelLabel: "Keep editing",
+      title: t("page.discardTitle", { count: pendingCount }),
+      description: t("page.discardDescription"),
+      confirmLabel: t("page.discardConfirm"),
+      cancelLabel: t("page.keepEditing"),
       danger: true,
       onConfirm: () => {
         setPendingChanges({});
@@ -745,11 +735,10 @@ function ProfileContent() {
           aria-hidden="true"
         />
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Account settings could not be loaded
+          {t("page.loadFailedTitle")}
         </h1>
         <p className="max-w-md text-sm text-muted-foreground">
-          {loadFailed ||
-            "The server did not return your account. You are still signed in."}
+          {loadFailed || t("page.loadFailedFallback")}
         </p>
         <Button
           variant="outline"
@@ -760,7 +749,7 @@ function ProfileContent() {
             fetchData();
           }}
         >
-          Try again
+          {t("page.tryAgain")}
         </Button>
       </AppPageShell>
     );
@@ -771,20 +760,20 @@ function ProfileContent() {
   // section is turned off goes with them, so the nav never shows a heading
   // with nothing under it.
   const pickerGroups = PROFILE_SECTION_GROUPS.map((group) => ({
-    label: group.label,
+    label: t(`groups.${group.key}`),
     items: group.sections
       .filter((section) => tabEnabled(section.id))
       .map((section) => ({
         id: section.id,
-        label: section.label,
-        description: section.description,
+        label: t(`sections.${section.id}.label`),
+        description: t(`sections.${section.id}.description`),
         icon: section.icon,
         onSelect: () => handleProfileTabChange(section.id),
       })),
   })).filter((group) => group.items.length > 0);
 
   const prefetchUnder = (e: React.SyntheticEvent) => {
-    const id = sectionUnder(e.target);
+    const id = sectionUnder(e.target, (tab) => t(`sections.${tab}.label`));
     if (id) prefetchTab(id);
   };
 
@@ -797,10 +786,10 @@ function ProfileContent() {
       {/* Tier B: a panel reached from inside the app. */}
       <div>
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Account settings
+          {t("page.title")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your account settings and preferences.
+          {t("page.subtitle")}
         </p>
       </div>
 
@@ -846,7 +835,7 @@ function ProfileContent() {
           <SectionPicker
             groups={pickerGroups}
             current={activeProfileTabSafe}
-            title="Account settings"
+            title={t("page.title")}
           />
         </div>
 
@@ -858,7 +847,7 @@ function ProfileContent() {
             <ProfileDataSkeleton />
           ) : (
             <>
-              {activeProfileTabSafe === "general" && (
+              {onTab("general") && (
                 <ProfileGeneralTab
                   user={user}
                   loading={loading}
@@ -881,7 +870,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "social" && (
+              {onTab("social") && (
                 <ProfileSocialTab
                   user={user}
                   loading={loading}
@@ -899,7 +888,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "billing" && (
+              {onTab("billing") && (
                 <ProfileBillingTab
                   user={user}
                   loading={loading}
@@ -914,7 +903,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "security" && (
+              {onTab("security") && (
                 <ProfileSecurityTab
                   user={user}
                   loading={loading}
@@ -930,7 +919,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "developer" && (
+              {onTab("developer") && (
                 <ProfileDeveloperTab
                   user={user}
                   loading={loading}
@@ -950,7 +939,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "notifications" && (
+              {onTab("notifications") && (
                 <ProfileNotificationsTab
                   user={user}
                   loading={loading}
@@ -968,7 +957,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "privacy" && (
+              {onTab("privacy") && (
                 <ProfilePrivacyTab
                   user={user}
                   loading={loading}
@@ -988,7 +977,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "data" && (
+              {onTab("data") && (
                 <ProfileDataTab
                   user={user}
                   loading={loading}
@@ -1003,7 +992,7 @@ function ProfileContent() {
                 />
               )}
 
-              {activeProfileTabSafe === "ai" && (
+              {onTab("ai") && (
                 <ProfileAiSettingsTab
                   user={user}
                   loading={loading}
@@ -1044,10 +1033,10 @@ function ProfileContent() {
           undone" in the app uses. */}
       <ConfirmDialog
         open={pendingTabSwitch !== null}
-        title="Leave without saving your backup codes?"
-        description="Your two-factor backup codes are on screen and have not been copied or downloaded. Leaving this tab is the last time you can see them: recovering an account without them means contacting support."
-        confirmLabel="Leave anyway"
-        cancelLabel="Stay here"
+        title={t("page.leaveTitle")}
+        description={t("page.leaveDescription")}
+        confirmLabel={t("page.leaveConfirm")}
+        cancelLabel={t("page.stayHere")}
         danger
         onConfirm={() => {
           const tab = pendingTabSwitch;

@@ -22,6 +22,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Intl } from "@/tests/_helpers/intl";
 
 vi.mock("@/lib/hooks/use-oauth-providers", () => ({
   useOAuthProviders: () => ({}),
@@ -72,11 +73,13 @@ afterEach(() => {
 describe("ProviderStepUpDialog", () => {
   it("asks for the mailed code, not a password, and holds Continue until it is in", () => {
     render(
-      <ProviderStepUpDialog
-        label="GitHub"
-        startUrl={START}
-        onClose={() => undefined}
-      />,
+      <Intl>
+        <ProviderStepUpDialog
+          label="GitHub"
+          startUrl={START}
+          onClose={() => undefined}
+        />
+      </Intl>,
     );
 
     expect(
@@ -97,12 +100,14 @@ describe("ProviderStepUpDialog", () => {
     const onStarted = vi.fn();
 
     render(
-      <ProviderStepUpDialog
-        label="GitHub"
-        startUrl={START}
-        onStarted={onStarted}
-        onClose={() => undefined}
-      />,
+      <Intl>
+        <ProviderStepUpDialog
+          label="GitHub"
+          startUrl={START}
+          onStarted={onStarted}
+          onClose={() => undefined}
+        />
+      </Intl>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
     fireEvent.change(await screen.findByLabelText("6-digit code"), {
@@ -133,12 +138,14 @@ describe("ProviderStepUpDialog", () => {
     const onStarted = vi.fn();
 
     render(
-      <ProviderStepUpDialog
-        label="Discord"
-        startUrl={START}
-        onStarted={onStarted}
-        onClose={() => undefined}
-      />,
+      <Intl>
+        <ProviderStepUpDialog
+          label="Discord"
+          startUrl={START}
+          onStarted={onStarted}
+          onClose={() => undefined}
+        />
+      </Intl>,
     );
     // No mail on this server: a fresh sign-in is the step-up, and only the
     // server knows whether this session is one.

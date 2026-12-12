@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Loader2, ShieldAlert, Mail } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { API } from "@/lib/config/client-constants";
+
+/** How long a mailed billing code stays good, as the dialog tells the reader. */
+const CODE_LIFETIME_MINUTES = 5;
 
 interface SensitiveBillingData {
   // Subscription info
@@ -136,6 +140,7 @@ export function BillingVerificationModal({
   email,
   onVerified,
 }: BillingVerificationModalProps) {
+  const t = useTranslations("profile.billingVerify");
   const { toast } = useToast();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -169,16 +174,15 @@ export function BillingVerificationModal({
         setUserContinued(true);
       } else {
         toast({
-          title: "Could not send the code",
-          description:
-            "No code went out, so nothing is waiting in your inbox. Try again in a moment.",
+          title: t("sendFailedTitle"),
+          description: t("sendFailedBody"),
           variant: "error",
         });
       }
     } catch {
       toast({
-        title: "Could not reach the server",
-        description: "No code went out. Check your connection and try again.",
+        title: t("networkTitle"),
+        description: t("sendNetworkBody"),
         variant: "error",
       });
     } finally {
@@ -194,21 +198,21 @@ export function BillingVerificationModal({
       });
       if (!response.ok) {
         toast({
-          title: "Could not send a new code",
-          description: "Nothing was sent. Try again in a moment.",
+          title: t("resendFailedTitle"),
+          description: t("resendFailedBody"),
           variant: "error",
         });
         return;
       }
       toast({
         variant: "success",
-        title: "New code sent",
-        description: `A new code is on its way to ${email}.`,
+        title: t("resentTitle"),
+        description: t("resentBody", { email }),
       });
     } catch {
       toast({
-        title: "Could not send a new code",
-        description: "Check your connection and try again.",
+        title: t("resendFailedTitle"),
+        description: t("resendNetworkBody"),
         variant: "error",
       });
     } finally {
@@ -219,8 +223,8 @@ export function BillingVerificationModal({
   const handleVerifyCode = async () => {
     if (!code.trim()) {
       toast({
-        title: "Enter the code first",
-        description: "Paste the code from the email we sent you.",
+        title: t("enterCodeTitle"),
+        description: t("enterCodeBody"),
         variant: "warning",
       });
       return;
@@ -237,8 +241,8 @@ export function BillingVerificationModal({
       if (!response.ok) {
         const error = await response.json();
         toast({
-          title: "That code did not work",
-          description: error.error || "Check the code and try again.",
+          title: t("wrongCodeTitle"),
+          description: error.error || t("wrongCodeBody"),
           variant: "error",
         });
         return;
@@ -248,8 +252,8 @@ export function BillingVerificationModal({
 
       toast({
         variant: "success",
-        title: "Billing details unlocked",
-        description: "Your billing details are showing now.",
+        title: t("unlockedTitle"),
+        description: t("unlockedBody"),
       });
       setCode("");
       hasSentEmail.current = false;
@@ -257,8 +261,8 @@ export function BillingVerificationModal({
       onVerified(data.sensitiveData);
     } catch {
       toast({
-        title: "Could not reach the server",
-        description: "Your code was not checked. Try again in a moment.",
+        title: t("networkTitle"),
+        description: t("verifyNetworkBody"),
         variant: "error",
       });
     } finally {
@@ -289,11 +293,9 @@ export function BillingVerificationModal({
                   className="h-5 w-5 text-[hsl(var(--warning))]"
                   aria-hidden="true"
                 />
-                <DialogTitle>Verify Your Identity</DialogTitle>
+                <DialogTitle>{t("title")}</DialogTitle>
               </div>
-              <DialogDescription>
-                A verification code will be sent to your email address
-              </DialogDescription>
+              <DialogDescription>{t("description")}</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
@@ -304,7 +306,7 @@ export function BillingVerificationModal({
                 />
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground font-medium">
-                    Sending to
+                    {t("sendingTo")}
                   </p>
                   <p className="text-sm font-mono text-foreground truncate">
                     {email}
@@ -324,14 +326,14 @@ export function BillingVerificationModal({
                       aria-hidden="true"
                     />
                   )}
-                  {sending ? "Sending code..." : "Continue"}
+                  {sending ? t("sendingCode") : t("continue")}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={handleClose}
                   className="w-full"
                 >
-                  Cancel
+                  {t("cancel")}
                 </Button>
               </div>
             </div>
@@ -345,11 +347,9 @@ export function BillingVerificationModal({
                   className="h-5 w-5 text-[hsl(var(--warning))]"
                   aria-hidden="true"
                 />
-                <DialogTitle>Enter Verification Code</DialogTitle>
+                <DialogTitle>{t("enterTitle")}</DialogTitle>
               </div>
-              <DialogDescription>
-                Check your email for the 6-digit code
-              </DialogDescription>
+              <DialogDescription>{t("enterDescription")}</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
@@ -359,10 +359,10 @@ export function BillingVerificationModal({
                     htmlFor="billing-verification-code"
                     className="text-sm font-medium text-foreground"
                   >
-                    6-digit code
+                    {t("codeLabel")}
                   </Label>
                   <span className="text-xs text-muted-foreground">
-                    Expires in 5 min
+                    {t("expires", { minutes: CODE_LIFETIME_MINUTES })}
                   </span>
                 </div>
                 <Input
@@ -391,10 +391,10 @@ export function BillingVerificationModal({
                   {loading ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Verifying...
+                      {t("verifying")}
                     </>
                   ) : (
-                    "Verify Code"
+                    t("verifyCode")
                   )}
                 </Button>
                 <Button
@@ -403,7 +403,7 @@ export function BillingVerificationModal({
                   disabled={loading}
                   className="w-full"
                 >
-                  Cancel
+                  {t("cancel")}
                 </Button>
               </div>
 
@@ -419,10 +419,10 @@ export function BillingVerificationModal({
                       className="h-4 w-4 inline mr-1 animate-spin"
                       aria-hidden="true"
                     />
-                    Sending...
+                    {t("sending")}
                   </>
                 ) : (
-                  "Didn't receive the code? Send again"
+                  t("resend")
                 )}
               </button>
             </div>

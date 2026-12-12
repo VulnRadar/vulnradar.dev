@@ -15,6 +15,7 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Intl } from "@/tests/_helpers/intl";
 
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
@@ -41,23 +42,25 @@ const acme = { id: 1, name: "Acme", memberCount: 4 };
 
 function openDialog() {
   render(
-    <ProfileDataTab
-      user={{
-        userId: 7,
-        email: "me@example.com",
-        name: null,
-        hasPassword: true,
-      }}
-      loading={false}
-      error={null}
-      success={null}
-      setError={() => undefined}
-      setSuccess={() => undefined}
-      onTabChange={() => undefined}
-      pendingChanges={{}}
-      setPendingChanges={() => undefined}
-      preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
-    />,
+    <Intl>
+      <ProfileDataTab
+        user={{
+          userId: 7,
+          email: "me@example.com",
+          name: null,
+          hasPassword: true,
+        }}
+        loading={false}
+        error={null}
+        success={null}
+        setError={() => undefined}
+        setSuccess={() => undefined}
+        onTabChange={() => undefined}
+        pendingChanges={{}}
+        setPendingChanges={() => undefined}
+        preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
+      />
+    </Intl>,
   );
   fireEvent.click(screen.getByRole("button", { name: /Delete account/ }));
 }

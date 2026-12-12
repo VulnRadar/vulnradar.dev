@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { PROFILE_SECTION_GROUPS } from "@/components/profile/profile-sections";
@@ -16,8 +17,9 @@ import { PROFILE_SECTION_GROUPS } from "@/components/profile/profile-sections";
  * code has arrived; this is what shows while it is on its way.
  */
 export function ProfileDataSkeleton() {
+  const t = useTranslations("profile.loading");
   return (
-    <SkeletonRegion label="Loading your account settings">
+    <SkeletonRegion label={t("account")}>
       <div className="flex flex-col gap-8">
         <div data-skeleton-section="personal" className="flex flex-col gap-3">
           <SectionHeadingSkeleton titleWidth={170} />

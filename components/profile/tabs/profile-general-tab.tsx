@@ -19,6 +19,7 @@ import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { ProfileTours } from "@/components/shared/tour/profile-tours";
 import { GettingStartedSwitch } from "@/components/dashboard/getting-started";
 import type { ProfileTabProps, ProfileUser } from "../types";
+import type { Say } from "../say";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
@@ -182,14 +183,12 @@ async function patchProfile(
 export async function saveProfileDetails(
   draft: ProfileDetailsDraft,
   user: DetailsUser,
-  onUserPatch?: (patch: Partial<ProfileUser>) => void,
+  onUserPatch: ((patch: Partial<ProfileUser>) => void) | undefined,
+  say: Say,
 ): Promise<ProfileDetailsSaveResult> {
   let nameSaved = false;
   if (nameChanged(draft, user)) {
-    const result = await patchProfile(
-      { name: draft.name },
-      "Failed to update your name.",
-    );
+    const result = await patchProfile({ name: draft.name }, say("nameFailed"));
     if (!result.ok) return result;
     onUserPatch?.({ name: result.data.name as string | null });
     nameSaved = true;
@@ -200,14 +199,14 @@ export async function saveProfileDetails(
   if (emailChanged(draft, user)) {
     const result = await patchProfile(
       { email: draft.email, currentPassword: draft.currentPassword },
-      "Failed to update your email.",
+      say("emailFailed"),
     );
     if (!result.ok) {
       if (nameSaved) refreshAuthCache();
       return {
         ok: false,
         error: nameSaved
-          ? `Your name was saved. The email address was not: ${result.error}`
+          ? say("nameSavedEmailNot", { error: result.error })
           : result.error,
       };
     }
@@ -230,10 +229,14 @@ export async function saveProfileDetails(
   if (pendingEmail) {
     // The route answers this the same whether or not another account holds
     // the address, so there is no taken-address case to show here.
-    const finish = `We sent a confirmation link to ${pendingEmail}. Your email changes once you open it.`;
     return {
       ok: true,
-      message: nameSaved ? `Your name was updated. ${finish}` : finish,
+      message: say(
+        nameSaved ? "nameUpdatedConfirmationSent" : "confirmationSent",
+        {
+          email: pendingEmail,
+        },
+      ),
       pendingEmail,
     };
   }
@@ -241,10 +244,10 @@ export async function saveProfileDetails(
     ok: true,
     message:
       nameSaved && emailSaved
-        ? "Your name and email address were updated."
+        ? say("nameAndEmailUpdated")
         : emailSaved
-          ? "Your email address was updated."
-          : "Your name was updated.",
+          ? say("emailUpdated")
+          : say("nameUpdated"),
   };
 }
 
@@ -260,21 +263,22 @@ export function ProfileDetailsFields({
   /** False when the server cannot send mail (see EmailStepUp). */
   emailConfigured?: boolean;
 }) {
+  const t = useTranslations("profile.general");
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="profile-details-name">Display name</Label>
+        <Label htmlFor="profile-details-name">{t("displayName")}</Label>
         <Input
           id="profile-details-name"
           value={draft.name}
           onChange={(e) => onChange({ ...draft, name: e.target.value })}
-          placeholder="Your display name"
+          placeholder={t("displayNamePlaceholder")}
           autoComplete="name"
           autoFocus
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="profile-details-email">Email address</Label>
+        <Label htmlFor="profile-details-email">{t("emailAddress")}</Label>
         <Input
           id="profile-details-email"
           type="email"
@@ -282,14 +286,13 @@ export function ProfileDetailsFields({
           onChange={(e) =>
             onChange(withDetailsEmail(draft, e.target.value, user))
           }
-          placeholder="Your email address"
+          placeholder={t("emailPlaceholder")}
           autoComplete="email"
           required
         />
         {emailChanged(draft, user) && (
           <p className="text-xs text-muted-foreground">
-            We email a link to the new address. Until you open it, you keep
-            signing in and getting mail at {user.email}.
+            {t("emailChangeNote", { email: user.email })}
           </p>
         )}
       </div>
@@ -300,7 +303,9 @@ export function ProfileDetailsFields({
           the route applies. */}
       {profileDetailsNeedsPassword(draft, user) && (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="profile-details-password">Current password</Label>
+          <Label htmlFor="profile-details-password">
+            {t("currentPassword")}
+          </Label>
           <Input
             id="profile-details-password"
             type="password"
@@ -308,11 +313,11 @@ export function ProfileDetailsFields({
             onChange={(e) =>
               onChange({ ...draft, currentPassword: e.target.value })
             }
-            placeholder="Confirm it is you"
+            placeholder={t("confirmItsYou")}
             autoComplete="current-password"
           />
           <p className="text-xs text-muted-foreground">
-            Required to change the address your account recovers through.
+            {t("passwordRequired")}
           </p>
         </div>
       )}
@@ -343,6 +348,7 @@ export function ProfileDetailsDialog({
   /** `pendingEmail` is the address typed, while its link is unopened. */
   onSaved: (message: string, pendingEmail?: string) => void;
 }) {
+  const t = useTranslations("profile.general");
   const [draft, setDraft] = useState(() => profileDetailsDraftFrom(user));
   const { emailConfigured } = useClientConfig();
   return (
@@ -351,12 +357,12 @@ export function ProfileDetailsDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Edit personal details"
-      description="Your display name and the email address you sign in and recover your account with."
+      title={t("dialogTitle")}
+      description={t("dialogDescription")}
       dirty={profileDetailsDirty(draft, user)}
       canSave={profileDetailsCanSave(draft, user, emailConfigured)}
       onSave={async () => {
-        const result = await saveProfileDetails(draft, user, onUserPatch);
+        const result = await saveProfileDetails(draft, user, onUserPatch, t);
         if (!result.ok) return result.error;
         onSaved(result.message, result.pendingEmail);
         return null;
@@ -382,6 +388,7 @@ export function ProfileGeneralTab({
   onSetCropDialog,
 }: ProfileGeneralTabProps) {
   const t = useTranslations("language");
+  const tg = useTranslations("profile.general");
   const tCommon = useTranslations("common");
   const { confirm, confirmDialog } = useConfirm();
   const [editingDetails, setEditingDetails] = useState(false);
@@ -396,12 +403,14 @@ export function ProfileGeneralTab({
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setError("Please select an image file.");
+      setError(tg("selectImage"));
       return;
     }
     if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
       setError(
-        `Image must be under ${Math.floor(MAX_AVATAR_UPLOAD_BYTES / (1024 * 1024))}MB.`,
+        tg("imageTooBig", {
+          max: Math.floor(MAX_AVATAR_UPLOAD_BYTES / (1024 * 1024)),
+        }),
       );
       return;
     }
@@ -434,16 +443,16 @@ export function ProfileGeneralTab({
         // (nav avatar, etc.) needs telling too, not just this tab's own
         // display, same fix as handleCroppedAvatar in app/profile/page.tsx.
         refreshAuthCache();
-        setSuccess("Profile picture removed.");
+        setSuccess(tg("pictureRemoved"));
       } else {
         // Same fallback string as handleCroppedAvatar: a non-2xx body
         // without an `error` key otherwise left this silently doing
         // nothing, and a failed removal looked identical to a successful
         // one that just didn't repaint yet.
-        setError(data.error || "Failed to remove profile picture.");
+        setError(data.error || tg("removeFailed"));
       }
     } catch {
-      setError("Failed to remove profile picture.");
+      setError(tg("removeFailed"));
     } finally {
       setUploadingAvatar(false);
     }
@@ -459,8 +468,8 @@ export function ProfileGeneralTab({
   return (
     <div className="flex flex-col gap-8">
       <SettingsSection
-        title="Personal information"
-        description="Manage your profile picture, name, and email"
+        title={tg("personalTitle")}
+        description={tg("personalDescription")}
         skeletonName="personal"
       >
         <SettingsPanel>
@@ -469,7 +478,7 @@ export function ProfileGeneralTab({
               {user?.avatarUrl ? (
                 <Image
                   src={user.avatarUrl}
-                  alt="Profile"
+                  alt={tg("avatarAlt")}
                   width={56}
                   height={56}
                   className="h-full w-full object-cover"
@@ -485,10 +494,10 @@ export function ProfileGeneralTab({
                 htmlFor="avatar-upload"
                 className="text-sm font-semibold text-foreground"
               >
-                Profile picture
+                {tg("pictureLabel")}
               </Label>
               <p className="mt-0.5 text-[13px] text-muted-foreground">
-                JPG, PNG, or GIF. Max {maxMb}MB.
+                {tg("pictureHint", { max: maxMb })}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <Button
@@ -499,7 +508,7 @@ export function ProfileGeneralTab({
                   disabled={uploadingAvatar}
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  {uploadingAvatar ? "Uploading..." : "Upload"}
+                  {uploadingAvatar ? tg("uploading") : tg("upload")}
                 </Button>
                 {user?.avatarUrl && (
                   <Button
@@ -509,17 +518,16 @@ export function ProfileGeneralTab({
                     data-qa="remove-avatar"
                     onClick={() =>
                       confirm({
-                        title: "Remove your profile picture?",
-                        description:
-                          "Your picture goes back to the default initials. We do not keep a copy, so putting it back means uploading the file again.",
-                        confirmLabel: "Remove picture",
+                        title: tg("removePictureTitle"),
+                        description: tg("removePictureDescription"),
+                        confirmLabel: tg("removePicture"),
                         danger: true,
                         onConfirm: handleRemoveAvatar,
                       })
                     }
                     disabled={uploadingAvatar}
                   >
-                    Remove picture
+                    {tg("removePicture")}
                   </Button>
                 )}
               </div>
@@ -536,7 +544,9 @@ export function ProfileGeneralTab({
 
           {user?.badges && user.badges.length > 0 && (
             <div className="px-4 py-3.5 sm:px-[18px]">
-              <p className="mb-1.5 text-[13px] text-muted-foreground">Badges</p>
+              <p className="mb-1.5 text-[13px] text-muted-foreground">
+                {tg("badges")}
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {user.badges.map((badge) => (
                   <span
@@ -561,14 +571,14 @@ export function ProfileGeneralTab({
           <SettingRow
             title={
               <span className="text-[13px] font-normal text-muted-foreground">
-                Display name
+                {tg("displayName")}
               </span>
             }
             description={
               <span className="block truncate text-sm font-semibold text-foreground">
                 {user?.name || (
                   <span className="font-normal italic text-muted-foreground">
-                    Not set
+                    {tg("notSet")}
                   </span>
                 )}
               </span>
@@ -577,7 +587,7 @@ export function ProfileGeneralTab({
           <SettingRow
             title={
               <span className="text-[13px] font-normal text-muted-foreground">
-                Email address
+                {tg("emailAddress")}
               </span>
             }
             description={
@@ -596,7 +606,7 @@ export function ProfileGeneralTab({
               onClick={() => setEditingDetails(true)}
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-              Edit name and email
+              {tg("editNameEmail")}
             </Button>
           </SettingRow>
           {pendingEmail && (
@@ -606,10 +616,12 @@ export function ProfileGeneralTab({
               <InlineAlert
                 tone="warning"
                 live="off"
-                title="Confirm your new email."
+                title={tg("confirmEmailTitle")}
               >
-                We sent a link to {pendingEmail}. Until you open it you keep
-                signing in with {user?.email}.
+                {tg("confirmEmailBody", {
+                  pending: pendingEmail,
+                  current: user?.email ?? "",
+                })}
               </InlineAlert>
             </div>
           )}
@@ -660,47 +672,43 @@ export function ProfileGeneralTab({
       </SettingsSection>
 
       <SettingsSection
-        title="Page tours"
-        description={
-          <>Short walkthroughs, one per page, that you start yourself</>
-        }
+        title={tg("toursTitle")}
+        description={tg("toursDescription")}
         hint={
-          <InfoHint label="About page tours">
-            Each tour belongs to one page and points at what is on it. Replay
-            takes you to that page and starts it there. What you have finished
-            or skipped follows your account to other devices.
-          </InfoHint>
+          <InfoHint label={tg("toursHintLabel")}>{tg("toursHint")}</InfoHint>
         }
         skeletonName="tours"
       >
         <ProfileTours />
       </SettingsSection>
 
-      <SettingsSection title="Getting started list" skeletonName="checklist">
+      <SettingsSection title={tg("checklistTitle")} skeletonName="checklist">
         <GettingStartedSwitch />
       </SettingsSection>
 
       {/* A quiet pointer to the two settings people go looking for right
           after they land here, styled as text rather than another card grid. */}
       <p className="text-sm text-muted-foreground">
-        Looking for something else? Password and two-step verification live
-        under{" "}
-        <button
-          type="button"
-          onClick={() => onTabChange("security")}
-          className={linkButton}
-        >
-          Security
-        </button>
-        , and your Discord connection is under{" "}
-        <button
-          type="button"
-          onClick={() => onTabChange("social")}
-          className={linkButton}
-        >
-          Social
-        </button>
-        .
+        {tg.rich("lookingFor", {
+          security: (chunks) => (
+            <button
+              type="button"
+              onClick={() => onTabChange("security")}
+              className={linkButton}
+            >
+              {chunks}
+            </button>
+          ),
+          social: (chunks) => (
+            <button
+              type="button"
+              onClick={() => onTabChange("social")}
+              className={linkButton}
+            >
+              {chunks}
+            </button>
+          ),
+        })}
       </p>
       {confirmDialog}
       {editingDetails && user && (

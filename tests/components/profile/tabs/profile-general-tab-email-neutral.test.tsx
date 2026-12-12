@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProfileUser } from "@/components/profile/types";
+import { sayIn } from "@/tests/components/profile/_say";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {} }),
@@ -59,7 +60,12 @@ describe("the email change message", () => {
       currentPassword: "pw",
     };
 
-    const out = await saveProfileDetails(draft, user);
+    const out = await saveProfileDetails(
+      draft,
+      user,
+      undefined,
+      sayIn("profile.general"),
+    );
 
     expect(out).toEqual({
       ok: true,

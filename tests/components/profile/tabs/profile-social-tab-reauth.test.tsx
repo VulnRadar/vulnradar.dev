@@ -18,6 +18,7 @@ import {
   ProviderReauthFields,
   requestProviderStart,
 } from "@/components/profile/tabs/provider-reauth-dialog";
+import { Intl } from "@/tests/_helpers/intl";
 
 const START = "/api/v3/auth/oauth/github?action=link";
 const mockFetch = vi.fn();
@@ -52,7 +53,9 @@ describe("ProviderReauthFields", () => {
 
   it("has a password input when the account has a password", () => {
     const html = renderToStaticMarkup(
-      <ProviderReauthFields {...props} hasPassword />,
+      <Intl>
+        <ProviderReauthFields {...props} hasPassword />
+      </Intl>,
     );
     expect(html).toContain('type="password"');
     expect(html).toContain('autoComplete="current-password"');
@@ -60,18 +63,22 @@ describe("ProviderReauthFields", () => {
 
   it("has none when the account has no password", () => {
     const html = renderToStaticMarkup(
-      <ProviderReauthFields {...props} hasPassword={false} />,
+      <Intl>
+        <ProviderReauthFields {...props} hasPassword={false} />
+      </Intl>,
     );
     expect(html).not.toContain("<input");
   });
 
   it("shows the route's refusal", () => {
     const html = renderToStaticMarkup(
-      <ProviderReauthFields
-        {...props}
-        hasPassword
-        error="Password is incorrect."
-      />,
+      <Intl>
+        <ProviderReauthFields
+          {...props}
+          hasPassword
+          error="Password is incorrect."
+        />
+      </Intl>,
     );
     expect(html).toContain("Password is incorrect.");
   });
@@ -142,13 +149,15 @@ describe("ProviderReauthDialog", () => {
     const onClose = vi.fn();
 
     render(
-      <ProviderReauthDialog
-        label="GitHub"
-        startUrl={START}
-        hasPassword
-        onStarted={onStarted}
-        onClose={onClose}
-      />,
+      <Intl>
+        <ProviderReauthDialog
+          label="GitHub"
+          startUrl={START}
+          hasPassword
+          onStarted={onStarted}
+          onClose={onClose}
+        />
+      </Intl>,
     );
     fireEvent.change(screen.getByLabelText("Current password"), {
       target: { value: "wrong" },
@@ -163,12 +172,14 @@ describe("ProviderReauthDialog", () => {
 
   it("will not submit an empty password", () => {
     render(
-      <ProviderReauthDialog
-        label="GitHub"
-        startUrl={START}
-        hasPassword
-        onClose={() => undefined}
-      />,
+      <Intl>
+        <ProviderReauthDialog
+          label="GitHub"
+          startUrl={START}
+          hasPassword
+          onClose={() => undefined}
+        />
+      </Intl>,
     );
 
     expect(
@@ -182,13 +193,15 @@ describe("ProviderReauthDialog", () => {
     const onStarted = vi.fn();
 
     render(
-      <ProviderReauthDialog
-        label="GitHub"
-        startUrl={START}
-        hasPassword={false}
-        onStarted={onStarted}
-        onClose={() => undefined}
-      />,
+      <Intl>
+        <ProviderReauthDialog
+          label="GitHub"
+          startUrl={START}
+          hasPassword={false}
+          onStarted={onStarted}
+          onClose={() => undefined}
+        />
+      </Intl>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
@@ -199,12 +212,14 @@ describe("ProviderReauthDialog", () => {
     const onClose = vi.fn();
 
     render(
-      <ProviderReauthDialog
-        label="Discord"
-        startUrl={START}
-        hasPassword
-        onClose={onClose}
-      />,
+      <Intl>
+        <ProviderReauthDialog
+          label="Discord"
+          startUrl={START}
+          hasPassword
+          onClose={onClose}
+        />
+      </Intl>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 

@@ -36,7 +36,9 @@ import {
   PASSWORD_MIN_LENGTH,
 } from "@/lib/config/client-constants";
 import { downloadBlob } from "@/lib/ui/download";
-import { formatDateTime } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useTranslations } from "next-intl";
+import type { Say } from "@/components/profile/say";
 import {
   refreshAuthCache,
   clearAuthCache,
@@ -51,11 +53,7 @@ import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
-import {
-  useCopyFeedback,
-  CopiedAnnouncement,
-} from "@/components/shared/copy-feedback";
-import { pluralize } from "@/lib/ui/plural";
+import { useCopyFeedback } from "@/components/shared/copy-feedback";
 import { Callout } from "@/components/shared/callout";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
@@ -103,20 +101,17 @@ interface TrustedDeviceItem {
  * the set-up buttons the section already has: no modal, no banner elsewhere.
  */
 export function TwoFactorNudge({ enabled }: { enabled: boolean }) {
+  const t = useTranslations("profile.security");
   if (enabled) return null;
-  return (
-    <Callout title="Why turn this on">
-      A scanner account holds the map of your weak spots. Two-factor keeps
-      someone with your password out.
-    </Callout>
-  );
+  return <Callout title={t("nudgeTitle")}>{t("nudgeBody")}</Callout>;
 }
 
 /** "Active" beside a two-step method that is on. */
 function ActiveTag() {
+  const t = useTranslations("profile.security");
   return (
     <span className="rounded-md border border-[hsl(var(--success))]/30 bg-[hsl(var(--success))]/10 px-1.5 py-0.5 text-xs font-medium text-[hsl(var(--success))]">
-      Active
+      {t("active")}
     </span>
   );
 }
@@ -157,9 +152,6 @@ function DeviceRowsSkeleton({ label, rows }: { label: string; rows: number }) {
   );
 }
 
-const NETWORK_ERROR =
-  "We could not reach the server. Check your connection and try again.";
-
 type SendResult =
   | { ok: true; data: { backupCodes?: string[]; maskedEmail?: string } }
   | { ok: false; error: string };
@@ -174,7 +166,8 @@ async function sendJson(
   url: string,
   method: "POST" | "PATCH" | "DELETE",
   body: unknown,
-  fallback: string,
+  fallbackKey: string,
+  say: Say,
 ): Promise<SendResult> {
   try {
     const res = await fetch(url, {
@@ -184,9 +177,9 @@ async function sendJson(
     });
     const data = await res.json();
     if (res.ok) return { ok: true, data };
-    return { ok: false, error: data.error || fallback };
+    return { ok: false, error: data.error || say(fallbackKey) };
   } catch {
-    return { ok: false, error: NETWORK_ERROR };
+    return { ok: false, error: say("networkError") };
   }
 }
 
@@ -210,28 +203,27 @@ export const EMPTY_PASSWORD_DRAFT: PasswordDraft = {
  * because they suspect a leak, so the count DELETE /auth/sessions reports is
  * named.
  */
-export function signedOutEverywhereMessage(activeApiKeys: number): string {
-  const done = "All sessions signed out.";
-  const next = "Redirecting to sign in.";
-  if (!(activeApiKeys > 0)) return `${done} ${next}`;
-  const one = activeApiKeys === 1;
-  return `${done} ${pluralize(activeApiKeys, "API key")} still ${one ? "works" : "work"}: revoke ${one ? "it" : "them"} on the API keys page if ${one ? "it" : "they"} may have leaked. ${next}`;
+export function signedOutEverywhereMessage(
+  activeApiKeys: number,
+  say: Say,
+): string {
+  if (!(activeApiKeys > 0)) return say("signedOutPlain");
+  return say("signedOutApiKeys", { count: activeApiKeys });
 }
 
 export function passwordDraftProblem(
   draft: PasswordDraft,
   hasPassword: boolean,
+  say: Say,
 ): string | null {
   if (hasPassword && !draft.current) {
-    return "Enter your current password to change it.";
+    return say("problemCurrent");
   }
   if (!draft.next || !draft.confirm) {
-    return hasPassword
-      ? "Fill in all three fields to change your password."
-      : "Fill in both password fields to set one.";
+    return hasPassword ? say("problemFillThree") : say("problemFillTwo");
   }
   if (draft.next !== draft.confirm) {
-    return "The two new password fields do not match. Retype them and try again.";
+    return say("problemMismatch");
   }
   // The constant, not an 8 typed here. The server resolves
   // PASSWORD_MIN_LENGTH, which is 12, so a 9-character password passed this
@@ -241,7 +233,7 @@ export function passwordDraftProblem(
   // site it survived in, and the three sibling forms (signup, reset,
   // staff-invite) all read the constant correctly.
   if (draft.next.length < PASSWORD_MIN_LENGTH) {
-    return `Your new password needs at least ${PASSWORD_MIN_LENGTH} characters. Add a few more.`;
+    return say("problemTooShort", { min: PASSWORD_MIN_LENGTH });
   }
   return null;
 }
@@ -261,26 +253,30 @@ export function isPasswordDraftDirty(draft: PasswordDraft): boolean {
 export async function savePassword(
   draft: PasswordDraft,
   hasPassword: boolean,
+  say: Say,
 ): Promise<string | null> {
-  const problem = passwordDraftProblem(draft, hasPassword);
+  const problem = passwordDraftProblem(draft, hasPassword, say);
   if (problem) return problem;
   const result = await sendJson(
     API.AUTH.UPDATE,
     "PATCH",
     passwordUpdateBody(draft, hasPassword),
-    "We could not save your password. Try again.",
+    "passwordSaveFailed",
+    say,
   );
   return result.ok ? null : result.error;
 }
 
 export async function regenerateBackupCodes(
   password: string | undefined,
+  say: Say,
 ): Promise<{ ok: true; codes: string[] } | { ok: false; error: string }> {
   const result = await sendJson(
     API.AUTH.TWO_FA.BACKUP_CODES,
     "POST",
     { password },
-    "We could not generate new codes. Check your password and try again.",
+    "regenerateFailed",
+    say,
   );
   if (!result.ok) return result;
   return { ok: true, codes: result.data.backupCodes ?? [] };
@@ -289,12 +285,14 @@ export async function regenerateBackupCodes(
 export async function verifyAuthenticator(
   code: string,
   password: string | undefined,
+  say: Say,
 ): Promise<{ ok: true; codes: string[] } | { ok: false; error: string }> {
   const result = await sendJson(
     API.AUTH.TWO_FA.SETUP,
     "POST",
     { code, currentPassword: password },
-    "That code did not match. Codes expire every 30 seconds, so try the current one.",
+    "verifyFailed",
+    say,
   );
   if (!result.ok) return result;
   return { ok: true, codes: result.data.backupCodes ?? [] };
@@ -307,6 +305,7 @@ export async function verifyAuthenticator(
  */
 export async function sendEmailCodesConfirmation(
   password: string | undefined,
+  say: Say,
 ): Promise<
   { ok: true; maskedEmail: string | null } | { ok: false; error: string }
 > {
@@ -314,7 +313,8 @@ export async function sendEmailCodesConfirmation(
     API.AUTH.TWO_FA.EMAIL_SETUP,
     "POST",
     { password },
-    "That password was not accepted. Try again.",
+    "passwordRejected",
+    say,
   );
   if (!result.ok) return result;
   return { ok: true, maskedEmail: result.data.maskedEmail ?? null };
@@ -324,12 +324,14 @@ export async function sendEmailCodesConfirmation(
 export async function enableEmailCodes(
   password: string | undefined,
   code: string,
+  say: Say,
 ): Promise<string | null> {
   const result = await sendJson(
     API.AUTH.TWO_FA.EMAIL_SETUP,
     "POST",
     { password, code },
-    "That code did not match. Check the email and try again.",
+    "emailCodeFailed",
+    say,
   );
   return result.ok ? null : result.error;
 }
@@ -348,13 +350,15 @@ export function turnOffTwoFactorRequest(method: TwoFactorMethod): {
 export async function turnOffTwoFactor(
   method: TwoFactorMethod,
   password: string | undefined,
+  say: Say,
 ): Promise<string | null> {
   const request = turnOffTwoFactorRequest(method);
   const result = await sendJson(
     request.url,
     request.method,
     { password },
-    "That password was not accepted. Try again.",
+    "passwordRejected",
+    say,
   );
   return result.ok ? null : result.error;
 }
@@ -406,6 +410,7 @@ export function PasswordDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations("profile.security");
   const [draft, setDraft] = useState<PasswordDraft>(EMPTY_PASSWORD_DRAFT);
   const [stepUpDone, setStepUpDone] = useState(false);
   const set =
@@ -416,14 +421,14 @@ export function PasswordDialog({
       open
       onOpenChange={closeOnly(onClose)}
       size="sm"
-      title={hasPassword ? "Change your password" : "Set a password"}
-      description="Saving signs out every other device, makes trusted devices pass two-step again and revokes your API keys. This device stays signed in."
-      saveLabel={hasPassword ? "Update password" : "Set password"}
-      savingLabel={hasPassword ? "Updating..." : "Saving..."}
+      title={hasPassword ? t("changePasswordTitle") : t("setPasswordTitle")}
+      description={t("passwordDialogDescription")}
+      saveLabel={hasPassword ? t("updatePassword") : t("setPasswordSave")}
+      savingLabel={hasPassword ? t("updating") : t("saving")}
       dirty={isPasswordDraftDirty(draft)}
       canSave={hasPassword || stepUpCanSave(emailConfigured, stepUpDone)}
       onSave={async () => {
-        const error = await savePassword(draft, hasPassword);
+        const error = await savePassword(draft, hasPassword, t);
         if (error) return error;
         onSaved();
       }}
@@ -431,7 +436,7 @@ export function PasswordDialog({
       <div className="flex flex-col gap-4">
         {hasPassword ? (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="sec-current-pw">Current password</Label>
+            <Label htmlFor="sec-current-pw">{t("currentPassword")}</Label>
             <DialogInput
               id="sec-current-pw"
               type="password"
@@ -452,7 +457,7 @@ export function PasswordDialog({
           />
         )}
         <div className="flex flex-col gap-2">
-          <Label htmlFor="sec-new-pw">New password</Label>
+          <Label htmlFor="sec-new-pw">{t("newPassword")}</Label>
           <DialogInput
             id="sec-new-pw"
             type="password"
@@ -463,11 +468,11 @@ export function PasswordDialog({
             aria-describedby="sec-new-pw-hint"
           />
           <p id="sec-new-pw-hint" className="text-xs text-muted-foreground">
-            At least {PASSWORD_MIN_LENGTH} characters.
+            {t("minLength", { min: PASSWORD_MIN_LENGTH })}
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="sec-confirm-new-pw">Confirm new password</Label>
+          <Label htmlFor="sec-confirm-new-pw">{t("confirmNewPassword")}</Label>
           <DialogInput
             id="sec-confirm-new-pw"
             type="password"
@@ -529,10 +534,11 @@ function ReauthField({
   onPasswordChange: (value: string) => void;
   onStepUpDone: () => void;
 }) {
+  const t = useTranslations("profile.security");
   return hasPassword ? (
     <PasswordField
       id={id}
-      label="Confirm your password"
+      label={t("confirmYourPassword")}
       value={password}
       onChange={onPasswordChange}
     />
@@ -578,6 +584,7 @@ export function RegenerateBackupCodesDialog({
   onIssued: (codes: string[]) => void;
   returnFocusRef?: React.RefObject<HTMLElement | null>;
 }) {
+  const t = useTranslations("profile.security");
   const reauth = useReauth(reauthProps);
   return (
     <EditDialog
@@ -586,15 +593,15 @@ export function RegenerateBackupCodesDialog({
       tier="compact"
       size="sm"
       destructive
-      title="Generate new backup codes?"
-      description={`Your ${BACKUP_CODE_SET_SIZE} current codes stop working the moment new ones are issued.`}
-      saveLabel="Generate new codes"
-      savingLabel="Generating..."
+      title={t("regenerateTitle")}
+      description={t("regenerateDescription", { count: BACKUP_CODE_SET_SIZE })}
+      saveLabel={t("regenerateSave")}
+      savingLabel={t("regenerating")}
       dirty={reauth.dirty}
       canSave={reauth.ready}
       returnFocusRef={returnFocusRef}
       onSave={async () => {
-        const result = await regenerateBackupCodes(reauth.sent);
+        const result = await regenerateBackupCodes(reauth.sent, t);
         if (!result.ok) return result.error;
         onIssued(result.codes);
       }}
@@ -629,6 +636,7 @@ export function AuthenticatorSetupDialog({
   onEnabled: (codes: string[]) => void;
   returnFocusRef?: React.RefObject<HTMLElement | null>;
 }) {
+  const t = useTranslations("profile.security");
   const [enrolStep, setEnrolStep] = useState<EnrolStep>("scan");
   const [code, setCode] = useState("");
   const reauth = useReauth(reauthProps);
@@ -661,10 +669,10 @@ export function AuthenticatorSetupDialog({
       open
       onOpenChange={closeOnly(onClose)}
       size="md"
-      title="Set up an authenticator app"
-      description="Two steps: add the account to your app, then prove it works with a code."
-      saveLabel={verifying ? "Verify and turn on" : "I have added it"}
-      savingLabel="Verifying..."
+      title={t("setupTitle")}
+      description={t("setupDescription")}
+      saveLabel={verifying ? t("verifyAndTurnOn") : t("haveAdded")}
+      savingLabel={t("verifying")}
       dirty={code !== "" || reauth.dirty}
       canSave={!verifying || (code.length === 6 && reauth.ready)}
       returnFocusRef={returnFocusRef}
@@ -673,7 +681,7 @@ export function AuthenticatorSetupDialog({
           setEnrolStep("verify");
           return KEEP_OPEN;
         }
-        const result = await verifyAuthenticator(code, reauth.sent);
+        const result = await verifyAuthenticator(code, reauth.sent, t);
         if (!result.ok) return result.error;
         onEnabled(result.codes);
       }}
@@ -682,8 +690,8 @@ export function AuthenticatorSetupDialog({
         <ol className="flex items-center gap-2 text-xs">
           {(
             [
-              ["scan", "Scan"],
-              ["verify", "Verify"],
+              ["scan", t("stepScan")],
+              ["verify", t("stepVerify")],
             ] as const
           ).map(([id, label], i) => {
             const done = verifying && id === "scan";
@@ -707,7 +715,7 @@ export function AuthenticatorSetupDialog({
                         : "text-muted-foreground",
                   )}
                 >
-                  {i + 1}. {label}
+                  {t("stepLabel", { number: i + 1, label })}
                 </span>
               </li>
             );
@@ -729,16 +737,15 @@ export function AuthenticatorSetupDialog({
             <div className="flex flex-col gap-3 min-w-0">
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  Scan this with your authenticator app
+                  {t("scanTitle")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Open the app, add an account, and point the camera here. It
-                  will start showing a 6-digit code for {APP_NAME}.
+                  {t("scanBody", { app: APP_NAME })}
                 </p>
               </div>
               <div className="flex flex-col gap-1.5 min-w-0">
                 <span className="text-xs text-muted-foreground">
-                  Cannot scan? Type this key instead:
+                  {t("cannotScan")}
                 </span>
                 <SecretKey secret={setup.secret} />
               </div>
@@ -748,12 +755,12 @@ export function AuthenticatorSetupDialog({
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
               {reauth.hasPassword
-                ? "Enter the current code from your app, then confirm your password."
-                : "Enter the current code from your app, then confirm it is you with a code we email to you."}
+                ? t("verifyIntroPassword")
+                : t("verifyIntroEmail")}
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="setup-2fa-code">6-digit code</Label>
+                <Label htmlFor="setup-2fa-code">{t("codeLabel")}</Label>
                 <DialogInput
                   id="setup-2fa-code"
                   ref={codeInputRef}
@@ -772,7 +779,9 @@ export function AuthenticatorSetupDialog({
               </div>
               {reauth.hasPassword && (
                 <div className="flex flex-col gap-2 flex-1 min-w-0">
-                  <Label htmlFor="setup-2fa-password">Your password</Label>
+                  <Label htmlFor="setup-2fa-password">
+                    {t("yourPassword")}
+                  </Label>
                   <DialogInput
                     id="setup-2fa-password"
                     type="password"
@@ -797,7 +806,7 @@ export function AuthenticatorSetupDialog({
               className="self-start"
               onClick={() => setEnrolStep("scan")}
             >
-              Back to the QR code
+              {t("backToQr")}
             </Button>
           </div>
         )}
@@ -808,6 +817,7 @@ export function AuthenticatorSetupDialog({
 
 /** The manual-entry key with its own copy button, for an app that cannot scan. */
 function SecretKey({ secret }: { secret: string }) {
+  const t = useTranslations("profile.security");
   const { copied, copy } = useCopyFeedback();
   return (
     <div className="flex items-start gap-2 min-w-0">
@@ -820,7 +830,7 @@ function SecretKey({ secret }: { secret: string }) {
         size="icon"
         className="h-9 w-9 shrink-0"
         onClick={() => void copy(secret)}
-        aria-label="Copy the setup key"
+        aria-label={t("copyKeyAria")}
       >
         {copied ? (
           <Check className="h-4 w-4" aria-hidden="true" />
@@ -828,7 +838,9 @@ function SecretKey({ secret }: { secret: string }) {
           <Copy className="h-4 w-4" aria-hidden="true" />
         )}
       </Button>
-      <CopiedAnnouncement copied={copied} noun="setup key" />
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? t("keyCopied") : ""}
+      </span>
     </div>
   );
 }
@@ -849,6 +861,7 @@ export function EnableEmailCodesDialog({
   onClose: () => void;
   onEnabled: () => void;
 }) {
+  const t = useTranslations("profile.security");
   const reauth = useReauth(reauthProps);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -859,33 +872,36 @@ export function EnableEmailCodesDialog({
       onOpenChange={closeOnly(onClose)}
       tier="compact"
       size="sm"
-      title="Turn on email codes?"
+      title={t("enableEmailTitle")}
       description={
         confirming
-          ? `We sent a 6-digit code to ${sentTo}. Enter it to turn email codes on.`
-          : `From your next sign-in, we email a 6-digit code to ${email || "your inbox"} ${reauth.hasPassword ? "after your password" : "after you sign in"}. First we send one now, to check it arrives.`
+          ? t("enableEmailConfirming", { sentTo: sentTo ?? "" })
+          : t(
+              reauth.hasPassword
+                ? "enableEmailAfterPassword"
+                : "enableEmailAfterSignIn",
+              { email: email || t("yourInbox") },
+            )
       }
-      saveLabel={
-        confirming ? "Turn on email codes" : "Send a confirmation code"
-      }
-      savingLabel={confirming ? "Turning on..." : "Sending..."}
+      saveLabel={confirming ? t("turnOnEmailCodes") : t("sendConfirmation")}
+      savingLabel={confirming ? t("turningOn") : t("sending")}
       dirty={reauth.dirty || code !== ""}
       canSave={confirming ? code.length === 6 : reauth.ready}
       onSave={async () => {
         if (!confirming) {
-          const sent = await sendEmailCodesConfirmation(reauth.sent);
+          const sent = await sendEmailCodesConfirmation(reauth.sent, t);
           if (!sent.ok) return sent.error;
-          setSentTo(sent.maskedEmail ?? email ?? "your inbox");
+          setSentTo(sent.maskedEmail ?? email ?? t("yourInbox"));
           return KEEP_OPEN;
         }
-        const error = await enableEmailCodes(reauth.sent, code);
+        const error = await enableEmailCodes(reauth.sent, code, t);
         if (error) return error;
         onEnabled();
       }}
     >
       {confirming ? (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="enable-email-2fa-code">6-digit code</Label>
+          <Label htmlFor="enable-email-2fa-code">{t("codeLabel")}</Label>
           <DialogInput
             id="enable-email-2fa-code"
             type="text"
@@ -916,12 +932,6 @@ export function EnableEmailCodesDialog({
   );
 }
 
-const TURN_OFF_COPY: Record<TwoFactorMethod, string> = {
-  app: `Your authenticator entry and all ${BACKUP_CODE_SET_SIZE} backup codes are deleted. After this, your password alone signs you in.`,
-  email:
-    "We stop emailing sign-in codes. After this, your password alone signs you in.",
-};
-
 export function TurnOffTwoFactorDialog({
   method,
   onClose,
@@ -932,6 +942,7 @@ export function TurnOffTwoFactorDialog({
   onClose: () => void;
   onTurnedOff: () => void;
 }) {
+  const t = useTranslations("profile.security");
   const reauth = useReauth(reauthProps);
   return (
     <EditDialog
@@ -940,15 +951,19 @@ export function TurnOffTwoFactorDialog({
       tier="compact"
       size="sm"
       destructive
-      title="Turn off two-step verification?"
-      description={TURN_OFF_COPY[method]}
-      saveLabel="Turn off"
-      savingLabel="Turning off..."
-      cancelLabel="Keep it on"
+      title={t("turnOffTitle")}
+      description={
+        method === "app"
+          ? t("turnOffAppCopy", { count: BACKUP_CODE_SET_SIZE })
+          : t("turnOffEmailCopy")
+      }
+      saveLabel={t("turnOff")}
+      savingLabel={t("turningOff")}
+      cancelLabel={t("keepOn")}
       dirty={reauth.dirty}
       canSave={reauth.ready}
       onSave={async () => {
-        const error = await turnOffTwoFactor(method, reauth.sent);
+        const error = await turnOffTwoFactor(method, reauth.sent, t);
         if (error) return error;
         onTurnedOff();
       }}
@@ -977,6 +992,8 @@ interface ProfileSecurityTabProps extends ProfileTabProps {
 }
 
 export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
+  const t = useTranslations("profile.security");
+  const fmt = useFormatters();
   const { confirm, confirmDialog } = useConfirm();
   const {
     user,
@@ -1083,10 +1100,10 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
         if (res.ok && Array.isArray(data.sessions)) {
           setSessions(data.sessions);
         } else {
-          setSessionsError("Could not load your sessions.");
+          setSessionsError(t("sessionsLoadFailed"));
         }
       } catch {
-        if (!cancelled) setSessionsError("Could not load your sessions.");
+        if (!cancelled) setSessionsError(t("sessionsLoadFailed"));
       } finally {
         if (!cancelled) setSessionsLoading(false);
       }
@@ -1094,6 +1111,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
     return () => {
       cancelled = true;
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load trusted devices on mount. Best-effort: an account that has never
@@ -1127,17 +1145,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
       });
       if (res.ok) {
         setSessions((prev) => prev.filter((s) => s.id !== id));
-        setSuccess("Session signed out.");
+        setSuccess(t("sessionSignedOut"));
       } else {
         const data = await res.json().catch(() => ({}) as { error?: string });
-        setError(
-          data.error || "We could not sign out that session. Try again.",
-        );
+        setError(data.error || t("sessionRevokeFailed"));
       }
     } catch {
-      setError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setError(t("networkError"));
     } finally {
       setRevokingSessionId(null);
     }
@@ -1151,17 +1165,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
       });
       if (res.ok) {
         setTrustedDevices((prev) => prev.filter((d) => d.id !== id));
-        setSuccess(
-          "Device removed. It will need to pass two-step verification again next time.",
-        );
+        setSuccess(t("deviceRemoved"));
       } else {
         const data = await res.json().catch(() => ({}) as { error?: string });
-        setError(data.error || "We could not remove that device. Try again.");
+        setError(data.error || t("deviceRemoveFailed"));
       }
     } catch {
-      setError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setError(t("networkError"));
     } finally {
       setRevokingDeviceId(null);
     }
@@ -1198,18 +1208,16 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
           activeApiKeys?: unknown;
         } | null;
         const keys = Number(data?.activeApiKeys ?? 0);
-        setSuccess(signedOutEverywhereMessage(keys));
+        setSuccess(signedOutEverywhereMessage(keys, t));
         setShowLogoutModal(false);
         // A full document load on purpose, not router.push: this tab's
         // in-memory state belonged to a session that was just revoked.
         setTimeout(() => (window.location.href = ROUTES.LOGIN), 2000);
       } else {
-        setLogoutError("We could not sign out your other sessions. Try again.");
+        setLogoutError(t("logoutFailed"));
       }
     } catch {
-      setLogoutError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setLogoutError(t("networkError"));
     }
   }
 
@@ -1232,12 +1240,10 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
       if (res.ok) {
         setTotpSetup({ uri: data.uri, secret: data.secret });
       } else {
-        setError(
-          data.error || "We could not start setup. Try again in a moment.",
-        );
+        setError(data.error || t("startSetupFailed"));
       }
     } catch {
-      setError(NETWORK_ERROR);
+      setError(t("networkError"));
     } finally {
       setStartingSetup(false);
     }
@@ -1261,7 +1267,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
   function downloadBackupCodes() {
     const blob = new Blob(
       [
-        `${APP_NAME} 2FA Backup Codes\n${"=".repeat(30)}\n\n${backupCodes.join("\n")}\n\nEach code can only be used once.`,
+        `${t("backupFileTitle", { app: APP_NAME })}\n${"=".repeat(30)}\n\n${backupCodes.join("\n")}\n\n${t("backupFileFooter")}`,
       ],
       { type: "text/plain" },
     );
@@ -1286,42 +1292,40 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
   const lowOnCodes =
     appActive && backupCodesRemaining !== null && backupCodesRemaining <= 2;
   const rowButton = "h-8 gap-1.5 max-sm:h-11";
+  const summaryKey = hasPassword
+    ? appActive
+      ? "summaryPasswordApp"
+      : emailActive
+        ? "summaryPasswordEmail"
+        : "summaryPasswordOnly"
+    : appActive
+      ? "summaryNoPasswordApp"
+      : emailActive
+        ? "summaryNoPasswordEmail"
+        : "summaryNoPasswordOnly";
 
   return (
     <div className="flex flex-col gap-8">
       {/* Sign-in summary: one line of prose, not a row of stat cards. */}
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {hasPassword
-          ? "Your account is protected by a password"
-          : "You sign in through an outside provider, with no password on file"}
-        {appActive
-          ? " and a code from your authenticator app."
-          : emailActive
-            ? " and a code emailed to you at sign-in."
-            : hasPassword
-              ? ". Two-step verification is off, so a stolen password is enough to get in."
-              : "."}
+        {t(summaryKey)}
       </p>
 
       {/* ─────────── Password ─────────── */}
       <SettingsSection
-        title="Password"
+        title={t("passwordTitle")}
         description={
           hasPassword
-            ? "Used every time you sign in."
-            : "Not set. You signed up with an outside provider, so add one if you also want to sign in with a password."
+            ? t("passwordDescriptionSet")
+            : t("passwordDescriptionUnset")
         }
         skeletonName="password"
       >
         <SettingsPanel>
           <SettingRow
-            title={
-              hasPassword ? "Your password is set." : "No password on file yet."
-            }
+            title={hasPassword ? t("rowSet") : t("rowUnset")}
             description={
-              hasPassword
-                ? "Your account is protected by a password."
-                : "You sign in through a linked account."
+              hasPassword ? t("rowDescriptionSet") : t("rowDescriptionUnset")
             }
           >
             <Button
@@ -1332,7 +1336,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
               data-primary-action
               onClick={() => setPasswordDialogOpen(true)}
             >
-              {hasPassword ? "Change password" : "Set a password"}
+              {hasPassword ? t("changePasswordButton") : t("setPasswordButton")}
             </Button>
           </SettingRow>
         </SettingsPanel>
@@ -1340,17 +1344,11 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
 
       {/* ─────────── Two-step verification ─────────── */}
       <SettingsSection
-        title="Two-step verification"
-        description={
-          totpEnabled
-            ? "A second code is required after your password."
-            : "Ask for a second code after the password, so a leaked password is not enough."
-        }
+        title={t("twoFactorTitle")}
+        description={totpEnabled ? t("twoFactorOn") : t("twoFactorOff")}
         hint={
-          <InfoHint label="About two-step verification">
-            Ask for a second code after the password, so a leaked password is
-            not enough. Use one method at a time: turn one off before you set up
-            the other.
+          <InfoHint label={t("twoFactorHintLabel")}>
+            {t("twoFactorHint")}
           </InfoHint>
         }
         skeletonName="two-factor"
@@ -1360,11 +1358,9 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
           <InlineAlert
             tone="warning"
             live="off"
-            title={`${pluralize(backupCodesRemaining ?? 0, "backup code")} left.`}
+            title={t("lowCodesTitle", { count: backupCodesRemaining ?? 0 })}
           >
-            {backupCodesRemaining === 0
-              ? "Generate a new set to keep a way back in."
-              : "Each signs you in once. Generate a new set before you run out, the old ones stop working."}
+            {backupCodesRemaining === 0 ? t("lowCodesNone") : t("lowCodesSome")}
           </InlineAlert>
         )}
         <SettingsPanel>
@@ -1376,27 +1372,21 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                   className="h-4 w-4 text-muted-foreground"
                   aria-hidden="true"
                 />
-                Authenticator app
+                {t("authenticatorApp")}
                 {appActive && <ActiveTag />}
               </span>
             }
             description={
-              appActive ? (
-                backupCodesRemaining === null ? (
-                  backupCodesCheckFailed ? (
-                    "Could not check how many backup codes are left. Reload the page to check again."
-                  ) : (
-                    "Checking how many backup codes are left..."
-                  )
-                ) : (
-                  <>
-                    Backup codes: {backupCodesRemaining} of{" "}
-                    {BACKUP_CODE_SET_SIZE} left. Each signs you in once.
-                  </>
-                )
-              ) : (
-                "A rotating 6-digit code from Google Authenticator, Authy, 1Password, or similar. Works offline."
-              )
+              appActive
+                ? backupCodesRemaining === null
+                  ? backupCodesCheckFailed
+                    ? t("codesCheckFailed")
+                    : t("codesChecking")
+                  : t("codesRemaining", {
+                      remaining: backupCodesRemaining,
+                      total: BACKUP_CODE_SET_SIZE,
+                    })
+                : t("authenticatorBlurb")
             }
           >
             {appActive ? (
@@ -1408,7 +1398,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                   data-qa="regenerate-codes"
                   onClick={() => setRegenerateOpen(true)}
                 >
-                  Generate new codes
+                  {t("generateNewCodes")}
                 </Button>
                 <Button
                   variant="outline"
@@ -1418,9 +1408,9 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive",
                   )}
                   onClick={() => setTurnOffMethod("app")}
-                  aria-label="Turn off the authenticator app"
+                  aria-label={t("turnOffAppAria")}
                 >
-                  Turn off
+                  {t("turnOff")}
                 </Button>
               </>
             ) : (
@@ -1439,8 +1429,8 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     />
                   )}
                   {emailActive
-                    ? "Turn off email codes first"
-                    : "Set up authenticator app"}
+                    ? t("turnOffEmailFirst")
+                    : t("setUpAuthenticator")}
                 </Button>
               )
             )}
@@ -1458,17 +1448,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     className="h-4 w-4 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  Email codes
+                  {t("emailCodes")}
                   {emailActive && <ActiveTag />}
                 </span>
               }
-              description={
-                <>
-                  We send a 6-digit code to {user?.email || "your inbox"} at
-                  every sign-in. Simpler to set up, but only as safe as your
-                  email account.
-                </>
-              }
+              description={t("emailCodesBlurb", {
+                email: user?.email || t("yourInbox"),
+              })}
             >
               {emailActive ? (
                 <Button
@@ -1479,9 +1465,9 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive",
                   )}
                   onClick={() => setTurnOffMethod("email")}
-                  aria-label="Turn off email codes"
+                  aria-label={t("turnOffEmailAria")}
                 >
-                  Turn off
+                  {t("turnOff")}
                 </Button>
               ) : (
                 (!totpEnabled || appActive) && (
@@ -1495,9 +1481,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                       setEnableEmailOpen(true);
                     }}
                   >
-                    {appActive
-                      ? "Turn off the authenticator app first"
-                      : "Turn on email codes"}
+                    {appActive ? t("turnOffAppFirst") : t("turnOnEmailCodes")}
                   </Button>
                 )
               )}
@@ -1512,8 +1496,8 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
           not recognize is looking here. The destructive outline plus the
           confirmation dialog still mark it as the drastic option. */}
       <SettingsSection
-        title="Active sessions"
-        description="Every device currently signed in. If you don't recognize one, sign it out. Signing out everywhere ends this session too."
+        title={t("sessionsTitle")}
+        description={t("sessionsDescription")}
         skeletonName="sessions"
         actions={
           <Button
@@ -1524,18 +1508,16 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
             onClick={() => setShowLogoutModal(true)}
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign out everywhere
+            {t("signOutEverywhere")}
           </Button>
         }
       >
         {sessionsLoading ? (
-          <DeviceRowsSkeleton label="Loading sessions" rows={2} />
+          <DeviceRowsSkeleton label={t("loadingSessions")} rows={2} />
         ) : sessionsError ? (
           <p className="text-sm text-muted-foreground">{sessionsError}</p>
         ) : sessions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No active sessions found.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("noSessions")}</p>
         ) : (
           <SettingsPanel>
             {sessions.map((s) => (
@@ -1549,7 +1531,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     {s.device}
                     {s.isCurrent && (
                       <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-                        This device
+                        {t("thisDevice")}
                       </span>
                     )}
                   </p>
@@ -1558,9 +1540,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                         the connection IP so a failed or absent capture never
                         leaves this blank. */}
                     {s.ipv4Address || s.ipAddress
-                      ? `${s.ipv4Address || s.ipAddress}, signed in `
-                      : "Signed in "}
-                    {formatDateTime(s.createdAt)}
+                      ? t("signedInFrom", {
+                          ip: (s.ipv4Address || s.ipAddress) ?? "",
+                          date: fmt.dateTime(s.createdAt) ?? "",
+                        })
+                      : t("signedInAt", {
+                          date: fmt.dateTime(s.createdAt) ?? "",
+                        })}
                   </p>
                 </div>
                 {!s.isCurrent && (
@@ -1569,16 +1555,18 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     size="sm"
                     onClick={() =>
                       confirm({
-                        title: "Sign out this session?",
-                        description: `Whoever is signed in on ${s.device} is signed out straight away and has to sign in again.`,
-                        confirmLabel: "Sign out",
+                        title: t("signOutSessionTitle"),
+                        description: t("signOutSessionDescription", {
+                          device: s.device,
+                        }),
+                        confirmLabel: t("signOut"),
                         danger: true,
                         onConfirm: () => handleRevokeSession(s.id),
                       })
                     }
                     disabled={revokingSessionId === s.id}
                     className={rowButton}
-                    aria-label={`Sign out the session on ${s.device}`}
+                    aria-label={t("signOutSessionAria", { device: s.device })}
                   >
                     {revokingSessionId === s.id && (
                       <Loader2
@@ -1586,7 +1574,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                         aria-hidden="true"
                       />
                     )}
-                    Sign out
+                    {t("signOut")}
                   </Button>
                 )}
               </div>
@@ -1598,12 +1586,12 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
       {/* ─────────── Trusted devices ─────────── */}
       {(devicesLoading || trustedDevices.length > 0) && (
         <SettingsSection
-          title="Trusted devices"
-          description="Devices that skip the two-step code because they already proved it once. Remove one to require the code again next time."
+          title={t("trustedTitle")}
+          description={t("trustedDescription")}
           skeletonName="trusted-devices"
         >
           {devicesLoading ? (
-            <DeviceRowsSkeleton label="Loading trusted devices" rows={2} />
+            <DeviceRowsSkeleton label={t("loadingDevices")} rows={2} />
           ) : (
             <SettingsPanel>
               {trustedDevices.map((d) => (
@@ -1617,15 +1605,19 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                       {d.deviceName || d.device}
                       {d.isCurrent && (
                         <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-                          This device
+                          {t("thisDevice")}
                         </span>
                       )}
                     </p>
                     <p className="mt-0.5 text-[13px] text-muted-foreground">
                       {d.ipAddress
-                        ? `${d.ipAddress}, last used `
-                        : "Last used "}
-                      {formatDateTime(d.lastUsedAt)}
+                        ? t("lastUsedFrom", {
+                            ip: d.ipAddress,
+                            date: fmt.dateTime(d.lastUsedAt) ?? "",
+                          })
+                        : t("lastUsed", {
+                            date: fmt.dateTime(d.lastUsedAt) ?? "",
+                          })}
                     </p>
                   </div>
                   <Button
@@ -1633,16 +1625,20 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     size="sm"
                     onClick={() =>
                       confirm({
-                        title: "Remove this trusted device?",
-                        description: `${d.deviceName || d.device} has to pass two-factor again the next time it signs in.`,
-                        confirmLabel: "Remove device",
+                        title: t("removeDeviceTitle"),
+                        description: t("removeDeviceDescription", {
+                          device: d.deviceName || d.device,
+                        }),
+                        confirmLabel: t("removeDevice"),
                         danger: true,
                         onConfirm: () => handleRevokeDevice(d.id),
                       })
                     }
                     disabled={revokingDeviceId === d.id}
                     className={rowButton}
-                    aria-label={`Remove trusted device ${d.deviceName || d.device}`}
+                    aria-label={t("removeDeviceAria", {
+                      device: d.deviceName || d.device,
+                    })}
                   >
                     {revokingDeviceId === d.id && (
                       <Loader2
@@ -1650,7 +1646,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                         aria-hidden="true"
                       />
                     )}
-                    Remove device
+                    {t("removeDevice")}
                   </Button>
                 </div>
               ))}
@@ -1663,22 +1659,23 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
           A pointer to another tab, not a setting. One line of prose with an
           inline link says it without the weight of another panel. */}
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Emails about new sign-ins, password changes and revoked sessions are set
-        up on the{" "}
-        <a
-          href={`${ROUTES.PROFILE}?tab=notifications`}
-          onClick={(e) => {
-            if (!e.ctrlKey && !e.metaKey) {
-              e.preventDefault();
-              onTabChange("notifications");
-            }
-          }}
-          className="inline-flex items-center gap-0.5 rounded-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Notifications tab
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-        .
+        {t.rich("alertsPointer", {
+          link: (chunks) => (
+            <a
+              href={`${ROUTES.PROFILE}?tab=notifications`}
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey) {
+                  e.preventDefault();
+                  onTabChange("notifications");
+                }
+              }}
+              className="inline-flex items-center gap-0.5 rounded-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {chunks}
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ),
+        })}
       </p>
 
       {/* The freshly issued backup codes, shown once (profile-security-codes
@@ -1704,13 +1701,9 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
-              Save these backup codes now
+              {t("saveCodesTitle")}
             </DialogTitle>
-            <DialogDescription>
-              This is the only time they are shown. Each code signs you in once
-              if you lose your authenticator app. Without them, losing your
-              phone means losing your account.
-            </DialogDescription>
+            <DialogDescription>{t("saveCodesDescription")}</DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3">
             <div ref={backupPanelRef} tabIndex={-1} className="outline-hidden">
@@ -1752,12 +1745,11 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                 ) : (
                   <Copy className="h-4 w-4" aria-hidden="true" />
                 )}
-                {codeCopyFeedback ? "Copied to clipboard" : "Copy all codes"}
+                {codeCopyFeedback ? t("copied") : t("copyAll")}
               </Button>
-              <CopiedAnnouncement
-                copied={codeCopyFeedback}
-                noun="backup codes"
-              />
+              <span role="status" aria-live="polite" className="sr-only">
+                {codeCopyFeedback ? t("codesCopied") : ""}
+              </span>
               <Button
                 variant="outline"
                 data-primary-action
@@ -1769,7 +1761,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                 ) : (
                   <Download className="h-4 w-4" aria-hidden="true" />
                 )}
-                {codesDownloaded ? "Downloaded" : "Download as .txt"}
+                {codesDownloaded ? t("downloaded") : t("downloadTxt")}
               </Button>
             </div>
             <p
@@ -1777,9 +1769,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
               role="status"
               aria-live="polite"
             >
-              {codesSaved
-                ? "Stored somewhere safe? You can close this now."
-                : "Copy or download the codes to continue."}
+              {codesSaved ? t("codesSavedStatus") : t("codesUnsavedStatus")}
             </p>
           </DialogBody>
           <DialogFooter>
@@ -1789,7 +1779,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                 data-primary-action
                 onClick={closeBackupCodes}
               >
-                Skip, I will not save them
+                {t("skip")}
               </Button>
             )}
             <Button
@@ -1797,7 +1787,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
               disabled={!codesSaved}
               onClick={closeBackupCodes}
             >
-              Done, I saved them
+              {t("done")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1813,7 +1803,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
             // and the next change leaves out the current-password field the
             // server now asks for.
             if (!hasPassword) onUserPatch?.({ hasPassword: true });
-            setSuccess(hasPassword ? "Password updated." : "Password set.");
+            setSuccess(hasPassword ? t("passwordUpdated") : t("passwordSet"));
           }}
         />
       )}
@@ -1825,7 +1815,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
           onIssued={(codes) => {
             setRegenerateOpen(false);
             showIssuedCodes(codes);
-            setSuccess("New backup codes generated.");
+            setSuccess(t("newCodesGenerated"));
           }}
         />
       )}
@@ -1843,7 +1833,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
             // totpEnabled/twoFactorMethod are part of MeResponse, so the
             // app-wide useAuth() cache has to hear about the change too.
             refreshAuthCache();
-            setSuccess("Authenticator app is on. Save your backup codes.");
+            setSuccess(t("authenticatorOn"));
           }}
         />
       )}
@@ -1857,7 +1847,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
             setTotpEnabled(true);
             setTwoFactorMethod("email");
             refreshAuthCache();
-            setSuccess("Email codes are on.");
+            setSuccess(t("emailCodesOn"));
           }}
         />
       )}
@@ -1873,9 +1863,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
             setTwoFactorMethod(null);
             refreshAuthCache();
             setSuccess(
-              method === "app"
-                ? "Authenticator app turned off. Your password is now the only thing protecting this account."
-                : "Email codes turned off. Your password is now the only thing protecting this account.",
+              method === "app" ? t("authenticatorOff") : t("emailCodesOff"),
             );
           }}
         />
@@ -1884,16 +1872,11 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
       {/* Sign out everywhere confirmation */}
       <ConfirmDialog
         open={showLogoutModal}
-        title="Sign out everywhere?"
-        description={
-          <>
-            This ends every session for {user?.email || "your account"},
-            including the one you are using now, and forgets every remembered
-            device, so each one asks for two-step sign-in again. API keys keep
-            working: revoke them on the API keys page.
-          </>
-        }
-        confirmLabel="Sign out everywhere"
+        title={t("logoutTitle")}
+        description={t("logoutDescription", {
+          email: user?.email || t("yourAccount"),
+        })}
+        confirmLabel={t("signOutEverywhere")}
         danger
         error={logoutError}
         onConfirm={handleForceLogout}

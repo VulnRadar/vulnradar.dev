@@ -25,6 +25,8 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Intl } from "@/tests/_helpers/intl";
+import { sayIn } from "@/tests/components/profile/_say";
 
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
@@ -59,23 +61,25 @@ function team(id: number, name: string, members: number) {
 
 function renderTab() {
   render(
-    <ProfileDataTab
-      user={{
-        userId: 7,
-        email: "me@example.com",
-        name: null,
-        hasPassword: true,
-      }}
-      loading={false}
-      error={null}
-      success={null}
-      setError={() => undefined}
-      setSuccess={() => undefined}
-      onTabChange={() => undefined}
-      pendingChanges={{}}
-      setPendingChanges={() => undefined}
-      preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
-    />,
+    <Intl>
+      <ProfileDataTab
+        user={{
+          userId: 7,
+          email: "me@example.com",
+          name: null,
+          hasPassword: true,
+        }}
+        loading={false}
+        error={null}
+        success={null}
+        setError={() => undefined}
+        setSuccess={() => undefined}
+        onTabChange={() => undefined}
+        pendingChanges={{}}
+        setPendingChanges={() => undefined}
+        preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
+      />
+    </Intl>,
   );
 }
 
@@ -114,9 +118,11 @@ afterEach(() => {
 describe("OwnedTeamsNotice", () => {
   it("names a team with other members and gives both ways out to it", () => {
     const html = renderToStaticMarkup(
-      <OwnedTeamsNotice
-        check={{ status: "ready", teams: [team(1, "Acme", 4)] }}
-      />,
+      <Intl>
+        <OwnedTeamsNotice
+          check={{ status: "ready", teams: [team(1, "Acme", 4)] }}
+        />
+      </Intl>,
     );
     expect(html).toContain(">Acme</span>");
     expect(html).toContain("4 members, you are the owner");
@@ -127,12 +133,14 @@ describe("OwnedTeamsNotice", () => {
 
   it("lists several teams, each with its own way out", () => {
     const html = renderToStaticMarkup(
-      <OwnedTeamsNotice
-        check={{
-          status: "ready",
-          teams: [team(1, "Acme", 4), team(2, "Kettle Labs", 2)],
-        }}
-      />,
+      <Intl>
+        <OwnedTeamsNotice
+          check={{
+            status: "ready",
+            teams: [team(1, "Acme", 4), team(2, "Kettle Labs", 2)],
+          }}
+        />
+      </Intl>,
     );
     expect(html).toContain('href="/teams?team=1"');
     expect(html).toContain('href="/teams?team=2"');
@@ -142,18 +150,20 @@ describe("OwnedTeamsNotice", () => {
   it("renders nothing for an account that owns no team", () => {
     expect(
       renderToStaticMarkup(
-        <OwnedTeamsNotice check={{ status: "ready", teams: [] }} />,
+        <Intl>
+          <OwnedTeamsNotice check={{ status: "ready", teams: [] }} />
+        </Intl>,
       ),
     ).toBe("");
   });
 
   it("says on the row who is in the way, counting the others only", () => {
-    expect(blockedLine([team(1, "Kettle Labs", 4)])).toBe(
-      "Blocked for now: you own Kettle Labs, which has 3 other members.",
-    );
-    expect(blockedLine([team(1, "Acme", 2), team(2, "B", 3)])).toBe(
-      "Blocked for now: you own 2 teams with other members.",
-    );
+    expect(
+      blockedLine([team(1, "Kettle Labs", 4)], sayIn("profile.data")),
+    ).toBe("Blocked for now: you own Kettle Labs, which has 3 other members.");
+    expect(
+      blockedLine([team(1, "Acme", 2), team(2, "B", 3)], sayIn("profile.data")),
+    ).toBe("Blocked for now: you own 2 teams with other members.");
   });
 });
 

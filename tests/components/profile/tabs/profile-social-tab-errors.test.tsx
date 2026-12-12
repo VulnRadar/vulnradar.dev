@@ -27,6 +27,7 @@ vi.mock("@/components/providers/auth-provider", () => ({
 
 import { ProfileSocialTab } from "@/components/profile/tabs/profile-social-tab";
 import type { ProfileTabProps } from "@/components/profile/types";
+import { Intl } from "@/tests/_helpers/intl";
 
 const setError = vi.fn();
 const setSuccess = vi.fn();
@@ -43,7 +44,11 @@ function visit(query: string) {
     setError,
     setSuccess,
   } as unknown as ProfileTabProps;
-  render(<ProfileSocialTab {...props} />);
+  render(
+    <Intl>
+      <ProfileSocialTab {...props} />
+    </Intl>,
+  );
 }
 
 describe("the Social tab's connection errors", () => {

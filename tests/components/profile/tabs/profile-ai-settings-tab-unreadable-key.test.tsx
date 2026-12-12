@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "@/tests/_helpers/intl";
 
 const { AiProviderSummary } =
   await import("@/components/profile/tabs/profile-ai-settings-tab");
@@ -23,12 +24,14 @@ const OWN = {
 
 function render(keyUnreadable?: boolean): string {
   return renderToStaticMarkup(
-    <AiProviderSummary
-      config={{ ...OWN, keyUnreadable }}
-      onEdit={() => {}}
-      onReset={() => {}}
-      resetting={false}
-    />,
+    <Intl>
+      <AiProviderSummary
+        config={{ ...OWN, keyUnreadable }}
+        onEdit={() => {}}
+        onReset={() => {}}
+        resetting={false}
+      />
+    </Intl>,
   );
 }
 

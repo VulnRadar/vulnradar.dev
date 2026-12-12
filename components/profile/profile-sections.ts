@@ -24,19 +24,25 @@ import type { ProfileTab } from "./types";
  */
 export interface ProfileSection {
   id: ProfileTab;
+  /** English. The page reads profile.sections.<id>.label for the reader. */
   label: string;
-  /** One line, shown on the phone button and in the sheet. */
+  /** One line, shown on the phone button and in the sheet. English; the
+   *  translated line is profile.sections.<id>.description. */
   description: string;
   icon: LucideIcon;
 }
 
 export interface ProfileSectionGroup {
+  /** Names the group's words in the profile catalog (profile.groups.<key>). */
+  key: "account" | "build" | "preferences";
+  /** English, for code that reads sections without a language. */
   label: string;
   sections: ProfileSection[];
 }
 
 export const PROFILE_SECTION_GROUPS: ProfileSectionGroup[] = [
   {
+    key: "account",
     label: "Account",
     sections: [
       {
@@ -66,6 +72,7 @@ export const PROFILE_SECTION_GROUPS: ProfileSectionGroup[] = [
     ],
   },
   {
+    key: "build",
     label: "Build with it",
     sections: [
       {
@@ -83,6 +90,7 @@ export const PROFILE_SECTION_GROUPS: ProfileSectionGroup[] = [
     ],
   },
   {
+    key: "preferences",
     label: "Preferences",
     sections: [
       {

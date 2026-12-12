@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 /**
  * The billing tab drew its limit and cancellation notices as six hand-built
@@ -40,16 +41,48 @@ describe("ProfileBillingTab alerts", () => {
   });
 
   it.each([
-    ["cancel at period end", "warning", "Your subscription will end on"],
-    ["daily scan limit", "error", "Daily scan limit reached."],
-    ["running low on scans", "warning", "Running low on scans."],
-    ["AI verification limit", "error", "AI verification limit reached"],
-    ["AI review limit", "error", "AI review limit reached"],
-    ["live-browser limit", "error", "Live-browser minute limit reached"],
-  ])("%s is an InlineAlert (%s)", (_name, tone, text) => {
+    [
+      "cancel at period end",
+      "warning",
+      "endsOn",
+      "Your subscription will end on",
+    ],
+    [
+      "daily scan limit",
+      "error",
+      "dailyLimitReached",
+      "Daily scan limit reached.",
+    ],
+    ["running low on scans", "warning", "runningLow", "Running low on scans."],
+    [
+      "AI verification limit",
+      "error",
+      "aiLimitReached",
+      "AI verification limit reached",
+    ],
+    [
+      "AI review limit",
+      "error",
+      "githubLimitReached",
+      "AI review limit reached",
+    ],
+    [
+      "live-browser limit",
+      "error",
+      "browserLimitReached",
+      "Live-browser minute limit reached",
+    ],
+  ])("%s is an InlineAlert (%s)", (_name, tone, key, text) => {
+    // The notice is an InlineAlert whose body is that catalog key, and the
+    // English catalog still opens with the sentence this test used to pin.
     const pattern = new RegExp(
-      `<InlineAlert tone="${tone}"[^>]*> ${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      `<InlineAlert tone="${tone}"[^>]*> [{(\\s]*t\\(`,
     );
     expect(flat).toMatch(pattern);
+    expect(flat).toContain(`t("${key}"`);
+    const english = (
+      CATALOG.en.profile as unknown as { billing: Record<string, string> }
+    ).billing[key];
+    expect(english).toContain(text);
   });
 });

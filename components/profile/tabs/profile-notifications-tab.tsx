@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import type { ProfileTabProps, NotificationPrefs } from "../types";
@@ -8,7 +9,6 @@ import { LeadingIcon } from "@/components/shared/leading-icon";
 import {
   ALWAYS_ON_COLUMNS,
   DEFAULT_PREFERENCES,
-  PREFERENCE_COPY,
   isSecurityColumn,
   type NotificationColumn,
 } from "@/lib/notifications/columns";
@@ -34,22 +34,19 @@ import {
 // than moving and reporting "Saved" for a choice the account does not have.
 
 // The groups as mocked (profile-notifications.html), in the order the rows
-// are drawn. The words on each row come from PREFERENCE_COPY, the table
-// /unsubscribe reads as well. `emailOnly` groups vanish when this instance
-// sends security email only; inside the account group, only the columns
-// isSecurityColumn names survive that switch.
+// are drawn. The words on each row are profile.notifications.columns.<column>,
+// translated copies of PREFERENCE_COPY, the table /unsubscribe reads as well.
+// `emailOnly` groups vanish when this instance sends security email only;
+// inside the account group, only the columns isSecurityColumn names survive
+// that switch.
 const GROUPS: {
-  id: string;
-  title: string;
-  description: string;
-  securityOnlyDescription?: string;
+  id: "security" | "scans" | "api" | "account" | "product";
+  hasSecurityOnlyDescription?: boolean;
   emailOnly: boolean;
   columns: NotificationColumn[];
 }[] = [
   {
     id: "security",
-    title: "Sign-in and account access",
-    description: "Passwords, two-step verification, and sessions.",
     emailOnly: false,
     columns: [
       "email_security",
@@ -61,9 +58,6 @@ const GROUPS: {
   },
   {
     id: "scans",
-    title: "Scans",
-    description:
-      "Results, critical findings, scheduled runs, and certificate expiry.",
     emailOnly: true,
     columns: [
       "email_scan_complete",
@@ -75,8 +69,6 @@ const GROUPS: {
   },
   {
     id: "api",
-    title: "API and webhooks",
-    description: "Key activity, rate limits, and delivery failures.",
     emailOnly: true,
     columns: [
       "email_api_keys",
@@ -87,9 +79,7 @@ const GROUPS: {
   },
   {
     id: "account",
-    title: "Account and teams",
-    description: "Data exports, deletion, and team membership.",
-    securityOnlyDescription: "Account deletion.",
+    hasSecurityOnlyDescription: true,
     emailOnly: false,
     columns: [
       "email_data_requests",
@@ -103,13 +93,13 @@ const GROUPS: {
     // scan result. Tips and product updates were once only changeable from
     // the token-gated /unsubscribe page; this mirrors its Product group.
     id: "product",
-    title: "From us",
-    description:
-      "Release notes, reminders, and occasional guidance. Never sales email.",
     emailOnly: true,
     columns: ["email_product_updates", "email_tips_guides", "email_reminders"],
   },
 ];
+
+/** The posture digest sits with the scan alerts it summarises. */
+const carriesDigest = (groupId: string) => groupId === "scans";
 
 export function ProfileNotificationsTab({
   user: _user,
@@ -126,6 +116,7 @@ export function ProfileNotificationsTab({
   preloadedNotifPrefs,
   preloadedDigestEmailEnabled,
 }: ProfileTabProps) {
+  const t = useTranslations("profile.notifications");
   // FEATURE_EMAIL_NOTIFICATIONS silences everything except security mail, so
   // with it off only the switches that still decide something are drawn.
   const { featureEmailNotifications } = useClientConfig();
@@ -272,12 +263,10 @@ export function ProfileNotificationsTab({
         />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">
-            Your email settings could not be loaded
+            {t("loadErrorTitle")}
           </p>
           <p className="text-sm text-muted-foreground mt-1 max-w-prose leading-relaxed">
-            Nothing is shown here rather than a set of defaults, since the
-            defaults would say you are subscribed to every category whether you
-            are or not. Reload the page to try again.
+            {t("loadErrorBody")}
           </p>
         </div>
       </div>
@@ -294,19 +283,17 @@ export function ProfileNotificationsTab({
   return (
     <div className="flex flex-col gap-8">
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        {featureEmailNotifications
-          ? "We only send what is checked below. Security alerts marked Always on stay on regardless, since they are how you find out about access you did not grant."
-          : "This instance sends security email only, so these are the only alerts it has to offer. Those marked Always on stay on regardless, since they are how you find out about access you did not grant."}
+        {featureEmailNotifications ? t("intro") : t("introSecurityOnly")}
       </p>
 
       {groups.map((group) => (
         <SettingsSection
           key={group.id}
-          title={group.title}
+          title={t(`groups.${group.id}.title`)}
           description={
-            !featureEmailNotifications && group.securityOnlyDescription
-              ? group.securityOnlyDescription
-              : group.description
+            !featureEmailNotifications && group.hasSecurityOnlyDescription
+              ? t(`groups.${group.id}.securityOnlyDescription`)
+              : t(`groups.${group.id}.description`)
           }
           skeletonName={group.id}
         >
@@ -316,7 +303,7 @@ export function ProfileNotificationsTab({
                 (key) => featureEmailNotifications || isSecurityColumn(key),
               )
               .map((key) => {
-                const { label, description } = PREFERENCE_COPY[key];
+                const label = t(`columns.${key}.label`);
                 const alwaysOn = ALWAYS_ON_COLUMNS.has(key);
                 return (
                   <SettingRow
@@ -326,40 +313,38 @@ export function ProfileNotificationsTab({
                         {label}
                         {alwaysOn && (
                           <span className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-                            Always on
+                            {t("alwaysOn")}
                           </span>
                         )}
                       </span>
                     }
-                    description={description}
+                    description={t(`columns.${key}.description`)}
                   >
                     <Switch
                       checked={notifPrefs[key] || alwaysOn}
                       onCheckedChange={(checked) => handleToggle(key, checked)}
                       disabled={alwaysOn}
-                      aria-label={alwaysOn ? `${label} (always on)` : label}
+                      aria-label={
+                        alwaysOn ? t("alwaysOnLabel", { label }) : label
+                      }
                     />
                   </SettingRow>
                 );
               })}
-            {group.id === "scans" && (
+            {carriesDigest(group.id) && (
               <SettingRow
                 title={
                   <span className="flex items-center gap-1.5">
-                    {PREFERENCE_COPY.email_posture_digest.label}
-                    <InfoHint label="About the posture digest">
-                      New critical and high findings, and whether your open
-                      count is going up or down.
+                    {t("columns.email_posture_digest.label")}
+                    <InfoHint label={t("digestHintLabel")}>
+                      {t("digestHint")}
                     </InfoHint>
                   </span>
                 }
                 description={
-                  <>
-                    A periodic summary across every site you have scanned.{" "}
-                    {digestEmailEnabled === null
-                      ? "We could not check whether you are subscribed to it, so no switch is shown. Reload the page to check again."
-                      : "Off by default."}
-                  </>
+                  digestEmailEnabled === null
+                    ? t("digestUnknown")
+                    : t("digestOff")
                 }
               >
                 {/* Its opt-in lives on its own endpoint, so it can be unknown
@@ -369,13 +354,13 @@ export function ProfileNotificationsTab({
                     not know". */}
                 {digestEmailEnabled === null ? (
                   <span className="text-xs font-medium text-muted-foreground">
-                    Unknown
+                    {t("unknown")}
                   </span>
                 ) : (
                   <Switch
                     checked={postureDigestOn}
                     onCheckedChange={handleTogglePostureDigest}
-                    aria-label={PREFERENCE_COPY.email_posture_digest.label}
+                    aria-label={t("columns.email_posture_digest.label")}
                   />
                 )}
               </SettingRow>
@@ -385,20 +370,22 @@ export function ProfileNotificationsTab({
       ))}
 
       <p className="text-sm text-muted-foreground">
-        Replay the product tour from{" "}
-        <a
-          href={`${ROUTES.PROFILE}?tab=general`}
-          onClick={(e) => {
-            if (!e.ctrlKey && !e.metaKey) {
-              e.preventDefault();
-              onTabChange("general");
-            }
-          }}
-          className={`rounded-sm font-medium text-primary underline underline-offset-2 ${focus.ring}`}
-        >
-          General
-        </a>
-        .
+        {t.rich("replayTour", {
+          link: (chunks) => (
+            <a
+              href={`${ROUTES.PROFILE}?tab=general`}
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey) {
+                  e.preventDefault();
+                  onTabChange("general");
+                }
+              }}
+              className={`rounded-sm font-medium text-primary underline underline-offset-2 ${focus.ring}`}
+            >
+              {chunks}
+            </a>
+          ),
+        })}
       </p>
     </div>
   );

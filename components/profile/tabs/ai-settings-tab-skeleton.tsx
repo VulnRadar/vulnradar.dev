@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 /**
@@ -7,8 +8,9 @@ import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
  * shared primitives: a still tint under reduced motion, one announcement.
  */
 export function AiSettingsTabSkeleton() {
+  const t = useTranslations("profile.loading");
   return (
-    <SkeletonRegion label="Loading AI settings">
+    <SkeletonRegion label={t("ai")}>
       <div className="flex flex-col gap-8">
         <div
           data-skeleton-section="toggle"

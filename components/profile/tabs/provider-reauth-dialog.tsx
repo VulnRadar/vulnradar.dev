@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogBody,
@@ -26,7 +27,21 @@ import { InlineAlert } from "@/components/shared/inline-alert";
  * and answer with the URL to go to.
  */
 
-export type ProviderStartResult = { url: string } | { error: string };
+/**
+ * `error` is English. `ours` is set when this module wrote it (the server said
+ * nothing usable), so a translated screen shows `profile.reauth.<ours>` instead
+ * of it; without it the sentence is the route's own.
+ */
+export type ProviderStartResult =
+  { url: string } | { error: string; ours?: "networkError" | "startError" };
+
+/** The sentence to show for a failed start, in the reader's language. */
+export function providerStartError(
+  result: { error: string; ours?: "networkError" | "startError" },
+  t: (key: "networkError" | "startError") => string,
+): string {
+  return result.ours ? t(result.ours) : result.error;
+}
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -53,6 +68,7 @@ export async function requestProviderStart(
     return {
       error:
         "We could not reach the server. Check your connection and try again.",
+      ours: "networkError",
     };
   }
 
@@ -63,11 +79,12 @@ export async function requestProviderStart(
   if (res.ok && typeof data.url === "string" && isHttpsUrl(data.url)) {
     return { url: data.url };
   }
+  if (typeof data.error === "string" && data.error) {
+    return { error: data.error };
+  }
   return {
-    error:
-      typeof data.error === "string" && data.error
-        ? data.error
-        : "We could not start that connection. Try again.",
+    error: "We could not start that connection. Try again.",
+    ours: "startError",
   };
 }
 
@@ -85,11 +102,14 @@ export function ProviderReauthFields({
   onPasswordChange: (value: string) => void;
   error: string | null;
 }) {
+  const t = useTranslations("profile.reauth");
   return (
     <div className="flex flex-col gap-4">
       {hasPassword ? (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="provider-reauth-password">Current password</Label>
+          <Label htmlFor="provider-reauth-password">
+            {t("currentPassword")}
+          </Label>
           <Input
             id="provider-reauth-password"
             type="password"
@@ -102,7 +122,7 @@ export function ProviderReauthFields({
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          You will go to {label} to approve this.
+          {t("goToProvider", { label })}
         </p>
       )}
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
@@ -124,6 +144,7 @@ export function ProviderReauthDialog({
   onStarted?: () => void;
   onClose: () => void;
 }) {
+  const t = useTranslations("profile.reauth");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -136,7 +157,7 @@ export function ProviderReauthDialog({
 
     const result = await requestProviderStart(startUrl, hasPassword, password);
     if ("error" in result) {
-      setError(result.error);
+      setError(providerStartError(result, t));
       setBusy(false);
       return;
     }
@@ -155,11 +176,11 @@ export function ProviderReauthDialog({
     >
       <DialogContent variant="shell" size="sm">
         <DialogHeader>
-          <DialogTitle>Connect {label}</DialogTitle>
+          <DialogTitle>{t("title", { label })}</DialogTitle>
           <DialogDescription>
             {hasPassword
-              ? `This adds another way to sign in, so confirm your password before going to ${label}.`
-              : `This adds another way to sign in to this account.`}
+              ? t("descriptionPassword", { label })
+              : t("descriptionNoPassword")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="contents">
@@ -179,7 +200,7 @@ export function ProviderReauthDialog({
               onClick={onClose}
               disabled={busy}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               type="submit"
@@ -189,7 +210,7 @@ export function ProviderReauthDialog({
               {busy && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               )}
-              Continue
+              {t("continue")}
             </Button>
           </DialogFooter>
         </form>

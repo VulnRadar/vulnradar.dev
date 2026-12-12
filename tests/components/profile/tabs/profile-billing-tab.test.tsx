@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { BillingInfo } from "@/components/profile/types";
+import { Intl } from "@/tests/_helpers/intl";
 
 vi.mock("@/app/actions/stripe", () => ({
   createBillingPortalSession: vi.fn(),
@@ -93,7 +94,11 @@ function render(info: BillingInfo): string {
     setSuccess: () => undefined,
     preloadedBillingInfo: info,
   } as unknown as Props;
-  return renderToStaticMarkup(<ProfileBillingTab {...props} />);
+  return renderToStaticMarkup(
+    <Intl>
+      <ProfileBillingTab {...props} />
+    </Intl>,
+  );
 }
 
 const gift = {

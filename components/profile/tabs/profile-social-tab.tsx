@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { FaGithub } from "react-icons/fa";
@@ -19,8 +20,13 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
-import { formatDate } from "@/lib/ui/format-date";
-import { API, ROUTES, DISCORD_INVITE_URL } from "@/lib/config/client-constants";
+import { useFormatters } from "@/lib/i18n/hooks";
+import {
+  API,
+  APP_NAME,
+  ROUTES,
+  DISCORD_INVITE_URL,
+} from "@/lib/config/client-constants";
 import { useOAuthProviders } from "@/lib/hooks/use-oauth-providers";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { getQueryParam, setQueryParams } from "@/lib/ui/url-state";
@@ -40,9 +46,10 @@ import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import {
   ProviderReauthDialog,
+  providerStartError,
   requestProviderStart,
 } from "./provider-reauth-dialog";
-import { socialErrorCopy } from "./social-error-copy";
+import { socialErrorKey } from "./social-error-copy";
 import type { ProfileTabProps } from "../types";
 
 /**
@@ -63,6 +70,7 @@ export function ProviderStepUpDialog({
   onStarted?: () => void;
   onClose: () => void;
 }) {
+  const t = useTranslations("profile.reauth");
   const { emailConfigured } = useClientConfig();
   const [stepUpDone, setStepUpDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -75,7 +83,7 @@ export function ProviderStepUpDialog({
     setError(null);
     const result = await requestProviderStart(startUrl, false, "");
     if ("error" in result) {
-      setError(result.error);
+      setError(providerStartError(result, t));
       setBusy(false);
       return;
     }
@@ -94,10 +102,9 @@ export function ProviderStepUpDialog({
     >
       <DialogContent variant="shell" size="sm">
         <DialogHeader>
-          <DialogTitle>Connect {label}</DialogTitle>
+          <DialogTitle>{t("title", { label })}</DialogTitle>
           <DialogDescription>
-            This adds another way to sign in to this account, so confirm it is
-            you before going to {label}.
+            {t("descriptionStepUp", { label })}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -117,14 +124,14 @@ export function ProviderStepUpDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             type="button"
             onClick={() => void handleContinue()}
             disabled={busy || !ready}
           >
-            Continue
+            {t("continue")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -240,13 +247,14 @@ function OAuthIdentityCard({
    *  concern from signing in with this identity. */
   extra?: React.ReactNode;
 }) {
+  const t = useTranslations("profile.social");
   const [showReauth, setShowReauth] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
 
   const connected = Boolean(identity);
-  const displayName = identity?.name || identity?.email || "Connected";
+  const displayName = identity?.name || identity?.email || t("connected");
 
   const startLink = () => setShowReauth(true);
 
@@ -265,19 +273,15 @@ function OAuthIdentityCard({
         // disconnect had worked at all. Patch the page's own user state
         // instead and refresh the cached /auth/me the header reads, which
         // is everything the reload was actually there for.
-        setSuccess(`${label} account disconnected.`);
+        setSuccess(t("accountDisconnected", { label }));
         onDisconnected();
         refreshAuthCache();
         setShowDisconnectConfirm(false);
       } else {
-        setDisconnectError(
-          data.error || `We could not disconnect your ${label} account.`,
-        );
+        setDisconnectError(data.error || t("disconnectFailed", { label }));
       }
     } catch {
-      setDisconnectError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setDisconnectError(t("networkError"));
     } finally {
       setDisconnecting(false);
     }
@@ -317,13 +321,13 @@ function OAuthIdentityCard({
                     connected && "truncate",
                   )}
                 >
-                  {connected ? displayName : "Sign in without a password"}
+                  {connected ? displayName : t("signInNoPassword")}
                 </p>
               </div>
             </div>
             {connected && (
               <Badge className="bg-[hsl(var(--success))]/15 text-[hsl(var(--success))] border-[hsl(var(--success))]/30 shrink-0">
-                <Check className="h-3 w-3 mr-1" /> Connected
+                <Check className="h-3 w-3 mr-1" /> {t("connected")}
               </Badge>
             )}
           </div>
@@ -336,7 +340,7 @@ function OAuthIdentityCard({
                 {identity.avatarUrl ? (
                   <Image
                     src={identity.avatarUrl}
-                    alt={`${label} avatar`}
+                    alt={t("avatarAlt", { label })}
                     width={52}
                     height={52}
                     unoptimized
@@ -349,7 +353,7 @@ function OAuthIdentityCard({
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-foreground truncate">
-                    {identity.name || "Unknown"}
+                    {identity.name || t("unknown")}
                   </p>
                   {identity.login && (
                     <a
@@ -374,7 +378,7 @@ function OAuthIdentityCard({
                     setDisconnectError(null);
                     setShowDisconnectConfirm(true);
                   }}
-                  aria-label={`Disconnect ${label}`}
+                  aria-label={t("disconnectAria", { label })}
                   className="text-muted-foreground hover:text-destructive shrink-0"
                 >
                   <Unlink className="h-4 w-4" aria-hidden="true" />
@@ -383,14 +387,14 @@ function OAuthIdentityCard({
 
               <Button variant="outline" className="w-full" onClick={startLink}>
                 <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
-                Reconnect account
+                {t("reconnect")}
               </Button>
             </>
           ) : (
             <div className="space-y-3">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">
-                  Link your {label} account
+                  {t("linkTitle", { label })}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                   {description}
@@ -398,7 +402,7 @@ function OAuthIdentityCard({
               </div>
               <Button className={connectButtonClassName} onClick={startLink}>
                 {buttonIcon ?? icon}
-                <span className="ml-2">Continue with {label}</span>
+                <span className="ml-2">{t("continueWith", { label })}</span>
               </Button>
             </div>
           )}
@@ -422,9 +426,9 @@ function OAuthIdentityCard({
         danger
         busy={disconnecting}
         error={disconnectError}
-        title={`Disconnect ${label}?`}
-        description={`${displayName} will no longer sign you in. You can reconnect the same or a different account any time.`}
-        confirmLabel="Disconnect"
+        title={t("disconnectTitle", { label })}
+        description={t("disconnectDescription", { name: displayName })}
+        confirmLabel={t("disconnect")}
         onConfirm={handleDisconnect}
         onCancel={() => setShowDisconnectConfirm(false)}
       />
@@ -455,6 +459,7 @@ function GithubRepoAccessSection({
   setError: (error: string | null) => void;
   setSuccess: (success: string | null) => void;
 }) {
+  const t = useTranslations("profile.social");
   const [status, setStatus] = useState<GithubRepoAccessStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [granting, setGranting] = useState(false);
@@ -484,17 +489,15 @@ function GithubRepoAccessSection({
     try {
       const res = await fetch(API.ACCOUNT_GITHUB, { method: "DELETE" });
       if (res.ok) {
-        setSuccess("Repo access revoked. Past scan results are unaffected.");
+        setSuccess(t("repoRevoked"));
         setStatus({ connected: false });
         setShowRevokeConfirm(false);
       } else {
         const data = await res.json().catch(() => ({}) as { error?: string });
-        setRevokeError(data.error || "Could not revoke repo access.");
+        setRevokeError(data.error || t("repoRevokeFailed"));
       }
     } catch {
-      setRevokeError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setRevokeError(t("networkError"));
     } finally {
       setRevoking(false);
     }
@@ -515,12 +518,11 @@ function GithubRepoAccessSection({
             aria-hidden="true"
           />
           <h3 className="text-sm font-semibold text-foreground">
-            Repo scanning
+            {t("repoScanning")}
           </h3>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          We could not check whether repo access is granted on this account.
-          Reload the page to check again.
+          {t("repoCheckFailed")}
         </p>
       </div>
     );
@@ -536,12 +538,12 @@ function GithubRepoAccessSection({
           className="h-4 w-4 text-muted-foreground shrink-0"
           aria-hidden="true"
         />
-        <h3 className="text-sm font-semibold text-foreground">Repo scanning</h3>
+        <h3 className="text-sm font-semibold text-foreground">
+          {t("repoScanning")}
+        </h3>
         {!connected && (
-          <InfoHint label="About repo access" size="lg">
-            Works on any repo, not just web apps: bots, games, CLIs, libraries.
-            Finds hardcoded secrets, SQL and command injection, and other
-            code-level issues an AI review can catch.
+          <InfoHint label={t("repoHintLabel")} size="lg">
+            {t("repoHint")}
           </InfoHint>
         )}
         {connected && (
@@ -549,7 +551,7 @@ function GithubRepoAccessSection({
             variant="secondary"
             className="gap-1 bg-[hsl(var(--success))]/15 text-[hsl(var(--success))] border-[hsl(var(--success))]/30"
           >
-            <Check className="h-3 w-3" aria-hidden="true" /> Granted
+            <Check className="h-3 w-3" aria-hidden="true" /> {t("granted")}
           </Badge>
         )}
       </div>
@@ -557,17 +559,19 @@ function GithubRepoAccessSection({
       {connected ? (
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-xs text-muted-foreground">
-            VulnRadar has read and write access to {status?.githubUsername}
-            &apos;s repos. Scans only read; the one write is an issue you ask it
-            to file.{" "}
             {repoCount > 0
-              ? `${repoCount} repo${repoCount === 1 ? "" : "s"} in your working set.`
-              : "No repos in your working set yet."}
+              ? t("repoConnectedWithRepos", {
+                  username: status?.githubUsername ?? "",
+                  count: repoCount,
+                })
+              : t("repoConnectedNoRepos", {
+                  username: status?.githubUsername ?? "",
+                })}
           </p>
           <div className="flex items-center gap-2 shrink-0">
             <Button size="sm" variant="outline" className="gap-1.5" asChild>
               <Link href={ROUTES.REPOS}>
-                Manage repos
+                {t("manageRepos")}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
@@ -578,7 +582,7 @@ function GithubRepoAccessSection({
                 setRevokeError(null);
                 setShowRevokeConfirm(true);
               }}
-              aria-label="Revoke repo access"
+              aria-label={t("revokeAria")}
               className="text-muted-foreground hover:text-destructive shrink-0"
             >
               <Unlink className="h-4 w-4" aria-hidden="true" />
@@ -588,10 +592,7 @@ function GithubRepoAccessSection({
       ) : (
         <div className="space-y-2.5">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Needs access to your repo source. This is separate from signing in
-            above. GitHub only grants read and write access together for private
-            repos. Scans only read; the one write is an issue you ask it to
-            file.
+            {t("repoNotGranted")}
           </p>
           <Button
             size="sm"
@@ -604,7 +605,7 @@ function GithubRepoAccessSection({
             disabled={granting}
           >
             <FaGithub className="h-4 w-4" aria-hidden="true" />
-            {granting ? "Redirecting..." : "Grant repo access"}
+            {granting ? t("redirecting") : t("grantRepo")}
           </Button>
         </div>
       )}
@@ -614,19 +615,15 @@ function GithubRepoAccessSection({
         danger
         busy={revoking}
         error={revokeError}
-        title="Revoke repo access?"
-        description={
-          <>
-            VulnRadar tells GitHub to cancel its read and write access to your
-            repos, and can&apos;t scan them until you grant access again. Your
-            GitHub sign-in stays connected, and past repo scan results in{" "}
+        title={t("revokeTitle")}
+        description={t.rich("revokeDescription", {
+          repos: (chunks) => (
             <Link href={ROUTES.REPOS} className="underline">
-              Repos
-            </Link>{" "}
-            are kept.
-          </>
-        }
-        confirmLabel="Revoke access"
+              {chunks}
+            </Link>
+          ),
+        })}
+        confirmLabel={t("revokeConfirm")}
         onConfirm={handleRevoke}
         onCancel={() => setShowRevokeConfirm(false)}
       />
@@ -643,6 +640,9 @@ export function ProfileSocialTab({
   setSuccess,
   onUserPatch,
 }: ProfileTabProps) {
+  const t = useTranslations("profile.social");
+  const tRoot = useTranslations();
+  const fmt = useFormatters();
   const providers = useOAuthProviders();
   const hasPassword = user?.hasPassword !== false;
 
@@ -696,7 +696,7 @@ export function ProfileSocialTab({
     const error = getQueryParam("error");
     if (!error) return;
 
-    setError(socialErrorCopy(error));
+    setError(tRoot(socialErrorKey(error), { app: APP_NAME }));
     setQueryParams({ error: null }, { replace: true });
     // Runs once on mount to consume the redirect's query params -- setError/
     // setSuccess are stable setters from the parent's useState.
@@ -718,17 +718,12 @@ export function ProfileSocialTab({
               }
             : current,
         );
-        if (data.guildJoined) setSuccess("You are in the Discord server.");
+        if (data.guildJoined) setSuccess(t("joinedServer"));
       } else {
-        setError(
-          data.error ||
-            "We could not add you to the Discord server. Try again.",
-        );
+        setError(data.error || t("joinFailed"));
       }
     } catch {
-      setError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setError(t("networkError"));
     } finally {
       setJoiningServer(false);
     }
@@ -743,7 +738,7 @@ export function ProfileSocialTab({
       if (res.ok) {
         // Same as the GitHub card below: the old reload wiped the
         // success banner it had just set.
-        setSuccess("Discord account disconnected.");
+        setSuccess(t("discordDisconnected"));
         setDiscordData(null);
         onUserPatch?.({ discordId: null });
         refreshAuthCache();
@@ -752,22 +747,17 @@ export function ProfileSocialTab({
         // The server says why (still in the Discord server, a stale link, a
         // password-less account that would be locked out); this threw that
         // away for a fixed "Try again" that answers none of them.
-        setDisconnectError(
-          data.error ||
-            "We could not disconnect your Discord account. Try again.",
-        );
+        setDisconnectError(data.error || t("discordDisconnectFailed"));
       }
     } catch {
-      setDisconnectError(
-        "We could not reach the server. Check your connection and try again.",
-      );
+      setDisconnectError(t("networkError"));
     } finally {
       setDisconnecting(false);
     }
   };
 
   const connectedAt = discordData?.connectedAt
-    ? formatDate(discordData.connectedAt)
+    ? fmt.date(discordData.connectedAt)
     : null;
 
   // Two Discord flows, two places the avatar can live: the connection row
@@ -816,14 +806,14 @@ export function ProfileSocialTab({
                     )}
                   >
                     {user?.discordId
-                      ? user.discordUsername || "Connected"
-                      : "Sign in and community"}
+                      ? user.discordUsername || t("connected")
+                      : t("discordSubtitle")}
                   </p>
                 </div>
               </div>
               {user?.discordId && (
                 <Badge className="bg-[hsl(var(--success))]/15 text-[hsl(var(--success))] border-[hsl(var(--success))]/30 shrink-0">
-                  <Check className="h-3 w-3 mr-1" /> Connected
+                  <Check className="h-3 w-3 mr-1" /> {t("connected")}
                 </Badge>
               )}
             </div>
@@ -837,7 +827,7 @@ export function ProfileSocialTab({
                   {discordAvatarSrc ? (
                     <Image
                       src={discordAvatarSrc}
-                      alt="Discord avatar"
+                      alt={t("discordAvatarAlt")}
                       width={52}
                       height={52}
                       unoptimized
@@ -850,7 +840,7 @@ export function ProfileSocialTab({
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-foreground truncate">
-                      {user.discordUsername || "Unknown User"}
+                      {user.discordUsername || t("unknownUser")}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       <p className="text-xs text-muted-foreground font-mono">
@@ -866,8 +856,8 @@ export function ProfileSocialTab({
                           >
                             <Users className="h-3 w-3" aria-hidden="true" />
                             {discordData.guildJoined
-                              ? "Server member"
-                              : "Not in server"}
+                              ? t("serverMember")
+                              : t("notInServer")}
                           </span>
                         </>
                       )}
@@ -877,13 +867,12 @@ export function ProfileSocialTab({
                         terminal state with exactly one fix, so it says so. */}
                     {discordData?.reauthRequired && (
                       <p className="text-xs text-[hsl(var(--warning))] mt-1">
-                        Discord no longer accepts this link. Reconnect below to
-                        restore server access.
+                        {t("discordReauth")}
                       </p>
                     )}
                     {connectedAt && (
                       <p className="text-xs text-muted-foreground/60 mt-0.5">
-                        Connected {connectedAt}
+                        {t("connectedAt", { date: connectedAt })}
                       </p>
                     )}
                   </div>
@@ -894,7 +883,7 @@ export function ProfileSocialTab({
                       setDisconnectError(null);
                       setShowDisconnectConfirm(true);
                     }}
-                    aria-label="Disconnect Discord"
+                    aria-label={t("disconnectDiscordAria")}
                     className="text-muted-foreground hover:text-destructive shrink-0"
                   >
                     <Unlink className="h-4 w-4" aria-hidden="true" />
@@ -913,7 +902,7 @@ export function ProfileSocialTab({
                       disabled={joiningServer}
                     >
                       <Users className="mr-2 h-4 w-4" aria-hidden="true" />
-                      {joiningServer ? "Joining..." : "Join server"}
+                      {joiningServer ? t("joining") : t("joinServer")}
                     </Button>
                   )}
 
@@ -923,7 +912,7 @@ export function ProfileSocialTab({
                   onClick={() => setShowDiscordReauth(true)}
                 >
                   <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Reconnect account
+                  {t("reconnect")}
                 </Button>
               </>
             ) : (
@@ -933,15 +922,14 @@ export function ProfileSocialTab({
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-semibold text-foreground">
-                        Link your Discord account
+                        {t("discordLinkTitle")}
                       </h3>
-                      <InfoHint label="About linking Discord">
-                        If you join our server you get verified automatically.
-                        Your Discord avatar can replace your profile picture.
+                      <InfoHint label={t("discordHintLabel")}>
+                        {t("discordHint")}
                       </InfoHint>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                      Sign in with Discord instead of typing a password.
+                      {t("discordSignInBlurb")}
                     </p>
                   </div>
                   <Button
@@ -949,7 +937,9 @@ export function ProfileSocialTab({
                     onClick={() => setShowDiscordReauth(true)}
                   >
                     <DiscordIcon />
-                    <span className="ml-2">Continue with Discord</span>
+                    <span className="ml-2">
+                      {t("continueWith", { label: "Discord" })}
+                    </span>
                   </Button>
                 </div>
               </>
@@ -982,7 +972,7 @@ export function ProfileSocialTab({
             <FaGithub className="h-5 w-5 text-white" aria-hidden="true" />
           }
           connectButtonClassName="bg-[#181717] hover:bg-[#2b3137] text-white"
-          description="Sign in with GitHub instead of typing a password. Repo access for code scanning is granted separately, below."
+          description={t("githubDescription")}
           identity={githubIdentity}
           hasPassword={hasPassword}
           setError={setError}
@@ -1020,10 +1010,10 @@ export function ProfileSocialTab({
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-foreground text-sm">
-                  Join our Discord server
+                  {t("communityTitle")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Updates, support, and the community.
+                  {t("communityBlurb")}
                 </p>
               </div>
               <ExternalLink
@@ -1051,9 +1041,11 @@ export function ProfileSocialTab({
         danger
         busy={disconnecting}
         error={disconnectError}
-        title="Disconnect Discord?"
-        description={`${user?.discordUsername || "This Discord account"} will no longer sign you in or sync your avatar. You can reconnect the same or a different account any time.`}
-        confirmLabel="Disconnect"
+        title={t("disconnectDiscordTitle")}
+        description={t("disconnectDiscordDescription", {
+          name: user?.discordUsername || t("thisDiscordAccount"),
+        })}
+        confirmLabel={t("disconnect")}
         onConfirm={handleDisconnect}
         onCancel={() => setShowDisconnectConfirm(false)}
       />

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../../_helpers/intl";
 import { ProfileNotificationsTab } from "@/components/profile/tabs/profile-notifications-tab";
 import {
   ALL_COLUMNS,
@@ -30,7 +31,11 @@ function render(): string {
     preloadedNotifPrefs: { ...DEFAULT_PREFERENCES },
     preloadedDigestEmailEnabled: true,
   } as unknown as Props;
-  return renderToStaticMarkup(<ProfileNotificationsTab {...props} />);
+  return renderToStaticMarkup(
+    <Intl>
+      <ProfileNotificationsTab {...props} />
+    </Intl>,
+  );
 }
 
 /** How React escapes an apostrophe or ampersand in text. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("profile.errorBoundary");
   return (
     <RouteError
       area="Profile"
-      title="Couldn’t load your profile"
-      description="Something went wrong while loading your account settings. Nothing has been changed."
+      title={t("title")}
+      description={t("description")}
       error={error}
       reset={reset}
     />

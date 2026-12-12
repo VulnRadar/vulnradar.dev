@@ -20,6 +20,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Intl } from "@/tests/_helpers/intl";
 
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
@@ -44,27 +45,29 @@ const mockFetch = vi.fn();
 
 function renderTab() {
   render(
-    <ProfileDataTab
-      user={{
-        userId: 7,
-        email: "a@example.com",
-        name: null,
-        hasPassword: true,
-      }}
-      loading={false}
-      error={null}
-      success={null}
-      setError={() => undefined}
-      setSuccess={() => undefined}
-      onTabChange={() => undefined}
-      pendingChanges={{}}
-      setPendingChanges={() => undefined}
-      preloadedDataReqInfo={{
-        hasData: true,
-        canDownloadNew: true,
-        lastDownloadAt: "2026-11-01T00:00:00.000Z",
-      }}
-    />,
+    <Intl>
+      <ProfileDataTab
+        user={{
+          userId: 7,
+          email: "a@example.com",
+          name: null,
+          hasPassword: true,
+        }}
+        loading={false}
+        error={null}
+        success={null}
+        setError={() => undefined}
+        setSuccess={() => undefined}
+        onTabChange={() => undefined}
+        pendingChanges={{}}
+        setPendingChanges={() => undefined}
+        preloadedDataReqInfo={{
+          hasData: true,
+          canDownloadNew: true,
+          lastDownloadAt: "2026-11-01T00:00:00.000Z",
+        }}
+      />
+    </Intl>,
   );
 }
 

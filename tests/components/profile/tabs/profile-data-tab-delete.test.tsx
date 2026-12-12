@@ -23,6 +23,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Intl } from "@/tests/_helpers/intl";
 
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
@@ -50,18 +51,20 @@ function reply(body: unknown, statusCode = 200) {
 
 function renderTab(hasPassword: boolean) {
   render(
-    <ProfileDataTab
-      user={{ userId: 7, email: "oa@example.com", name: null, hasPassword }}
-      loading={false}
-      error={null}
-      success={null}
-      setError={() => undefined}
-      setSuccess={() => undefined}
-      onTabChange={() => undefined}
-      pendingChanges={{}}
-      setPendingChanges={() => undefined}
-      preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
-    />,
+    <Intl>
+      <ProfileDataTab
+        user={{ userId: 7, email: "oa@example.com", name: null, hasPassword }}
+        loading={false}
+        error={null}
+        success={null}
+        setError={() => undefined}
+        setSuccess={() => undefined}
+        onTabChange={() => undefined}
+        pendingChanges={{}}
+        setPendingChanges={() => undefined}
+        preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
+      />
+    </Intl>,
   );
   fireEvent.click(screen.getByRole("button", { name: /Delete account/ }));
   fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), {

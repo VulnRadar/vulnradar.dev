@@ -8,6 +8,7 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TwoFactorNudge } from "@/components/profile/tabs/profile-security-tab";
+import { Intl } from "@/tests/_helpers/intl";
 
 const SOURCE = readFileSync(
   path.join(process.cwd(), "components/profile/tabs/profile-security-tab.tsx"),
@@ -16,7 +17,11 @@ const SOURCE = readFileSync(
 
 describe("TwoFactorNudge", () => {
   it("says why, in one sentence, when two-factor is off", () => {
-    const html = renderToStaticMarkup(<TwoFactorNudge enabled={false} />);
+    const html = renderToStaticMarkup(
+      <Intl>
+        <TwoFactorNudge enabled={false} />
+      </Intl>,
+    );
     expect(html).toContain(
       "A scanner account holds the map of your weak spots. Two-factor keeps someone with your password out.",
     );
@@ -24,7 +29,13 @@ describe("TwoFactorNudge", () => {
   });
 
   it("renders nothing when two-factor is on", () => {
-    expect(renderToStaticMarkup(<TwoFactorNudge enabled />)).toBe("");
+    expect(
+      renderToStaticMarkup(
+        <Intl>
+          <TwoFactorNudge enabled />
+        </Intl>,
+      ),
+    ).toBe("");
   });
 
   it("sits in the two-step section, driven by the tab's own two-factor state", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, type Ref, type RefObject } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { clearAiInfoCache } from "@/components/shared/ai-info";
@@ -25,7 +26,6 @@ import { AiSettingsTabSkeleton } from "./ai-settings-tab-skeleton";
 import type { ProfileTabProps } from "../types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { UNREADABLE_AI_KEY_MESSAGE } from "@/lib/ai/unreadable-key";
 
 function formatTokens(n: number): string {
   if (n >= 1_000_000)
@@ -130,6 +130,7 @@ export type AiProviderSaveResult =
 export async function saveAiProvider(
   draft: AiProviderDraft,
   config: AiConfig,
+  say: (key: string) => string,
 ): Promise<AiProviderSaveResult> {
   const body = aiProviderRequestBody(draft);
   try {
@@ -147,11 +148,11 @@ export async function saveAiProvider(
         error:
           typeof data.error === "string" && data.error
             ? data.error
-            : "Failed to save AI config.",
+            : say("saveFailed"),
       };
     }
   } catch {
-    return { ok: false, error: "Failed to save AI config." };
+    return { ok: false, error: say("saveFailed") };
   }
   const key = typeof body.apiKey === "string" ? body.apiKey : "";
   return {
@@ -210,13 +211,13 @@ export function AiProviderSummary({
   resetting: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
 }) {
+  const t = useTranslations("profile.ai");
   if (config.useVulnradarAi) {
     return (
       <Card className="border-border/50 bg-card/50">
         <CardContent className="pt-5 pb-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <p className="text-sm text-muted-foreground">
-            No provider saved yet. Scans keep using {APP_NAME}'s AI until you
-            add a provider, a model and an API key.
+            {t("noProviderYet", { app: APP_NAME })}
           </p>
           <Button
             ref={triggerRef}
@@ -228,7 +229,7 @@ export function AiProviderSummary({
             onClick={onEdit}
           >
             <Pencil className="h-3 w-3" aria-hidden="true" />
-            Set up provider
+            {t("setUpProvider")}
           </Button>
         </CardContent>
       </Card>
@@ -243,22 +244,22 @@ export function AiProviderSummary({
         {config.keyUnreadable && (
           // Already true when the tab opens, so not announced as an event.
           <InlineAlert tone="warning" live="off">
-            {UNREADABLE_AI_KEY_MESSAGE}
+            {t("keyUnreadable", { app: APP_NAME })}
           </InlineAlert>
         )}
         <div className="flex items-start justify-between gap-3">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm min-w-0">
-            <dt className="text-muted-foreground">Provider</dt>
+            <dt className="text-muted-foreground">{t("provider")}</dt>
             <dd className="text-foreground font-medium truncate">
               {providerDef?.name ?? config.provider}
             </dd>
-            <dt className="text-muted-foreground">Model</dt>
+            <dt className="text-muted-foreground">{t("model")}</dt>
             <dd className="text-foreground truncate">
               {model?.label ?? config.modelId}
             </dd>
-            <dt className="text-muted-foreground">API key</dt>
+            <dt className="text-muted-foreground">{t("apiKey")}</dt>
             <dd className="text-foreground font-mono">
-              {config.apiKeyLast4 ? `••••${config.apiKeyLast4}` : "Not saved"}
+              {config.apiKeyLast4 ? `••••${config.apiKeyLast4}` : t("notSaved")}
             </dd>
           </dl>
           <Button
@@ -272,7 +273,7 @@ export function AiProviderSummary({
             onClick={onEdit}
           >
             <Pencil className="h-3 w-3" aria-hidden="true" />
-            Edit provider
+            {t("editProvider")}
           </Button>
         </div>
         <div>
@@ -289,7 +290,7 @@ export function AiProviderSummary({
             ) : (
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
             )}
-            Reset to {APP_NAME} AI
+            {t("resetTo", { app: APP_NAME })}
           </Button>
         </div>
       </CardContent>
@@ -315,20 +316,25 @@ export function AiProviderDialog({
   onSaved: (next: AiConfig) => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
+  const t = useTranslations("profile.ai");
+  const locale = useLocale();
   const [draft, setDraft] = useState(() => aiProviderDraftFrom(config));
   const [showApiKeyText, setShowApiKeyText] = useState(false);
   const providerDef = AI_MODEL_CATALOG.find((p) => p.id === draft.provider);
   const modelSpec = getModelSpec(draft.provider, draft.model);
   const hasExistingKey = aiProviderHasExistingKey(draft, config);
-  const hint = [
-    modelSpec?.contextWindow &&
-      `${formatTokens(modelSpec.contextWindow)} context`,
-    modelSpec?.maxOutputTokens &&
-      `${formatTokens(modelSpec.maxOutputTokens)} max output`,
-    modelSpec?.note,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const hint = new Intl.ListFormat(locale, {
+    type: "unit",
+    style: "narrow",
+  }).format(
+    [
+      modelSpec?.contextWindow &&
+        t("contextWindow", { tokens: formatTokens(modelSpec.contextWindow) }),
+      modelSpec?.maxOutputTokens &&
+        t("maxOutput", { tokens: formatTokens(modelSpec.maxOutputTokens) }),
+      modelSpec?.note,
+    ].filter((part): part is string => Boolean(part)),
+  );
 
   return (
     <EditDialog
@@ -337,15 +343,15 @@ export function AiProviderDialog({
         if (!open) onClose();
       }}
       title={
-        config.useVulnradarAi ? "Set up your AI provider" : "Edit AI provider"
+        config.useVulnradarAi ? t("dialogTitleSetUp") : t("dialogTitleEdit")
       }
-      description="The provider, model and API key used to analyze the websites you scan."
-      saveLabel="Save provider"
+      description={t("dialogDescription")}
+      saveLabel={t("saveProvider")}
       returnFocusRef={returnFocusRef}
       dirty={aiProviderDirty(draft, config)}
       canSave={aiProviderCanSave(draft, config)}
       onSave={async () => {
-        const result = await saveAiProvider(draft, config);
+        const result = await saveAiProvider(draft, config, t);
         if (!result.ok) return result.error;
         onSaved(result.config);
         return null;
@@ -353,7 +359,7 @@ export function AiProviderDialog({
     >
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="ai-provider-select">Provider</Label>
+          <Label htmlFor="ai-provider-select">{t("provider")}</Label>
           <select
             id="ai-provider-select"
             value={draft.provider}
@@ -361,7 +367,7 @@ export function AiProviderDialog({
             className={selectClass}
             autoFocus
           >
-            <option value="">Choose a provider</option>
+            <option value="">{t("chooseProvider")}</option>
             {AI_MODEL_CATALOG.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -372,14 +378,14 @@ export function AiProviderDialog({
 
         {draft.provider && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="ai-model-select">Model</Label>
+            <Label htmlFor="ai-model-select">{t("model")}</Label>
             <select
               id="ai-model-select"
               value={draft.model}
               onChange={(e) => setDraft({ ...draft, model: e.target.value })}
               className={selectClass}
             >
-              <option value="">Choose a model</option>
+              <option value="">{t("chooseModel")}</option>
               {providerDef?.models.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
@@ -392,12 +398,14 @@ export function AiProviderDialog({
 
         {draft.provider && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="ai-api-key-input">API key</Label>
+            <Label htmlFor="ai-api-key-input">{t("apiKey")}</Label>
             <div className="relative">
               <Input
                 id="ai-api-key-input"
                 type={showApiKeyText ? "text" : "password"}
-                placeholder={providerDef?.keyPlaceholder ?? "API key"}
+                placeholder={
+                  providerDef?.keyPlaceholder ?? t("apiKeyPlaceholder")
+                }
                 value={draft.apiKey}
                 onChange={(e) => setDraft({ ...draft, apiKey: e.target.value })}
                 className="bg-card pr-10"
@@ -412,7 +420,7 @@ export function AiProviderDialog({
                 size="icon"
                 onClick={() => setShowApiKeyText((v) => !v)}
                 className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                aria-label={showApiKeyText ? "Hide API key" : "Show API key"}
+                aria-label={showApiKeyText ? t("hideKey") : t("showKey")}
               >
                 {showApiKeyText ? (
                   <EyeOff aria-hidden="true" />
@@ -423,7 +431,7 @@ export function AiProviderDialog({
             </div>
             {hasExistingKey && (
               <p className="text-xs text-muted-foreground">
-                Leave empty to keep the key ending {config.apiKeyLast4}.
+                {t("leaveEmpty", { last4: config.apiKeyLast4 ?? "" })}
               </p>
             )}
             {providerDef?.keyHint && (
@@ -436,8 +444,7 @@ export function AiProviderDialog({
 
         <div className="rounded-lg bg-muted/50 border border-border p-3">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Your API key is encrypted at rest. It is used only when scanning
-            websites you submit. {APP_NAME} does not use it for anything else.
+            {t("keyEncrypted", { app: APP_NAME })}
           </p>
         </div>
       </div>
@@ -450,6 +457,7 @@ export function ProfileAiSettingsTab({
   setSuccess,
   loading,
 }: ProfileTabProps) {
+  const t = useTranslations("profile.ai");
   const [config, setConfig] = useState<AiConfig | null>(null);
   const [fetching, setFetching] = useState(true);
   // Bumped by the retry button below to re-run the load effect.
@@ -507,16 +515,16 @@ export function ProfileAiSettingsTab({
       });
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error || "Failed to update AI setting.");
+        setError(data.error || t("toggleFailed"));
         return;
       }
       setAiDisabled(next);
       // The scan menu and the dashboard share a 10 second copy of /ai/info,
       // opt-out included; drop it so the change shows on the next read.
       clearAiInfoCache();
-      setSuccess(next ? "AI features disabled." : "AI features enabled.");
+      setSuccess(next ? t("featuresDisabled") : t("featuresEnabled"));
     } catch {
-      setError("Failed to update AI setting.");
+      setError(t("toggleFailed"));
     } finally {
       setTogglingAi(false);
     }
@@ -548,7 +556,7 @@ export function ProfileAiSettingsTab({
         setResetError(
           typeof data.error === "string" && data.error
             ? data.error
-            : "Failed to reset AI config.",
+            : t("resetFailed"),
         );
         return;
       }
@@ -557,10 +565,10 @@ export function ProfileAiSettingsTab({
         setAiDisabled(data.aiDisabled);
       }
       setUseOwn(false);
-      setSuccess(`Reset to ${APP_NAME} AI.`);
+      setSuccess(t("resetDone", { app: APP_NAME }));
       setConfirmReset(false);
     } catch {
-      setResetError("Failed to reset AI config.");
+      setResetError(t("resetFailed"));
     } finally {
       setResetting(false);
     }
@@ -586,20 +594,17 @@ export function ProfileAiSettingsTab({
           />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">
-              Your AI settings could not be loaded
+              {t("loadFailedTitle")}
             </p>
             <p className="text-sm text-muted-foreground mt-1 max-w-prose leading-relaxed">
-              They are not shown at all rather than shown as defaults, because
-              the defaults claim AI is on and that {APP_NAME}'s built-in AI is
-              the one analyzing your scans, which is wrong for anyone using
-              their own provider key.
+              {t("loadFailedBody", { app: APP_NAME })}
             </p>
           </div>
         </div>
         <div>
           <Button variant="outline" onClick={handleRetryLoad} className="gap-2">
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Try again
+            {t("tryAgain")}
           </Button>
         </div>
       </div>
@@ -629,12 +634,10 @@ export function ProfileAiSettingsTab({
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">
-                  AI features
+                  {t("featuresTitle")}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {aiDisabled
-                    ? "AI is off. Chat widget and scan verification are hidden."
-                    : "AI is on. Chat widget and scan verification are available."}
+                  {aiDisabled ? t("featuresOff") : t("featuresOn")}
                 </p>
               </div>
             </div>
@@ -642,7 +645,7 @@ export function ProfileAiSettingsTab({
               checked={!aiDisabled}
               onCheckedChange={handleToggleAi}
               disabled={togglingAi}
-              aria-label="AI features"
+              aria-label={t("featuresTitle")}
             />
           </CardContent>
         </Card>
@@ -657,11 +660,10 @@ export function ProfileAiSettingsTab({
       >
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            AI provider
+            {t("providerTitle")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Which AI analyzes scanned websites for vulnerabilities on your
-            behalf
+            {t("providerDescription")}
           </p>
         </div>
 
@@ -679,10 +681,10 @@ export function ProfileAiSettingsTab({
             )}
           >
             <p className="text-sm font-semibold text-foreground">
-              {APP_NAME}'s AI
+              {t("builtInName", { app: APP_NAME })}
             </p>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              Managed by {APP_NAME}. No setup required.
+              {t("builtInBlurb", { app: APP_NAME })}
             </p>
           </button>
 
@@ -698,10 +700,10 @@ export function ProfileAiSettingsTab({
             )}
           >
             <p className="text-sm font-semibold text-foreground">
-              My own AI provider
+              {t("ownName")}
             </p>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              Use your own API key with OpenAI, Claude, Gemini, Groq, or others.
+              {t("ownBlurb")}
             </p>
           </button>
         </div>
@@ -713,8 +715,7 @@ export function ProfileAiSettingsTab({
               {config?.useVulnradarAi === false ? (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                   <p className="text-sm text-muted-foreground">
-                    Switching back to {APP_NAME}'s built-in AI will remove your
-                    saved provider config.
+                    {t("switchBack", { app: APP_NAME })}
                   </p>
                   <Button
                     variant="outline"
@@ -728,13 +729,12 @@ export function ProfileAiSettingsTab({
                     ) : (
                       <RotateCcw className="h-3.5 w-3.5" />
                     )}
-                    Use {APP_NAME} AI
+                    {t("useBuiltIn", { app: APP_NAME })}
                   </Button>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  {APP_NAME}'s built-in AI is active. Scan results are analyzed
-                  without any extra configuration.
+                  {t("builtInActive", { app: APP_NAME })}
                 </p>
               )}
             </CardContent>
@@ -760,7 +760,7 @@ export function ProfileAiSettingsTab({
           onSaved={(next) => {
             setConfig(next);
             setError(null);
-            setSuccess("AI provider saved.");
+            setSuccess(t("providerSaved"));
           }}
         />
       )}
@@ -770,17 +770,17 @@ export function ProfileAiSettingsTab({
         danger
         busy={resetting}
         error={resetError}
-        title="Remove your AI provider config?"
+        title={t("removeTitle")}
         description={
-          <>
-            Your {config?.provider ? `${config.provider} ` : ""}API key and
-            model choice are deleted. We never show a saved key back, so you
-            will have to paste it again from your provider to set this up once
-            more. Scans go back to using {APP_NAME} AI.
-          </>
+          config?.provider
+            ? t("removeDescriptionNamed", {
+                provider: config.provider,
+                app: APP_NAME,
+              })
+            : t("removeDescription", { app: APP_NAME })
         }
-        confirmLabel={`Remove and use ${APP_NAME} AI`}
-        cancelLabel="Keep my provider"
+        confirmLabel={t("removeConfirm", { app: APP_NAME })}
+        cancelLabel={t("keepProvider")}
         onConfirm={handleReset}
         onCancel={() => setConfirmReset(false)}
       />

@@ -149,7 +149,7 @@ describe("the page frame", () => {
 
   it("titles the page as a Tier B sub-page", () => {
     expect(page).toContain(
-      '<h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">\n          Account settings',
+      '<h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">\n          {t("page.title")}',
     );
   });
 });
@@ -193,7 +193,7 @@ describe("Delete account", () => {
   it("lives in Data and is gone from Privacy", () => {
     const data = read("components/profile/tabs/profile-data-tab.tsx");
     const privacy = read("components/profile/tabs/profile-privacy-tab.tsx");
-    expect(data).toContain("Delete account");
+    expect(data).toContain('t("deleteTitle")');
     expect(data).toContain("fetch(API.ACCOUNT, {");
     expect(privacy).not.toContain("Delete account");
     expect(privacy).not.toContain("API.ACCOUNT,");

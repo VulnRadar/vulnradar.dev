@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Switch } from "@/components/ui/switch";
 import { InfoHint } from "@/components/shared/info-hint";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -12,6 +13,9 @@ import {
   SettingsSection,
 } from "@/components/profile/settings-layout";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+
+// The public page a scan lands on, written out as the sentence names it.
+const HOST_PAGE = "/host/<hostname>";
 
 /**
  * Privacy: what a new scan or share does before you touch it. Export and
@@ -26,6 +30,7 @@ export function ProfilePrivacyTab({
   preloadedScansPrivateByDefault,
   preloadedSharePubliclyListedByDefault,
 }: ProfileTabProps) {
+  const t = useTranslations("profile.privacy");
   // "Scans are private by default" -- the account-level counterpart to the
   // per-scan "Keep this scan private" toggle on the scan form (see
   // lib/scanner/scan-privacy.ts's resolveScanIsPublic). Local state plus
@@ -135,22 +140,22 @@ export function ProfilePrivacyTab({
     <div className="flex flex-col gap-8">
       {/* Privacy, stated as prose rather than another pair of icon cards. */}
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        Your data is encrypted at rest and in transit, and handled under GDPR
-        and other applicable data protection law. Export or delete it any time
-        on the{" "}
-        <a
-          href={`${ROUTES.PROFILE}?tab=data`}
-          onClick={(e) => {
-            if (!e.ctrlKey && !e.metaKey) {
-              e.preventDefault();
-              onTabChange("data");
-            }
-          }}
-          className={`font-medium text-primary underline underline-offset-2 ${focus.ring} rounded-sm`}
-        >
-          Data
-        </a>{" "}
-        tab.
+        {t.rich("intro", {
+          link: (chunks) => (
+            <a
+              href={`${ROUTES.PROFILE}?tab=data`}
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey) {
+                  e.preventDefault();
+                  onTabChange("data");
+                }
+              }}
+              className={`font-medium text-primary underline underline-offset-2 ${focus.ring} rounded-sm`}
+            >
+              {chunks}
+            </a>
+          ),
+        })}
       </p>
 
       {/* What is public by default. Both are the same kind of decision -- what
@@ -159,32 +164,30 @@ export function ProfilePrivacyTab({
           scan feeds /host/[hostname], the second whether a share link appears
           in the /public-scans directory. Saved through the save bar. */}
       <SettingsSection
-        title="What is public by default"
-        description="Applies to new scans and new share links. Either one can still be flipped individually after the fact."
+        title={t("defaultsTitle")}
+        description={t("defaultsDescription")}
         skeletonName="defaults"
       >
         <SettingsPanel>
           <SettingRow
             title={
               <span className="flex items-center gap-1.5">
-                Scans are public by default
+                {t("scansTitle")}
                 {scansPrivateByDefault !== null && (
-                  <InfoHint label="About public scans by default">
+                  <InfoHint label={t("scansHintLabel")}>
                     {scansPrivateByDefault
-                      ? `You can still make a single scan public from that scan's menu, or by checking "public" before you run it.`
-                      : "Turn this off to keep new scans private unless you say otherwise per scan."}{" "}
-                    Scans from the browser extension and scheduled scans stay
-                    private whichever way this is set.
+                      ? t("scansHintPrivate")
+                      : t("scansHintPublic")}
                   </InfoHint>
                 )}
               </span>
             }
             description={
               scansPrivateByDefault === null
-                ? "We could not load this setting, so it is not shown. Guessing it either way would tell you the opposite of what your account actually does with a new scan. Reload the page to try again."
+                ? t("scansUnknown")
                 : scansPrivateByDefault
-                  ? "New scans skip the public page at /host/<hostname>."
-                  : "New scans you start publish to the public page at /host/<hostname> as soon as they finish, and anyone can read their findings there without signing in."
+                  ? t("scansPrivateNow", { path: HOST_PAGE })
+                  : t("scansPublicNow", { path: HOST_PAGE })
             }
           >
             {/* No switch while the real value is unknown: a switch has only
@@ -192,7 +195,7 @@ export function ProfilePrivacyTab({
                 your scans. Nothing to toggle also means nothing to save. */}
             {scansPrivateByDefault === null ? (
               <span className="text-xs font-medium text-muted-foreground">
-                Unknown
+                {t("unknown")}
               </span>
             ) : (
               <Switch
@@ -200,40 +203,40 @@ export function ProfilePrivacyTab({
                 onCheckedChange={(checked) =>
                   handleTogglePrivateByDefault(!checked)
                 }
-                aria-label="Scans are public by default"
+                aria-label={t("scansTitle")}
               />
             )}
           </SettingRow>
           <SettingRow
             title={
               <span className="flex items-center gap-1.5">
-                List new shares in the Public Scans directory
+                {t("listTitle")}
                 {sharePubliclyListedByDefault !== null && (
-                  <InfoHint label="About listing new shares">
+                  <InfoHint label={t("listHintLabel")}>
                     {sharePubliclyListedByDefault
-                      ? 'Unlist any single share from the "Shared" page without changing this default.'
-                      : "The link itself still works for anyone you send it to."}
+                      ? t("listHintOn")
+                      : t("listHintOff")}
                   </InfoHint>
                 )}
               </span>
             }
             description={
               sharePubliclyListedByDefault === null
-                ? "We could not load this setting, so it is not shown. Guessing it either way would tell you the opposite of what your account actually does with a new share link. Reload the page to try again."
+                ? t("listUnknown")
                 : sharePubliclyListedByDefault
-                  ? "A new share link is listed at /public-scans, which anyone can browse, as soon as you create it."
-                  : 'New share links stay off the public directory until you list them one at a time from the "Shared" page.'
+                  ? t("listedNow")
+                  : t("unlistedNow")
             }
           >
             {sharePubliclyListedByDefault === null ? (
               <span className="text-xs font-medium text-muted-foreground">
-                Unknown
+                {t("unknown")}
               </span>
             ) : (
               <Switch
                 checked={sharePubliclyListedByDefault}
                 onCheckedChange={handleToggleSharePubliclyListedByDefault}
-                aria-label="List new shares in the Public Scans directory"
+                aria-label={t("listTitle")}
               />
             )}
           </SettingRow>
@@ -245,8 +248,9 @@ export function ProfilePrivacyTab({
 
 /** The prose line and the two-row defaults panel, as they arrive. */
 export function ProfilePrivacyTabSkeleton() {
+  const t = useTranslations("profile.privacy");
   return (
-    <SkeletonRegion label="Loading privacy settings">
+    <SkeletonRegion label={t("loading")}>
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-1">
           <SkeletonBlock width="90%" height={20} />

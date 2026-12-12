@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Clock, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,14 +17,12 @@ import {
 } from "@/components/ui/dialog";
 import { API, APP_SLUG, ROUTES } from "@/lib/config/client-constants";
 import { downloadBlob } from "@/lib/ui/download";
-import { formatDate } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
-import { networkFailure, serverFailure } from "@/lib/ui/failure-copy";
-import { pluralize } from "@/lib/ui/plural";
 import type {
   DataRequestInfo,
   ProfileTabProps,
@@ -52,12 +51,18 @@ export function deletionUnblocked(check: OwnedTeamsCheck): boolean {
 }
 
 /** "Kettle Labs, which has 3 other members" or "2 teams with other members". */
-export function blockedLine(teams: BlockingTeam[]): string {
+export function blockedLine(
+  teams: BlockingTeam[],
+  t: (key: string, values?: Record<string, string | number>) => string,
+): string {
   if (teams.length === 1) {
     const [team] = teams;
-    return `Blocked for now: you own ${team.name}, which has ${pluralize(team.memberCount - 1, "other member")}.`;
+    return t("blockedOne", {
+      team: team.name,
+      count: Number(team.memberCount) - 1,
+    });
   }
-  return `Blocked for now: you own ${pluralize(teams.length, "team")} with other members.`;
+  return t("blockedMany", { count: teams.length });
 }
 
 /**
@@ -67,20 +72,16 @@ export function blockedLine(teams: BlockingTeam[]): string {
  * team's own page. No confirm field is drawn while any team is listed.
  */
 export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
+  const t = useTranslations("profile.data");
   if (check.status === "loading") {
     return (
       <p className="text-sm text-muted-foreground" role="status">
-        Checking which teams you own...
+        {t("checkingTeams")}
       </p>
     );
   }
   if (check.status === "failed") {
-    return (
-      <InlineAlert tone="error">
-        Could not check which teams you own, so the account cannot be deleted
-        from here yet. Close this and try again.
-      </InlineAlert>
-    );
+    return <InlineAlert tone="error">{t("checkTeamsFailed")}</InlineAlert>;
   }
   if (check.teams.length === 0) return null;
   return (
@@ -104,7 +105,7 @@ export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
                   {team.name}
                 </span>
                 <span className="block text-[13px] text-muted-foreground">
-                  {pluralize(team.memberCount, "member")}, you are the owner
+                  {t("teamMeta", { count: Number(team.memberCount) })}
                 </span>
               </span>
             </div>
@@ -118,9 +119,9 @@ export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
               >
                 <a
                   href={href}
-                  aria-label={`Transfer ownership of ${team.name}`}
+                  aria-label={t("transferOwnershipOf", { team: team.name })}
                 >
-                  Transfer ownership
+                  {t("transferOwnership")}
                 </a>
               </Button>
               <Button
@@ -130,8 +131,11 @@ export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
                 data-primary-action
                 className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive max-sm:h-11 max-sm:flex-1"
               >
-                <a href={href} aria-label={`Delete team ${team.name}`}>
-                  Delete team
+                <a
+                  href={href}
+                  aria-label={t("deleteTeamNamed", { team: team.name })}
+                >
+                  {t("deleteTeam")}
                 </a>
               </Button>
             </div>
@@ -150,15 +154,18 @@ export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
 // days, so reusing it here would print three-digit hour counts instead of
 // "29d 4h". Kept local rather than stretched to cover a scale it wasn't
 // built for.
-function getTimeRemaining(endDate: string) {
+function getTimeRemaining(
+  endDate: string,
+  t: (key: string, values?: Record<string, string | number>) => string,
+) {
   const diff = new Date(endDate).getTime() - Date.now();
-  if (diff <= 0) return "now";
+  if (diff <= 0) return null;
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
+  if (days > 0) return t("timeDaysHours", { days, hours });
+  if (hours > 0) return t("timeHoursMinutes", { hours, minutes });
+  return t("timeMinutes", { minutes });
 }
 
 /**
@@ -174,6 +181,8 @@ export function ProfileDataTab({
   setSuccess,
   preloadedDataReqInfo,
 }: ProfileTabProps) {
+  const t = useTranslations("profile.data");
+  const fmt = useFormatters();
   const [dataReqInfo, setDataReqInfo] = useState<DataRequestInfo | null>(
     preloadedDataReqInfo ?? null,
   );
@@ -259,7 +268,7 @@ export function ProfileDataTab({
           blob,
           `${APP_SLUG}-data-export-${new Date().toISOString().split("T")[0]}.json`,
         );
-        setSuccess("Data export downloaded successfully.");
+        setSuccess(t("exportDownloaded"));
         setDataReqInfo({
           hasData: true,
           lastDownloadAt: data.lastDownloadAt ?? new Date().toISOString(),
@@ -267,10 +276,10 @@ export function ProfileDataTab({
           cooldownEndsAt: data.cooldownEndsAt,
         });
       } else {
-        setError(data.error || "Failed to request data export.");
+        setError(data.error || t("exportFailed"));
       }
     } catch {
-      setError("Failed to request data export.");
+      setError(t("exportFailed"));
     } finally {
       setRequestingData(false);
     }
@@ -295,15 +304,15 @@ export function ProfileDataTab({
             blob,
             `${APP_SLUG}-data-export-${new Date().toISOString().split("T")[0]}.json`,
           );
-          setSuccess("Data export downloaded successfully.");
+          setSuccess(t("exportDownloaded"));
         } else {
-          setError("No previous export data found.");
+          setError(t("noPreviousExport"));
         }
       } else {
-        setError("Failed to download data export.");
+        setError(t("downloadFailed"));
       }
     } catch {
-      setError("Failed to download data export.");
+      setError(t("downloadFailed"));
     } finally {
       setRequestingData(false);
     }
@@ -323,7 +332,7 @@ export function ProfileDataTab({
       // dropped connection, so it must not fall through to the catch below.
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setSuccess("Account deletion initiated. Redirecting to login...");
+        setSuccess(t("deleteStarted"));
         // A full document load on purpose, not router.push: the account is
         // gone, so every client cache that still belongs to it has to go too.
         setTimeout(() => {
@@ -342,12 +351,13 @@ export function ProfileDataTab({
           setStepUpDone(false);
           setStepUpAttempt((n) => n + 1);
         }
+        const detail = typeof data.error === "string" ? data.error.trim() : "";
         setDeleteError(
-          serverFailure("your account was not deleted", data.error),
+          detail ? t("deleteRefused", { detail }) : t("deleteRefusedGeneric"),
         );
       }
     } catch {
-      setDeleteError(networkFailure("your account was not deleted"));
+      setDeleteError(t("deleteNetwork"));
     }
   }
 
@@ -356,17 +366,17 @@ export function ProfileDataTab({
   const blockingTeams =
     ownedTeamsCheck.status === "ready" ? ownedTeamsCheck.teams : [];
   const oneTeam = blockingTeams.length === 1;
+  const cooldownRemaining = dataReqInfo?.cooldownEndsAt
+    ? getTimeRemaining(dataReqInfo.cooldownEndsAt, t)
+    : null;
 
   return (
     <div className="flex flex-col gap-8">
       <SettingsSection
-        title="Export your data"
-        description="A JSON file with everything tied to your account."
+        title={t("exportTitle")}
+        description={t("exportDescription")}
         hint={
-          <InfoHint label="What the export holds">
-            Your profile, API keys, scan history, and usage logs. API key
-            secrets are not included, since we only store a hash.
-          </InfoHint>
+          <InfoHint label={t("exportHintLabel")}>{t("exportHint")}</InfoHint>
         }
         skeletonName="export"
       >
@@ -374,22 +384,26 @@ export function ProfileDataTab({
           {/* Cooldown active, so no fresh export yet */}
           {!dataReqInfo?.canDownloadNew && dataReqInfo?.lastDownloadAt && (
             <SettingRow
-              title="A fresh export is on cooldown"
+              title={t("cooldownTitle")}
               description={
-                <>
-                  Next one is ready in{" "}
-                  <span className="font-mono font-semibold text-foreground">
-                    {dataReqInfo.cooldownEndsAt
-                      ? getTimeRemaining(dataReqInfo.cooldownEndsAt) || "soon"
-                      : "soon"}
-                  </span>
-                  . Last downloaded {formatDate(dataReqInfo.lastDownloadAt)}.
-                </>
+                cooldownRemaining
+                  ? t.rich("cooldownDescription", {
+                      remaining: cooldownRemaining,
+                      mono: (chunks) => (
+                        <span className="font-mono font-semibold text-foreground">
+                          {chunks}
+                        </span>
+                      ),
+                      date: fmt.date(dataReqInfo.lastDownloadAt) ?? "",
+                    })
+                  : t("cooldownSoon", {
+                      date: fmt.date(dataReqInfo.lastDownloadAt) ?? "",
+                    })
               }
             >
               <Button disabled variant="outline" className="gap-2">
                 <Clock className="h-4 w-4" aria-hidden="true" />
-                On cooldown
+                {t("onCooldown")}
               </Button>
             </SettingRow>
           )}
@@ -397,15 +411,13 @@ export function ProfileDataTab({
           {/* Re-download the previous export */}
           {dataReqInfo?.hasData && (
             <SettingRow
-              title="Your last export is still available"
+              title={t("lastExportTitle")}
               description={
-                <>
-                  No cooldown on re-downloading it. Generated{" "}
-                  {dataReqInfo.lastDownloadAt
-                    ? formatDate(dataReqInfo.lastDownloadAt)
-                    : "recently"}
-                  .
-                </>
+                dataReqInfo.lastDownloadAt
+                  ? t("lastExportDescription", {
+                      date: fmt.date(dataReqInfo.lastDownloadAt) ?? "",
+                    })
+                  : t("lastExportRecently")
               }
             >
               <Button
@@ -415,7 +427,7 @@ export function ProfileDataTab({
                 disabled={requestingData}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                Re-download
+                {t("redownload")}
               </Button>
             </SettingRow>
           )}
@@ -425,13 +437,13 @@ export function ProfileDataTab({
             <SettingRow
               title={
                 dataReqInfo.lastDownloadAt
-                  ? "Ready for a new one?"
-                  : "Your profile, API keys, scan history, and usage logs"
+                  ? t("readyTitle")
+                  : t("firstExportTitle")
               }
               description={
                 dataReqInfo.lastDownloadAt
-                  ? "Your cooldown has expired. Get a fresh export now. Downloads immediately as a .json file."
-                  : "Downloads immediately as a .json file."
+                  ? t("readyDescription")
+                  : t("firstExportDescription")
               }
             >
               <Button
@@ -448,7 +460,7 @@ export function ProfileDataTab({
                 ) : (
                   <Download className="h-4 w-4" aria-hidden="true" />
                 )}
-                {requestingData ? "Downloading..." : "Download now"}
+                {requestingData ? t("downloading") : t("downloadNow")}
               </Button>
             </SettingRow>
           )}
@@ -457,31 +469,28 @@ export function ProfileDataTab({
               Without this the panel rendered as an empty bordered box. */}
           {!dataReqInfo && (
             <p className="px-4 py-3.5 text-sm text-muted-foreground sm:px-[18px]">
-              We could not load your export history. Reload the page to try
-              again.
+              {t("historyUnavailable")}
             </p>
           )}
         </SettingsPanel>
       </SettingsSection>
 
       <SettingsSection
-        title="Delete account"
-        description="Removes your account, API keys, scan history, and exports for good."
+        title={t("deleteTitle")}
+        description={t("deleteSectionDescription")}
         skeletonName="delete"
       >
         <SettingsPanel danger>
           <SettingRow
-            title="Permanently delete account"
+            title={t("deleteRowTitle")}
             description={
               <>
-                Every API key, scan, and export tied to it is deleted, and any
-                active subscription is cancelled immediately.{" "}
                 {noPassword
-                  ? "You will be asked to confirm with a code we email you."
-                  : "You will be asked for your password."}
+                  ? t("deleteRowDescriptionCode")
+                  : t("deleteRowDescriptionPassword")}
                 {blockingTeams.length > 0 && (
                   <span className="mt-1.5 block text-[hsl(var(--warning))]">
-                    {blockedLine(blockingTeams)}
+                    {blockedLine(blockingTeams, t)}
                   </span>
                 )}
               </>
@@ -494,7 +503,7 @@ export function ProfileDataTab({
               className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive max-sm:h-11"
               onClick={openDeleteDialog}
             >
-              Delete account
+              {t("deleteButton")}
             </Button>
           </SettingRow>
         </SettingsPanel>
@@ -513,16 +522,19 @@ export function ProfileDataTab({
             <DialogTitle>
               {blockingTeams.length > 0
                 ? oneTeam
-                  ? "You still own a team"
-                  : `You still own ${pluralize(blockingTeams.length, "team")}`
-                : "Permanently delete this account?"}
+                  ? t("stillOwnOne")
+                  : t("stillOwnMany", { count: blockingTeams.length })
+                : t("deleteDialogTitle")}
             </DialogTitle>
             <DialogDescription>
               {blockingTeams.length > 0
                 ? oneTeam
-                  ? `${blockingTeams[0].name} has ${pluralize(blockingTeams[0].memberCount - 1, "other member")}. Hand it to someone or delete it first, so they do not lose it.`
-                  : "Each of these has other members. Hand each one to someone or delete it first, so they do not lose it."
-                : "Before anything is asked for, we check that no team you own still has other people in it."}
+                  ? t("stillOwnDescriptionOne", {
+                      team: blockingTeams[0].name,
+                      count: Number(blockingTeams[0].memberCount) - 1,
+                    })
+                  : t("stillOwnDescriptionMany")
+                : t("deleteDialogCheck")}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -534,7 +546,7 @@ export function ProfileDataTab({
               data-primary-action
               onClick={closeDeleteDialog}
             >
-              Close
+              {t("close")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -542,24 +554,22 @@ export function ProfileDataTab({
 
       <ConfirmDialog
         open={showDeleteConfirm && deleteUnblocked}
-        title="Permanently delete this account?"
-        description={
-          <>
-            Permanently delete{" "}
-            {user?.email ? (
-              <span className="font-mono break-all">{user.email}</span>
-            ) : (
-              "this account"
-            )}
-            ? Every API key, scan, and export tied to it is deleted with it, and
-            any active subscription is cancelled immediately. Type{" "}
-            <span className="font-mono font-semibold text-destructive">
-              DELETE
-            </span>{" "}
-            below to confirm.
-          </>
-        }
-        confirmLabel="Permanently delete account"
+        title={t("deleteDialogTitle")}
+        description={t.rich(
+          user?.email ? "confirmDescriptionEmail" : "confirmDescriptionPlain",
+          {
+            email: (chunks) => (
+              <span className="font-mono break-all">{chunks}</span>
+            ),
+            token: (chunks) => (
+              <span className="font-mono font-semibold text-destructive">
+                {chunks}
+              </span>
+            ),
+            address: user?.email ?? "",
+          },
+        )}
+        confirmLabel={t("confirmLabel")}
         danger
         error={deleteError}
         confirmDisabled={
@@ -578,11 +588,11 @@ export function ProfileDataTab({
               htmlFor="delete-account-confirm"
               className="text-xs font-medium text-muted-foreground"
             >
-              Type DELETE to confirm
+              {t("typeDelete")}
             </Label>
             <Input
               id="delete-account-confirm"
-              placeholder="Type DELETE to confirm"
+              placeholder={t("typeDelete")}
               value={deleteConfirmText}
               onChange={(e) => setDeleteConfirmText(e.target.value)}
               className="bg-card font-mono"
@@ -602,12 +612,12 @@ export function ProfileDataTab({
                 htmlFor="delete-account-password"
                 className="text-xs font-medium text-muted-foreground"
               >
-                Current password
+                {t("currentPassword")}
               </Label>
               <Input
                 id="delete-account-password"
                 type="password"
-                placeholder="Re-enter your password"
+                placeholder={t("reenterPassword")}
                 value={deleteCurrentPassword}
                 onChange={(e) => setDeleteCurrentPassword(e.target.value)}
                 className="bg-card"
@@ -615,9 +625,7 @@ export function ProfileDataTab({
               />
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            Teams only you are in are deleted with the account.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("teamsNote")}</p>
         </div>
       </ConfirmDialog>
     </div>
@@ -626,8 +634,9 @@ export function ProfileDataTab({
 
 /** The two sections as they arrive: three export rows, one delete row. */
 export function ProfileDataTabSkeleton() {
+  const t = useTranslations("profile.data");
   return (
-    <SkeletonRegion label="Loading your data settings">
+    <SkeletonRegion label={t("loading")}>
       <div className="flex flex-col gap-8">
         {[3, 1].map((rows, i) => (
           <div

@@ -23,6 +23,12 @@ import path from "node:path";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { Intl } from "@/tests/_helpers/intl";
+import { sayIn } from "@/tests/components/profile/_say";
+
+vi.mock("next-intl", async () =>
+  (await import("@/tests/components/profile/_say")).englishNextIntl(),
+);
 
 // The shared components read their words from the provider; no provider here,
 // so the hooks answer from the English catalog.
@@ -446,13 +452,17 @@ describe("every password on the Security tab is sent exactly as typed", () => {
   it("keeps ' pw ' unchanged in every request body", async () => {
     const calls = stubFetch(() => ({ ok: true, data: { backupCodes: [] } }));
     const long = ` ${"x".repeat(PASSWORD_MIN_LENGTH)} `;
-    await savePassword({ current: " pw ", next: long, confirm: long }, true);
-    await regenerateBackupCodes(" pw ");
-    await verifyAuthenticator("123456", " pw ");
-    await sendEmailCodesConfirmation(" pw ");
-    await enableEmailCodes(" pw ", "123456");
-    await turnOffTwoFactor("app", " pw ");
-    await turnOffTwoFactor("email", " pw ");
+    await savePassword(
+      { current: " pw ", next: long, confirm: long },
+      true,
+      sayIn("profile.security"),
+    );
+    await regenerateBackupCodes(" pw ", sayIn("profile.security"));
+    await verifyAuthenticator("123456", " pw ", sayIn("profile.security"));
+    await sendEmailCodesConfirmation(" pw ", sayIn("profile.security"));
+    await enableEmailCodes(" pw ", "123456", sayIn("profile.security"));
+    await turnOffTwoFactor("app", " pw ", sayIn("profile.security"));
+    await turnOffTwoFactor("email", " pw ", sayIn("profile.security"));
     expect(calls.map((c) => c.body)).toEqual([
       { currentPassword: " pw ", newPassword: long },
       { password: " pw " },
@@ -538,7 +548,9 @@ describe("PasswordDialog", () => {
 
   it("renders the three fields empty, the hint tied to the new one, Cancel and Update password", () => {
     const html = renderToStaticMarkup(
-      <PasswordDialog hasPassword onClose={() => {}} onSaved={() => {}} />,
+      <Intl>
+        <PasswordDialog hasPassword onClose={() => {}} onSaved={() => {}} />
+      </Intl>,
     );
     expect(html).toContain('data-size="sm"');
     expect(html).toMatch(
@@ -555,11 +567,13 @@ describe("PasswordDialog", () => {
 
   it("has no current-password field when the account has no password", () => {
     const html = renderToStaticMarkup(
-      <PasswordDialog
-        hasPassword={false}
-        onClose={() => {}}
-        onSaved={() => {}}
-      />,
+      <Intl>
+        <PasswordDialog
+          hasPassword={false}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />
+      </Intl>,
     );
     expect(html).not.toContain("sec-current-pw");
     expect(html).toContain(">Set password<");
@@ -598,8 +612,12 @@ describe("PasswordDialog", () => {
     "keeps the dialog open with the sentence for %j",
     async (draft, hasPassword, sentence) => {
       const calls = stubFetch();
-      expect(passwordDraftProblem(draft, hasPassword)).toBe(sentence);
-      expect(await savePassword(draft, hasPassword)).toBe(sentence);
+      expect(
+        passwordDraftProblem(draft, hasPassword, sayIn("profile.security")),
+      ).toBe(sentence);
+      expect(
+        await savePassword(draft, hasPassword, sayIn("profile.security")),
+      ).toBe(sentence);
       expect(calls).toHaveLength(0);
     },
   );
@@ -687,7 +705,9 @@ describe("RegenerateBackupCodesDialog", () => {
     ).toBeDefined();
 
     const html = renderToStaticMarkup(
-      <RegenerateBackupCodesDialog onClose={() => {}} onIssued={() => {}} />,
+      <Intl>
+        <RegenerateBackupCodesDialog onClose={() => {}} onIssued={() => {}} />
+      </Intl>,
     );
     expect(html).toContain('data-tier="compact"');
     expect(html).toContain('data-size="sm"');
@@ -742,7 +762,9 @@ describe("RegenerateBackupCodesDialog", () => {
 
   it("keeps the dialog open with the server's message, and the page banner untouched", async () => {
     stubFetch(() => ({ ok: false, data: { error: "Incorrect password." } }));
-    expect(await regenerateBackupCodes("nope")).toEqual({
+    expect(
+      await regenerateBackupCodes("nope", sayIn("profile.security")),
+    ).toEqual({
       ok: false,
       error: "Incorrect password.",
     });
@@ -811,11 +833,13 @@ describe("AuthenticatorSetupDialog", () => {
 
   it("shows the QR on a white quiet zone and the key with a copy button on the scan step", () => {
     const html = renderToStaticMarkup(
-      <AuthenticatorSetupDialog
-        setup={setup}
-        onClose={() => {}}
-        onEnabled={() => {}}
-      />,
+      <Intl>
+        <AuthenticatorSetupDialog
+          setup={setup}
+          onClose={() => {}}
+          onEnabled={() => {}}
+        />
+      </Intl>,
     );
     expect(html).toContain('data-size="md"');
     expect(html).toMatch(/bg-white p-3/);
@@ -885,7 +909,9 @@ describe("AuthenticatorSetupDialog", () => {
 
   it("keeps a wrong code inside the dialog", async () => {
     stubFetch(() => ({ ok: false, data: {} }));
-    expect(await verifyAuthenticator("000000", "pw")).toEqual({
+    expect(
+      await verifyAuthenticator("000000", "pw", sayIn("profile.security")),
+    ).toEqual({
       ok: false,
       error:
         "That code did not match. Codes expire every 30 seconds, so try the current one.",
@@ -948,11 +974,13 @@ describe("EnableEmailCodesDialog", () => {
 
   it("renders compact and small with one empty password field", () => {
     const html = renderToStaticMarkup(
-      <EnableEmailCodesDialog
-        email="dev@example.com"
-        onClose={() => {}}
-        onEnabled={() => {}}
-      />,
+      <Intl>
+        <EnableEmailCodesDialog
+          email="dev@example.com"
+          onClose={() => {}}
+          onEnabled={() => {}}
+        />
+      </Intl>,
     );
     expect(html).toContain('data-tier="compact"');
     expect(html).toContain('data-size="sm"');
@@ -1072,11 +1100,13 @@ describe("TurnOffTwoFactorDialog", () => {
 
   it("renders compact, small, destructive, with Turn off and Keep it on", () => {
     const app = renderToStaticMarkup(
-      <TurnOffTwoFactorDialog
-        method="app"
-        onClose={() => {}}
-        onTurnedOff={() => {}}
-      />,
+      <Intl>
+        <TurnOffTwoFactorDialog
+          method="app"
+          onClose={() => {}}
+          onTurnedOff={() => {}}
+        />
+      </Intl>,
     );
     expect(app).toContain('data-tier="compact"');
     expect(app).toContain('data-size="sm"');
@@ -1087,11 +1117,13 @@ describe("TurnOffTwoFactorDialog", () => {
     expect(app).toContain(">Turn off<");
     expect(app).toContain(">Keep it on<");
     const email = renderToStaticMarkup(
-      <TurnOffTwoFactorDialog
-        method="email"
-        onClose={() => {}}
-        onTurnedOff={() => {}}
-      />,
+      <Intl>
+        <TurnOffTwoFactorDialog
+          method="email"
+          onClose={() => {}}
+          onTurnedOff={() => {}}
+        />
+      </Intl>,
     );
     expect(email).toContain("We stop emailing sign-in codes.");
     expect(email).not.toContain("backup codes");
@@ -1162,7 +1194,9 @@ describe("TurnOffTwoFactorDialog", () => {
 
   it("keeps a refused password inside the dialog and closes without saving", async () => {
     stubFetch(() => ({ ok: false, data: { error: "Incorrect password." } }));
-    expect(await turnOffTwoFactor("app", "nope")).toBe("Incorrect password.");
+    expect(
+      await turnOffTwoFactor("app", "nope", sayIn("profile.security")),
+    ).toBe("Incorrect password.");
     const calls = stubFetch();
     const props = {
       method: "app" as const,
@@ -1195,23 +1229,32 @@ describe("the rest of the tab", () => {
     // DELETE /auth/sessions also clears trusted devices and reports how many
     // API keys are still live; someone signing out everywhere over a leak
     // needs to know the keys were not part of it.
-    expect(SOURCE).toContain("forgets every remembered");
-    expect(SOURCE).toContain("API keys keep");
-    expect(tab.signedOutEverywhereMessage(0)).toBe(
+    const english = sayIn("profile.security")("logoutDescription", {
+      email: "a@example.com",
+    });
+    expect(english).toContain("forgets every remembered");
+    expect(english).toContain("API keys keep");
+    expect(tab.signedOutEverywhereMessage(0, sayIn("profile.security"))).toBe(
       "All sessions signed out. Redirecting to sign in.",
     );
-    expect(tab.signedOutEverywhereMessage(1)).toContain(
-      "1 API key still works: revoke it",
-    );
-    expect(tab.signedOutEverywhereMessage(3)).toContain(
-      "3 API keys still work: revoke them",
-    );
+    expect(
+      tab.signedOutEverywhereMessage(1, sayIn("profile.security")),
+    ).toContain("1 API key still works: revoke it");
+    expect(
+      tab.signedOutEverywhereMessage(3, sayIn("profile.security")),
+    ).toContain("3 API keys still work: revoke them");
   });
 
   it("keeps the sign-out-everywhere ConfirmDialog and the per-row confirms", () => {
-    expect(SOURCE).toContain('title="Sign out everywhere?"');
-    expect(SOURCE).toContain('title: "Sign out this session?"');
-    expect(SOURCE).toContain('title: "Remove this trusted device?"');
+    expect(SOURCE).toContain('title={t("logoutTitle")}');
+    expect(sayIn("profile.security")("logoutTitle")).toBe(
+      "Sign out everywhere?",
+    );
+    expect(SOURCE).toContain('title: t("signOutSessionTitle")');
+    expect(SOURCE).toContain('title: t("removeDeviceTitle")');
+    const say = sayIn("profile.security");
+    expect(say("signOutSessionTitle")).toBe("Sign out this session?");
+    expect(say("removeDeviceTitle")).toBe("Remove this trusted device?");
   });
 
   it("writes no em dash, en dash or middle dot into the new dialog copy", () => {
@@ -1279,14 +1322,18 @@ describe("an account with no password confirms with the mailed step-up", () => {
         p: Record<string, unknown>,
       ) => ReactElement;
       const without = renderToStaticMarkup(
-        <Component {...props} hasPassword={false} />,
+        <Intl>
+          <Component {...props} hasPassword={false} />
+        </Intl>,
       );
       expect(without).not.toContain('type="password"');
       expect(without).not.toContain(`id="${id}"`);
       expect(without).toContain(">Email me a code<");
 
       const withPassword = renderToStaticMarkup(
-        <Component {...props} hasPassword />,
+        <Intl>
+          <Component {...props} hasPassword />
+        </Intl>,
       );
       expect(withPassword).toContain('type="password"');
       expect(withPassword).toContain(`id="${id}"`);
@@ -1345,11 +1392,13 @@ describe("an account with no password confirms with the mailed step-up", () => {
 
   it("PasswordDialog asks for the step-up before setting a first password", () => {
     const html = renderToStaticMarkup(
-      <PasswordDialog
-        hasPassword={false}
-        onClose={() => {}}
-        onSaved={() => {}}
-      />,
+      <Intl>
+        <PasswordDialog
+          hasPassword={false}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />
+      </Intl>,
     );
     expect(html).not.toContain("sec-current-pw");
     expect(html).toContain(">Email me a code<");
@@ -1372,7 +1421,11 @@ describe("an account with no password confirms with the mailed step-up", () => {
     const field = find(tree, (el) => "onStepUpDone" in el.props)!;
     expect(field.props.emailConfigured).toBe(false);
     expect(
-      renderToStaticMarkup(<RegenerateBackupCodesDialog {...props} />),
+      renderToStaticMarkup(
+        <Intl>
+          <RegenerateBackupCodesDialog {...props} />
+        </Intl>,
+      ),
     ).toContain(">Sign in again<");
   });
 
@@ -1482,7 +1535,9 @@ describe("a failed save marks the dialog's fields", () => {
 
   it("keeps the new password's own hint alongside the alert", () => {
     const html = renderToStaticMarkup(
-      <PasswordDialog hasPassword onClose={() => {}} onSaved={() => {}} />,
+      <Intl>
+        <PasswordDialog hasPassword onClose={() => {}} onSaved={() => {}} />
+      </Intl>,
     );
     expect(html).toMatch(
       /id="sec-new-pw"[^>]*aria-describedby="sec-new-pw-hint edit-dialog-error"|aria-describedby="sec-new-pw-hint edit-dialog-error"[^>]*id="sec-new-pw"/,
@@ -1508,7 +1563,9 @@ describe("a failed save marks the dialog's fields", () => {
   it("marks nothing while there is no failure", () => {
     dialogError.error = null;
     const html = renderToStaticMarkup(
-      <RegenerateBackupCodesDialog onClose={() => {}} onIssued={() => {}} />,
+      <Intl>
+        <RegenerateBackupCodesDialog onClose={() => {}} onIssued={() => {}} />
+      </Intl>,
     );
     // The attribute, not the substring: the field primitives carry an aria-invalid: style variant.
     expect(html).not.toContain('aria-invalid="');
@@ -1519,7 +1576,12 @@ describe("a failed save marks the dialog's fields", () => {
 describe("the session and device rows", () => {
   it("join the address and the date without a middle dot anywhere in the tab", () => {
     expect(SOURCE).not.toMatch(/[—–·]/);
-    expect(SOURCE).toContain(", signed in ");
-    expect(SOURCE).toContain(", last used ");
+    const say = sayIn("profile.security");
+    expect(say("signedInFrom", { ip: "203.0.113.10", date: "D" })).toBe(
+      "203.0.113.10, signed in D",
+    );
+    expect(say("lastUsedFrom", { ip: "203.0.113.10", date: "D" })).toBe(
+      "203.0.113.10, last used D",
+    );
   });
 });

@@ -30,6 +30,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import type { ProfileUser } from "@/components/profile/types";
+import { Intl } from "@/tests/_helpers/intl";
+import { sayIn } from "@/tests/components/profile/_say";
 
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
@@ -139,12 +141,14 @@ function renderTab(u: ProfileUser = user()) {
 
 function renderDialog(u: ProfileUser = user()) {
   return renderToStaticMarkup(
-    <ProfileDetailsDialog
-      user={u}
-      onClose={() => {}}
-      onUserPatch={() => {}}
-      onSaved={() => {}}
-    />,
+    <Intl>
+      <ProfileDetailsDialog
+        user={u}
+        onClose={() => {}}
+        onUserPatch={() => {}}
+        onSaved={() => {}}
+      />
+    </Intl>,
   );
 }
 
@@ -249,7 +253,9 @@ describe("the draft", () => {
       oauth,
     );
     const html = renderToStaticMarkup(
-      <ProfileDetailsFields draft={moved} user={oauth} onChange={() => {}} />,
+      <Intl>
+        <ProfileDetailsFields draft={moved} user={oauth} onChange={() => {}} />
+      </Intl>,
     );
     expect(html).toContain(">Email me a code<");
     expect(html).not.toMatch(/type="password"/);
@@ -290,7 +296,9 @@ describe("the draft", () => {
       u,
     );
     const html = renderToStaticMarkup(
-      <ProfileDetailsFields draft={draft} user={u} onChange={() => {}} />,
+      <Intl>
+        <ProfileDetailsFields draft={draft} user={u} onChange={() => {}} />
+      </Intl>,
     );
     expect(html).toMatch(
       /<input[^>]*id="profile-details-password"[^>]*type="password"|<input[^>]*type="password"[^>]*id="profile-details-password"/,
@@ -338,6 +346,7 @@ describe("saveProfileDetails", () => {
       { ...profileDetailsDraftFrom(u), name: "Ada King" },
       u,
       (p) => patches.push(p),
+      sayIn("profile.general"),
     );
     expect(out.ok).toBe(true);
     expect(calls).toHaveLength(1);
@@ -355,7 +364,12 @@ describe("saveProfileDetails", () => {
       ...withDetailsEmail(profileDetailsDraftFrom(u), "ada@new.example", u),
       currentPassword: "  pass word  ",
     };
-    const out = await saveProfileDetails(draft, u, (p) => patches.push(p));
+    const out = await saveProfileDetails(
+      draft,
+      u,
+      (p) => patches.push(p),
+      sayIn("profile.general"),
+    );
     expect(out.ok).toBe(true);
     expect(calls).toHaveLength(1);
     // Not trimmed: a password is whatever the person set, spaces included.
@@ -383,7 +397,12 @@ describe("saveProfileDetails", () => {
       ...withDetailsEmail(profileDetailsDraftFrom(u), "ada@new.example", u),
       currentPassword: "pw",
     };
-    const out = await saveProfileDetails(draft, u, (p) => patches.push(p));
+    const out = await saveProfileDetails(
+      draft,
+      u,
+      (p) => patches.push(p),
+      sayIn("profile.general"),
+    );
     expect(patches).toEqual([{ email: "ada@example.com" }]);
     expect(out).toEqual({
       ok: true,
@@ -410,7 +429,12 @@ describe("saveProfileDetails", () => {
       ),
       currentPassword: "pw",
     };
-    const out = await saveProfileDetails(draft, u, () => {});
+    const out = await saveProfileDetails(
+      draft,
+      u,
+      () => {},
+      sayIn("profile.general"),
+    );
     expect(out).toEqual({
       ok: true,
       message:
@@ -433,7 +457,12 @@ describe("saveProfileDetails", () => {
       ),
       currentPassword: "pw",
     };
-    const out = await saveProfileDetails(draft, u, () => {});
+    const out = await saveProfileDetails(
+      draft,
+      u,
+      () => {},
+      sayIn("profile.general"),
+    );
     expect(calls.map((c) => c.body)).toEqual([
       { name: "Ada King" },
       { email: "ada@new.example", currentPassword: "pw" },
@@ -461,7 +490,12 @@ describe("saveProfileDetails", () => {
       ),
       currentPassword: "wrong",
     };
-    const out = await saveProfileDetails(draft, u, (p) => patches.push(p));
+    const out = await saveProfileDetails(
+      draft,
+      u,
+      (p) => patches.push(p),
+      sayIn("profile.general"),
+    );
     expect(out).toEqual({
       ok: false,
       error:
@@ -483,6 +517,7 @@ describe("saveProfileDetails", () => {
       { ...profileDetailsDraftFrom(u), name: " " },
       u,
       () => {},
+      sayIn("profile.general"),
     );
     expect(out).toEqual({ ok: false, error: "Name cannot be empty." });
     expect(calls).toHaveLength(1);
@@ -501,6 +536,7 @@ describe("saveProfileDetails", () => {
       { ...profileDetailsDraftFrom(u), name: "Ada King" },
       u,
       () => {},
+      sayIn("profile.general"),
     );
     expect(out.ok).toBe(false);
   });

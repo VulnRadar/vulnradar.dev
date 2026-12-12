@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,7 @@ import {
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { getPaidPlans, getPlanById } from "@/lib/billing/catalog";
 import { createBillingPortalSession } from "@/app/actions/stripe";
-import { formatDate } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import type { ProfileTabProps, BillingInfo } from "../types";
 import {
   BillingVerificationModal,
@@ -43,13 +44,13 @@ import {
 import { ModalShell } from "@/components/ui/modal-shell";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { networkFailure, serverFailure } from "@/lib/ui/failure-copy";
 
 /** Whole minutes, one decimal only when there's a fractional remainder worth
  *  showing (e.g. "1.5 min" for 90s, but "3 min" for 180s, not "3.0 min"). */
-function formatMinutes(seconds: number): string {
-  const minutes = seconds / 60;
-  return (Number.isInteger(minutes) ? minutes : minutes.toFixed(1)).toString();
+function formatMinutes(seconds: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
+    Math.round((seconds / 60) * 10) / 10,
+  );
 }
 
 export function ProfileBillingTab({
@@ -58,6 +59,53 @@ export function ProfileBillingTab({
   setSuccess,
   preloadedBillingInfo,
 }: ProfileTabProps) {
+  const t = useTranslations("profile.billing");
+  const locale = useLocale();
+  const fmt = useFormatters();
+  const d = (value: string | null | undefined) => fmt.date(value) ?? "";
+  const money = (amount: number, currency = "usd", digits?: number) =>
+    fmt.number(amount, {
+      style: "currency",
+      currency,
+      maximumFractionDigits: digits,
+    }) ?? String(amount);
+  const count = (value: number) => fmt.number(value) ?? String(value);
+  const minutes = (seconds: number) => formatMinutes(seconds, locale);
+  const longDateTime = (value: string) =>
+    new Date(value).toLocaleString(locale, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+    });
+  // An interval Stripe may add one day: a unit this catalog lacks prints as the
+  // raw word, which reads as English but never as a missing key.
+  const intervalText = (interval: string | null, n: number | null) => {
+    const unit = interval ?? "";
+    const times = n ?? 1;
+    if (!t.has(`interval.${unit}`)) {
+      return times === 1 ? unit : `${times} ${unit}`;
+    }
+    return times === 1
+      ? t(`interval.${unit}`)
+      : t(`intervalCount.${unit}`, { count: times });
+  };
+  const renewsText = (interval: string | null, n: number | null) => {
+    const unit = interval ?? "";
+    const times = n ?? 1;
+    if (!t.has(`renewsEach.${unit}`)) return unit;
+    return times > 1
+      ? t(`renewsEvery.${unit}`, { count: times })
+      : t(`renewsEach.${unit}`);
+  };
+  const statusText = (status: string) =>
+    t.has(`status.${status}`)
+      ? t(`status.${status}`)
+      : status.charAt(0).toUpperCase() + status.slice(1);
+  const strong = (chunks: React.ReactNode) => (
+    <span className="font-semibold">{chunks}</span>
+  );
   // Use preloaded data if available
   const [billingInfo, setBillingInfo] = useState<BillingInfo | null>(
     preloadedBillingInfo ?? null,
@@ -94,14 +142,12 @@ export function ProfileBillingTab({
     try {
       const res = await fetch(API.BILLING);
       if (!res.ok) {
-        setError(
-          "Still could not load your billing details. Try again shortly.",
-        );
+        setError(t("reloadFailed"));
         return;
       }
       setBillingInfo(await res.json());
     } catch {
-      setError("Still could not load your billing details. Try again shortly.");
+      setError(t("reloadFailed"));
     } finally {
       setReloadingBilling(false);
     }
@@ -131,8 +177,8 @@ export function ProfileBillingTab({
           );
           setSuccess(
             gift
-              ? `Subscription canceled. Your gifted plan stays until ${formatDate(gift.expiresAt)}.`
-              : "Subscription canceled. You are now on the free plan.",
+              ? t("canceledGifted", { date: d(gift.expiresAt) })
+              : t("canceledFree"),
           );
         } else {
           setBillingInfo((prev) =>
@@ -146,9 +192,7 @@ export function ProfileBillingTab({
                 }
               : prev,
           );
-          setSuccess(
-            "Subscription will be canceled at the end of the billing period.",
-          );
+          setSuccess(t("cancelAtPeriodEndDone"));
         }
         // plan and subscriptionStatus are both part of MeResponse -- the
         // app-wide useAuth() cache needs telling too, not just this tab's
@@ -158,12 +202,13 @@ export function ProfileBillingTab({
         refreshAuthCache();
         setShowCancelDialog(false);
       } else {
+        const detail = typeof data.error === "string" ? data.error.trim() : "";
         setError(
-          serverFailure("the subscription was not cancelled", data.error),
+          detail ? t("cancelRefused", { detail }) : t("cancelRefusedGeneric"),
         );
       }
     } catch {
-      setError(networkFailure("the subscription was not cancelled"));
+      setError(t("cancelNetwork"));
     } finally {
       setCancelingSubscription(false);
     }
@@ -182,9 +227,7 @@ export function ProfileBillingTab({
       // digest being included. Showing that to someone whose billing action
       // just failed reads as the product being broken with their money in
       // it. The real message is in the server logs under that digest.
-      setError(
-        "Couldn't open the billing portal. Try again in a moment, or contact support if it keeps failing.",
-      );
+      setError(t("portalFailed"));
       setOpeningPortal(false);
     }
     // No finally: a successful call navigates away immediately, so leaving
@@ -215,12 +258,12 @@ export function ProfileBillingTab({
         // subscriptionStatus is part of MeResponse -- see the matching note
         // in handleCancelSubscription above.
         refreshAuthCache();
-        setSuccess("Subscription reactivated successfully.");
+        setSuccess(t("reactivated"));
       } else {
-        setError(data.error || "Failed to reactivate subscription.");
+        setError(data.error || t("reactivateFailed"));
       }
     } catch {
-      setError("Failed to reactivate subscription.");
+      setError(t("reactivateFailed"));
     } finally {
       setReactivatingSubscription(false);
     }
@@ -230,11 +273,10 @@ export function ProfileBillingTab({
     return (
       <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          There is nothing to pay for here
+          {t("offTitle")}
         </h2>
         <p className="text-sm text-muted-foreground mt-2 max-w-prose leading-relaxed">
-          Billing is switched off on this {APP_NAME} deployment. Every account
-          gets the full check set, the full API, and no daily scan ceiling.
+          {t("offBody", { app: APP_NAME })}
         </p>
       </div>
     );
@@ -261,12 +303,10 @@ export function ProfileBillingTab({
           />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">
-              Your billing details could not be loaded
+              {t("loadFailedTitle")}
             </p>
             <p className="text-sm text-muted-foreground mt-1 max-w-prose leading-relaxed">
-              Your plan, your usage, and your subscription are all unknown right
-              now. Nothing has changed about what you are on or what you are
-              charged: this is only a failed read.
+              {t("loadFailedBody")}
             </p>
           </div>
         </div>
@@ -282,7 +322,7 @@ export function ProfileBillingTab({
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             )}
-            {reloadingBilling ? "Loading..." : "Try again"}
+            {reloadingBilling ? t("loading") : t("tryAgain")}
           </Button>
         </div>
       </div>
@@ -296,6 +336,9 @@ export function ProfileBillingTab({
    * is better than the blank line this headline used to be.
    */
   const planLabel = getPlanById(billingInfo.plan)?.name ?? billingInfo.plan;
+  const onFreePlan = billingInfo.plan === "free";
+  const lastPaymentPaid =
+    billingInfo.subscription?.lastPaymentStatus === "paid";
   const currentPlanScans =
     billingInfo.limits[billingInfo.plan as keyof typeof billingInfo.limits] ||
     billingInfo.limits.free;
@@ -312,10 +355,10 @@ export function ProfileBillingTab({
       <section>
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Subscription plan
+            {t("planTitle")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            What you are on, what it costs, and when it renews.
+            {t("planDescription")}
           </p>
         </div>
         <Card className="rounded-xl border border-border bg-card">
@@ -325,12 +368,12 @@ export function ProfileBillingTab({
                 <div
                   className={cn(
                     "flex items-center justify-center h-10 w-10 rounded-lg shrink-0",
-                    billingInfo.plan === "free"
+                    onFreePlan
                       ? "bg-muted"
                       : "bg-primary/10 border border-primary/20",
                   )}
                 >
-                  {billingInfo.plan === "free" ? (
+                  {onFreePlan ? (
                     <Users className="h-5 w-5 text-muted-foreground" />
                   ) : (
                     <Zap className="h-5 w-5 text-primary" />
@@ -354,8 +397,8 @@ export function ProfileBillingTab({
                           wrap, never clip to "25 scans/d...". */}
                   <p className="text-sm text-muted-foreground">
                     {currentPlanScans === -1
-                      ? "Unlimited scans"
-                      : `${currentPlanScans} scans/day`}
+                      ? t("unlimitedScans")
+                      : t("scansPerDay", { count: currentPlanScans })}
                   </p>
                 </div>
               </div>
@@ -371,9 +414,8 @@ export function ProfileBillingTab({
                   )}
                 >
                   {billingInfo.subscription.cancelAtPeriodEnd
-                    ? "Canceling"
-                    : billingInfo.subscription.status.charAt(0).toUpperCase() +
-                      billingInfo.subscription.status.slice(1)}
+                    ? t("canceling")
+                    : statusText(billingInfo.subscription.status)}
                 </Badge>
               )}
             </div>
@@ -388,18 +430,19 @@ export function ProfileBillingTab({
                 {billingInfo.subscription.priceAmount && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">
-                      Billing Amount
+                      {t("billingAmount")}
                     </span>
                     <span className="text-sm font-medium text-foreground">
-                      {new Intl.NumberFormat("en-US", {
-                        style: "currency",
-                        currency:
+                      {t("amountPer", {
+                        amount: money(
+                          billingInfo.subscription.priceAmount,
                           billingInfo.subscription.priceCurrency || "usd",
-                      }).format(billingInfo.subscription.priceAmount)}
-                      /
-                      {billingInfo.subscription.priceIntervalCount === 1
-                        ? billingInfo.subscription.priceInterval
-                        : `${billingInfo.subscription.priceIntervalCount} ${billingInfo.subscription.priceInterval}s`}
+                        ),
+                        interval: intervalText(
+                          billingInfo.subscription.priceInterval,
+                          billingInfo.subscription.priceIntervalCount,
+                        ),
+                      })}
                     </span>
                   </div>
                 )}
@@ -409,10 +452,10 @@ export function ProfileBillingTab({
                   !billingInfo.subscription.cancelAtPeriodEnd && (
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-muted-foreground">
-                        Next Billing Date
+                        {t("nextBillingDate")}
                       </span>
                       <span className="text-sm font-medium text-foreground">
-                        {formatDate(billingInfo.subscription.nextBillingDate)}
+                        {d(billingInfo.subscription.nextBillingDate)}
                       </span>
                     </div>
                   )}
@@ -421,22 +464,23 @@ export function ProfileBillingTab({
                 {billingInfo.subscription.lastPaymentDate && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">
-                      Last Payment
+                      {t("lastPayment")}
                     </span>
                     <span className="text-sm font-medium text-foreground">
-                      {billingInfo.subscription.lastPaymentAmount &&
-                        new Intl.NumberFormat("en-US", {
-                          style: "currency",
-                          currency:
-                            billingInfo.subscription.priceCurrency || "usd",
-                        }).format(
-                          billingInfo.subscription.lastPaymentAmount,
-                        )}{" "}
-                      on {formatDate(billingInfo.subscription.lastPaymentDate)}
-                      {billingInfo.subscription.lastPaymentStatus ===
-                        "paid" && (
+                      {billingInfo.subscription.lastPaymentAmount
+                        ? t("lastPaymentOn", {
+                            amount: money(
+                              billingInfo.subscription.lastPaymentAmount,
+                              billingInfo.subscription.priceCurrency || "usd",
+                            ),
+                            date: d(billingInfo.subscription.lastPaymentDate),
+                          })
+                        : t("lastPaymentDateOnly", {
+                            date: d(billingInfo.subscription.lastPaymentDate),
+                          })}
+                      {lastPaymentPaid && (
                         <Badge className="ml-2 bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/25 text-xs">
-                          Paid
+                          {t("paid")}
                         </Badge>
                       )}
                     </span>
@@ -445,11 +489,11 @@ export function ProfileBillingTab({
 
                 {billingInfo.subscription.cancelAtPeriodEnd && (
                   <InlineAlert tone="warning" live="off" className="mt-2">
-                    Your subscription will end on{" "}
                     {billingInfo.subscription.currentPeriodEnd
-                      ? formatDate(billingInfo.subscription.currentPeriodEnd)
-                      : "the end of your billing period"}
-                    . You&apos;ll keep access until then.
+                      ? t("endsOn", {
+                          date: d(billingInfo.subscription.currentPeriodEnd),
+                        })
+                      : t("endsOnPeriod")}
                   </InlineAlert>
                 )}
               </div>
@@ -462,7 +506,7 @@ export function ProfileBillingTab({
                   <div className="flex items-center gap-2">
                     <Lock className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm font-medium text-foreground">
-                      Sensitive Billing Details
+                      {t("sensitiveTitle")}
                     </span>
                   </div>
                   <Button
@@ -482,12 +526,12 @@ export function ProfileBillingTab({
                     {sensitiveInfoVisible ? (
                       <>
                         <EyeOff className="h-4 w-4" />
-                        Hide
+                        {t("hide")}
                       </>
                     ) : (
                       <>
                         <Eye className="h-4 w-4" />
-                        Reveal
+                        {t("reveal")}
                       </>
                     )}
                   </Button>
@@ -499,11 +543,13 @@ export function ProfileBillingTab({
                     {sensitiveData.paymentMethod && (
                       <div className="space-y-2">
                         <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                          Payment Method
+                          {t("paymentMethod")}
                         </h3>
                         <div className="bg-muted/30 rounded-lg p-3 space-y-2">
                           <div className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">Card</span>
+                            <span className="text-muted-foreground">
+                              {t("card")}
+                            </span>
                             <span className="font-mono text-foreground flex items-center gap-2">
                               <CreditCard className="h-4 w-4" />
                               <span className="capitalize">
@@ -516,7 +562,7 @@ export function ProfileBillingTab({
                             sensitiveData.paymentMethod.cardExpYear && (
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-muted-foreground">
-                                  Expires
+                                  {t("expires")}
                                 </span>
                                 <span className="font-mono text-foreground">
                                   {sensitiveData.paymentMethod.cardExpMonth
@@ -532,7 +578,7 @@ export function ProfileBillingTab({
                           {sensitiveData.paymentMethod.billingEmail && (
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="text-muted-foreground shrink-0">
-                                Billing Email
+                                {t("billingEmail")}
                               </span>
                               <span className="text-foreground text-xs font-mono truncate min-w-0">
                                 {sensitiveData.paymentMethod.billingEmail}
@@ -542,14 +588,14 @@ export function ProfileBillingTab({
                           {sensitiveData.paymentMethod.cardSupports3dSecure && (
                             <div className="flex items-center justify-between text-sm">
                               <span className="text-muted-foreground">
-                                Security
+                                {t("security")}
                               </span>
                               <span className="text-foreground inline-flex items-center gap-1">
                                 <Check
                                   className="h-3.5 w-3.5 text-[hsl(var(--success))]"
                                   aria-hidden="true"
                                 />
-                                3D Secure
+                                {t("threeDSecure")}
                               </span>
                             </div>
                           )}
@@ -560,32 +606,34 @@ export function ProfileBillingTab({
                     {/* Subscription Details Section */}
                     <div className="space-y-2">
                       <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Subscription Info
+                        {t("subscriptionInfo")}
                       </h3>
                       <div className="bg-muted/30 rounded-lg p-3 space-y-2">
                         {sensitiveData.created && (
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">
-                              Created
+                              {t("created")}
                             </span>
                             <span className="text-foreground">
-                              {formatDate(sensitiveData.created)}
+                              {d(sensitiveData.created)}
                             </span>
                           </div>
                         )}
                         {sensitiveData.currentPeriodEnd && (
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">
-                              Billing Period Ends
+                              {t("periodEnds")}
                             </span>
                             <span className="text-foreground">
-                              {formatDate(sensitiveData.currentPeriodEnd)}
+                              {d(sensitiveData.currentPeriodEnd)}
                             </span>
                           </div>
                         )}
                         {sensitiveData.hasTrialPeriod && (
                           <div className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">Trial</span>
+                            <span className="text-muted-foreground">
+                              {t("trial")}
+                            </span>
                             <span className="text-foreground inline-flex items-center gap-1">
                               {sensitiveData.isOnTrial ? (
                                 <>
@@ -593,10 +641,10 @@ export function ProfileBillingTab({
                                     className="h-3.5 w-3.5 text-[hsl(var(--success))]"
                                     aria-hidden="true"
                                   />
-                                  Active
+                                  {t("trialActive")}
                                 </>
                               ) : (
-                                "Ended"
+                                t("trialEnded")
                               )}
                             </span>
                           </div>
@@ -604,13 +652,13 @@ export function ProfileBillingTab({
                         {sensitiveData.billingInterval && (
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">
-                              Renews
+                              {t("renews")}
                             </span>
-                            <span className="text-foreground capitalize">
-                              {sensitiveData.billingIntervalCount &&
-                              sensitiveData.billingIntervalCount > 1
-                                ? `Every ${sensitiveData.billingIntervalCount} ${sensitiveData.billingInterval}s`
-                                : sensitiveData.billingInterval}
+                            <span className="text-foreground">
+                              {renewsText(
+                                sensitiveData.billingInterval,
+                                sensitiveData.billingIntervalCount,
+                              )}
                             </span>
                           </div>
                         )}
@@ -621,13 +669,13 @@ export function ProfileBillingTab({
                     {sensitiveData.invoice && (
                       <div className="space-y-2">
                         <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                          Latest Invoice
+                          {t("latestInvoice")}
                         </h3>
                         <div className="bg-muted/30 rounded-lg p-3 space-y-2">
                           {sensitiveData.invoice.number && (
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="text-muted-foreground shrink-0">
-                                Invoice #
+                                {t("invoiceNumber")}
                               </span>
                               <span className="font-mono text-foreground truncate min-w-0">
                                 {sensitiveData.invoice.number}
@@ -637,27 +685,27 @@ export function ProfileBillingTab({
                           {sensitiveData.invoice.created && (
                             <div className="flex items-center justify-between text-sm">
                               <span className="text-muted-foreground">
-                                Date
+                                {t("date")}
                               </span>
                               <span className="text-foreground">
-                                {formatDate(sensitiveData.invoice.created)}
+                                {d(sensitiveData.invoice.created)}
                               </span>
                             </div>
                           )}
                           {sensitiveData.invoice.total !== null && (
                             <div className="flex items-center justify-between text-sm font-medium">
                               <span className="text-muted-foreground">
-                                Total
+                                {t("total")}
                               </span>
                               <span className="text-foreground">
-                                ${sensitiveData.invoice.total.toFixed(2)}
+                                {money(sensitiveData.invoice.total, "usd")}
                               </span>
                             </div>
                           )}
                           {sensitiveData.invoice.status && (
                             <div className="flex items-center justify-between text-sm">
                               <span className="text-muted-foreground">
-                                Status
+                                {t("statusLabel")}
                               </span>
                               <Badge
                                 className={cn(
@@ -666,10 +714,13 @@ export function ProfileBillingTab({
                                     : "bg-muted text-muted-foreground",
                                 )}
                               >
-                                {sensitiveData.invoice.status
-                                  .charAt(0)
-                                  .toUpperCase() +
-                                  sensitiveData.invoice.status.slice(1)}
+                                {t.has(
+                                  `invoiceStatus.${sensitiveData.invoice.status}`,
+                                )
+                                  ? t(
+                                      `invoiceStatus.${sensitiveData.invoice.status}`,
+                                    )
+                                  : sensitiveData.invoice.status}
                               </Badge>
                             </div>
                           )}
@@ -681,7 +732,7 @@ export function ProfileBillingTab({
                                 rel="noopener noreferrer"
                                 className="text-xs text-primary hover:underline"
                               >
-                                View Invoice
+                                {t("viewInvoice")}
                               </a>
                             )}
                             {sensitiveData.invoice.pdfUrl && (
@@ -691,7 +742,7 @@ export function ProfileBillingTab({
                                 rel="noopener noreferrer"
                                 className="text-xs text-primary hover:underline"
                               >
-                                Download PDF
+                                {t("downloadPdf")}
                               </a>
                             )}
                           </div>
@@ -702,12 +753,12 @@ export function ProfileBillingTab({
                     {/* Subscription IDs Section */}
                     <div className="space-y-2">
                       <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Reference IDs & Metadata
+                        {t("referenceIds")}
                       </h3>
                       <div className="bg-muted/30 rounded-lg p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2 text-sm">
                           <span className="text-muted-foreground shrink-0">
-                            Customer ID
+                            {t("customerId")}
                           </span>
                           <span className="font-mono text-xs text-foreground truncate min-w-0">
                             {sensitiveData.stripeCustomerId}
@@ -715,7 +766,7 @@ export function ProfileBillingTab({
                         </div>
                         <div className="flex items-center justify-between gap-2 text-sm">
                           <span className="text-muted-foreground shrink-0">
-                            Subscription ID
+                            {t("subscriptionId")}
                           </span>
                           <span className="font-mono text-xs text-foreground truncate min-w-0">
                             {sensitiveData.stripeSubscriptionId}
@@ -724,7 +775,7 @@ export function ProfileBillingTab({
                         {sensitiveData.stripePaymentMethodId && (
                           <div className="flex items-center justify-between gap-2 text-sm">
                             <span className="text-muted-foreground shrink-0">
-                              Payment Method ID
+                              {t("paymentMethodId")}
                             </span>
                             <span className="font-mono text-xs text-foreground truncate min-w-0">
                               {sensitiveData.stripePaymentMethodId}
@@ -734,7 +785,7 @@ export function ProfileBillingTab({
                         {sensitiveData.productId && (
                           <div className="flex items-center justify-between gap-2 text-sm">
                             <span className="text-muted-foreground shrink-0">
-                              Product ID
+                              {t("productId")}
                             </span>
                             <span className="font-mono text-xs text-foreground truncate min-w-0">
                               {sensitiveData.productId}
@@ -743,7 +794,9 @@ export function ProfileBillingTab({
                         )}
                         {sensitiveData.liveMode !== undefined && (
                           <div className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">Mode</span>
+                            <span className="text-muted-foreground">
+                              {t("mode")}
+                            </span>
                             <Badge
                               className={
                                 sensitiveData.liveMode
@@ -751,17 +804,19 @@ export function ProfileBillingTab({
                                   : "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/25"
                               }
                             >
-                              {sensitiveData.liveMode ? "Live" : "Test"}
+                              {sensitiveData.liveMode
+                                ? t("modeLive")
+                                : t("modeTest")}
                             </Badge>
                           </div>
                         )}
                         {sensitiveData.created && (
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">
-                              Created
+                              {t("created")}
                             </span>
                             <span className="text-foreground">
-                              {formatDate(sensitiveData.created)}
+                              {d(sensitiveData.created)}
                             </span>
                           </div>
                         )}
@@ -769,18 +824,16 @@ export function ProfileBillingTab({
                     </div>
 
                     <p className="text-xs text-muted-foreground pt-2 italic">
-                      This information is securely fetched each time you verify.
-                      Click &quot;Hide&quot; to clear it.
+                      {t("sensitiveFooter")}
                     </p>
                   </div>
                 ) : sensitiveInfoVisible ? (
                   <p className="text-sm text-muted-foreground pt-2">
-                    No billing information available
+                    {t("noSensitive")}
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground pt-2">
-                    Click &quot;Reveal&quot; and verify your email to view
-                    payment details, invoices, and billing address
+                    {t("revealHint")}
                   </p>
                 )}
               </div>
@@ -790,28 +843,33 @@ export function ProfileBillingTab({
             {billingInfo.giftedSubscription && (
               <div className="flex flex-col gap-3 p-4 rounded-lg border border-primary/30 bg-primary/5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Status</span>
+                  <span className="text-sm text-muted-foreground">
+                    {t("statusLabel")}
+                  </span>
                   <Badge className="bg-primary/10 text-primary border-primary/20">
-                    Gifted
+                    {t("giftedStatus")}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">
-                    Gift Period
+                    {t("giftPeriod")}
                   </span>
                   <span className="text-sm font-medium text-foreground">
-                    {formatDate(billingInfo.giftedSubscription.startedAt)} -{" "}
-                    {formatDate(billingInfo.giftedSubscription.expiresAt)}
+                    {t("giftRange", {
+                      start: d(billingInfo.giftedSubscription.startedAt),
+                      end: d(billingInfo.giftedSubscription.expiresAt),
+                    })}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 p-3 rounded-lg bg-primary/10 border border-primary/20 mt-2">
                   <Gift className="h-4 w-4 text-primary shrink-0" />
                   <p className="text-sm text-primary">
-                    You have a gifted{" "}
-                    {getPlanById(billingInfo.giftedSubscription.plan)?.name ||
-                      billingInfo.giftedSubscription.plan}{" "}
-                    subscription until{" "}
-                    {formatDate(billingInfo.giftedSubscription.expiresAt)}.
+                    {t("giftNotice", {
+                      plan:
+                        getPlanById(billingInfo.giftedSubscription.plan)
+                          ?.name || billingInfo.giftedSubscription.plan,
+                      date: d(billingInfo.giftedSubscription.expiresAt),
+                    })}
                   </p>
                 </div>
               </div>
@@ -832,12 +890,12 @@ export function ProfileBillingTab({
                   {openingPortal ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Opening...
+                      {t("opening")}
                     </>
                   ) : (
                     <>
                       <ExternalLink className="h-4 w-4" />
-                      Manage billing & view invoices
+                      {t("manageBilling")}
                     </>
                   )}
                 </Button>
@@ -851,12 +909,12 @@ export function ProfileBillingTab({
                     {reactivatingSubscription ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Reactivating...
+                        {t("reactivating")}
                       </>
                     ) : (
                       <>
                         <RefreshCw className="h-4 w-4" />
-                        Reactivate Subscription
+                        {t("reactivate")}
                       </>
                     )}
                   </Button>
@@ -867,7 +925,7 @@ export function ProfileBillingTab({
                     onClick={() => setShowCancelDialog(true)}
                     className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
                   >
-                    Cancel subscription
+                    {t("cancelButton")}
                   </Button>
                 )}
               </div>
@@ -878,10 +936,10 @@ export function ProfileBillingTab({
                     The scans per day come from GET /billing's live limits,
                     not the catalog, whose numbers are the shipped defaults
                     an admin may since have changed. */}
-            {billingInfo.plan === "free" && (
+            {onFreePlan && (
               <div className="flex flex-col gap-3 pt-4 border-t border-border">
                 <p className="text-sm font-medium text-muted-foreground">
-                  Available plans
+                  {t("availablePlans")}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {getPaidPlans().map((paidPlan, i) => (
@@ -896,7 +954,7 @@ export function ProfileBillingTab({
                     >
                       {i === 1 && (
                         <Badge className="absolute -top-2 right-2 text-[10px] bg-primary text-primary-foreground">
-                          Popular
+                          {t("popular")}
                         </Badge>
                       )}
                       <p className="font-medium text-foreground text-sm">
@@ -904,11 +962,15 @@ export function ProfileBillingTab({
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {billingInfo.limits[paidPlan.id] === -1
-                          ? "Unlimited scans"
-                          : `${billingInfo.limits[paidPlan.id]} scans/day`}
+                          ? t("unlimitedScans")
+                          : t("scansPerDay", {
+                              count: billingInfo.limits[paidPlan.id],
+                            })}
                       </p>
                       <p className="text-sm font-semibold text-primary mt-1">
-                        ${(paidPlan.priceInCents / 100).toFixed(0)}/mo
+                        {t("pricePerMonth", {
+                          price: money(paidPlan.priceInCents / 100, "usd", 0),
+                        })}
                       </p>
                     </div>
                   ))}
@@ -916,7 +978,7 @@ export function ProfileBillingTab({
                 <Button asChild className="w-full mt-2 gap-2">
                   <a href={ROUTES.PRICING}>
                     <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                    View all plans
+                    {t("viewAllPlans")}
                   </a>
                 </Button>
               </div>
@@ -931,10 +993,10 @@ export function ProfileBillingTab({
       <section className="border-t border-border/50 pt-8">
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Daily scans
+            {t("dailyTitle")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Scan requests against your plan's ceiling. Resets at midnight UTC.
+            {t("dailyDescription")}
           </p>
         </div>
         <Card className="rounded-xl border border-border bg-card">
@@ -947,13 +1009,12 @@ export function ProfileBillingTab({
                 />
                 <div>
                   <p className="font-medium text-foreground">
-                    Unlimited Access
+                    {t("unlimitedAccess")}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    You have unlimited scans
-                    {billingInfo.plan !== "free" &&
-                      ` with your ${getPlanById(billingInfo.plan)?.name || billingInfo.plan} plan`}
-                    .
+                    {!onFreePlan
+                      ? t("unlimitedScansBodyPlan", { plan: planLabel })
+                      : t("unlimitedScansBody")}
                   </p>
                 </div>
               </div>
@@ -968,18 +1029,20 @@ export function ProfileBillingTab({
                       </span>
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      scans used today
+                      {t("scansUsedToday")}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-semibold text-foreground">
                       {billingInfo.usage.remaining}
                     </p>
-                    <p className="text-sm text-muted-foreground">remaining</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("remaining")}
+                    </p>
                   </div>
                 </div>
                 <Progress
-                  aria-label="Daily scans used"
+                  aria-label={t("dailyUsedLabel")}
                   value={Math.min(
                     100,
                     (billingInfo.usage.used / billingInfo.usage.limit) * 100,
@@ -988,29 +1051,27 @@ export function ProfileBillingTab({
                 />
                 {billingInfo.usage.remaining === 0 && (
                   <InlineAlert tone="error" live="off">
-                    Daily scan limit reached. Upgrade your plan or wait until
-                    midnight UTC for the limit to reset.
+                    {t("dailyLimitReached")}
                   </InlineAlert>
                 )}
                 {billingInfo.usage.remaining > 0 &&
                   billingInfo.usage.remaining <= 10 && (
                     <InlineAlert tone="warning" live="off">
-                      Running low on scans. Consider upgrading for more
-                      capacity.
+                      {t("runningLow")}
                     </InlineAlert>
                   )}
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>
-                    Resets at{" "}
-                    {new Date(billingInfo.usage.resetsAt).toLocaleTimeString(
-                      [],
-                      {
+                    {t("resetsAtTime", {
+                      time: new Date(
+                        billingInfo.usage.resetsAt,
+                      ).toLocaleTimeString(locale, {
                         hour: "2-digit",
                         minute: "2-digit",
                         timeZoneName: "short",
-                      },
-                    )}
+                      }),
+                    })}
                   </span>
                 </div>
               </>
@@ -1023,11 +1084,10 @@ export function ProfileBillingTab({
       <section>
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            AI usage
+            {t("aiTitle")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            AI finding verification tokens. Scan summaries are free, and AI chat
-            is free but rate limited.
+            {t("aiDescription")}
           </p>
         </div>
         <Card className="rounded-xl border border-border bg-card">
@@ -1040,12 +1100,12 @@ export function ProfileBillingTab({
                 />
                 <div>
                   <p className="font-medium text-foreground">
-                    Unlimited AI verification
+                    {t("aiUnlimited")}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {billingInfo.aiUsage.usingOwnAi
-                      ? "You're using your own AI provider key, so this never counts against a plan limit."
-                      : "No cap applies to your account."}
+                      ? t("ownKeyNoLimit")
+                      : t("noCap")}
                   </p>
                 </div>
               </div>
@@ -1054,27 +1114,31 @@ export function ProfileBillingTab({
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-2xl font-bold text-foreground">
-                      {billingInfo.aiUsage.used.toLocaleString()}{" "}
+                      {count(billingInfo.aiUsage.used)}{" "}
                       <span className="text-muted-foreground text-base font-normal">
-                        / {billingInfo.aiUsage.limit.toLocaleString()}
+                        / {count(billingInfo.aiUsage.limit)}
                       </span>
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      verification tokens used
+                      {t("aiTokensUsed")}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-semibold text-foreground">
-                      {Math.max(
-                        0,
-                        billingInfo.aiUsage.limit - billingInfo.aiUsage.used,
-                      ).toLocaleString()}
+                      {count(
+                        Math.max(
+                          0,
+                          billingInfo.aiUsage.limit - billingInfo.aiUsage.used,
+                        ),
+                      )}
                     </p>
-                    <p className="text-sm text-muted-foreground">remaining</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("remaining")}
+                    </p>
                   </div>
                 </div>
                 <Progress
-                  aria-label="AI verification tokens used"
+                  aria-label={t("aiUsedLabel")}
                   value={Math.min(
                     100,
                     (billingInfo.aiUsage.used / billingInfo.aiUsage.limit) *
@@ -1090,30 +1154,21 @@ export function ProfileBillingTab({
                         aria-hidden="true"
                       />
                       <p className="text-sm text-foreground">
-                        Free tokens for this window are used up. Verification
-                        keeps working, drawing from your{" "}
-                        {billingInfo.aiUsage.creditBalance.toLocaleString()}{" "}
-                        purchased tokens below.
+                        {t("aiFreeUsedUp", {
+                          balance: count(billingInfo.aiUsage.creditBalance),
+                        })}
                       </p>
                     </div>
                   ) : (
                     <InlineAlert tone="error" live="off">
-                      AI verification limit reached for this window. Upgrade
-                      your plan, buy AI tokens below, wait for it to reset, or
-                      connect your own AI provider key in Profile &gt; AI
-                      settings.
+                      {t("aiLimitReached")}
                     </InlineAlert>
                   ))}
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>
-                    Resets{" "}
-                    {new Date(billingInfo.aiUsage.resetsAt).toLocaleString([], {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZoneName: "short",
+                    {t("resetsAtDateTime", {
+                      date: longDateTime(billingInfo.aiUsage.resetsAt),
                     })}
                   </span>
                 </div>
@@ -1126,10 +1181,10 @@ export function ProfileBillingTab({
                   aria-hidden="true"
                 />
                 <p className="text-sm text-foreground">
-                  <span className="font-semibold">
-                    {billingInfo.aiUsage.creditBalance.toLocaleString()}
-                  </span>{" "}
-                  purchased AI tokens available, on top of the plan above
+                  {t.rich("aiPurchased", {
+                    balance: count(billingInfo.aiUsage.creditBalance),
+                    strong,
+                  })}
                 </p>
               </div>
             )}
@@ -1137,11 +1192,10 @@ export function ProfileBillingTab({
               <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
                 <div>
                   <p className="text-sm font-medium text-foreground">
-                    Need more AI verification?
+                    {t("aiNeedMore")}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Pick a token amount on the checkout page. Tokens never
-                    expire and are not reset by the window above.
+                    {t("aiNeedMoreBody")}
                   </p>
                 </div>
                 <Button
@@ -1150,7 +1204,7 @@ export function ProfileBillingTab({
                   className="h-8 shrink-0"
                   asChild
                 >
-                  <a href="/ai-credits">Buy more credits</a>
+                  <a href="/ai-credits">{t("buyMoreCredits")}</a>
                 </Button>
               </div>
             )}
@@ -1162,10 +1216,10 @@ export function ProfileBillingTab({
       <section>
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            GitHub review usage
+            {t("githubTitle")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            AI code review tokens for connected GitHub repo scans.
+            {t("githubDescription")}
           </p>
         </div>
         <Card className="rounded-xl border border-border bg-card">
@@ -1178,12 +1232,12 @@ export function ProfileBillingTab({
                 />
                 <div>
                   <p className="font-medium text-foreground">
-                    Unlimited GitHub review
+                    {t("githubUnlimited")}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {billingInfo.githubReviewUsage.usingOwnAi
-                      ? "You're using your own AI provider key, so this never counts against a plan limit."
-                      : "No cap applies to your account."}
+                      ? t("ownKeyNoLimit")
+                      : t("noCap")}
                   </p>
                 </div>
               </div>
@@ -1195,11 +1249,10 @@ export function ProfileBillingTab({
                 />
                 <div>
                   <p className="font-medium text-foreground">
-                    Not included on your plan
+                    {t("notIncluded")}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    You get one free GitHub AI review every 24 hours as a taste
-                    of the feature. Upgrade for regular access.
+                    {t("githubTaste")}
                   </p>
                 </div>
               </div>
@@ -1208,28 +1261,32 @@ export function ProfileBillingTab({
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-2xl font-bold text-foreground">
-                      {billingInfo.githubReviewUsage.used.toLocaleString()}{" "}
+                      {count(billingInfo.githubReviewUsage.used)}{" "}
                       <span className="text-muted-foreground text-base font-normal">
-                        / {billingInfo.githubReviewUsage.limit.toLocaleString()}
+                        / {count(billingInfo.githubReviewUsage.limit)}
                       </span>
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      review tokens used
+                      {t("reviewTokensUsed")}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-semibold text-foreground">
-                      {Math.max(
-                        0,
-                        billingInfo.githubReviewUsage.limit -
-                          billingInfo.githubReviewUsage.used,
-                      ).toLocaleString()}
+                      {count(
+                        Math.max(
+                          0,
+                          billingInfo.githubReviewUsage.limit -
+                            billingInfo.githubReviewUsage.used,
+                        ),
+                      )}
                     </p>
-                    <p className="text-sm text-muted-foreground">remaining</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("remaining")}
+                    </p>
                   </div>
                 </div>
                 <Progress
-                  aria-label="GitHub review tokens used"
+                  aria-label={t("githubUsedLabel")}
                   value={Math.min(
                     100,
                     (billingInfo.githubReviewUsage.used /
@@ -1247,32 +1304,25 @@ export function ProfileBillingTab({
                         aria-hidden="true"
                       />
                       <p className="text-sm text-foreground">
-                        Free tokens for this window are used up. Review keeps
-                        working, drawing from your{" "}
-                        {billingInfo.githubReviewUsage.creditBalance.toLocaleString()}{" "}
-                        purchased tokens below.
+                        {t("githubFreeUsedUp", {
+                          balance: count(
+                            billingInfo.githubReviewUsage.creditBalance,
+                          ),
+                        })}
                       </p>
                     </div>
                   ) : (
                     <InlineAlert tone="error" live="off">
-                      AI review limit reached for this window. Upgrade your
-                      plan, buy GitHub review tokens below, wait for it to
-                      reset, or connect your own AI provider key in Profile &gt;
-                      AI settings.
+                      {t("githubLimitReached")}
                     </InlineAlert>
                   ))}
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>
-                    Resets{" "}
-                    {new Date(
-                      billingInfo.githubReviewUsage.resetsAt,
-                    ).toLocaleString([], {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZoneName: "short",
+                    {t("resetsAtDateTime", {
+                      date: longDateTime(
+                        billingInfo.githubReviewUsage.resetsAt,
+                      ),
                     })}
                   </span>
                 </div>
@@ -1285,11 +1335,10 @@ export function ProfileBillingTab({
                   aria-hidden="true"
                 />
                 <p className="text-sm text-foreground">
-                  <span className="font-semibold">
-                    {billingInfo.githubReviewUsage.creditBalance.toLocaleString()}
-                  </span>{" "}
-                  purchased GitHub review tokens available, on top of the plan
-                  above
+                  {t.rich("githubPurchased", {
+                    balance: count(billingInfo.githubReviewUsage.creditBalance),
+                    strong,
+                  })}
                 </p>
               </div>
             )}
@@ -1299,11 +1348,10 @@ export function ProfileBillingTab({
                 <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
                   <div>
                     <p className="text-sm font-medium text-foreground">
-                      Need more GitHub review?
+                      {t("githubNeedMore")}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Pick a token amount on the checkout page. Tokens never
-                      expire and are not reset by the window above.
+                      {t("aiNeedMoreBody")}
                     </p>
                   </div>
                   <Button
@@ -1312,7 +1360,7 @@ export function ProfileBillingTab({
                     className="h-8 shrink-0"
                     asChild
                   >
-                    <a href="/github-credits">Buy more credits</a>
+                    <a href="/github-credits">{t("buyMoreCredits")}</a>
                   </Button>
                 </div>
               )}
@@ -1324,10 +1372,10 @@ export function ProfileBillingTab({
       <section>
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Live-browser usage
+            {t("browserTitle")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Minutes spent in the interactive browser viewer.
+            {t("browserDescription")}
           </p>
         </div>
         <Card className="rounded-xl border border-border bg-card">
@@ -1340,11 +1388,9 @@ export function ProfileBillingTab({
                 />
                 <div>
                   <p className="font-medium text-foreground">
-                    Unlimited live-browser minutes
+                    {t("browserUnlimited")}
                   </p>
-                  <p className="text-sm text-muted-foreground">
-                    No cap applies to your account.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t("noCap")}</p>
                 </div>
               </div>
             ) : billingInfo.browserbaseUsage.limitMinutes === 0 ? (
@@ -1355,10 +1401,10 @@ export function ProfileBillingTab({
                 />
                 <div>
                   <p className="font-medium text-foreground">
-                    Not included on your plan
+                    {t("notIncluded")}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Upgrade for access, or buy live-browser minutes below.
+                    {t("browserUpgrade")}
                   </p>
                 </div>
               </div>
@@ -1367,18 +1413,20 @@ export function ProfileBillingTab({
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-2xl font-bold text-foreground">
-                      {formatMinutes(billingInfo.browserbaseUsage.usedSeconds)}{" "}
+                      {minutes(billingInfo.browserbaseUsage.usedSeconds)}{" "}
                       <span className="text-muted-foreground text-base font-normal">
-                        / {billingInfo.browserbaseUsage.limitMinutes} min
+                        {t("browserLimitMinutes", {
+                          limit: billingInfo.browserbaseUsage.limitMinutes,
+                        })}
                       </span>
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      used this month
+                      {t("usedThisMonth")}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-semibold text-foreground">
-                      {formatMinutes(
+                      {minutes(
                         Math.max(
                           0,
                           billingInfo.browserbaseUsage.limitMinutes * 60 -
@@ -1387,12 +1435,12 @@ export function ProfileBillingTab({
                       )}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      min remaining
+                      {t("minRemaining")}
                     </p>
                   </div>
                 </div>
                 <Progress
-                  aria-label="Live-browser minutes used this month"
+                  aria-label={t("browserUsedLabel")}
                   value={Math.min(
                     100,
                     (billingInfo.browserbaseUsage.usedSeconds /
@@ -1410,33 +1458,23 @@ export function ProfileBillingTab({
                         aria-hidden="true"
                       />
                       <p className="text-sm text-foreground">
-                        Free minutes for this month are used up. Sessions keep
-                        working, drawing from your{" "}
-                        {formatMinutes(
-                          billingInfo.browserbaseUsage.creditBalanceSeconds,
-                        )}{" "}
-                        purchased minutes below.
+                        {t("browserFreeUsedUp", {
+                          balance: minutes(
+                            billingInfo.browserbaseUsage.creditBalanceSeconds,
+                          ),
+                        })}
                       </p>
                     </div>
                   ) : (
                     <InlineAlert tone="error" live="off">
-                      Live-browser minute limit reached for this month. Upgrade
-                      your plan, buy more minutes below, or wait for it to
-                      reset.
+                      {t("browserLimitReached")}
                     </InlineAlert>
                   ))}
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>
-                    Resets{" "}
-                    {new Date(
-                      billingInfo.browserbaseUsage.resetsAt,
-                    ).toLocaleString([], {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZoneName: "short",
+                    {t("resetsAtDateTime", {
+                      date: longDateTime(billingInfo.browserbaseUsage.resetsAt),
                     })}
                   </span>
                 </div>
@@ -1449,13 +1487,12 @@ export function ProfileBillingTab({
                   aria-hidden="true"
                 />
                 <p className="text-sm text-foreground">
-                  <span className="font-semibold">
-                    {formatMinutes(
+                  {t.rich("browserPurchased", {
+                    balance: minutes(
                       billingInfo.browserbaseUsage.creditBalanceSeconds,
-                    )}
-                  </span>{" "}
-                  purchased live-browser minutes available, on top of the plan
-                  above
+                    ),
+                    strong,
+                  })}
                 </p>
               </div>
             )}
@@ -1463,11 +1500,10 @@ export function ProfileBillingTab({
               <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
                 <div>
                   <p className="text-sm font-medium text-foreground">
-                    Need more live-browser time?
+                    {t("browserNeedMore")}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Pick a minute amount on the checkout page. Minutes never
-                    expire and are not reset by the month above.
+                    {t("browserNeedMoreBody")}
                   </p>
                 </div>
                 <Button
@@ -1476,7 +1512,7 @@ export function ProfileBillingTab({
                   className="h-8 shrink-0"
                   asChild
                 >
-                  <a href="/browser-credits">Buy more minutes</a>
+                  <a href="/browser-credits">{t("buyMoreMinutes")}</a>
                 </Button>
               </div>
             )}
@@ -1494,8 +1530,8 @@ export function ProfileBillingTab({
       <ModalShell
         open={showCancelDialog}
         onClose={() => setShowCancelDialog(false)}
-        title="Cancel Subscription"
-        description="Choose how you'd like to cancel"
+        title={t("cancelDialogTitle")}
+        description={t("cancelDialogDescription")}
         icon={
           <XCircle
             className="h-4 w-4 shrink-0 text-destructive"
@@ -1510,7 +1546,7 @@ export function ProfileBillingTab({
               onClick={() => setShowCancelDialog(false)}
               disabled={cancelingSubscription}
             >
-              Keep Subscription
+              {t("keepSubscription")}
             </Button>
             <Button
               variant={cancelType === "immediate" ? "destructive" : "default"}
@@ -1523,12 +1559,12 @@ export function ProfileBillingTab({
               {cancelingSubscription ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Canceling...
+                  {t("cancelling")}
                 </>
               ) : cancelType === "immediate" ? (
-                "Cancel Now"
+                t("cancelNow")
               ) : (
-                "Cancel at Period End"
+                t("cancelAtEnd")
               )}
             </Button>
           </>
@@ -1552,13 +1588,14 @@ export function ProfileBillingTab({
             />
             <div>
               <p className="font-medium text-foreground">
-                Cancel at period end
+                {t("optionPeriodEnd")}
               </p>
               <p className="text-sm text-muted-foreground">
-                Keep access until{" "}
                 {billingInfo?.subscription?.currentPeriodEnd
-                  ? formatDate(billingInfo.subscription.currentPeriodEnd)
-                  : "your billing period ends"}
+                  ? t("optionPeriodEndBody", {
+                      date: d(billingInfo.subscription.currentPeriodEnd),
+                    })
+                  : t("optionPeriodEndBodyNoDate")}
               </p>
             </div>
           </label>
@@ -1579,13 +1616,17 @@ export function ProfileBillingTab({
               className="mt-1"
             />
             <div>
-              <p className="font-medium text-foreground">Cancel immediately</p>
+              <p className="font-medium text-foreground">
+                {t("optionImmediate")}
+              </p>
               <p className="text-sm text-muted-foreground">
                 {/* Under a gift the account keeps the gifted plan, which is
                     what the success message after this says too. */}
                 {billingInfo?.giftedSubscription
-                  ? `End the paid subscription now. Your gifted plan stays until ${formatDate(billingInfo.giftedSubscription.expiresAt)}. No refund will be issued.`
-                  : "Lose access now and move to the free plan. No refund will be issued."}
+                  ? t("optionImmediateGifted", {
+                      date: d(billingInfo.giftedSubscription.expiresAt),
+                    })
+                  : t("optionImmediateBody")}
               </p>
             </div>
           </label>

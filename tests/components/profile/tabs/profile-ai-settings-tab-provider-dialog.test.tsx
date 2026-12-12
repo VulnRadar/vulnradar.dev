@@ -26,6 +26,12 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "@/tests/_helpers/intl";
+import { sayIn } from "@/tests/components/profile/_say";
+
+vi.mock("next-intl", async () =>
+  (await import("@/tests/components/profile/_say")).englishNextIntl(),
+);
 
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
@@ -103,12 +109,14 @@ function stubFetch(res: { ok: boolean; body: Record<string, unknown> }) {
 describe("the saved-provider summary", () => {
   it("shows the provider, the model and only the last four of the key", () => {
     const html = renderToStaticMarkup(
-      <AiProviderSummary
-        config={saved()}
-        onEdit={() => {}}
-        onReset={() => {}}
-        resetting={false}
-      />,
+      <Intl>
+        <AiProviderSummary
+          config={saved()}
+          onEdit={() => {}}
+          onReset={() => {}}
+          resetting={false}
+        />
+      </Intl>,
     );
     expect(html).toContain(openai.name);
     expect(html).toContain(openaiModel.label);
@@ -119,12 +127,14 @@ describe("the saved-provider summary", () => {
 
   it("offers Set up provider when no own config is saved", () => {
     const html = renderToStaticMarkup(
-      <AiProviderSummary
-        config={unconfigured}
-        onEdit={() => {}}
-        onReset={() => {}}
-        resetting={false}
-      />,
+      <Intl>
+        <AiProviderSummary
+          config={unconfigured}
+          onEdit={() => {}}
+          onReset={() => {}}
+          resetting={false}
+        />
+      </Intl>,
     );
     expect(html).toContain("Set up provider");
     expect(html).not.toContain("Edit provider");
@@ -136,12 +146,14 @@ describe("the saved-provider summary", () => {
     ["Edit provider", saved()],
   ] as const)("%s is 44px tall on a phone", (label, config) => {
     const html = renderToStaticMarkup(
-      <AiProviderSummary
-        config={config}
-        onEdit={() => {}}
-        onReset={() => {}}
-        resetting={false}
-      />,
+      <Intl>
+        <AiProviderSummary
+          config={config}
+          onEdit={() => {}}
+          onReset={() => {}}
+          resetting={false}
+        />
+      </Intl>,
     );
     const button = html
       .split("<button")
@@ -153,12 +165,14 @@ describe("the saved-provider summary", () => {
 
   it("the trigger is a real button with at least a 24px target", () => {
     const html = renderToStaticMarkup(
-      <AiProviderSummary
-        config={saved()}
-        onEdit={() => {}}
-        onReset={() => {}}
-        resetting={false}
-      />,
+      <Intl>
+        <AiProviderSummary
+          config={saved()}
+          onEdit={() => {}}
+          onReset={() => {}}
+          resetting={false}
+        />
+      </Intl>,
     );
     const trigger = html.match(
       /<button[^>]*>(?:(?!<\/button>).)*Edit provider/,
@@ -230,11 +244,13 @@ describe("focus after the dialog closes", () => {
 describe("AiProviderDialog, rendered open", () => {
   it("shows the saved provider and model, an empty key, Cancel and Save", () => {
     const html = renderToStaticMarkup(
-      <AiProviderDialog
-        config={saved()}
-        onClose={() => {}}
-        onSaved={() => {}}
-      />,
+      <Intl>
+        <AiProviderDialog
+          config={saved()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />
+      </Intl>,
     );
     expect(html).toMatch(
       new RegExp(`<option value="${openai.id}" selected="">`),
@@ -256,11 +272,13 @@ describe("AiProviderDialog, rendered open", () => {
 
   it("the key field is a password field with autocomplete off and a labelled toggle", () => {
     const html = renderToStaticMarkup(
-      <AiProviderDialog
-        config={saved()}
-        onClose={() => {}}
-        onSaved={() => {}}
-      />,
+      <Intl>
+        <AiProviderDialog
+          config={saved()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />
+      </Intl>,
     );
     const input = html.match(/<input[^>]*id="ai-api-key-input"[^>]*>/);
     expect(input).not.toBeNull();
@@ -275,11 +293,13 @@ describe("AiProviderDialog, rendered open", () => {
 
   it("asks for a key when nothing is stored", () => {
     const html = renderToStaticMarkup(
-      <AiProviderDialog
-        config={unconfigured}
-        onClose={() => {}}
-        onSaved={() => {}}
-      />,
+      <Intl>
+        <AiProviderDialog
+          config={unconfigured}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />
+      </Intl>,
     );
     expect(html).not.toContain("Leave empty to keep");
     expect(html).not.toContain('id="ai-model-select"');
@@ -367,7 +387,7 @@ describe("the request", () => {
       model: otherModel.id,
       apiKey: " sk-other-1234 ",
     };
-    const out = await saveAiProvider(draft, config);
+    const out = await saveAiProvider(draft, config, sayIn("profile.ai"));
     expect(calls).toHaveLength(1);
     expect(calls[0].init.method).toBe("PUT");
     expect(JSON.parse(String(calls[0].init.body))).toEqual({
@@ -395,7 +415,11 @@ describe("the request", () => {
   it("a keyless save for the same provider keeps the stored last four", async () => {
     stubFetch({ ok: true, body: { success: true } });
     const config = saved();
-    const out = await saveAiProvider(aiProviderDraftFrom(config), config);
+    const out = await saveAiProvider(
+      aiProviderDraftFrom(config),
+      config,
+      sayIn("profile.ai"),
+    );
     expect(out).toMatchObject({ ok: true, config: { apiKeyLast4: "9xQz" } });
   });
 
@@ -408,6 +432,7 @@ describe("the request", () => {
     const out = await saveAiProvider(
       { ...aiProviderDraftFrom(config), apiKey: "sk-bad-key" },
       config,
+      sayIn("profile.ai"),
     );
     expect(out).toEqual({
       ok: false,
@@ -424,7 +449,11 @@ describe("the request", () => {
       }),
     );
     const config = saved();
-    const out = await saveAiProvider(aiProviderDraftFrom(config), config);
+    const out = await saveAiProvider(
+      aiProviderDraftFrom(config),
+      config,
+      sayIn("profile.ai"),
+    );
     expect(out).toEqual({ ok: false, error: "Failed to save AI config." });
   });
 });
@@ -469,12 +498,14 @@ describe("after Reset to built-in AI", () => {
 
   it("shows the empty provider summary, with no saved key", () => {
     const html = renderToStaticMarkup(
-      <AiProviderSummary
-        config={resetAiConfig(saved(), true)}
-        onEdit={() => {}}
-        onReset={() => {}}
-        resetting={false}
-      />,
+      <Intl>
+        <AiProviderSummary
+          config={resetAiConfig(saved(), true)}
+          onEdit={() => {}}
+          onReset={() => {}}
+          resetting={false}
+        />
+      </Intl>,
     );
     expect(html).toContain("No provider saved yet.");
     expect(html).not.toContain("9xQz");
