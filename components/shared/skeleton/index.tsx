@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { StillLoading } from "@/components/shared/still-loading";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -57,7 +58,9 @@ export function SkeletonBlock({
 /**
  * The region that is waiting. role="status" with aria-busy tells a screen
  * reader something is loading, the hidden label says what, and the drawing is
- * hidden from the accessibility tree.
+ * hidden from the accessibility tree. After eight seconds it also says, in
+ * words, that it is still waiting (`StillLoading`), outside the hidden
+ * drawing so it is announced.
  */
 export function SkeletonRegion({
   label,
@@ -73,6 +76,7 @@ export function SkeletonRegion({
     <div role="status" aria-busy="true" className={className}>
       <span className="sr-only">{label}</span>
       <div aria-hidden>{children}</div>
+      <StillLoading />
     </div>
   );
 }

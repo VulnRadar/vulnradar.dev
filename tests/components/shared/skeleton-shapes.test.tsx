@@ -58,3 +58,21 @@ describe("skeleton shapes", () => {
     expect(widths).toEqual(["70%", "55%", "80%", "40%"]);
   });
 });
+
+describe("the primitives SkeletonRegion", () => {
+  it("says it is still loading after eight seconds, outside the hidden drawing", async () => {
+    const { SkeletonRegion: Region, SkeletonBlock } =
+      await import("@/components/shared/skeleton");
+    vi.useFakeTimers();
+    render(
+      <Region label="Loading scan history">
+        <SkeletonBlock height={19} />
+      </Region>,
+    );
+    expect(screen.queryByText(/Still loading/)).toBeNull();
+    act(() => vi.advanceTimersByTime(STILL_LOADING_MS));
+    const line = screen.getByText(/Still loading/);
+    expect(line.closest("[aria-hidden]")).toBeNull();
+    expect(line.closest("[role=status]")).toBeTruthy();
+  });
+});
