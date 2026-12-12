@@ -1,4 +1,5 @@
 import pool from "@/lib/database/db";
+import type { Locale } from "@/lib/i18n/config";
 import { sendEmail } from "@/lib/email/email";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
@@ -70,6 +71,11 @@ interface SendNotificationEmailParams {
     preheader?: string;
     /** Which template this is. Every builder in lib/email/email.ts sets it. */
     template?: string;
+    /**
+     * The recipient's language, when the caller already has it. Without it
+     * sendEmail looks the address up (recipient-locale.ts).
+     */
+    locale?: Locale;
   };
 }
 
