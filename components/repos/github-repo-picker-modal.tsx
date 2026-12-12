@@ -1,6 +1,5 @@
 "use client";
 
-import { PHONE_SHEET_PANEL } from "./phone-sheet";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -155,7 +154,7 @@ export function GithubRepoPickerModal({
         if (!confirming) onOpenChange(next);
       }}
     >
-      <DialogContent variant="shell" size="lg" className={PHONE_SHEET_PANEL}>
+      <DialogContent variant="shell" size="lg" phoneSheet>
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-full bg-foreground flex items-center justify-center shrink-0">

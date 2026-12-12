@@ -12,6 +12,8 @@ import {
   modalCompact,
   modalMotion,
   modalPanel,
+  modalPhoneSheet,
+  modalPhoneSheetHandle,
   modalPositioner,
   modalScrim,
   modalSize,
@@ -69,6 +71,8 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<
   variant?: ModalTier;
   /** Width rung. Overridden by an explicit max-w in `className`. */
   size?: ModalSize;
+  /** Below 640px the dialog is a bottom sheet, matching BottomSheet. */
+  phoneSheet?: boolean;
 }
 
 const DialogContent = React.forwardRef<
@@ -81,6 +85,7 @@ const DialogContent = React.forwardRef<
       children,
       variant = "compact",
       size = "md",
+      phoneSheet = false,
       onOpenAutoFocus,
       onCloseAutoFocus,
       ...props
@@ -102,6 +107,7 @@ const DialogContent = React.forwardRef<
               modalMotion.panel,
               modalTier[variant],
               modalSize[size],
+              phoneSheet && modalPhoneSheet,
               className,
             )}
             onOpenAutoFocus={composeAutoFocus(onOpenAutoFocus, (e) => {
@@ -131,6 +137,9 @@ const DialogContent = React.forwardRef<
             onCloseAutoFocus={focus.onCloseAutoFocus}
             {...props}
           >
+            {phoneSheet && (
+              <div aria-hidden className={modalPhoneSheetHandle} />
+            )}
             <DialogTierContext.Provider value={variant}>
               {children}
             </DialogTierContext.Provider>

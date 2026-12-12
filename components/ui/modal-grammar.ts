@@ -79,6 +79,22 @@ export const modalPositioner =
 export const modalPanel =
   "relative z-50 w-full max-h-[calc(100dvh-2rem-var(--vr-cookie-h,0px))] rounded-lg border bg-card shadow-lg sm:max-h-[min(85vh,calc(100dvh-2rem-var(--vr-cookie-h,0px)))]";
 
+/**
+ * `phoneSheet` on DialogContent: below 640px the panel is a bottom sheet with
+ * the look of components/shared/bottom-sheet.tsx (grab handle, rounded only on
+ * top, at most 85dvh, the safe area under the last row). The positioner's
+ * 1rem of padding would otherwise float it, so the panel is pushed to the
+ * bottom edge, widened by that padding (a negative margin takes the room back)
+ * and squared off below. From sm up none of it applies and the dialog is the
+ * centred panel it always was.
+ */
+export const modalPhoneSheet =
+  "max-sm:-mb-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:self-end max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[85dvh] max-sm:overscroll-contain max-sm:pb-[env(safe-area-inset-bottom)]";
+
+/** The grab handle a phone sheet shows; the same drawing as BottomSheet's. */
+export const modalPhoneSheetHandle =
+  "mx-auto mb-1 mt-2 h-1 w-9 shrink-0 rounded-full bg-muted sm:hidden";
+
 /** Tier bodies. `shell` is a flex column so the middle band can scroll on its
  *  own; `compact` scrolls as one box. */
 export const modalTier = {

@@ -7,13 +7,17 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScanRepoPanel } from "@/components/repos/scan-repo-panel";
 import { ReposRail, SCAN_LOOKS_AT } from "@/components/repos/repos-rail";
-import { PHONE_SHEET_PANEL } from "@/components/repos/phone-sheet";
+import {
+  modalPhoneSheet,
+  modalPhoneSheetHandle,
+} from "@/components/ui/modal-grammar";
 
 const read = (rel: string) =>
   readFileSync(path.resolve(__dirname, "../../..", rel), "utf8");
@@ -133,15 +137,45 @@ describe("the repos surfaces", () => {
   });
 
   it("puts the picker, the result dialog and the issue dialog in a bottom sheet on phones", () => {
-    expect(PHONE_SHEET_PANEL).toContain("max-sm:self-end");
-    expect(PHONE_SHEET_PANEL).toContain("max-sm:rounded-b-none");
+    expect(modalPhoneSheet).toContain("max-sm:self-end");
+    expect(modalPhoneSheet).toContain("max-sm:rounded-t-xl");
+    expect(modalPhoneSheet).toContain("max-sm:max-h-[85dvh]");
+    expect(modalPhoneSheet).toContain("env(safe-area-inset-bottom)");
+    expect(modalPhoneSheetHandle).toContain("w-9");
+    expect(
+      existsSync(
+        path.resolve(__dirname, "../../../components/repos/phone-sheet.ts"),
+      ),
+    ).toBe(false);
     for (const rel of [
       "components/repos/github-repo-picker-modal.tsx",
       "components/repos/github-scan-result-modal.tsx",
       "components/repos/file-issue-dialog.tsx",
     ]) {
-      expect(read(rel), rel).toContain("className={PHONE_SHEET_PANEL}");
+      expect(read(rel), rel).toMatch(/<DialogContent[^>]*\sphoneSheet\b/);
     }
+  });
+
+  it("draws the handle and the sheet panel only for a phoneSheet dialog", () => {
+    const open = (phoneSheet: boolean) =>
+      render(
+        <Dialog open>
+          <DialogContent variant="shell" phoneSheet={phoneSheet}>
+            <DialogTitle>Sheet</DialogTitle>
+          </DialogContent>
+        </Dialog>,
+      );
+    const sheet = open(true);
+    const panel = screen.getByRole("dialog");
+    expect(panel.className).toContain("max-sm:rounded-t-xl");
+    expect(
+      panel.querySelector(
+        `.${modalPhoneSheetHandle.split(" ")[0]}[aria-hidden]`,
+      ),
+    ).not.toBeNull();
+    sheet.unmount();
+    open(false);
+    expect(screen.getByRole("dialog").className).not.toContain("max-sm:");
   });
 
   it("marks the primary phone actions", () => {

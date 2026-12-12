@@ -1,6 +1,5 @@
 "use client";
 
-import { PHONE_SHEET_PANEL } from "./phone-sheet";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -75,7 +74,7 @@ export function FileRepoIssueDialog({
 
   return (
     <Dialog open onOpenChange={(next) => !filing && onOpenChange(next)}>
-      <DialogContent variant="shell" size="sm" className={PHONE_SHEET_PANEL}>
+      <DialogContent variant="shell" size="sm" phoneSheet>
         <DialogHeader>
           <DialogTitle>File as GitHub issue</DialogTitle>
           <DialogDescription>
