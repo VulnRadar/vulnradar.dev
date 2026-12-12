@@ -5581,9 +5581,9 @@ Send a message from the contact form when you have one thing to say, and open a 
 | Message length | 5000 characters | The field stops accepting text. |
 
 ### Notes
-- Both start on the Contact page , under "What is this about?". The difference is what comes back.
+- Both start on the Contact page , under "What is this about?", and a ticket also opens from Support . The difference is what comes back.
 - A security vulnerability goes through the Security Issue option on the contact form, never into a public issue.
-- Go to the Contact page and choose Support Ticket. Your tickets are listed under it.
+- Go to Support . Your tickets are listed there under Open, Resolved and closed, and Shared with me. Choosing Support Ticket on the Contact page opens the same new ticket form.
 - Fill in a subject, one of the categories below, and your first message. Open ticket stays disabled until the subject and message are filled in and the captcha, when one is shown, is done.
 - Your ticket appears in the list with the status Open. A reply comes back to the thread, by email and in your notifications.
 - Put the URL you scanned and roughly when you ran it in the first message. It saves the question we would otherwise ask first.
@@ -5591,7 +5591,7 @@ Send a message from the contact form when you have one thing to say, and open a 
 - You can resolve or close your own ticket. Staff can move it to any status. In a thread your own messages read as You and the team's as Support: a staff member's name is not shown to you, and your identity is shown only to staff.
 - Only the person who opened a ticket sees Share. The dialog lists the people who share a team with you and do not have access yet.
 - Press Add beside their name and save. If nobody is listed, you have no teammates yet: add people to a team first.
-- The teammate sees it in their ticket list, labelled with who shared it. They can read the thread and reply. They cannot resolve, close, reopen or manage sharing: those stay with you and staff.
+- The teammate sees it under Shared with me on their Support page, labelled with who shared it. They can read the thread and reply. They cannot resolve, close, reopen or manage sharing: those stay with you and staff.
 - You can remove a teammate at any time, and they can no longer see or reply to that ticket. There is no share-with-everyone option and no way to share with someone who is not on a team with you.
 - A reply from the team reaches you twice: in your notifications and by email. Both are about a ticket you opened, so they are sent whatever your marketing preferences say, and both link straight back to the thread. In the other direction, a new ticket or a reply from you emails the support inbox.
 - Each reply emails the other side, so replies are rate limited per account. Hit it and the reply is refused with a 429 that says how long to wait.

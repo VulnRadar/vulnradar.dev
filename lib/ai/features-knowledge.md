@@ -120,13 +120,13 @@ Also known as: diff difference regression
 
 Two scans of one host: what appeared, what you closed, what has been there the whole time.
 
-### Contact and support tickets
+### Contact
 Route: /contact
 Access: public, no account needed
 Page title: Contact: Bugs, False Positives, and Support
 Heading on the page: Contact
-In-app navigation label: Contact and support tickets
-Also known as: help ticket email support
+In-app navigation label: Contact
+Also known as: help email support message
 
 Bugs, false positives, feature ideas, security disclosures, or enterprise deployments: pick a category and it goes to the right place.
 
@@ -191,6 +191,8 @@ Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookie
 Route: /notifications
 Access: signed in (or a share token)
 Page title: Notifications
+In-app navigation label: Notifications
+Also known as: inbox unread alerts replies
 
 This page exists at /notifications. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -267,10 +269,12 @@ Also known as: share report link
 
 Anyone with a link below can read that report without logging in. Revoke it and it stops working at once.
 
-### Support
+### Support tickets
 Route: /support
 Access: signed in (or a share token)
 Page title: Support
+In-app navigation label: Support tickets
+Also known as: help ticket new thread shared reply
 
 This page exists at /support. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 

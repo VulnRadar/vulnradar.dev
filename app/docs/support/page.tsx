@@ -59,8 +59,12 @@ export default function SupportDocsPage() {
           <Link href={ROUTES.CONTACT} className={LINK}>
             Contact page
           </Link>
-          , under &ldquo;What is this about?&rdquo;. The difference is what
-          comes back.
+          , under &ldquo;What is this about?&rdquo;, and a ticket also opens
+          from{" "}
+          <Link href={ROUTES.SUPPORT} className={LINK}>
+            Support
+          </Link>
+          . The difference is what comes back.
         </p>
         <DocsTable
           caption="The contact form compared with a support ticket"
@@ -97,13 +101,18 @@ export default function SupportDocsPage() {
       <DocsSection id="tickets" title="Tickets">
         <DocsSubSection id="open-ticket" title="Open a ticket">
           <DocsSteps>
-            <DocsStep title="Open the contact page and sign in">
+            <DocsStep title="Open Support and sign in">
               <p>
-                Go to the{" "}
+                Go to{" "}
+                <Link href={ROUTES.SUPPORT} className={LINK}>
+                  Support
+                </Link>
+                . Your tickets are listed there under Open, Resolved and closed,
+                and Shared with me. Choosing Support Ticket on the{" "}
                 <Link href={ROUTES.CONTACT} className={LINK}>
                   Contact page
                 </Link>{" "}
-                and choose Support Ticket. Your tickets are listed under it.
+                opens the same new ticket form.
               </p>
             </DocsStep>
             <DocsStep title="Press New ticket">
@@ -172,10 +181,10 @@ export default function SupportDocsPage() {
             </DocsStep>
             <DocsStep title="Check they can see it">
               <p>
-                The teammate sees it in their ticket list, labelled with who
-                shared it. They can read the thread and reply. They cannot
-                resolve, close, reopen or manage sharing: those stay with you
-                and staff.
+                The teammate sees it under Shared with me on their Support page,
+                labelled with who shared it. They can read the thread and reply.
+                They cannot resolve, close, reopen or manage sharing: those stay
+                with you and staff.
               </p>
             </DocsStep>
           </DocsSteps>

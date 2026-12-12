@@ -44,6 +44,17 @@ describe("command palette rows", () => {
     expect(row("data")).toContain('label: "Export or delete your data"');
   });
 
+  it("opens tickets at /support and keeps Contact as its own entry", () => {
+    const row = (id: string) =>
+      SRC.slice(
+        SRC.indexOf(`id: "${id}"`),
+        SRC.indexOf("},", SRC.indexOf(`id: "${id}"`)),
+      );
+    expect(row("support-tickets")).toContain("ROUTES.SUPPORT");
+    expect(row("contact")).toContain("ROUTES.CONTACT");
+    expect(row("inbox")).toContain("ROUTES.NOTIFICATIONS");
+  });
+
   it("keeps every command it had", () => {
     for (const id of [
       "scanner",
@@ -71,6 +82,8 @@ describe("command palette rows", () => {
       "playground",
       "changelog",
       "contact",
+      "inbox",
+      "support-tickets",
       "pricing",
       "donate",
     ]) {

@@ -115,9 +115,17 @@ describe("/docs/support", () => {
     expect(TICKET_CATEGORIES.length).toBeGreaterThan(0);
   });
 
-  it("says the teammate sees it in their ticket list, not the old pill", () => {
-    expect(support).toContain("in their ticket list");
+  it("says the teammate sees it under Shared with me, not the old pill", () => {
+    const flat = support.replace(/\s+/g, " ");
+    expect(flat).toContain("under Shared with me on their Support page");
     expect(support).not.toContain("Shared with you");
+  });
+
+  it("sends people to /support for their tickets, not under the Contact page", () => {
+    const flat = support.replace(/\s+/g, " ");
+    expect(support).toContain("ROUTES.SUPPORT");
+    expect(flat).toContain("Open, Resolved and closed, and Shared with me");
+    expect(flat).not.toContain("Your tickets are listed under it");
   });
 
   it("points bugs at GitHub issues and the page footer link", () => {

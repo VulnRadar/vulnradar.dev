@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
+  Bell,
   BookOpen,
   CalendarClock,
   Code,
@@ -236,6 +237,13 @@ export function CommandPalette({
             icon: Shield,
             keywords: "embed snippet readme svg",
           },
+          {
+            id: "inbox",
+            label: "Notifications",
+            href: ROUTES.NOTIFICATIONS,
+            icon: Bell,
+            keywords: "inbox unread alerts replies",
+          },
         ],
       });
 
@@ -389,12 +397,23 @@ export function CommandPalette({
           icon: FileText,
           keywords: "releases versions what is new",
         },
+        ...(isLoggedIn
+          ? [
+              {
+                id: "support-tickets",
+                label: "Support tickets",
+                href: ROUTES.SUPPORT,
+                icon: LifeBuoy,
+                keywords: "help ticket new thread shared reply",
+              },
+            ]
+          : []),
         {
           id: "contact",
-          label: "Contact and support tickets",
+          label: "Contact",
           href: ROUTES.CONTACT,
           icon: LifeBuoy,
-          keywords: "help ticket email support",
+          keywords: "help email support message",
         },
         ...(BILLING_ENABLED
           ? [

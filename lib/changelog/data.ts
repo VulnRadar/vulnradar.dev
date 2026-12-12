@@ -6968,6 +6968,12 @@ const CHANGELOG: Release[] = [
         category: "changed",
       },
       {
+        icon: Bell,
+        label: "Support tickets and Notifications in the command palette",
+        desc: "The palette's ticket entry opens Support, where tickets are listed under Open, Resolved and closed, and Shared with me, and Contact is its own entry. Notifications is in it too. The docs page for support describes the same places.",
+        category: "fixed",
+      },
+      {
         icon: ScanSearch,
         label: "Check catalogue is easier to browse and tap",
         desc: "The checks index has a category list beside it (or a scrolling row on phones), every check is a full-width row with its severity, and a search that matches nothing now says so and offers a way out.",
