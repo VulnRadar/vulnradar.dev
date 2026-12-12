@@ -2045,7 +2045,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Link2] **[ADDED]** **Keep Your Demo Site Through Signup**
   The demo's result band now sends you to sign up with the site you just scanned carried along. After you create and verify your account, the dashboard opens with that address already filled in and the Scan button focused. Nothing is scanned until you press it, and the anonymous demo result is not stored.
 - [BookOpen] **[CHANGED]** **Page Tours**
-  The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. No card appears by itself: the account menu and the phone's More sheet have a Tour this page row, the dashboard's getting-started list offers the dashboard tour as one row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.
+  The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. No card appears by itself: the account menu and the phone's More sheet have a Tour this page row, the dashboard's getting-started list offers the dashboard tour as one row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. The first sign-in still opens the dashboard tour by itself. Which tours you finished or skipped follows your account to other devices.
 - [Keyboard] **[ACCESSIBILITY]** **Tours You Can Drive With the Keyboard**
   A tour moves focus into its callout, keeps Tab inside it, ends on Escape, reads each step aloud to screen readers and gives focus back to where you were. On phones the controls are 44px and the callout fits a 320px screen.
 - [Database] **[SELFHOST]** **Off-Site Backup Targets**
@@ -2083,7 +2083,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Smartphone] **[IMPROVED]** **Dialog Buttons Fit on Phones**
   In every dialog on a phone, the actions stack at full width with the main action on top, each 44 pixels tall, so none sits half off screen.
 - [BarChart3] **[IMPROVED]** **One Look for Stat Numbers**
-  Counts on history, shares, assets and repos are a calm inline line instead of rows of big coloured numbers. On History, the clean and had-findings counts read as one total with a thin proportional bar and a dot, count and label legend.
+  History, shares and assets show their counts as one summary bar instead of rows of big coloured numbers, and repos shows them as cards, at most four to a row. On History, the clean and had-findings counts read as one total with a thin proportional bar and a dot, count and label legend.
 - [Menu] **[ACCESSIBILITY]** **Overflow Menus That Fit a Phone**
   The new overflow menu opens eight pixels below its button from tablet width up and as a bottom sheet with large rows and a Cancel row on phones. The webhook cards are the first to use it.
 - [Smartphone] **[CHANGED]** **Phone Tab Bar**
@@ -2268,8 +2268,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The checks index has a category list beside it (or a scrolling row on phones), every check is a full-width row with its severity, and a search that matches nothing now says so and offers a way out.
 - [BookOpen] **[IMPROVED]** **Demo and docs menu match the new design**
   The demo keeps one page for the first view, the running scan and any error, and its report ends with a Keep this report panel. On phones the docs bar is a single picker that shows where you are, with search beside it, and it opens a sheet listing every docs page.
-- [X] **[CHANGED]** **No more tour popup**
-  The small card that offered a page tour under the header on page after page is gone. Tours start from the Tour this page row in your account menu, from Replay in your profile, or from a row in the getting-started list on the dashboard. The first sign-in still opens the dashboard tour by itself.
 - [CheckCheck] **[IMPROVED]** **Getting started as a checklist**
   The getting-started list on the dashboard now shows every step as a row with a tick, a short line on what it gets you and one button, keeps finished steps visible, and counts them in the progress bar. It also has a row for the dashboard tour.
 - [RefreshCw] **[IMPROVED]** **Clearer re-check and watch cards**
@@ -4600,6 +4598,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1992
+- **Total changes documented:** 1991
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -6316,7 +6316,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "Page Tours",
-        desc: "The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. No card appears by itself: the account menu and the phone's More sheet have a Tour this page row, the dashboard's getting-started list offers the dashboard tour as one row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.",
+        desc: "The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. No card appears by itself: the account menu and the phone's More sheet have a Tour this page row, the dashboard's getting-started list offers the dashboard tour as one row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. The first sign-in still opens the dashboard tour by itself. Which tours you finished or skipped follows your account to other devices.",
         category: "changed",
       },
       {
@@ -6430,7 +6430,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BarChart3,
         label: "One Look for Stat Numbers",
-        desc: "Counts on history, shares, assets and repos are a calm inline line instead of rows of big coloured numbers. On History, the clean and had-findings counts read as one total with a thin proportional bar and a dot, count and label legend.",
+        desc: "History, shares and assets show their counts as one summary bar instead of rows of big coloured numbers, and repos shows them as cards, at most four to a row. On History, the clean and had-findings counts read as one total with a thin proportional bar and a dot, count and label legend.",
         category: "improved",
       },
       {
@@ -6984,12 +6984,6 @@ const CHANGELOG: Release[] = [
         label: "Demo and docs menu match the new design",
         desc: "The demo keeps one page for the first view, the running scan and any error, and its report ends with a Keep this report panel. On phones the docs bar is a single picker that shows where you are, with search beside it, and it opens a sheet listing every docs page.",
         category: "improved",
-      },
-      {
-        icon: X,
-        label: "No more tour popup",
-        desc: "The small card that offered a page tour under the header on page after page is gone. Tours start from the Tour this page row in your account menu, from Replay in your profile, or from a row in the getting-started list on the dashboard. The first sign-in still opens the dashboard tour by itself.",
-        category: "changed",
       },
       {
         icon: CheckCheck,

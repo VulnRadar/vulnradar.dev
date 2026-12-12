@@ -30,6 +30,14 @@ const STALE_PHRASES: [RegExp, string][] = [
     "the badge builder shipped in the same release",
   ],
   [
+    /The small card that offered a page tour/,
+    "the per-page tour card was added and removed inside the same unreleased 4.0.0, so Page Tours says no card appears and nothing released had one to remove",
+  ],
+  [
+    /a calm inline line/,
+    "history shows a bar line, shares and assets a summary bar and repos cards",
+  ],
+  [
     /backups until they are pruned, which is up to 90 days/,
     "the 14 and 90 day windows are server defaults and an off-site copy follows its own storage retention, newest copy kept (0f16a38d)",
   ],
