@@ -7,7 +7,7 @@ import {
   TechArticleStructuredData,
 } from "@/components/seo/structured-data";
 
-const DESCRIPTION = `Run ${APP_NAME} from source with a throwaway database, then the scripts, the two test tiers, the checks a pull request has to pass, and how to add a route or a docs page.`;
+const DESCRIPTION = `Run ${APP_NAME} from source on a throwaway database, then the scripts, both test tiers, the checks a pull request must pass, and how to add a route or page.`;
 
 export const metadata: Metadata = pageMetadata({
   title: "Contributing: Run It From Source and Open a Pull Request",

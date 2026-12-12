@@ -8,7 +8,7 @@ import {
 import { APP_NAME } from "@/lib/config/constants";
 
 const TITLE = "API Versioning";
-const DESCRIPTION = `What the ${APP_NAME} API promises within a version, how long each version is supported, how to pin one, the switch that retires v3 on your own instance, and which URLs never move.`;
+const DESCRIPTION = `What the ${APP_NAME} API promises within a version, how long each is supported, how to pin one, retiring v3 on your own instance, and which URLs never move.`;
 
 export const metadata: Metadata = pageMetadata({
   title: "API Versioning: Compatibility, Support Windows and Pinning",

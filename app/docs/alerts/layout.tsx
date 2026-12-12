@@ -7,7 +7,7 @@ import {
 } from "@/components/seo/structured-data";
 
 const DESCRIPTION =
-  "Send finished scans and new critical findings to a Discord, Slack or Microsoft Teams channel, to your own endpoint, or by email, and choose which events each one gets.";
+  "Send finished scans and new critical findings to Discord, Slack, Microsoft Teams, your own endpoint or email, and choose which events each one gets.";
 
 export const metadata: Metadata = pageMetadata({
   title: "Alerts: Discord, Slack and Email Notifications for Scans",

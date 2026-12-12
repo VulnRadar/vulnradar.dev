@@ -8,7 +8,7 @@ import {
 import { APP_NAME } from "@/lib/config/constants";
 
 const TITLE = "Migrating to API v4";
-const DESCRIPTION = `Every difference between ${APP_NAME} API v3 and v4, the path of each operation in both, what to change in the extension, CLI, GitHub Action, GitLab template or your own HTTP client, and what the 410 means.`;
+const DESCRIPTION = `What changed from ${APP_NAME} API v3 to v4: each operation's new path, what to update in the extension, CLI, CI templates or your client, and what a 410 means.`;
 
 export const metadata: Metadata = pageMetadata({
   title: "Migrating to API v4: What Changed From v3 and What to Do",

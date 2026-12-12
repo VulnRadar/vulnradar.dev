@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { pageMetadata } from "@/lib/seo/metadata";
+import { clampText, pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { SeoPageShell, Breadcrumbs, ScanCta } from "@/lib/seo/seo-ui";
 import { CHEAPEST_PAID, getAllAlternatives } from "@/lib/seo/alternatives";
@@ -23,7 +23,10 @@ const NAMES =
 
 export const metadata: Metadata = pageMetadata({
   title: "Open-Source Scanner Alternatives Compared",
-  description: `How ${APP_NAME}, an open-source GPL-3.0 scanner, compares to ${NAMES}. Honest, factual comparisons.`,
+  // Clamped because the name list grows with the data.
+  description: clampText(
+    `How ${APP_NAME}, an open-source GPL-3.0 scanner, compares to ${NAMES}.`,
+  ),
   path: "/alternatives",
   keywords: [
     "vulnerability scanner alternatives",
