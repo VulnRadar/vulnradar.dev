@@ -208,7 +208,7 @@ describeIntegration("the sign-in lock under a parallel burst", () => {
     );
     const named = usedIps
       .slice(burstIps, burstIps + BURST)
-      .filter((ip) => alert.emailContent.text.includes(`IP address: ${ip}`));
+      .filter((ip) => alert.emailContent.text.includes(`IP address: ${ip}\n`));
     expect(named).toHaveLength(1);
 
     // A full bucket refuses the right password too, without weighing it.
