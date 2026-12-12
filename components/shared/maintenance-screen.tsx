@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { focus, transitions } from "@/lib/ui/animations";
@@ -19,6 +20,7 @@ import { focus, transitions } from "@/lib/ui/animations";
  * maintenance for exactly that reason.
  */
 export function MaintenanceScreen({ message }: { message: string }) {
+  const t = useTranslations("errors");
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
       <div className="w-full max-w-md flex flex-col items-center gap-8">
@@ -27,7 +29,7 @@ export function MaintenanceScreen({ message }: { message: string }) {
             width={28}
             height={28}
             className="h-7 w-7"
-            alt={`${APP_NAME} logo`}
+            alt={t("logoAlt", { app: APP_NAME })}
           />
           <span className="text-xl font-mono font-semibold text-foreground tracking-tight">
             {APP_NAME}
@@ -39,7 +41,7 @@ export function MaintenanceScreen({ message }: { message: string }) {
             503
           </p>
           <h1 className="text-lg font-semibold text-foreground">
-            Down for maintenance
+            {t("maintenanceTitle")}
           </h1>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
             {message}
@@ -51,13 +53,13 @@ export function MaintenanceScreen({ message }: { message: string }) {
             href={ROUTES.LOGIN}
             className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
           >
-            Sign in
+            {t("signIn")}
           </Link>
           <Link
             href={ROUTES.CHANGELOG}
             className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
           >
-            Changelog
+            {t("changelog")}
           </Link>
         </div>
       </div>

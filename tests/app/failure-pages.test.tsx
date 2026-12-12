@@ -6,6 +6,15 @@
  * with the line that says support can look it up.
  */
 import { describe, expect, it, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
+
 import fs from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -73,7 +82,7 @@ describe("the 404 view", () => {
       /variant="outline"[\s\S]*?className=\{failureActionClass\}/,
     );
     expect(view).toContain("<ArrowLeft");
-    expect(view).toContain("Go back");
+    expect(view).toContain('t("goBack")');
     expect(view).not.toContain("<Home");
   });
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
@@ -10,8 +11,7 @@ import {
   ACCESS_REFUSAL_TEXT,
   isAccessRefusalCode,
 } from "@/lib/scanner/access-refusal-codes";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -87,19 +87,23 @@ export function waitSeconds(err: LimitError, now = Date.now()): number | null {
   return null;
 }
 
+type Translate = (key: string, values?: Record<string, number>) => string;
+
 /**
  * "45 seconds", "42 minutes", "2 hours 12 minutes". How long is left, never a
- * wall-clock zone (the exact local time goes in a tooltip).
+ * wall-clock zone (the exact local time goes in a tooltip). `t` is the
+ * `common` translator, so the units come in the reader's language.
  */
-export function formatWait(seconds: number): string {
-  if (seconds < 90) return pluralize(Math.max(1, seconds), "second");
+export function formatWait(t: Translate, seconds: number): string {
+  if (seconds < 90)
+    return t("limitWaitSeconds", { count: Math.max(1, seconds) });
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return pluralize(minutes, "minute");
+  if (minutes < 60) return t("limitWaitMinutes", { count: minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest === 0
-    ? pluralize(hours, "hour")
-    : `${pluralize(hours, "hour")} ${pluralize(rest, "minute")}`;
+    ? t("limitWaitHours", { count: hours })
+    : t("limitWaitHoursMinutes", { hours, minutes: rest });
 }
 
 export interface LimitNoticeProps {
@@ -118,9 +122,7 @@ export interface LimitNoticeProps {
   className?: string;
 }
 
-const PLAN_LINK = BILLING_ENABLED
-  ? { href: ROUTES.PRICING, label: "Compare plans" }
-  : null;
+const PLAN_LINK = BILLING_ENABLED ? { href: ROUTES.PRICING } : null;
 
 /**
  * One notice for every way a request is turned away for a limit or for access.
@@ -142,13 +144,15 @@ export function LimitNotice({
   layout,
   className,
 }: LimitNoticeProps) {
+  const t = useTranslations("common");
+  const fmt = useFormatters();
   const kind = classifyLimit(error);
   if (!kind) return null;
 
   const wait = waitSeconds(error);
-  const waitText = wait !== null ? formatWait(wait) : null;
+  const waitText = wait !== null ? formatWait(t, wait) : null;
   const resetTitle = error.resets_at
-    ? formatDateTime(error.resets_at)
+    ? (fmt.dateTime(error.resets_at) ?? undefined)
     : undefined;
   const server = error.error?.trim();
   const plans = PLAN_LINK && (
@@ -160,7 +164,7 @@ export function LimitNotice({
       data-primary-action
     >
       <Link href={PLAN_LINK.href}>
-        {kind === "quota" ? "See plans" : PLAN_LINK.label}
+        {kind === "quota" ? t("limitSeePlans") : t("limitComparePlans")}
       </Link>
     </Button>
   );
@@ -168,12 +172,12 @@ export function LimitNotice({
   if (kind === "quota") {
     const counted =
       typeof error.used === "number" && typeof error.limit === "number"
-        ? `${error.used} of ${error.limit} used. `
+        ? `${t("limitUsed", { used: error.used, limit: error.limit })} `
         : "";
     return (
       <InlineAlert
         tone="warning"
-        title="You have used up today's allowance."
+        title={t("limitQuotaTitle")}
         className={className}
         actions={
           (plans || actions) && (
@@ -185,17 +189,16 @@ export function LimitNotice({
         }
       >
         {counted}
-        {waitText ? (
-          <>
-            It resets in{" "}
-            <span title={resetTitle} className="font-medium">
-              {waitText}
-            </span>
-            .
-          </>
-        ) : (
-          "It resets every day, so waiting works."
-        )}
+        {waitText
+          ? t.rich("limitResetsIn", {
+              wait: waitText,
+              time: (chunks) => (
+                <span title={resetTitle} className="font-medium">
+                  {chunks}
+                </span>
+              ),
+            })
+          : t("limitResetsDaily")}
       </InlineAlert>
     );
   }
@@ -204,13 +207,13 @@ export function LimitNotice({
     return (
       <InlineAlert
         tone="warning"
-        title="Too many attempts."
+        title={t("limitTooFastTitle")}
         className={className}
         actions={actions}
       >
         {waitText
-          ? `Wait ${waitText} and try again. Nothing ran.`
-          : "Wait a moment and try again. Nothing ran."}
+          ? t("limitTooFastWait", { wait: waitText })
+          : t("limitTooFastNoWait")}
         {server && error.code === "TARGET_RATE_LIMIT" ? ` ${server}` : null}
       </InlineAlert>
     );
@@ -219,19 +222,19 @@ export function LimitNotice({
   if (kind === "concurrent") {
     const counted =
       typeof error.limit === "number"
-        ? `${error.limit} of ${error.limit} on your plan. `
+        ? `${t("limitOnYourPlan", { limit: error.limit })} `
         : "";
     return (
       <InlineAlert
         tone="info"
-        title="You already have scans running."
+        title={t("limitConcurrentTitle")}
         className={className}
         actions={actions}
       >
         {counted}
         {waitText
-          ? `Try again in ${waitText}, or when one of them finishes.`
-          : "Try again when one of them finishes."}
+          ? t("limitConcurrentWait", { wait: waitText })
+          : t("limitConcurrentNoWait")}
       </InlineAlert>
     );
   }
@@ -248,18 +251,14 @@ export function LimitNotice({
       (reasonCode && ACCESS_REFUSAL_TEXT[reasonCode]) ??
       reason ??
       server ??
-      `${APP_NAME} will not scan that address.`;
+      t("limitOffLimitsDefault", { app: APP_NAME });
     // The rules could not be checked: that clears on its own, so it is a
     // wait, not a target that is off limits.
     const paused = reasonCode === "RULES_UNAVAILABLE";
     return (
       <InlineAlert
         tone={paused ? "warning" : "error"}
-        title={
-          paused
-            ? "Scanning is paused for a moment."
-            : "That target is off limits."
-        }
+        title={paused ? t("limitPausedTitle") : t("limitOffLimitsTitle")}
         className={className}
         actions={actions}
       >
@@ -281,13 +280,13 @@ export function LimitNotice({
         asPanel={asPanel}
         panelClass={panel}
         alertClass={className}
-        title="You do not have access to this."
+        title={t("limitPermissionTitle")}
         actions={actions}
       >
         {server ? `${server} ` : ""}
         {names.length > 0
-          ? `${joinNames(names)} can change your access.`
-          : "Whoever manages this account or team can change your access."}
+          ? t("limitPermissionNamed", { names: joinNames(names, fmt.locale) })
+          : t("limitPermissionAnyone")}
       </PanelOrAlert>
     );
   }
@@ -295,10 +294,14 @@ export function LimitNotice({
   // plan
   const counted =
     typeof error.used === "number" && typeof error.limit === "number" && subject
-      ? `${error.used} of ${error.limit} ${subject} in use`
+      ? t("limitPlanInUse", {
+          used: error.used,
+          limit: error.limit,
+          subject,
+        })
       : typeof error.limit === "number" && subject
-        ? `Your plan allows ${error.limit} ${subject}`
-        : "Your plan stops here";
+        ? t("limitPlanAllows", { limit: error.limit, subject })
+        : t("limitPlanStops");
   return (
     <PanelOrAlert
       asPanel={asPanel}
@@ -315,14 +318,17 @@ export function LimitNotice({
       }
     >
       {server ? `${server} ` : ""}
-      Everything you already have stays as it is.
+      {t("limitPlanKeeps")}
     </PanelOrAlert>
   );
 }
 
-function joinNames(names: string[]): string {
-  if (names.length === 1) return names[0];
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+/** A list of names as the reader's language writes one ("A, B and C"). */
+function joinNames(names: string[], locale: string): string {
+  return new Intl.ListFormat(locale, {
+    style: "long",
+    type: "conjunction",
+  }).format(names);
 }
 
 /** The panel form is a heading, a sentence and the buttons; the alert form is the same in an InlineAlert. */

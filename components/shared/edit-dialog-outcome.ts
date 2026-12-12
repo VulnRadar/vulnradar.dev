@@ -66,13 +66,6 @@ export function editCloseDecision(state: {
   return "close";
 }
 
-export const DISCARD_PROMPT = {
-  title: "Discard your changes?",
-  description: "What you changed here has not been saved.",
-  confirmLabel: "Discard changes",
-  cancelLabel: "Keep editing",
-} as const;
-
 /**
  * The submit sequence, with React taken out so it can be tested under node.
  * Resolves to null when the submit was ignored (a second Enter while saving,

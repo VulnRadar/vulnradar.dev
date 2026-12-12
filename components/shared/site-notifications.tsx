@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   X,
   ExternalLink,
@@ -214,6 +215,7 @@ export function SiteBanner({ notification }: { notification: Notification }) {
   const [dismissed, setDismissed] = useState(() =>
     isNotificationDismissed(notification.cookie_id),
   );
+  const t = useTranslations("common");
   const [mounted, setMounted] = useState(false);
   const config = variantConfig[notification.variant];
 
@@ -306,7 +308,7 @@ export function SiteBanner({ notification }: { notification: Notification }) {
           <button
             onClick={handleDismiss}
             className="shrink-0 flex items-center justify-center h-11 w-11 sm:h-7 sm:w-7 rounded-md text-foreground/60 hover:text-foreground hover:bg-foreground/10 transition-colors"
-            aria-label="Dismiss notification"
+            aria-label={t("dismissNotification")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -324,6 +326,7 @@ export function SiteModal({
   notification: Notification;
   onClose: () => void;
 }) {
+  const t = useTranslations("common");
   const config = variantConfig[notification.variant];
   const Icon = config.icon;
 
@@ -388,7 +391,7 @@ export function SiteModal({
                   }
                   className="flex items-center justify-center gap-1.5"
                 >
-                  {notification.action_label_2 || "Learn more"}
+                  {notification.action_label_2 || t("learnMore")}
                   {notification.action_external_2 && (
                     <ExternalLink className="h-3.5 w-3.5" />
                   )}
@@ -407,7 +410,7 @@ export function SiteModal({
                   }
                   className="flex items-center justify-center gap-1.5"
                 >
-                  {notification.action_label || "Learn more"}
+                  {notification.action_label || t("learnMore")}
                   {notification.action_external && (
                     <ExternalLink className="h-3.5 w-3.5" />
                   )}
@@ -436,6 +439,7 @@ export function SiteToast({
   notification: Notification;
   onDismiss: () => void;
 }) {
+  const t = useTranslations("common");
   const [dismissed, setDismissed] = useState(() =>
     isNotificationDismissed(notification.cookie_id),
   );
@@ -540,7 +544,7 @@ export function SiteToast({
         // a11y (SC 2.5.8): 28px on desktop, 36px on a phone, over the 24px
         // floor, with the icon kept at 16px.
         className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-sm:size-9"
-        aria-label="Dismiss toast"
+        aria-label={t("dismissToast")}
       >
         <X aria-hidden="true" className="size-4" />
       </button>
@@ -581,6 +585,7 @@ function SiteNoticeLink({
   external?: boolean;
   className?: string;
 }) {
+  const t = useTranslations("common");
   if (!url) return null;
   return (
     <a
@@ -592,7 +597,7 @@ function SiteNoticeLink({
         className,
       )}
     >
-      {label || "Learn more"}
+      {label || t("learnMore")}
       {external && <ExternalLink aria-hidden="true" className="size-3" />}
     </a>
   );

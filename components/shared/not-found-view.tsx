@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import {
@@ -24,6 +25,7 @@ const footerLinkClass = `-my-1.5 block py-1.5 text-primary hover:underline under
  * all three.
  */
 export function NotFoundView() {
+  const t = useTranslations("errors");
   const router = useRouter();
 
   return (
@@ -37,7 +39,7 @@ export function NotFoundView() {
             width={28}
             height={28}
             className="h-7 w-7"
-            alt={`${APP_NAME} logo`}
+            alt={t("logoAlt", { app: APP_NAME })}
           />
           <span className="text-xl font-mono font-semibold text-foreground tracking-tight">
             {APP_NAME}
@@ -49,11 +51,10 @@ export function NotFoundView() {
             404
           </p>
           <h1 className="text-lg font-semibold text-foreground">
-            Nothing here
+            {t("notFoundTitle")}
           </h1>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
-            That page does not exist, or moved. Nothing was scanned, nothing was
-            lost.
+            {t("notFoundBody")}
           </p>
         </div>
 
@@ -68,19 +69,19 @@ export function NotFoundView() {
             onClick={() => router.back()}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Go back
+            {t("goBack")}
           </Button>
         </FailureActions>
 
         <div className="flex gap-6 text-xs">
           <Link href={ROUTES.CONTACT} className={footerLinkClass}>
-            Contact
+            {t("contact")}
           </Link>
           <Link href={ROUTES.DOCS} className={footerLinkClass}>
-            Documentation
+            {t("documentation")}
           </Link>
           <Link href={ROUTES.CHANGELOG} className={footerLinkClass}>
-            Changelog
+            {t("changelog")}
           </Link>
         </div>
       </div>

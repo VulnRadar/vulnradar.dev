@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { clearAuthCache } from "@/components/providers/auth-provider";
 import { API, ROUTES } from "@/lib/config/client-constants";
-import { STEP_UP_WINDOW } from "@/lib/auth/step-up-window";
+import { STEP_UP_MAX_AGE_SECONDS } from "@/lib/auth/step-up-window";
 import { SECOND_FACTOR_MESSAGES } from "@/lib/auth/staff-second-factor-kind";
 
 /**
@@ -46,12 +47,25 @@ export function stepUpCanSave(
   return stepUpDone || !emailConfigured;
 }
 
-const NETWORK_ERROR =
-  "We could not reach the server. Check your connection and try again.";
+/** How long a step-up lasts, for the {minutes} of the messages. */
+const STEP_UP_MINUTES = Math.round(STEP_UP_MAX_AGE_SECONDS / 60);
+
+/**
+ * A failed call: the server's own sentence when it sent one, otherwise an
+ * empty `error` and the reason, so the component words it in the reader's
+ * language (a message from the server is whatever language the server speaks).
+ */
+export type StepUpFailure = {
+  error: string;
+  reason: "network" | "refused";
+};
 
 export type StepUpCodeResult =
   | { ok: true; maskedEmail: string | null }
-  | { ok: false; error: string; emailConfigured?: false };
+  | ({ ok: false; emailConfigured?: false } & StepUpFailure);
+
+export type StepUpConfirmResult =
+  { ok: true } | ({ ok: false } & StepUpFailure);
 
 /** POST { purpose: "reauth" }: mail a step-up code to the address on file. */
 export async function requestStepUpCode(): Promise<StepUpCodeResult> {
@@ -74,32 +88,34 @@ export async function requestStepUpCode(): Promise<StepUpCodeResult> {
       };
     }
     const error =
-      typeof data.error === "string" && data.error
-        ? data.error
-        : "We could not send a code. Try again in a moment.";
+      typeof data.error === "string" && data.error ? data.error : "";
     return data.emailConfigured === false
-      ? { ok: false, error, emailConfigured: false }
-      : { ok: false, error };
+      ? { ok: false, error, reason: "refused", emailConfigured: false }
+      : { ok: false, error, reason: "refused" };
   } catch {
-    return { ok: false, error: NETWORK_ERROR };
+    return { ok: false, error: "", reason: "network" };
   }
 }
 
-/** POST { purpose: "reauth", code }: the message to show, or null once confirmed. */
-export async function confirmStepUpCode(code: string): Promise<string | null> {
+/** POST { purpose: "reauth", code }: confirmed, or why not. */
+export async function confirmStepUpCode(
+  code: string,
+): Promise<StepUpConfirmResult> {
   try {
     const res = await fetch(API.AUTH.TWO_FA.VERIFY, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ purpose: "reauth", code }),
     });
-    if (res.ok) return null;
+    if (res.ok) return { ok: true };
     const data = (await res.json().catch(() => ({}))) as { error?: unknown };
-    return typeof data.error === "string" && data.error
-      ? data.error
-      : "That code did not match. Check the email and try again.";
+    return {
+      ok: false,
+      error: typeof data.error === "string" && data.error ? data.error : "",
+      reason: "refused",
+    };
   } catch {
-    return NETWORK_ERROR;
+    return { ok: false, error: "", reason: "network" };
   }
 }
 
@@ -146,6 +162,7 @@ export function EmailStepUpView({
   onConfirm,
   onSignInAgain,
 }: EmailStepUpViewProps) {
+  const t = useTranslations("common");
   const errorId = `${idPrefix}-error`;
   const spinner = busy ? (
     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -154,7 +171,7 @@ export function EmailStepUpView({
   if (phase === "done") {
     return (
       <InlineAlert tone="success" live="polite">
-        Confirmed. You have {STEP_UP_WINDOW} to finish.
+        {t("stepUpDone", { minutes: STEP_UP_MINUTES })}
       </InlineAlert>
     );
   }
@@ -163,9 +180,7 @@ export function EmailStepUpView({
     return (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          Your account has no password, and this server cannot send email, so
-          confirm it is you by signing in again. Then come back and do this
-          within {STEP_UP_WINDOW}.
+          {t("stepUpSignInBody", { minutes: STEP_UP_MINUTES })}
         </p>
         <Button
           type="button"
@@ -173,7 +188,7 @@ export function EmailStepUpView({
           className="self-start"
           onClick={onSignInAgain}
         >
-          Sign in again
+          {t("stepUpSignIn")}
         </Button>
       </div>
     );
@@ -185,8 +200,8 @@ export function EmailStepUpView({
         <>
           <p className="text-sm text-muted-foreground">
             {mode === "second-factor"
-              ? "Your account uses email codes for two-step sign-in, so confirm this with a 6-digit code we email to you."
-              : "Your account has no password, so confirm it is you with a 6-digit code we email to you."}
+              ? t("stepUpIntroSecondFactor")
+              : t("stepUpIntroNoPassword")}
           </p>
           <Button
             type="button"
@@ -196,17 +211,21 @@ export function EmailStepUpView({
             onClick={onSend}
           >
             {spinner}
-            {"Email me a code"}
+            {t("stepUpSend")}
           </Button>
         </>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            We sent a 6-digit code to {maskedEmail ?? "your email address"}. It
-            works for {STEP_UP_WINDOW}.
+            {maskedEmail
+              ? t("stepUpSent", {
+                  email: maskedEmail,
+                  minutes: STEP_UP_MINUTES,
+                })
+              : t("stepUpSentNoAddress", { minutes: STEP_UP_MINUTES })}
           </p>
           <div className="flex flex-col gap-2">
-            <Label htmlFor={`${idPrefix}-code`}>6-digit code</Label>
+            <Label htmlFor={`${idPrefix}-code`}>{t("stepUpCodeLabel")}</Label>
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 id={`${idPrefix}-code`}
@@ -240,7 +259,7 @@ export function EmailStepUpView({
                 onClick={onConfirm}
               >
                 {spinner}
-                {"Confirm"}
+                {t("stepUpConfirm")}
               </Button>
             </div>
           </div>
@@ -250,7 +269,7 @@ export function EmailStepUpView({
             disabled={busy}
             className="self-start -my-1.5 py-1.5 text-sm text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Send a new code
+            {t("stepUpResend")}
           </button>
         </>
       )}
@@ -281,6 +300,7 @@ export function EmailStepUp({
   /** "second-factor" for a password account that signs in with email codes. */
   mode?: StepUpMode;
 }) {
+  const t = useTranslations("common");
   const secondFactor = mode === "second-factor";
   const [phase, setPhase] = useState<StepUpPhase>(
     emailConfigured || secondFactor ? "start" : "sign-in",
@@ -314,16 +334,26 @@ export function EmailStepUp({
       onReady();
       return;
     }
-    setError(result.error);
+    setError(
+      result.error ||
+        (result.reason === "network"
+          ? t("stepUpNetwork")
+          : t("stepUpSendFailed")),
+    );
   }
 
   async function confirm() {
     setBusy(true);
     setError(null);
-    const problem = await confirmStepUpCode(code);
+    const outcome = await confirmStepUpCode(code);
     setBusy(false);
-    if (problem) {
-      setError(problem);
+    if (!outcome.ok) {
+      setError(
+        outcome.error ||
+          (outcome.reason === "network"
+            ? t("stepUpNetwork")
+            : t("stepUpCodeMismatch")),
+      );
       return;
     }
     setPhase("done");

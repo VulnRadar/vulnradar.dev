@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api/client";
 
 /** Where a failed request says to sign in again: set on a 401 from apiClient. */
@@ -15,8 +16,12 @@ export function SignInLink({ href }: { href: string | null }) {
     <>
       {" "}
       <Link href={href} className="font-medium underline underline-offset-2">
-        Sign in
+        <SignInText />
       </Link>
     </>
   );
+}
+
+function SignInText() {
+  return useTranslations("common")("signIn");
 }

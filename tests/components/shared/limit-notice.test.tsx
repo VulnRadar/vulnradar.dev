@@ -4,7 +4,7 @@
  * clears, and never offers a plan to someone whose limit a plan cannot move.
  */
 import { describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn, translatorFor } from "./_intl";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { APP_NAME } from "@/lib/config/client-constants";
@@ -23,7 +23,7 @@ import {
 } from "@/components/shared/limit-notice";
 
 const html = (error: LimitError, props = {}) =>
-  renderToStaticMarkup(<LimitNotice error={error} {...props} />);
+  markupIn(<LimitNotice error={error} {...props} />);
 
 describe("classifyLimit", () => {
   it.each<[LimitError, ReturnType<typeof classifyLimit>]>([
@@ -63,12 +63,23 @@ describe("waits", () => {
   });
 
   it("says how long is left, never a clock time", () => {
-    expect(formatWait(45)).toBe("45 seconds");
-    expect(formatWait(1)).toBe("1 second");
-    expect(formatWait(42 * 60)).toBe("42 minutes");
-    expect(formatWait(6 * 3600)).toBe("6 hours");
-    expect(formatWait(2 * 3600 + 12 * 60)).toBe("2 hours 12 minutes");
-    expect(formatWait(3600)).toBe("1 hour");
+    const t = translatorFor("common");
+    expect(formatWait(t, 45)).toBe("45 seconds");
+    expect(formatWait(t, 1)).toBe("1 second");
+    expect(formatWait(t, 42 * 60)).toBe("42 minutes");
+    expect(formatWait(t, 6 * 3600)).toBe("6 hours");
+    expect(formatWait(t, 2 * 3600 + 12 * 60)).toBe("2 hours 12 minutes");
+    expect(formatWait(t, 3600)).toBe("1 hour");
+  });
+
+  it("says it in the reader's language", () => {
+    expect(formatWait(translatorFor("common", "de"), 2 * 3600 + 12 * 60)).toBe(
+      "2 Stunden 12 Minuten",
+    );
+    expect(formatWait(translatorFor("common", "ja"), 45)).toBe("45 秒");
+    expect(formatWait(translatorFor("common", "fr"), 42 * 60)).toBe(
+      "42 minutes",
+    );
   });
 });
 

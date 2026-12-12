@@ -59,7 +59,9 @@ export interface ConfirmRequest {
 export function useConfirm() {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // `true` is "it did not go through" with no reason, which the dialog words
+  // in the reader's language.
+  const [error, setError] = useState<string | true | null>(null);
 
   // Bumped whenever a dialog opens or is dismissed. Cancel works while the
   // action runs, so an outcome that arrives after the person walked away must
@@ -99,17 +101,13 @@ export function useConfirm() {
       const outcome = await request.onConfirm();
       if (mine !== epoch.current) return;
       if (outcome === false) {
-        setError("That did not go through. Try again.");
+        setError(true);
         return;
       }
       setRequest(null);
     } catch (err) {
       if (mine !== epoch.current) return;
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "That did not go through. Try again.",
-      );
+      setError(err instanceof Error && err.message ? err.message : true);
     } finally {
       if (mine === epoch.current) setBusy(false);
     }

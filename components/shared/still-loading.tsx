@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 /** How long a list may wait before it says so (list-states mockup). */
 export const STILL_LOADING_MS = 8000;
@@ -23,9 +24,15 @@ export function StillLoading({
     return () => clearTimeout(timer);
   }, [afterMs]);
   if (!late) return null;
+  return <LateNotice />;
+}
+
+/** Apart from the timer, so a region that finishes in time never asks for a language. */
+function LateNotice() {
+  const t = useTranslations("common");
   return (
     <p className="text-center text-xs text-muted-foreground">
-      Still loading. This is taking longer than usual.
+      {t("stillLoading")}
     </p>
   );
 }

@@ -2,6 +2,13 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { describe, it, expect, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("./_intl")).englishIntl(await importOriginal()),
+);
+
 import {
   act,
   fireEvent,

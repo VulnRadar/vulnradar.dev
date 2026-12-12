@@ -8,6 +8,13 @@
  * dismiss side ("Keep scanning") so the two cannot be mistaken.
  */
 import { describe, expect, it, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("./_intl")).englishIntl(await importOriginal()),
+);
+
 import fs from "node:fs";
 import path from "node:path";
 import React from "react";
@@ -47,6 +54,30 @@ describe("ConfirmDialog", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+  });
+});
+
+describe("ConfirmDialog failure line", () => {
+  const base = {
+    open: true,
+    title: "Delete this scan?",
+    description: "Gone.",
+    confirmLabel: "Delete scan",
+    onConfirm: () => {},
+    onCancel: () => {},
+  };
+
+  it("words a failure with no reason of its own, and turns the button into Try again", () => {
+    render(<ConfirmDialog {...base} error />);
+    expect(
+      screen.getByText("That did not go through. Try again."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("shows a reason as it came", () => {
+    render(<ConfirmDialog {...base} error="The scan is already gone." />);
+    expect(screen.getByText("The scan is already gone.")).toBeTruthy();
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,7 +9,7 @@ import {
   interpretEditThrow,
   type EditSaveOutcome,
 } from "@/components/shared/edit-dialog-outcome";
-import { pluralize } from "@/lib/ui/plural";
+import { readableSaveMessage } from "@/components/shared/save-confirmation-outcome";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -67,18 +68,19 @@ export function FloatingSaveBar({
   count,
   onDiscard,
   onSave,
-  label = "Unsaved changes",
+  label,
   message,
-  discardLabel = "Discard",
-  saveLabel = "Save changes",
-  savingLabel = "Saving",
+  discardLabel,
+  saveLabel,
+  savingLabel,
   spacer = true,
   className,
 }: FloatingSaveBarProps) {
+  const t = useTranslations("common");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shown = count > 0;
-  const text = message ?? `${pluralize(count, "unsaved change")}`;
+  const text = message ?? t("unsavedCount", { count });
 
   async function save() {
     if (busy) return;
@@ -86,10 +88,14 @@ export function FloatingSaveBar({
     setError(null);
     try {
       const result = interpretEditSave(await onSave());
-      if (result.kind === "failed") setError(result.message);
+      if (result.kind === "failed") {
+        setError(readableSaveMessage(result.message, t("saveFailed")));
+      }
     } catch (err) {
       const result = interpretEditThrow(err);
-      if (result.kind === "failed") setError(result.message);
+      if (result.kind === "failed") {
+        setError(readableSaveMessage(result.message, t("saveFailed")));
+      }
     } finally {
       setBusy(false);
     }
@@ -104,7 +110,7 @@ export function FloatingSaveBar({
         <>
           {spacer && <div aria-hidden className="h-[170px] sm:h-24" />}
           <section
-            aria-label={label}
+            aria-label={label ?? t("unsavedChanges")}
             className={cn(
               "fixed left-1/2 z-30 flex w-[min(560px,calc(100vw-32px))] -translate-x-1/2 flex-wrap items-center justify-between gap-x-3 gap-y-2.5 rounded-lg border border-border bg-card p-3 shadow-xl sm:flex-nowrap sm:py-2.5 sm:pl-4 sm:pr-2.5",
               "bottom-[calc(var(--vr-tab-bar-h,0px)+var(--vr-cookie-h,0px)+env(safe-area-inset-bottom)+8px)] sm:bottom-[calc(20px+var(--vr-cookie-h,0px))]",
@@ -127,7 +133,7 @@ export function FloatingSaveBar({
                 onClick={onDiscard}
                 className="h-11 flex-1 sm:h-9 sm:flex-none"
               >
-                {discardLabel}
+                {discardLabel ?? t("discard")}
               </Button>
               <Button
                 type="button"
@@ -137,7 +143,9 @@ export function FloatingSaveBar({
                 className="h-11 flex-1 sm:h-9 sm:flex-none"
               >
                 {busy && <Loader2 className="animate-spin" aria-hidden />}
-                {busy ? savingLabel : saveLabel}
+                {busy
+                  ? (savingLabel ?? t("savingShort"))
+                  : (saveLabel ?? t("saveChanges"))}
               </Button>
             </div>
             {error && (

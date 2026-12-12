@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import { hasCachedSignIn } from "@/components/shared/auth-cache-client";
@@ -30,6 +31,7 @@ export function GoToVulnRadar({
 }: {
   variant?: "default" | "outline";
 }) {
+  const t = useTranslations("common");
   // Resolved after mount so the server-rendered HTML and the first client
   // render agree (localStorage does not exist on the server).
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -43,7 +45,7 @@ export function GoToVulnRadar({
     <Button asChild variant={variant} className={failureActionClass}>
       <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.HOME}>
         <ThemedLogo width={16} height={16} className="h-4 w-4" alt="" />
-        Go to {APP_NAME}
+        {t("goToApp", { app: APP_NAME })}
       </Link>
     </Button>
   );

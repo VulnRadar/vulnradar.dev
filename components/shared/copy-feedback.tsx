@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { copyToClipboard } from "@/lib/ui/clipboard";
 
 /** How long "Copied" stays up. Five hand-rolled copies had drifted to 1500, 1800 and 2000ms. */
@@ -57,7 +58,15 @@ export function CopiedAnnouncement({
 }) {
   return (
     <span role="status" aria-live="polite" className="sr-only">
-      {copied ? `${noun.charAt(0).toUpperCase()}${noun.slice(1)} copied` : ""}
+      {copied ? <CopiedText noun={noun} /> : ""}
     </span>
   );
+}
+
+/** Only while "Copied" is showing, so an idle copy button needs no language. */
+function CopiedText({ noun }: { noun: string }) {
+  const t = useTranslations("common");
+  return t("copiedNoun", {
+    noun: `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`,
+  });
 }

@@ -7,6 +7,13 @@
  * the runner only needs an anchor to be on the page with a non-empty rect.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../_intl")).englishIntl(await importOriginal()),
+);
+
 import {
   act,
   cleanup,

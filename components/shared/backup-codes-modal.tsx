@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/ui/modal-shell";
@@ -19,6 +20,7 @@ import { ROUTES } from "@/lib/config/client-constants";
  * the sake of one modal almost nobody sees.
  */
 export function BackupCodesModal() {
+  const t = useTranslations("common");
   const pathname = usePathname();
   const [dismissed, setDismissed] = useState(false);
   const { me } = useAuth();
@@ -44,8 +46,8 @@ export function BackupCodesModal() {
     <ModalShell
       open={show}
       onClose={handleDismiss}
-      title="Backup codes need rotation"
-      description="We upgraded our security to hash all 2FA backup codes. Your old codes stopped working. Generate a new set from your security settings."
+      title={t("backupTitle")}
+      description={t("backupDescription")}
       icon={
         <AlertTriangle
           className="h-4 w-4 shrink-0 text-destructive"
@@ -61,11 +63,11 @@ export function BackupCodesModal() {
             className="bg-transparent"
             onClick={handleDismiss}
           >
-            Remind me later
+            {t("backupLater")}
           </Button>
           <Button size="sm" asChild>
             <a href={`${ROUTES.PROFILE}?tab=security`} onClick={handleDismiss}>
-              Rotate backup codes
+              {t("backupRotate")}
             </a>
           </Button>
         </>
@@ -73,8 +75,7 @@ export function BackupCodesModal() {
     >
       <div className="rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2.5">
         <p className="text-xs text-destructive font-medium">
-          Until you regenerate, backup codes cannot get you back in if you lose
-          your authenticator app.
+          {t("backupWarning")}
         </p>
       </div>
     </ModalShell>

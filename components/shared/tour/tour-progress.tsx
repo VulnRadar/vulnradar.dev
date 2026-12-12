@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -18,14 +19,15 @@ export function TourProgress({
   position: number;
   total: number;
 }) {
+  const t = useTranslations("tour");
   return (
     <div
       role="progressbar"
-      aria-label="Tour progress"
+      aria-label={t("progress")}
       aria-valuemin={1}
       aria-valuemax={total}
       aria-valuenow={position}
-      aria-valuetext={`Step ${position} of ${total}`}
+      aria-valuetext={t("stepOf", { position, total })}
       className="flex items-center gap-1"
     >
       {Array.from({ length: total }, (_, i) => (

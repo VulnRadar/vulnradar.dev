@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
@@ -57,6 +58,7 @@ export function TourCallout({
   onAdvance,
   onEnd,
 }: TourCalloutProps) {
+  const t = useTranslations("tour");
   const panelRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const bodyId = useId();
@@ -207,7 +209,7 @@ export function TourCallout({
             /
           </span>
           <span className="shrink-0 tabular-nums text-muted-foreground">
-            {position} of {total}
+            {t("position", { position, total })}
           </span>
         </div>
 
@@ -231,7 +233,7 @@ export function TourCallout({
             not re-read its new title and description, so the text goes through
             a live region as well. */}
         <span aria-live="polite" className="sr-only">
-          {`Step ${position} of ${total}. ${title}. ${body}`}
+          {t("announce", { position, total, title, body })}
         </span>
       </div>
 
@@ -245,7 +247,7 @@ export function TourCallout({
           className="h-11 gap-1 px-2 text-xs sm:h-7"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back
+          {t("back")}
         </Button>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -257,7 +259,7 @@ export function TourCallout({
               data-primary-action
               className="h-11 gap-1 px-2 text-xs text-muted-foreground sm:h-7"
             >
-              End tour
+              {t("end")}
             </Button>
           )}
           <Button
@@ -266,7 +268,7 @@ export function TourCallout({
             data-primary-action
             className="h-11 shrink-0 gap-1 px-3 text-xs sm:h-7 sm:px-2.5"
           >
-            {isLast ? "Finish" : "Next"}
+            {isLast ? t("finish") : t("next")}
             {!isLast && (
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             )}

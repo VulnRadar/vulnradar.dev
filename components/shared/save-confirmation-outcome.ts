@@ -9,6 +9,19 @@
  */
 export const SAVE_FAILED_MESSAGE = "Your changes were not saved. Try again.";
 
+/**
+ * SAVE_FAILED_MESSAGE stands for "no reason was given", and it is also an
+ * identifier: the places that show a failure swap it for the reader's
+ * language (`common.saveFailed`), and any other message, which is the
+ * server's or the caller's own, is shown as it came.
+ */
+export function readableSaveMessage(
+  message: string,
+  translatedDefault: string,
+): string {
+  return message === SAVE_FAILED_MESSAGE ? translatedDefault : message;
+}
+
 export type SaveOutcome = { ok: boolean; error?: string } | void;
 
 /** The message for a resolved outcome, or null when the save went through. */

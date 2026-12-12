@@ -12,6 +12,12 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("./_intl")).englishIntl(await importOriginal()),
+);
+
 vi.mock("@/components/providers/auth-provider", () => ({
   clearAuthCache: vi.fn(),
 }));
@@ -180,14 +186,20 @@ describe("requestStepUpCode", () => {
     expect(await requestStepUpCode()).toEqual({
       ok: false,
       error: "Sign in again.",
+      reason: "refused",
       emailConfigured: false,
     });
   });
 
   it("has a sentence for a refusal without one and for no network", async () => {
     stubFetch(429, {});
-    const refused = await requestStepUpCode();
-    expect(refused.ok).toBe(false);
+    // No message from the server: the component words it in the reader's
+    // language, so the function says why and nothing else.
+    expect(await requestStepUpCode()).toEqual({
+      ok: false,
+      error: "",
+      reason: "refused",
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -196,8 +208,8 @@ describe("requestStepUpCode", () => {
     );
     expect(await requestStepUpCode()).toEqual({
       ok: false,
-      error:
-        "We could not reach the server. Check your connection and try again.",
+      error: "",
+      reason: "network",
     });
   });
 });
@@ -205,7 +217,7 @@ describe("requestStepUpCode", () => {
 describe("confirmStepUpCode", () => {
   it("posts purpose reauth and the code to the verify route", async () => {
     const calls = stubFetch(200, { success: true });
-    expect(await confirmStepUpCode("123456")).toBeNull();
+    expect(await confirmStepUpCode("123456")).toEqual({ ok: true });
     expect(calls[0].url).toBe(API.AUTH.TWO_FA.VERIFY);
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({
       purpose: "reauth",
@@ -215,9 +227,31 @@ describe("confirmStepUpCode", () => {
 
   it("returns the server's message on a refusal", async () => {
     stubFetch(400, { error: "That code did not match or has expired." });
-    expect(await confirmStepUpCode("000000")).toBe(
-      "That code did not match or has expired.",
+    expect(await confirmStepUpCode("000000")).toEqual({
+      ok: false,
+      error: "That code did not match or has expired.",
+      reason: "refused",
+    });
+  });
+
+  it("says why when the server gave no sentence, and when it was not reached", async () => {
+    stubFetch(400, {});
+    expect(await confirmStepUpCode("000000")).toEqual({
+      ok: false,
+      error: "",
+      reason: "refused",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
     );
+    expect(await confirmStepUpCode("000000")).toEqual({
+      ok: false,
+      error: "",
+      reason: "network",
+    });
   });
 });
 

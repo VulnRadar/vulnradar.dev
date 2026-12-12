@@ -5,6 +5,7 @@
  * keeps every field staff can set (text, two links, dismissible).
  */
 import { describe, expect, it } from "vitest";
+
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -43,7 +44,7 @@ describe("site notification toast placement", () => {
 
   it("closes itself with a time-left bar and still has a close control", () => {
     expect(SRC).toContain("toast-countdown");
-    expect(SRC).toContain('aria-label="Dismiss toast"');
+    expect(SRC).toContain('aria-label={t("dismissToast")}');
   });
 });
 

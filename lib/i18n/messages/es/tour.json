@@ -1,1 +1,178 @@
-{}
+{
+  "position": "{position} de {total}",
+  "announce": "Paso {position} de {total}. {title}. {body}",
+  "back": "Atrás",
+  "end": "Terminar recorrido",
+  "next": "Siguiente",
+  "finish": "Finalizar",
+  "progress": "Progreso del recorrido",
+  "stepOf": "Paso {position} de {total}",
+  "statusDone": "Completado",
+  "statusSkipped": "Omitido",
+  "statusNotStarted": "Sin empezar",
+  "stepSummary": "{count, plural, one {# paso} other {# pasos}}, {status}",
+  "replay": "Repetir",
+  "replayLabel": "Repetir el recorrido {title}",
+  "title": {
+    "dashboard": "Panel",
+    "scan-result": "Un resultado de análisis",
+    "history": "Historial",
+    "compare": "Comparar",
+    "schedules": "Análisis programados",
+    "webhooks": "Alertas y webhooks",
+    "api-keys": "Claves de API y herramientas para desarrolladores",
+    "profile": "Perfil y ajustes",
+    "teams": "Equipos",
+    "admin": "Administración"
+  },
+  "step": {
+    "dashboard": {
+      "scanUrlInput": {
+        "title": "Escribe un host que tengas permiso para analizar",
+        "body": "Basta con un dominio: example.com. Las solicitudes salen de nuestros servidores contra la respuesta real, no desde tu navegador, así que elige algo tuyo o que tengas permiso por escrito para probar."
+      },
+      "scanModes": {
+        "title": "Elige cómo llega al objetivo",
+        "body": "Rápido ejecuta hasta {checks} comprobaciones contra la única URL que das. Profundo rastrea primero el sitio y te da la lista de páginas para elegir. Por lotes toma una URL por línea."
+      },
+      "scanPrivacy": {
+        "title": "Opciones guarda el interruptor de análisis privado",
+        "body": "Aquí está «Mantener este análisis privado», junto con las capturas, los puertos y las familias de comprobaciones. Si está apagado, los hallazgos también aparecen en la página pública de ese nombre de host. Si está encendido, el análisis se queda dentro de tu cuenta. Parte del valor por defecto de tu cuenta, que está en Perfil, Privacidad."
+      },
+      "scanVerdict": {
+        "title": "El veredicto es lo peor que se encontró",
+        "body": "No es un promedio ni un recuento. Una crítica pesa más que veinte bajas, porque es la que decide si se despliega."
+      },
+      "findingRow": {
+        "title": "Abre un hallazgo para ver la prueba",
+        "body": "Cada uno incluye los bytes con los que saltó la comprobación y la configuración que hay que cambiar, así que puedes rebatirlo o corregirlo desde la misma pantalla."
+      },
+      "watchCard": {
+        "title": "Vigilar un sitio es un análisis que se repite solo",
+        "body": "Añade un sitio aquí y se analiza de nuevo según un calendario, así que un hallazgo nuevo aparece sin que nadie tenga que acordarse de lanzarlo."
+      }
+    },
+    "scan-result": {
+      "scanVerdict": {
+        "title": "El veredicto es lo peor que se encontró",
+        "body": "No es un promedio ni un recuento. Una crítica pesa más que veinte bajas. El símbolo de al lado repite el veredicto para que los niveles se distingan también sin color."
+      },
+      "findingRow": {
+        "title": "Una fila abre el hallazgo",
+        "body": "Qué saltó, con qué bytes, por qué importa y la configuración que hay que cambiar. Pega en el cuadro de búsqueda de arriba un ID de comprobación de un registro de CI y llegas al mismo."
+      },
+      "findingTriage": {
+        "title": "Llama falso positivo a un falso positivo",
+        "body": "Marcar uno lo saca del recuento de este análisis y alimenta el seguimiento de precisión del propio motor, así que la comprobación se afina en lugar de ignorarse. No aplicable es la opción de al lado: real, pero no te toca corregirlo."
+      },
+      "findingRecheck": {
+        "title": "¿Lo corregiste? Comprueba solo ese hallazgo",
+        "body": "Volver a comprobar ejecuta solo esta comprobación contra la página real, así sabes si la corrección funcionó sin analizar todo el sitio otra vez."
+      },
+      "findingFix": {
+        "title": "Un fragmento, no una explicación",
+        "body": "Configuración para el servidor que realmente usas. Cuando un hallazgo tiene más de un ejemplo resuelto, los botones sobre el bloque cambian entre ellos."
+      },
+      "scanActions": {
+        "title": "Compartir, exportar, volver a ejecutar",
+        "body": "Todo lo que puedes hacer con el análisis completo y no con un solo hallazgo: pasárselo a alguien con un enlace revocable, sacarlo en los formatos de exportación que permite tu plan o volver a ejecutar esta misma configuración."
+      }
+    },
+    "history": {
+      "historyTabs": {
+        "title": "Varias vistas sobre los mismos análisis",
+        "body": "Mi historial es una fila por ejecución. Activos es una fila por host que hayas tocado alguna vez. Superficie de ataque lo reduce a los dominios que verificaste. Análisis públicos es lo que otras personas decidieron publicar."
+      },
+      "historySearch": {
+        "title": "Filtrar por URL",
+        "body": "Una coincidencia de texto parcial con la URL analizada. Los selectores de al lado se suman a este filtro en lugar de sustituirlo, así que lo que pongas aquí se mantiene al ordenar y al acotar por cualquier otra cosa."
+      },
+      "historyRow": {
+        "title": "Una fila abre el informe completo",
+        "body": "No un resumen. Los hallazgos, la evidencia y los fragmentos de corrección siguen ahí, y por eso merece la pena conservar un análisis de hace tres meses."
+      },
+      "historyTags": {
+        "title": "Las etiquetas viven en la fila",
+        "body": "Añade una aquí y aparece de inmediato en el filtro de etiquetas. Una etiqueta se queda con el análisis y sobrevive a un nuevo análisis, así que la siguiente ejecución de la misma URL cae en el mismo filtro."
+      }
+    },
+    "compare": {
+      "compareHosts": {
+        "title": "Agrupado por host, porque una comparación necesita dos ejecuciones de lo mismo",
+        "body": "Solo los hosts que analizaste más de una vez tienen algo que comparar. Si esta lista es corta, es simplemente lo nueva que es la cuenta."
+      },
+      "compareHostRow": {
+        "title": "Elige un host",
+        "body": "Un host con exactamente dos análisis no tiene nada que elegir, así que va directo al resultado. Cualquier otro te pide dos de sus ejecuciones a continuación."
+      },
+      "comparePicker": {
+        "title": "Marca dos ejecuciones y pulsa Comparar",
+        "body": "La más antigua de las dos pasa a ser la base automáticamente, así que la comparación siempre se lee hacia delante en el tiempo."
+      },
+      "compareDiff": {
+        "title": "Nuevo, corregido, sin cambios",
+        "body": "Compara los ID de los hallazgos, no el texto mostrado, así que corregido significa corregido y no redactado distinto esta vez. Sin cambios es la lista que nadie mira y la que crece en silencio."
+      }
+    },
+    "schedules": {
+      "schedulesForm": {
+        "title": "Una URL, una frecuencia, y se ejecuta sin ti",
+        "body": "Los resultados llegan al mismo historial que lees a mano, y se avisa a cualquier webhook activo. Las frecuencias más altas dependen del plan, y el formulario te dice cuál necesita cada opción."
+      },
+      "schedulesList": {
+        "title": "Pausa en vez de borrar",
+        "body": "Un programa en pausa conserva su URL y sus ajustes y simplemente deja de ejecutarse, que es lo que quieres mientras se reconstruye un host."
+      }
+    },
+    "webhooks": {
+      "webhooksForm": {
+        "title": "Cualquier endpoint que acepte JSON",
+        "body": "Discord y Slack toman la carga tal cual. Así llega un hallazgo nuevo a un canal en lugar de esperar a que alguien abra la aplicación. Cada entrega va firmada para que quien la recibe compruebe que viene de nosotros."
+      },
+      "webhooksList": {
+        "title": "El secreto de firma se muestra una sola vez",
+        "body": "No se guarda en ningún sitio donde puedas volver a leerlo. Si lo pierdes, borra el webhook y crea uno nuevo."
+      }
+    },
+    "api-keys": {
+      "apiKeysCreate": {
+        "title": "Una clave, un POST",
+        "body": "Las claves tienen ámbitos, y los ámbitos se conceden por separado: {scopes}. La respuesta es el mismo JSON que muestra este panel, lo que basta para hacer fallar una compilación cuando aparece un hallazgo alto nuevo. La clave se muestra una vez y luego se guarda como hash."
+      },
+      "apiKeysList": {
+        "title": "Rotar en el sitio",
+        "body": "Al rotar, la clave recibe un valor nuevo y conserva su nombre, sus ámbitos y el recuento de uso de hoy, así que lo único que hay que cambiar en CI es el secreto."
+      }
+    },
+    "profile": {
+      "profileTabs": {
+        "title": "Todo lo de la cuenta está en esta barra",
+        "body": "Seguridad guarda el inicio de sesión en dos pasos y los códigos de respaldo, Privacidad decide si los análisis son públicos por defecto, y las herramientas para desarrolladores están en Desarrollo."
+      },
+      "profilePanel": {
+        "title": "Los recorridos se repiten desde General",
+        "body": "Cada recorrido que puedes ver aparece en General, con su estado y un botón Repetir que lo inicia en su propia página."
+      }
+    },
+    "teams": {
+      "teamsList": {
+        "title": "Un equipo es una lista de análisis compartida con roles",
+        "body": "Crea uno e invita por correo. El rol que le des a alguien decide si puede ejecutar un análisis o solo leerlo. Cuántos equipos puedes tener depende del plan, y la lista lo dice."
+      },
+      "teamsMembers": {
+        "title": "Los roles se cambian aquí, de uno en uno",
+        "body": "Solo puedes dar un rol que tú mismo tengas. Las invitaciones pendientes están en la misma lista hasta que se aceptan o se cancelan."
+      }
+    },
+    "admin": {
+      "adminNav": {
+        "title": "Solo las secciones en las que tu rol puede actuar",
+        "body": "La lista ya está filtrada por permisos, así que una sección que falta es una que no puedes cambiar, no una que esté rota. Un punto junto a una sección significa que algo allí necesita atención."
+      },
+      "adminContent": {
+        "title": "Los cambios aquí afectan a los datos de otras personas",
+        "body": "Todo lo que borra, restablece o sobrescribe pregunta antes. La suplantación y el resto de acciones del personal se anotan en el registro de auditoría con tu nombre."
+      }
+    }
+  }
+}

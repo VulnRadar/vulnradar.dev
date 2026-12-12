@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import "../../_helpers/dom";
 import { describe, it, expect, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("./_intl")).englishIntl(await importOriginal()),
+);
+
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FloatingSaveBar } from "@/components/shared/floating-save-bar";
 

@@ -100,18 +100,19 @@ const rowClass = cn(
 
 /**
  * Two destinations that are pages of their own but not tabs: the tickets with
- * the team and the full notification list. Plain labels beside the nav
- * namespace's keyed ones until the shell's strings are translated.
+ * the team and the full notification list. Their labels live in `common`,
+ * beside the nav namespace's keyed ones.
  */
 interface ExtraDestination {
   href: string;
-  text: string;
+  /** The key of the label in `common`. */
+  text: "moreSupport" | "moreNotifications";
   icon: LucideIcon;
 }
 
 const SUPPORT_DESTINATIONS: ExtraDestination[] = [
-  { href: ROUTES.SUPPORT, text: "Support", icon: LifeBuoy },
-  { href: ROUTES.NOTIFICATIONS, text: "Notifications", icon: Bell },
+  { href: ROUTES.SUPPORT, text: "moreSupport", icon: LifeBuoy },
+  { href: ROUTES.NOTIFICATIONS, text: "moreNotifications", icon: Bell },
 ];
 
 function Destination({
@@ -124,6 +125,7 @@ function Destination({
   onNavigate: () => void;
 }) {
   const t = useTranslations("nav");
+  const tc = useTranslations("common");
   const pathname = usePathname();
   const active = isNavActive(pathname ?? "", dest.href);
   const Icon = dest.icon;
@@ -146,7 +148,7 @@ function Destination({
         aria-hidden="true"
         className={cn("h-5 w-5 shrink-0", layout === "grid" && "text-primary")}
       />
-      {"text" in dest ? dest.text : t(dest.label)}
+      {"text" in dest ? tc(dest.text) : t(dest.label)}
     </Link>
   );
 }

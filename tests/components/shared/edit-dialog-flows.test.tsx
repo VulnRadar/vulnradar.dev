@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
+
 import {
   act,
   cleanup,
@@ -82,10 +83,18 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
     }),
 }));
 
-vi.mock("next-intl", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next-intl")>()),
-  useTranslations: () => (key: string) => key,
-}));
+// The page chrome is not under test, so it says its keys; the shared dialogs
+// read the real English words.
+vi.mock("next-intl", async (importOriginal) => {
+  const english = (await import("./_intl")).englishIntl(await importOriginal());
+  return {
+    ...english,
+    useTranslations: (namespace: string) =>
+      namespace === "common"
+        ? english.useTranslations(namespace)
+        : (key: string) => key,
+  };
+});
 
 // The site header and its nav: page chrome that needs a router.
 vi.mock("@/components/shared/app-page-shell", () => ({

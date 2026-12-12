@@ -1,1 +1,178 @@
-{}
+{
+  "position": "{position} von {total}",
+  "announce": "Schritt {position} von {total}. {title}. {body}",
+  "back": "Zurück",
+  "end": "Tour beenden",
+  "next": "Weiter",
+  "finish": "Fertig",
+  "progress": "Fortschritt der Tour",
+  "stepOf": "Schritt {position} von {total}",
+  "statusDone": "Abgeschlossen",
+  "statusSkipped": "Übersprungen",
+  "statusNotStarted": "Nicht gestartet",
+  "stepSummary": "{count, plural, one {# Schritt} other {# Schritte}}, {status}",
+  "replay": "Wiederholen",
+  "replayLabel": "Tour „{title}“ wiederholen",
+  "title": {
+    "dashboard": "Dashboard",
+    "scan-result": "Ein Scan-Ergebnis",
+    "history": "Verlauf",
+    "compare": "Vergleichen",
+    "schedules": "Geplante Scans",
+    "webhooks": "Alarme und Webhooks",
+    "api-keys": "API-Schlüssel und Entwicklerwerkzeuge",
+    "profile": "Profil und Einstellungen",
+    "teams": "Teams",
+    "admin": "Admin"
+  },
+  "step": {
+    "dashboard": {
+      "scanUrlInput": {
+        "title": "Gib einen Host ein, den du scannen darfst",
+        "body": "Eine einfache Domain reicht: example.com. Die Anfragen kommen von unseren Servern gegen die Live-Antwort, nicht aus deinem Browser. Wähle also etwas, das dir gehört oder für das du eine schriftliche Testerlaubnis hast."
+      },
+      "scanModes": {
+        "title": "Wähle, wie das Ziel erreicht wird",
+        "body": "Schnell führt bis zu {checks} Prüfungen gegen die eine URL aus, die du angibst. Gründlich crawlt zuerst die Website und gibt dir die Seitenliste zum Auswählen. Stapel nimmt eine URL pro Zeile."
+      },
+      "scanPrivacy": {
+        "title": "Unter Optionen liegt der Schalter für private Scans",
+        "body": "Hier steckt „Diesen Scan privat halten“, zusammen mit Screenshots, Ports und den Prüffamilien. Ist er aus, landen die Funde auch auf der öffentlichen Seite für diesen Hostnamen. Ist er an, bleibt der Scan in deinem Konto. Der Startwert ist deine Kontoeinstellung unter Profil, Datenschutz."
+      },
+      "scanVerdict": {
+        "title": "Das Urteil ist das Schlimmste, was gefunden wurde",
+        "body": "Kein Durchschnitt und keine Anzahl. Ein kritischer Fund wiegt schwerer als zwanzig niedrige, denn er entscheidet, ob das Deployment rausgeht."
+      },
+      "findingRow": {
+        "title": "Öffne einen Fund, um den Beleg zu sehen",
+        "body": "Jeder Fund enthält die Bytes, auf die die Prüfung angeschlagen hat, und die Konfiguration zum Ändern. So kannst du widersprechen oder ihn direkt auf demselben Bildschirm beheben."
+      },
+      "watchCard": {
+        "title": "Eine Website zu beobachten ist ein Scan, der sich selbst wiederholt",
+        "body": "Füge hier eine Website hinzu, und sie wird nach Zeitplan erneut gescannt. Ein neuer Fund taucht so auf, ohne dass jemand daran denken muss, den Scan zu starten."
+      }
+    },
+    "scan-result": {
+      "scanVerdict": {
+        "title": "Das Urteil ist das Schlimmste, was gefunden wurde",
+        "body": "Kein Durchschnitt und keine Anzahl. Ein kritischer Fund wiegt schwerer als zwanzig niedrige. Das Symbol daneben wiederholt das Urteil, damit sich die Stufen auch ohne Farbe unterscheiden."
+      },
+      "findingRow": {
+        "title": "Eine Zeile öffnet den Fund",
+        "body": "Was angeschlagen hat, auf welchen Bytes, warum es wichtig ist und welche Konfiguration du ändern musst. Füge eine Prüf-ID aus einem CI-Log in das Suchfeld oben ein, und du landest beim selben Fund."
+      },
+      "findingTriage": {
+        "title": "Nenne einen Fehlalarm einen Fehlalarm",
+        "body": "Wenn du einen markierst, fällt er aus der Zählung dieses Scans und fließt in die Genauigkeitsmessung der Engine ein. Die Prüfung wird also verbessert statt ignoriert. „Nicht zutreffend“ ist die Option daneben: echt, aber nicht deine Sache."
+      },
+      "findingRecheck": {
+        "title": "Behoben? Prüfe nur diesen Fund",
+        "body": "Die erneute Prüfung führt nur diese eine Prüfung gegen die Live-Seite aus. So weißt du, ob die Korrektur gewirkt hat, ohne die ganze Website neu zu scannen."
+      },
+      "findingFix": {
+        "title": "Ein Snippet statt einer Erklärung",
+        "body": "Konfiguration für den Server, den du wirklich betreibst. Hat ein Fund mehr als ein ausgearbeitetes Beispiel, wechseln die Schaltflächen über dem Block zwischen ihnen."
+      },
+      "scanActions": {
+        "title": "Teilen, exportieren, erneut ausführen",
+        "body": "Alles, was du mit dem ganzen Scan statt mit einem einzelnen Fund tun kannst: per widerrufbarem Link weitergeben, in den Exportformaten deines Tarifs herausnehmen oder genau diese Konfiguration erneut ausführen."
+      }
+    },
+    "history": {
+      "historyTabs": {
+        "title": "Mehrere Ansichten auf dieselben Scans",
+        "body": "Mein Verlauf ist eine Zeile pro Lauf. Assets ist eine Zeile pro Host, den du je berührt hast. Angriffsfläche beschränkt das auf Domains, die du verifiziert hast. Öffentliche Scans ist das, was andere veröffentlichen wollten."
+      },
+      "historySearch": {
+        "title": "Nach URL filtern",
+        "body": "Eine Teilzeichenfolge-Suche in der gescannten URL. Die Auswahlfelder daneben wirken zusätzlich dazu und ersetzen sie nicht. Ein hier gesetzter Filter bleibt also beim Sortieren und Eingrenzen erhalten."
+      },
+      "historyRow": {
+        "title": "Eine Zeile öffnet den ganzen Bericht",
+        "body": "Keine Zusammenfassung davon. Die Funde, die Belege und die Fix-Snippets sind alle noch da. Darum lohnt es sich, einen Scan von vor drei Monaten aufzubewahren."
+      },
+      "historyTags": {
+        "title": "Tags sitzen an der Zeile",
+        "body": "Füge hier einen hinzu, und er erscheint sofort im Tag-Filter. Ein Tag bleibt am Scan hängen und übersteht einen erneuten Scan, sodass der nächste Lauf derselben URL im selben Filter landet."
+      }
+    },
+    "compare": {
+      "compareHosts": {
+        "title": "Nach Host gruppiert, denn ein Diff braucht zwei Läufe derselben Sache",
+        "body": "Nur Hosts, die du mehr als einmal gescannt hast, lassen sich vergleichen. Ist diese Liste kurz, liegt das schlicht daran, wie neu das Konto ist."
+      },
+      "compareHostRow": {
+        "title": "Wähle einen Host",
+        "body": "Bei einem Host mit genau zwei Scans gibt es nichts auszuwählen, daher geht es direkt zum Ergebnis. Bei allen anderen wählst du als Nächstes zwei seiner Läufe."
+      },
+      "comparePicker": {
+        "title": "Hake zwei Läufe an und klicke dann auf Vergleichen",
+        "body": "Der ältere der beiden wird automatisch zur Basis, sodass der Diff immer in der Zeit vorwärts liest."
+      },
+      "compareDiff": {
+        "title": "Neu, behoben, unverändert",
+        "body": "Verglichen werden Fund-IDs, nicht der angezeigte Text. Behoben heißt also wirklich behoben und nicht nur diesmal anders formuliert. Unverändert ist die Liste, die niemand ansieht und die still wächst."
+      }
+    },
+    "schedules": {
+      "schedulesForm": {
+        "title": "Eine URL, eine Häufigkeit, und es läuft ohne dich",
+        "body": "Die Ergebnisse landen im selben Verlauf, den du von Hand liest, und jeder aktive Webhook wird benachrichtigt. Kürzere Intervalle hängen vom Tarif ab, und das Formular sagt dir, welcher für eine Auswahl nötig ist."
+      },
+      "schedulesList": {
+        "title": "Pausieren statt löschen",
+        "body": "Ein pausierter Zeitplan behält seine URL und seine Einstellungen und läuft einfach nicht mehr. Genau das willst du, solange ein Host neu aufgebaut wird."
+      }
+    },
+    "webhooks": {
+      "webhooksForm": {
+        "title": "Jeder Endpunkt, der JSON annimmt",
+        "body": "Discord und Slack nehmen die Nutzdaten so, wie sie sind. So erreicht ein neuer Fund einen Kanal, statt zu warten, bis jemand die App öffnet. Jede Zustellung ist signiert, damit der Empfänger prüfen kann, dass sie von uns kommt."
+      },
+      "webhooksList": {
+        "title": "Das Signaturgeheimnis wird nur einmal angezeigt",
+        "body": "Es wird nirgends gespeichert, wo du es wieder auslesen könntest. Wenn du es verlierst, lösche den Webhook und lege einen neuen an."
+      }
+    },
+    "api-keys": {
+      "apiKeysCreate": {
+        "title": "Ein Schlüssel, ein POST",
+        "body": "Schlüssel haben Scopes, und die Scopes werden einzeln vergeben: {scopes}. Die Antwort ist dasselbe JSON, das dieses Dashboard anzeigt, und das genügt, um einen Build scheitern zu lassen, wenn ein neuer Fund mit hohem Schweregrad auftaucht. Der Schlüssel wird einmal angezeigt und dann als Hash gespeichert."
+      },
+      "apiKeysList": {
+        "title": "An Ort und Stelle rotieren",
+        "body": "Beim Rotieren bekommt der Schlüssel einen neuen Wert, behält aber Namen, Scopes und die heutige Nutzungszahl. In der CI musst du also nur das Geheimnis austauschen."
+      }
+    },
+    "profile": {
+      "profileTabs": {
+        "title": "Alles zum Konto steckt in dieser Leiste",
+        "body": "Sicherheit enthält die Anmeldung in zwei Schritten und die Backup-Codes, Datenschutz legt fest, ob Scans standardmäßig öffentlich sind, und die Entwicklerwerkzeuge liegen dort unter Entwickeln."
+      },
+      "profilePanel": {
+        "title": "Touren lassen sich unter Allgemein wiederholen",
+        "body": "Jede Tour, die du sehen kannst, steht unter Allgemein, mit ihrem Status und einer Schaltfläche „Wiederholen“, die sie auf ihrer eigenen Seite startet."
+      }
+    },
+    "teams": {
+      "teamsList": {
+        "title": "Ein Team ist eine geteilte Scan-Liste mit Rollen",
+        "body": "Lege eines an und lade per E-Mail ein. Die Rolle, die du jemandem gibst, entscheidet, ob er einen Scan ausführen oder nur lesen kann. Wie viele Teams du besitzen kannst, hängt vom Tarif ab, und die Liste sagt es dir."
+      },
+      "teamsMembers": {
+        "title": "Rollen änderst du hier, eine Person nach der anderen",
+        "body": "Du kannst nur eine Rolle vergeben, die du selbst hast. Offene Einladungen stehen in derselben Liste, bis sie angenommen oder zurückgezogen werden."
+      }
+    },
+    "admin": {
+      "adminNav": {
+        "title": "Nur die Bereiche, in denen deine Rolle handeln darf",
+        "body": "Die Liste ist schon nach Berechtigung gefiltert. Ein fehlender Bereich ist also einer, den du nicht ändern kannst, und kein kaputter. Ein Punkt neben einem Bereich heißt, dass dort etwas Aufmerksamkeit braucht."
+      },
+      "adminContent": {
+        "title": "Änderungen hier betreffen die Daten anderer Leute",
+        "body": "Alles, was löscht, zurücksetzt oder überschreibt, fragt vorher nach. Identitätswechsel und die anderen Mitarbeiter-Aktionen werden mit deinem Namen im Audit-Log festgehalten."
+      }
+    }
+  }
+}

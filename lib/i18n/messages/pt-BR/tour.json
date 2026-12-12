@@ -1,1 +1,178 @@
-{}
+{
+  "position": "{position} de {total}",
+  "announce": "Etapa {position} de {total}. {title}. {body}",
+  "back": "Voltar",
+  "end": "Encerrar tour",
+  "next": "Próximo",
+  "finish": "Concluir",
+  "progress": "Progresso do tour",
+  "stepOf": "Etapa {position} de {total}",
+  "statusDone": "Concluído",
+  "statusSkipped": "Pulado",
+  "statusNotStarted": "Não iniciado",
+  "stepSummary": "{count, plural, one {# etapa} other {# etapas}}, {status}",
+  "replay": "Rever",
+  "replayLabel": "Rever o tour {title}",
+  "title": {
+    "dashboard": "Painel",
+    "scan-result": "Um resultado de escaneamento",
+    "history": "Histórico",
+    "compare": "Comparar",
+    "schedules": "Escaneamentos agendados",
+    "webhooks": "Alertas e webhooks",
+    "api-keys": "Chaves de API e ferramentas para desenvolvedores",
+    "profile": "Perfil e configurações",
+    "teams": "Times",
+    "admin": "Administração"
+  },
+  "step": {
+    "dashboard": {
+      "scanUrlInput": {
+        "title": "Digite um host que você tem permissão para escanear",
+        "body": "Basta um domínio: example.com. As solicitações saem dos nossos servidores contra a resposta real, não do seu navegador, então escolha algo seu ou que você tenha autorização por escrito para testar."
+      },
+      "scanModes": {
+        "title": "Escolha como chegar ao alvo",
+        "body": "Rápido executa até {checks} verificações contra a única URL que você informa. Profundo rastreia o site primeiro e entrega a lista de páginas para você escolher. Em lote aceita uma URL por linha."
+      },
+      "scanPrivacy": {
+        "title": "Opções guarda a chave do escaneamento privado",
+        "body": "«Manter este escaneamento privado» está aqui, junto com capturas de tela, portas e as famílias de verificações. Desligada, os resultados também aparecem na página pública desse nome de host. Ligada, o escaneamento fica dentro da sua conta. Ela parte do padrão da sua conta, que fica em Perfil, Privacidade."
+      },
+      "scanVerdict": {
+        "title": "O veredito é a pior coisa encontrada",
+        "body": "Não é uma média nem uma contagem. Um crítico pesa mais que vinte baixos, porque é ele que decide se o deploy sai."
+      },
+      "findingRow": {
+        "title": "Abra um resultado para ver a prova",
+        "body": "Cada um traz os bytes em que a verificação disparou e a configuração a mudar, para você contestar ou corrigir na mesma tela."
+      },
+      "watchCard": {
+        "title": "Monitorar um site é um escaneamento que se repete sozinho",
+        "body": "Adicione um site aqui e ele é escaneado de novo em um agendamento, então um resultado novo aparece sem que ninguém precise lembrar de rodar."
+      }
+    },
+    "scan-result": {
+      "scanVerdict": {
+        "title": "O veredito é a pior coisa encontrada",
+        "body": "Não é uma média nem uma contagem. Um crítico pesa mais que vinte baixos. O símbolo ao lado repete o veredito para que os níveis se distingam mesmo sem cor."
+      },
+      "findingRow": {
+        "title": "Uma linha abre o resultado",
+        "body": "O que disparou, em quais bytes, por que importa e a configuração a mudar. Cole um ID de verificação de um log de CI na caixa de busca acima e você chega ao mesmo resultado."
+      },
+      "findingTriage": {
+        "title": "Chame um falso positivo de falso positivo",
+        "body": "Marcar um tira o resultado da contagem deste escaneamento e alimenta o acompanhamento de precisão do próprio motor, então a verificação é ajustada em vez de ignorada. Não se aplica é a opção ao lado: real, mas não é você quem corrige."
+      },
+      "findingRecheck": {
+        "title": "Corrigiu? Verifique só esse resultado",
+        "body": "Verificar de novo roda apenas esta verificação contra a página no ar, então você descobre se a correção funcionou sem escanear o site inteiro outra vez."
+      },
+      "findingFix": {
+        "title": "Um trecho, não uma explicação",
+        "body": "Configuração para o servidor que você realmente usa. Quando um resultado tem mais de um exemplo, os botões acima do bloco alternam entre eles."
+      },
+      "scanActions": {
+        "title": "Compartilhar, exportar, rodar de novo",
+        "body": "Tudo o que você pode fazer com o escaneamento inteiro, e não com um resultado só: passar para alguém por um link revogável, exportar nos formatos que o seu plano permite ou rodar exatamente esta configuração de novo."
+      }
+    },
+    "history": {
+      "historyTabs": {
+        "title": "Várias visões dos mesmos escaneamentos",
+        "body": "Meu histórico é uma linha por execução. Ativos é uma linha por host que você já tocou. Superfície de ataque restringe isso aos domínios que você verificou. Escaneamentos públicos é o que outras pessoas escolheram publicar."
+      },
+      "historySearch": {
+        "title": "Filtrar por URL",
+        "body": "Uma busca por trecho na URL escaneada. Os seletores ao lado se somam a ela em vez de substituí-la, então um filtro definido aqui continua valendo ao ordenar e ao restringir por qualquer outra coisa."
+      },
+      "historyRow": {
+        "title": "Uma linha abre o relatório inteiro",
+        "body": "Não um resumo dele. Os resultados, as evidências e os trechos de correção continuam todos lá, e é por isso que vale guardar um escaneamento de três meses atrás."
+      },
+      "historyTags": {
+        "title": "As tags ficam na linha",
+        "body": "Adicione uma aqui e ela aparece na hora no filtro de tags. A tag fica presa ao escaneamento e sobrevive a um novo escaneamento, então a próxima execução da mesma URL cai no mesmo filtro."
+      }
+    },
+    "compare": {
+      "compareHosts": {
+        "title": "Agrupado por host, porque uma comparação precisa de duas execuções da mesma coisa",
+        "body": "Só hosts que você escaneou mais de uma vez têm algo para comparar. Se esta lista é curta, é só porque a conta é nova."
+      },
+      "compareHostRow": {
+        "title": "Escolha um host",
+        "body": "Um host com exatamente dois escaneamentos não tem o que escolher, então vai direto ao resultado. Qualquer outro pede em seguida duas das suas execuções."
+      },
+      "comparePicker": {
+        "title": "Marque duas execuções e clique em Comparar",
+        "body": "A mais antiga das duas vira a base automaticamente, então a comparação sempre lê para a frente no tempo."
+      },
+      "compareDiff": {
+        "title": "Novo, corrigido, sem mudança",
+        "body": "Ela compara IDs de resultados, não o texto exibido, então corrigido quer dizer corrigido, e não escrito de outro jeito desta vez. Sem mudança é a lista que ninguém olha e que cresce em silêncio."
+      }
+    },
+    "schedules": {
+      "schedulesForm": {
+        "title": "Uma URL, uma frequência, e roda sem você",
+        "body": "Os resultados caem no mesmo histórico que você lê à mão, e qualquer webhook ativo é avisado. As frequências mais rápidas dependem do plano, e o formulário diz qual plano uma escolha exige."
+      },
+      "schedulesList": {
+        "title": "Pause em vez de apagar",
+        "body": "Um agendamento pausado mantém a URL e as configurações e só deixa de rodar, que é o que você quer enquanto um host está sendo refeito."
+      }
+    },
+    "webhooks": {
+      "webhooksForm": {
+        "title": "Qualquer endpoint que aceite JSON",
+        "body": "Discord e Slack recebem o payload como está. É assim que um resultado novo chega a um canal em vez de esperar alguém abrir o app. Toda entrega é assinada para que quem recebe confira que veio de nós."
+      },
+      "webhooksList": {
+        "title": "O segredo de assinatura aparece uma vez só",
+        "body": "Ele não fica guardado em nenhum lugar onde você possa lê-lo de novo. Se perder, apague o webhook e crie outro."
+      }
+    },
+    "api-keys": {
+      "apiKeysCreate": {
+        "title": "Uma chave, um POST",
+        "body": "As chaves têm escopos, e os escopos são concedidos separadamente: {scopes}. A resposta é o mesmo JSON que este painel mostra, o que basta para quebrar um build quando aparece um resultado alto novo. A chave é mostrada uma vez e depois guardada como hash."
+      },
+      "apiKeysList": {
+        "title": "Rotacione no lugar",
+        "body": "Rotacionar dá à chave um valor novo e mantém o nome, os escopos e a contagem de uso de hoje, então a única coisa a trocar no CI é o segredo."
+      }
+    },
+    "profile": {
+      "profileTabs": {
+        "title": "Tudo da conta está nesta barra",
+        "body": "Segurança guarda o login em duas etapas e os códigos de backup, Privacidade decide se os escaneamentos são públicos por padrão, e as ferramentas para desenvolvedores ficam em Desenvolvimento."
+      },
+      "profilePanel": {
+        "title": "Os tours se repetem em Geral",
+        "body": "Todo tour que você pode ver está listado em Geral, com o seu estado e um botão Rever que o inicia na própria página."
+      }
+    },
+    "teams": {
+      "teamsList": {
+        "title": "Um time é uma lista de escaneamentos compartilhada, com papéis",
+        "body": "Crie um e convide por e-mail. O papel que você dá a alguém decide se a pessoa pode rodar um escaneamento ou só ler um. Quantos times você pode ter depende do plano, e a lista informa."
+      },
+      "teamsMembers": {
+        "title": "Os papéis são alterados aqui, uma pessoa por vez",
+        "body": "Você só pode conceder um papel que você mesmo tem. Os convites pendentes ficam na mesma lista até serem aceitos ou cancelados."
+      }
+    },
+    "admin": {
+      "adminNav": {
+        "title": "Só as seções em que o seu papel pode agir",
+        "body": "A lista já vem filtrada por permissão, então uma seção que falta é uma que você não pode alterar, e não uma que esteja quebrada. Um ponto ao lado de uma seção quer dizer que algo ali precisa de atenção."
+      },
+      "adminContent": {
+        "title": "As mudanças aqui afetam os dados de outras pessoas",
+        "body": "Tudo o que apaga, redefine ou sobrescreve pergunta antes. A personificação e as outras ações da equipe ficam registradas no log de auditoria com o seu nome."
+      }
+    }
+  }
+}

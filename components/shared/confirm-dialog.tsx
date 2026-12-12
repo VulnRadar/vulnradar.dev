@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, X } from "lucide-react";
 import {
   AlertDialog,
@@ -32,8 +33,10 @@ export interface ConfirmDialogProps {
    * Failure message from the last attempt, rendered above the footer. Half the
    * hand-rolled copies of this dialog had nowhere to put one, so a rejected
    * delete looked exactly like a slow one: the spinner simply stopped.
+   * `true` is a failure with no reason of its own, worded in the reader's
+   * language.
    */
-  error?: string | null;
+  error?: string | true | null;
   /** Set while the caller owns the pending state; otherwise it manages its own. */
   busy?: boolean;
   /** Holds the confirm button closed until an extra guard is satisfied (a typed name). */
@@ -67,7 +70,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   danger,
   error,
   busy,
@@ -76,6 +79,7 @@ export function ConfirmDialog({
   onCancel,
   children,
 }: ConfirmDialogProps) {
+  const t = useTranslations("common");
   const [internalBusy, setInternalBusy] = useState(false);
   const isBusy = busy ?? internalBusy;
   // A failure turns the button into Try again, unless the caller is holding
@@ -122,7 +126,7 @@ export function ConfirmDialog({
               <button
                 type="button"
                 onClick={onCancel}
-                aria-label="Close"
+                aria-label={t("close")}
                 className="-mr-2 -mt-1.5 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-sm:size-11"
               >
                 <X aria-hidden="true" className="size-4" />
@@ -138,7 +142,11 @@ export function ConfirmDialog({
             these two would collapse them into one row and leave a typed-name
             input touching the failure message directly under it. */}
         {children}
-        {error && <InlineAlert tone="error">{error}</InlineAlert>}
+        {error && (
+          <InlineAlert tone="error">
+            {error === true ? t("confirmFailed") : error}
+          </InlineAlert>
+        )}
 
         <AlertDialogFooter>
           {/* Cancel stays live while the action runs. Closing the dialog does
@@ -151,7 +159,7 @@ export function ConfirmDialog({
             }}
             className={DIALOG_FOOTER_BUTTON}
           >
-            {cancelLabel}
+            {cancelLabel ?? t("cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
@@ -167,7 +175,7 @@ export function ConfirmDialog({
             {isBusy && (
               <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             )}
-            {retryable ? "Try again" : confirmLabel}
+            {retryable ? t("tryAgain") : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

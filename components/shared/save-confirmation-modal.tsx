@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -12,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
+  readableSaveMessage,
   saveFailureMessage,
   saveThrownMessage,
 } from "@/components/shared/save-confirmation-outcome";
@@ -29,7 +31,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { transitions } from "@/lib/ui/animations";
-import { formatDateTime } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 
 export interface ChangeItem {
   field: string;
@@ -69,15 +71,7 @@ export interface SaveConfirmationModalProps {
   forceNotify?: boolean;
 }
 
-function formatValue(
-  value: string | number | boolean | null | undefined,
-): string {
-  if (value === null || value === undefined) return "(empty)";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") return value.toString();
-  if (value === "") return "(empty)";
-  return String(value);
-}
+type Value = string | number | boolean | null | undefined;
 
 export function SaveConfirmationModal({
   isOpen,
@@ -89,11 +83,23 @@ export function SaveConfirmationModal({
   loading = false,
   isAdminAction = false,
   affectedUser,
-  confirmText = "Save Changes",
-  cancelText = "Cancel",
+  confirmText,
+  cancelText,
   variant = "default",
   forceNotify = false,
 }: SaveConfirmationModalProps) {
+  const t = useTranslations("common");
+  const fmt = useFormatters();
+  const isDestructive = variant === "destructive";
+  const formatValue = (value: Value): string => {
+    if (value === null || value === undefined || value === "") {
+      return t("saveConfirmEmpty");
+    }
+    if (typeof value === "boolean") {
+      return value ? t("saveConfirmYes") : t("saveConfirmNo");
+    }
+    return String(value);
+  };
   const [notifyUser, setNotifyUser] = React.useState(true);
   const [success, setSuccess] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -187,7 +193,7 @@ export function SaveConfirmationModal({
       // right on top of whatever error toast the caller already fired.
       const failure = saveFailureMessage(result);
       if (failure) {
-        setErrorMessage(failure);
+        setErrorMessage(readableSaveMessage(failure, t("saveFailed")));
         return;
       }
       setSuccess(true);
@@ -199,7 +205,9 @@ export function SaveConfirmationModal({
       // The parent reports it too, but where it can: /profile puts it in a
       // banner that sits under this dialog's scrim, so the reason has to be
       // readable here, next to the button that was just pressed.
-      setErrorMessage(saveThrownMessage(err));
+      setErrorMessage(
+        readableSaveMessage(saveThrownMessage(err), t("saveFailed")),
+      );
     }
   };
 
@@ -234,28 +242,30 @@ export function SaveConfirmationModal({
                 unmounts with the form, and a dialog with nothing for
                 aria-labelledby to point at has no accessible name. */}
             <AlertDialogTitle className="text-lg font-medium">
-              Changes Saved
+              {t("saveConfirmSaved")}
             </AlertDialogTitle>
             {isAdminAction && notifyUser && affectedUser && (
               <div className="text-sm text-muted-foreground mt-2 text-center space-y-1">
                 {isEmailChanging ? (
                   <>
-                    <p>Notifications sent to:</p>
+                    <p>{t("saveConfirmNotifiedBoth")}</p>
                     <p>
                       <span className="text-destructive">
                         {emailChange?.oldValue}
                       </span>{" "}
-                      (old)
+                      {t("saveConfirmOld")}
                     </p>
                     <p>
                       <span className="text-primary">
                         {emailChange?.newValue}
                       </span>{" "}
-                      (new)
+                      {t("saveConfirmNew")}
                     </p>
                   </>
                 ) : (
-                  <p>Notification sent to {affectedUser.email}</p>
+                  <p>
+                    {t("saveConfirmNotifiedOne", { email: affectedUser.email })}
+                  </p>
                 )}
               </div>
             )}
@@ -264,7 +274,7 @@ export function SaveConfirmationModal({
           <>
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
-                {variant === "destructive" && (
+                {isDestructive && (
                   <AlertTriangle
                     className="h-5 w-5 text-destructive"
                     aria-hidden="true"
@@ -285,7 +295,7 @@ export function SaveConfirmationModal({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">
-                    {affectedUser.name || "User"}
+                    {affectedUser.name || t("saveConfirmUser")}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
                     {affectedUser.email}
@@ -298,7 +308,7 @@ export function SaveConfirmationModal({
             {actualChanges.length > 0 && (
               <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Changes to Apply
+                  {t("saveConfirmChanges")}
                 </p>
                 <div className="space-y-2 max-h-48 overflow-y-auto">
                   {actualChanges.map((change, i) => (
@@ -342,7 +352,7 @@ export function SaveConfirmationModal({
             {openedAt && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Clock className="h-3 w-3" aria-hidden="true" />
-                <span>{formatDateTime(openedAt)}</span>
+                <span>{fmt.dateTime(openedAt)}</span>
               </div>
             )}
 
@@ -356,7 +366,7 @@ export function SaveConfirmationModal({
                       htmlFor="notify-user"
                       className="text-sm cursor-pointer"
                     >
-                      Notify user via email
+                      {t("saveConfirmNotify")}
                     </Label>
                   </div>
                   {forceNotify || requireNotification ? (
@@ -364,7 +374,7 @@ export function SaveConfirmationModal({
                       variant="outline"
                       className="bg-primary/10 text-primary border-primary/20 text-xs"
                     >
-                      Required
+                      {t("saveConfirmRequired")}
                     </Badge>
                   ) : (
                     <Switch
@@ -379,7 +389,7 @@ export function SaveConfirmationModal({
                 {requireNotification && isEmailChanging && (
                   <div className="text-xs text-muted-foreground p-3 rounded-lg bg-muted/50 border border-border/40">
                     <p className="font-medium text-foreground mb-1">
-                      Email notification will be sent to:
+                      {t("saveConfirmWillNotify")}
                     </p>
                     <ul className="space-y-1 ml-4">
                       <li>
@@ -387,18 +397,18 @@ export function SaveConfirmationModal({
                         <span className="text-destructive">
                           {emailChange?.oldValue}
                         </span>{" "}
-                        (old email)
+                        {t("saveConfirmOldEmail")}
                       </li>
                       <li>
                         -{" "}
                         <span className="text-primary">
                           {emailChange?.newValue}
                         </span>{" "}
-                        (new email)
+                        {t("saveConfirmNewEmail")}
                       </li>
                     </ul>
                     <p className="mt-2 text-[11px] italic">
-                      Both addresses will be notified for security purposes.
+                      {t("saveConfirmBoth")}
                     </p>
                   </div>
                 )}
@@ -416,10 +426,10 @@ export function SaveConfirmationModal({
                 disabled={loading}
                 className={transitions.fast}
               >
-                {cancelText}
+                {cancelText ?? t("cancel")}
               </Button>
               <Button
-                variant={variant === "destructive" ? "destructive" : "default"}
+                variant={isDestructive ? "destructive" : "default"}
                 onClick={handleConfirm}
                 disabled={
                   loading ||
@@ -434,10 +444,10 @@ export function SaveConfirmationModal({
                       className="h-4 w-4 mr-2 animate-spin"
                       aria-hidden="true"
                     />
-                    Saving...
+                    {t("saving")}
                   </>
                 ) : (
-                  confirmText
+                  (confirmText ?? t("saveChanges"))
                 )}
               </Button>
             </AlertDialogFooter>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Check, Info, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { LeadingIcon } from "./leading-icon";
@@ -149,21 +150,30 @@ export function InlineAlert({
           </div>
         )}
       </div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Dismiss"
-          // a11y (SC 2.5.8): p-1 around a 14px icon computed to a 22x22
-          // target, under the 24x24 minimum, on the dismiss control of the
-          // alert component reused across teams, profile and the dashboard.
-          // A fixed 24x24 box centring the same icon keeps the mark the size
-          // it was and only grows the hit area.
-          className="-my-px -mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <X aria-hidden="true" className="h-3.5 w-3.5" />
-        </button>
-      )}
+      {onDismiss && <DismissButton onDismiss={onDismiss} />}
     </div>
+  );
+}
+
+/**
+ * Its own component so the alert asks for the reader's language only when it
+ * has a button to name: most alerts have none, and render without it.
+ */
+function DismissButton({ onDismiss }: { onDismiss: () => void }) {
+  const t = useTranslations("common");
+  return (
+    <button
+      type="button"
+      onClick={onDismiss}
+      aria-label={t("dismiss")}
+      // a11y (SC 2.5.8): p-1 around a 14px icon computed to a 22x22
+      // target, under the 24x24 minimum, on the dismiss control of the
+      // alert component reused across teams, profile and the dashboard.
+      // A fixed 24x24 box centring the same icon keeps the mark the size
+      // it was and only grows the hit area.
+      className="-my-px -mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <X aria-hidden="true" className="h-3.5 w-3.5" />
+    </button>
   );
 }

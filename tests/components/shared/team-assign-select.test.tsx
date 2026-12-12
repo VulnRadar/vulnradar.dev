@@ -10,7 +10,7 @@
  */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn, translatorFor } from "./_intl";
 import type { TeamOption } from "@/lib/hooks/use-assignable-teams";
 
 const slots: unknown[] = [];
@@ -99,7 +99,7 @@ function stripTags(markup: string): string {
 
 function render(node: ReactNode): string {
   cursor = 0;
-  return renderToStaticMarkup(<>{node}</>);
+  return markupIn(<>{node}</>);
 }
 
 function last(): CapturedProps {
@@ -133,11 +133,15 @@ describe("the trigger", () => {
   });
 
   it("says Not shared for a personal resource and names the team otherwise", () => {
-    expect(teamTriggerText(TEAMS, null)).toBe("Not shared");
-    expect(teamTriggerText(TEAMS, 3)).toBe("Platform");
+    const t = translatorFor("common");
+    expect(teamTriggerText(t, TEAMS, null)).toBe("Not shared");
+    expect(teamTriggerText(t, TEAMS, 3)).toBe("Platform");
     // The caller can no longer assign to team 9, but the row still names it.
-    expect(teamTriggerText(TEAMS, 9, "Legacy")).toBe("Legacy");
-    expect(teamTriggerText(TEAMS, 9)).toBe("Its current team");
+    expect(teamTriggerText(t, TEAMS, 9, "Legacy")).toBe("Legacy");
+    expect(teamTriggerText(t, TEAMS, 9)).toBe("Its current team");
+    expect(teamTriggerText(translatorFor("common", "de"), TEAMS, null)).toBe(
+      "Nicht geteilt",
+    );
   });
 
   it("puts the row's name in the accessible name, after the visible text's own words", () => {

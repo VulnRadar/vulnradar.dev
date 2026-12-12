@@ -3,7 +3,9 @@
  * footer names the keys. Every command the palette had before stays.
  */
 import { describe, expect, it } from "vitest";
+
 import fs from "node:fs";
+import { word } from "./_intl";
 import path from "node:path";
 
 const SRC = fs.readFileSync(
@@ -13,10 +15,15 @@ const SRC = fs.readFileSync(
 
 describe("command palette rows", () => {
   it("shows a hint on the rows that live inside another page", () => {
-    expect(SRC).toContain('hint: "Profile, Developer"');
-    expect(SRC).toContain('hint: "Profile"');
-    expect(SRC).toContain('hint: "Docs"');
+    expect(SRC).toContain('hint: t("paletteHintProfileDeveloper")');
+    expect(SRC).toContain('hint: t("paletteHintProfile")');
+    expect(SRC).toContain('hint: t("paletteHintDocs")');
     expect(SRC).toContain("{entry.hint}");
+    expect(word("common", "paletteHintProfileDeveloper", "en")).toBe(
+      "Profile, Developer",
+    );
+    expect(word("common", "paletteHintProfile", "en")).toBe("Profile");
+    expect(word("common", "paletteHintDocs", "en")).toBe("Docs");
   });
 
   it("drops the hint on a phone, where the row has no room for it", () => {
@@ -24,9 +31,14 @@ describe("command palette rows", () => {
   });
 
   it("names the keys in the footer on desktop only", () => {
-    expect(SRC).toContain("<Kbd>Enter</Kbd> open");
-    expect(SRC).toContain("<Kbd>Esc</Kbd> close");
-    expect(SRC).toContain("Pages, settings and docs");
+    expect(SRC).toContain('<Kbd>{t("paletteKeyEnter")}</Kbd>');
+    expect(SRC).toContain('{t("paletteOpen")}');
+    expect(SRC).toContain('<Kbd>{t("paletteKeyEsc")}</Kbd>');
+    expect(SRC).toContain('{t("paletteClose")}');
+    expect(SRC).toContain('{t("paletteFooter")}');
+    expect(word("common", "paletteFooter", "en")).toBe(
+      "Pages, settings and docs",
+    );
     expect(SRC).toContain("hidden items-center gap-1 sm:inline-flex");
   });
 
@@ -41,7 +53,10 @@ describe("command palette rows", () => {
       );
     expect(row("privacy")).toContain("?tab=privacy");
     expect(row("data")).toContain("?tab=data");
-    expect(row("data")).toContain('label: "Export or delete your data"');
+    expect(row("data")).toContain('label: t("paletteEntryData")');
+    expect(word("common", "paletteEntryData", "en")).toBe(
+      "Export or delete your data",
+    );
   });
 
   it("opens tickets at /support and keeps Contact as its own entry", () => {

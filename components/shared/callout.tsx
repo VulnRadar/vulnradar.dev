@@ -3,6 +3,7 @@
 // app/legal - six times in one page in places. It is a bordered box with an
 // icon; there was never anything for the client to do.
 
+import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   Info,
@@ -13,6 +14,9 @@ import {
 import { cn } from "@/lib/ui/utils";
 
 export type CalloutVariant = "info" | "warning" | "success" | "error";
+
+type CalloutLabel =
+  "calloutNote" | "calloutWarning" | "calloutWorks" | "calloutDoNot";
 
 /**
  * The one aside.
@@ -32,31 +36,36 @@ export type CalloutVariant = "info" | "warning" | "success" | "error";
  */
 const variantStyles: Record<
   CalloutVariant,
-  { rule: string; accent: string; icon: LucideIcon; label: string }
+  {
+    rule: string;
+    accent: string;
+    icon: LucideIcon;
+    label: CalloutLabel;
+  }
 > = {
   info: {
     rule: "border-l-primary bg-primary/5",
     accent: "text-primary",
     icon: Info,
-    label: "Note",
+    label: "calloutNote",
   },
   warning: {
     rule: "border-l-[hsl(var(--warning))] bg-[hsl(var(--warning))]/5",
     accent: "text-[hsl(var(--warning))]",
     icon: AlertTriangle,
-    label: "Warning",
+    label: "calloutWarning",
   },
   success: {
     rule: "border-l-[hsl(var(--success))] bg-[hsl(var(--success))]/5",
     accent: "text-[hsl(var(--success))]",
     icon: CheckCircle,
-    label: "Works",
+    label: "calloutWorks",
   },
   error: {
     rule: "border-l-destructive bg-destructive/5",
     accent: "text-destructive",
     icon: XCircle,
-    label: "Do not",
+    label: "calloutDoNot",
   },
 };
 
@@ -91,11 +100,16 @@ export function Callout({
         )}
       >
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>{title ?? styles.label}</span>
+        <span>{title ?? <DefaultLabel label={styles.label} />}</span>
       </p>
       <div className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground [&_a]:text-[hsl(var(--primary-text))] [&_a]:underline [&_a]:decoration-primary/40 [&_a]:underline-offset-2 [&_a:hover]:decoration-primary">
         {children}
       </div>
     </aside>
   );
+}
+
+/** The variant's own word, asked for only when the caller gave no title. */
+function DefaultLabel({ label }: { label: CalloutLabel }) {
+  return useTranslations("common")(label);
 }

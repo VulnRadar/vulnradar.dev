@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -40,15 +41,16 @@ interface TeamAssignSelectProps {
 
 /** What the trigger shows for the team a resource sits on now. */
 export function teamTriggerText(
+  t: (key: "teamNotShared" | "teamCurrent") => string,
   teams: TeamOption[],
   value: number | null,
   currentTeamName?: string | null,
 ): string {
-  if (value === null) return "Not shared";
+  if (value === null) return t("teamNotShared");
   return (
     teams.find((team) => team.id === value)?.name ??
     currentTeamName ??
-    "Its current team"
+    t("teamCurrent")
   );
 }
 
@@ -79,6 +81,7 @@ export function TeamAssignSelect({
   disabled = false,
   className,
 }: TeamAssignSelectProps) {
+  const t = useTranslations("common");
   // Above the early return: the teams arrive after the first render, and a
   // hook declared below it would change the hook order when they do.
   const [open, setOpen] = useState(false);
@@ -95,8 +98,11 @@ export function TeamAssignSelect({
       >
         <Users className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="sr-only">{label}: </span>
-        <span className="min-w-0 truncate">
-          {teamTriggerText(teams, value, currentTeamName)}
+        <span
+          className="min-w-0 truncate"
+          title={teamTriggerText(t, teams, value, currentTeamName)}
+        >
+          {teamTriggerText(t, teams, value, currentTeamName)}
         </span>
       </Button>
       {busy && (
@@ -132,6 +138,7 @@ export function TeamAssignDialog({
   TeamAssignSelectProps,
   "teams" | "value" | "label" | "currentTeamName" | "description" | "onChange"
 > & { onClose: () => void }) {
+  const t = useTranslations("common");
   const [draft, setDraft] = useState<number | null>(value);
   const selectId = useId();
   const currentIsAssignable =
@@ -143,16 +150,16 @@ export function TeamAssignDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Share with a team"
+      title={t("teamShareTitle")}
       description={description}
       size="sm"
-      saveLabel="Save"
+      saveLabel={t("save")}
       dirty={draft !== value}
       canSave={draft !== value}
       onSave={() => onChange(draft)}
     >
       <div className="flex flex-col gap-2">
-        <Label htmlFor={selectId}>Team</Label>
+        <Label htmlFor={selectId}>{t("teamLabel")}</Label>
         <select
           id={selectId}
           aria-label={label}
@@ -165,7 +172,7 @@ export function TeamAssignDialog({
           }
           className="h-11 sm:h-9 w-full rounded-md border border-border bg-card px-2 text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <option value="">Not assigned to a team</option>
+          <option value="">{t("teamUnassigned")}</option>
           {/* Still listed when the caller can no longer assign to it, so the
               dialog tells the truth about where the resource actually is.
               Picking it again is the no-op it looks like; moving away from it
@@ -173,7 +180,7 @@ export function TeamAssignDialog({
               server-side. */}
           {!currentIsAssignable && value !== null && (
             <option value={String(value)}>
-              {currentTeamName ?? "Its current team"}
+              {currentTeamName ?? t("teamCurrent")}
             </option>
           )}
           {teams.map((team) => (

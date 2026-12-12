@@ -17,6 +17,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { TOUR_ANCHORS, type TourAnchor } from "@/lib/tour/anchors";
 import { MAX_TOUR_STEPS, TOURS } from "@/lib/tour/steps";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { TOUR_IDS, TOUR_ROUTES } from "@/lib/tour/tour-routes";
 import type { TourId } from "@/lib/tour/tour-routes";
 
@@ -219,10 +220,15 @@ describe("every anchor has a box to spotlight", () => {
 });
 
 describe("the copy", () => {
+  // The words moved to lib/i18n/messages/<locale>/tour.json; the rules on them
+  // did not, and they hold in every language.
+  const catalog = CATALOG.en.tour as unknown as {
+    step: Record<string, Record<string, { title: string; body: string }>>;
+  };
   const copy = TOURS.flatMap((t) =>
     t.steps.map((s) => ({
       where: `${t.id}/${s.anchor}`,
-      text: `${s.title} ${s.body}`,
+      text: `${catalog.step[t.id][s.anchor].title} ${catalog.step[t.id][s.anchor].body}`,
     })),
   );
 

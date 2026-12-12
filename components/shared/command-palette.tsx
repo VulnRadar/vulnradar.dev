@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Activity,
   Bell,
@@ -77,7 +78,6 @@ const DOCS_ENTRIES = buildDocsSearchRecords().map((record) => ({
     href: record.href,
     icon: BookOpen,
     keywords: `${record.section} ${record.summary ?? ""} ${record.href}`,
-    hint: "Docs",
   } satisfies PaletteEntry,
 }));
 
@@ -102,6 +102,7 @@ export function CommandPalette({
 }: {
   defaultOpen?: boolean;
 }) {
+  const t = useTranslations("common");
   const [open, setOpen] = useState(defaultOpen);
   const [search, setSearch] = useState("");
   const searching = search.trim() !== "";
@@ -157,25 +158,25 @@ export function CommandPalette({
 
     if (isLoggedIn) {
       out.push({
-        heading: "Go to",
+        heading: t("paletteGoTo"),
         entries: [
           {
             id: "scanner",
-            label: "Scanner",
+            label: t("paletteEntryScanner"),
             href: ROUTES.DASHBOARD,
             icon: Radar,
             keywords: "scan new dashboard",
           },
           {
             id: "history",
-            label: "History",
+            label: t("paletteEntryHistory"),
             href: ROUTES.HISTORY,
             icon: History,
             keywords: "past scans results",
           },
           {
             id: "assets",
-            label: "Assets",
+            label: t("paletteEntryAssets"),
             href: ROUTES.ASSETS,
             icon: Globe,
             keywords: "hosts inventory",
@@ -184,7 +185,7 @@ export function CommandPalette({
             ? [
                 {
                   id: "attack-surface",
-                  label: "Attack Surface",
+                  label: t("paletteEntryAttackSurface"),
                   href: ROUTES.ATTACK_SURFACE,
                   icon: ShieldAlert,
                   keywords: "domains verified portfolio",
@@ -193,28 +194,28 @@ export function CommandPalette({
             : []),
           {
             id: "public-scans",
-            label: "Public Scans",
+            label: t("paletteEntryPublicScans"),
             href: ROUTES.PUBLIC_SCANS,
             icon: Globe,
             keywords: "directory listed",
           },
           {
             id: "repos",
-            label: "Repos",
+            label: t("paletteEntryRepos"),
             href: ROUTES.REPOS,
             icon: Code,
             keywords: "github repositories code",
           },
           {
             id: "compare",
-            label: "Compare scans",
+            label: t("paletteEntryCompare"),
             href: ROUTES.COMPARE,
             icon: GitCompareArrows,
             keywords: "diff difference regression",
           },
           {
             id: "shares",
-            label: "Shared links",
+            label: t("paletteEntryShares"),
             href: ROUTES.SHARES,
             icon: Share2,
             keywords: "share report link",
@@ -223,7 +224,7 @@ export function CommandPalette({
             ? [
                 {
                   id: "teams",
-                  label: "Teams",
+                  label: t("paletteEntryTeams"),
                   href: ROUTES.TEAMS,
                   icon: Users,
                   keywords: "members invite organisation",
@@ -232,14 +233,14 @@ export function CommandPalette({
             : []),
           {
             id: "badge",
-            label: "Status badge",
+            label: t("paletteEntryBadge"),
             href: ROUTES.BADGE,
             icon: Shield,
             keywords: "embed snippet readme svg",
           },
           {
             id: "inbox",
-            label: "Notifications",
+            label: t("paletteEntryInbox"),
             href: ROUTES.NOTIFICATIONS,
             icon: Bell,
             keywords: "inbox unread alerts replies",
@@ -254,7 +255,7 @@ export function CommandPalette({
           ? [
               {
                 id: "schedules",
-                label: "Scheduled scans",
+                label: t("paletteEntrySchedules"),
                 href: ROUTES.SCHEDULES,
                 icon: CalendarClock,
                 keywords: "recurring cron monitoring daily weekly",
@@ -265,7 +266,7 @@ export function CommandPalette({
           ? [
               {
                 id: "webhooks",
-                label: "Webhooks",
+                label: t("paletteEntryWebhooks"),
                 href: ROUTES.ALERTS,
                 icon: Webhook,
                 keywords: "callback notify integration slack",
@@ -276,74 +277,74 @@ export function CommandPalette({
           ? [
               {
                 id: "api-keys",
-                label: "API keys",
+                label: t("paletteEntryApiKeys"),
                 href: `${ROUTES.PROFILE}?tab=developer&dtab=api-keys`,
                 icon: Key,
                 keywords: "token secret integration",
-                hint: "Profile, Developer",
+                hint: t("paletteHintProfileDeveloper"),
               },
             ]
           : []),
       ];
       if (developerEntries.length > 0) {
         out.push({
-          heading: "Monitoring and developer",
+          heading: t("paletteMonitoring"),
           entries: developerEntries,
         });
       }
 
       out.push({
-        heading: "Account",
+        heading: t("paletteAccount"),
         entries: [
           {
             id: "profile",
-            label: "Profile and account settings",
+            label: t("paletteEntryProfile"),
             href: ROUTES.PROFILE,
             icon: Users,
             keywords: "name email avatar general",
-            hint: "Profile",
+            hint: t("paletteHintProfile"),
           },
           {
             id: "security",
-            label: "Security and two-factor",
+            label: t("paletteEntrySecurity"),
             href: `${ROUTES.PROFILE}?tab=security`,
             icon: Lock,
             keywords: "2fa totp password sessions backup codes",
-            hint: "Profile",
+            hint: t("paletteHintProfile"),
           },
           {
             id: "notifications",
-            label: "Notification preferences",
+            label: t("paletteEntryNotifications"),
             href: `${ROUTES.PROFILE}?tab=notifications`,
             icon: Activity,
             keywords: "email digest alerts",
-            hint: "Profile",
+            hint: t("paletteHintProfile"),
           },
           {
             id: "privacy",
-            label: "Scan privacy",
+            label: t("paletteEntryPrivacy"),
             href: `${ROUTES.PROFILE}?tab=privacy`,
             icon: Shield,
             keywords: "public private visibility default share directory",
-            hint: "Profile",
+            hint: t("paletteHintProfile"),
           },
           {
             id: "data",
-            label: "Export or delete your data",
+            label: t("paletteEntryData"),
             href: `${ROUTES.PROFILE}?tab=data`,
             icon: Download,
             keywords: "export delete account gdpr download",
-            hint: "Profile",
+            hint: t("paletteHintProfile"),
           },
           ...(BILLING_ENABLED
             ? [
                 {
                   id: "billing",
-                  label: "Billing and plan",
+                  label: t("paletteEntryBilling"),
                   href: `${ROUTES.PROFILE}?tab=billing`,
                   icon: CreditCard,
                   keywords: "subscription invoice upgrade card",
-                  hint: "Profile",
+                  hint: t("paletteHintProfile"),
                 },
               ]
             : []),
@@ -352,11 +353,11 @@ export function CommandPalette({
 
       if (isStaff) {
         out.push({
-          heading: "Staff",
+          heading: t("paletteStaff"),
           entries: [
             {
               id: "admin",
-              label: "Admin panel",
+              label: t("paletteEntryAdmin"),
               href: ROUTES.ADMIN,
               icon: Sparkles,
               keywords: "staff moderation users",
@@ -367,32 +368,34 @@ export function CommandPalette({
     }
 
     out.push({
-      heading: isLoggedIn ? "Help and product" : `About ${APP_NAME}`,
+      heading: isLoggedIn
+        ? t("paletteHelp")
+        : t("paletteAbout", { app: APP_NAME }),
       entries: [
         {
           id: "docs",
-          label: "Documentation",
+          label: t("paletteEntryDocs"),
           href: ROUTES.DOCS,
           icon: BookOpen,
           keywords: "guide help manual setup",
         },
         {
           id: "docs-api",
-          label: "API reference",
+          label: t("paletteEntryDocsApi"),
           href: ROUTES.DOCS_API,
           icon: Code,
           keywords: "rest endpoints developers",
         },
         {
           id: "playground",
-          label: "API playground",
+          label: t("paletteEntryPlayground"),
           href: ROUTES.API_PLAYGROUND,
           icon: Code,
           keywords: "try explorer request",
         },
         {
           id: "changelog",
-          label: "Changelog",
+          label: t("paletteEntryChangelog"),
           href: ROUTES.CHANGELOG,
           icon: FileText,
           keywords: "releases versions what is new",
@@ -401,7 +404,7 @@ export function CommandPalette({
           ? [
               {
                 id: "support-tickets",
-                label: "Support tickets",
+                label: t("paletteEntrySupportTickets"),
                 href: ROUTES.SUPPORT,
                 icon: LifeBuoy,
                 keywords: "help ticket new thread shared reply",
@@ -410,7 +413,7 @@ export function CommandPalette({
           : []),
         {
           id: "contact",
-          label: "Contact",
+          label: t("paletteEntryContact"),
           href: ROUTES.CONTACT,
           icon: LifeBuoy,
           keywords: "help email support message",
@@ -419,7 +422,7 @@ export function CommandPalette({
           ? [
               {
                 id: "pricing",
-                label: "Pricing",
+                label: t("paletteEntryPricing"),
                 href: ROUTES.PRICING,
                 icon: CreditCard,
                 keywords: "plans cost upgrade",
@@ -428,7 +431,7 @@ export function CommandPalette({
           : []),
         {
           id: "donate",
-          label: "Donate",
+          label: t("paletteEntryDonate"),
           href: ROUTES.DONATE,
           icon: Heart,
           keywords: "support sponsor fund",
@@ -437,14 +440,15 @@ export function CommandPalette({
     });
 
     out.push({
-      heading: "Docs",
+      heading: t("paletteDocs"),
       entries: DOCS_ENTRIES.filter((row) => searching || !row.isSection).map(
-        (row) => row.entry,
+        (row) => ({ ...row.entry, hint: t("paletteHintDocs") }),
       ),
     });
 
     return out;
   }, [
+    t,
     searching,
     isLoggedIn,
     isStaff,
@@ -467,18 +471,18 @@ export function CommandPalette({
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Command palette"
-      description={`Search ${APP_NAME} and jump to any section.`}
+      title={t("paletteTitle")}
+      description={t("paletteDescription", { app: APP_NAME })}
     >
       <Command loop>
         <CommandInput
-          aria-label="Search pages and settings"
-          placeholder="Jump to..."
+          aria-label={t("paletteSearchLabel")}
+          placeholder={t("palettePlaceholder")}
           value={search}
           onValueChange={setSearch}
         />
         <CommandList>
-          <CommandEmpty>Nothing matches that.</CommandEmpty>
+          <CommandEmpty>{t("paletteEmpty")}</CommandEmpty>
           {groups.map((group) => (
             <CommandGroup key={group.heading} heading={group.heading}>
               {group.entries.map((entry) => (
@@ -512,16 +516,16 @@ export function CommandPalette({
           still true: what the palette searches. */}
       <div className="flex items-center gap-4 border-t border-border/50 px-4 py-2.5 text-xs text-muted-foreground">
         <span className="hidden items-center gap-1 sm:inline-flex">
-          <Kbd>Up</Kbd>
-          <Kbd>Down</Kbd> move
+          <Kbd>{t("paletteKeyUp")}</Kbd>
+          <Kbd>{t("paletteKeyDown")}</Kbd> {t("paletteMove")}
         </span>
         <span className="hidden items-center gap-1 sm:inline-flex">
-          <Kbd>Enter</Kbd> open
+          <Kbd>{t("paletteKeyEnter")}</Kbd> {t("paletteOpen")}
         </span>
         <span className="hidden items-center gap-1 sm:inline-flex">
-          <Kbd>Esc</Kbd> close
+          <Kbd>{t("paletteKeyEsc")}</Kbd> {t("paletteClose")}
         </span>
-        <span className="sm:ml-auto">Pages, settings and docs</span>
+        <span className="sm:ml-auto">{t("paletteFooter")}</span>
       </div>
     </CommandDialog>
   );

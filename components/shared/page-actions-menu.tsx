@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MoreHorizontal, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,11 +44,12 @@ interface PageActionsMenuProps {
  */
 export function PageActionsMenu({
   items,
-  label = "Actions",
+  label,
   align = "end",
   triggerClassName,
   onOpenChange,
 }: PageActionsMenuProps) {
+  const t = useTranslations("common");
   const visible = items.filter((entry, index) => {
     if (!("separator" in entry)) return true;
     const isEdge = index === 0 || index === items.length - 1;
@@ -70,7 +72,7 @@ export function PageActionsMenu({
             "h-11 w-11 sm:h-9 sm:w-9 shrink-0 border-border/60 bg-muted/40",
             triggerClassName,
           )}
-          aria-label={label}
+          aria-label={label ?? t("actions")}
         >
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </Button>

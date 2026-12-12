@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { generateId } from "@/lib/scanner/_helpers";
 import type { Severity } from "@/lib/scanner/types";
@@ -159,6 +160,7 @@ export function ResponseReadout({
   leadCheckId,
   className,
 }: ResponseReadoutProps) {
+  const t = useTranslations("common");
   const isLg = size === "lg";
   const findingCount = rows.filter((r) => r.state !== "pass").length;
   const findingId = generateId(leadCheckId, `https://${host}`);
@@ -213,7 +215,7 @@ export function ResponseReadout({
         )}
       >
         <span className="shrink-0">
-          {findingCount} finding{findingCount === 1 ? "" : "s"}
+          {t("findingCount", { count: findingCount })}
         </span>
         <span className="min-w-0 truncate">{findingId}</span>
       </div>

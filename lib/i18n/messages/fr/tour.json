@@ -1,1 +1,178 @@
-{}
+{
+  "position": "{position} sur {total}",
+  "announce": "Étape {position} sur {total}. {title}. {body}",
+  "back": "Retour",
+  "end": "Quitter la visite",
+  "next": "Suivant",
+  "finish": "Terminer",
+  "progress": "Progression de la visite",
+  "stepOf": "Étape {position} sur {total}",
+  "statusDone": "Terminée",
+  "statusSkipped": "Ignorée",
+  "statusNotStarted": "Non commencée",
+  "stepSummary": "{count, plural, one {# étape} other {# étapes}}, {status}",
+  "replay": "Rejouer",
+  "replayLabel": "Rejouer la visite {title}",
+  "title": {
+    "dashboard": "Tableau de bord",
+    "scan-result": "Un résultat d'analyse",
+    "history": "Historique",
+    "compare": "Comparer",
+    "schedules": "Analyses planifiées",
+    "webhooks": "Alertes et webhooks",
+    "api-keys": "Clés d'API et outils pour développeurs",
+    "profile": "Profil et paramètres",
+    "teams": "Équipes",
+    "admin": "Administration"
+  },
+  "step": {
+    "dashboard": {
+      "scanUrlInput": {
+        "title": "Saisissez un hôte que vous avez le droit d'analyser",
+        "body": "Un simple domaine suffit : example.com. Les requêtes partent de nos serveurs vers la réponse réelle, pas depuis votre navigateur. Choisissez donc quelque chose qui vous appartient ou que vous avez l'autorisation écrite de tester."
+      },
+      "scanModes": {
+        "title": "Choisissez comment atteindre la cible",
+        "body": "Rapide lance jusqu'à {checks} vérifications sur l'unique URL que vous donnez. Approfondi explore d'abord le site et vous remet la liste des pages à choisir. En lot prend une URL par ligne."
+      },
+      "scanPrivacy": {
+        "title": "Options contient l'interrupteur d'analyse privée",
+        "body": "« Garder cette analyse privée » s'y trouve, avec les captures d'écran, les ports et les familles de vérifications. Désactivé, les résultats apparaissent aussi sur la page publique de ce nom d'hôte. Activé, l'analyse reste dans votre compte. La valeur de départ est celle de votre compte, sous Profil, Confidentialité."
+      },
+      "scanVerdict": {
+        "title": "Le verdict est le pire élément trouvé",
+        "body": "Ni une moyenne ni un total. Un résultat critique pèse plus que vingt faibles, parce que c'est lui qui décide si le déploiement part."
+      },
+      "findingRow": {
+        "title": "Ouvrez un résultat pour voir la preuve",
+        "body": "Chacun contient les octets sur lesquels la vérification s'est déclenchée et la configuration à changer, pour que vous puissiez le contester ou le corriger depuis le même écran."
+      },
+      "watchCard": {
+        "title": "Surveiller un site, c'est une analyse qui se répète toute seule",
+        "body": "Ajoutez un site ici et il est réanalysé selon un calendrier, de sorte qu'un nouveau résultat apparaît sans que personne ait à penser à lancer l'analyse."
+      }
+    },
+    "scan-result": {
+      "scanVerdict": {
+        "title": "Le verdict est le pire élément trouvé",
+        "body": "Ni une moyenne ni un total. Un résultat critique pèse plus que vingt faibles. Le symbole à côté répète le verdict pour que les niveaux restent distincts sans la couleur."
+      },
+      "findingRow": {
+        "title": "Une ligne ouvre le résultat",
+        "body": "Ce qui s'est déclenché, sur quels octets, pourquoi c'est important et la configuration à changer. Collez un ID de vérification issu d'un journal CI dans la zone de recherche ci-dessus et vous arrivez sur le même résultat."
+      },
+      "findingTriage": {
+        "title": "Appelez un faux positif un faux positif",
+        "body": "En marquer un le retire du total de cette analyse et alimente le suivi de précision du moteur, de sorte que la vérification est affinée plutôt qu'ignorée. Non applicable est l'option à côté : réel, mais pas à vous de le corriger."
+      },
+      "findingRecheck": {
+        "title": "Corrigé ? Revérifiez ce seul résultat",
+        "body": "La revérification ne lance que cette vérification sur la page en ligne. Vous savez ainsi si la correction a fonctionné sans réanalyser tout le site."
+      },
+      "findingFix": {
+        "title": "Un extrait, pas une explication",
+        "body": "La configuration pour le serveur que vous utilisez vraiment. Quand un résultat a plus d'un exemple détaillé, les boutons au-dessus du bloc permettent de passer de l'un à l'autre."
+      },
+      "scanActions": {
+        "title": "Partager, exporter, relancer",
+        "body": "Tout ce que vous pouvez faire avec l'analyse entière plutôt qu'avec un seul résultat : la transmettre par un lien révocable, l'exporter dans les formats de votre offre ou relancer exactement la même configuration."
+      }
+    },
+    "history": {
+      "historyTabs": {
+        "title": "Plusieurs vues sur les mêmes analyses",
+        "body": "Mon historique, c'est une ligne par exécution. Actifs, une ligne par hôte que vous avez déjà touché. Surface d'attaque restreint cela aux domaines que vous avez vérifiés. Analyses publiques, c'est ce que d'autres ont choisi de publier."
+      },
+      "historySearch": {
+        "title": "Filtrer par URL",
+        "body": "Une correspondance partielle avec l'URL analysée. Les sélecteurs à côté s'ajoutent à ce filtre au lieu de le remplacer : un filtre défini ici survit donc au tri et à tout autre affinage."
+      },
+      "historyRow": {
+        "title": "Une ligne ouvre le rapport complet",
+        "body": "Pas un résumé. Les résultats, les preuves et les extraits de correction y sont toujours, et c'est pourquoi une analyse d'il y a trois mois vaut la peine d'être gardée."
+      },
+      "historyTags": {
+        "title": "Les étiquettes se posent sur la ligne",
+        "body": "Ajoutez-en une ici et elle apparaît tout de suite dans le filtre d'étiquettes. Une étiquette reste attachée à l'analyse et survit à une réanalyse : la prochaine exécution de la même URL tombe donc dans le même filtre."
+      }
+    },
+    "compare": {
+      "compareHosts": {
+        "title": "Regroupé par hôte, car une comparaison demande deux exécutions d'une même chose",
+        "body": "Seuls les hôtes analysés plus d'une fois ont de quoi être comparés. Si cette liste est courte, c'est simplement que le compte est récent."
+      },
+      "compareHostRow": {
+        "title": "Choisissez un hôte",
+        "body": "Un hôte avec exactement deux analyses n'a rien à choisir : il passe directement au résultat. Pour les autres, on vous demande ensuite deux de ses exécutions."
+      },
+      "comparePicker": {
+        "title": "Cochez deux exécutions, puis Comparer",
+        "body": "La plus ancienne des deux devient automatiquement la base, de sorte que la comparaison se lit toujours dans le sens du temps."
+      },
+      "compareDiff": {
+        "title": "Nouveau, corrigé, inchangé",
+        "body": "Elle compare les ID de résultats, pas le texte affiché : corrigé veut dire corrigé, et pas simplement reformulé cette fois. Inchangé est la liste que personne ne regarde et celle qui grossit en silence."
+      }
+    },
+    "schedules": {
+      "schedulesForm": {
+        "title": "Une URL, une fréquence, et l'analyse tourne sans vous",
+        "body": "Les résultats arrivent dans le même historique que vous lisez à la main, et tout webhook actif est prévenu. Les fréquences les plus rapides dépendent de l'offre, et le formulaire indique laquelle un choix demande."
+      },
+      "schedulesList": {
+        "title": "Mettre en pause plutôt que supprimer",
+        "body": "Une planification en pause garde son URL et ses réglages et cesse simplement de s'exécuter, ce qu'il vous faut pendant qu'un hôte est reconstruit."
+      }
+    },
+    "webhooks": {
+      "webhooksForm": {
+        "title": "N'importe quel point d'accès qui accepte du JSON",
+        "body": "Discord et Slack prennent la charge telle quelle. C'est ainsi qu'un nouveau résultat arrive dans un canal au lieu d'attendre que quelqu'un ouvre l'application. Chaque envoi est signé pour que le destinataire puisse vérifier qu'il vient de nous."
+      },
+      "webhooksList": {
+        "title": "Le secret de signature n'est affiché qu'une fois",
+        "body": "Il n'est stocké nulle part où vous pourriez le relire. Si vous le perdez, supprimez le webhook et créez-en un nouveau."
+      }
+    },
+    "api-keys": {
+      "apiKeysCreate": {
+        "title": "Une clé, un POST",
+        "body": "Les clés ont des portées, accordées séparément : {scopes}. La réponse est le même JSON que ce tableau de bord affiche, ce qui suffit à faire échouer un build quand un nouveau résultat élevé apparaît. La clé n'est affichée qu'une fois, puis stockée sous forme de hachage."
+      },
+      "apiKeysList": {
+        "title": "Renouveler sur place",
+        "body": "Le renouvellement donne à la clé une nouvelle valeur et conserve son nom, ses portées et le compteur d'utilisation du jour : la seule chose à changer dans la CI est le secret."
+      }
+    },
+    "profile": {
+      "profileTabs": {
+        "title": "Tout ce qui concerne le compte est dans cette colonne",
+        "body": "Sécurité contient la connexion en deux étapes et les codes de secours, Confidentialité décide si les analyses sont publiques par défaut, et les outils pour développeurs se trouvent sous Développement."
+      },
+      "profilePanel": {
+        "title": "Les visites se rejouent depuis Général",
+        "body": "Chaque visite que vous pouvez voir est listée sous Général, avec son état et un bouton Rejouer qui la lance sur sa propre page."
+      }
+    },
+    "teams": {
+      "teamsList": {
+        "title": "Une équipe est une liste d'analyses partagée, avec des rôles",
+        "body": "Créez-en une et invitez par e-mail. Le rôle que vous donnez décide si la personne peut lancer une analyse ou seulement en lire une. Le nombre d'équipes que vous pouvez posséder dépend de l'offre, et la liste l'indique."
+      },
+      "teamsMembers": {
+        "title": "Les rôles se changent ici, une personne à la fois",
+        "body": "Vous ne pouvez attribuer qu'un rôle que vous avez vous-même. Les invitations en attente restent dans la même liste jusqu'à ce qu'elles soient acceptées ou annulées."
+      }
+    },
+    "admin": {
+      "adminNav": {
+        "title": "Seulement les sections où votre rôle peut agir",
+        "body": "La liste est déjà filtrée par permission : une section absente est une section que vous ne pouvez pas modifier, pas une section cassée. Un point à côté d'une section signale que quelque chose y demande de l'attention."
+      },
+      "adminContent": {
+        "title": "Les changements ici touchent les données d'autres personnes",
+        "body": "Tout ce qui efface, réinitialise ou écrase demande confirmation avant. L'usurpation d'identité et les autres actions du personnel sont consignées dans le journal d'audit avec votre nom."
+      }
+    }
+  }
+}

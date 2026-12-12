@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { word } from "./_intl";
+
 import fs from "node:fs";
 import path from "node:path";
 
@@ -57,17 +59,20 @@ describe("RouteError keeps the page's chrome", () => {
 
   it("still announces the failure and shows the digest", () => {
     expect(src).toContain('role="alert"');
-    expect(src).toContain("ref: {error.digest}");
+    expect(src).toContain('t("reference", { digest: error.digest })');
+    expect(word("errors", "reference", "en")).toBe("ref: {digest}");
   });
 
   it("offers a way out by default, and lets a route replace it", () => {
     expect(src).toContain("{action ?? (");
     expect(src).toContain("ROUTES.DASHBOARD");
-    expect(src).toContain("Back to scanner");
+    expect(src).toContain('t("backToScanner")');
+    expect(word("errors", "backToScanner", "en")).toBe("Back to scanner");
     // The public shell has no scanner to go back to. The home page is "/"
     // itself now, so that is where "home" goes.
     expect(src).toContain("ROUTES.HOME");
-    expect(src).toContain("Back to home");
+    expect(src).toContain('t("backToHome")');
+    expect(word("errors", "backToHome", "en")).toBe("Back to home");
   });
 
   it("goes back with a full navigation, not through the client router", () => {

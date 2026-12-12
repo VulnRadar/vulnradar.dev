@@ -4,7 +4,14 @@
  * one of the separators the copy rules ban (CLAUDE.md "Copy voice"), and the
  * other two failure pages already used a gap.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("./_intl")).englishIntl(await importOriginal()),
+);
+
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -53,6 +60,6 @@ describe("the failure pages", () => {
     expect(source).toContain("useCopyFeedback");
     expect(source).toContain("<CopiedAnnouncement");
     expect(source).not.toMatch(/setTimeout|copyToClipboard/);
-    expect(source).toContain('aria-label="Copy error ID"');
+    expect(source).toContain('aria-label={t("copyErrorId")}');
   });
 });

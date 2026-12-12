@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, Copy } from "lucide-react";
 import { copyToClipboard } from "@/lib/ui/clipboard";
 
@@ -32,6 +33,7 @@ export function CopyableHeading({
   display,
   noun,
 }: CopyableHeadingProps) {
+  const t = useTranslations("common");
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -53,7 +55,7 @@ export function CopyableHeading({
           <span className="break-all text-xl font-semibold sm:truncate tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">
             {display ?? value}
           </span>
-          <span className="sr-only">, copy {noun}</span>
+          <span className="sr-only">{t("copyHeadingSuffix", { noun })}</span>
           {copied ? (
             <Check
               aria-hidden
@@ -70,7 +72,7 @@ export function CopyableHeading({
       {/* Outside the button: a button's children are presentational, so a
           live region inside it is never announced. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {copied ? `${noun} copied` : ""}
+        {copied ? t("copiedNoun", { noun }) : ""}
       </span>
     </>
   );

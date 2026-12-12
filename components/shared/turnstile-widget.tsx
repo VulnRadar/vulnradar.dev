@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
+import { useTranslations } from "next-intl";
 import {
   SUPPORT_EMAIL,
   TURNSTILE_ENABLED,
@@ -65,6 +66,7 @@ export function TurnstileWidget({
   onExpire,
   className,
 }: TurnstileWidgetProps) {
+  const t = useTranslations("common");
   const [ready, setReady] = useState(() => !!getTurnstile());
   const [failed, setFailed] = useState(false);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -146,16 +148,17 @@ export function TurnstileWidget({
           role="status"
           className="text-xs text-muted-foreground text-center leading-relaxed"
         >
-          Verification could not load, so we cannot check this form. Refresh the
-          page to try again, or email{" "}
-          <EmailLink
-            address={SUPPORT_EMAIL}
-            reveal
-            className="text-primary hover:underline"
-          >
-            our support team
-          </EmailLink>{" "}
-          and we will help from there.
+          {t.rich("turnstileFailed", {
+            support: (chunks) => (
+              <EmailLink
+                address={SUPPORT_EMAIL}
+                reveal
+                className="text-primary hover:underline"
+              >
+                {chunks}
+              </EmailLink>
+            ),
+          })}
         </p>
       )}
       <Script

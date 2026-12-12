@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,8 +23,8 @@ import {
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { DIALOG_FOOTER_BUTTON } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
+import { readableSaveMessage } from "@/components/shared/save-confirmation-outcome";
 import {
-  DISCARD_PROMPT,
   editCloseDecision,
   runEditSubmit,
   type EditSaveOutcome,
@@ -141,9 +142,9 @@ export function EditDialog({
   description,
   children,
   onSave,
-  saveLabel = "Save changes",
-  savingLabel = "Saving...",
-  cancelLabel = "Cancel",
+  saveLabel,
+  savingLabel,
+  cancelLabel,
   dirty = false,
   canSave = true,
   destructive = false,
@@ -151,6 +152,7 @@ export function EditDialog({
   tier = "shell",
   returnFocusRef,
 }: EditDialogProps) {
+  const t = useTranslations("common");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // State alone lets a second Enter through before the re-render that disables
@@ -173,7 +175,10 @@ export function EditDialog({
     if (decision === "blocked") return;
     if (decision === "confirm-discard") {
       confirm({
-        ...DISCARD_PROMPT,
+        title: t("discardTitle"),
+        description: t("discardDescription"),
+        confirmLabel: t("discardConfirm"),
+        cancelLabel: t("discardKeepEditing"),
         danger: true,
         onConfirm: () => onOpenChange(false),
       });
@@ -191,7 +196,12 @@ export function EditDialog({
         busyRef.current = next;
         setBusy(next);
       },
-      setError,
+      setError: (message) =>
+        setError(
+          message === null
+            ? null
+            : readableSaveMessage(message, t("saveFailed")),
+        ),
       close: () => onOpenChange(false),
     });
 
@@ -271,7 +281,7 @@ export function EditDialog({
                 onClick={requestClose}
                 className={DIALOG_FOOTER_BUTTON}
               >
-                {cancelLabel}
+                {cancelLabel ?? t("cancel")}
               </Button>
               <Button
                 type="submit"
@@ -286,7 +296,9 @@ export function EditDialog({
                     className="h-4 w-4 animate-spin"
                   />
                 )}
-                {busy ? savingLabel : saveLabel}
+                {busy
+                  ? (savingLabel ?? t("saving"))
+                  : (saveLabel ?? t("saveChanges"))}
               </Button>
             </DialogFooter>
           </form>

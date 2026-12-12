@@ -13,6 +13,8 @@
  * success state keeps an accessible name.
  */
 import { describe, expect, it } from "vitest";
+import { word } from "./_intl";
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -93,6 +95,7 @@ describe("SaveConfirmationModal renders it", () => {
       src.indexOf(") : ("),
     );
     expect(success).toContain("<AlertDialogTitle");
-    expect(success).toContain("Changes Saved");
+    expect(success).toContain('t("saveConfirmSaved")');
+    expect(word("common", "saveConfirmSaved", "en")).toBe("Changes saved");
   });
 });

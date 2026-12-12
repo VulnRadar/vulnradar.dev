@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("./_intl")).englishIntl(await importOriginal()),
+);
+
 import {
   act,
   fireEvent,
@@ -13,7 +20,8 @@ import {
   type ConfirmRequest,
 } from "@/components/shared/use-confirm";
 
-const GENERIC = "That did not go through. Try again.";
+// A failure with no reason of its own: the dialog words it in the reader's language.
+const GENERIC = true;
 
 function request(overrides: Partial<ConfirmRequest> = {}): ConfirmRequest {
   return {
@@ -42,7 +50,7 @@ describe("useConfirm state", () => {
     (
       result.current.confirmDialog as React.ReactElement<{
         busy: boolean;
-        error: string | null;
+        error: string | true | null;
         onConfirm: () => Promise<void>;
         onCancel: () => void;
       }>

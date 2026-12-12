@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
 import {
@@ -86,10 +87,11 @@ export function ActionMenu({
   trigger,
   items,
   label,
-  cancelLabel = "Cancel",
+  cancelLabel,
   onOpenChange,
   className,
 }: ActionMenuProps) {
+  const t = useTranslations("common");
   const phone = useMediaQuery(PHONE_QUERY);
   const [open, setOpen] = useState(false);
   const entries = visibleEntries(items);
@@ -176,7 +178,7 @@ export function ActionMenu({
               focus.ring,
             )}
           >
-            {cancelLabel}
+            {cancelLabel ?? t("cancel")}
           </button>
         </div>
       </BottomSheet>

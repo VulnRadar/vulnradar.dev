@@ -4,9 +4,8 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn, word } from "./_intl";
 import {
-  DISCARD_PROMPT,
   KEEP_OPEN,
   editCloseDecision,
   interpretEditSave,
@@ -129,8 +128,8 @@ describe("editCloseDecision", () => {
   });
 
   it("words the prompt for the discard", () => {
-    expect(DISCARD_PROMPT.confirmLabel).toBe("Discard changes");
-    expect(DISCARD_PROMPT.cancelLabel).toBe("Keep editing");
+    expect(word("common", "discardConfirm", "en")).toBe("Discard changes");
+    expect(word("common", "discardKeepEditing", "en")).toBe("Keep editing");
   });
 });
 
@@ -256,7 +255,7 @@ describe("runEditSubmit", () => {
 });
 
 function render(props: Partial<Parameters<typeof EditDialog>[0]> = {}) {
-  return renderToStaticMarkup(
+  return markupIn(
     <EditDialog
       open
       onOpenChange={() => {}}
@@ -339,6 +338,6 @@ describe("EditDialog markup", () => {
   it("renders no error and no discard prompt before anything happens", () => {
     const html = render({ dirty: true });
     expect(html).not.toContain('role="alert"');
-    expect(html).not.toContain(DISCARD_PROMPT.title);
+    expect(html).not.toContain(word("common", "discardTitle", "en"));
   });
 });

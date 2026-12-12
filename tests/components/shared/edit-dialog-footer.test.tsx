@@ -5,6 +5,13 @@
  * asks first and KEEP_OPEN is still exported.
  */
 import { describe, expect, it, vi } from "vitest";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("./_intl")).englishIntl(await importOriginal()),
+);
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
 import { EditDialog, KEEP_OPEN } from "@/components/shared/edit-dialog";

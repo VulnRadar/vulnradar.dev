@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, ArrowLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppPageShell } from "@/components/shared/app-page-shell";
@@ -56,6 +57,9 @@ export function RouteError({
   action,
   chrome = "app",
 }: RouteErrorProps) {
+  const t = useTranslations("errors");
+  const tc = useTranslations("common");
+
   useEffect(() => {
     // A chunk from the build before the last deploy: reload into the new one
     // instead of showing an error for a page that is fine.
@@ -86,14 +90,14 @@ export function RouteError({
                 failure, so it is shown rather than kept in the console. */}
             {error.digest && (
               <p className="text-[11px] font-mono text-muted-foreground/70 mt-1">
-                ref: {error.digest}
+                {t("reference", { digest: error.digest })}
               </p>
             )}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button onClick={reset} className="gap-2">
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Try again
+              {tc("tryAgain")}
             </Button>
             {/* A plain anchor, not next/link: this is the page shown because
                 something in the app just threw, often a chunk that went stale
@@ -103,7 +107,7 @@ export function RouteError({
               <Button asChild variant="outline">
                 <a href={chrome === "public" ? ROUTES.HOME : ROUTES.DASHBOARD}>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  {chrome === "public" ? "Back to home" : "Back to scanner"}
+                  {chrome === "public" ? t("backToHome") : t("backToScanner")}
                 </a>
               </Button>
             )}

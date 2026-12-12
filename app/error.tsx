@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, RotateCcw, Copy, Check } from "lucide-react";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import {
@@ -32,6 +33,8 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("errors");
+  const tc = useTranslations("common");
   const { copied, copy } = useCopyFeedback();
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export default function Error({
             width={28}
             height={28}
             className="h-7 w-7"
-            alt={`${APP_NAME} logo`}
+            alt={t("logoAlt", { app: APP_NAME })}
           />
           <span className="text-xl font-mono font-semibold text-foreground tracking-tight">
             {APP_NAME}
@@ -63,7 +66,7 @@ export default function Error({
             500
           </p>
           <h1 className="text-lg font-semibold text-foreground text-balance">
-            Something broke on our end
+            {t("serverErrorTitle")}
           </h1>
           {/* Only a server-side error carries a digest, and only a server-side
               error actually reaches our logs: the boundary's own report is a
@@ -71,21 +74,19 @@ export default function Error({
               "this has been logged" for a client-only render crash told the
               user someone was already looking, when nobody was. */}
           <p className="text-sm text-muted-foreground leading-relaxed max-w-sm text-pretty">
-            {error.digest
-              ? "This has been logged. Try again, or come back once we have looked at it."
-              : "Try again. If it keeps happening, tell us what you were doing and we will chase it down."}
+            {error.digest ? t("serverErrorLogged") : t("serverErrorUnlogged")}
           </p>
 
           {error.digest && (
             <div className="w-full rounded-lg border border-border bg-card overflow-hidden mt-2 text-left">
               <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-muted/50">
                 <span className="text-xs font-mono text-muted-foreground">
-                  Error ID
+                  {t("errorId")}
                 </span>
                 <button
                   type="button"
                   onClick={() => error.digest && copy(error.digest)}
-                  aria-label="Copy error ID"
+                  aria-label={t("copyErrorId")}
                   className={`flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-sm ${focus.ring}`}
                 >
                   {copied ? (
@@ -97,10 +98,10 @@ export default function Error({
                     <Copy className="h-3 w-3" aria-hidden="true" />
                   )}
                   <span className="hidden sm:inline">
-                    {copied ? "Copied" : "Copy"}
+                    {copied ? t("copied") : t("copy")}
                   </span>
                 </button>
-                <CopiedAnnouncement copied={copied} noun="error ID" />
+                <CopiedAnnouncement copied={copied} noun={t("errorIdNoun")} />
               </div>
               <p className="px-3 py-2.5 text-xs font-mono text-foreground break-all">
                 {error.digest}
@@ -112,15 +113,14 @@ export default function Error({
         <FailureActions>
           <Button onClick={reset} className={failureActionClass}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Try again
+            {tc("tryAgain")}
           </Button>
           <GoToVulnRadar variant="outline" />
         </FailureActions>
 
         {error.digest && (
           <p className="max-w-sm text-center text-xs text-muted-foreground leading-relaxed text-pretty">
-            Still broken after a retry? Send us the Error ID above and what you
-            were doing. Support can look this ID up in the error log.
+            {t("stillBroken")}
           </p>
         )}
 
@@ -129,13 +129,13 @@ export default function Error({
             href={ROUTES.CONTACT}
             className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${focus.ring}`}
           >
-            Contact
+            {t("contact")}
           </Link>
           <Link
             href={ROUTES.DOCS}
             className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${focus.ring}`}
           >
-            Documentation
+            {t("documentation")}
           </Link>
         </div>
       </div>
