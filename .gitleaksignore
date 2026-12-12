@@ -123,3 +123,13 @@ a51a8c7a7530d0fdbed05368e686d83794d24f2f:tests/scripts/maintenance/db-repair.tes
 31151c6fd64a0d5e94b21a3bfcf023f4d22bb39b:tests/fixtures/inventory/laravel-statamic/body.html:algolia-api-key:50
 f4b27e3f8bbbed4d4bde09eb2204822fc29c1063:tests/fixtures/inventory/pterodactyl-panel/body.html:generic-api-key:24
 796188d02d2d2fabbf847b2e6850be192258424a:tests/fixtures/inventory/cloudflare-edge-analytics/body.html:generic-api-key:13
+
+# Test fixtures, not credentials. tests/lib/billing/mrr.test.ts compares a
+# fixture's property path (u.key === fixture.variantF1b.stamp.key), which the
+# generic-api-key rule reads as an assignment.
+c866f728386c3724d00007f02c097188fd70524b:tests/lib/billing/mrr.test.ts:generic-api-key:25
+# tests/lib/audit/redact.test.ts feeds the audit redactor a made-up Stripe key
+# (sk_live_51H8xyzABCDEF...) and the jwt.io sample token (sub 1234567890) to
+# prove it masks them. Neither was ever a real credential.
+bcaa6a07a342c1d2f378defed4af317e0e756d32:tests/lib/audit/redact.test.ts:jwt:34
+bcaa6a07a342c1d2f378defed4af317e0e756d32:tests/lib/audit/redact.test.ts:stripe-access-token:44
