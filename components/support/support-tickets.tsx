@@ -109,7 +109,12 @@ export function SupportTickets() {
   const [ticketParam, setTicketParam] = useQueryParam<string>("ticket", "");
   const ticketId = /^\d+$/.test(ticketParam) ? Number(ticketParam) : null;
 
-  const [thread, setThread] = useState<Thread | null>(null);
+  const [loadedThread, setThread] = useState<Thread | null>(null);
+  // The browser back button can leave ticket A loaded while the URL already
+  // names ticket B; drawing A under B for the commit before the fetch starts
+  // moved focus to a heading that then unmounted.
+  const thread =
+    loadedThread && loadedThread.ticket.id === ticketId ? loadedThread : null;
   const [threadLoading, setThreadLoading] = useState(false);
   const [threadFailure, setThreadFailure] = useState<ThreadFailure | null>(
     null,
