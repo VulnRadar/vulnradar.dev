@@ -29,6 +29,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "@/tests/_helpers/intl";
 
 // One router for the whole run, as Next hands out: fetchData depends on it,
 // so a fresh object per render would refetch the page on every render.
@@ -203,7 +204,11 @@ afterEach(() => {
 describe("saved notification preferences", () => {
   it("keep the saved value after leaving the tab and coming back, with no refetch", async () => {
     at("?tab=notifications");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
 
     expect((await screen.findByTestId("notif-seed")).textContent).toBe(
       JSON.stringify(NOTIFS),
@@ -228,7 +233,11 @@ describe("a Developer list that failed to load", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     failKeys = true;
     at("?tab=developer");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
 
     await screen.findByText(/Could not load your API keys/);
     // Let the effect that arms the banner's 8-second timeout run first.
@@ -250,7 +259,11 @@ describe("a Developer list that failed to load", () => {
   // sections the page no longer has.
   it("does not request the webhooks or schedules the page no longer shows", async () => {
     at("?tab=developer");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByTestId("dev-keys");
     const requested = fetchMock.mock.calls.map(([url]) => String(url));
     expect(requested).toContain(API.KEYS);
@@ -261,7 +274,11 @@ describe("a Developer list that failed to load", () => {
   it("clears on a retry that works, and loads the list", async () => {
     failKeys = true;
     at("?tab=developer");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByText(/Could not load your API keys/);
 
     failKeys = false;
@@ -278,7 +295,11 @@ describe("a Developer list that failed to load", () => {
   it("stays failed and says so when the retry fails too", async () => {
     failKeys = true;
     at("?tab=developer");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByText(/Could not load your API keys/);
 
     fireEvent.click(screen.getByRole("button", { name: "Retry keys" }));
@@ -299,7 +320,11 @@ describe("?github_error= from the repo access callback", () => {
     "shows the generic sentence for %s",
     async (code) => {
       at(`?tab=developer&dtab=github&github_error=${code}`);
-      render(<ProfilePage />);
+      render(
+        <Intl>
+          <ProfilePage />
+        </Intl>,
+      );
       expect(
         await screen.findByText("Could not grant repo access."),
       ).toBeTruthy();
@@ -308,7 +333,11 @@ describe("?github_error= from the repo access callback", () => {
 
   it("shows the specific sentence for a known code", async () => {
     at("?tab=developer&dtab=github&github_error=denied");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     expect(
       await screen.findByText("Granting repo access was cancelled."),
     ).toBeTruthy();
@@ -318,7 +347,11 @@ describe("?github_error= from the repo access callback", () => {
 describe("the section frame (ledger 6k13)", () => {
   it("draws one section nav, not a second row of tabs", async () => {
     at("?tab=notifications");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByTestId("notif-seed");
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(screen.queryByRole("tablist")).toBeNull();
@@ -329,7 +362,11 @@ describe("the section frame (ledger 6k13)", () => {
 
   it("lands an old ?tab= alias on the section that holds it now", async () => {
     at("?tab=delete");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     expect(await screen.findByText("data tab")).toBeTruthy();
   });
 
@@ -344,13 +381,21 @@ describe("the section frame (ledger 6k13)", () => {
     ],
   ])("sends %s on to %s, keeping what else it carried", async (query, to) => {
     at(query);
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(to));
   });
 
   it("does not redirect a visit to a section", async () => {
     at("?tab=developer");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByTestId("dev-keys");
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -359,7 +404,11 @@ describe("the section frame (ledger 6k13)", () => {
 describe("the floating save bar (ledger 6k12)", () => {
   it("is not there until something changes, then counts it once", async () => {
     at("?tab=notifications");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByTestId("notif-seed");
     expect(
       screen.queryByRole("region", { name: "Unsaved changes" }),
@@ -375,7 +424,11 @@ describe("the floating save bar (ledger 6k12)", () => {
 
   it("asks before Discard throws the changes away", async () => {
     at("?tab=notifications");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByTestId("notif-seed");
     fireEvent.click(screen.getByRole("button", { name: "Turn off two" }));
 
@@ -398,7 +451,11 @@ describe("the floating save bar (ledger 6k12)", () => {
       init?.method === "PUT" ? json({ error: "no" }, 500) : answer(url, init),
     );
     at("?tab=notifications");
-    render(<ProfilePage />);
+    render(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
     await screen.findByTestId("notif-seed");
     fireEvent.click(screen.getByRole("button", { name: "Turn off two" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));

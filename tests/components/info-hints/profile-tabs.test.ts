@@ -12,8 +12,10 @@ import { describe, expect, it } from "vitest";
 import {
   ROOT,
   findInfoHints,
-  textOutsideHints,
+  findInfoHintsInSource,
+  textOutsideHintsInSource,
 } from "../shared/_info-hint-ast";
+import { englishSource } from "@/tests/components/profile/_english-source";
 
 const GENERAL = "components/profile/tabs/profile-general-tab.tsx";
 const PRIVACY = "components/profile/tabs/profile-privacy-tab.tsx";
@@ -101,8 +103,11 @@ const ROWS: Row[] = [
 ];
 
 describe.each(ROWS)("$id in $file", (row) => {
-  const hints = findInfoHints(row.file);
-  const outside = textOutsideHints(row.file);
+  const source = englishSource(
+    fs.readFileSync(path.join(ROOT, row.file), "utf8"),
+  );
+  const hints = findInfoHintsInSource(source);
+  const outside = textOutsideHintsInSource(source);
 
   it("has the hint, named for what it explains", () => {
     expect(

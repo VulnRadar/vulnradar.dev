@@ -87,7 +87,7 @@ describe("app/profile/page.tsx tab loading", () => {
     expect(page).toContain("onMouseOver={prefetchUnder}");
     expect(page).toContain("onFocus={prefetchUnder}");
     expect(compact).toContain(
-      "constid=sectionUnder(e.target);if(id)prefetchTab(id);",
+      "constid=sectionUnder(e.target,(tab)=>t(`sections.${tab}.label`));if(id)prefetchTab(id);",
     );
   });
 });

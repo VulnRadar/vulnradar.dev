@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { englishSource } from "@/tests/components/profile/_english-source";
 
 /**
  * New scans being public is the one fact a reader most needs before a first
@@ -35,7 +36,10 @@ describe("the public-by-default callout", () => {
   });
 
   it("names the switches the account page really has", () => {
-    const privacyTab = flat("components/profile/tabs/profile-privacy-tab.tsx");
+    // The names live in the catalog now; the tab prints them through t().
+    const privacyTab = englishSource(
+      readFileSync("components/profile/tabs/profile-privacy-tab.tsx", "utf8"),
+    ).replace(/\s+/g, " ");
     for (const name of [
       "Scans are public by default",
       "List new shares in the Public Scans directory",

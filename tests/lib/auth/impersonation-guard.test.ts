@@ -25,6 +25,7 @@ import {
   routeFile,
   spaceFloors,
 } from "../../_helpers/api-routes";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 /** A route by the path it had under app/api/v3 before 4.0.0, wherever it lives now. */
 const fileOf = (rel: string) =>
@@ -368,8 +369,12 @@ describe("impersonation cannot rewrite the account it is impersonating", () => {
     );
     const errors = page.slice(page.indexOf("GITHUB_CONNECT_ERRORS"));
     expect(errors.slice(0, errors.indexOf("]);"))).toMatch(
-      /"impersonation_blocked",[\s\S]*?admin/,
+      /"impersonation_blocked",\s*"githubConnect\.impersonationBlocked"/,
     );
+    const catalog = CATALOG.en.profile as unknown as {
+      githubConnect: Record<string, string>;
+    };
+    expect(catalog.githubConnect.impersonationBlocked).toMatch(/admin/);
   });
 
   it("does not carry exceptions for routes that no longer exist", () => {

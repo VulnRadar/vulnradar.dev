@@ -22,6 +22,7 @@ import {
   alertRole,
   type InlineAlertTone,
 } from "@/components/shared/inline-alert";
+import { englishSource } from "@/tests/components/profile/_english-source";
 
 const TONES: InlineAlertTone[] = ["error", "warning", "success", "info"];
 
@@ -80,9 +81,11 @@ describe("InlineAlert markup", () => {
 
 describe("the billing tab's standing notices", () => {
   // Compared through a normaliser so a reflow by prettier cannot hide a match.
-  const flat = readFileSync(
-    join(process.cwd(), "components/profile/tabs/profile-billing-tab.tsx"),
-    "utf8",
+  const flat = englishSource(
+    readFileSync(
+      join(process.cwd(), "components/profile/tabs/profile-billing-tab.tsx"),
+      "utf8",
+    ),
   ).replace(/\s+/g, " ");
 
   // Named, not counted: a failed action on this tab should still be announced,
@@ -97,7 +100,7 @@ describe("the billing tab's standing notices", () => {
   ])("%s is page content, not an announcement", (text) => {
     const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const opening = flat.match(
-      new RegExp(`(<InlineAlert\\b[^>]*>) ${escaped}`),
+      new RegExp(`(<InlineAlert\\b[^>]*>)[^<]*?"${escaped}`),
     );
     expect(opening, `no InlineAlert opens on "${text}"`).not.toBeNull();
     expect(opening![1]).toContain('live="off"');

@@ -4,6 +4,7 @@ import path from "node:path";
 import { CREDIT_KINDS } from "@/components/billing/credit-kinds";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { UI_PATHS } from "@/lib/docs/ui-paths";
+import { englishSource } from "@/tests/components/profile/_english-source";
 
 /**
  * The six pages docs-use-path-b rewrote to the guide and reference templates:
@@ -260,7 +261,9 @@ describe("/docs/account-security", () => {
   });
 
   it("names controls that exist", () => {
-    const security = read("components/profile/tabs/profile-security-tab.tsx");
+    const security = englishSource(
+      read("components/profile/tabs/profile-security-tab.tsx"),
+    );
     expect(security).toContain("Change password");
     expect(security).toContain("Update password");
     expect(read("components/auth/forgot-password-form.tsx")).toContain(
@@ -269,9 +272,9 @@ describe("/docs/account-security", () => {
     expect(read("components/auth/account-state-dialog.tsx")).toContain(
       "Send the link again",
     );
-    expect(read("components/profile/tabs/profile-general-tab.tsx")).toContain(
-      "Edit personal details",
-    );
+    expect(
+      englishSource(read("components/profile/tabs/profile-general-tab.tsx")),
+    ).toContain("Edit personal details");
   });
 
   it("draws every tab name through DocsUiPath, never typed", () => {
