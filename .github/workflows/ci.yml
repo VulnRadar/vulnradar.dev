@@ -270,7 +270,9 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The v4 suite (about 38,000 tests with coverage) runs past 10 minutes on a
+    # hosted runner; main push run 49002818610 was cancelled at the limit.
+    timeout-minutes: 20
     permissions:
       contents: read
     needs: [lint, typecheck]
