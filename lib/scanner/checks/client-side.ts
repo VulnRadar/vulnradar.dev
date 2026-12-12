@@ -10,6 +10,7 @@ import {
   escapeRegExp,
   extractScriptContents,
   getHeader,
+  withDocBlocksStripped,
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
@@ -445,8 +446,12 @@ const rawDetectors: Record<string, DetectFn> = {
 /**
  * debug-info-in-page-js reads serialized configuration in a JSON data block
  * (__NEXT_DATA__), which the prose view removes with every other data script.
+ * It still skips pre/code/kbd/samp: a tutorial's highlighted window.__ENV__
+ * sample is not the page's state, and a highlighter's class and variable names
+ * ("token string") read as a secret key inside it.
  */
 const READS_PAGE_DATA = new Set(["debug-info-in-page-js"]);
+const withoutDocBlocks = withDocBlocksStripped(rawDetectors);
 
 /**
  * Every other detector here looks for a client-side code pattern, and several
@@ -457,8 +462,8 @@ const READS_PAGE_DATA = new Set(["debug-info-in-page-js"]);
 const withoutProse = withProseStripped(rawDetectors);
 
 export const detectors: Record<string, DetectFn> = Object.fromEntries(
-  Object.entries(rawDetectors).map(([id, fn]) => [
+  Object.entries(rawDetectors).map(([id]) => [
     id,
-    READS_PAGE_DATA.has(id) ? fn : withoutProse[id],
+    READS_PAGE_DATA.has(id) ? withoutDocBlocks[id] : withoutProse[id],
   ]),
 );

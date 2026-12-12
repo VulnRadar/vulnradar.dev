@@ -239,7 +239,6 @@
   "date-time-skew",
   "debug-endpoint",
   "debug-indicators",
-  "debug-info-in-page-js",
   "debug-toolbar-assets-exposed",
   "debug-via-cookie",
   "debugger-statement",

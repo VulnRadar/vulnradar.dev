@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtime config for a static build</title>
+</head>
+<body>
+<main>
+<article><h1>Runtime config for a static build</h1>
+<p>Write only public values into env.js when the container starts:</p>
+<pre class="shiki css-variables"><code><span class="line"><span style="color:var(--shiki-token-function)">cat</span><span style="color:var(--shiki-foreground)"> </span><span style="color:var(--shiki-token-keyword)">&gt;</span><span style="color:var(--shiki-foreground)"> /app/public/env.js </span><span style="color:var(--shiki-token-keyword)">&lt;&lt;</span><span style="color:var(--shiki-foreground)">EOF</span></span>
+<span class="line"><span style="color:var(--shiki-token-string)">window.__ENV__ = {</span></span>
+<span class="line"><span style="color:var(--shiki-token-string)">  API_URL: &quot;${API_URL}&quot;,</span></span>
+<span class="line"><span style="color:var(--shiki-token-string)">  FEATURE_FLAG_X: &quot;${FEATURE_FLAG_X}&quot;</span></span>
+<span class="line"><span style="color:var(--shiki-token-string)">};</span></span>
+<span class="line"><span style="color:var(--shiki-token-string)">EOF</span></span></code></pre>
+<p>Database URLs and signing keys stay on the server.</p></article>
+</main>
+</body>
+</html>
