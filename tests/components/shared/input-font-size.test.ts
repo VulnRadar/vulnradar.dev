@@ -179,5 +179,7 @@ describe("raw form controls carry text-base (no iOS input zoom)", () => {
       Object.entries(BASELINE).map(([file, entry]) => [file, entry.count]),
     );
     expect(actual).toEqual(expected);
-  });
+    // Reads every .tsx under app/ and components/; a shared CI runner can take
+    // longer than the 5s default, as the other whole-tree checks allow for.
+  }, 60_000);
 });
