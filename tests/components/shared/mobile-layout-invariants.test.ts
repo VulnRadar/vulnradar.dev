@@ -236,9 +236,9 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   ["components/admin/features/health-overview.tsx", "System Health"],
   ["components/admin/shared/admin-mobile-toc.tsx", "{item.label}"],
   ["components/scanner/panel-refresh.tsx", "{title}"],
-  ["components/scanner/screenshot-panel.tsx", "Page screenshot"],
-  ["components/scanner/software-inventory-panel.tsx", "Software inventory"],
-  ["components/scanner/threat-intel-panel.tsx", "Threat intelligence"],
+  ["components/scanner/screenshot-panel.tsx", '{t("shotTitle")}'],
+  ["components/scanner/software-inventory-panel.tsx", '{t("swTitle")}'],
+  ["components/scanner/threat-intel-panel.tsx", '{t("tiTitle")}'],
   ["components/shared/command-palette.tsx", "{entry.label}"],
   ["components/shared/tour/tour-callout.tsx", "{tourTitle}"],
   ["components/landing/landing-sample-finding.tsx", "{value}"],
@@ -261,7 +261,8 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   // A check-family name on the progress checklist ("Information disclosure").
   [
     "components/scanner/scanning-indicator.tsx",
-    "{CATEGORY_META[family]?.label ?? family}",
+    // The ternary wraps over three lines, so its opening is what is matched.
+    "{t.has(`category.${family}.label`)",
   ],
   // One of our own plan names, beside a limits line already commented as
   // "should wrap, never clip".
