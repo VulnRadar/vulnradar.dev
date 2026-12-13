@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -14,10 +15,13 @@ describe("entry points", () => {
   const more = read("components/shared/more-sheet.tsx");
 
   it("lists Support and Notifications in the body the More sheet and the avatar menu share", () => {
-    expect(more).toContain('{ href: ROUTES.SUPPORT, text: "Support"');
+    // The labels are common catalog keys now; the English is checked there.
+    expect(more).toContain('{ href: ROUTES.SUPPORT, text: "moreSupport"');
     expect(more).toContain(
-      '{ href: ROUTES.NOTIFICATIONS, text: "Notifications"',
+      '{ href: ROUTES.NOTIFICATIONS, text: "moreNotifications"',
     );
+    expect(CATALOG.en.common.moreSupport).toBe("Support");
+    expect(CATALOG.en.common.moreNotifications).toBe("Notifications");
     // One list, mapped inside AccountBody, which both containers render.
     expect(more.match(/SUPPORT_DESTINATIONS\.map/g)).toHaveLength(1);
     expect(more).toContain('<AccountBody layout="grid"');
