@@ -29,10 +29,21 @@ const mockCodeEmail = vi.fn((code: string, _minutes?: number) => ({
   text: `code ${code}`,
   html: `<p>${code}</p>`,
 }));
+// The recipient's saved language, mocked at the lookup so it neither
+// consumes a queued query nor hides which language reached the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "de"));
+vi.mock("@/lib/i18n/recipient-locale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/i18n/recipient-locale")>()),
+  resolveRecipientLocale: mockResolveLocale,
+}));
+
 vi.mock("@/lib/email/email", () => ({
   sendEmail: (...args: unknown[]) => mockSendEmail(...args),
-  billingVerificationCodeEmail: (code: string, minutes?: number) =>
-    mockCodeEmail(code, minutes),
+  billingVerificationCodeEmail: (
+    locale: string,
+    code: string,
+    minutes?: number,
+  ) => ({ ...mockCodeEmail(code, minutes), locale }),
 }));
 
 // Mocked at the resolver boundary (not pool.query): the route reads
@@ -121,6 +132,9 @@ describe("POST /api/v3/billing/verify/send", () => {
     expect(mockSendEmail).toHaveBeenCalledTimes(1);
     const emailArg = mockSendEmail.mock.calls[0][0];
     expect(emailArg.to).toBe("john@example.com");
+    // Written in the account's saved language, looked up by its id.
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 42 });
+    expect(emailArg.locale).toBe("de");
     const code = /^code (\d{6})$/.exec(emailArg.text)![1];
 
     // enc-13: the stored digest is keyed with the server secret, so the row

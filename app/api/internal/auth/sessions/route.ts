@@ -14,6 +14,7 @@ import pool from "@/lib/database/db";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { sessionRevokedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
 import { logError } from "@/lib/logging/log";
 
@@ -114,12 +115,16 @@ export const DELETE = withErrorHandling(async () => {
   const userEmail = emailRes.rows[0]?.email;
   if (userEmail) {
     setImmediate(() => {
-      sendNotificationEmail({
-        userId: session.userId,
-        userEmail,
-        type: "session_alerts",
-        emailContent: sessionRevokedEmail({ ipAddress, userAgent }),
-      }).catch((err) =>
+      (async () =>
+        sendNotificationEmail({
+          userId: session.userId,
+          userEmail,
+          type: "session_alerts",
+          emailContent: await sessionRevokedEmail(
+            await resolveRecipientLocale({ userId: session.userId }),
+            { ipAddress, userAgent },
+          ),
+        }))().catch((err) =>
         logError("auth", "session revoked email failed", err, {
           userId: session.userId,
         }),

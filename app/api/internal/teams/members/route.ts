@@ -8,6 +8,7 @@ import {
   teamMemberRemovedEmail,
   teamRoleChangedEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import {
   ERROR_MESSAGES,
@@ -444,7 +445,6 @@ export const POST = withErrorHandling(async (request: Request) => {
     const teamName = teamInfo.rows[0].name;
     const invitedBy = inviterInfo.rows[0].name;
     const inviteLink = `${secretLinkAppUrl()}/teams/join?token=${token}`;
-    const emailPayload = teamInviteEmail(teamName, inviteLink, invitedBy);
 
     // Send email in background.
     //
@@ -455,14 +455,27 @@ export const POST = withErrorHandling(async (request: Request) => {
     // on the address, whose switch must not decide whether its real owner
     // hears about the invite.
     queueMicrotask(() => {
-      const delivery = bellUserId
-        ? sendNotificationEmail({
-            userId: bellUserId,
-            userEmail: email,
-            type: "team_invites",
-            emailContent: emailPayload,
-          })
-        : sendEmail({ to: email, ...emailPayload });
+      // Built here, not before the answer, for the reason the bell below is:
+      // the invitee's language is looked up, and that must not slow the
+      // answer down for an address that has an account.
+      const delivery = (async () => {
+        const emailPayload = await teamInviteEmail(
+          await resolveRecipientLocale(
+            bellUserId ? { userId: bellUserId } : { email },
+          ),
+          teamName,
+          inviteLink,
+          invitedBy,
+        );
+        return bellUserId
+          ? sendNotificationEmail({
+              userId: bellUserId,
+              userEmail: email,
+              type: "team_invites",
+              emailContent: emailPayload,
+            })
+          : sendEmail({ to: email, ...emailPayload });
+      })();
       delivery.catch((err: unknown) => {
         console.error("Team invite email failed:", err);
       });
@@ -478,6 +491,10 @@ export const POST = withErrorHandling(async (request: Request) => {
           type: "team_invite",
           title: `Team invite from ${invitedBy}`,
           message: `${invitedBy} invited you to join "${teamName}" as ${roleLabel}.`,
+          // The bell renders these in the reader's language; the English above
+          // stays for a client or a catalog that has no such entry.
+          key: "teamInvite",
+          params: { team: teamName, inviter: invitedBy },
           relatedType: "team_invite",
           relatedId: inviteId,
         }).catch((err: unknown) => {
@@ -706,12 +723,16 @@ export const DELETE = withErrorHandling(async (request: Request) => {
   const removedEmail = removedUser.rows[0]?.email;
   if (teamName && removedEmail) {
     setImmediate(() => {
-      sendNotificationEmail({
-        userId: targetUserId,
-        userEmail: removedEmail,
-        type: "team_changes",
-        emailContent: teamMemberRemovedEmail(teamName),
-      }).catch((err) =>
+      (async () =>
+        sendNotificationEmail({
+          userId: targetUserId,
+          userEmail: removedEmail,
+          type: "team_changes",
+          emailContent: await teamMemberRemovedEmail(
+            await resolveRecipientLocale({ userId: targetUserId }),
+            teamName,
+          ),
+        }))().catch((err) =>
         console.error("Team member removed email failed:", err),
       );
     });
@@ -858,12 +879,20 @@ export const PATCH = withErrorHandling(async (request: Request) => {
   const targetEmail = targetRes.rows[0].email;
   if (teamName && targetEmail) {
     setImmediate(() => {
-      sendNotificationEmail({
-        userId,
-        userEmail: targetEmail,
-        type: "team_changes",
-        emailContent: teamRoleChangedEmail(teamName, oldRole, role),
-      }).catch((err) => console.error("Team role changed email failed:", err));
+      (async () =>
+        sendNotificationEmail({
+          userId,
+          userEmail: targetEmail,
+          type: "team_changes",
+          emailContent: await teamRoleChangedEmail(
+            await resolveRecipientLocale({ userId: userId }),
+            teamName,
+            oldRole,
+            role,
+          ),
+        }))().catch((err) =>
+        console.error("Team role changed email failed:", err),
+      );
     });
   }
 

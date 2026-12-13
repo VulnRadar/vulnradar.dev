@@ -7,6 +7,7 @@ import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { emitAuditEvent } from "@/lib/audit/record";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { apiKeyBindingResetEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 
 /**
  * Clear the IP a key pinned itself to on first use under
@@ -70,10 +71,14 @@ export async function POST(
         userId: session.userId,
         userEmail: session.email,
         type: "api_keys",
-        emailContent: apiKeyBindingResetEmail(reset.name, {
-          ipAddress: ip || "Unknown",
-          userAgent: await getUserAgent(),
-        }),
+        emailContent: await apiKeyBindingResetEmail(
+          await resolveRecipientLocale({ userId: session.userId }),
+          reset.name,
+          {
+            ipAddress: ip || "Unknown",
+            userAgent: await getUserAgent(),
+          },
+        ),
       });
     } catch (err) {
       console.error("Failed to send API key binding reset notice:", err);

@@ -13,6 +13,7 @@ import {
   emailVerificationEmail,
   signupAttemptOnExistingAccountEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { hashAuthToken } from "@/lib/auth/token-hash";
 import {
   ApiResponse,
@@ -186,16 +187,20 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     const appUrl = secretLinkAppUrl();
     const loginLink = `${appUrl}${ROUTES.LOGIN}`;
     const resetLink = `${appUrl}${ROUTES.FORGOT_PASSWORD}`;
-    const noticeContent = signupAttemptOnExistingAccountEmail(
-      (existing.name ?? "").trim(),
-      loginLink,
-      resetLink,
-    );
+    // In the language the existing account saved, never this request's:
+    // whoever submitted the form may not be the person who owns the address.
+    // Built inside the deferred send, so this branch answers as fast as before.
     setImmediate(() => {
-      sendEmail({
-        to: existing.email,
-        ...noticeContent,
-      }).catch((err) => {
+      (async () =>
+        sendEmail({
+          to: existing.email,
+          ...(await signupAttemptOnExistingAccountEmail(
+            await resolveRecipientLocale({ userId: existing.id }),
+            (existing.name ?? "").trim(),
+            loginLink,
+            resetLink,
+          )),
+        }))().catch((err) => {
         logError("auth", "duplicate-signup notice email failed", err, {
           userId: existing.id,
         });
@@ -282,9 +287,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Send verification email in background (don't block the response)
   const verifyLink = `${secretLinkAppUrl()}/verify-email?token=${token}`;
   const emailContent = await emailVerificationEmail(
+    locale,
     name.trim(),
     verifyLink,
-    locale,
     emailVerificationHours,
   );
 

@@ -77,6 +77,8 @@ import {
   type SubscriptionMrrState,
 } from "@/lib/billing/subscription-ledger";
 import pool from "@/lib/database/db";
+import { normalizeLocale } from "@/lib/i18n/recipient-locale";
+import type { Locale } from "@/lib/i18n/config";
 import Stripe from "stripe";
 import { sendAdminAlert } from "@/lib/admin/alert-webhook";
 import { withErrorHandling } from "@/lib/api/api-utils";
@@ -235,16 +237,21 @@ function stripeId(
  */
 async function emailCreditReceipt(
   userId: number,
-  build: (email: string) => { subject: string; text: string; html: string },
+  build: (
+    locale: Locale,
+  ) => Promise<{ subject: string; text: string; html: string }>,
 ): Promise<void> {
   try {
-    const res = await pool.query<{ email: string }>(
-      "SELECT email FROM users WHERE id = $1",
+    const res = await pool.query<{ email: string; locale: string | null }>(
+      "SELECT email, locale FROM users WHERE id = $1",
       [userId],
     );
     const email = res.rows[0]?.email;
     if (!email) return;
-    await sendEmail({ to: email, ...build(email) });
+    await sendEmail({
+      to: email,
+      ...(await build(normalizeLocale(res.rows[0]?.locale))),
+    });
   } catch (err) {
     console.error("[Stripe] credit receipt email failed:", err);
   }
@@ -261,7 +268,7 @@ async function emailCreditReversals(
     reversed: boolean;
     userId?: number | null;
     quantity: number;
-    creditLabel: string;
+    credit: CreditKind;
   }>,
   amountCents: number,
   currency: string,
@@ -274,9 +281,9 @@ async function emailCreditReversals(
   try {
     for (const r of reversals) {
       if (!r.reversed || !r.userId) continue;
-      await emailCreditReceipt(r.userId, () =>
-        creditRefundEmail({
-          creditLabel: r.creditLabel,
+      await emailCreditReceipt(r.userId, (locale) =>
+        creditRefundEmail(locale, {
+          credit: r.credit,
           quantity: r.quantity,
           amountCents,
           currency,
@@ -288,12 +295,6 @@ async function emailCreditReversals(
     console.error("[Stripe] credit reversal notices failed:", err);
   }
 }
-
-const CREDIT_LABELS: Record<CreditKind, string> = {
-  ai: "AI analysis tokens",
-  github: "GitHub review tokens",
-  browserbase: "Browserbase minutes",
-};
 
 /** A ledger amount in the unit its receipt names: Browserbase is stored in seconds. */
 function creditQuantity(kind: CreditKind, amount: number): number {
@@ -372,23 +373,33 @@ async function creditPurchaseForPaymentIntent(
 // failure must never change the webhook's 2xx or its idempotency.
 async function lookupBillingRecipient(
   customerId: string,
-): Promise<{ email: string; plan: string } | null> {
+): Promise<{ email: string; plan: string; locale: Locale } | null> {
   if (!customerId) return null;
   try {
-    const r = await pool.query<{ email: string; plan: string }>(
-      "SELECT email, plan FROM users WHERE stripe_customer_id = $1 LIMIT 1",
+    const r = await pool.query<{
+      email: string;
+      plan: string;
+      locale: string | null;
+    }>(
+      "SELECT email, plan, locale FROM users WHERE stripe_customer_id = $1 LIMIT 1",
       [customerId],
     );
-    return r.rows[0] ?? null;
+    const row = r.rows[0];
+    // The receipt is written in the language the account saved.
+    return row ? { ...row, locale: normalizeLocale(row.locale) } : null;
   } catch (err) {
     console.error("[Stripe] billing recipient lookup failed:", err);
     return null;
   }
 }
 
-function formatBillingDate(unixSeconds: number | null | undefined): string {
+function formatBillingDate(
+  unixSeconds: number | null | undefined,
+  // The staff alert below stays in English; a receipt passes its reader's.
+  locale: string = "en-US",
+): string {
   const ms = unixSeconds ? unixSeconds * 1000 : Date.now();
-  return new Date(ms).toLocaleDateString("en-US", {
+  return new Date(ms).toLocaleDateString(locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -888,11 +899,11 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             if (recipient?.email) {
               await sendEmail({
                 to: recipient.email,
-                ...subscriptionChangedEmail({
+                ...(await subscriptionChangedEmail(recipient.locale, {
                   kind: "upgraded",
                   planName: planDisplayName(planToWrite),
                   previousPlanName: "Free",
-                }),
+                })),
               });
             }
           } catch (emailErr) {
@@ -1036,6 +1047,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           subscription_status: string | null;
           billing_interval?: string | null;
           subscription_amount_cents?: number | null;
+          locale?: string | null;
         };
         let previousRow: PreviousRow | null = null;
         // A null previousRow means two different things: no account holds this
@@ -1044,7 +1056,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         try {
           const prev = await pool.query<PreviousRow>(
             `SELECT id, email, plan, stripe_subscription_id, subscription_status,
-                    billing_interval, subscription_amount_cents
+                    billing_interval, subscription_amount_cents, locale
                FROM users WHERE stripe_customer_id = $1 LIMIT 1`,
             [customerId],
           );
@@ -1114,14 +1126,17 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               );
               await sendEmail({
                 to: previousRow.email,
-                ...subscriptionChangedEmail({
-                  kind,
-                  planName: planDisplayName(planToWrite),
-                  previousPlanName:
-                    previousRow.plan && previousRow.plan !== planToWrite
-                      ? planDisplayName(previousRow.plan)
-                      : null,
-                }),
+                ...(await subscriptionChangedEmail(
+                  normalizeLocale(previousRow.locale),
+                  {
+                    kind,
+                    planName: planDisplayName(planToWrite),
+                    previousPlanName:
+                      previousRow.plan && previousRow.plan !== planToWrite
+                        ? planDisplayName(previousRow.plan)
+                        : null,
+                  },
+                )),
               });
             } catch (emailErr) {
               console.error(
@@ -1253,11 +1268,11 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               const canceledPlanId = checkoutPlan(subscription) ?? "";
               await sendEmail({
                 to: recipient.email,
-                ...subscriptionChangedEmail({
+                ...(await subscriptionChangedEmail(recipient.locale, {
                   kind: "canceled",
                   planName:
                     getPlanById(canceledPlanId)?.name ?? "your subscription",
-                }),
+                })),
               });
             }
           } catch (emailErr) {
@@ -1428,16 +1443,17 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             if (recipient?.email && invoice.amount_paid > 0) {
               await sendEmail({
                 to: recipient.email,
-                ...paymentReceiptEmail({
+                ...(await paymentReceiptEmail(recipient.locale, {
                   planName: planDisplayName(recipient.plan),
                   amountCents: invoice.amount_paid,
                   currency: invoice.currency,
                   date: formatBillingDate(
                     invoice.status_transitions?.paid_at ?? invoice.created,
+                    recipient.locale,
                   ),
                   invoiceUrl:
                     invoice.hosted_invoice_url ?? invoice.invoice_pdf ?? null,
-                }),
+                })),
               });
             }
           } catch (emailErr) {
@@ -1559,17 +1575,20 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             await sendEmail({
               to: recipient.email,
               ...(cancelled
-                ? planCancelledEmail({
+                ? await planCancelledEmail(recipient.locale, {
                     planName: planDisplayName(recipient.plan),
                     amountCents,
                     currency: invoice.currency,
                   })
-                : paymentFailedEmail({
+                : await paymentFailedEmail(recipient.locale, {
                     planName: planDisplayName(recipient.plan),
                     amountCents,
                     currency: invoice.currency,
                     nextAttempt: invoice.next_payment_attempt
-                      ? formatBillingDate(invoice.next_payment_attempt)
+                      ? formatBillingDate(
+                          invoice.next_payment_attempt,
+                          recipient.locale,
+                        )
                       : null,
                     secondFailureCancels: !!exemption && !exempt,
                   })),
@@ -1705,13 +1724,13 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             console.log(
               `[Stripe] Credited ${tier.tokens.toLocaleString()} AI tokens to user ID ${purchaserId} (tier ${tier.id}, payment_intent.succeeded)`,
             );
-            await emailCreditReceipt(purchaserId, () =>
-              creditPurchaseReceiptEmail({
-                creditLabel: "AI analysis tokens",
+            await emailCreditReceipt(purchaserId, (locale) =>
+              creditPurchaseReceiptEmail(locale, {
+                credit: "ai",
                 quantity: tier.tokens,
                 amountCents: tier.priceInCents,
                 currency: paymentIntent.currency,
-                date: formatBillingDate(paymentIntent.created),
+                date: formatBillingDate(paymentIntent.created, locale),
                 invoiceUrl: null,
               }),
             );
@@ -1761,13 +1780,13 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               console.log(
                 `[Stripe] Credited ${githubTier.tokens.toLocaleString()} GitHub review tokens to user ID ${githubPurchaserId} (tier ${githubTier.id}, payment_intent.succeeded)`,
               );
-              await emailCreditReceipt(githubPurchaserId, () =>
-                creditPurchaseReceiptEmail({
-                  creditLabel: "GitHub review tokens",
+              await emailCreditReceipt(githubPurchaserId, (locale) =>
+                creditPurchaseReceiptEmail(locale, {
+                  credit: "github",
                   quantity: githubTier.tokens,
                   amountCents: githubTier.priceInCents,
                   currency: paymentIntent.currency,
-                  date: formatBillingDate(paymentIntent.created),
+                  date: formatBillingDate(paymentIntent.created, locale),
                   invoiceUrl: null,
                 }),
               );
@@ -1812,13 +1831,13 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               console.log(
                 `[Stripe] Credited ${browserbaseTier.minutes} Browserbase minutes to user ID ${browserbasePurchaserId} (tier ${browserbaseTier.id}, payment_intent.succeeded)`,
               );
-              await emailCreditReceipt(browserbasePurchaserId, () =>
-                creditPurchaseReceiptEmail({
-                  creditLabel: "Browserbase minutes",
+              await emailCreditReceipt(browserbasePurchaserId, (locale) =>
+                creditPurchaseReceiptEmail(locale, {
+                  credit: "browserbase",
                   quantity: browserbaseTier.minutes,
                   amountCents: browserbaseTier.priceInCents,
                   currency: paymentIntent.currency,
-                  date: formatBillingDate(paymentIntent.created),
+                  date: formatBillingDate(paymentIntent.created, locale),
                   invoiceUrl: null,
                 }),
               );
@@ -1914,17 +1933,17 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             {
               ...aiR,
               quantity: aiR.tokens ?? 0,
-              creditLabel: "AI analysis tokens",
+              credit: "ai",
             },
             {
               ...ghR,
               quantity: ghR.tokens ?? 0,
-              creditLabel: "GitHub review tokens",
+              credit: "github",
             },
             {
               ...bbR,
               quantity: Math.round((bbR.seconds ?? 0) / 60),
-              creditLabel: "Browserbase minutes",
+              credit: "browserbase",
             },
           ],
           charge.amount_refunded ?? charge.amount ?? 0,
@@ -2034,7 +2053,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
                 reversed: true,
                 userId: r.userId,
                 quantity: creditQuantity(r.kind, r.amount),
-                creditLabel: CREDIT_LABELS[r.kind],
+                credit: r.kind,
               })),
             dispute.amount,
             dispute.currency,

@@ -14,6 +14,7 @@ import {
   generateOtpAuthUri,
 } from "@/lib/auth/totp";
 import { twoFactorEnabledEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import pool from "@/lib/database/db";
 import { ApiResponse, parseBody, withErrorHandling } from "@/lib/api/api-utils";
@@ -230,7 +231,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Send 2FA change notification email (don't await)
   const userAgent = await getUserAgent();
 
-  const emailContent = twoFactorEnabledEmail({ ipAddress: ip, userAgent });
+  const emailContent = await twoFactorEnabledEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    { ipAddress: ip, userAgent },
+  );
   sendNotificationEmail({
     userId: session.userId,
     userEmail: session.email,

@@ -4,6 +4,7 @@ import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { revokeApiKey, getUserApiKeys } from "@/lib/api/api-keys";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { apiKeyDeletedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { emitAuditEvent } from "@/lib/audit/record";
@@ -52,10 +53,14 @@ export async function POST(
   // Send notification email
   if (keyToRevoke) {
     const userAgent = (await getUserAgent()) || "Unknown";
-    const emailContent = apiKeyDeletedEmail(keyToRevoke.name, {
-      ipAddress: ip || "Unknown",
-      userAgent,
-    });
+    const emailContent = await apiKeyDeletedEmail(
+      await resolveRecipientLocale({ userId: session.userId }),
+      keyToRevoke.name,
+      {
+        ipAddress: ip || "Unknown",
+        userAgent,
+      },
+    );
 
     sendNotificationEmail({
       userId: session.userId,

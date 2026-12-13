@@ -6,6 +6,7 @@ import { getSetting } from "@/lib/config/runtime-config";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { dataRequestCreatedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { readWebhookUrl } from "@/lib/webhooks/secret";
 import { openStoredExport, sealStoredExport } from "@/lib/auth/stored-export";
 import { KNOWN_AUDIT_ACTIONS } from "@/lib/admin/audit-actions";
@@ -1108,10 +1109,14 @@ export async function POST(_request: NextRequest) {
           userId: session.userId,
           userEmail: requesterEmail,
           type: "data_requests",
-          emailContent: dataRequestCreatedEmail("export", {
-            ipAddress: ip,
-            userAgent,
-          }),
+          emailContent: await dataRequestCreatedEmail(
+            await resolveRecipientLocale({ userId: session.userId }),
+            "export",
+            {
+              ipAddress: ip,
+              userAgent,
+            },
+          ),
         }).catch((err) =>
           console.error(
             "[data-request] Failed to send confirmation email:",

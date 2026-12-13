@@ -55,9 +55,9 @@ export async function sendEmailVerification(
 
   const verifyLink = `${secretLinkAppUrl()}/verify-email?token=${token}`;
   const emailContent = await emailVerificationEmail(
+    await getUserLocale(userId),
     name ?? "",
     verifyLink,
-    await getUserLocale(userId),
     emailVerificationHours,
   );
   if (options.awaitSend) {

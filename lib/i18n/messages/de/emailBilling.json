@@ -1,1 +1,87 @@
-{}
+{
+  "manageButton": "Abo verwalten",
+  "invoiceButton": "Rechnung herunterladen",
+  "credit": {
+    "ai": "{count, plural, one {# KI-Analyse-Token} other {# KI-Analyse-Tokens}}",
+    "github": "{count, plural, one {# GitHub-Review-Token} other {# GitHub-Review-Tokens}}",
+    "browserbase": "{count, plural, one {# Browserbase-Minute} other {# Browserbase-Minuten}}"
+  },
+  "code": {
+    "subject": "Dein {app}-Zugangscode für die Abrechnung",
+    "preheader": "Der Code läuft in {minutes, plural, one {# Minute} other {# Minuten}} ab und entsperrt die Abrechnung einmal.",
+    "heading": "Zugangscode für die Abrechnung",
+    "lead": "Gib diesen Code ein, um deine Abrechnungsdaten anzuzeigen.",
+    "textCode": "Dein {app}-Zugangscode für die Abrechnung lautet {code}. Er läuft in {minutes, plural, one {# Minute} other {# Minuten}} ab.",
+    "caption": "Gilt {minutes, plural, one {# Minute} other {# Minuten}}",
+    "note": "Du brauchst jedes Mal einen neuen Code, wenn du die Abrechnung öffnest. Gib ihn niemandem weiter.",
+    "body": "Wir fragen danach, damit Zahlungsdaten gesperrt bleiben, selbst wenn jemand in dein Konto gelangt, denn nur dein E-Mail-Postfach kann sie entsperren.",
+    "ignore": "Wenn du das nicht angefordert hast, sichere dein Konto ab."
+  },
+  "receipt": {
+    "subject": "Deine {app}-Zahlungsbestätigung",
+    "preheader": "{amount} für {plan} am {date}.",
+    "heading": "Zahlung erhalten",
+    "lead": "Danke, deine Zahlung von {amount} für {plan} ist eingegangen. Hier ist deine Bestätigung.",
+    "manage": "Verwalte dein Abo oder aktualisiere deine Karte jederzeit in deinen {link}.",
+    "billingSettings": "Abrechnungseinstellungen"
+  },
+  "paymentFailed": {
+    "subject": "{app} konnte deine Zahlung nicht verarbeiten",
+    "preheader": "{amount} für {plan} wurde abgelehnt. Wir versuchen es erneut, aktualisiere die Karte also vorher.",
+    "heading": "Deine Zahlung ist nicht durchgegangen",
+    "lead": "Wir konnten deine Karte nicht mit {amount} für dein {plan}-Abo belasten.",
+    "staysActive": "Dein Tarif bleibt aktiv, während wir es erneut versuchen.",
+    "retryOn": "Wir versuchen die Karte am {date} erneut zu belasten.",
+    "retrySoon": "Wir versuchen die Karte in den nächsten Tagen automatisch erneut zu belasten.",
+    "consequence": "Schlägt auch der neue Versuch fehl, wird das Abo gekündigt und das Konto wechselt in den kostenlosen Tarif.",
+    "button": "Zahlungsmethode aktualisieren"
+  },
+  "planCancelled": {
+    "subject": "Dein {plan}-Abo wurde gekündigt",
+    "preheader": "Die Verlängerung über {amount} ist zweimal fehlgeschlagen. Das Konto ist jetzt im kostenlosen Tarif.",
+    "heading": "Dein Abo wurde gekündigt",
+    "lead": "Wir konnten deine Karte nicht mit {amount} für dein {plan}-Abo belasten. Die Zahlung ist zweimal fehlgeschlagen, daher wurde das Abo gekündigt.",
+    "note": "Das Konto ist jetzt im kostenlosen Tarif, und die Karte wird nicht mehr belastet.",
+    "button": "Erneut abonnieren"
+  },
+  "subscription": {
+    "preheader": "Tarif ist jetzt {plan}. Status: {status}.",
+    "reactivate": "Abo reaktivieren",
+    "upgraded": {
+      "subject": "Du nutzt jetzt {plan}",
+      "heading": "Dein Tarif wurde hochgestuft",
+      "lead": "Du nutzt jetzt {plan}. Die höheren Limits gelten ab sofort für dein Konto."
+    },
+    "downgraded": {
+      "subject": "Dein Tarif wurde auf {plan} geändert",
+      "heading": "Dein Tarif wurde geändert",
+      "lead": "Dein Abo ist jetzt {plan}. Die neuen Limits gelten ab deinem nächsten Abrechnungszeitraum."
+    },
+    "canceled": {
+      "subject": "Dein {app}-Abo wurde gekündigt",
+      "heading": "Dein Abo wurde gekündigt",
+      "lead": "Dein {plan}-Abo ist gekündigt. Du behältst seine Funktionen bis zum Ende des bereits bezahlten Zeitraums, danach wechselt das Konto in den kostenlosen Tarif."
+    },
+    "renewed": {
+      "subject": "Dein {app}-Abo wurde verlängert",
+      "heading": "Dein Abo wurde verlängert",
+      "lead": "Dein {plan}-Abo ist für einen weiteren Zeitraum aktiv. Du musst nichts tun."
+    }
+  },
+  "creditReceipt": {
+    "subject": "Deine {app}-Guthabenbestätigung",
+    "preheader": "{credits} für {amount}, bereits auf deinem Guthaben.",
+    "heading": "Guthaben hinzugefügt",
+    "lead": "Deine Zahlung von {amount} ist eingegangen, und das Guthaben ist bereits auf deinem Konto.",
+    "balanceButton": "Guthaben ansehen",
+    "body": "Guthaben verfällt nicht und wird in der Reihenfolge des Kaufs verbraucht. Mit diesem Kauf wurde nichts Wiederkehrendes eingerichtet."
+  },
+  "creditRefund": {
+    "subject": "{amount} wurde erstattet und das Guthaben entfernt",
+    "preheader": "{credits} wurden von deinem Guthaben abgezogen.",
+    "heading": "Ein Guthabenkauf wurde erstattet",
+    "disputed": "Deine Bank hat die Belastung angefochten, daher haben wir sie rückgängig gemacht.",
+    "refunded": "Die Belastung wurde erstattet, daher haben wir sie rückgängig gemacht.",
+    "note": "Dein Guthaben enthält sie nicht mehr. Wenn das nicht stimmt, schreib an {support}, und wir klären das."
+  }
+}

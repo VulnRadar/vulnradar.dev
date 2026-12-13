@@ -81,6 +81,14 @@ vi.mock("@/lib/api/request-utils", () => ({
 // Only the transport is replaced: the templates are real, so a test can read
 // the subject each owner would get.
 const mockSendEmail = vi.fn();
+// The recipient's saved language, mocked at the lookup so it neither
+// consumes a queued query nor hides which language reached the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "en"));
+vi.mock("@/lib/i18n/recipient-locale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/i18n/recipient-locale")>()),
+  resolveRecipientLocale: mockResolveLocale,
+}));
+
 vi.mock("@/lib/email/email", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/email/email")>();
   return {
@@ -812,7 +820,7 @@ describe("PATCH /api/v3/teams, transferring ownership", () => {
         const user = users[params[1] as number];
         return { rows: role && user ? [{ role, ...user }] : [] };
       }
-      if (q.startsWith("SELECT email, name FROM users")) {
+      if (q.startsWith("SELECT email, name, locale FROM users")) {
         const user = users[params[0] as number];
         return { rows: user ? [user] : [] };
       }

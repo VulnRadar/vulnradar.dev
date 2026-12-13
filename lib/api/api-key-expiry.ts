@@ -10,6 +10,7 @@ import pool from "@/lib/database/db";
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
 import { serverAppUrl } from "@/lib/config/server-app-url";
 import { apiKeyExpiringEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { logError } from "@/lib/logging/log";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
@@ -58,7 +59,12 @@ export async function runApiKeyExpiryWarnings(): Promise<number> {
         userId: row.user_id,
         userEmail: row.email,
         type: "security",
-        emailContent: apiKeyExpiringEmail(row.name, row.expires_at, manageUrl),
+        emailContent: await apiKeyExpiringEmail(
+          await resolveRecipientLocale({ userId: row.user_id }),
+          row.name,
+          row.expires_at,
+          manageUrl,
+        ),
       });
       if (delivered) sent++;
     } catch (err) {

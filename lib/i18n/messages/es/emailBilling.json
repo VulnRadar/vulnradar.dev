@@ -1,1 +1,87 @@
-{}
+{
+  "manageButton": "Gestionar suscripción",
+  "invoiceButton": "Descargar factura",
+  "credit": {
+    "ai": "{count, plural, one {# token de análisis con IA} other {# tokens de análisis con IA}}",
+    "github": "{count, plural, one {# token de revisión de GitHub} other {# tokens de revisión de GitHub}}",
+    "browserbase": "{count, plural, one {# minuto de Browserbase} other {# minutos de Browserbase}}"
+  },
+  "code": {
+    "subject": "Tu código de acceso a la facturación de {app}",
+    "preheader": "El código caduca en {minutes, plural, one {# minuto} other {# minutos}} y desbloquea la facturación una vez.",
+    "heading": "Código de acceso a la facturación",
+    "lead": "Introduce este código para ver tus datos de facturación.",
+    "textCode": "Tu código de acceso a la facturación de {app} es {code}. Caduca en {minutes, plural, one {# minuto} other {# minutos}}.",
+    "caption": "Válido durante {minutes, plural, one {# minuto} other {# minutos}}",
+    "note": "Necesitarás un código nuevo cada vez que abras la facturación. No lo compartas con nadie.",
+    "body": "Lo pedimos para que los datos de pago sigan bloqueados aunque alguien entre en tu cuenta, ya que solo tu correo puede desbloquearlos.",
+    "ignore": "Si no lo solicitaste, protege tu cuenta."
+  },
+  "receipt": {
+    "subject": "Tu recibo de pago de {app}",
+    "preheader": "{amount} por {plan} el {date}.",
+    "heading": "Pago recibido",
+    "lead": "Gracias, tu pago de {amount} por {plan} se completó. Aquí tienes tu recibo.",
+    "manage": "Gestiona tu suscripción o actualiza tu tarjeta cuando quieras desde tu {link}.",
+    "billingSettings": "configuración de facturación"
+  },
+  "paymentFailed": {
+    "subject": "{app} no pudo procesar tu pago",
+    "preheader": "Se rechazó el cargo de {amount} por {plan}. Lo reintentaremos, así que actualiza la tarjeta antes.",
+    "heading": "Tu pago no se completó",
+    "lead": "No pudimos cobrar {amount} a tu tarjeta por tu suscripción {plan}.",
+    "staysActive": "Tu plan sigue activo mientras lo reintentamos.",
+    "retryOn": "Volveremos a intentar el cobro el {date}.",
+    "retrySoon": "Volveremos a intentar el cobro automáticamente en los próximos días.",
+    "consequence": "Si el reintento también falla, la suscripción se cancela y la cuenta pasa al plan gratuito.",
+    "button": "Actualizar método de pago"
+  },
+  "planCancelled": {
+    "subject": "Se canceló tu suscripción {plan}",
+    "preheader": "La renovación de {amount} falló dos veces. La cuenta está ahora en el plan gratuito.",
+    "heading": "Se canceló tu suscripción",
+    "lead": "No pudimos cobrar {amount} a tu tarjeta por tu suscripción {plan}. El pago falló dos veces, así que la suscripción se canceló.",
+    "note": "La cuenta está ahora en el plan gratuito y no se volverá a cobrar a la tarjeta.",
+    "button": "Volver a suscribirte"
+  },
+  "subscription": {
+    "preheader": "Ahora el plan es {plan}. Estado: {status}.",
+    "reactivate": "Reactivar suscripción",
+    "upgraded": {
+      "subject": "Ahora tienes {plan}",
+      "heading": "Se mejoró tu plan",
+      "lead": "Ahora tienes {plan}. Los límites más altos ya están activos en tu cuenta."
+    },
+    "downgraded": {
+      "subject": "Tu plan cambió a {plan}",
+      "heading": "Se cambió tu plan",
+      "lead": "Tu suscripción ahora es {plan}. Los nuevos límites se aplican desde tu próximo ciclo de facturación."
+    },
+    "canceled": {
+      "subject": "Se canceló tu suscripción de {app}",
+      "heading": "Se canceló tu suscripción",
+      "lead": "Tu suscripción {plan} está cancelada. Conservas sus funciones hasta el final del periodo que ya pagaste y después la cuenta pasa al plan gratuito."
+    },
+    "renewed": {
+      "subject": "Se renovó tu suscripción de {app}",
+      "heading": "Se renovó tu suscripción",
+      "lead": "Tu suscripción {plan} está activa durante otro ciclo. No tienes que hacer nada."
+    }
+  },
+  "creditReceipt": {
+    "subject": "Tu recibo de créditos de {app}",
+    "preheader": "{credits} por {amount}, ya en tu saldo.",
+    "heading": "Créditos añadidos",
+    "lead": "Tu pago de {amount} se completó y los créditos ya están en tu saldo.",
+    "balanceButton": "Consultar tu saldo",
+    "body": "Los créditos no caducan y se gastan empezando por los más antiguos. Esta compra no creó ningún cargo recurrente."
+  },
+  "creditRefund": {
+    "subject": "Se reembolsaron {amount} y se retiraron los créditos",
+    "preheader": "Se descontaron {credits} de tu saldo.",
+    "heading": "Se reembolsó una compra de créditos",
+    "disputed": "Tu banco abrió una disputa sobre el cargo, así que lo revertimos.",
+    "refunded": "El cargo se reembolsó, así que lo revertimos.",
+    "note": "Tu saldo ya no los incluye. Si algo no te cuadra, escribe a {support} y lo resolvemos."
+  }
+}

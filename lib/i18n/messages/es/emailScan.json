@@ -1,1 +1,144 @@
-{}
+{
+  "openReport": "Abrir el informe",
+  "priority": "{total, plural, one {Este informe tiene # hallazgo prioritario} other {Este informe tiene # hallazgos prioritarios}}: {critical} de severidad crítica y {high} de severidad alta. Empieza por ellos.",
+  "scanComplete": {
+    "subject": "{host}: análisis completo, {count, plural, one {# hallazgo} other {# hallazgos}}",
+    "heading": "Análisis terminado: {count, plural, one {# hallazgo} other {# hallazgos}} en {host}",
+    "leadClean": "Terminamos de analizar {host} en {duration} y no encontramos nada que señalar.",
+    "leadFindings": "Terminamos de analizar {host} en {duration} y registramos {count, plural, one {# hallazgo} other {# hallazgos}}.",
+    "noCritical": "Nada es crítico.",
+    "strip": "{count, plural, one {# hallazgo} other {# hallazgos}} en este análisis",
+    "findings": "{count, plural, one {# hallazgo} other {# hallazgos}}",
+    "textClean": "Nada que señalar en {url}, analizado en {duration}.",
+    "textFindings": "{breakdown} en {url}, analizado en {duration}."
+  },
+  "critical": {
+    "listNew": "Nuevos desde tu último análisis",
+    "listOutstanding": "Siguen abiertos de antes",
+    "risk": "Suponen un riesgo real. Revísalos y corrígelos lo antes posible.",
+    "fixSteps": "Cada hallazgo del informe indica los pasos para corregirlo.",
+    "fixCritical": "{count, plural, one {Empieza por el crítico.} other {Empieza por los críticos.}}",
+    "stillOpen": {
+      "subject": "{host}: {count, plural, one {# hallazgo crítico sigue abierto} other {# hallazgos críticos siguen abiertos}}",
+      "preheader": "{url}: {count, plural, one {# hallazgo crítico de antes sigue abierto} other {# hallazgos críticos de antes siguen abiertos}}.",
+      "heading": "Siguen abiertos hallazgos críticos en {host}",
+      "lead": "Tu último análisis de {url} no encontró nada nuevo, y {count, plural, one {# hallazgo crítico de antes sigue abierto} other {# hallazgos críticos de antes siguen abiertos}}.",
+      "strip": "{count, plural, one {# hallazgo crítico sigue abierto} other {# hallazgos críticos siguen abiertos}}",
+      "textIntro": "Siguen abiertos hallazgos críticos en tu último análisis."
+    },
+    "new": {
+      "subject": "{host}: {count, plural, one {# nuevo hallazgo crítico/alto} other {# nuevos hallazgos críticos/altos}}",
+      "preheader": "{url}: {count, plural, one {# nuevo} other {# nuevos}}, {open, plural, one {# sigue abierto} other {# siguen abiertos}} de antes.",
+      "heading": "{count, plural, one {# nuevo hallazgo crítico o alto} other {# nuevos hallazgos críticos o altos}} en {host}",
+      "lead": "Tu último análisis de {url} encontró {count, plural, one {# hallazgo que no estaba} other {# hallazgos que no estaban}} en el análisis anterior.",
+      "leadMore": "{count, plural, one {# más de antes sigue abierto} other {# más de antes siguen abiertos}}.",
+      "strip": "{count, plural, one {# nuevo hallazgo crítico o alto} other {# nuevos hallazgos críticos o altos}}",
+      "textIntro": "Nuevos hallazgos críticos/altos en tu último análisis."
+    }
+  },
+  "scheduledComplete": {
+    "subject": "{host}: análisis programado \"{schedule}\" completo",
+    "preheader": "{count, plural, one {# hallazgo} other {# hallazgos}} en {url}, analizado en {duration}.",
+    "heading": "Análisis programado terminado: {count, plural, one {# hallazgo} other {# hallazgos}}",
+    "leadClean": "Tu programación {schedule} se ejecutó en {host} en {duration} y no encontró nada que señalar.",
+    "leadFindings": "Tu programación {schedule} se ejecutó en {host} en {duration} y registró {count, plural, one {# hallazgo} other {# hallazgos}}.",
+    "textIntro": "Tu análisis programado \"{schedule}\" terminó en {duration}."
+  },
+  "scheduleCreated": {
+    "subject": "Análisis programado creado para {host}",
+    "preheader": "Análisis de {url} ({frequency}), a partir de la próxima ejecución.",
+    "heading": "Análisis programado creado",
+    "lead": "Se acaba de añadir un nuevo análisis recurrente a tu cuenta de {app}.",
+    "note": "Si no lo configuraste tú, elimínalo desde tu perfil."
+  },
+  "scheduleDeleted": {
+    "subject": "Análisis programado eliminado para {host}",
+    "preheader": "No habrá más análisis automáticos de {url}.",
+    "heading": "Análisis programado eliminado",
+    "lead": "Se acaba de quitar un análisis recurrente de tu cuenta de {app}.",
+    "note": "Si no lo quitaste tú, revisa la actividad de tu cuenta y cambia tu contraseña."
+  },
+  "scheduleDisabled": {
+    "subject": "Análisis programado desactivado para {host}",
+    "preheader": "No habrá más ejecuciones hasta que el objetivo vuelva a pasar la comprobación de seguridad.",
+    "heading": "Análisis programado desactivado",
+    "lead": "Se desactivó un análisis recurrente porque su objetivo dejó de pasar nuestra comprobación de seguridad.",
+    "body": "No se ejecutarán más análisis automáticos para esta programación. Quítala de tu perfil o vuelve a añadirla cuando el objetivo pase de nuevo la comprobación de seguridad."
+  },
+  "scheduledFailed": {
+    "subject": "No se pudo ejecutar el análisis programado de {host}",
+    "preheader": "Lo intentaremos de nuevo en el horario habitual.",
+    "heading": "No se pudo ejecutar un análisis programado",
+    "lead": "La programación sigue activa. Este es el único correo que recibirás hasta que una ejecución salga bien y luego vuelva a fallar.",
+    "body": "Un análisis que no se puede ejecutar no es lo mismo que uno que no encontró nada, así que, si el sitio debería estar accesible, merece la pena echar un vistazo."
+  },
+  "digest": {
+    "subjectNew": "Resumen de postura: {count, plural, one {# nuevo hallazgo crítico/alto} other {# nuevos hallazgos críticos/altos}} en {sites, plural, one {# sitio} other {# sitios}}",
+    "subjectQuietWeek": "Resumen de postura: {sites, plural, one {# sitio supervisado} other {# sitios supervisados}}, nada nuevo esta semana",
+    "subjectQuietMonth": "Resumen de postura: {sites, plural, one {# sitio supervisado} other {# sitios supervisados}}, nada nuevo este mes",
+    "headingNewWeek": "Esta semana: {count, plural, one {# nuevo hallazgo crítico o alto} other {# nuevos hallazgos críticos o altos}} en {sites, plural, one {# sitio} other {# sitios}}",
+    "headingNewMonth": "Este mes: {count, plural, one {# nuevo hallazgo crítico o alto} other {# nuevos hallazgos críticos o altos}} en {sites, plural, one {# sitio} other {# sitios}}",
+    "headingQuietWeek": "Esta semana: nada nuevo en {sites, plural, one {# sitio} other {# sitios}}",
+    "headingQuietMonth": "Este mes: nada nuevo en {sites, plural, one {# sitio} other {# sitios}}",
+    "leadFlat": "Los hallazgos críticos y altos abiertos siguen en {count} desde tu último resumen.",
+    "leadMoved": "Los hallazgos críticos y altos abiertos pasaron de {previous} a {current} desde tu último resumen.",
+    "strip": "{count, plural, one {# nuevo hallazgo crítico o alto} other {# nuevos hallazgos críticos o altos}} desde tu último resumen",
+    "listLabel": "Nuevos desde tu último resumen",
+    "showing": "se muestran {shown} de {total}",
+    "none": "No hay hallazgos nuevos de severidad crítica o alta desde tu último resumen.",
+    "was": "(antes {count})",
+    "preheader": "De {previous} a {current} críticos/altos abiertos en {sites, plural, one {# sitio} other {# sitios}}.",
+    "textIntroWeek": "Tu resumen semanal de postura en {sites, plural, one {# sitio} other {# sitios}}.",
+    "textIntroMonth": "Tu resumen mensual de postura en {sites, plural, one {# sitio} other {# sitios}}.",
+    "textNew": "Nuevos hallazgos críticos/altos desde tu último resumen: {count}",
+    "button": "Abrir historial de análisis",
+    "trendUp": "Los hallazgos críticos/altos abiertos aumentaron",
+    "trendDown": "Los hallazgos críticos/altos abiertos disminuyeron",
+    "trendFlat": "Los hallazgos críticos/altos abiertos no cambiaron"
+  },
+  "watchReminder": {
+    "subject": "Vigila {host} cada semana",
+    "preheader": "{critical} críticos y {high} altos abiertos en su último análisis.",
+    "preheaderGraded": "Última nota {grade}, {critical} críticos y {high} altos abiertos en su último análisis.",
+    "lead": "{host} es el sitio que más has analizado, {count, plural, one {# vez} other {# veces}} hasta ahora.",
+    "watching": "Al vigilarlo, este análisis se ejecuta una vez por semana y solo te escribe cuando aparece un hallazgo crítico o alto que el análisis anterior no tenía.",
+    "onlyOne": "Este es el único recordatorio de este tipo que recibirás."
+  },
+  "dormant": {
+    "subject": "{host} no se ha analizado desde el {date}",
+    "preheader": "Los sitios cambian sin avisar a nadie. Un clic vuelve a analizarlo.",
+    "preheaderGraded": "Los sitios cambian sin avisar a nadie. Entonces tenía la nota {grade}. Un clic vuelve a analizarlo.",
+    "lead": "Tu último análisis con {app} fue de este sitio.",
+    "leadGraded": "Tu último análisis con {app} fue de este sitio. Entonces tenía la nota {grade}.",
+    "textLead": "Tu último análisis con {app} fue de {url}, el {date}.",
+    "textLeadGraded": "Tu último análisis con {app} fue de {url}, el {date}. Entonces tenía la nota {grade}.",
+    "body": "Los sitios cambian sin avisar a nadie: un despliegue, un plugin nuevo, la renovación de un certificado. Un nuevo análisis muestra cómo está hoy.",
+    "button": "Volver a analizar {host}",
+    "never": "No volveremos a enviarte esto salvo que regreses y vuelvas a estar inactivo otros dos meses."
+  },
+  "certExpiry": {
+    "subject": "El certificado de {host} caduca el {date}",
+    "preheader": "{days, plural, =0 {Queda menos de un día} one {Queda # día} other {Quedan # días}}. Los navegadores bloquean el sitio en cuanto caduca.",
+    "heading": "El certificado de {host} caduca pronto",
+    "lead": "En cuanto caduque, los navegadores mostrarán una advertencia a pantalla completa en lugar del sitio.",
+    "left": "{days, plural, =0 {Menos de un día} one {# día} other {# días}}",
+    "textIntro": "El certificado TLS de {host} caduca el {date}, {days, plural, =0 {en menos de un día} one {dentro de # día} other {dentro de # días}}.",
+    "body": "Renuévalo con quien lo emitió. Si la renovación es automática, comprueba que se ejecutó: el próximo análisis de {host} leerá la nueva fecha de caducidad y estas advertencias se detendrán."
+  },
+  "webhookFailed": {
+    "subject": "{app} no pudo entregar un análisis a tu webhook",
+    "heading": "Falló la entrega del webhook",
+    "statusNone": "sin respuesta / error de red",
+    "statusHttp": "HTTP {status}",
+    "preheaderRetried": "{first} en el primer intento, {retry} en el reintento.",
+    "preheaderNoRetry": "{first}, así que {app} no lo reintentó.",
+    "leadTeammate": "El análisis de un miembro del equipo terminó, pero {app} no pudo entregar el resultado al webhook de equipo que creaste.",
+    "leadOwn": "Un análisis terminó, pero {app} no pudo entregar el resultado a tu webhook.",
+    "bothFailed": "Fallaron tanto el intento inicial como el reintento.",
+    "noRetry": "El endpoint respondió {status}, algo que un reintento no cambiaría, así que no se hizo ninguno.",
+    "paused": "{app} pausó este webhook porque el endpoint indica que ya no existe (HTTP 410). Reanúdalo en tu configuración de webhooks cuando el endpoint vuelva a estar disponible.",
+    "pauseAfter": "Este es el único correo que recibirás hasta que una entrega salga bien. Tras {count, plural, one {# entrega fallida} other {# entregas fallidas}} seguidas, {app} pausa el webhook y tu configuración de webhooks lo muestra como pausado. Comprueba que tu endpoint es accesible y devuelve un estado 2xx.",
+    "stillActive": "El webhook sigue activo, así que los próximos análisis seguirán intentando entregarle resultados. Comprueba que tu endpoint es accesible y devuelve un estado 2xx, o páusalo hasta que esté arreglado.",
+    "button": "Gestionar webhooks"
+  }
+}

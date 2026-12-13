@@ -1,5 +1,6 @@
 ﻿import pool from "@/lib/database/db";
 import { email2FACodeEmail, sendEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { encryptApiKey, decryptApiKey } from "@/lib/auth/crypto";
 import { getSetting } from "@/lib/config/runtime-config";
 import { storeEmailCode } from "@/lib/auth/email-codes";
@@ -30,7 +31,11 @@ export async function sendDiscordEmail2FACode(
     const code = await storeEmailCode(userId, "login", codeExpiryMinutes);
 
     // Send the email
-    const emailContent = email2FACodeEmail(code, codeExpiryMinutes);
+    const emailContent = await email2FACodeEmail(
+      await resolveRecipientLocale({ userId: userId }),
+      code,
+      codeExpiryMinutes,
+    );
     await sendEmail({
       to: userEmail,
       ...emailContent,

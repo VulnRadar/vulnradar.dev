@@ -9,6 +9,7 @@ import {
   contactEmail,
   sendEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { SUPPORT_EMAIL, TURNSTILE_ENABLED } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
@@ -25,35 +26,6 @@ import {
 } from "@/lib/support/contact-limits";
 import { pluralize } from "@/lib/ui/plural";
 import { logError } from "@/lib/logging/log";
-
-// One label per category the form actually offers (components/contact/
-// contact-types.ts's CATEGORIES). billing, enterprise and feedback used to be
-// missing here, so a message sent under any of those three fell through the
-// `|| "Other"` below and arrived in the support inbox with the sender's own
-// choice discarded. "ticket" is deliberately absent: that option opens a
-// tracked support thread through a different route, never this one.
-const CATEGORY_LABELS: Record<string, string> = {
-  bug: "Bug Report",
-  feature: "Feature Request",
-  security: "Security Issue",
-  help: "General Help",
-  billing: "Billing Issue",
-  enterprise: "Enterprise",
-  staff_application: "Staff Application",
-  feedback: "Feedback",
-};
-
-/**
- * The label for a category the sender picked. Object.hasOwn rather than a bare
- * index: CATEGORY_LABELS is a plain object, so "constructor" or "toString"
- * resolved to an Object.prototype function, which is truthy, skipped the
- * "Other" fallback and went to the email builders as the category.
- */
-function categoryLabelFor(category: string): string {
-  return Object.hasOwn(CATEGORY_LABELS, category)
-    ? CATEGORY_LABELS[category]
-    : "Other";
-}
 
 /**
  * The fields the sender types, in the order the form shows them, so the
@@ -178,8 +150,6 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       { status: 400 },
     );
   }
-  const categoryLabel = categoryLabelFor(category);
-
   const contactMessageMaxLength = await getSetting(
     "CONTACT_MESSAGE_MAX_LENGTH",
   );
@@ -194,9 +164,12 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     }
   }
 
-  const confirmationPayload = contactConfirmationEmail({
-    category: categoryLabel,
-  });
+  // The confirmation goes to an address given to us for the first time, so
+  // the language is that of an account behind it, or English.
+  const confirmationPayload = await contactConfirmationEmail(
+    await resolveRecipientLocale({ email: normalizedEmail }),
+    { category },
+  );
 
   // Stored before anything is sent, because the email WAS the record.
   //
@@ -231,10 +204,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const emailPayload = contactEmail({
-    submissionId,
-    category: categoryLabel,
-  });
+  const emailPayload = await contactEmail(
+    await resolveRecipientLocale({ email: SUPPORT_EMAIL }),
+    { submissionId, category },
+  );
 
   const sendEmails = async () => {
     // allSettled, so each message is attempted and judged on its own. The

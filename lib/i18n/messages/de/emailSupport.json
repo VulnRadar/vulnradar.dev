@@ -1,1 +1,75 @@
-{}
+{
+  "ticketSubject": "[Ticket #{id}] {subject}",
+  "replySubject": "Re: [Ticket #{id}] {subject}",
+  "replyTime": "Wir antworten auf die meisten Tickets innerhalb von {from} bis {to} Stunden.",
+  "category": {
+    "billing": "Abrechnung",
+    "scanning": "Scannen",
+    "account": "Konto",
+    "other": "Sonstiges"
+  },
+  "status": {
+    "open": "Offen",
+    "awaiting_staff": "Wartet auf Support",
+    "awaiting_user": "Wartet auf deine Antwort",
+    "resolved": "Gelöst",
+    "closed": "Geschlossen"
+  },
+  "contactCategory": {
+    "bug": "Fehlermeldung",
+    "feature": "Funktionswunsch",
+    "security": "Sicherheitsproblem",
+    "help": "Allgemeine Hilfe",
+    "billing": "Abrechnungsproblem",
+    "enterprise": "Enterprise",
+    "staff_application": "Bewerbung im Team",
+    "feedback": "Feedback",
+    "other": "Sonstiges"
+  },
+  "contact": {
+    "subject": "Neue Kontaktanfrage #{id} ({category})",
+    "preheader": "Öffne den Kontakt-Posteingang, um sie zu lesen.",
+    "heading": "Neue Kontaktanfrage",
+    "lead": "Anfrage #{id} kam über das Kontaktformular herein, eingeordnet unter {category}.",
+    "button": "Kontakt-Posteingang öffnen",
+    "note": "Name, Adresse und Nachricht des Absenders stehen im Posteingang, nicht in dieser E-Mail."
+  },
+  "contactConfirmation": {
+    "subject": "Wir haben deine Nachricht erhalten",
+    "lead": "Danke für deine Nachricht. Deine Anfrage ({category}) ist in unserer Warteschlange.",
+    "responseSecurity": "Wir bestätigen Sicherheitsmeldungen innerhalb von {hours, plural, one {# Stunde} other {# Stunden}}.",
+    "response": "Wir antworten normalerweise innerhalb von {from} bis {to} Stunden.",
+    "followUp": "Wenn du etwas ergänzen möchtest, antworte auf diese E-Mail, dann landet sie in unserem Support-Postfach.",
+    "signoff": "Das {app}-Support-Team"
+  },
+  "received": {
+    "heading": "Dein Ticket ist offen",
+    "lead": "Ticket #{id} ist in unserer Warteschlange.",
+    "whatYouSent": "Was du gesendet hast:",
+    "button": "Ticket verfolgen"
+  },
+  "staffAlert": {
+    "preheader": "{category} von {from}",
+    "headingNew": "Neues Support-Ticket",
+    "headingReply": "Neue Antwort auf ein Ticket",
+    "leadNew": "{from} hat Ticket #{id} eröffnet.",
+    "leadReply": "{from} hat auf Ticket #{id} geantwortet.",
+    "button": "Support-Posteingang öffnen"
+  },
+  "reply": {
+    "preheader": "Antworte im Ticket, dann bleibt alles im selben Verlauf.",
+    "heading": "Der Support hat auf dein Ticket geantwortet",
+    "lead": "Es gibt eine neue Antwort auf Ticket #{id}, „{subject}“.",
+    "button": "Ansehen und antworten"
+  },
+  "statusChanged": {
+    "subject": "Ticket #{id}: {status}",
+    "preheaderClosed": "Antworte darauf, dann wird es wieder geöffnet. Ein neues ist nicht nötig.",
+    "preheaderOpen": "Jemand kümmert sich wieder darum.",
+    "heading": "Ticket #{id}: {status}",
+    "lead": "„{subject}“ wurde auf {status} gesetzt.",
+    "bodyClosed": "Wenn es noch nicht wirklich erledigt ist, antworte im Ticket, dann wird es wieder geöffnet. Du musst kein neues anlegen.",
+    "bodyOpen": "Jemand kümmert sich wieder darum. Wir schreiben dir, sobald es eine Antwort gibt.",
+    "button": "Ticket ansehen"
+  }
+}

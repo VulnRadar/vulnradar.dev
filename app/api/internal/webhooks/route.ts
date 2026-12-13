@@ -7,6 +7,7 @@ import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { webhookCreatedEmail, webhookDeletedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   ERROR_MESSAGES,
   APP_NAME,
@@ -392,10 +393,16 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // the audit-log IP.
   const ip = (await getClientIp()) || "Unknown";
   const userAgent = request.headers.get("user-agent") || "Unknown";
-  const emailContent = webhookCreatedEmail(webhookName, url, webhookType, {
-    ipAddress: ip,
-    userAgent,
-  });
+  const emailContent = await webhookCreatedEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    webhookName,
+    url,
+    webhookType,
+    {
+      ipAddress: ip,
+      userAgent,
+    },
+  );
 
   sendNotificationEmail({
     userId: session.userId,
@@ -693,10 +700,14 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
     // audit-log: trusted client IP only.
     const ip = (await getClientIp()) || "Unknown";
     const userAgent = request.headers.get("user-agent") || "Unknown";
-    const emailContent = webhookDeletedEmail(webhookResult.rows[0].name, {
-      ipAddress: ip,
-      userAgent,
-    });
+    const emailContent = await webhookDeletedEmail(
+      await resolveRecipientLocale({ userId: session.userId }),
+      webhookResult.rows[0].name,
+      {
+        ipAddress: ip,
+        userAgent,
+      },
+    );
 
     sendNotificationEmail({
       userId: session.userId,

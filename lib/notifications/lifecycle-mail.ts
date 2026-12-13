@@ -20,6 +20,8 @@ import { getSetting } from "@/lib/config/runtime-config";
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
 import { serverAppUrl } from "@/lib/config/server-app-url";
 import { dormantNoteEmail, watchReminderEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
+import type { Locale } from "@/lib/i18n/config";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { logError } from "@/lib/logging/log";
@@ -181,7 +183,7 @@ async function claimAndSend(
   email: string,
   kind: "watch_reminder" | "dormant_note",
   subjectKey: string,
-  build: () => EmailContent,
+  build: (locale: Locale) => Promise<EmailContent>,
 ): Promise<void> {
   let owned = false;
   try {
@@ -193,7 +195,7 @@ async function claimAndSend(
       userId,
       userEmail: email,
       type: "reminders",
-      emailContent: build(),
+      emailContent: await build(await resolveRecipientLocale({ userId })),
     });
     if (delivered) stats.sent++;
     else stats.held++;
@@ -247,8 +249,9 @@ export async function runLifecycleMail(): Promise<LifecycleMailStats> {
         row.email,
         "watch_reminder",
         "first",
-        () =>
+        (locale) =>
           watchReminderEmail(
+            locale,
             {
               host: row.host,
               url: row.url,
@@ -276,8 +279,9 @@ export async function runLifecycleMail(): Promise<LifecycleMailStats> {
         row.email,
         "dormant_note",
         row.subject_key,
-        () =>
+        (locale) =>
           dormantNoteEmail(
+            locale,
             {
               host: row.host ?? row.url,
               url: row.url,

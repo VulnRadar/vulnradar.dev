@@ -23,6 +23,7 @@ import {
   isEmailConfigured,
   sendEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { logError } from "@/lib/logging/log";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import {
@@ -104,7 +105,10 @@ export async function runGoogleRemovedNotice(): Promise<GoogleRemovedNoticeStats
       owned = true;
       await sendEmail({
         to: row.email,
-        ...googleRemovedNoticeEmail(setPasswordUrl(appUrl)),
+        ...(await googleRemovedNoticeEmail(
+          await resolveRecipientLocale({ userId: row.user_id }),
+          setPasswordUrl(appUrl),
+        )),
       });
       stats.sent++;
     } catch (err) {

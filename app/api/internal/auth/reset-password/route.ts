@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth/password-strength";
 import { revokeDiscordTokens } from "@/lib/discord/revoke";
 import { passwordChangedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import {
   checkRateLimit,
@@ -251,10 +252,14 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     }
 
     // Send security notification email in background (only after successful commit)
-    const emailContent = passwordChangedEmail(resetToken.totp_enabled, {
-      ipAddress: ip,
-      userAgent: userAgent,
-    });
+    const emailContent = await passwordChangedEmail(
+      await resolveRecipientLocale({ userId: resetToken.user_id }),
+      resetToken.totp_enabled,
+      {
+        ipAddress: ip,
+        userAgent: userAgent,
+      },
+    );
 
     setImmediate(() => {
       sendNotificationEmail({

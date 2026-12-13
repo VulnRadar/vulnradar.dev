@@ -1,1 +1,144 @@
-{}
+{
+  "openReport": "Abrir o relatório",
+  "priority": "{total, plural, one {Este relatório tem # achado prioritário} other {Este relatório tem # achados prioritários}}: {critical} de severidade crítica e {high} de severidade alta. Comece por eles.",
+  "scanComplete": {
+    "subject": "{host}: varredura concluída, {count, plural, one {# achado} other {# achados}}",
+    "heading": "Varredura concluída: {count, plural, one {# achado} other {# achados}} em {host}",
+    "leadClean": "Terminamos a varredura de {host} em {duration} e não encontramos nada a apontar.",
+    "leadFindings": "Terminamos a varredura de {host} em {duration} e registramos {count, plural, one {# achado} other {# achados}}.",
+    "noCritical": "Nada é crítico.",
+    "strip": "{count, plural, one {# achado} other {# achados}} nesta varredura",
+    "findings": "{count, plural, one {# achado} other {# achados}}",
+    "textClean": "Nada a apontar em {url}, varrido em {duration}.",
+    "textFindings": "{breakdown} em {url}, varrido em {duration}."
+  },
+  "critical": {
+    "listNew": "Novos desde sua última varredura",
+    "listOutstanding": "Ainda em aberto de antes",
+    "risk": "Eles representam um risco real. Revise e corrija assim que puder.",
+    "fixSteps": "Cada achado do relatório traz os passos para corrigi-lo.",
+    "fixCritical": "{count, plural, one {Comece pelo crítico.} other {Comece pelos críticos.}}",
+    "stillOpen": {
+      "subject": "{host}: {count, plural, one {# achado crítico ainda em aberto} other {# achados críticos ainda em aberto}}",
+      "preheader": "{url}: {count, plural, one {# achado crítico de antes ainda em aberto} other {# achados críticos de antes ainda em aberto}}.",
+      "heading": "Achados críticos ainda em aberto em {host}",
+      "lead": "Sua última varredura de {url} não encontrou nada novo, e {count, plural, one {# achado crítico de antes continua em aberto} other {# achados críticos de antes continuam em aberto}}.",
+      "strip": "{count, plural, one {# achado crítico ainda em aberto} other {# achados críticos ainda em aberto}}",
+      "textIntro": "Ainda há achados críticos em aberto na sua última varredura."
+    },
+    "new": {
+      "subject": "{host}: {count, plural, one {# novo achado crítico/alto} other {# novos achados críticos/altos}}",
+      "preheader": "{url}: {count, plural, one {# novo} other {# novos}}, {open} ainda em aberto de antes.",
+      "heading": "{count, plural, one {# novo achado crítico ou alto} other {# novos achados críticos ou altos}} em {host}",
+      "lead": "Sua última varredura de {url} encontrou {count, plural, one {# achado que não estava} other {# achados que não estavam}} na varredura anterior.",
+      "leadMore": "{count, plural, one {Mais # de antes continua em aberto} other {Mais # de antes continuam em aberto}}.",
+      "strip": "{count, plural, one {# novo achado crítico ou alto} other {# novos achados críticos ou altos}}",
+      "textIntro": "Novos achados críticos/altos na sua última varredura."
+    }
+  },
+  "scheduledComplete": {
+    "subject": "{host}: varredura agendada \"{schedule}\" concluída",
+    "preheader": "{count, plural, one {# achado} other {# achados}} em {url}, varrido em {duration}.",
+    "heading": "Varredura agendada concluída: {count, plural, one {# achado} other {# achados}}",
+    "leadClean": "Seu agendamento {schedule} rodou em {host} em {duration} e não encontrou nada a apontar.",
+    "leadFindings": "Seu agendamento {schedule} rodou em {host} em {duration} e registrou {count, plural, one {# achado} other {# achados}}.",
+    "textIntro": "Sua varredura agendada \"{schedule}\" terminou em {duration}."
+  },
+  "scheduleCreated": {
+    "subject": "Varredura agendada criada para {host}",
+    "preheader": "Varreduras de {url} ({frequency}), a partir da próxima execução.",
+    "heading": "Varredura agendada criada",
+    "lead": "Uma nova varredura recorrente acabou de ser adicionada à sua conta do {app}.",
+    "note": "Se não foi você que configurou, exclua-a no seu perfil."
+  },
+  "scheduleDeleted": {
+    "subject": "Varredura agendada excluída para {host}",
+    "preheader": "Não haverá mais varreduras automáticas de {url}.",
+    "heading": "Varredura agendada excluída",
+    "lead": "Uma varredura recorrente acabou de ser removida da sua conta do {app}.",
+    "note": "Se não foi você que removeu, revise a atividade da sua conta e troque sua senha."
+  },
+  "scheduleDisabled": {
+    "subject": "Varredura agendada desativada para {host}",
+    "preheader": "Nenhuma nova execução até o alvo passar de novo na verificação de segurança.",
+    "heading": "Varredura agendada desativada",
+    "lead": "Uma varredura recorrente foi desativada porque o alvo deixou de passar na nossa verificação de segurança.",
+    "body": "Nenhuma varredura automática vai rodar para este agendamento. Remova-o do seu perfil ou adicione de novo quando o alvo voltar a passar na verificação de segurança."
+  },
+  "scheduledFailed": {
+    "subject": "A varredura agendada de {host} não pôde rodar",
+    "preheader": "Vamos tentar de novo no horário de sempre.",
+    "heading": "Uma varredura agendada não pôde rodar",
+    "lead": "O agendamento continua ativo. Este é o único e-mail que você recebe até uma execução dar certo e depois falhar de novo.",
+    "body": "Uma varredura que não consegue rodar não é o mesmo que uma varredura que não encontrou nada, então, se o site deveria estar acessível, vale dar uma olhada."
+  },
+  "digest": {
+    "subjectNew": "Resumo de postura: {count, plural, one {# novo achado crítico/alto} other {# novos achados críticos/altos}} em {sites, plural, one {# site} other {# sites}}",
+    "subjectQuietWeek": "Resumo de postura: {sites, plural, one {# site monitorado} other {# sites monitorados}}, nada novo esta semana",
+    "subjectQuietMonth": "Resumo de postura: {sites, plural, one {# site monitorado} other {# sites monitorados}}, nada novo este mês",
+    "headingNewWeek": "Esta semana: {count, plural, one {# novo achado crítico ou alto} other {# novos achados críticos ou altos}} em {sites, plural, one {# site} other {# sites}}",
+    "headingNewMonth": "Este mês: {count, plural, one {# novo achado crítico ou alto} other {# novos achados críticos ou altos}} em {sites, plural, one {# site} other {# sites}}",
+    "headingQuietWeek": "Esta semana: nada novo em {sites, plural, one {# site} other {# sites}}",
+    "headingQuietMonth": "Este mês: nada novo em {sites, plural, one {# site} other {# sites}}",
+    "leadFlat": "Os achados críticos e altos em aberto continuam em {count} desde seu último resumo.",
+    "leadMoved": "Os achados críticos e altos em aberto foram de {previous} para {current} desde seu último resumo.",
+    "strip": "{count, plural, one {# novo achado crítico ou alto} other {# novos achados críticos ou altos}} desde seu último resumo",
+    "listLabel": "Novos desde seu último resumo",
+    "showing": "mostrando {shown} de {total}",
+    "none": "Nenhum novo achado de severidade crítica ou alta desde seu último resumo.",
+    "was": "(antes {count})",
+    "preheader": "De {previous} para {current} críticos/altos em aberto em {sites, plural, one {# site} other {# sites}}.",
+    "textIntroWeek": "Seu resumo semanal de postura em {sites, plural, one {# site} other {# sites}}.",
+    "textIntroMonth": "Seu resumo mensal de postura em {sites, plural, one {# site} other {# sites}}.",
+    "textNew": "Novos achados críticos/altos desde seu último resumo: {count}",
+    "button": "Abrir histórico de varreduras",
+    "trendUp": "Os achados críticos/altos em aberto aumentaram",
+    "trendDown": "Os achados críticos/altos em aberto diminuíram",
+    "trendFlat": "Os achados críticos/altos em aberto não mudaram"
+  },
+  "watchReminder": {
+    "subject": "Monitore {host} toda semana",
+    "preheader": "{critical} críticos e {high} altos em aberto na última varredura.",
+    "preheaderGraded": "Última nota {grade}, {critical} críticos e {high} altos em aberto na última varredura.",
+    "lead": "{host} é o site que você mais varreu, {count, plural, one {# vez} other {# vezes}} até agora.",
+    "watching": "Ao monitorar, esta varredura roda uma vez por semana e só envia e-mail quando aparece um achado crítico ou alto que a varredura anterior não tinha.",
+    "onlyOne": "Este é o único lembrete deste tipo que você vai receber."
+  },
+  "dormant": {
+    "subject": "{host} não é varrido desde {date}",
+    "preheader": "Sites mudam sem avisar ninguém. Um clique faz uma nova varredura.",
+    "preheaderGraded": "Sites mudam sem avisar ninguém. Na época, a nota era {grade}. Um clique faz uma nova varredura.",
+    "lead": "Sua última varredura com o {app} foi deste site.",
+    "leadGraded": "Sua última varredura com o {app} foi deste site. Na época, a nota era {grade}.",
+    "textLead": "Sua última varredura com o {app} foi de {url}, em {date}.",
+    "textLeadGraded": "Sua última varredura com o {app} foi de {url}, em {date}. Na época, a nota era {grade}.",
+    "body": "Sites mudam sem avisar ninguém: um deploy, um plugin novo, a renovação de um certificado. Uma nova varredura mostra como ele está hoje.",
+    "button": "Varrer {host} de novo",
+    "never": "Não vamos enviar isto de novo, a não ser que você volte e fique inativo por mais dois meses."
+  },
+  "certExpiry": {
+    "subject": "O certificado de {host} expira em {date}",
+    "preheader": "{days, plural, =0 {Falta menos de um dia} one {Falta # dia} other {Faltam # dias}}. Os navegadores bloqueiam o site assim que ele expira.",
+    "heading": "O certificado de {host} expira em breve",
+    "lead": "Assim que ele expirar, os navegadores vão mostrar um aviso de página inteira no lugar do site.",
+    "left": "{days, plural, =0 {Menos de um dia} one {# dia} other {# dias}}",
+    "textIntro": "O certificado TLS de {host} expira em {date}, {days, plural, =0 {em menos de um dia} one {daqui a # dia} other {daqui a # dias}}.",
+    "body": "Renove com quem o emitiu. Se a renovação for automática, confira se ela rodou: a próxima varredura de {host} lê a nova data de expiração e estes avisos param."
+  },
+  "webhookFailed": {
+    "subject": "O {app} não conseguiu entregar uma varredura ao seu webhook",
+    "heading": "Falha na entrega do webhook",
+    "statusNone": "sem resposta / erro de rede",
+    "statusHttp": "HTTP {status}",
+    "preheaderRetried": "{first} na primeira tentativa, {retry} na nova tentativa.",
+    "preheaderNoRetry": "{first}, então o {app} não tentou de novo.",
+    "leadTeammate": "A varredura de um colega de equipe terminou, mas o {app} não conseguiu entregar o resultado ao webhook de equipe que você criou.",
+    "leadOwn": "Uma varredura terminou, mas o {app} não conseguiu entregar o resultado ao seu webhook.",
+    "bothFailed": "Tanto a tentativa inicial quanto a nova tentativa falharam.",
+    "noRetry": "O endpoint respondeu {status}, o que uma nova tentativa não mudaria, então nenhuma foi feita.",
+    "paused": "O {app} pausou este webhook porque o endpoint informa que ele não existe mais (HTTP 410). Retome-o nas configurações de webhooks quando o endpoint voltar.",
+    "pauseAfter": "Este é o único e-mail que você recebe até uma entrega dar certo. Depois de {count, plural, one {# entrega com falha} other {# entregas com falha}} seguidas, o {app} pausa o webhook, e as configurações de webhooks o mostram como pausado. Confira se o endpoint está acessível e retorna um status 2xx.",
+    "stillActive": "O webhook continua ativo, então as próximas varreduras vão continuar tentando entregar a ele. Confira se o endpoint está acessível e retorna um status 2xx, ou pause-o até que seja corrigido.",
+    "button": "Gerenciar webhooks"
+  }
+}

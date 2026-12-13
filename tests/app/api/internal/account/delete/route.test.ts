@@ -60,6 +60,13 @@ vi.mock("@/lib/rate-limiting/rate-limit", async (importOriginal) => {
   };
 });
 
+// The real builders, and a sender that records instead of mailing.
+const mockSendEmail = vi.hoisted(() => vi.fn(async (_mail: unknown) => {}));
+vi.mock("@/lib/email/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/email/email")>()),
+  sendEmail: mockSendEmail,
+}));
+
 vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
@@ -334,6 +341,34 @@ describe("POST /api/v3/account/delete", () => {
     expect(mockClientRelease).toHaveBeenCalledTimes(1);
     expect(mockDestroySession).toHaveBeenCalledTimes(1);
     expect(mockDeleteAvatarFilesIfLocal).toHaveBeenCalledWith(11);
+  }, 20000);
+
+  // The row is gone when the notice is built, so its language is the one read
+  // with the password check, before the purge.
+  it("writes the deletion notice in the language the account saved", async () => {
+    mockSendEmail.mockClear();
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          password_hash: realHash,
+          email: "gone@example.com",
+          name: "Ada",
+          role: "user",
+          locale: "de-DE",
+        },
+      ],
+    });
+    const res = await POST(deleteRequest({ currentPassword: REAL_PASSWORD }));
+    expect(res.status).toBe(200);
+    await vi.waitFor(() => expect(mockSendEmail).toHaveBeenCalledTimes(1));
+    const mail = mockSendEmail.mock.calls[0][0] as {
+      to: string;
+      locale: string;
+      subject: string;
+    };
+    expect(mail.to).toBe("gone@example.com");
+    expect(mail.locale).toBe("de");
+    expect(mail.subject).toBe("Dein VulnRadar-Konto wurde gelöscht");
   }, 20000);
 
   // Deleting an account that owned a team deleted the team, and its shared

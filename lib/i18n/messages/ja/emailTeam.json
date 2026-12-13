@@ -1,1 +1,83 @@
-{}
+{
+  "viewTeam": "チームを表示",
+  "manageTeam": "チームを管理",
+  "acceptButton": "招待を承諾",
+  "expiry": "招待の有効期限は{days, plural, other {#日}}です。心当たりがない場合は、このメールは無視してください。",
+  "role": {
+    "owner": "オーナー",
+    "admin": "管理者",
+    "manager": "マネージャー",
+    "operator": "オペレーター",
+    "member": "メンバー",
+    "viewer": "閲覧者"
+  },
+  "invite": {
+    "subjectNamed": "{app} の {team} に参加しましょう",
+    "subject": "{app} のチームに招待されました",
+    "preheaderBy": "{inviter} からの招待です。リンクの有効期限は{days, plural, other {#日}}です。",
+    "preheader": "リンクの有効期限は{days, plural, other {#日}}です。",
+    "headingNamed": "{app} の {team} に参加しましょう",
+    "heading": "{app} のチームに参加しましょう",
+    "lead": "{inviter} があなたをチームに招待しました。承諾すると、スキャン、履歴、レポートをチーム全員で共有できます。",
+    "leadSomeone": "あなたはチームに招待されました。承諾すると、スキャン、履歴、レポートをチーム全員で共有できます。"
+  },
+  "staffInvite": {
+    "subject": "{role} として {app} チームに参加しましょう",
+    "preheader": "{inviter} から {role} として招待されました。有効期限は{days, plural, other {#日}}です。",
+    "heading": "{app} チームに参加しましょう",
+    "lead": "{inviter} があなたを {role} として {app} のスタッフに招待しました。"
+  },
+  "memberRemoved": {
+    "subject": "{app} の {team} から削除されました",
+    "preheader": "あなた自身のアカウント、スキャン、履歴はそのままです。",
+    "heading": "チームから削除されました",
+    "lead": "{app} のチーム「{team}」から削除されました。",
+    "body": "そのチームの共有スキャン、履歴、レポートにはアクセスできなくなりました。あなた自身のアカウントとスキャンはそのままです。",
+    "note": "間違いだと思われる場合は、チームのオーナーにご連絡ください。"
+  },
+  "roleChanged": {
+    "subject": "{team} でのあなたの役割が変更されました",
+    "preheader": "{team} で {previous} から {current} になりました。",
+    "heading": "チームでの役割が変更されました",
+    "lead": "チーム「{team}」でのあなたの役割が変更されました。",
+    "body": "それに伴い、チームでできることが変わった可能性があります。",
+    "note": "間違いだと思われる場合は、チームのオーナーにお問い合わせください。"
+  },
+  "inviteResolved": {
+    "subjectAccepted": "{invitee} が {team} への招待を承諾しました",
+    "subjectDeclined": "{invitee} が {team} への招待を辞退しました",
+    "preheaderAccepted": "チームのスキャン、履歴、レポートを閲覧できるようになりました。",
+    "preheaderDeclined": "チームに変更はありません。いつでも再度招待できます。",
+    "headingAccepted": "招待が承諾されました",
+    "headingDeclined": "招待が辞退されました",
+    "leadAccepted": "{invitee} がチーム「{team}」への招待を承諾しました。",
+    "leadDeclined": "{invitee} がチーム「{team}」への招待を辞退しました。",
+    "bodyAccepted": "チームの共有スキャン、履歴、レポートを閲覧できるようになりました。",
+    "bodyDeclined": "チームに変更はありません。いつでも新しい招待を送れます。"
+  },
+  "deleted": {
+    "subject": "チーム {team} が削除されました",
+    "heading": "参加していたチームが削除されました",
+    "lead": "チーム「{team}」はオーナーによって削除されました。",
+    "body": "チームの共有スキャン、履歴、レポートは、メンバーだった人も含めて誰も利用できなくなりました。あなた自身のアカウントとスキャンはそのままです。",
+    "note": "間違いだと思われる場合は、チームのオーナーだった人にご相談ください。"
+  },
+  "ownership": {
+    "toNew": {
+      "subject": "{app} の {team} のオーナーになりました",
+      "preheader": "{previous} がチームをあなたに引き継ぎ、管理者になりました。",
+      "heading": "チームのオーナーになりました",
+      "lead": "{previous} がチーム「{team}」のオーナー権限をあなたに移譲しました。",
+      "previousValue": "{previous} (現在は管理者)",
+      "body": "チームの削除や他のメンバーへの移譲ができるようになり、チームのメンバー上限はあなたのプランに従います。"
+    },
+    "toPrevious": {
+      "subject": "{team} を {owner} に移譲しました",
+      "preheader": "あなたはチームの管理者になりました。削除できるのは {owner} だけです。",
+      "heading": "チームを移譲しました",
+      "lead": "チーム「{team}」のオーナー権限を {owner} に移譲しました。",
+      "body": "チームのスキャンとメンバーはそのまま利用できますが、チームの削除や移譲の取り消しができるのは {owner} だけです。",
+      "note": "心当たりがない場合は、パスワードを変更し、{support} までご連絡ください。"
+    }
+  }
+}

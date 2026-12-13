@@ -104,11 +104,13 @@ vi.mock("@/lib/notifications/notifications", () => ({
     mockSendNotificationEmail(...args),
 }));
 
-const mockScheduleDisabledEmail = vi.fn((url: string, reason: string) => ({
-  subject: "Scheduled Scan Disabled",
-  text: `${url} ${reason}`,
-  html: `<p>${url} ${reason}</p>`,
-}));
+const mockScheduleDisabledEmail = vi.fn(
+  (_locale: string, url: string, reason: string) => ({
+    subject: "Scheduled Scan Disabled",
+    text: `${url} ${reason}`,
+    html: `<p>${url} ${reason}</p>`,
+  }),
+);
 const mockScheduledScanCompleteEmail = vi.fn((..._args: unknown[]) => ({
   subject: "Scheduled Scan Complete",
   text: "text",
@@ -119,8 +121,13 @@ const mockScheduledScanFailedEmail = vi.fn((..._args: unknown[]) => ({
   text: "text",
   html: "<p>html</p>",
 }));
+// The recipient's saved language, so a test can see it reach the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "de"));
+vi.mock("@/lib/i18n/recipient-locale", () => ({
+  resolveRecipientLocale: mockResolveLocale,
+}));
 vi.mock("@/lib/email/email", () => ({
-  scheduleDisabledEmail: (...args: [string, string]) =>
+  scheduleDisabledEmail: (...args: [string, string, string]) =>
     mockScheduleDisabledEmail(...args),
   scheduledScanCompleteEmail: (...args: unknown[]) =>
     mockScheduledScanCompleteEmail(...args),
@@ -583,7 +590,8 @@ describe("processSchedule", () => {
     await processSchedule(schedule);
 
     expect(mockScheduledScanCompleteEmail).toHaveBeenCalledWith(
-      "Daily",
+      "de",
+      "daily",
       "https://example.com",
       expect.objectContaining({ total: 3, high: 1 }),
       1200,
@@ -668,9 +676,13 @@ describe("processSchedule", () => {
       failures: "increment",
     });
     expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
-    const [label, url, reason] = mockScheduledScanFailedEmail.mock
+    const [locale, frequency, url, reason] = mockScheduledScanFailedEmail.mock
       .calls[0] as unknown as string[];
-    expect(label).toBe("Daily");
+    // The owner's language by their id, and the frequency as its key: the
+    // builder names it in that language.
+    expect(locale).toBe("de");
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 42 });
+    expect(frequency).toBe("daily");
     expect(url).toBe("https://example.com");
     // Sanitised, never the raw resolver error.
     expect(reason).not.toContain("ENOTFOUND");
@@ -749,7 +761,7 @@ describe("processSchedule", () => {
 
     expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
     expect(
-      (mockScheduledScanFailedEmail.mock.calls[0] as unknown as string[])[2],
+      (mockScheduledScanFailedEmail.mock.calls[0] as unknown as string[])[3],
     ).toBe("The site did not answer.");
     // Not "completed", and the streak goes up rather than being reset.
     expect(mockScheduledScanCompleteEmail).not.toHaveBeenCalled();
@@ -848,6 +860,7 @@ describe("processSchedule", () => {
     expect(deactivateCall![1]).toEqual([8, "Private IP address blocked"]);
 
     expect(mockScheduleDisabledEmail).toHaveBeenCalledWith(
+      "de",
       "http://169.254.169.254/",
       "Private IP address blocked",
     );

@@ -1,1 +1,83 @@
-{}
+{
+  "viewTeam": "Ver a equipe",
+  "manageTeam": "Gerenciar a equipe",
+  "acceptButton": "Aceitar convite",
+  "expiry": "O convite expira em {days, plural, one {# dia} other {# dias}}. Se você não estava esperando, pode ignorar este e-mail.",
+  "role": {
+    "owner": "Proprietário",
+    "admin": "Administrador",
+    "manager": "Gerente",
+    "operator": "Operador",
+    "member": "Membro",
+    "viewer": "Leitor"
+  },
+  "invite": {
+    "subjectNamed": "Entre na equipe {team} no {app}",
+    "subject": "Você foi convidado para uma equipe no {app}",
+    "preheaderBy": "Convite de {inviter}. O link expira em {days, plural, one {# dia} other {# dias}}.",
+    "preheader": "O link expira em {days, plural, one {# dia} other {# dias}}.",
+    "headingNamed": "Entre na equipe {team} no {app}",
+    "heading": "Entre em uma equipe no {app}",
+    "lead": "{inviter} convidou você para a equipe. Ao aceitar, varreduras, histórico e relatórios ficam compartilhados com todos da equipe.",
+    "leadSomeone": "Alguém convidou você para a equipe. Ao aceitar, varreduras, histórico e relatórios ficam compartilhados com todos da equipe."
+  },
+  "staffInvite": {
+    "subject": "Entre na equipe do {app} como {role}",
+    "preheader": "Convite de {inviter} como {role}. Expira em {days, plural, one {# dia} other {# dias}}.",
+    "heading": "Entre na equipe do {app}",
+    "lead": "{inviter} convidou você para entrar na equipe do {app} como {role}."
+  },
+  "memberRemoved": {
+    "subject": "Você foi removido de {team} no {app}",
+    "preheader": "Sua própria conta, suas varreduras e seu histórico não mudaram.",
+    "heading": "Você foi removido de uma equipe",
+    "lead": "Você foi removido da equipe \"{team}\" no {app}.",
+    "body": "Você não tem mais acesso às varreduras, ao histórico nem aos relatórios compartilhados dessa equipe. Sua própria conta e suas varreduras não mudaram.",
+    "note": "Se você acha que foi um engano, fale com o proprietário da equipe."
+  },
+  "roleChanged": {
+    "subject": "Sua função em {team} mudou",
+    "preheader": "De {previous} para {current} em {team}.",
+    "heading": "Sua função na equipe mudou",
+    "lead": "Sua função na equipe \"{team}\" acabou de ser alterada.",
+    "body": "O que você pode fazer na equipe pode ter mudado junto.",
+    "note": "Se você acha que é um engano, pergunte ao proprietário da equipe."
+  },
+  "inviteResolved": {
+    "subjectAccepted": "{invitee} aceitou seu convite para {team}",
+    "subjectDeclined": "{invitee} recusou seu convite para {team}",
+    "preheaderAccepted": "Agora essa pessoa vê as varreduras, o histórico e os relatórios da equipe.",
+    "preheaderDeclined": "Nada mudou na equipe. Você pode convidar de novo quando quiser.",
+    "headingAccepted": "Seu convite foi aceito",
+    "headingDeclined": "Seu convite foi recusado",
+    "leadAccepted": "{invitee} aceitou seu convite para a equipe \"{team}\".",
+    "leadDeclined": "{invitee} recusou seu convite para a equipe \"{team}\".",
+    "bodyAccepted": "Agora essa pessoa vê as varreduras, o histórico e os relatórios compartilhados da equipe.",
+    "bodyDeclined": "Nada mudou na equipe. Você pode enviar outro convite quando quiser."
+  },
+  "deleted": {
+    "subject": "A equipe {team} foi excluída",
+    "heading": "Uma equipe da qual você fazia parte foi excluída",
+    "lead": "A equipe \"{team}\" foi excluída pelo proprietário.",
+    "body": "As varreduras, o histórico e os relatórios compartilhados dela não estão mais disponíveis para ninguém que fazia parte. Sua própria conta e suas próprias varreduras não mudaram.",
+    "note": "Se você acha que foi um engano, fale com quem era o proprietário da equipe."
+  },
+  "ownership": {
+    "toNew": {
+      "subject": "Agora você é proprietário de {team} no {app}",
+      "preheader": "{previous} passou a equipe para você e agora é administrador.",
+      "heading": "Agora você tem uma equipe",
+      "lead": "{previous} transferiu a propriedade da equipe \"{team}\" para você.",
+      "previousValue": "{previous}, agora administrador",
+      "body": "Agora você pode excluir a equipe ou transferi-la para outro membro, e o limite de membros dela vem do seu plano."
+    },
+    "toPrevious": {
+      "subject": "Você transferiu {team} para {owner}",
+      "preheader": "Agora você é administrador da equipe. Só {owner} pode excluí-la.",
+      "heading": "Você transferiu uma equipe",
+      "lead": "Você transferiu a propriedade da equipe \"{team}\" para {owner}.",
+      "body": "Você mantém as varreduras e os membros da equipe, mas só {owner} pode excluir a equipe ou transferi-la de volta.",
+      "note": "Se não foi você, troque sua senha e escreva para {support}."
+    }
+  }
+}

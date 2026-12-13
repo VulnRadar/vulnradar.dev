@@ -1,1 +1,83 @@
-{}
+{
+  "viewTeam": "Voir l'équipe",
+  "manageTeam": "Gérer l'équipe",
+  "acceptButton": "Accepter l'invitation",
+  "expiry": "L'invitation expire dans {days, plural, one {# jour} other {# jours}}. Si vous ne l'attendiez pas, vous pouvez ignorer cet e-mail.",
+  "role": {
+    "owner": "Propriétaire",
+    "admin": "Administrateur",
+    "manager": "Responsable",
+    "operator": "Opérateur",
+    "member": "Membre",
+    "viewer": "Lecteur"
+  },
+  "invite": {
+    "subjectNamed": "Rejoignez {team} sur {app}",
+    "subject": "Vous avez été invité dans une équipe sur {app}",
+    "preheaderBy": "Invitation de {inviter}. Le lien expire dans {days, plural, one {# jour} other {# jours}}.",
+    "preheader": "Le lien expire dans {days, plural, one {# jour} other {# jours}}.",
+    "headingNamed": "Rejoignez {team} sur {app}",
+    "heading": "Rejoignez une équipe sur {app}",
+    "lead": "{inviter} vous a invité dans son équipe. En acceptant, vous partagez analyses, historique et rapports avec toute l'équipe.",
+    "leadSomeone": "Quelqu'un vous a invité dans son équipe. En acceptant, vous partagez analyses, historique et rapports avec toute l'équipe."
+  },
+  "staffInvite": {
+    "subject": "Rejoignez l'équipe {app} en tant que {role}",
+    "preheader": "Invitation de {inviter} en tant que {role}. Expire dans {days, plural, one {# jour} other {# jours}}.",
+    "heading": "Rejoignez l'équipe {app}",
+    "lead": "{inviter} vous a invité à rejoindre l'équipe {app} en tant que {role}."
+  },
+  "memberRemoved": {
+    "subject": "Vous avez été retiré de {team} sur {app}",
+    "preheader": "Votre propre compte, vos analyses et votre historique sont intacts.",
+    "heading": "Vous avez été retiré d'une équipe",
+    "lead": "Vous avez été retiré de l'équipe « {team} » sur {app}.",
+    "body": "Vous n'avez plus accès aux analyses, à l'historique ni aux rapports partagés de cette équipe. Votre propre compte et vos analyses sont intacts.",
+    "note": "Si vous pensez qu'il s'agit d'une erreur, contactez le propriétaire de l'équipe."
+  },
+  "roleChanged": {
+    "subject": "Votre rôle dans {team} a changé",
+    "preheader": "De {previous} à {current} dans {team}.",
+    "heading": "Votre rôle dans l'équipe a changé",
+    "lead": "Votre rôle dans l'équipe « {team} » vient d'être modifié.",
+    "body": "Ce que vous pouvez faire dans l'équipe a peut-être changé en conséquence.",
+    "note": "Si vous pensez qu'il s'agit d'une erreur, demandez au propriétaire de l'équipe."
+  },
+  "inviteResolved": {
+    "subjectAccepted": "{invitee} a accepté votre invitation à {team}",
+    "subjectDeclined": "{invitee} a refusé votre invitation à {team}",
+    "preheaderAccepted": "Cette personne voit désormais les analyses, l'historique et les rapports de l'équipe.",
+    "preheaderDeclined": "Rien n'a changé dans l'équipe. Vous pouvez la réinviter à tout moment.",
+    "headingAccepted": "Votre invitation a été acceptée",
+    "headingDeclined": "Votre invitation a été refusée",
+    "leadAccepted": "{invitee} a accepté votre invitation à rejoindre l'équipe « {team} ».",
+    "leadDeclined": "{invitee} a refusé votre invitation à rejoindre l'équipe « {team} ».",
+    "bodyAccepted": "Cette personne voit désormais les analyses, l'historique et les rapports partagés de l'équipe.",
+    "bodyDeclined": "Rien n'a changé dans l'équipe. Vous pouvez envoyer une autre invitation quand vous le souhaitez."
+  },
+  "deleted": {
+    "subject": "L'équipe {team} a été supprimée",
+    "heading": "Une équipe dont vous faisiez partie a été supprimée",
+    "lead": "L'équipe « {team} » a été supprimée par son propriétaire.",
+    "body": "Ses analyses, son historique et ses rapports partagés ne sont plus accessibles à ses anciens membres. Votre propre compte et vos propres analyses sont intacts.",
+    "note": "Si vous pensez qu'il s'agit d'une erreur, parlez-en à la personne qui possédait l'équipe."
+  },
+  "ownership": {
+    "toNew": {
+      "subject": "Vous êtes maintenant propriétaire de {team} sur {app}",
+      "preheader": "{previous} vous a confié l'équipe et en est maintenant administrateur.",
+      "heading": "Vous possédez maintenant une équipe",
+      "lead": "{previous} vous a transféré la propriété de l'équipe « {team} ».",
+      "previousValue": "{previous}, désormais administrateur",
+      "body": "Vous pouvez maintenant supprimer l'équipe ou la transférer à un autre membre, et sa limite de membres dépend de votre offre."
+    },
+    "toPrevious": {
+      "subject": "Vous avez transféré {team} à {owner}",
+      "preheader": "Vous êtes maintenant administrateur de l'équipe. Seul {owner} peut la supprimer.",
+      "heading": "Vous avez transféré une équipe",
+      "lead": "Vous avez transféré la propriété de l'équipe « {team} » à {owner}.",
+      "body": "Vous conservez les analyses et les membres de l'équipe, mais seul {owner} peut supprimer l'équipe ou vous la retransférer.",
+      "note": "Si ce n'était pas vous, changez votre mot de passe et écrivez à {support}."
+    }
+  }
+}

@@ -18,6 +18,7 @@ import pool from "@/lib/database/db";
 import { getSetting } from "@/lib/config/runtime-config";
 import { APP_NAME } from "@/lib/config/constants";
 import { certExpiryEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { createUserNotification } from "@/lib/notifications/user-notifications";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
@@ -151,7 +152,12 @@ export async function runCertExpiryWarnings(
         userId: row.user_id,
         userEmail: row.email,
         type: "cert_expiry",
-        emailContent: certExpiryEmail(row.host, row.not_after, daysLeft),
+        emailContent: await certExpiryEmail(
+          await resolveRecipientLocale({ userId: row.user_id }),
+          row.host,
+          row.not_after,
+          daysLeft,
+        ),
       });
       if (delivered) stats.sent++;
       else stats.held++;

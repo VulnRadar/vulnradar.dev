@@ -114,6 +114,14 @@ const mockScheduleDeletedEmail = vi.fn((..._args: unknown[]) => ({
   text: "text",
   html: "<p>html</p>",
 }));
+// The recipient's saved language, mocked at the lookup so it neither
+// consumes a queued query nor hides which language reached the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "de"));
+vi.mock("@/lib/i18n/recipient-locale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/i18n/recipient-locale")>()),
+  resolveRecipientLocale: mockResolveLocale,
+}));
+
 vi.mock("@/lib/email/email", () => ({
   scheduleCreatedEmail: (...args: unknown[]) =>
     mockScheduleCreatedEmail(...args),
@@ -402,6 +410,7 @@ describe("POST /api/v3/schedules", () => {
     );
 
     expect(mockScheduleCreatedEmail).toHaveBeenCalledWith(
+      "de",
       "https://example.com",
       "daily",
       { ipAddress: "127.0.0.1", userAgent: "test-agent" },
@@ -1211,6 +1220,7 @@ describe("DELETE /api/v3/schedules", () => {
     expect(json).toEqual({ success: true });
 
     expect(mockScheduleDeletedEmail).toHaveBeenCalledWith(
+      "de",
       "https://example.com",
       {
         ipAddress: "127.0.0.1",

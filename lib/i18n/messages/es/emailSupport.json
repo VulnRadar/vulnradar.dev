@@ -1,1 +1,75 @@
-{}
+{
+  "ticketSubject": "[Ticket #{id}] {subject}",
+  "replySubject": "Re: [Ticket #{id}] {subject}",
+  "replyTime": "Respondemos a la mayoría de los tickets en un plazo de {from} a {to} horas.",
+  "category": {
+    "billing": "Facturación",
+    "scanning": "Análisis",
+    "account": "Cuenta",
+    "other": "Otro"
+  },
+  "status": {
+    "open": "Abierto",
+    "awaiting_staff": "Esperando al equipo",
+    "awaiting_user": "Esperando tu respuesta",
+    "resolved": "Resuelto",
+    "closed": "Cerrado"
+  },
+  "contactCategory": {
+    "bug": "Informe de error",
+    "feature": "Solicitud de función",
+    "security": "Problema de seguridad",
+    "help": "Ayuda general",
+    "billing": "Problema de facturación",
+    "enterprise": "Enterprise",
+    "staff_application": "Solicitud para el equipo",
+    "feedback": "Comentarios",
+    "other": "Otro"
+  },
+  "contact": {
+    "subject": "Nuevo mensaje de contacto #{id} ({category})",
+    "preheader": "Abre la bandeja de contacto para leerlo.",
+    "heading": "Nuevo mensaje de contacto",
+    "lead": "El mensaje #{id} llegó por el formulario de contacto, en la categoría {category}.",
+    "button": "Abrir la bandeja de contacto",
+    "note": "El nombre, la dirección y el mensaje del remitente están en la bandeja, no en este correo."
+  },
+  "contactConfirmation": {
+    "subject": "Recibimos tu mensaje",
+    "lead": "Gracias por escribirnos. Tu solicitud ({category}) está en nuestra cola.",
+    "responseSecurity": "Confirmamos los informes de seguridad en un plazo de {hours, plural, one {# hora} other {# horas}}.",
+    "response": "Solemos responder en un plazo de {from} a {to} horas.",
+    "followUp": "Para añadir algo, responde a este correo y llegará a nuestra bandeja de soporte.",
+    "signoff": "El equipo de soporte de {app}"
+  },
+  "received": {
+    "heading": "Tu ticket está abierto",
+    "lead": "El ticket #{id} está en nuestra cola.",
+    "whatYouSent": "Lo que enviaste:",
+    "button": "Seguir este ticket"
+  },
+  "staffAlert": {
+    "preheader": "{category} de {from}",
+    "headingNew": "Nuevo ticket de soporte",
+    "headingReply": "Nueva respuesta en un ticket",
+    "leadNew": "{from} abrió el ticket #{id}.",
+    "leadReply": "{from} respondió en el ticket #{id}.",
+    "button": "Abrir la bandeja de soporte"
+  },
+  "reply": {
+    "preheader": "Responde en el ticket y todo queda en el mismo hilo.",
+    "heading": "Soporte respondió a tu ticket",
+    "lead": "Hay una nueva respuesta en el ticket #{id}, \"{subject}\".",
+    "button": "Ver y responder"
+  },
+  "statusChanged": {
+    "subject": "Ticket #{id}: {status}",
+    "preheaderClosed": "Responde y se reabre, no hace falta abrir uno nuevo.",
+    "preheaderOpen": "Alguien lo está revisando de nuevo.",
+    "heading": "Ticket #{id}: {status}",
+    "lead": "\"{subject}\" se marcó como {status}.",
+    "bodyClosed": "Si en realidad no está resuelto, responde en el ticket y se reabre. No hace falta abrir uno nuevo.",
+    "bodyOpen": "Alguien lo está revisando de nuevo. Te escribiremos cuando haya una respuesta.",
+    "button": "Ver el ticket"
+  }
+}

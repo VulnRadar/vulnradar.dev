@@ -8,6 +8,7 @@ import { markTeamInviteNotificationsHandled } from "@/lib/notifications/user-not
 import { teamsDisabledResponse } from "@/lib/teams/feature-gate";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { teamInviteResolvedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 
 /**
  * The current user's OWN pending team invitations, matched by their email, so
@@ -139,7 +140,12 @@ export const DELETE = withErrorHandling(async (request: Request) => {
           userId: invitedBy,
           userEmail: row.email,
           type: "team_changes",
-          emailContent: teamInviteResolvedEmail(row.team_name, email, false),
+          emailContent: await teamInviteResolvedEmail(
+            await resolveRecipientLocale({ userId: invitedBy }),
+            row.team_name,
+            email,
+            false,
+          ),
         });
       } catch (err) {
         console.error("Failed to notify inviter of decline:", err);

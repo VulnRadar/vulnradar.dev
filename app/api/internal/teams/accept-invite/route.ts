@@ -10,6 +10,7 @@ import { teamsDisabledResponse } from "@/lib/teams/feature-gate";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { teamInviteResolvedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 
 /**
  * Tell the person who sent an invite how it was answered.
@@ -37,7 +38,8 @@ async function notifyInviter(opts: {
     userId: opts.invitedBy,
     userEmail: email,
     type: "team_changes",
-    emailContent: teamInviteResolvedEmail(
+    emailContent: await teamInviteResolvedEmail(
+      await resolveRecipientLocale({ userId: opts.invitedBy }),
       opts.teamName,
       opts.inviteeEmail,
       opts.accepted,

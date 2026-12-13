@@ -301,12 +301,12 @@ export async function sendWeeklyDigests(): Promise<SendWeeklyDigestsStats> {
 
       if (digest) {
         // The recipient's language from the row already in hand, so the
-        // digest costs no lookup per user. sendNotificationEmail spreads this
-        // into sendEmail, which is where the shell reads it.
-        const emailContent = {
-          ...postureDigestEmail(digest),
-          locale: normalizeLocale(user.locale),
-        };
+        // digest costs no lookup per user. The builder writes the body in it
+        // and returns it with the content, which is where the shell reads it.
+        const emailContent = await postureDigestEmail(
+          normalizeLocale(user.locale),
+          digest,
+        );
         await sendNotificationEmail({
           userId: user.id,
           userEmail: user.email,

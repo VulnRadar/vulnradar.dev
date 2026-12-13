@@ -41,6 +41,7 @@ import { APP_NAME, ROUTES } from "@/lib/config/constants";
 import { serverAppUrl } from "@/lib/config/server-app-url";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { scanCompleteEmail, criticalFindingsEmail } from "@/lib/email/email";
+import { normalizeLocale } from "@/lib/i18n/recipient-locale";
 import {
   checkForNewCriticalOrHighFindings,
   type RegressionCheckResult,
@@ -593,12 +594,14 @@ async function sendScanEmails(
   params: ScanNotificationParams,
   regression: RegressionCheckResult | null,
 ): Promise<void> {
-  const { rows } = await pool.query<{ email: string }>(
-    "SELECT email FROM users WHERE id = $1",
+  const { rows } = await pool.query<{ email: string; locale: string | null }>(
+    "SELECT email, locale FROM users WHERE id = $1",
     [params.userId],
   );
   if (rows.length === 0) return;
   const userEmail = rows[0].email;
+  // Read with the address, so the scan mails cost no second lookup.
+  const locale = normalizeLocale(rows[0].locale);
 
   if (!params.silenceRoutineEmail) {
     try {
@@ -606,7 +609,8 @@ async function sendScanEmails(
         userId: params.userId,
         userEmail,
         type: "scan_complete",
-        emailContent: scanCompleteEmail(
+        emailContent: await scanCompleteEmail(
+          locale,
           params.target.value,
           params.summary,
           params.duration,
@@ -631,7 +635,8 @@ async function sendScanEmails(
         userId: params.userId,
         userEmail,
         type: "severity_alerts",
-        emailContent: criticalFindingsEmail(
+        emailContent: await criticalFindingsEmail(
+          locale,
           params.target.value,
           regression.newFindings,
           regression.outstandingFindings,
@@ -665,7 +670,8 @@ async function sendScanEmails(
       userId: params.userId,
       userEmail,
       type: "critical_findings",
-      emailContent: criticalFindingsEmail(
+      emailContent: await criticalFindingsEmail(
+        locale,
         params.target.value,
         fresh,
         outstanding,

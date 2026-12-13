@@ -21,6 +21,7 @@ import {
   profilePasswordChangedEmail,
   sendEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import pool from "@/lib/database/db";
 import {
@@ -77,7 +78,14 @@ function mailEmailChangeTarget(
       const rl = await checkRateLimit({ key, ...EMAIL_CHANGE_TARGET_LIMIT });
       if (!rl.allowed) return;
       try {
-        if (taken) await sendEmail({ to, ...addressInUseNoticeEmail() });
+        // The address belongs to another account, so its owner's language.
+        if (taken)
+          await sendEmail({
+            to,
+            ...(await addressInUseNoticeEmail(
+              await resolveRecipientLocale({ email: to }),
+            )),
+          });
         else
           await sendEmailVerification(userId, name, to, undefined, {
             awaitSend: true,
@@ -274,7 +282,8 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         ]);
 
         // Send account changes notification (non-blocking)
-        const emailContent = profileNameChangedEmail(
+        const emailContent = await profileNameChangedEmail(
+          await resolveRecipientLocale({ userId: session.userId }),
           currentName || "Not set",
           trimmed,
           { ipAddress: ip, userAgent },
@@ -559,10 +568,13 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       );
 
       // Send password change notification (non-blocking, respects user prefs)
-      const emailContent = profilePasswordChangedEmail({
-        ipAddress: ip,
-        userAgent,
-      });
+      const emailContent = await profilePasswordChangedEmail(
+        await resolveRecipientLocale({ userId: session.userId }),
+        {
+          ipAddress: ip,
+          userAgent,
+        },
+      );
       setImmediate(() => {
         sendNotificationEmail({
           userId: session.userId,

@@ -4,6 +4,7 @@ import { getSession, hashPassword } from "@/lib/auth";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
 import { backupCodesRegeneratedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
@@ -134,10 +135,13 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Send 2FA change notification email (don't await)
   const userAgent = (await getUserAgent()) || "Unknown";
 
-  const emailContent = backupCodesRegeneratedEmail({
-    ipAddress: ip,
-    userAgent,
-  });
+  const emailContent = await backupCodesRegeneratedEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    {
+      ipAddress: ip,
+      userAgent,
+    },
+  );
   sendNotificationEmail({
     userId: session.userId,
     userEmail: session.email,

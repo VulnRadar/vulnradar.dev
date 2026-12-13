@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sendEmail } from "@/lib/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   supportTicketReceivedEmail,
   supportTicketReplyEmail,
@@ -59,10 +60,10 @@ export async function notifyStaffOfTicketActivity(opts: {
   try {
     await sendEmail({
       to: SUPPORT_EMAIL,
-      ...supportTicketStaffAlertEmail({
-        ...opts,
-        inboxUrl: staffTicketUrl(opts.ticketId),
-      }),
+      ...(await supportTicketStaffAlertEmail(
+        await resolveRecipientLocale({ email: SUPPORT_EMAIL }),
+        { ...opts, inboxUrl: staffTicketUrl(opts.ticketId) },
+      )),
     });
   } catch (err) {
     logError("support", "could not email staff about a ticket", err, {
@@ -90,7 +91,10 @@ export async function confirmTicketToUser(opts: {
   try {
     await sendEmail({
       to: opts.ownerEmail,
-      ...supportTicketReceivedEmail(opts),
+      ...(await supportTicketReceivedEmail(
+        await resolveRecipientLocale({ email: opts.ownerEmail }),
+        opts,
+      )),
     });
   } catch (err) {
     logError("support", "could not confirm a ticket to its owner", err, {
@@ -118,6 +122,10 @@ export async function notifyUserOfStaffReply(opts: {
       type: "support_reply",
       title: "Support replied to your ticket",
       message: `Ticket #${opts.ticketId}: ${opts.subject}`,
+      // The bell renders these in the reader's language; the English above
+      // stays for a client or a catalog that has no such entry.
+      key: "supportReply",
+      params: { ticketId: opts.ticketId, subject: opts.subject },
       actionLabel: "View ticket",
       actionUrl: url,
       relatedType: "support_ticket",
@@ -134,7 +142,10 @@ export async function notifyUserOfStaffReply(opts: {
   try {
     await sendEmail({
       to: opts.ownerEmail,
-      ...supportTicketReplyEmail(opts),
+      ...(await supportTicketReplyEmail(
+        await resolveRecipientLocale({ userId: opts.ownerUserId }),
+        opts,
+      )),
     });
   } catch (err) {
     logError("support", "could not email a ticket reply", err, {
@@ -160,7 +171,10 @@ export async function notifyUserOfTicketStatus(opts: {
   try {
     await sendEmail({
       to: opts.ownerEmail,
-      ...supportTicketStatusChangedEmail(opts),
+      ...(await supportTicketStatusChangedEmail(
+        await resolveRecipientLocale({ email: opts.ownerEmail }),
+        opts,
+      )),
     });
   } catch (err) {
     logError("support", "could not email a ticket status change", err, {

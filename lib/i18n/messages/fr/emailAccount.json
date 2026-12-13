@@ -1,1 +1,287 @@
-{}
+{
+  "signupAttempt": {
+    "subject": "Quelqu'un a tenté de s'inscrire avec votre e-mail {app}",
+    "preheader": "Rien n'a été créé ni modifié. Connectez-vous ou réinitialisez le mot de passe.",
+    "heading": "Vous avez déjà un compte",
+    "leadNamed": "Bonjour {name}, quelqu'un vient de tenter de créer un compte {app} avec cette adresse e-mail. Vous en avez déjà un, donc rien n'a été créé ni modifié.",
+    "lead": "Quelqu'un vient de tenter de créer un compte {app} avec cette adresse e-mail. Vous en avez déjà un, donc rien n'a été créé ni modifié.",
+    "button": "Se connecter",
+    "forgot": "Mot de passe oublié ? {link}.",
+    "resetLink": "Réinitialisez-le ici",
+    "textSignIn": "Si c'était vous, connectez-vous plutôt :",
+    "textReset": "Si vous ne vous souvenez plus de votre mot de passe, réinitialisez-le :",
+    "ignore": "Si ce n'était pas vous, vous pouvez ignorer cet e-mail. Votre compte est intact, et la personne qui a envoyé le formulaire n'a pas su si cette adresse est enregistrée."
+  },
+  "addressInUse": {
+    "subject": "Quelqu'un a tenté d'utiliser cette adresse sur {app}",
+    "preheader": "Votre compte est intact et aucun lien n'a été envoyé.",
+    "heading": "Cette adresse est déjà utilisée",
+    "body": "Quelqu'un a tenté d'utiliser cette adresse pour un autre compte {app}. Rien n'a changé. Si c'était vous, connectez-vous au compte qui l'utilise déjà."
+  },
+  "passwordReset": {
+    "subject": "Réinitialisez votre mot de passe {app}",
+    "preheader": "Le lien fonctionne pendant {hours, plural, one {# heure} other {# heures}}. Ignorez ce message et votre mot de passe actuel reste inchangé.",
+    "heading": "Réinitialisez votre mot de passe",
+    "lead": "Quelqu'un a demandé à réinitialiser le mot de passe de votre compte {app}. Si c'était vous, choisissez-en un nouveau ci-dessous.",
+    "button": "Choisir un nouveau mot de passe",
+    "note": "Le lien fonctionne pendant {hours, plural, one {# heure} other {# heures}}, puis il cesse de fonctionner. Si vous n'avez rien demandé, vous pouvez ignorer cet e-mail et votre mot de passe actuel reste le même."
+  },
+  "passwordChanged": {
+    "subject": "Votre mot de passe {app} a été modifié",
+    "heading": "Votre mot de passe a été modifié",
+    "lead": "Le mot de passe de votre compte {app} vient d'être modifié.",
+    "twoFactorOn": "L'authentification à deux facteurs est activée, vous saisirez donc votre code d'authentification à votre prochaine connexion.",
+    "signedOut": "Toutes les sessions actives ont été déconnectées. Reconnectez-vous avec votre nouveau mot de passe."
+  },
+  "profilePasswordChanged": {
+    "preheader": "Modifié depuis {ip}. Vérifiez vos sessions si ce n'était pas vous.",
+    "lead": "Le mot de passe de votre compte {app} vient d'être mis à jour.",
+    "note": "Vous vous êtes connecté récemment sur un appareil partagé ? Vérifiez vos sessions actives dans les paramètres du profil et déconnectez tout ce que vous ne reconnaissez pas."
+  },
+  "profileNameChanged": {
+    "subject": "Le nom de votre compte {app} a été modifié",
+    "preheader": "{previous} est maintenant {current}.",
+    "heading": "Le nom de votre compte a été modifié",
+    "lead": "Le nom de votre compte {app} vient d'être mis à jour."
+  },
+  "profileEmailChanged": {
+    "subject": "L'e-mail de votre compte {app} a été modifié",
+    "preheader": "{previous} est maintenant {current}.",
+    "heading": "L'e-mail de votre compte a été modifié",
+    "lead": "L'adresse e-mail de votre compte {app} vient d'être mise à jour."
+  },
+  "twoFactorEnabled": {
+    "subject": "L'authentification à deux facteurs est activée sur votre compte {app}",
+    "preheader": "La connexion demande désormais un code d'authentification. Gardez vos codes de secours en lieu sûr.",
+    "heading": "L'authentification à deux facteurs est activée",
+    "lead": "L'authentification à deux facteurs vient d'être activée sur votre compte {app}. Désormais, vous saisirez un code de votre application d'authentification à chaque connexion.",
+    "note": "Gardez vos codes de secours en lieu sûr. Ils vous permettent de revenir si vous perdez l'accès à votre application d'authentification."
+  },
+  "twoFactorDisabled": {
+    "subject": "L'authentification à deux facteurs est désactivée sur votre compte {app}",
+    "preheader": "La connexion ne demande plus de code. Vous pouvez la réactiver à tout moment.",
+    "heading": "L'authentification à deux facteurs est désactivée",
+    "lead": "L'authentification à deux facteurs vient d'être désactivée sur votre compte {app}. La connexion ne demande plus de code d'authentification.",
+    "body": "L'authentification à deux facteurs est l'une des meilleures protections contre un mot de passe volé. Vous pouvez la réactiver à tout moment dans vos paramètres de sécurité."
+  },
+  "backupCodes": {
+    "subject": "Vos codes de secours {app} ont été régénérés",
+    "preheader": "Les anciens codes ont cessé de fonctionner dès la création du nouveau jeu.",
+    "heading": "Vos codes de secours ont été régénérés",
+    "lead": "Un nouveau jeu de codes de secours à deux facteurs vient d'être généré pour votre compte {app}.",
+    "body": "Vos anciens codes de secours ne fonctionnent plus. Conservez les nouveaux en lieu sûr, par exemple dans un gestionnaire de mots de passe."
+  },
+  "recoveryCode": {
+    "subject": "Votre code de récupération à deux facteurs {app}",
+    "preheader": "Utilisez-le une fois à l'étape à deux facteurs, puis générez un nouveau jeu de codes de secours.",
+    "heading": "Votre code de récupération à deux facteurs",
+    "lead": "{issuer} a émis un code de récupération à usage unique pour votre compte {app}, car vous avez demandé de l'aide pour y accéder.",
+    "textCode": "Votre code de récupération est {code}",
+    "caption": "Fonctionne une fois",
+    "howTo": "Connectez-vous avec votre mot de passe comme d'habitude. À l'étape à deux facteurs, choisissez « Utiliser un code de secours » et saisissez celui-ci. Il fonctionne une fois, et les codes de secours que vous aviez avant ne fonctionnent plus.",
+    "next": "Dès que vous êtes reconnecté, allez dans Profil > Sécurité, générez un nouveau jeu de codes de secours et réenregistrez votre application d'authentification.",
+    "warning": "Si vous n'avez rien demandé, votre compte est peut-être visé : changez votre mot de passe et contactez {support} immédiatement."
+  },
+  "signInCode": {
+    "subject": "Votre code de connexion {app}",
+    "preheader": "Le code expire dans {minutes, plural, one {# minute} other {# minutes}}. Nous ne vous demanderons jamais de le communiquer.",
+    "heading": "Votre code de connexion",
+    "lead": "Saisissez ce code pour terminer la connexion.",
+    "textCode": "Votre code de connexion {app} est {code}. Il expire dans {minutes, plural, one {# minute} other {# minutes}}.",
+    "caption": "Valable {minutes, plural, one {# minute} other {# minutes}}, une seule fois",
+    "neverShare": "Ne le communiquez jamais.",
+    "note": "{app} ne vous demandera pas ce code. Si vous n'avez pas essayé de vous connecter, changez votre mot de passe."
+  },
+  "emailTwoFactorEnabled": {
+    "subject": "L'authentification à deux facteurs par e-mail est activée sur votre compte {app}",
+    "preheader": "Chaque connexion envoie désormais un code de vérification à cette adresse.",
+    "heading": "L'authentification à deux facteurs par e-mail est activée",
+    "lead": "L'authentification à deux facteurs par e-mail vient d'être activée sur votre compte {app}. Vous recevrez un code de vérification par e-mail à chaque connexion."
+  },
+  "emailTwoFactorDisabled": {
+    "subject": "L'authentification à deux facteurs par e-mail est désactivée sur votre compte {app}",
+    "preheader": "La connexion n'envoie plus de code de vérification à cette adresse.",
+    "heading": "L'authentification à deux facteurs par e-mail est désactivée",
+    "lead": "L'authentification à deux facteurs par e-mail vient d'être désactivée sur votre compte {app}. La connexion n'envoie plus de code de vérification par e-mail.",
+    "body": "L'authentification à deux facteurs rend un mot de passe volé bien plus difficile à utiliser. Vous pouvez la réactiver à tout moment dans vos paramètres de sécurité."
+  },
+  "newLogin": {
+    "subject": "Nouvelle connexion à votre compte {app}",
+    "preheader": "{location}, {ip}. Rien à faire si c'était vous.",
+    "heading": "Nouvelle connexion à votre compte",
+    "lead": "Quelqu'un vient d'accéder à votre compte {app}. Si c'était vous, il n'y a rien à faire.",
+    "button": "Vérifier les sessions actives",
+    "via": {
+      "twoFactor": "Connexion à deux facteurs",
+      "trustedDevice": "Appareil de confiance",
+      "newSession": "Nouvelle session",
+      "newNetwork": "Un nouveau réseau",
+      "apiKeyNetwork": "Un réseau inconnu (clé API « {key} »)"
+    }
+  },
+  "failedLogins": {
+    "subject": "Tentatives de connexion échouées sur votre compte {app}",
+    "preheader": "{attempts, plural, one {# tentative de connexion échouée} other {# tentatives de connexion échouées}}, les nouvelles sont donc refusées pour le moment. Votre compte va bien.",
+    "heading": "Échecs de connexion répétés",
+    "lead": "{attempts, plural, one {Il y a eu # tentative de connexion échouée} other {Il y a eu # tentatives de connexion échouées}} sur votre compte {app} en peu de temps, les nouvelles tentatives sont donc refusées pour le moment. Elles peuvent venir de plusieurs adresses : celle ci-dessous est la dernière.",
+    "note": "Si c'était vous, il n'y a rien à faire. Sinon, changez votre mot de passe et activez dès maintenant l'authentification à deux facteurs."
+  },
+  "dataRequest": {
+    "preheader": "Nous avons {days} jours pour la traiter, et nous vous écrirons dès qu'elle sera terminée.",
+    "body": "Nous la traiterons sous {days} jours, comme l'exigent le RGPD et des règles de confidentialité similaires. Vous recevrez un autre e-mail une fois terminée.",
+    "export": {
+      "type": "Export de données",
+      "subject": "Nous avons reçu votre demande d'export de données",
+      "heading": "Demande d'export de données reçue",
+      "lead": "Votre demande d'export de données a été reçue et attend d'être examinée."
+    },
+    "deletion": {
+      "type": "Suppression de compte",
+      "subject": "Nous avons reçu votre demande de suppression de compte",
+      "heading": "Demande de suppression de compte reçue",
+      "lead": "Votre demande de suppression de compte a été reçue et attend d'être examinée."
+    }
+  },
+  "accountDeleted": {
+    "subject": "Votre compte {app} a été supprimé",
+    "preheader": "Analyses, planifications et clés API ont disparu. Dernier e-mail de notre part.",
+    "heading": "Votre compte a été supprimé",
+    "leadNamed": "Bonjour {name}, votre compte {app} et toutes ses données ont été supprimés définitivement.",
+    "lead": "Votre compte {app} et toutes ses données ont été supprimés définitivement.",
+    "gone": "Les analyses, planifications et clés API ont disparu et ne peuvent pas être récupérées. Les données de paiement ne sont conservées que sous forme anonymisée, pour la comptabilité.",
+    "last": "C'est le dernier e-mail que nous enverrons à cette adresse.",
+    "notYou": "Ce n'était pas vous ?",
+    "notYouBody": "Quelqu'un avait votre mot de passe. Changez-le partout où vous l'utilisiez.",
+    "thanks": "Merci d'avoir essayé {app}."
+  },
+  "sessionRevoked": {
+    "subject": "Vous avez été déconnecté de toutes vos sessions {app}",
+    "preheader": "Déconnexion depuis {ip}. Reconnectez-vous sur chaque appareil.",
+    "heading": "Vous avez été déconnecté partout",
+    "lead": "Toutes les sessions actives de votre compte {app} viennent d'être déconnectées. Vous devrez vous reconnecter sur chaque appareil."
+  },
+  "emailVerified": {
+    "subject": "Votre e-mail {app} est vérifié",
+    "preheader": "Collez une URL et la première analyse prend environ trois secondes.",
+    "heading": "Votre e-mail est vérifié",
+    "leadNamed": "Bonjour {name}, votre adresse est confirmée et votre compte {app} est pleinement actif.",
+    "lead": "Votre adresse est confirmée et votre compte {app} est pleinement actif.",
+    "body": "Collez une URL dans le tableau de bord et la première analyse prend environ trois secondes. Aucun agent à installer.",
+    "button": "Lancer votre première analyse",
+    "docs": "La {docs} couvre l'API, les analyses planifiées et les intégrations CI si vous en avez besoin.",
+    "docsLink": "documentation",
+    "docsButton": "Lire la documentation"
+  },
+  "loginMethod": {
+    "subjectConnected": "{provider} a été connecté à votre compte {app}",
+    "subjectDisconnected": "{provider} a été déconnecté de votre compte {app}",
+    "headingConnected": "Une méthode de connexion a été ajoutée",
+    "headingDisconnected": "Une méthode de connexion a été retirée",
+    "leadConnected": "{provider} vient d'être connecté à votre compte {app}.",
+    "leadDisconnected": "{provider} vient d'être déconnecté de votre compte {app}.",
+    "connected": "La connexion avec {provider} fonctionne désormais sur ce compte.",
+    "disconnected": "La connexion avec {provider} ne fonctionne plus. Vérifiez que vous avez encore un mot de passe ou un autre fournisseur utilisable."
+  },
+  "googleRemoved": {
+    "subject": "Définissez un mot de passe pour continuer à vous connecter à {app}",
+    "preheader": "La connexion Google a été retirée. Votre compte et vos analyses sont inchangés.",
+    "heading": "La connexion Google a été retirée",
+    "intro": "{app} ne propose plus la connexion Google, et votre compte l'utilisait pour se connecter. Votre compte, ses analyses et ses paramètres sont inchangés.",
+    "setPassword": "Définissez un mot de passe et connectez-vous désormais avec votre e-mail.",
+    "button": "Définir un mot de passe",
+    "linkLater": "Une fois connecté, vous pouvez associer GitHub ou Discord dans Profil, Réseaux sociaux si vous préférez vous connecter d'un clic."
+  },
+  "adminChange": {
+    "subject": "Un administrateur a mis à jour votre compte {app}",
+    "preheader": "{count, plural, one {# champ modifié} other {# champs modifiés}} par {admin}.",
+    "heading": "Votre compte a été mis à jour",
+    "lead": "Bonjour {name}, {admin} a modifié certaines informations de votre compte {app} le {date}.",
+    "footer": "Si quelque chose vous semble incorrect, contactez l'équipe à {support}."
+  },
+  "adminMessage": {
+    "preheader": "De {admin}, de l'équipe {app}.",
+    "lead": "Bonjour {name}, un message de l'équipe {app}.",
+    "from": "{admin} (équipe {app})",
+    "footer": "Si quelque chose mérite d'être précisé, contactez l'équipe à {support}."
+  },
+  "apiKeyCreated": {
+    "subject": "Une nouvelle clé API a été créée sur votre compte {app}",
+    "preheader": "Une nouvelle clé API peut désormais appeler l'API en votre nom.",
+    "heading": "Une nouvelle clé API a été créée",
+    "lead": "Une nouvelle clé API vient d'être ajoutée à votre compte {app}.",
+    "note": "Si vous n'avez pas créé cette clé, révoquez-la dans vos paramètres API et écrivez à {support}."
+  },
+  "apiKeyRevoked": {
+    "subject": "Une clé API a été révoquée sur votre compte {app}",
+    "preheader": "{key} ne peut plus s'authentifier. Les requêtes qui l'utilisent échouent désormais.",
+    "heading": "Une clé API a été révoquée",
+    "lead": "La clé API « {key} » vient d'être révoquée sur votre compte {app}. Elle ne peut plus servir à authentifier des requêtes API.",
+    "note": "Si vous n'avez pas révoqué cette clé, quelqu'un a peut-être accès à votre compte. Changez votre mot de passe et écrivez à {support}."
+  },
+  "apiKeyRotated": {
+    "subject": "Une clé API a été renouvelée sur votre compte {app}",
+    "preheader": "{key} a un nouveau secret. L'ancien a cessé de fonctionner immédiatement.",
+    "heading": "Une clé API a été renouvelée",
+    "lead": "Une clé API de votre compte {app} vient d'être renouvelée. L'ancienne clé cesse de fonctionner et une nouvelle prend sa place.",
+    "note": "Si vous n'avez pas renouvelé cette clé, révoquez-la dans vos paramètres API et écrivez à {support}."
+  },
+  "apiKeyBindingReset": {
+    "subject": "Le verrouillage IP d'une clé API a été retiré",
+    "preheader": "{key} accepte désormais les requêtes de n'importe quelle adresse.",
+    "heading": "Le verrouillage IP d'une clé API a été retiré",
+    "lead": "La liaison IP de votre clé API « {key} » vient d'être supprimée. Elle accepte désormais les requêtes de n'importe quelle adresse et se lie à la première qu'elle voit.",
+    "note": "Si ce n'était pas vous, révoquez la clé dans vos paramètres API et écrivez à {support}."
+  },
+  "apiKeyExpiring": {
+    "subject": "Votre clé API {key} expire le {date}",
+    "preheader": "Les appels avec {key} échoueront après le {date}.",
+    "heading": "Une clé API va bientôt expirer",
+    "lead": "Votre clé API « {key} » expire le {date}. Les appels qui l'utilisent échoueront après cette date.",
+    "body": "Si quelque chose l'utilise encore, créez une remplaçante dans Profil > Développeur > Clés API et basculez avant cette date.",
+    "button": "Ouvrir les clés API"
+  },
+  "rateLimited": {
+    "subject": "Votre clé API {app} a été limitée",
+    "preheader": "{key} a été limitée depuis {ip}. Les requêtes reprennent quand la fenêtre est réinitialisée.",
+    "heading": "Votre clé API a été limitée",
+    "lead": "Votre clé API {app} a atteint sa limite de requêtes et est temporairement limitée. Les requêtes passeront de nouveau une fois la fenêtre réinitialisée.",
+    "note": "La limite dépend de votre offre et se réinitialise sous {hours} heures. Si vous l'atteignez souvent, étalez vos requêtes ou passez à une offre supérieure pour plus de marge."
+  },
+  "webhookCreated": {
+    "subject": "Un webhook a été créé sur votre compte {app}",
+    "preheader": "{name} ({type}) recevra désormais les événements d'analyse.",
+    "heading": "Un webhook a été créé",
+    "lead": "Un nouveau webhook vient d'être ajouté à votre compte {app}.",
+    "note": "Si vous n'avez pas créé ce webhook, supprimez-le dans vos paramètres de webhooks."
+  },
+  "webhookDeleted": {
+    "subject": "Un webhook a été supprimé de votre compte {app}",
+    "preheader": "{name} ne recevra plus les événements d'analyse.",
+    "heading": "Un webhook a été supprimé",
+    "lead": "Le webhook « {name} » vient d'être retiré de votre compte {app}. Il ne recevra plus les événements d'analyse.",
+    "note": "Si vous n'avez pas supprimé ce webhook, vérifiez l'activité de votre compte et changez votre mot de passe."
+  },
+  "webhookModified": {
+    "subject": "Un webhook a été modifié sur votre compte {app}",
+    "preheader": "{name} : {changes} modifié.",
+    "heading": "Un webhook a été modifié",
+    "leadTeammate": "Un membre de l'équipe ayant accès à ce webhook vient de modifier le webhook « {name} » sur votre compte {app}.",
+    "leadSelf": "Une personne connectée à votre compte vient de modifier le webhook « {name} » sur votre compte {app}.",
+    "note": "Si ce n'était ni vous ni une personne de confiance, supprimez le webhook dans vos paramètres de webhooks et renouvelez son secret de signature.",
+    "change": {
+      "address": "adresse",
+      "type": "type",
+      "resumed": "repris",
+      "paused": "en pause",
+      "team": "équipe"
+    }
+  },
+  "webhookSecretRotated": {
+    "subject": "Le secret de signature d'un webhook a été renouvelé",
+    "preheader": "Les livraisons de {name} échoueront à la vérification de signature tant que vous n'aurez pas mis à jour le récepteur.",
+    "heading": "Un secret de signature de webhook a été renouvelé",
+    "lead": "Le secret de signature de votre webhook « {name} » vient d'être renouvelé.",
+    "note": "Tout récepteur qui vérifie encore avec l'ancien secret rejettera les livraisons. Copiez le nouveau secret depuis vos paramètres de webhooks et mettez-le à jour là-bas.",
+    "button": "Ouvrir les paramètres de webhooks"
+  }
+}

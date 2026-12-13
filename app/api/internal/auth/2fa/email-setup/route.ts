@@ -7,6 +7,7 @@ import {
   isEmailConfigured,
   sendEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import pool from "@/lib/database/db";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
@@ -128,10 +129,13 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   // Non-blocking notification email
   const ua = await getUserAgent();
-  const emailContent = email2FAEnabledEmail({
-    ipAddress: ip || "Unknown",
-    userAgent: ua || "Unknown",
-  });
+  const emailContent = await email2FAEnabledEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    {
+      ipAddress: ip || "Unknown",
+      userAgent: ua || "Unknown",
+    },
+  );
   setImmediate(() => {
     sendNotificationEmail({
       userId: session.userId,
@@ -254,10 +258,13 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
 
   // Non-blocking notification email
   const ua = await getUserAgent();
-  const emailContent = email2FADisabledEmail({
-    ipAddress: ip || "Unknown",
-    userAgent: ua || "Unknown",
-  });
+  const emailContent = await email2FADisabledEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    {
+      ipAddress: ip || "Unknown",
+      userAgent: ua || "Unknown",
+    },
+  );
   setImmediate(() => {
     sendNotificationEmail({
       userId: session.userId,

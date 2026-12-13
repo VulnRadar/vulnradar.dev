@@ -29,8 +29,8 @@ function allParts(t: {
   return [t.subject, t.preheader, t.text, t.html];
 }
 
-describe("paymentFailedEmail: the first failed renewal", () => {
-  const email = paymentFailedEmail({
+describe("paymentFailedEmail: the first failed renewal", async () => {
+  const email = await paymentFailedEmail("en", {
     planName: "Pro Supporter",
     amountCents: 1000,
     currency: "usd",
@@ -50,8 +50,8 @@ describe("paymentFailedEmail: the first failed renewal", () => {
     expect(email.html).toContain(`${APP_URL}/profile?tab=billing`);
   });
 
-  it("still says it will be retried when Stripe gave no date", () => {
-    const undated = paymentFailedEmail({
+  it("still says it will be retried when Stripe gave no date", async () => {
+    const undated = await paymentFailedEmail("en", {
       planName: "Pro Supporter",
       amountCents: 1000,
       currency: "usd",
@@ -64,11 +64,11 @@ describe("paymentFailedEmail: the first failed renewal", () => {
     expect(email.html).toMatch(/if the retry fails too/i);
   });
 
-  it("keeps the retry wording and drops the cancellation when the rule does not apply", () => {
+  it("keeps the retry wording and drops the cancellation when the rule does not apply", async () => {
     // A staff account, a gift holder or an invoice that is not a renewal: the
     // two-strike rule never cancels those, so the email must not promise it.
     for (const nextAttempt of ["November 15, 2026", null]) {
-      const exempt = paymentFailedEmail({
+      const exempt = await paymentFailedEmail("en", {
         planName: "Pro Supporter",
         amountCents: 1000,
         currency: "usd",
@@ -84,8 +84,8 @@ describe("paymentFailedEmail: the first failed renewal", () => {
   });
 });
 
-describe("planCancelledEmail: the second failed renewal", () => {
-  const email = planCancelledEmail({
+describe("planCancelledEmail: the second failed renewal", async () => {
+  const email = await planCancelledEmail("en", {
     planName: "Elite Supporter",
     amountCents: 2500,
     currency: "usd",
@@ -116,8 +116,8 @@ describe("planCancelledEmail: the second failed renewal", () => {
     }
   });
 
-  it("escapes a plan name that carries markup", () => {
-    const hostile = planCancelledEmail({
+  it("escapes a plan name that carries markup", async () => {
+    const hostile = await planCancelledEmail("en", {
       planName: "<script>alert(1)</script>",
       amountCents: 100,
       currency: "usd",

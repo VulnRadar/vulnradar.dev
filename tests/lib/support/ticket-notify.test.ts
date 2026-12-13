@@ -16,26 +16,47 @@ vi.mock("@/lib/email", () => ({
   sendEmail: (...args: unknown[]) => mockSendEmail(...args),
 }));
 
+// The recipient's saved language, by id or by address. German for the owner
+// so a test can tell the locale that reached the builder from a default.
+const mockResolveLocale = vi.fn(
+  async (r: { userId?: number | null; email?: string | null }) =>
+    r.userId === 3 || r.email === "owner.private@example.com" ? "de" : "en",
+);
+vi.mock("@/lib/i18n/recipient-locale", () => ({
+  resolveRecipientLocale: (r: { userId?: number; email?: string }) =>
+    mockResolveLocale(r),
+}));
+
 vi.mock("@/lib/email/email", () => ({
-  supportTicketStaffAlertEmail: (opts: { ticketId: number }) => ({
+  supportTicketStaffAlertEmail: (
+    locale: string,
+    opts: { ticketId: number },
+  ) => ({
     subject: `Ticket #${opts.ticketId}`,
     html: "<p>staff</p>",
     text: "staff",
+    locale,
   }),
-  supportTicketReceivedEmail: (opts: { ticketId: number }) => ({
+  supportTicketReceivedEmail: (locale: string, opts: { ticketId: number }) => ({
     subject: `Received #${opts.ticketId}`,
     html: "<p>received</p>",
     text: "received",
+    locale,
   }),
-  supportTicketReplyEmail: (opts: { ticketId: number }) => ({
+  supportTicketReplyEmail: (locale: string, opts: { ticketId: number }) => ({
     subject: `Reply #${opts.ticketId}`,
     html: "<p>reply</p>",
     text: "reply",
+    locale,
   }),
-  supportTicketStatusChangedEmail: (opts: { ticketId: number }) => ({
+  supportTicketStatusChangedEmail: (
+    locale: string,
+    opts: { ticketId: number },
+  ) => ({
     subject: `Status #${opts.ticketId}`,
     html: "<p>status</p>",
     text: "status",
+    locale,
   }),
 }));
 
@@ -142,6 +163,23 @@ describe("notifyUserOfStaffReply", () => {
     body: "b",
   };
 
+  it("writes the reply in the owner's language, looked up by the account id", async () => {
+    await notifyUserOfStaffReply(opts);
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 3 });
+    expect(mockSendEmail.mock.calls[0][0].locale).toBe("de");
+  });
+
+  it("gives the bell the supportReply key with the ticket number and subject", async () => {
+    await notifyUserOfStaffReply(opts);
+    expect(mockCreateNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "supportReply",
+        params: { ticketId: 9, subject: "s" },
+        message: "Ticket #9: s",
+      }),
+    );
+  });
+
   it("still emails when the bell notification fails, and logs the bell", async () => {
     mockCreateNotification.mockRejectedValue(new Error("notifications down"));
     await notifyUserOfStaffReply(opts);
@@ -190,5 +228,16 @@ describe("notifyUserOfTicketStatus", () => {
       status: "resolved",
     });
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("writes the status change in the owner's language, by their address", async () => {
+    await notifyUserOfTicketStatus({
+      ticketId: 5,
+      subject: "s",
+      ownerEmail: OWNER_EMAIL,
+      status: "resolved",
+    });
+    expect(mockResolveLocale).toHaveBeenCalledWith({ email: OWNER_EMAIL });
+    expect(mockSendEmail.mock.calls[0][0].locale).toBe("de");
   });
 });

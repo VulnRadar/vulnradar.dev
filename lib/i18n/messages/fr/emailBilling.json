@@ -1,1 +1,87 @@
-{}
+{
+  "manageButton": "Gérer l'abonnement",
+  "invoiceButton": "Télécharger la facture",
+  "credit": {
+    "ai": "{count, plural, one {# jeton d'analyse IA} other {# jetons d'analyse IA}}",
+    "github": "{count, plural, one {# jeton de revue GitHub} other {# jetons de revue GitHub}}",
+    "browserbase": "{count, plural, one {# minute Browserbase} other {# minutes Browserbase}}"
+  },
+  "code": {
+    "subject": "Votre code d'accès à la facturation {app}",
+    "preheader": "Le code expire dans {minutes, plural, one {# minute} other {# minutes}} et déverrouille la facturation une fois.",
+    "heading": "Code d'accès à la facturation",
+    "lead": "Saisissez ce code pour voir vos informations de facturation.",
+    "textCode": "Votre code d'accès à la facturation {app} est {code}. Il expire dans {minutes, plural, one {# minute} other {# minutes}}.",
+    "caption": "Valable {minutes, plural, one {# minute} other {# minutes}}",
+    "note": "Il vous faudra un nouveau code à chaque ouverture de la facturation. Ne le communiquez à personne.",
+    "body": "Nous le demandons pour que vos informations de paiement restent verrouillées même si quelqu'un accède à votre compte, puisque seul votre e-mail peut les déverrouiller.",
+    "ignore": "Si vous n'avez rien demandé, sécurisez votre compte."
+  },
+  "receipt": {
+    "subject": "Votre reçu de paiement {app}",
+    "preheader": "{amount} pour {plan} le {date}.",
+    "heading": "Paiement reçu",
+    "lead": "Merci, votre paiement de {amount} pour {plan} a bien été effectué. Voici votre reçu.",
+    "manage": "Gérez votre abonnement ou mettez à jour votre carte à tout moment depuis vos {link}.",
+    "billingSettings": "paramètres de facturation"
+  },
+  "paymentFailed": {
+    "subject": "{app} n'a pas pu traiter votre paiement",
+    "preheader": "Le paiement de {amount} pour {plan} a été refusé. Nous réessaierons, mettez donc la carte à jour d'ici là.",
+    "heading": "Votre paiement n'est pas passé",
+    "lead": "Nous n'avons pas pu débiter {amount} de votre carte pour votre abonnement {plan}.",
+    "staysActive": "Votre offre reste active pendant que nous réessayons.",
+    "retryOn": "Nous réessaierons de débiter la carte le {date}.",
+    "retrySoon": "Nous réessaierons automatiquement de débiter la carte dans les prochains jours.",
+    "consequence": "Si la nouvelle tentative échoue aussi, l'abonnement est résilié et le compte passe à l'offre gratuite.",
+    "button": "Mettre à jour le moyen de paiement"
+  },
+  "planCancelled": {
+    "subject": "Votre abonnement {plan} a été résilié",
+    "preheader": "Le renouvellement de {amount} a échoué deux fois. Le compte est maintenant sur l'offre gratuite.",
+    "heading": "Votre abonnement a été résilié",
+    "lead": "Nous n'avons pas pu débiter {amount} de votre carte pour votre abonnement {plan}. Le paiement a échoué deux fois, l'abonnement est donc résilié.",
+    "note": "Le compte est maintenant sur l'offre gratuite, et la carte ne sera plus débitée.",
+    "button": "Se réabonner"
+  },
+  "subscription": {
+    "preheader": "L'offre est désormais {plan}. Statut : {status}.",
+    "reactivate": "Réactiver l'abonnement",
+    "upgraded": {
+      "subject": "Vous êtes maintenant sur {plan}",
+      "heading": "Votre offre a été améliorée",
+      "lead": "Vous êtes maintenant sur {plan}. Les limites plus élevées s'appliquent immédiatement à votre compte."
+    },
+    "downgraded": {
+      "subject": "Votre offre est passée à {plan}",
+      "heading": "Votre offre a été modifiée",
+      "lead": "Votre abonnement est maintenant {plan}. Les nouvelles limites s'appliquent à partir de votre prochain cycle de facturation."
+    },
+    "canceled": {
+      "subject": "Votre abonnement {app} a été résilié",
+      "heading": "Votre abonnement a été résilié",
+      "lead": "Votre abonnement {plan} est résilié. Vous conservez ses fonctionnalités jusqu'à la fin de la période déjà payée, puis le compte passe à l'offre gratuite."
+    },
+    "renewed": {
+      "subject": "Votre abonnement {app} a été renouvelé",
+      "heading": "Votre abonnement a été renouvelé",
+      "lead": "Votre abonnement {plan} est actif pour un nouveau cycle. Rien à faire."
+    }
+  },
+  "creditReceipt": {
+    "subject": "Votre reçu de crédits {app}",
+    "preheader": "{credits} pour {amount}, déjà sur votre solde.",
+    "heading": "Crédits ajoutés",
+    "lead": "Votre paiement de {amount} a bien été effectué et les crédits sont déjà sur votre solde.",
+    "balanceButton": "Consulter votre solde",
+    "body": "Les crédits n'expirent pas et sont utilisés du plus ancien au plus récent. Cet achat n'a mis en place aucun paiement récurrent."
+  },
+  "creditRefund": {
+    "subject": "{amount} a été remboursé et les crédits ont été retirés",
+    "preheader": "{credits} ont été retirés de votre solde.",
+    "heading": "Un achat de crédits a été remboursé",
+    "disputed": "Votre banque a ouvert une contestation sur le paiement, nous l'avons donc annulé.",
+    "refunded": "Le paiement a été remboursé, nous l'avons donc annulé.",
+    "note": "Votre solde ne les inclut plus. Si quelque chose vous semble incorrect, écrivez à {support} et nous réglerons cela."
+  }
+}

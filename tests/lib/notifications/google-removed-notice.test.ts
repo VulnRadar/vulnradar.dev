@@ -209,7 +209,7 @@ describe("googleRemovedNoticeEmail", () => {
 
   it("has a text and an HTML part that say the account is intact and how to get back in", async () => {
     const { googleRemovedNoticeEmail } = await import("@/lib/email/email");
-    const t = googleRemovedNoticeEmail(url);
+    const t = await googleRemovedNoticeEmail("en", url);
 
     expect(t.template).toBe("googleRemovedNotice");
     expect(t.subject).toMatch(/Set a password/);
@@ -229,7 +229,7 @@ describe("googleRemovedNoticeEmail", () => {
       await vi.importActual<typeof import("@/lib/email/email")>(
         "@/lib/email/email",
       );
-    const t = actual.googleRemovedNoticeEmail(url);
+    const t = await actual.googleRemovedNoticeEmail("en", url);
     expect(t.html).not.toMatch(/<img/i);
     const hrefs = [...t.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     expect(hrefs.length).toBeGreaterThan(0);

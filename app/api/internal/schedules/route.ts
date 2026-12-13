@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { scheduleCreatedEmail, scheduleDeletedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { validateScanTarget } from "@/lib/scanner/safe-fetch";
@@ -446,10 +447,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // audit-log: trusted client IP only.
   const ip = (await getClientIp()) || "Unknown";
   const userAgent = request.headers.get("user-agent") || "Unknown";
-  const emailContent = scheduleCreatedEmail(url, freq, {
-    ipAddress: ip,
-    userAgent,
-  });
+  const emailContent = await scheduleCreatedEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    url,
+    freq,
+    {
+      ipAddress: ip,
+      userAgent,
+    },
+  );
 
   sendNotificationEmail({
     userId: session.userId,
@@ -821,10 +827,14 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
     // audit-log: trusted client IP only.
     const ip = (await getClientIp()) || "Unknown";
     const userAgent = request.headers.get("user-agent") || "Unknown";
-    const emailContent = scheduleDeletedEmail(scheduleResult.rows[0].url, {
-      ipAddress: ip,
-      userAgent,
-    });
+    const emailContent = await scheduleDeletedEmail(
+      await resolveRecipientLocale({ userId: session.userId }),
+      scheduleResult.rows[0].url,
+      {
+        ipAddress: ip,
+        userAgent,
+      },
+    );
 
     sendNotificationEmail({
       userId: session.userId,

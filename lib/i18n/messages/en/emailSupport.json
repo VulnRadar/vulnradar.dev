@@ -1,1 +1,75 @@
-{}
+{
+  "ticketSubject": "[Ticket #{id}] {subject}",
+  "replySubject": "Re: [Ticket #{id}] {subject}",
+  "replyTime": "We reply to most tickets within {from} to {to} hours.",
+  "category": {
+    "billing": "Billing",
+    "scanning": "Scanning",
+    "account": "Account",
+    "other": "Other"
+  },
+  "status": {
+    "open": "Open",
+    "awaiting_staff": "Awaiting staff",
+    "awaiting_user": "Awaiting your reply",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "contactCategory": {
+    "bug": "Bug Report",
+    "feature": "Feature Request",
+    "security": "Security Issue",
+    "help": "General Help",
+    "billing": "Billing Issue",
+    "enterprise": "Enterprise",
+    "staff_application": "Staff Application",
+    "feedback": "Feedback",
+    "other": "Other"
+  },
+  "contact": {
+    "subject": "New contact submission #{id} ({category})",
+    "preheader": "Open the contact inbox to read it.",
+    "heading": "New contact submission",
+    "lead": "Submission #{id} came in through the contact form, filed under {category}.",
+    "button": "Open the contact inbox",
+    "note": "The sender's name, address and message are in the inbox, not in this email."
+  },
+  "contactConfirmation": {
+    "subject": "We got your message",
+    "lead": "Thanks for reaching out. Your request ({category}) is in our queue.",
+    "responseSecurity": "We acknowledge security reports within {hours, plural, one {# hour} other {# hours}}.",
+    "response": "We usually reply within {from} to {to} hours.",
+    "followUp": "To add anything, reply to this email and it reaches our support inbox.",
+    "signoff": "The {app} support team"
+  },
+  "received": {
+    "heading": "Your ticket is open",
+    "lead": "Ticket #{id} is in our queue.",
+    "whatYouSent": "What you sent:",
+    "button": "Track this ticket"
+  },
+  "staffAlert": {
+    "preheader": "{category} from {from}",
+    "headingNew": "New support ticket",
+    "headingReply": "New reply on a ticket",
+    "leadNew": "{from} opened ticket #{id}.",
+    "leadReply": "{from} replied on ticket #{id}.",
+    "button": "Open the support inbox"
+  },
+  "reply": {
+    "preheader": "Reply on the ticket and it stays on the same thread.",
+    "heading": "Support replied to your ticket",
+    "lead": "There's a new reply on ticket #{id}, \"{subject}\".",
+    "button": "View and reply"
+  },
+  "statusChanged": {
+    "subject": "Ticket #{id}: {status}",
+    "preheaderClosed": "Reply on it and it reopens, no need to start a new one.",
+    "preheaderOpen": "Someone is looking at it again.",
+    "heading": "Ticket #{id}: {status}",
+    "lead": "\"{subject}\" was marked {status}.",
+    "bodyClosed": "If it isn't actually sorted, reply on the ticket and it reopens. You don't need to start a new one.",
+    "bodyOpen": "Someone is looking at it again. We'll email you when there's a reply.",
+    "button": "View the ticket"
+  }
+}

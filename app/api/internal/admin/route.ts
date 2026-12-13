@@ -107,15 +107,17 @@ import { pluralize } from "@/lib/ui/plural";
 async function sendNotificationIfEnabled(
   shouldSend: boolean | undefined,
   to: string,
-  emailPayload: { subject: string; text: string; html: string },
+  emailPayload: {
+    subject: string;
+    text: string;
+    html: string;
+    locale: Locale;
+  },
   unsubscribeToken?: string,
-  locale?: Locale,
 ) {
   if (shouldSend !== false) {
     // default to true if not specified
-    sendEmail({ to, ...emailPayload, unsubscribeToken, locale }).catch(
-      console.error,
-    );
+    sendEmail({ to, ...emailPayload, unsubscribeToken }).catch(console.error);
   }
 }
 
@@ -723,6 +725,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
   if (!targetRes.rows[0])
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   const targetUser = targetRes.rows[0];
+  // Read before any action runs: an email change or a delete leaves no account
+  // at the address the notice goes to, and the notice is still theirs to read.
+  const recipientLocale = normalizeLocale(targetUser.locale);
 
   // god_mode: the designated first-user account cannot be targeted by
   // ANY admin-panel action from anyone else, no matter the caller's own
@@ -878,7 +883,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayload = adminAccountChangeEmail({
+      const emailPayload = await adminAccountChangeEmail(recipientLocale, {
         userName,
         adminName,
         changes: [
@@ -1010,7 +1015,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       await sendNotificationIfEnabled(
         notifyUser,
         targetUser.email,
-        passwordChangedEmail(false, {
+        await passwordChangedEmail(recipientLocale, false, {
           ipAddress: ip,
           userAgent: "Administrator action",
         }),
@@ -1061,7 +1066,8 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       );
 
       const resetLink = `${secretLinkAppUrl()}/reset-password?token=${resetToken}`;
-      const emailPayloadPwd = passwordResetEmail(
+      const emailPayloadPwd = await passwordResetEmail(
+        recipientLocale,
         resetLink,
         await getSetting("PASSWORD_RESET_HOURS"),
       );
@@ -1092,7 +1098,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadSess = adminAccountChangeEmail({
+      const emailPayloadSess = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameSess,
         adminName: adminNameSess,
         changes: [
@@ -1152,7 +1158,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       await sendNotificationIfEnabled(
         notifyUser,
         targetUser.email,
-        adminAccountChangeEmail({
+        await adminAccountChangeEmail(recipientLocale, {
           userName: userNameKey,
           adminName: adminNameKey,
           changes: [
@@ -1184,7 +1190,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadKeys = adminAccountChangeEmail({
+      const emailPayloadKeys = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameKeys,
         adminName: adminNameKeys,
         changes: [
@@ -1224,7 +1230,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadDis = adminAccountChangeEmail({
+      const emailPayloadDis = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameDis,
         adminName: adminNameDis,
         changes: [
@@ -1263,7 +1269,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadEn = adminAccountChangeEmail({
+      const emailPayloadEn = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameEn,
         adminName: adminNameEn,
         changes: [
@@ -1321,7 +1327,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
           getAdminName(session.userId),
           getUserName(userId),
         ]);
-        const emailPayload = adminAccountChangeEmail({
+        const emailPayload = await adminAccountChangeEmail(recipientLocale, {
           userName,
           adminName,
           changes: [
@@ -1525,7 +1531,11 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       const adminIssuer = await getAdminName(session.userId);
       await sendEmail({
         to: targetUser.email,
-        ...twoFactorRecoveryCodeEmail(recoveryCode, adminIssuer),
+        ...(await twoFactorRecoveryCodeEmail(
+          recipientLocale,
+          recoveryCode,
+          adminIssuer,
+        )),
       });
 
       await pool.query("UPDATE users SET backup_codes = $1 WHERE id = $2", [
@@ -1770,7 +1780,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
 
       // Send the notification email only if user notification is enabled
       if (notifyUser !== false) {
-        const emailPayload = adminNotificationEmail({
+        const emailPayload = await adminNotificationEmail(recipientLocale, {
           userName: targetUser.name || targetUser.email,
           adminName,
           title,
@@ -1988,31 +1998,34 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadLogout = adminAccountChangeEmail({
-        userName: userNameLogout,
-        adminName: adminNameLogout,
-        changes: [
-          {
-            field: "Active Sessions",
-            oldValue: "All sessions",
-            newValue: "Revoked",
-          },
-          // Claimed only when it happened. This list was unconditional, so a
-          // moderator, who cannot revoke keys, sent the account an email
-          // saying their API keys had been revoked while the keys kept
-          // working.
-          ...(mayRevokeKeys
-            ? [
-                {
-                  field: "API Keys",
-                  oldValue: "All keys",
-                  newValue: "Revoked",
-                },
-              ]
-            : []),
-        ],
-        timestamp: new Date(),
-      });
+      const emailPayloadLogout = await adminAccountChangeEmail(
+        recipientLocale,
+        {
+          userName: userNameLogout,
+          adminName: adminNameLogout,
+          changes: [
+            {
+              field: "Active Sessions",
+              oldValue: "All sessions",
+              newValue: "Revoked",
+            },
+            // Claimed only when it happened. This list was unconditional, so a
+            // moderator, who cannot revoke keys, sent the account an email
+            // saying their API keys had been revoked while the keys kept
+            // working.
+            ...(mayRevokeKeys
+              ? [
+                  {
+                    field: "API Keys",
+                    oldValue: "All keys",
+                    newValue: "Revoked",
+                  },
+                ]
+              : []),
+          ],
+          timestamp: new Date(),
+        },
+      );
       await sendNotificationIfEnabled(
         notifyUser,
         targetUser.email,
@@ -2349,7 +2362,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadN = adminAccountChangeEmail({
+      const emailPayloadN = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameN,
         adminName: adminNameN,
         changes: [
@@ -2436,7 +2449,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       // be able to suppress it by unticking "notify user" in the panel. The
       // write above also clears email_verified_at, and the action is
       // password-gated for the calling admin via PASSWORD_GATED_ACTIONS.
-      const emailPayloadOld = adminAccountChangeEmail({
+      const emailPayloadOld = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameE,
         adminName: adminNameE,
         changes: [
@@ -2449,11 +2462,10 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       sendEmail({
         to: oldEmail,
         ...emailPayloadOld,
-        locale: normalizeLocale(targetUser.locale),
       }).catch(console.error);
 
       // Notification to NEW email (welcome/verification)
-      const emailPayloadNew = adminAccountChangeEmail({
+      const emailPayloadNew = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameE,
         adminName: adminNameE,
         changes: [
@@ -2520,7 +2532,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadP = adminAccountChangeEmail({
+      const emailPayloadP = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameP,
         adminName: adminNameP,
         changes: [
@@ -2578,7 +2590,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         getAdminName(session.userId),
         getUserName(userId),
       ]);
-      const emailPayloadC = adminAccountChangeEmail({
+      const emailPayloadC = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameC,
         adminName: adminNameC,
         changes,
@@ -2681,7 +2693,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
 
       // Send final notification to user's email
       const adminNameDel = await getAdminName(session.userId);
-      const emailPayloadDel = adminAccountChangeEmail({
+      const emailPayloadDel = await adminAccountChangeEmail(recipientLocale, {
         userName: userName,
         adminName: adminNameDel,
         changes: [
@@ -2693,14 +2705,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         ],
         timestamp: new Date(),
       });
-      // The account is gone, so sendEmail cannot look its language up.
-      await sendNotificationIfEnabled(
-        notifyUser,
-        userEmail,
-        emailPayloadDel,
-        undefined,
-        normalizeLocale(targetUser.locale),
-      );
+      // The account is gone, so the language is the one read before the
+      // delete (recipientLocale), carried on the payload.
+      await sendNotificationIfEnabled(notifyUser, userEmail, emailPayloadDel);
 
       return NextResponse.json({ success: true });
     }

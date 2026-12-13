@@ -164,7 +164,7 @@ describe("the shell speaks the message's language", () => {
   it("renders a German verification mail with no English service sentence", async () => {
     sendMailMock.mockResolvedValueOnce({ messageId: "1" });
     const { sendEmail, emailVerificationEmail } = await loadEmail();
-    const mail = await emailVerificationEmail("Sam", LINK, "de");
+    const mail = await emailVerificationEmail("de", "Sam", LINK);
 
     await sendEmail({ to: "u@x.com", ...mail });
 
@@ -180,7 +180,7 @@ describe("the shell speaks the message's language", () => {
   it("translates the preferences link in both parts", async () => {
     sendMailMock.mockResolvedValueOnce({ messageId: "1" });
     const { sendEmail, emailVerificationEmail } = await loadEmail();
-    const mail = await emailVerificationEmail("Sam", LINK, "de");
+    const mail = await emailVerificationEmail("de", "Sam", LINK);
 
     await sendEmail({ to: "u@x.com", ...mail, unsubscribeToken: "tok" });
 
@@ -195,7 +195,7 @@ describe("the shell speaks the message's language", () => {
   it.each(LOCALES)("%s resolves every footer key", async (locale) => {
     sendMailMock.mockResolvedValueOnce({ messageId: "1" });
     const { sendEmail, emailVerificationEmail } = await loadEmail();
-    const mail = await emailVerificationEmail("Sam", LINK, locale);
+    const mail = await emailVerificationEmail(locale, "Sam", LINK);
 
     await sendEmail({ to: "u@x.com", ...mail, unsubscribeToken: "tok" });
 
@@ -218,7 +218,7 @@ describe("the shell speaks the message's language", () => {
   it("omits the greeting for an empty name, in the reader's language", async () => {
     const { emailVerificationEmail } = await loadEmail();
 
-    const mail = await emailVerificationEmail("", LINK, "de");
+    const mail = await emailVerificationEmail("de", "", LINK);
 
     expect(mail.html).not.toContain("Hallo");
     expect(mail.text).not.toContain("Hallo");
@@ -274,7 +274,7 @@ describe("templates state the lifetime they were given", () => {
   it("passwordResetEmail defaults to the shipped window, in the singular", async () => {
     const { passwordResetEmail } = await loadEmail();
 
-    const mail = passwordResetEmail(LINK);
+    const mail = await passwordResetEmail("en", LINK);
 
     expect(mail.text).toContain("works for 1 hour,");
     expect(mail.preheader).toContain("works for 1 hour.");
@@ -283,7 +283,7 @@ describe("templates state the lifetime they were given", () => {
   it("passwordResetEmail uses the hours it is passed everywhere", async () => {
     const { passwordResetEmail } = await loadEmail();
 
-    const mail = passwordResetEmail(LINK, 6);
+    const mail = await passwordResetEmail("en", LINK, 6);
 
     expect(mail.text).toContain("works for 6 hours,");
     expect(mail.html).toContain("works for 6 hours,");
@@ -294,7 +294,7 @@ describe("templates state the lifetime they were given", () => {
   it("emailVerificationEmail defaults to the shipped window", async () => {
     const { emailVerificationEmail } = await loadEmail();
 
-    const mail = await emailVerificationEmail("Sam", LINK, "en");
+    const mail = await emailVerificationEmail("en", "Sam", LINK);
 
     expect(mail.text).toContain("next 24 hours");
     expect(mail.preheader).toContain("next 24 hours");
@@ -303,7 +303,7 @@ describe("templates state the lifetime they were given", () => {
   it("emailVerificationEmail uses the hours it is passed", async () => {
     const { emailVerificationEmail } = await loadEmail();
 
-    const mail = await emailVerificationEmail("Sam", LINK, "en", 48);
+    const mail = await emailVerificationEmail("en", "Sam", LINK, 48);
 
     expect(mail.text).toContain("next 48 hours");
     expect(mail.html).toContain("next 48 hours");
@@ -315,12 +315,12 @@ describe("templates state the lifetime they were given", () => {
     const { emailVerificationEmail } = await loadEmail();
 
     expect(
-      (await emailVerificationEmail("Sam", LINK, "de", 48)).text,
+      (await emailVerificationEmail("de", "Sam", LINK, 48)).text,
     ).toContain("die nächsten 48 Stunden");
-    expect((await emailVerificationEmail("Sam", LINK, "de", 1)).text).toContain(
+    expect((await emailVerificationEmail("de", "Sam", LINK, 1)).text).toContain(
       "die nächste Stunde",
     );
-    expect((await emailVerificationEmail("Sam", LINK, "en", 1)).text).toContain(
+    expect((await emailVerificationEmail("en", "Sam", LINK, 1)).text).toContain(
       "for the next hour.",
     );
   });
@@ -328,7 +328,7 @@ describe("templates state the lifetime they were given", () => {
   it("email2FACodeEmail uses the minutes it is passed", async () => {
     const { email2FACodeEmail } = await loadEmail();
 
-    const mail = email2FACodeEmail("123456", 3);
+    const mail = await email2FACodeEmail("en", "123456", 3);
 
     expect(mail.text).toContain("expires in 3 minutes");
     expect(mail.html).toContain("Works for 3 minutes");
@@ -338,7 +338,7 @@ describe("templates state the lifetime they were given", () => {
   it("billingVerificationCodeEmail uses the minutes it is passed", async () => {
     const { billingVerificationCodeEmail } = await loadEmail();
 
-    const mail = billingVerificationCodeEmail("123456", 7);
+    const mail = await billingVerificationCodeEmail("en", "123456", 7);
 
     expect(mail.text).toContain("expires in 7 minutes");
     expect(mail.html).toContain("Works for 7 minutes");
@@ -348,7 +348,7 @@ describe("templates state the lifetime they were given", () => {
   it("teamInviteEmail uses the days it is passed", async () => {
     const { teamInviteEmail } = await loadEmail();
 
-    const mail = teamInviteEmail("Blue Team", LINK, "Sam", 30);
+    const mail = await teamInviteEmail("en", "Blue Team", LINK, "Sam", 30);
 
     expect(mail.text).toContain("expires in 30 days");
     expect(mail.html).toContain("expires in 30 days");
@@ -371,8 +371,18 @@ describe("scan mail calls a finding a finding", () => {
   it("scanCompleteEmail", async () => {
     const { scanCompleteEmail } = await loadEmail();
 
-    const one = scanCompleteEmail("https://example.com", summary(1), 1200);
-    const three = scanCompleteEmail("https://example.com", summary(3), 1200);
+    const one = await scanCompleteEmail(
+      "en",
+      "https://example.com",
+      summary(1),
+      1200,
+    );
+    const three = await scanCompleteEmail(
+      "en",
+      "https://example.com",
+      summary(3),
+      1200,
+    );
 
     expect(one.subject).toBe("example.com: scan complete, 1 finding");
     expect(three.subject).toBe("example.com: scan complete, 3 findings");
@@ -384,7 +394,8 @@ describe("scan mail calls a finding a finding", () => {
   it("scheduledScanCompleteEmail", async () => {
     const { scheduledScanCompleteEmail } = await loadEmail();
 
-    const mail = scheduledScanCompleteEmail(
+    const mail = await scheduledScanCompleteEmail(
+      "en",
       "Nightly",
       "https://example.com",
       summary(2),
@@ -398,27 +409,23 @@ describe("scan mail calls a finding a finding", () => {
 });
 
 describe("scheduleDisabledEmail's preheader", () => {
-  const FIXED = "No further runs until the target passes the check again.";
-
-  it("keeps one full stop after a reason that already ends in one", async () => {
+  // The reason is the safety check's own English sentence, so it is shown in
+  // the body's Reason row and kept out of a preheader written in the
+  // reader's language.
+  it("says what happens next, and the reason is in the body", async () => {
     const { scheduleDisabledEmail } = await loadEmail();
 
-    const mail = scheduleDisabledEmail(
+    const mail = await scheduleDisabledEmail(
+      "en",
       "https://example.com",
       "domain resolves to internal IP address.",
     );
 
     expect(mail.preheader).toBe(
-      `Domain resolves to internal IP address. ${FIXED}`,
+      "No further runs until the target passes the safety check again.",
     );
-  });
-
-  it("adds the full stop a reason is missing", async () => {
-    const { scheduleDisabledEmail } = await loadEmail();
-
-    const mail = scheduleDisabledEmail("https://example.com", "blocked target");
-
-    expect(mail.preheader).toBe(`Blocked target. ${FIXED}`);
+    expect(mail.text).toContain("domain resolves to internal IP address.");
+    expect(mail.html).toContain("domain resolves to internal IP address.");
   });
 });
 
@@ -426,7 +433,9 @@ describe("the contact form confirmation", () => {
   it("gives a security report its own commitment, from the one constant", async () => {
     const { contactConfirmationEmail } = await loadEmail();
 
-    const mail = contactConfirmationEmail({ category: "Security Issue" });
+    const mail = await contactConfirmationEmail("en", {
+      category: "security",
+    });
 
     const line = `We acknowledge security reports within ${SECURITY_ACK_HOURS} hours.`;
     expect(mail.text).toContain(line);
@@ -438,7 +447,9 @@ describe("the contact form confirmation", () => {
   it("keeps the ordinary reply window for everything else", async () => {
     const { contactConfirmationEmail } = await loadEmail();
 
-    const mail = contactConfirmationEmail({ category: "Bug Report" });
+    const mail = await contactConfirmationEmail("en", {
+      category: "Bug Report",
+    });
 
     expect(mail.text).toContain("We usually reply within 24 to 48 hours.");
     expect(mail.text).not.toContain("security reports");
@@ -449,7 +460,9 @@ describe("the contact form confirmation", () => {
     const { contactConfirmationEmail, sendEmail } = await loadEmail();
     const { SUPPORT_EMAIL } = await import("@/lib/config/constants");
 
-    const mail = contactConfirmationEmail({ category: "Bug Report" });
+    const mail = await contactConfirmationEmail("en", {
+      category: "Bug Report",
+    });
     await sendEmail({ to: "u@x.com", ...mail });
 
     expect(sentMail().replyTo).toBe(SUPPORT_EMAIL);

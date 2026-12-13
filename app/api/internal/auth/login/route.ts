@@ -35,6 +35,7 @@ import {
   newLoginEmail,
   failedLoginAttemptsEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { findTrustedDevice } from "@/lib/auth/device-trust";
 import { loginsPausedResponseFor } from "@/lib/admin/service-state";
@@ -119,10 +120,15 @@ function alertOwnerOfLock(
         userId: user.id,
         userEmail: user.email,
         type: "security",
-        emailContent: failedLoginAttemptsEmail(lock.maxAttempts, ip, {
-          ipAddress: ip,
-          userAgent,
-        }),
+        emailContent: await failedLoginAttemptsEmail(
+          await resolveRecipientLocale({ userId: user.id }),
+          lock.maxAttempts,
+          ip,
+          {
+            ipAddress: ip,
+            userAgent,
+          },
+        ),
       });
     } catch (err) {
       logError("auth", "failed-login alert failed", err, {
@@ -323,15 +329,20 @@ export const POST = withErrorHandling(async (request: Request) => {
 
       // Send new login alert email in background
       setImmediate(() => {
-        sendNotificationEmail({
-          userId: user.id,
-          userEmail: user.email,
-          type: "login_alerts",
-          emailContent: newLoginEmail("Trusted device", ip, {
-            ipAddress: ip,
-            userAgent,
-          }),
-        }).catch((err) =>
+        // Async so the notice is built in the reader's language; the catch
+        // takes a failure from either step.
+        (async () =>
+          sendNotificationEmail({
+            userId: user.id,
+            userEmail: user.email,
+            type: "login_alerts",
+            emailContent: await newLoginEmail(
+              await resolveRecipientLocale({ userId: user.id }),
+              { kind: "trustedDevice" },
+              ip,
+              { ipAddress: ip, userAgent },
+            ),
+          }))().catch((err) =>
           logError("auth", "login alert email failed", err, {
             userId: user.id,
           }),
@@ -355,12 +366,16 @@ export const POST = withErrorHandling(async (request: Request) => {
       const code = await storeEmailCode(user.id, "login", codeExpiryMinutes);
       maskedEmail = maskEmail(user.email);
       // Send email in background - don't block the login response
-      const emailContent = email2FACodeEmail(code, codeExpiryMinutes);
       setImmediate(() => {
-        sendEmail({
-          to: user.email,
-          ...emailContent,
-        }).catch((err) =>
+        (async () =>
+          sendEmail({
+            to: user.email,
+            ...(await email2FACodeEmail(
+              await resolveRecipientLocale({ userId: user.id }),
+              code,
+              codeExpiryMinutes,
+            )),
+          }))().catch((err) =>
           logError("auth", "2FA code email failed", err, { userId: user.id }),
         );
       });
@@ -410,15 +425,18 @@ export const POST = withErrorHandling(async (request: Request) => {
 
   // Send new login alert email in background
   setImmediate(() => {
-    sendNotificationEmail({
-      userId: user.id,
-      userEmail: user.email,
-      type: "login_alerts",
-      emailContent: newLoginEmail("New session", ip, {
-        ipAddress: ip,
-        userAgent: ua,
-      }),
-    }).catch((err) =>
+    (async () =>
+      sendNotificationEmail({
+        userId: user.id,
+        userEmail: user.email,
+        type: "login_alerts",
+        emailContent: await newLoginEmail(
+          await resolveRecipientLocale({ userId: user.id }),
+          { kind: "newSession" },
+          ip,
+          { ipAddress: ip, userAgent: ua },
+        ),
+      }))().catch((err) =>
       logError("auth", "login alert email failed", err, { userId: user.id }),
     );
   });

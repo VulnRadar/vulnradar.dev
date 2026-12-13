@@ -6,6 +6,7 @@ import pool from "@/lib/database/db";
 import { consumeTotpStep } from "@/lib/auth/totp-step";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { newLoginEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   ApiResponse,
   readJsonObject,
@@ -310,15 +311,21 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Send new login alert email in background
   if (userEmail) {
     setImmediate(() => {
-      sendNotificationEmail({
-        userId: effectiveUserId,
-        userEmail,
-        type: "login_alerts",
-        emailContent: newLoginEmail("2FA verified login", ip, {
-          ipAddress: ip,
-          userAgent,
-        }),
-      }).catch((err) => console.error("Failed to send login alert:", err));
+      (async () =>
+        sendNotificationEmail({
+          userId: effectiveUserId,
+          userEmail,
+          type: "login_alerts",
+          emailContent: await newLoginEmail(
+            await resolveRecipientLocale({ userId: effectiveUserId }),
+            { kind: "twoFactor" },
+            ip,
+            {
+              ipAddress: ip,
+              userAgent,
+            },
+          ),
+        }))().catch((err) => console.error("Failed to send login alert:", err));
     });
   }
 

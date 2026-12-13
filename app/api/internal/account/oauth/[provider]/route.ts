@@ -20,6 +20,7 @@ import { OAUTH_PROVIDERS } from "@/lib/auth/oauth-providers";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { loginMethodChangedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { ApiResponse } from "@/lib/api/api-utils";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 
@@ -164,7 +165,8 @@ export async function DELETE(
           userId: session.userId,
           userEmail: session.email,
           type: "security",
-          emailContent: loginMethodChangedEmail(
+          emailContent: await loginMethodChangedEmail(
+            await resolveRecipientLocale({ userId: session.userId }),
             OAUTH_PROVIDERS[provider].label,
             false,
             {

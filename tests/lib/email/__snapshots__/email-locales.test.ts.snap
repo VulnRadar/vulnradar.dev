@@ -1,0 +1,1315 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`every template in every language > de keeps its subjects and preheaders 1`] = `
+"emailVerification
+  Bestätige deine E-Mail-Adresse für VulnRadar
+  Ein Klick und das Konto ist aktiv. Der Link gilt die nächsten 24 Stunden.
+emailVerified
+  Deine VulnRadar-E-Mail-Adresse ist bestätigt
+  URL einfügen, und der erste Scan dauert etwa drei Sekunden.
+signupAttemptOnExistingAccount
+  Jemand wollte sich mit deiner E-Mail-Adresse bei VulnRadar registrieren
+  Es wurde nichts erstellt und nichts geändert. Melde dich an oder setze das Passwort zurück.
+addressInUseNotice
+  Jemand wollte diese Adresse bei VulnRadar verwenden
+  Dein Konto ist unverändert und es wurde kein Link verschickt.
+passwordReset
+  Setze dein VulnRadar-Passwort zurück
+  Der Link gilt 1 Stunde. Ignorierst du diese E-Mail, bleibt dein Passwort unverändert.
+passwordChanged
+  Dein VulnRadar-Passwort wurde geändert
+  Die Zwei-Faktor-Authentifizierung ist aktiv, daher gibst du bei der nächsten Anmeldung deinen Authenticator-Code ein.
+accountDeleted
+  Dein VulnRadar-Konto wurde gelöscht
+  Scans, Zeitpläne und API-Schlüssel sind weg. Das ist unsere letzte E-Mail.
+profileNameChanged
+  Der Name deines VulnRadar-Kontos wurde geändert
+  Aus Sam Iyer wurde Sam I..
+profileEmailChanged
+  Die E-Mail-Adresse deines VulnRadar-Kontos wurde geändert
+  Aus sam@old-domain.dev wurde sam@new-domain.dev.
+profilePasswordChanged
+  Dein VulnRadar-Passwort wurde geändert
+  Geändert von 203.0.113.42. Prüfe deine Sitzungen, falls du das nicht warst.
+newLogin
+  Neue Anmeldung bei deinem VulnRadar-Konto
+  Neue Sitzung, 203.0.113.42. Wenn du das warst, ist nichts zu tun.
+failedLoginAttempts
+  Fehlgeschlagene Anmeldeversuche bei deinem VulnRadar-Konto
+  9 fehlgeschlagene Anmeldeversuche, daher werden neue vorerst abgelehnt. Mit deinem Konto ist alles in Ordnung.
+sessionRevoked
+  Du wurdest aus allen VulnRadar-Sitzungen abgemeldet
+  Abgemeldet von 203.0.113.42. Melde dich auf jedem Gerät neu an.
+email2FACode
+  Dein VulnRadar-Anmeldecode
+  Der Code läuft in 10 Minuten ab. Wir werden dich nie bitten, ihn weiterzugeben.
+email2FAEnabled
+  Die Zwei-Faktor-Authentifizierung per E-Mail für dein VulnRadar-Konto ist aktiv
+  Bei jeder Anmeldung wird jetzt ein Bestätigungscode an diese Adresse gesendet.
+email2FADisabled
+  Die Zwei-Faktor-Authentifizierung per E-Mail für dein VulnRadar-Konto ist aus
+  Bei der Anmeldung wird kein Bestätigungscode mehr an diese Adresse gesendet.
+twoFactorEnabled
+  Die Zwei-Faktor-Authentifizierung für dein VulnRadar-Konto ist aktiv
+  Bei der Anmeldung wird jetzt ein Authenticator-Code abgefragt. Bewahre deine Backup-Codes sicher auf.
+twoFactorDisabled
+  Die Zwei-Faktor-Authentifizierung für dein VulnRadar-Konto ist aus
+  Bei der Anmeldung wird kein Code mehr abgefragt. Du kannst sie jederzeit wieder einschalten.
+twoFactorRecoveryCode
+  Dein VulnRadar-Wiederherstellungscode für die Zwei-Faktor-Anmeldung
+  Verwende ihn einmal bei der Zwei-Faktor-Abfrage und erstelle danach neue Backup-Codes.
+backupCodesRegenerated
+  Deine VulnRadar-Backup-Codes wurden neu erstellt
+  Die alten Codes funktionieren nicht mehr, seit die neuen erstellt wurden.
+loginMethodConnected
+  GitHub wurde mit deinem VulnRadar-Konto verbunden
+  Die Anmeldung mit GitHub funktioniert jetzt für dieses Konto.
+loginMethodDisconnected
+  Google wurde von deinem VulnRadar-Konto getrennt
+  Die Anmeldung mit Google funktioniert nicht mehr. Stelle sicher, dass du noch ein Passwort oder einen anderen Anbieter nutzen kannst.
+apiKeyCreated
+  In deinem VulnRadar-Konto wurde ein neuer API-Schlüssel erstellt
+  Ein neuer API-Schlüssel kann jetzt in deinem Namen die API aufrufen.
+apiKeyDeleted
+  In deinem VulnRadar-Konto wurde ein API-Schlüssel widerrufen
+  CI pipeline kann sich nicht mehr authentifizieren. Anfragen damit schlagen jetzt fehl.
+apiKeyRotation
+  In deinem VulnRadar-Konto wurde ein API-Schlüssel rotiert
+  CI pipeline hat ein neues Geheimnis. Das alte funktioniert seit sofort nicht mehr.
+apiKeyBindingReset
+  Die IP-Sperre eines API-Schlüssels wurde entfernt
+  CI pipeline akzeptiert jetzt Anfragen von jeder Adresse.
+rateLimited
+  Dein VulnRadar-API-Schlüssel wurde gedrosselt
+  CI pipeline wurde von 203.0.113.42 aus gedrosselt. Anfragen laufen wieder, sobald das Zeitfenster zurückgesetzt ist.
+webhookCreated
+  In deinem VulnRadar-Konto wurde ein Webhook erstellt
+  Ops channel (discord) erhält ab jetzt Scan-Ereignisse.
+webhookDeleted
+  Aus deinem VulnRadar-Konto wurde ein Webhook gelöscht
+  Ops channel erhält keine Scan-Ereignisse mehr.
+webhookSecretRotated
+  Das Signaturgeheimnis eines Webhooks wurde rotiert
+  Zustellungen an Ops channel bestehen die Signaturprüfung erst, wenn du den Empfänger aktualisierst.
+webhookDeliveryFailed
+  VulnRadar konnte einen Scan nicht an deinen Webhook zustellen
+  HTTP 500 beim ersten Versuch, keine Antwort / Netzwerkfehler bei der Wiederholung.
+scanComplete
+  shop.example.dev: Scan abgeschlossen, 19 Funde
+  1 Kritisch, 3 Hoch, 5 Mittel, 2 Niedrig und 8 Info auf https://shop.example.dev/checkout, gescannt in 2,8 s.
+scanCompleteClean
+  docs.example.dev: Scan abgeschlossen, 0 Funde
+  Nichts Auffälliges auf https://docs.example.dev, gescannt in 1,9 s.
+criticalFindings
+  shop.example.dev: 2 neue kritische/hohe Funde
+  https://shop.example.dev/checkout: 2 neu, 1 von vorher weiterhin offen.
+scheduledScanComplete
+  shop.example.dev: geplanter Scan „Täglich“ abgeschlossen
+  7 Funde auf https://shop.example.dev, gescannt in 3,1 s.
+scheduleCreated
+  Geplanter Scan für shop.example.dev erstellt
+  Scans von https://shop.example.dev (Täglich), ab dem nächsten Durchlauf.
+scheduleDeleted
+  Geplanter Scan für shop.example.dev gelöscht
+  Keine automatischen Scans von https://shop.example.dev mehr.
+scheduleDisabled
+  Geplanter Scan für internal.example.dev deaktiviert
+  Keine weiteren Durchläufe, bis das Ziel die Sicherheitsprüfung wieder besteht.
+postureDigest
+  Sicherheitsübersicht: 5 neue kritische/hohe Funde auf 6 Websites
+  Von 7 auf 11 offene kritische/hohe Funde auf 6 Websites.
+postureDigestQuiet
+  Sicherheitsübersicht: 3 Websites überwacht, diesen Monat nichts Neues
+  Von 4 auf 2 offene kritische/hohe Funde auf 3 Websites.
+watchReminder
+  shop.example.dev wöchentlich überwachen
+  Letzte Note C, 1 kritisch und 2 hoch offen beim letzten Scan.
+dormantNote
+  app.example.dev wurde seit dem 1. Sept. 2026 nicht gescannt
+  Websites ändern sich, ohne es jemandem zu sagen. Damals hatte sie die Note B. Ein Klick scannt sie neu.
+certExpiry
+  Das Zertifikat für shop.example.dev läuft am 15. Sept. 2026 ab
+  7 Tage übrig. Browser blockieren die Website, sobald es abläuft.
+googleRemovedNotice
+  Lege ein Passwort fest, um dich weiter bei VulnRadar anzumelden
+  Die Google-Anmeldung wurde entfernt. Dein Konto und deine Scans sind unverändert.
+teamInvite
+  Tritt Payments Platform bei VulnRadar bei
+  Eingeladen von Priya. Der Link läuft in 7 Tagen ab.
+teamInviteAccepted
+  dev@example.dev hat deine Einladung zu Payments Platform angenommen
+  Die Person sieht jetzt die Scans, den Verlauf und die Berichte des Teams.
+teamInviteDeclined
+  dev@example.dev hat deine Einladung zu Payments Platform abgelehnt
+  Am Team hat sich nichts geändert. Du kannst die Person jederzeit erneut einladen.
+teamMemberRemoved
+  Du wurdest bei VulnRadar aus Payments Platform entfernt
+  Dein eigenes Konto, deine Scans und dein Verlauf sind unverändert.
+teamRoleChanged
+  Deine Rolle in Payments Platform wurde geändert
+  Betrachter zu Admin in Payments Platform.
+teamDeleted
+  Das Team Payments Platform wurde gelöscht
+  Dein eigenes Konto, deine Scans und dein Verlauf sind unverändert.
+teamOwnershipTransferredNew
+  Dir gehört jetzt Payments Platform bei VulnRadar
+  Priya hat dir das Team übergeben und ist jetzt Admin.
+teamOwnershipTransferredPrevious
+  Du hast Payments Platform an Sam Rivera übertragen
+  Du bist jetzt Admin des Teams. Nur Sam Rivera kann es löschen.
+staffInvite
+  Tritt dem VulnRadar-Team als Security Analyst bei
+  Eingeladen von Priya als Security Analyst. Läuft in 7 Tagen ab.
+paymentReceipt
+  Deine VulnRadar-Zahlungsbestätigung
+  12,00 $ für Pro Supporter am 1 September 2026.
+paymentFailed
+  VulnRadar konnte deine Zahlung nicht verarbeiten
+  12,00 $ für Pro Supporter wurde abgelehnt. Wir versuchen es erneut, aktualisiere die Karte also vorher.
+planCancelled
+  Dein Pro Supporter-Abo wurde gekündigt
+  Die Verlängerung über 12,00 $ ist zweimal fehlgeschlagen. Das Konto ist jetzt im kostenlosen Tarif.
+subscriptionUpgraded
+  Du nutzt jetzt Elite Supporter
+  Tarif ist jetzt Elite Supporter. Status: Hochgestuft.
+subscriptionDowngraded
+  Dein Tarif wurde auf Core Supporter geändert
+  Tarif ist jetzt Core Supporter. Status: Herabgestuft.
+subscriptionCanceled
+  Dein VulnRadar-Abo wurde gekündigt
+  Tarif ist jetzt Pro Supporter. Status: Gekündigt.
+subscriptionRenewed
+  Dein VulnRadar-Abo wurde verlängert
+  Tarif ist jetzt Core Supporter. Status: Aktiv.
+billingVerificationCode
+  Dein VulnRadar-Zugangscode für die Abrechnung
+  Der Code läuft in 10 Minuten ab und entsperrt die Abrechnung einmal.
+creditPurchaseReceipt
+  Deine VulnRadar-Guthabenbestätigung
+  500.000 KI-Analyse-Tokens für 5,00 $, bereits auf deinem Guthaben.
+creditRefund
+  5,00 $ wurde erstattet und das Guthaben entfernt
+  500.000 KI-Analyse-Tokens wurden von deinem Guthaben abgezogen.
+dataRequestCreated
+  Wir haben deine Anfrage zum Datenexport erhalten
+  Wir haben 30 Tage Zeit dafür und schreiben dir, sobald sie erledigt ist.
+contact
+  Neue Kontaktanfrage #128 (Fehlermeldung)
+  Öffne den Kontakt-Posteingang, um sie zu lesen.
+contactConfirmation
+  Wir haben deine Nachricht erhalten
+  Wir antworten normalerweise innerhalb von 24 bis 48 Stunden.
+supportTicketReceived
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  Wir antworten auf die meisten Tickets innerhalb von 24 bis 48 Stunden.
+supportTicketStaffAlert
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  help von dana@example.dev
+supportTicketReply
+  Re: [Ticket #3182] Scheduled scan stopped running on Tuesday
+  Antworte im Ticket, dann bleibt alles im selben Verlauf.
+supportTicketStatusChanged
+  Ticket #3182: Gelöst
+  Antworte darauf, dann wird es wieder geöffnet. Ein neues ist nicht nötig.
+adminNotification
+  Scheduled maintenance on Saturday
+  Von Priya aus dem VulnRadar-Team.
+adminAccountChange
+  Ein Administrator hat dein VulnRadar-Konto aktualisiert
+  2 Felder geändert von Priya."
+`;
+
+exports[`every template in every language > en keeps its subjects and preheaders 1`] = `
+"emailVerification
+  Verify your email for VulnRadar
+  One click and the account is live. The link works for the next 24 hours.
+emailVerified
+  Your VulnRadar email is verified
+  Paste a URL and the first scan takes about three seconds.
+signupAttemptOnExistingAccount
+  Someone tried to sign up with your VulnRadar email
+  Nothing was created and nothing changed. Sign in, or reset the password.
+addressInUseNotice
+  Someone tried to use this address on VulnRadar
+  Your account is untouched and no link was sent.
+passwordReset
+  Reset your VulnRadar password
+  The link works for 1 hour. Ignore this and your current password stays.
+passwordChanged
+  Your VulnRadar password was changed
+  Two-factor authentication is on, so you'll enter your authenticator code the next time you sign in.
+accountDeleted
+  Your VulnRadar account was deleted
+  Scans, schedules and API keys are gone. Last email from us.
+profileNameChanged
+  Your VulnRadar account name was changed
+  Sam Iyer is now Sam I..
+profileEmailChanged
+  Your VulnRadar account email was changed
+  sam@old-domain.dev is now sam@new-domain.dev.
+profilePasswordChanged
+  Your VulnRadar password was changed
+  Changed from 203.0.113.42. Review your sessions if that wasn't you.
+newLogin
+  New sign-in to your VulnRadar account
+  New session, 203.0.113.42. Nothing to do if that was you.
+failedLoginAttempts
+  Failed sign-in attempts on your VulnRadar account
+  9 failed sign-in attempts, so new ones are refused for now. Your account is fine.
+sessionRevoked
+  You were signed out of every VulnRadar session
+  Signed out from 203.0.113.42. Sign in again on each device.
+email2FACode
+  Your VulnRadar sign-in code
+  The code expires in 10 minutes. We will never ask you to share it.
+email2FAEnabled
+  Email two-factor authentication is on for your VulnRadar account
+  Each sign-in now sends a verification code to this address.
+email2FADisabled
+  Email two-factor authentication is off for your VulnRadar account
+  Sign-in no longer sends a verification code to this address.
+twoFactorEnabled
+  Two-factor authentication is on for your VulnRadar account
+  Sign-in now asks for an authenticator code. Keep your backup codes safe.
+twoFactorDisabled
+  Two-factor authentication is off for your VulnRadar account
+  Sign-in no longer asks for a code. You can turn it back on at any time.
+twoFactorRecoveryCode
+  Your VulnRadar two-factor recovery code
+  Use it once at the two-factor prompt, then generate a fresh set of backup codes.
+backupCodesRegenerated
+  Your VulnRadar backup codes were regenerated
+  The old codes stopped working the moment the new set was generated.
+loginMethodConnected
+  GitHub was connected to your VulnRadar account
+  Signing in with GitHub now works on this account.
+loginMethodDisconnected
+  Google was disconnected from your VulnRadar account
+  Signing in with Google no longer works. Make sure you still have a password or another provider you can use.
+apiKeyCreated
+  A new API key was created on your VulnRadar account
+  A new API key can now call the API on your behalf.
+apiKeyDeleted
+  An API key was revoked on your VulnRadar account
+  CI pipeline can no longer authenticate. Requests using it now fail.
+apiKeyRotation
+  An API key was rotated on your VulnRadar account
+  CI pipeline has a new secret. The old one stopped working immediately.
+apiKeyBindingReset
+  The IP lock on an API key was removed
+  CI pipeline will now accept requests from any address.
+rateLimited
+  Your VulnRadar API key was rate limited
+  CI pipeline was throttled from 203.0.113.42. Requests resume when the window resets.
+webhookCreated
+  A webhook was created on your VulnRadar account
+  Ops channel (discord) will receive scan events from now on.
+webhookDeleted
+  A webhook was deleted from your VulnRadar account
+  Ops channel will not receive scan events any more.
+webhookSecretRotated
+  The signing secret for a webhook was rotated
+  Ops channel deliveries fail signature checks until you update the receiver.
+webhookDeliveryFailed
+  VulnRadar couldn't deliver a scan to your webhook
+  HTTP 500 on the first attempt, no response / network error on the retry.
+scanComplete
+  shop.example.dev: scan complete, 19 findings
+  1 Critical, 3 High, 5 Medium, 2 Low, 8 Info on https://shop.example.dev/checkout, scanned in 2.8s.
+scanCompleteClean
+  docs.example.dev: scan complete, 0 findings
+  Nothing to flag on https://docs.example.dev, scanned in 1.9s.
+criticalFindings
+  shop.example.dev: 2 new critical/high findings
+  https://shop.example.dev/checkout: 2 new, 1 still open from before.
+scheduledScanComplete
+  shop.example.dev: scheduled scan "Daily" complete
+  7 findings on https://shop.example.dev, scanned in 3.1s.
+scheduleCreated
+  Scheduled scan created for shop.example.dev
+  Scans of https://shop.example.dev (Daily), starting from the next run.
+scheduleDeleted
+  Scheduled scan deleted for shop.example.dev
+  No more automatic scans of https://shop.example.dev.
+scheduleDisabled
+  Scheduled scan disabled for internal.example.dev
+  No further runs until the target passes the safety check again.
+postureDigest
+  Posture digest: 5 new critical/high findings across 6 sites
+  7 to 11 open critical/high across 6 sites.
+postureDigestQuiet
+  Posture digest: 3 sites monitored, nothing new this month
+  4 to 2 open critical/high across 3 sites.
+watchReminder
+  Watch shop.example.dev weekly
+  Last grade C, 1 critical and 2 high open on its last scan.
+dormantNote
+  app.example.dev has not been scanned since Sep 1, 2026
+  Sites change without telling anyone. It graded B then. One click rescans it.
+certExpiry
+  The certificate for shop.example.dev expires on Sep 15, 2026
+  7 days left. Browsers block the site once it lapses.
+googleRemovedNotice
+  Set a password to keep signing in to VulnRadar
+  Google sign-in was removed. Your account and scans are unchanged.
+teamInvite
+  Join Payments Platform on VulnRadar
+  Invited by Priya. The link expires in 7 days.
+teamInviteAccepted
+  dev@example.dev accepted your invite to Payments Platform
+  They can now see the team's scans, history and reports.
+teamInviteDeclined
+  dev@example.dev declined your invite to Payments Platform
+  Nothing changed on the team. You can invite them again at any time.
+teamMemberRemoved
+  You were removed from Payments Platform on VulnRadar
+  Your own account, scans and history are untouched.
+teamRoleChanged
+  Your role in Payments Platform changed
+  Viewer to Admin in Payments Platform.
+teamDeleted
+  The team Payments Platform was deleted
+  Your own account, scans and history are untouched.
+teamOwnershipTransferredNew
+  You now own Payments Platform on VulnRadar
+  Priya handed the team to you and is an admin now.
+teamOwnershipTransferredPrevious
+  You transferred Payments Platform to Sam Rivera
+  You are an admin of the team now. Only Sam Rivera can delete it.
+staffInvite
+  Join the VulnRadar team as Security Analyst
+  Invited by Priya as Security Analyst. Expires in 7 days.
+paymentReceipt
+  Your VulnRadar payment receipt
+  $12.00 for Pro Supporter on 1 September 2026.
+paymentFailed
+  VulnRadar couldn't process your payment
+  $12.00 for Pro Supporter was declined. We'll retry it, so update the card before then.
+planCancelled
+  Your Pro Supporter subscription was canceled
+  The $12.00 renewal failed twice. The account is on the free plan now.
+subscriptionUpgraded
+  You're now on Elite Supporter
+  Plan is now Elite Supporter. Status: Upgraded.
+subscriptionDowngraded
+  Your plan changed to Core Supporter
+  Plan is now Core Supporter. Status: Downgraded.
+subscriptionCanceled
+  Your VulnRadar subscription was canceled
+  Plan is now Pro Supporter. Status: Canceled.
+subscriptionRenewed
+  Your VulnRadar subscription renewed
+  Plan is now Core Supporter. Status: Active.
+billingVerificationCode
+  Your VulnRadar billing access code
+  The code expires in 10 minutes and unlocks billing once.
+creditPurchaseReceipt
+  Your VulnRadar credit receipt
+  500,000 AI analysis tokens for $5.00, already on your balance.
+creditRefund
+  $5.00 was refunded and the credits were removed
+  500,000 AI analysis tokens came off your balance.
+dataRequestCreated
+  We received your data export request
+  We have 30 days to complete it, and we'll email you the moment it's done.
+contact
+  New contact submission #128 (Bug Report)
+  Open the contact inbox to read it.
+contactConfirmation
+  We got your message
+  We usually reply within 24 to 48 hours.
+supportTicketReceived
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  We reply to most tickets within 24 to 48 hours.
+supportTicketStaffAlert
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  help from dana@example.dev
+supportTicketReply
+  Re: [Ticket #3182] Scheduled scan stopped running on Tuesday
+  Reply on the ticket and it stays on the same thread.
+supportTicketStatusChanged
+  Ticket #3182: Resolved
+  Reply on it and it reopens, no need to start a new one.
+adminNotification
+  Scheduled maintenance on Saturday
+  From Priya on the VulnRadar team.
+adminAccountChange
+  An administrator updated your VulnRadar account
+  2 fields changed by Priya."
+`;
+
+exports[`every template in every language > es keeps its subjects and preheaders 1`] = `
+"emailVerification
+  Verifica tu correo para VulnRadar
+  Un clic y la cuenta queda activa. El enlace funciona durante las próximas 24 horas.
+emailVerified
+  Tu correo de VulnRadar está verificado
+  Pega una URL y el primer análisis tarda unos tres segundos.
+signupAttemptOnExistingAccount
+  Alguien intentó registrarse con tu correo de VulnRadar
+  No se creó nada ni cambió nada. Inicia sesión o restablece la contraseña.
+addressInUseNotice
+  Alguien intentó usar esta dirección en VulnRadar
+  Tu cuenta no se tocó y no se envió ningún enlace.
+passwordReset
+  Restablece tu contraseña de VulnRadar
+  El enlace funciona durante 1 hora. Si ignoras este correo, tu contraseña actual se mantiene.
+passwordChanged
+  Se cambió tu contraseña de VulnRadar
+  La autenticación en dos pasos está activada, así que introducirás tu código del autenticador la próxima vez que inicies sesión.
+accountDeleted
+  Se eliminó tu cuenta de VulnRadar
+  Los análisis, las programaciones y las claves de API ya no existen. Este es nuestro último correo.
+profileNameChanged
+  Se cambió el nombre de tu cuenta de VulnRadar
+  Sam Iyer ahora es Sam I..
+profileEmailChanged
+  Se cambió el correo de tu cuenta de VulnRadar
+  sam@old-domain.dev ahora es sam@new-domain.dev.
+profilePasswordChanged
+  Se cambió tu contraseña de VulnRadar
+  Cambiada desde 203.0.113.42. Revisa tus sesiones si no fuiste tú.
+newLogin
+  Nuevo inicio de sesión en tu cuenta de VulnRadar
+  Nueva sesión, 203.0.113.42. No tienes que hacer nada si fuiste tú.
+failedLoginAttempts
+  Intentos fallidos de inicio de sesión en tu cuenta de VulnRadar
+  9 intentos fallidos de inicio de sesión, así que por ahora se rechazan los nuevos. Tu cuenta está bien.
+sessionRevoked
+  Se cerraron todas tus sesiones de VulnRadar
+  Sesiones cerradas desde 203.0.113.42. Vuelve a iniciar sesión en cada dispositivo.
+email2FACode
+  Tu código de inicio de sesión de VulnRadar
+  El código caduca en 10 minutos. Nunca te pediremos que lo compartas.
+email2FAEnabled
+  La autenticación en dos pasos por correo está activada en tu cuenta de VulnRadar
+  Cada inicio de sesión envía ahora un código de verificación a esta dirección.
+email2FADisabled
+  La autenticación en dos pasos por correo está desactivada en tu cuenta de VulnRadar
+  El inicio de sesión ya no envía un código de verificación a esta dirección.
+twoFactorEnabled
+  La autenticación en dos pasos está activada en tu cuenta de VulnRadar
+  Ahora el inicio de sesión pide un código del autenticador. Guarda tus códigos de respaldo en un lugar seguro.
+twoFactorDisabled
+  La autenticación en dos pasos está desactivada en tu cuenta de VulnRadar
+  El inicio de sesión ya no pide un código. Puedes volver a activarla cuando quieras.
+twoFactorRecoveryCode
+  Tu código de recuperación de dos pasos de VulnRadar
+  Úsalo una vez en la verificación en dos pasos y luego genera un juego nuevo de códigos de respaldo.
+backupCodesRegenerated
+  Se regeneraron tus códigos de respaldo de VulnRadar
+  Los códigos anteriores dejaron de funcionar en cuanto se generó el nuevo juego.
+loginMethodConnected
+  Se conectó GitHub a tu cuenta de VulnRadar
+  Ahora puedes iniciar sesión con GitHub en esta cuenta.
+loginMethodDisconnected
+  Se desconectó Google de tu cuenta de VulnRadar
+  Ya no puedes iniciar sesión con Google. Asegúrate de que aún tienes una contraseña u otro proveedor que puedas usar.
+apiKeyCreated
+  Se creó una nueva clave de API en tu cuenta de VulnRadar
+  Una nueva clave de API ya puede llamar a la API en tu nombre.
+apiKeyDeleted
+  Se revocó una clave de API en tu cuenta de VulnRadar
+  CI pipeline ya no puede autenticarse. Las solicitudes que la usen fallarán.
+apiKeyRotation
+  Se rotó una clave de API en tu cuenta de VulnRadar
+  CI pipeline tiene un secreto nuevo. El anterior dejó de funcionar al instante.
+apiKeyBindingReset
+  Se quitó el bloqueo por IP de una clave de API
+  CI pipeline ahora acepta solicitudes desde cualquier dirección.
+rateLimited
+  Se limitó tu clave de API de VulnRadar
+  CI pipeline se limitó desde 203.0.113.42. Las solicitudes se reanudan cuando se reinicia la ventana.
+webhookCreated
+  Se creó un webhook en tu cuenta de VulnRadar
+  Ops channel (discord) recibirá eventos de análisis a partir de ahora.
+webhookDeleted
+  Se eliminó un webhook de tu cuenta de VulnRadar
+  Ops channel ya no recibirá eventos de análisis.
+webhookSecretRotated
+  Se rotó el secreto de firma de un webhook
+  Las entregas a Ops channel fallarán la comprobación de firma hasta que actualices el receptor.
+webhookDeliveryFailed
+  VulnRadar no pudo entregar un análisis a tu webhook
+  HTTP 500 en el primer intento, sin respuesta / error de red en el reintento.
+scanComplete
+  shop.example.dev: análisis completo, 19 hallazgos
+  1 Crítica, 3 Alta, 5 Media, 2 Baja, 8 Informativa en https://shop.example.dev/checkout, analizado en 2,8 s.
+scanCompleteClean
+  docs.example.dev: análisis completo, 0 hallazgos
+  Nada que señalar en https://docs.example.dev, analizado en 1,9 s.
+criticalFindings
+  shop.example.dev: 2 nuevos hallazgos críticos/altos
+  https://shop.example.dev/checkout: 2 nuevos, 1 sigue abierto de antes.
+scheduledScanComplete
+  shop.example.dev: análisis programado "Diario" completo
+  7 hallazgos en https://shop.example.dev, analizado en 3,1 s.
+scheduleCreated
+  Análisis programado creado para shop.example.dev
+  Análisis de https://shop.example.dev (Diario), a partir de la próxima ejecución.
+scheduleDeleted
+  Análisis programado eliminado para shop.example.dev
+  No habrá más análisis automáticos de https://shop.example.dev.
+scheduleDisabled
+  Análisis programado desactivado para internal.example.dev
+  No habrá más ejecuciones hasta que el objetivo vuelva a pasar la comprobación de seguridad.
+postureDigest
+  Resumen de postura: 5 nuevos hallazgos críticos/altos en 6 sitios
+  De 7 a 11 críticos/altos abiertos en 6 sitios.
+postureDigestQuiet
+  Resumen de postura: 3 sitios supervisados, nada nuevo este mes
+  De 4 a 2 críticos/altos abiertos en 3 sitios.
+watchReminder
+  Vigila shop.example.dev cada semana
+  Última nota C, 1 críticos y 2 altos abiertos en su último análisis.
+dormantNote
+  app.example.dev no se ha analizado desde el 1 sept 2026
+  Los sitios cambian sin avisar a nadie. Entonces tenía la nota B. Un clic vuelve a analizarlo.
+certExpiry
+  El certificado de shop.example.dev caduca el 15 sept 2026
+  Quedan 7 días. Los navegadores bloquean el sitio en cuanto caduca.
+googleRemovedNotice
+  Elige una contraseña para seguir iniciando sesión en VulnRadar
+  Se eliminó el inicio de sesión con Google. Tu cuenta y tus análisis no cambian.
+teamInvite
+  Únete a Payments Platform en VulnRadar
+  Invitación de Priya. El enlace caduca en 7 días.
+teamInviteAccepted
+  dev@example.dev aceptó tu invitación a Payments Platform
+  Ya puede ver los análisis, el historial y los informes del equipo.
+teamInviteDeclined
+  dev@example.dev rechazó tu invitación a Payments Platform
+  No cambió nada en el equipo. Puedes volver a invitar a esa persona cuando quieras.
+teamMemberRemoved
+  Te quitaron de Payments Platform en VulnRadar
+  Tu propia cuenta, tus análisis y tu historial no cambian.
+teamRoleChanged
+  Cambió tu rol en Payments Platform
+  De Observador a Administrador en Payments Platform.
+teamDeleted
+  Se eliminó el equipo Payments Platform
+  Tu propia cuenta, tus análisis y tu historial no cambian.
+teamOwnershipTransferredNew
+  Ahora eres propietario de Payments Platform en VulnRadar
+  Priya te pasó el equipo y ahora es administrador.
+teamOwnershipTransferredPrevious
+  Transferiste Payments Platform a Sam Rivera
+  Ahora eres administrador del equipo. Solo Sam Rivera puede eliminarlo.
+staffInvite
+  Únete al equipo de VulnRadar como Security Analyst
+  Invitación de Priya como Security Analyst. Caduca en 7 días.
+paymentReceipt
+  Tu recibo de pago de VulnRadar
+  12,00 US$ por Pro Supporter el 1 September 2026.
+paymentFailed
+  VulnRadar no pudo procesar tu pago
+  Se rechazó el cargo de 12,00 US$ por Pro Supporter. Lo reintentaremos, así que actualiza la tarjeta antes.
+planCancelled
+  Se canceló tu suscripción Pro Supporter
+  La renovación de 12,00 US$ falló dos veces. La cuenta está ahora en el plan gratuito.
+subscriptionUpgraded
+  Ahora tienes Elite Supporter
+  Ahora el plan es Elite Supporter. Estado: Mejorada.
+subscriptionDowngraded
+  Tu plan cambió a Core Supporter
+  Ahora el plan es Core Supporter. Estado: Reducida.
+subscriptionCanceled
+  Se canceló tu suscripción de VulnRadar
+  Ahora el plan es Pro Supporter. Estado: Cancelada.
+subscriptionRenewed
+  Se renovó tu suscripción de VulnRadar
+  Ahora el plan es Core Supporter. Estado: Activa.
+billingVerificationCode
+  Tu código de acceso a la facturación de VulnRadar
+  El código caduca en 10 minutos y desbloquea la facturación una vez.
+creditPurchaseReceipt
+  Tu recibo de créditos de VulnRadar
+  500.000 tokens de análisis con IA por 5,00 US$, ya en tu saldo.
+creditRefund
+  Se reembolsaron 5,00 US$ y se retiraron los créditos
+  Se descontaron 500.000 tokens de análisis con IA de tu saldo.
+dataRequestCreated
+  Recibimos tu solicitud de exportación de datos
+  Tenemos 30 días para completarla y te escribiremos en cuanto esté lista.
+contact
+  Nuevo mensaje de contacto #128 (Informe de error)
+  Abre la bandeja de contacto para leerlo.
+contactConfirmation
+  Recibimos tu mensaje
+  Solemos responder en un plazo de 24 a 48 horas.
+supportTicketReceived
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  Respondemos a la mayoría de los tickets en un plazo de 24 a 48 horas.
+supportTicketStaffAlert
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  help de dana@example.dev
+supportTicketReply
+  Re: [Ticket #3182] Scheduled scan stopped running on Tuesday
+  Responde en el ticket y todo queda en el mismo hilo.
+supportTicketStatusChanged
+  Ticket #3182: Resuelto
+  Responde y se reabre, no hace falta abrir uno nuevo.
+adminNotification
+  Scheduled maintenance on Saturday
+  De Priya, del equipo de VulnRadar.
+adminAccountChange
+  Un administrador actualizó tu cuenta de VulnRadar
+  2 campos cambiados por Priya."
+`;
+
+exports[`every template in every language > fr keeps its subjects and preheaders 1`] = `
+"emailVerification
+  Vérifiez votre e-mail pour VulnRadar
+  Un clic et le compte est actif. Le lien fonctionne pendant les 24 prochaines heures.
+emailVerified
+  Votre e-mail VulnRadar est vérifié
+  Collez une URL et la première analyse prend environ trois secondes.
+signupAttemptOnExistingAccount
+  Quelqu'un a tenté de s'inscrire avec votre e-mail VulnRadar
+  Rien n'a été créé ni modifié. Connectez-vous ou réinitialisez le mot de passe.
+addressInUseNotice
+  Quelqu'un a tenté d'utiliser cette adresse sur VulnRadar
+  Votre compte est intact et aucun lien n'a été envoyé.
+passwordReset
+  Réinitialisez votre mot de passe VulnRadar
+  Le lien fonctionne pendant 1 heure. Ignorez ce message et votre mot de passe actuel reste inchangé.
+passwordChanged
+  Votre mot de passe VulnRadar a été modifié
+  L'authentification à deux facteurs est activée, vous saisirez donc votre code d'authentification à votre prochaine connexion.
+accountDeleted
+  Votre compte VulnRadar a été supprimé
+  Analyses, planifications et clés API ont disparu. Dernier e-mail de notre part.
+profileNameChanged
+  Le nom de votre compte VulnRadar a été modifié
+  Sam Iyer est maintenant Sam I..
+profileEmailChanged
+  L'e-mail de votre compte VulnRadar a été modifié
+  sam@old-domain.dev est maintenant sam@new-domain.dev.
+profilePasswordChanged
+  Votre mot de passe VulnRadar a été modifié
+  Modifié depuis 203.0.113.42. Vérifiez vos sessions si ce n'était pas vous.
+newLogin
+  Nouvelle connexion à votre compte VulnRadar
+  Nouvelle session, 203.0.113.42. Rien à faire si c'était vous.
+failedLoginAttempts
+  Tentatives de connexion échouées sur votre compte VulnRadar
+  9 tentatives de connexion échouées, les nouvelles sont donc refusées pour le moment. Votre compte va bien.
+sessionRevoked
+  Vous avez été déconnecté de toutes vos sessions VulnRadar
+  Déconnexion depuis 203.0.113.42. Reconnectez-vous sur chaque appareil.
+email2FACode
+  Votre code de connexion VulnRadar
+  Le code expire dans 10 minutes. Nous ne vous demanderons jamais de le communiquer.
+email2FAEnabled
+  L'authentification à deux facteurs par e-mail est activée sur votre compte VulnRadar
+  Chaque connexion envoie désormais un code de vérification à cette adresse.
+email2FADisabled
+  L'authentification à deux facteurs par e-mail est désactivée sur votre compte VulnRadar
+  La connexion n'envoie plus de code de vérification à cette adresse.
+twoFactorEnabled
+  L'authentification à deux facteurs est activée sur votre compte VulnRadar
+  La connexion demande désormais un code d'authentification. Gardez vos codes de secours en lieu sûr.
+twoFactorDisabled
+  L'authentification à deux facteurs est désactivée sur votre compte VulnRadar
+  La connexion ne demande plus de code. Vous pouvez la réactiver à tout moment.
+twoFactorRecoveryCode
+  Votre code de récupération à deux facteurs VulnRadar
+  Utilisez-le une fois à l'étape à deux facteurs, puis générez un nouveau jeu de codes de secours.
+backupCodesRegenerated
+  Vos codes de secours VulnRadar ont été régénérés
+  Les anciens codes ont cessé de fonctionner dès la création du nouveau jeu.
+loginMethodConnected
+  GitHub a été connecté à votre compte VulnRadar
+  La connexion avec GitHub fonctionne désormais sur ce compte.
+loginMethodDisconnected
+  Google a été déconnecté de votre compte VulnRadar
+  La connexion avec Google ne fonctionne plus. Vérifiez que vous avez encore un mot de passe ou un autre fournisseur utilisable.
+apiKeyCreated
+  Une nouvelle clé API a été créée sur votre compte VulnRadar
+  Une nouvelle clé API peut désormais appeler l'API en votre nom.
+apiKeyDeleted
+  Une clé API a été révoquée sur votre compte VulnRadar
+  CI pipeline ne peut plus s'authentifier. Les requêtes qui l'utilisent échouent désormais.
+apiKeyRotation
+  Une clé API a été renouvelée sur votre compte VulnRadar
+  CI pipeline a un nouveau secret. L'ancien a cessé de fonctionner immédiatement.
+apiKeyBindingReset
+  Le verrouillage IP d'une clé API a été retiré
+  CI pipeline accepte désormais les requêtes de n'importe quelle adresse.
+rateLimited
+  Votre clé API VulnRadar a été limitée
+  CI pipeline a été limitée depuis 203.0.113.42. Les requêtes reprennent quand la fenêtre est réinitialisée.
+webhookCreated
+  Un webhook a été créé sur votre compte VulnRadar
+  Ops channel (discord) recevra désormais les événements d'analyse.
+webhookDeleted
+  Un webhook a été supprimé de votre compte VulnRadar
+  Ops channel ne recevra plus les événements d'analyse.
+webhookSecretRotated
+  Le secret de signature d'un webhook a été renouvelé
+  Les livraisons de Ops channel échoueront à la vérification de signature tant que vous n'aurez pas mis à jour le récepteur.
+webhookDeliveryFailed
+  VulnRadar n'a pas pu livrer une analyse à votre webhook
+  HTTP 500 à la première tentative, aucune réponse / erreur réseau à la nouvelle tentative.
+scanComplete
+  shop.example.dev : analyse terminée, 19 résultats
+  1 Critique, 3 Élevée, 5 Moyenne, 2 Faible et 8 Information sur https://shop.example.dev/checkout, analysé en 2,8 s.
+scanCompleteClean
+  docs.example.dev : analyse terminée, 0 résultat
+  Rien à signaler sur https://docs.example.dev, analysé en 1,9 s.
+criticalFindings
+  shop.example.dev : 2 nouveaux résultats critiques/élevés
+  https://shop.example.dev/checkout : 2 nouveaux, 1 toujours ouvert depuis avant.
+scheduledScanComplete
+  shop.example.dev : analyse planifiée « Quotidienne » terminée
+  7 résultats sur https://shop.example.dev, analysé en 3,1 s.
+scheduleCreated
+  Analyse planifiée créée pour shop.example.dev
+  Analyses de https://shop.example.dev (Quotidienne), à partir de la prochaine exécution.
+scheduleDeleted
+  Analyse planifiée supprimée pour shop.example.dev
+  Plus d'analyses automatiques de https://shop.example.dev.
+scheduleDisabled
+  Analyse planifiée désactivée pour internal.example.dev
+  Plus aucune exécution tant que la cible ne repasse pas le contrôle de sécurité.
+postureDigest
+  Résumé de posture : 5 nouveaux résultats critiques/élevés sur 6 sites
+  De 7 à 11 critiques/élevés ouverts sur 6 sites.
+postureDigestQuiet
+  Résumé de posture : 3 sites surveillés, rien de nouveau ce mois-ci
+  De 4 à 2 critiques/élevés ouverts sur 3 sites.
+watchReminder
+  Surveillez shop.example.dev chaque semaine
+  Dernière note C, 1 critiques et 2 élevés ouverts lors de sa dernière analyse.
+dormantNote
+  app.example.dev n'a pas été analysé depuis le 1 sept. 2026
+  Les sites changent sans prévenir personne. Il avait la note B à l'époque. Un clic suffit pour le réanalyser.
+certExpiry
+  Le certificat de shop.example.dev expire le 15 sept. 2026
+  7 jours restants. Les navigateurs bloquent le site dès qu'il expire.
+googleRemovedNotice
+  Définissez un mot de passe pour continuer à vous connecter à VulnRadar
+  La connexion Google a été retirée. Votre compte et vos analyses sont inchangés.
+teamInvite
+  Rejoignez Payments Platform sur VulnRadar
+  Invitation de Priya. Le lien expire dans 7 jours.
+teamInviteAccepted
+  dev@example.dev a accepté votre invitation à Payments Platform
+  Cette personne voit désormais les analyses, l'historique et les rapports de l'équipe.
+teamInviteDeclined
+  dev@example.dev a refusé votre invitation à Payments Platform
+  Rien n'a changé dans l'équipe. Vous pouvez la réinviter à tout moment.
+teamMemberRemoved
+  Vous avez été retiré de Payments Platform sur VulnRadar
+  Votre propre compte, vos analyses et votre historique sont intacts.
+teamRoleChanged
+  Votre rôle dans Payments Platform a changé
+  De Lecteur à Administrateur dans Payments Platform.
+teamDeleted
+  L'équipe Payments Platform a été supprimée
+  Votre propre compte, vos analyses et votre historique sont intacts.
+teamOwnershipTransferredNew
+  Vous êtes maintenant propriétaire de Payments Platform sur VulnRadar
+  Priya vous a confié l'équipe et en est maintenant administrateur.
+teamOwnershipTransferredPrevious
+  Vous avez transféré Payments Platform à Sam Rivera
+  Vous êtes maintenant administrateur de l'équipe. Seul Sam Rivera peut la supprimer.
+staffInvite
+  Rejoignez l'équipe VulnRadar en tant que Security Analyst
+  Invitation de Priya en tant que Security Analyst. Expire dans 7 jours.
+paymentReceipt
+  Votre reçu de paiement VulnRadar
+  12,00 $US pour Pro Supporter le 1 September 2026.
+paymentFailed
+  VulnRadar n'a pas pu traiter votre paiement
+  Le paiement de 12,00 $US pour Pro Supporter a été refusé. Nous réessaierons, mettez donc la carte à jour d'ici là.
+planCancelled
+  Votre abonnement Pro Supporter a été résilié
+  Le renouvellement de 12,00 $US a échoué deux fois. Le compte est maintenant sur l'offre gratuite.
+subscriptionUpgraded
+  Vous êtes maintenant sur Elite Supporter
+  L'offre est désormais Elite Supporter. Statut : Montée en gamme.
+subscriptionDowngraded
+  Votre offre est passée à Core Supporter
+  L'offre est désormais Core Supporter. Statut : Rétrogradé.
+subscriptionCanceled
+  Votre abonnement VulnRadar a été résilié
+  L'offre est désormais Pro Supporter. Statut : Résilié.
+subscriptionRenewed
+  Votre abonnement VulnRadar a été renouvelé
+  L'offre est désormais Core Supporter. Statut : Actif.
+billingVerificationCode
+  Votre code d'accès à la facturation VulnRadar
+  Le code expire dans 10 minutes et déverrouille la facturation une fois.
+creditPurchaseReceipt
+  Votre reçu de crédits VulnRadar
+  500 000 jetons d'analyse IA pour 5,00 $US, déjà sur votre solde.
+creditRefund
+  5,00 $US a été remboursé et les crédits ont été retirés
+  500 000 jetons d'analyse IA ont été retirés de votre solde.
+dataRequestCreated
+  Nous avons reçu votre demande d'export de données
+  Nous avons 30 jours pour la traiter, et nous vous écrirons dès qu'elle sera terminée.
+contact
+  Nouveau message de contact #128 (Signalement de bug)
+  Ouvrez la boîte de contact pour le lire.
+contactConfirmation
+  Nous avons bien reçu votre message
+  Nous répondons généralement sous 24 à 48 heures.
+supportTicketReceived
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  Nous répondons à la plupart des tickets sous 24 à 48 heures.
+supportTicketStaffAlert
+  [Ticket #3182] Scheduled scan stopped running on Tuesday
+  help de dana@example.dev
+supportTicketReply
+  Re: [Ticket #3182] Scheduled scan stopped running on Tuesday
+  Répondez sur le ticket pour rester dans le même fil.
+supportTicketStatusChanged
+  Ticket #3182 : Résolu
+  Répondez dessus et il se rouvre, inutile d'en créer un nouveau.
+adminNotification
+  Scheduled maintenance on Saturday
+  De Priya, de l'équipe VulnRadar.
+adminAccountChange
+  Un administrateur a mis à jour votre compte VulnRadar
+  2 champs modifiés par Priya."
+`;
+
+exports[`every template in every language > ja keeps its subjects and preheaders 1`] = `
+"emailVerification
+  VulnRadar のメールアドレスを確認してください
+  クリック 1 回でアカウントが有効になります。リンクは 24 時間有効です。
+emailVerified
+  VulnRadar のメールアドレスが確認されました
+  URL を貼り付ければ、最初のスキャンは約3秒で終わります。
+signupAttemptOnExistingAccount
+  あなたの VulnRadar メールアドレスで登録しようとした人がいます
+  何も作成・変更されていません。サインインするか、パスワードをリセットしてください。
+addressInUseNotice
+  このアドレスを VulnRadar で使おうとした人がいます
+  アカウントに変更はなく、リンクも送信されていません。
+passwordReset
+  VulnRadar のパスワードをリセットしてください
+  リンクの有効期限は1時間です。このメールを無視すれば、現在のパスワードはそのままです。
+passwordChanged
+  VulnRadar のパスワードが変更されました
+  二要素認証が有効なため、次回のサインイン時に認証アプリのコードを入力します。
+accountDeleted
+  VulnRadar アカウントが削除されました
+  スキャン、スケジュール、API キーは削除されました。これが最後のメールです。
+profileNameChanged
+  VulnRadar アカウントの名前が変更されました
+  Sam Iyer は Sam I. になりました。
+profileEmailChanged
+  VulnRadar アカウントのメールアドレスが変更されました
+  sam@old-domain.dev は sam@new-domain.dev になりました。
+profilePasswordChanged
+  VulnRadar のパスワードが変更されました
+  203.0.113.42 から変更されました。心当たりがない場合はセッションを確認してください。
+newLogin
+  VulnRadar アカウントへの新しいサインイン
+  新しいセッション、203.0.113.42。ご本人であれば対応は不要です。
+failedLoginAttempts
+  VulnRadar アカウントでサインインの失敗がありました
+  サインインに9回失敗したため、新しい試行は一時的に拒否されています。アカウントは無事です。
+sessionRevoked
+  VulnRadar のすべてのセッションからサインアウトしました
+  203.0.113.42 からサインアウトされました。各デバイスで再度サインインしてください。
+email2FACode
+  VulnRadar のサインインコード
+  コードの有効期限は10分です。このコードを教えるよう求めることはありません。
+email2FAEnabled
+  VulnRadar アカウントでメールによる二要素認証が有効になりました
+  サインインのたびに、このアドレスに確認コードが送られます。
+email2FADisabled
+  VulnRadar アカウントでメールによる二要素認証が無効になりました
+  サインイン時に、このアドレスへ確認コードが送られなくなりました。
+twoFactorEnabled
+  VulnRadar アカウントで二要素認証が有効になりました
+  サインイン時に認証アプリのコードが求められるようになりました。バックアップコードは安全に保管してください。
+twoFactorDisabled
+  VulnRadar アカウントで二要素認証が無効になりました
+  サインイン時にコードが求められなくなりました。いつでも再度有効にできます。
+twoFactorRecoveryCode
+  VulnRadar の二要素認証用リカバリーコード
+  二要素認証の画面で一度だけ使い、その後バックアップコードを新しく生成してください。
+backupCodesRegenerated
+  VulnRadar のバックアップコードが再生成されました
+  新しいコードが生成された時点で、以前のコードは使えなくなりました。
+loginMethodConnected
+  GitHub が VulnRadar アカウントに連携されました
+  このアカウントで GitHub によるサインインが使えるようになりました。
+loginMethodDisconnected
+  Google と VulnRadar アカウントの連携が解除されました
+  Google によるサインインは使えなくなりました。パスワードまたは別のプロバイダーで引き続きサインインできることを確認してください。
+apiKeyCreated
+  VulnRadar アカウントで新しい API キーが作成されました
+  新しい API キーで、あなたの代わりに API を呼び出せるようになりました。
+apiKeyDeleted
+  VulnRadar アカウントの API キーが取り消されました
+  CI pipeline では認証できなくなりました。このキーを使うリクエストは失敗します。
+apiKeyRotation
+  VulnRadar アカウントの API キーがローテーションされました
+  CI pipeline に新しいシークレットが発行されました。古いシークレットはすぐに使えなくなりました。
+apiKeyBindingReset
+  API キーの IP 制限が解除されました
+  CI pipeline はどのアドレスからのリクエストも受け付けるようになりました。
+rateLimited
+  VulnRadar の API キーがレート制限されました
+  203.0.113.42 からの CI pipeline の利用が制限されました。期間がリセットされるとリクエストが再開されます。
+webhookCreated
+  VulnRadar アカウントで Webhook が作成されました
+  Ops channel (discord) は今後スキャンイベントを受け取ります。
+webhookDeleted
+  VulnRadar アカウントから Webhook が削除されました
+  Ops channel はスキャンイベントを受け取らなくなります。
+webhookSecretRotated
+  Webhook の署名シークレットがローテーションされました
+  受信側を更新するまで、Ops channel への配信は署名チェックで失敗します。
+webhookDeliveryFailed
+  VulnRadar は Webhook にスキャン結果を配信できませんでした
+  初回は HTTP 500、再試行は 応答なし / ネットワークエラー でした。
+scanComplete
+  shop.example.dev: スキャン完了、検出結果19件
+  https://shop.example.dev/checkout で 1 重大 3 高 5 中 2 低 8 情報 (スキャン時間 2.8秒)。
+scanCompleteClean
+  docs.example.dev: スキャン完了、検出結果0件
+  https://docs.example.dev に指摘すべき問題はありません (スキャン時間 1.9秒)。
+criticalFindings
+  shop.example.dev: 重大・高の新しい検出結果2件
+  https://shop.example.dev/checkout: 新規 2 件、以前から未解決 1 件。
+scheduledScanComplete
+  shop.example.dev: 定期スキャン「毎日」が完了しました
+  https://shop.example.dev で検出結果7件 (スキャン時間 3.1秒)。
+scheduleCreated
+  shop.example.dev の定期スキャンが作成されました
+  次回の実行から https://shop.example.dev をスキャンします (毎日)。
+scheduleDeleted
+  shop.example.dev の定期スキャンが削除されました
+  https://shop.example.dev の自動スキャンは今後行われません。
+scheduleDisabled
+  internal.example.dev の定期スキャンが無効になりました
+  対象が再び安全性チェックに合格するまで、実行は行われません。
+postureDigest
+  セキュリティ状況ダイジェスト: 6サイトで重大・高の新しい検出結果5件
+  6サイトで未解決の重大・高が 7 件から 11 件に。
+postureDigestQuiet
+  セキュリティ状況ダイジェスト: 3サイトを監視、今月の新規なし
+  3サイトで未解決の重大・高が 4 件から 2 件に。
+watchReminder
+  shop.example.dev を毎週監視する
+  前回の評価は C、前回のスキャンで重大 1 件、高 2 件が未解決です。
+dormantNote
+  app.example.dev は 2026年9月1日 以降スキャンされていません
+  サイトは誰にも知らせずに変化します。当時の評価は B でした。ワンクリックで再スキャンできます。
+certExpiry
+  shop.example.dev の証明書は 2026年9月15日 に期限切れになります
+  残り7日です。期限が切れるとブラウザはサイトをブロックします。
+googleRemovedNotice
+  VulnRadar へのサインインを続けるにはパスワードを設定してください
+  Google サインインは廃止されました。アカウントとスキャンはそのままです。
+teamInvite
+  VulnRadar の Payments Platform に参加しましょう
+  Priya からの招待です。リンクの有効期限は7日です。
+teamInviteAccepted
+  dev@example.dev が Payments Platform への招待を承諾しました
+  チームのスキャン、履歴、レポートを閲覧できるようになりました。
+teamInviteDeclined
+  dev@example.dev が Payments Platform への招待を辞退しました
+  チームに変更はありません。いつでも再度招待できます。
+teamMemberRemoved
+  VulnRadar の Payments Platform から削除されました
+  あなた自身のアカウント、スキャン、履歴はそのままです。
+teamRoleChanged
+  Payments Platform でのあなたの役割が変更されました
+  Payments Platform で 閲覧者 から 管理者 になりました。
+teamDeleted
+  チーム Payments Platform が削除されました
+  あなた自身のアカウント、スキャン、履歴はそのままです。
+teamOwnershipTransferredNew
+  VulnRadar の Payments Platform のオーナーになりました
+  Priya がチームをあなたに引き継ぎ、管理者になりました。
+teamOwnershipTransferredPrevious
+  Payments Platform を Sam Rivera に移譲しました
+  あなたはチームの管理者になりました。削除できるのは Sam Rivera だけです。
+staffInvite
+  Security Analyst として VulnRadar チームに参加しましょう
+  Priya から Security Analyst として招待されました。有効期限は7日です。
+paymentReceipt
+  VulnRadar のお支払い領収書
+  1 September 2026 に Pro Supporter の $12.00 をお支払いいただきました。
+paymentFailed
+  VulnRadar はお支払いを処理できませんでした
+  Pro Supporter の $12.00 の請求が拒否されました。再試行しますので、それまでにカードを更新してください。
+planCancelled
+  Pro Supporter サブスクリプションが解約されました
+  $12.00 の更新が2回失敗しました。アカウントは無料プランになりました。
+subscriptionUpgraded
+  Elite Supporter になりました
+  プランは Elite Supporter になりました。ステータス: アップグレード済み。
+subscriptionDowngraded
+  プランが Core Supporter に変更されました
+  プランは Core Supporter になりました。ステータス: ダウングレード済み。
+subscriptionCanceled
+  VulnRadar のサブスクリプションが解約されました
+  プランは Pro Supporter になりました。ステータス: 解約済み。
+subscriptionRenewed
+  VulnRadar のサブスクリプションが更新されました
+  プランは Core Supporter になりました。ステータス: 有効。
+billingVerificationCode
+  VulnRadar の請求情報アクセスコード
+  コードの有効期限は10分で、請求情報を1回だけ開けます。
+creditPurchaseReceipt
+  VulnRadar のクレジット領収書
+  $5.00 でAI 分析トークン500,000個を購入し、すでに残高に追加されています。
+creditRefund
+  $5.00 が返金され、クレジットが削除されました
+  残高からAI 分析トークン500,000個が差し引かれました。
+dataRequestCreated
+  データのエクスポートのリクエストを受け付けました
+  対応期限は30日以内で、完了しだいメールでお知らせします。
+contact
+  新しいお問い合わせ #128 (不具合の報告)
+  お問い合わせの受信箱を開いて確認してください。
+contactConfirmation
+  メッセージを受け付けました
+  通常24〜48時間以内に返信しています。
+supportTicketReceived
+  [チケット #3182] Scheduled scan stopped running on Tuesday
+  ほとんどのチケットには24〜48時間以内に返信しています。
+supportTicketStaffAlert
+  [チケット #3182] Scheduled scan stopped running on Tuesday
+  dana@example.dev からの help
+supportTicketReply
+  Re: [チケット #3182] Scheduled scan stopped running on Tuesday
+  チケットに返信すれば、同じスレッドでやり取りが続きます。
+supportTicketStatusChanged
+  チケット #3182: 解決済み
+  返信すれば再開されるので、新しく作成する必要はありません。
+adminNotification
+  Scheduled maintenance on Saturday
+  VulnRadar チームの Priya より。
+adminAccountChange
+  管理者が VulnRadar アカウントを更新しました
+  Priya が2件の項目を変更しました。"
+`;
+
+exports[`every template in every language > pt-BR keeps its subjects and preheaders 1`] = `
+"emailVerification
+  Verifique seu e-mail para o VulnRadar
+  Um clique e a conta fica ativa. O link funciona nas próximas 24 horas.
+emailVerified
+  Seu e-mail do VulnRadar foi confirmado
+  Cole uma URL e a primeira varredura leva cerca de três segundos.
+signupAttemptOnExistingAccount
+  Alguém tentou se cadastrar com seu e-mail do VulnRadar
+  Nada foi criado e nada mudou. Faça login ou redefina a senha.
+addressInUseNotice
+  Alguém tentou usar este endereço no VulnRadar
+  Sua conta não foi alterada e nenhum link foi enviado.
+passwordReset
+  Redefina sua senha do VulnRadar
+  O link funciona por 1 hora. Ignore este e-mail e sua senha atual continua valendo.
+passwordChanged
+  Sua senha do VulnRadar foi alterada
+  A autenticação em dois fatores está ativa, então você vai digitar o código do autenticador no próximo login.
+accountDeleted
+  Sua conta do VulnRadar foi excluída
+  Varreduras, agendamentos e chaves de API não existem mais. Último e-mail nosso.
+profileNameChanged
+  O nome da sua conta do VulnRadar foi alterado
+  Sam Iyer agora é Sam I..
+profileEmailChanged
+  O e-mail da sua conta do VulnRadar foi alterado
+  sam@old-domain.dev agora é sam@new-domain.dev.
+profilePasswordChanged
+  Sua senha do VulnRadar foi alterada
+  Alterada a partir de 203.0.113.42. Revise suas sessões se não foi você.
+newLogin
+  Novo login na sua conta do VulnRadar
+  Nova sessão, 203.0.113.42. Nada a fazer se foi você.
+failedLoginAttempts
+  Tentativas de login com falha na sua conta do VulnRadar
+  9 tentativas de login com falha, então novas tentativas estão sendo recusadas por enquanto. Sua conta está bem.
+sessionRevoked
+  Você foi desconectado de todas as sessões do VulnRadar
+  Desconectado a partir de 203.0.113.42. Faça login de novo em cada dispositivo.
+email2FACode
+  Seu código de login do VulnRadar
+  O código expira em 10 minutos. Nunca vamos pedir que você o compartilhe.
+email2FAEnabled
+  A autenticação em dois fatores por e-mail está ativa na sua conta do VulnRadar
+  Cada login agora envia um código de verificação para este endereço.
+email2FADisabled
+  A autenticação em dois fatores por e-mail está desativada na sua conta do VulnRadar
+  O login não envia mais um código de verificação para este endereço.
+twoFactorEnabled
+  A autenticação em dois fatores está ativa na sua conta do VulnRadar
+  Agora o login pede um código do autenticador. Guarde seus códigos de backup em local seguro.
+twoFactorDisabled
+  A autenticação em dois fatores está desativada na sua conta do VulnRadar
+  O login não pede mais um código. Você pode reativá-la quando quiser.
+twoFactorRecoveryCode
+  Seu código de recuperação de dois fatores do VulnRadar
+  Use-o uma vez na etapa de dois fatores e depois gere um novo conjunto de códigos de backup.
+backupCodesRegenerated
+  Seus códigos de backup do VulnRadar foram gerados de novo
+  Os códigos antigos pararam de funcionar no momento em que o novo conjunto foi gerado.
+loginMethodConnected
+  GitHub foi conectado à sua conta do VulnRadar
+  Agora o login com GitHub funciona nesta conta.
+loginMethodDisconnected
+  Google foi desconectado da sua conta do VulnRadar
+  O login com Google não funciona mais. Confirme que você ainda tem uma senha ou outro provedor que possa usar.
+apiKeyCreated
+  Uma nova chave de API foi criada na sua conta do VulnRadar
+  Uma nova chave de API já pode chamar a API em seu nome.
+apiKeyDeleted
+  Uma chave de API foi revogada na sua conta do VulnRadar
+  CI pipeline não consegue mais se autenticar. As requisições com ela agora falham.
+apiKeyRotation
+  Uma chave de API foi rotacionada na sua conta do VulnRadar
+  CI pipeline tem um novo segredo. O antigo parou de funcionar na hora.
+apiKeyBindingReset
+  O bloqueio por IP de uma chave de API foi removido
+  CI pipeline agora aceita requisições de qualquer endereço.
+rateLimited
+  Sua chave de API do VulnRadar foi limitada
+  CI pipeline foi limitada a partir de 203.0.113.42. As requisições voltam quando a janela for reiniciada.
+webhookCreated
+  Um webhook foi criado na sua conta do VulnRadar
+  Ops channel (discord) vai receber eventos de varredura a partir de agora.
+webhookDeleted
+  Um webhook foi excluído da sua conta do VulnRadar
+  Ops channel não vai mais receber eventos de varredura.
+webhookSecretRotated
+  O segredo de assinatura de um webhook foi rotacionado
+  As entregas de Ops channel vão falhar na verificação de assinatura até você atualizar o receptor.
+webhookDeliveryFailed
+  O VulnRadar não conseguiu entregar uma varredura ao seu webhook
+  HTTP 500 na primeira tentativa, sem resposta / erro de rede na nova tentativa.
+scanComplete
+  shop.example.dev: varredura concluída, 19 achados
+  1 Crítica, 3 Alta, 5 Média, 2 Baixa e 8 Informativa em https://shop.example.dev/checkout, varrido em 2,8 s.
+scanCompleteClean
+  docs.example.dev: varredura concluída, 0 achado
+  Nada a apontar em https://docs.example.dev, varrido em 1,9 s.
+criticalFindings
+  shop.example.dev: 2 novos achados críticos/altos
+  https://shop.example.dev/checkout: 2 novos, 1 ainda em aberto de antes.
+scheduledScanComplete
+  shop.example.dev: varredura agendada "Diária" concluída
+  7 achados em https://shop.example.dev, varrido em 3,1 s.
+scheduleCreated
+  Varredura agendada criada para shop.example.dev
+  Varreduras de https://shop.example.dev (Diária), a partir da próxima execução.
+scheduleDeleted
+  Varredura agendada excluída para shop.example.dev
+  Não haverá mais varreduras automáticas de https://shop.example.dev.
+scheduleDisabled
+  Varredura agendada desativada para internal.example.dev
+  Nenhuma nova execução até o alvo passar de novo na verificação de segurança.
+postureDigest
+  Resumo de postura: 5 novos achados críticos/altos em 6 sites
+  De 7 para 11 críticos/altos em aberto em 6 sites.
+postureDigestQuiet
+  Resumo de postura: 3 sites monitorados, nada novo este mês
+  De 4 para 2 críticos/altos em aberto em 3 sites.
+watchReminder
+  Monitore shop.example.dev toda semana
+  Última nota C, 1 críticos e 2 altos em aberto na última varredura.
+dormantNote
+  app.example.dev não é varrido desde 1 de set. de 2026
+  Sites mudam sem avisar ninguém. Na época, a nota era B. Um clique faz uma nova varredura.
+certExpiry
+  O certificado de shop.example.dev expira em 15 de set. de 2026
+  Faltam 7 dias. Os navegadores bloqueiam o site assim que ele expira.
+googleRemovedNotice
+  Defina uma senha para continuar entrando no VulnRadar
+  O login com Google foi removido. Sua conta e suas varreduras não mudaram.
+teamInvite
+  Entre na equipe Payments Platform no VulnRadar
+  Convite de Priya. O link expira em 7 dias.
+teamInviteAccepted
+  dev@example.dev aceitou seu convite para Payments Platform
+  Agora essa pessoa vê as varreduras, o histórico e os relatórios da equipe.
+teamInviteDeclined
+  dev@example.dev recusou seu convite para Payments Platform
+  Nada mudou na equipe. Você pode convidar de novo quando quiser.
+teamMemberRemoved
+  Você foi removido de Payments Platform no VulnRadar
+  Sua própria conta, suas varreduras e seu histórico não mudaram.
+teamRoleChanged
+  Sua função em Payments Platform mudou
+  De Leitor para Administrador em Payments Platform.
+teamDeleted
+  A equipe Payments Platform foi excluída
+  Sua própria conta, suas varreduras e seu histórico não mudaram.
+teamOwnershipTransferredNew
+  Agora você é proprietário de Payments Platform no VulnRadar
+  Priya passou a equipe para você e agora é administrador.
+teamOwnershipTransferredPrevious
+  Você transferiu Payments Platform para Sam Rivera
+  Agora você é administrador da equipe. Só Sam Rivera pode excluí-la.
+staffInvite
+  Entre na equipe do VulnRadar como Security Analyst
+  Convite de Priya como Security Analyst. Expira em 7 dias.
+paymentReceipt
+  Seu recibo de pagamento do VulnRadar
+  US$ 12,00 pelo Pro Supporter em 1 September 2026.
+paymentFailed
+  O VulnRadar não conseguiu processar seu pagamento
+  A cobrança de US$ 12,00 pelo Pro Supporter foi recusada. Vamos tentar de novo, então atualize o cartão antes disso.
+planCancelled
+  Sua assinatura Pro Supporter foi cancelada
+  A renovação de US$ 12,00 falhou duas vezes. A conta agora está no plano gratuito.
+subscriptionUpgraded
+  Agora você está no Elite Supporter
+  O plano agora é Elite Supporter. Status: Upgrade feito.
+subscriptionDowngraded
+  Seu plano mudou para Core Supporter
+  O plano agora é Core Supporter. Status: Downgrade feito.
+subscriptionCanceled
+  Sua assinatura do VulnRadar foi cancelada
+  O plano agora é Pro Supporter. Status: Cancelado.
+subscriptionRenewed
+  Sua assinatura do VulnRadar foi renovada
+  O plano agora é Core Supporter. Status: Ativo.
+billingVerificationCode
+  Seu código de acesso à cobrança do VulnRadar
+  O código expira em 10 minutos e libera a cobrança uma vez.
+creditPurchaseReceipt
+  Seu recibo de créditos do VulnRadar
+  500.000 tokens de análise com IA por US$ 5,00, já no seu saldo.
+creditRefund
+  US$ 5,00 foi reembolsado e os créditos foram removidos
+  500.000 tokens de análise com IA saíram do seu saldo.
+dataRequestCreated
+  Recebemos sua solicitação de exportação de dados
+  Temos 30 dias para concluir e vamos avisar por e-mail assim que terminar.
+contact
+  Novo contato #128 (Relato de bug)
+  Abra a caixa de contatos para ler.
+contactConfirmation
+  Recebemos sua mensagem
+  Costumamos responder em 24 a 48 horas.
+supportTicketReceived
+  [Chamado #3182] Scheduled scan stopped running on Tuesday
+  Respondemos à maioria dos chamados em 24 a 48 horas.
+supportTicketStaffAlert
+  [Chamado #3182] Scheduled scan stopped running on Tuesday
+  help de dana@example.dev
+supportTicketReply
+  Re: [Chamado #3182] Scheduled scan stopped running on Tuesday
+  Responda no chamado e tudo fica na mesma conversa.
+supportTicketStatusChanged
+  Chamado #3182: Resolvido
+  Responda e ele é reaberto, sem precisar abrir outro.
+adminNotification
+  Scheduled maintenance on Saturday
+  De Priya, da equipe do VulnRadar.
+adminAccountChange
+  Um administrador atualizou sua conta do VulnRadar
+  2 campos alterados por Priya."
+`;

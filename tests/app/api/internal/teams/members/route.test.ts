@@ -73,6 +73,14 @@ const mockTeamInviteEmail = vi.fn((..._args: unknown[]) => ({
   text: "text",
   html: "<p>html</p>",
 }));
+// The recipient's saved language, mocked at the lookup so it neither
+// consumes a queued query nor hides which language reached the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "de"));
+vi.mock("@/lib/i18n/recipient-locale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/i18n/recipient-locale")>()),
+  resolveRecipientLocale: mockResolveLocale,
+}));
+
 vi.mock("@/lib/email/email", () => ({
   sendEmail: (...args: unknown[]) => mockSendEmail(...args),
   teamInviteEmail: (...args: unknown[]) => mockTeamInviteEmail(...args),
@@ -203,6 +211,14 @@ describe("POST /api/v3/teams/members", () => {
     expect(call.relatedId).toBe(7);
     expect(call.title).toContain("Alice");
     expect(call.message).toContain("Acme");
+    // The bell renders the key in the reader's language; the English above
+    // is the fallback.
+    expect(call.key).toBe("teamInvite");
+    expect(call.params).toMatchObject({ team: "Acme", inviter: "Alice" });
+    // The invite mail is in the invitee's saved language, by their id.
+    await vi.waitFor(() => expect(mockTeamInviteEmail).toHaveBeenCalled());
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 99 });
+    expect(mockTeamInviteEmail.mock.calls[0][0]).toBe("de");
     // The email still goes out too — this is additive, not a replacement.
     expect(mockTeamInviteEmail).toHaveBeenCalled();
   });
@@ -260,7 +276,7 @@ describe("POST /api/v3/teams/members", () => {
       );
 
       expect(res.status).toBe(200);
-      expect(mockTeamInviteEmail.mock.calls[0][1]).toMatch(
+      expect(mockTeamInviteEmail.mock.calls[0][2]).toMatch(
         /^https:\/\/scanner\.example\.org\/teams\/join\?token=[0-9a-f]{64}$/,
       );
     } finally {

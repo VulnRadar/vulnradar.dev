@@ -214,8 +214,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   // a mail failure must never turn a successful deletion into an error.
   sendEmail({
     to: deletedEmail,
-    ...accountDeletedEmail(deletedName),
-    locale: deletedLocale,
+    ...(await accountDeletedEmail(deletedLocale, deletedName)),
   }).catch((err) => console.error("Account deleted email failed:", err));
 
   return ApiResponse.success({ message: "Account deleted successfully" });

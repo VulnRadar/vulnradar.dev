@@ -19,6 +19,7 @@ import { validateScanTarget, safeFetch } from "@/lib/scanner/safe-fetch";
 import { safeReadBody } from "@/lib/scanner/read-bounded-body";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { webhookDeliveryFailedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { readWebhookSecret } from "@/lib/webhooks/secret";
 import { FAILURE_PAUSE_THRESHOLD } from "@/lib/webhooks/events";
 
@@ -291,7 +292,8 @@ async function notifyDeliveryFailed(
 
     // The host only. A Discord or Slack address carries its token in the
     // path, and an inbox is forwarded, archived and indexed.
-    const emailContent = webhookDeliveryFailedEmail(
+    const emailContent = await webhookDeliveryFailedEmail(
+      await resolveRecipientLocale({ userId: webhook.ownerUserId }),
       URL.canParse(url) ? new URL(url).origin : "",
       {
         firstStatus: first.httpStatus,

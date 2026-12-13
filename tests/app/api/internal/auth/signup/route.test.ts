@@ -407,6 +407,45 @@ describe("POST /api/v3/auth/signup", () => {
       expect(sent.text).toContain("/login");
       expect(sent.text).toContain("/forgot-password");
     });
+
+    // Whoever submitted the form may not own the address, so the notice is
+    // in the language the existing account saved, never this request's.
+    it("writes the notice in the existing account's language, not the form's", async () => {
+      existingUserRow = {
+        id: 1,
+        email: "alex.morgan@example.com",
+        name: "Alex Morgan",
+      };
+      const base = mockQuery.getMockImplementation()!;
+      mockQuery.mockImplementation(async (sql: string, params?: unknown[]) =>
+        sql === "SELECT locale FROM users WHERE id = $1" && params?.[0] === 1
+          ? { rows: [{ locale: "de" }] }
+          : base(sql, params),
+      );
+      try {
+        await POST(
+          postSignup(
+            {
+              name: "Someone Else",
+              email: "alex.morgan@example.com",
+              password: STRONG_PASSWORD,
+            },
+            { cookie: "vr_locale=fr", "accept-language": "fr-FR" },
+          ),
+        );
+        await vi.waitFor(() => expect(mockSendEmail).toHaveBeenCalledTimes(1));
+        const sent = mockSendEmail.mock.calls[0][0] as {
+          locale: string;
+          subject: string;
+        };
+        expect(sent.locale).toBe("de");
+        expect(sent.subject).toBe(
+          `Jemand wollte sich mit deiner E-Mail-Adresse bei ${APP_NAME} registrieren`,
+        );
+      } finally {
+        mockQuery.mockImplementation(base);
+      }
+    });
   });
 
   it("answers 500 and creates nothing when the user lookup itself fails", async () => {

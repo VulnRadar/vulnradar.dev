@@ -57,6 +57,7 @@ import {
   email2FACodeEmail,
   loginMethodChangedEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { DEVICE_TRUST_COOKIE_NAME, ROUTES } from "@/lib/config/constants";
 import { exchangeGithubCode, fetchGithubUser } from "@/lib/github/github-oauth";
@@ -555,7 +556,11 @@ async function sendOAuthEmail2FACode(
 ): Promise<void> {
   const codeExpiryMinutes = await getSetting("EMAIL_2FA_CODE_EXPIRY_MINUTES");
   const code = await storeEmailCode(userId, "login", codeExpiryMinutes);
-  const emailContent = email2FACodeEmail(code, codeExpiryMinutes);
+  const emailContent = await email2FACodeEmail(
+    await resolveRecipientLocale({ userId: userId }),
+    code,
+    codeExpiryMinutes,
+  );
   await sendEmail({
     to: userEmail,
     ...emailContent,
@@ -666,7 +671,8 @@ async function handleOAuthLink(
             userId: session.userId,
             userEmail: session.email,
             type: "security",
-            emailContent: loginMethodChangedEmail(
+            emailContent: await loginMethodChangedEmail(
+              await resolveRecipientLocale({ userId: session.userId }),
               OAUTH_PROVIDERS[provider].label,
               true,
               {

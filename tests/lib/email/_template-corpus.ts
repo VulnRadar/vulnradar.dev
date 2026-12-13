@@ -17,6 +17,7 @@
  * mocks in the wrong order.
  */
 import type * as EmailModule from "@/lib/email/email";
+import type { Locale } from "@/lib/i18n/config";
 
 export interface RenderedTemplate {
   /** Filename stem for the preview, and the label in a test failure. */
@@ -43,12 +44,13 @@ const DETAILS = {
 const WHEN = new Date("2026-09-01T14:30:00Z");
 
 /**
- * Async because a template written in the reader's language loads its
- * messages (lib/i18n), so it returns a promise. The rest are plain values and
- * pass through Promise.all untouched.
+ * Every builder is written in the reader's language and loads its messages
+ * (lib/i18n), so each returns a promise. `locale` is the language the whole
+ * corpus is rendered in.
  */
 export async function buildTemplateCorpus(
   email: typeof EmailModule,
+  locale: Locale = "en",
 ): Promise<RenderedTemplate[]> {
   const e = email;
   return Promise.all([
@@ -56,146 +58,213 @@ export async function buildTemplateCorpus(
     {
       name: "emailVerification",
       ...(await e.emailVerificationEmail(
+        locale,
         "Sam",
         "https://vulnradar.dev/verify-email?token=6f1c0b9e4a2d",
-        "en",
       )),
     },
-    { name: "emailVerified", ...e.emailVerifiedEmail("Sam") },
+    { name: "emailVerified", ...(await e.emailVerifiedEmail(locale, "Sam")) },
     {
       name: "signupAttemptOnExistingAccount",
-      ...e.signupAttemptOnExistingAccountEmail(
+      ...(await e.signupAttemptOnExistingAccountEmail(
+        locale,
         "Sam",
         "https://vulnradar.dev/login",
         "https://vulnradar.dev/forgot-password",
-      ),
+      )),
     },
-    { name: "addressInUseNotice", ...e.addressInUseNoticeEmail() },
+    {
+      name: "addressInUseNotice",
+      ...(await e.addressInUseNoticeEmail(locale)),
+    },
     {
       name: "passwordReset",
-      ...e.passwordResetEmail(
+      ...(await e.passwordResetEmail(
+        locale,
         "https://vulnradar.dev/reset-password?token=a1b2c3d4e5f6",
-      ),
+      )),
     },
-    { name: "passwordChanged", ...e.passwordChangedEmail(true, DETAILS) },
-    { name: "accountDeleted", ...e.accountDeletedEmail("Sam") },
+    {
+      name: "passwordChanged",
+      ...(await e.passwordChangedEmail(locale, true, DETAILS)),
+    },
+    { name: "accountDeleted", ...(await e.accountDeletedEmail(locale, "Sam")) },
     {
       name: "profileNameChanged",
-      ...e.profileNameChangedEmail("Sam Iyer", "Sam I.", DETAILS),
+      ...(await e.profileNameChangedEmail(
+        locale,
+        "Sam Iyer",
+        "Sam I.",
+        DETAILS,
+      )),
     },
     {
       name: "profileEmailChanged",
-      ...e.profileEmailChangedEmail(
+      ...(await e.profileEmailChangedEmail(
+        locale,
         "sam@old-domain.dev",
         "sam@new-domain.dev",
         DETAILS,
-      ),
+      )),
     },
     {
       name: "profilePasswordChanged",
-      ...e.profilePasswordChangedEmail(DETAILS),
+      ...(await e.profilePasswordChangedEmail(locale, DETAILS)),
     },
 
     // Sign-in and second factor
     {
       name: "newLogin",
-      ...e.newLoginEmail("Lisbon, Portugal", "203.0.113.42", DETAILS),
+      ...(await e.newLoginEmail(
+        locale,
+        { kind: "newSession" },
+        "203.0.113.42",
+        DETAILS,
+      )),
     },
     {
       name: "failedLoginAttempts",
-      ...e.failedLoginAttemptsEmail(9, "198.51.100.7", DETAILS),
+      ...(await e.failedLoginAttemptsEmail(locale, 9, "198.51.100.7", DETAILS)),
     },
-    { name: "sessionRevoked", ...e.sessionRevokedEmail(DETAILS) },
-    { name: "email2FACode", ...e.email2FACodeEmail("418246", 10) },
-    { name: "email2FAEnabled", ...e.email2FAEnabledEmail(DETAILS) },
-    { name: "email2FADisabled", ...e.email2FADisabledEmail(DETAILS) },
-    { name: "twoFactorEnabled", ...e.twoFactorEnabledEmail(DETAILS) },
-    { name: "twoFactorDisabled", ...e.twoFactorDisabledEmail(DETAILS) },
+    {
+      name: "sessionRevoked",
+      ...(await e.sessionRevokedEmail(locale, DETAILS)),
+    },
+    {
+      name: "email2FACode",
+      ...(await e.email2FACodeEmail(locale, "418246", 10)),
+    },
+    {
+      name: "email2FAEnabled",
+      ...(await e.email2FAEnabledEmail(locale, DETAILS)),
+    },
+    {
+      name: "email2FADisabled",
+      ...(await e.email2FADisabledEmail(locale, DETAILS)),
+    },
+    {
+      name: "twoFactorEnabled",
+      ...(await e.twoFactorEnabledEmail(locale, DETAILS)),
+    },
+    {
+      name: "twoFactorDisabled",
+      ...(await e.twoFactorDisabledEmail(locale, DETAILS)),
+    },
     {
       name: "twoFactorRecoveryCode",
-      ...e.twoFactorRecoveryCodeEmail("7KQ2-9XFD", "Ada from Support"),
+      ...(await e.twoFactorRecoveryCodeEmail(
+        locale,
+        "7KQ2-9XFD",
+        "Ada from Support",
+      )),
     },
     {
       name: "backupCodesRegenerated",
-      ...e.backupCodesRegeneratedEmail(DETAILS),
+      ...(await e.backupCodesRegeneratedEmail(locale, DETAILS)),
     },
     {
       name: "loginMethodConnected",
-      ...e.loginMethodChangedEmail("GitHub", true, DETAILS),
+      ...(await e.loginMethodChangedEmail(locale, "GitHub", true, DETAILS)),
     },
     {
       name: "loginMethodDisconnected",
-      ...e.loginMethodChangedEmail("Google", false, DETAILS),
+      ...(await e.loginMethodChangedEmail(locale, "Google", false, DETAILS)),
     },
 
     // API keys
     {
       name: "apiKeyCreated",
-      ...e.apiKeyCreatedEmail("CI pipeline", "vr_live_9f2", DETAILS),
+      ...(await e.apiKeyCreatedEmail(
+        locale,
+        "CI pipeline",
+        "vr_live_9f2",
+        DETAILS,
+      )),
     },
-    { name: "apiKeyDeleted", ...e.apiKeyDeletedEmail("CI pipeline", DETAILS) },
+    {
+      name: "apiKeyDeleted",
+      ...(await e.apiKeyDeletedEmail(locale, "CI pipeline", DETAILS)),
+    },
     {
       name: "apiKeyRotation",
-      ...e.apiKeyRotationEmail("CI pipeline", "1 September 2026", DETAILS),
+      ...(await e.apiKeyRotationEmail(
+        locale,
+        "CI pipeline",
+        "1 September 2026",
+        DETAILS,
+      )),
     },
     {
       name: "apiKeyBindingReset",
-      ...e.apiKeyBindingResetEmail("CI pipeline", DETAILS),
+      ...(await e.apiKeyBindingResetEmail(locale, "CI pipeline", DETAILS)),
     },
     {
       name: "rateLimited",
-      ...e.rateLimitedEmail("203.0.113.42", DETAILS, "CI pipeline"),
+      ...(await e.rateLimitedEmail(
+        locale,
+        "203.0.113.42",
+        DETAILS,
+        "CI pipeline",
+      )),
     },
 
     // Webhooks
     {
       name: "webhookCreated",
-      ...e.webhookCreatedEmail(
+      ...(await e.webhookCreatedEmail(
+        locale,
         "Ops channel",
         "https://hooks.example.dev/services/T0/B0/xyz",
         "discord",
         DETAILS,
-      ),
+      )),
     },
     {
       name: "webhookDeleted",
-      ...e.webhookDeletedEmail("Ops channel", DETAILS),
+      ...(await e.webhookDeletedEmail(locale, "Ops channel", DETAILS)),
     },
     {
       name: "webhookSecretRotated",
-      ...e.webhookSecretRotatedEmail("Ops channel", DETAILS),
+      ...(await e.webhookSecretRotatedEmail(locale, "Ops channel", DETAILS)),
     },
     {
       name: "webhookDeliveryFailed",
-      ...e.webhookDeliveryFailedEmail("https://hooks.example.dev/services/T0", {
-        firstStatus: 500,
-        retryStatus: null,
-        manageUrl: "https://vulnradar.dev/alerts",
-      }),
+      ...(await e.webhookDeliveryFailedEmail(
+        locale,
+        "https://hooks.example.dev/services/T0",
+        {
+          firstStatus: 500,
+          retryStatus: null,
+          manageUrl: "https://vulnradar.dev/alerts",
+        },
+      )),
     },
 
     // Scanning
     {
       name: "scanComplete",
-      ...e.scanCompleteEmail(
+      ...(await e.scanCompleteEmail(
+        locale,
         "https://shop.example.dev/checkout",
         { critical: 1, high: 3, medium: 5, low: 2, info: 8, total: 19 },
         2840,
         4821,
-      ),
+      )),
     },
     {
       name: "scanCompleteClean",
-      ...e.scanCompleteEmail(
+      ...(await e.scanCompleteEmail(
+        locale,
         "https://docs.example.dev",
         { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 },
         1910,
         4822,
-      ),
+      )),
     },
     {
       name: "criticalFindings",
-      ...e.criticalFindingsEmail(
+      ...(await e.criticalFindingsEmail(
+        locale,
         "https://shop.example.dev/checkout",
         [
           {
@@ -211,36 +280,47 @@ export async function buildTemplateCorpus(
           },
         ],
         4821,
-      ),
+      )),
     },
     {
       name: "scheduledScanComplete",
-      ...e.scheduledScanCompleteEmail(
-        "Nightly production sweep",
+      ...(await e.scheduledScanCompleteEmail(
+        locale,
+        "daily",
         "https://shop.example.dev",
         { critical: 0, high: 2, medium: 1, low: 0, info: 4, total: 7 },
         3120,
         4830,
-      ),
+      )),
     },
     {
       name: "scheduleCreated",
-      ...e.scheduleCreatedEmail("https://shop.example.dev", "daily", DETAILS),
+      ...(await e.scheduleCreatedEmail(
+        locale,
+        "https://shop.example.dev",
+        "daily",
+        DETAILS,
+      )),
     },
     {
       name: "scheduleDeleted",
-      ...e.scheduleDeletedEmail("https://shop.example.dev", DETAILS),
+      ...(await e.scheduleDeletedEmail(
+        locale,
+        "https://shop.example.dev",
+        DETAILS,
+      )),
     },
     {
       name: "scheduleDisabled",
-      ...e.scheduleDisabledEmail(
+      ...(await e.scheduleDisabledEmail(
+        locale,
         "https://internal.example.dev",
         "the host now resolves to a private address",
-      ),
+      )),
     },
     {
       name: "postureDigest",
-      ...e.postureDigestEmail({
+      ...(await e.postureDigestEmail(locale, {
         siteCount: 6,
         newFindings: [
           {
@@ -261,11 +341,11 @@ export async function buildTemplateCorpus(
         previousOpenCount: 7,
         trend: "up",
         windowDays: 7,
-      }),
+      })),
     },
     {
       name: "postureDigestQuiet",
-      ...e.postureDigestEmail({
+      ...(await e.postureDigestEmail(locale, {
         siteCount: 3,
         newFindings: [],
         newFindingsTotal: 0,
@@ -275,13 +355,14 @@ export async function buildTemplateCorpus(
         previousOpenCount: 4,
         trend: "down",
         windowDays: 30,
-      }),
+      })),
     },
 
     // Lifecycle
     {
       name: "watchReminder",
-      ...e.watchReminderEmail(
+      ...(await e.watchReminderEmail(
+        locale,
         {
           host: "shop.example.dev",
           url: "https://shop.example.dev/",
@@ -291,11 +372,12 @@ export async function buildTemplateCorpus(
           highCount: 2,
         },
         "https://vulnradar.dev/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F",
-      ),
+      )),
     },
     {
       name: "dormantNote",
-      ...e.dormantNoteEmail(
+      ...(await e.dormantNoteEmail(
+        locale,
         {
           host: "app.example.dev",
           url: "https://app.example.dev/",
@@ -303,225 +385,243 @@ export async function buildTemplateCorpus(
           scannedAt: WHEN,
         },
         "https://vulnradar.dev/dashboard?url=https%3A%2F%2Fapp.example.dev%2F",
-      ),
+      )),
     },
     {
       name: "certExpiry",
-      ...e.certExpiryEmail("shop.example.dev", "2026-09-15T12:00:00.000Z", 7),
+      ...(await e.certExpiryEmail(
+        locale,
+        "shop.example.dev",
+        "2026-09-15T12:00:00.000Z",
+        7,
+      )),
     },
     {
       name: "googleRemovedNotice",
-      ...e.googleRemovedNoticeEmail(
+      ...(await e.googleRemovedNoticeEmail(
+        locale,
         "https://vulnradar.dev/login?notice=google_removed&email=sam%40example.com",
-      ),
+      )),
     },
 
     // Teams
     {
       name: "teamInvite",
-      ...e.teamInviteEmail(
+      ...(await e.teamInviteEmail(
+        locale,
         "Payments Platform",
         "https://vulnradar.dev/teams/join?token=b7d3e1",
         "Priya",
         7,
-      ),
+      )),
     },
     {
       name: "teamInviteAccepted",
-      ...e.teamInviteResolvedEmail(
+      ...(await e.teamInviteResolvedEmail(
+        locale,
         "Payments Platform",
         "dev@example.dev",
         true,
-      ),
+      )),
     },
     {
       name: "teamInviteDeclined",
-      ...e.teamInviteResolvedEmail(
+      ...(await e.teamInviteResolvedEmail(
+        locale,
         "Payments Platform",
         "dev@example.dev",
         false,
-      ),
+      )),
     },
     {
       name: "teamMemberRemoved",
-      ...e.teamMemberRemovedEmail("Payments Platform"),
+      ...(await e.teamMemberRemovedEmail(locale, "Payments Platform")),
     },
     {
       name: "teamRoleChanged",
-      ...e.teamRoleChangedEmail("Payments Platform", "viewer", "admin"),
+      ...(await e.teamRoleChangedEmail(
+        locale,
+        "Payments Platform",
+        "viewer",
+        "admin",
+      )),
     },
-    { name: "teamDeleted", ...e.teamDeletedEmail("Payments Platform") },
+    {
+      name: "teamDeleted",
+      ...(await e.teamDeletedEmail(locale, "Payments Platform")),
+    },
     {
       name: "teamOwnershipTransferredNew",
-      ...e.teamOwnershipTransferredEmail({
+      ...(await e.teamOwnershipTransferredEmail(locale, {
         teamName: "Payments Platform",
         previousOwner: "Priya",
         newOwner: "Sam Rivera",
         recipient: "new",
-      }),
+      })),
     },
     {
       name: "teamOwnershipTransferredPrevious",
-      ...e.teamOwnershipTransferredEmail({
+      ...(await e.teamOwnershipTransferredEmail(locale, {
         teamName: "Payments Platform",
         previousOwner: "Priya",
         newOwner: "Sam Rivera",
         recipient: "previous",
-      }),
+      })),
     },
     {
       name: "staffInvite",
-      ...e.staffInviteEmail(
+      ...(await e.staffInviteEmail(
+        locale,
         "Security Analyst",
         "https://vulnradar.dev/staff/accept?token=c9a2f4",
         "Priya",
-      ),
+      )),
     },
 
     // Billing
     {
       name: "paymentReceipt",
-      ...e.paymentReceiptEmail({
+      ...(await e.paymentReceiptEmail(locale, {
         planName: "Pro Supporter",
         amountCents: 1200,
         currency: "usd",
         date: "1 September 2026",
         invoiceUrl: "https://invoice.stripe.com/i/acct_1/live_abc",
-      }),
+      })),
     },
     {
       name: "paymentFailed",
-      ...e.paymentFailedEmail({
+      ...(await e.paymentFailedEmail(locale, {
         planName: "Pro Supporter",
         amountCents: 1200,
         currency: "usd",
         nextAttempt: "4 September 2026",
         secondFailureCancels: true,
-      }),
+      })),
     },
     {
       name: "planCancelled",
-      ...e.planCancelledEmail({
+      ...(await e.planCancelledEmail(locale, {
         planName: "Pro Supporter",
         amountCents: 1200,
         currency: "usd",
-      }),
+      })),
     },
     {
       name: "subscriptionUpgraded",
-      ...e.subscriptionChangedEmail({
+      ...(await e.subscriptionChangedEmail(locale, {
         kind: "upgraded",
         planName: "Elite Supporter",
         previousPlanName: "Pro Supporter",
         effectiveDate: "1 September 2026",
-      }),
+      })),
     },
     {
       name: "subscriptionDowngraded",
-      ...e.subscriptionChangedEmail({
+      ...(await e.subscriptionChangedEmail(locale, {
         kind: "downgraded",
         planName: "Core Supporter",
         previousPlanName: "Pro Supporter",
         effectiveDate: "1 October 2026",
-      }),
+      })),
     },
     {
       name: "subscriptionCanceled",
-      ...e.subscriptionChangedEmail({
+      ...(await e.subscriptionChangedEmail(locale, {
         kind: "canceled",
         planName: "Pro Supporter",
         effectiveDate: "1 October 2026",
-      }),
+      })),
     },
     {
       name: "subscriptionRenewed",
-      ...e.subscriptionChangedEmail({
+      ...(await e.subscriptionChangedEmail(locale, {
         kind: "renewed",
         planName: "Core Supporter",
-      }),
+      })),
     },
     {
       name: "billingVerificationCode",
-      ...e.billingVerificationCodeEmail("730914", 10),
+      ...(await e.billingVerificationCodeEmail(locale, "730914", 10)),
     },
     {
       name: "creditPurchaseReceipt",
-      ...e.creditPurchaseReceiptEmail({
-        creditLabel: "AI analysis tokens",
+      ...(await e.creditPurchaseReceiptEmail(locale, {
+        credit: "ai",
         quantity: 500000,
         amountCents: 500,
         currency: "usd",
         date: "1 September 2026",
         invoiceUrl: null,
-      }),
+      })),
     },
     {
       name: "creditRefund",
-      ...e.creditRefundEmail({
-        creditLabel: "AI analysis tokens",
+      ...(await e.creditRefundEmail(locale, {
+        credit: "ai",
         quantity: 500000,
         amountCents: 500,
         currency: "usd",
         disputed: false,
-      }),
+      })),
     },
 
     // Data and privacy
     {
       name: "dataRequestCreated",
-      ...e.dataRequestCreatedEmail("export", DETAILS),
+      ...(await e.dataRequestCreatedEmail(locale, "export", DETAILS)),
     },
 
     // Contact and support
     {
       name: "contact",
-      ...e.contactEmail({ submissionId: 128, category: "Bug Report" }),
+      ...(await e.contactEmail(locale, { submissionId: 128, category: "bug" })),
     },
     {
       name: "contactConfirmation",
-      ...e.contactConfirmationEmail({ category: "Bug Report" }),
+      ...(await e.contactConfirmationEmail(locale, { category: "bug" })),
     },
     {
       name: "supportTicketReceived",
-      ...e.supportTicketReceivedEmail({
+      ...(await e.supportTicketReceivedEmail(locale, {
         ticketId: 3182,
         subject: "Scheduled scan stopped running on Tuesday",
         category: "help",
         body: "The nightly sweep of shop.example.dev has not produced a report since Tuesday.",
-      }),
+      })),
     },
     {
       name: "supportTicketStaffAlert",
-      ...e.supportTicketStaffAlertEmail({
+      ...(await e.supportTicketStaffAlertEmail(locale, {
         ticketId: 3182,
         subject: "Scheduled scan stopped running on Tuesday",
         category: "help",
         fromEmail: "dana@example.dev",
         body: "The nightly sweep of shop.example.dev has not produced a report since Tuesday.",
         isNew: true,
-      }),
+      })),
     },
     {
       name: "supportTicketReply",
-      ...e.supportTicketReplyEmail({
+      ...(await e.supportTicketReplyEmail(locale, {
         ticketId: 3182,
         subject: "Scheduled scan stopped running on Tuesday",
         body: "The schedule was disabled automatically because the target started resolving to a private address. Re-add it once DNS is public again.",
-      }),
+      })),
     },
     {
       name: "supportTicketStatusChanged",
-      ...e.supportTicketStatusChangedEmail({
+      ...(await e.supportTicketStatusChangedEmail(locale, {
         ticketId: 3182,
         subject: "Scheduled scan stopped running on Tuesday",
         status: "resolved",
-      }),
+      })),
     },
 
     // Administration
     {
       name: "adminNotification",
-      ...e.adminNotificationEmail({
+      ...(await e.adminNotificationEmail(locale, {
         userName: "Sam",
         adminName: "Priya",
         title: "Scheduled maintenance on Saturday",
@@ -529,11 +629,11 @@ export async function buildTemplateCorpus(
           "Scanning is paused between 02:00 and 04:00 UTC on Saturday while we move the worker pool.\nQueued scans run automatically afterwards.",
         type: "warning",
         timestamp: WHEN,
-      }),
+      })),
     },
     {
       name: "adminAccountChange",
-      ...e.adminAccountChangeEmail({
+      ...(await e.adminAccountChangeEmail(locale, {
         userName: "Sam",
         adminName: "Priya",
         changes: [
@@ -541,7 +641,7 @@ export async function buildTemplateCorpus(
           { field: "Daily scan limit", oldValue: "25", newValue: "500" },
         ],
         timestamp: WHEN,
-      }),
+      })),
     },
   ]);
 }

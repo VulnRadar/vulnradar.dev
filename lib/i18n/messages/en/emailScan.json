@@ -1,1 +1,144 @@
-{}
+{
+  "openReport": "Open the report",
+  "priority": "{critical} critical and {high} high severity {total, plural, one {finding is} other {findings are}} in this report. Start with those.",
+  "scanComplete": {
+    "subject": "{host}: scan complete, {count, plural, one {# finding} other {# findings}}",
+    "heading": "Scan finished: {count, plural, one {# finding} other {# findings}} on {host}",
+    "leadClean": "We finished scanning {host} in {duration} and found nothing to flag.",
+    "leadFindings": "We finished scanning {host} in {duration} and reported {count, plural, one {# finding} other {# findings}}.",
+    "noCritical": "Nothing is critical.",
+    "strip": "{count, plural, one {# finding} other {# findings}} in this scan",
+    "findings": "{count, plural, one {# finding} other {# findings}}",
+    "textClean": "Nothing to flag on {url}, scanned in {duration}.",
+    "textFindings": "{breakdown} on {url}, scanned in {duration}."
+  },
+  "critical": {
+    "listNew": "New since your last scan",
+    "listOutstanding": "Still open from before",
+    "risk": "These pose real risk. Review and fix them as soon as you can.",
+    "fixSteps": "Every finding in the report lists the steps to fix it.",
+    "fixCritical": "{count, plural, one {Start with the critical one.} other {Start with the critical ones.}}",
+    "stillOpen": {
+      "subject": "{host}: {count, plural, one {# critical finding} other {# critical findings}} still open",
+      "preheader": "{url}: {count, plural, one {# critical finding} other {# critical findings}} still open from before.",
+      "heading": "Critical findings still open on {host}",
+      "lead": "Your latest scan of {url} found nothing new, and {count, plural, one {# critical finding from before is} other {# critical findings from before are}} still open.",
+      "strip": "{count, plural, one {# critical finding} other {# critical findings}} still open",
+      "textIntro": "Critical findings are still open on your latest scan."
+    },
+    "new": {
+      "subject": "{host}: {count, plural, one {# new critical/high finding} other {# new critical/high findings}}",
+      "preheader": "{url}: {count} new, {open} still open from before.",
+      "heading": "{count, plural, one {# new critical or high finding} other {# new critical or high findings}} on {host}",
+      "lead": "Your latest scan of {url} found {count, plural, one {# finding that was} other {# findings that were}} not in the scan before it.",
+      "leadMore": "{count, plural, one {# more from earlier is} other {# more from earlier are}} still open.",
+      "strip": "{count, plural, one {# new critical or high finding} other {# new critical or high findings}}",
+      "textIntro": "New critical/high findings on your latest scan."
+    }
+  },
+  "scheduledComplete": {
+    "subject": "{host}: scheduled scan \"{schedule}\" complete",
+    "preheader": "{count, plural, one {# finding} other {# findings}} on {url}, scanned in {duration}.",
+    "heading": "Scheduled scan finished: {count, plural, one {# finding} other {# findings}}",
+    "leadClean": "Your schedule {schedule} ran on {host} in {duration} and found nothing to flag.",
+    "leadFindings": "Your schedule {schedule} ran on {host} in {duration} and reported {count, plural, one {# finding} other {# findings}}.",
+    "textIntro": "Your scheduled scan \"{schedule}\" finished in {duration}."
+  },
+  "scheduleCreated": {
+    "subject": "Scheduled scan created for {host}",
+    "preheader": "Scans of {url} ({frequency}), starting from the next run.",
+    "heading": "Scheduled scan created",
+    "lead": "A new recurring scan was just added to your {app} account.",
+    "note": "If you didn't set this up, delete it from your profile."
+  },
+  "scheduleDeleted": {
+    "subject": "Scheduled scan deleted for {host}",
+    "preheader": "No more automatic scans of {url}.",
+    "heading": "Scheduled scan deleted",
+    "lead": "A recurring scan was just removed from your {app} account.",
+    "note": "If you didn't remove it, review your account activity and change your password."
+  },
+  "scheduleDisabled": {
+    "subject": "Scheduled scan disabled for {host}",
+    "preheader": "No further runs until the target passes the safety check again.",
+    "heading": "Scheduled scan disabled",
+    "lead": "A recurring scan was turned off because its target stopped passing our safety check.",
+    "body": "No more automatic scans will run for this schedule. Remove it from your profile, or re-add it once the target passes the safety check again."
+  },
+  "scheduledFailed": {
+    "subject": "Scheduled scan could not run for {host}",
+    "preheader": "We will try again on the usual schedule.",
+    "heading": "A scheduled scan could not run",
+    "lead": "The schedule is still on. This is the one email you get until a run succeeds and then fails again.",
+    "body": "A scan that cannot run is not the same as a scan that found nothing, so if the site is meant to be reachable it is worth a look."
+  },
+  "digest": {
+    "subjectNew": "Posture digest: {count, plural, one {# new critical/high finding} other {# new critical/high findings}} across {sites, plural, one {# site} other {# sites}}",
+    "subjectQuietWeek": "Posture digest: {sites, plural, one {# site} other {# sites}} monitored, nothing new this week",
+    "subjectQuietMonth": "Posture digest: {sites, plural, one {# site} other {# sites}} monitored, nothing new this month",
+    "headingNewWeek": "This week: {count, plural, one {# new critical or high finding} other {# new critical or high findings}} across {sites, plural, one {# site} other {# sites}}",
+    "headingNewMonth": "This month: {count, plural, one {# new critical or high finding} other {# new critical or high findings}} across {sites, plural, one {# site} other {# sites}}",
+    "headingQuietWeek": "This week: nothing new across {sites, plural, one {# site} other {# sites}}",
+    "headingQuietMonth": "This month: nothing new across {sites, plural, one {# site} other {# sites}}",
+    "leadFlat": "Open critical and high findings are unchanged at {count} since your last digest.",
+    "leadMoved": "Open critical and high findings went from {previous} to {current} since your last digest.",
+    "strip": "{count, plural, one {# new critical or high finding} other {# new critical or high findings}} since your last digest",
+    "listLabel": "New since your last digest",
+    "showing": "showing {shown} of {total}",
+    "none": "No new critical or high severity findings since your last digest.",
+    "was": "(was {count})",
+    "preheader": "{previous} to {current} open critical/high across {sites, plural, one {# site} other {# sites}}.",
+    "textIntroWeek": "Your weekly posture digest across {sites, plural, one {# site} other {# sites}}.",
+    "textIntroMonth": "Your monthly posture digest across {sites, plural, one {# site} other {# sites}}.",
+    "textNew": "New critical/high findings since your last digest: {count}",
+    "button": "Open scan history",
+    "trendUp": "Open critical/high findings increased",
+    "trendDown": "Open critical/high findings decreased",
+    "trendFlat": "Open critical/high findings unchanged"
+  },
+  "watchReminder": {
+    "subject": "Watch {host} weekly",
+    "preheader": "{critical} critical and {high} high open on its last scan.",
+    "preheaderGraded": "Last grade {grade}, {critical} critical and {high} high open on its last scan.",
+    "lead": "{host} is the site you have scanned most, {count, plural, one {# time} other {# times}} so far.",
+    "watching": "Watching it runs this scan once a week and emails you only when a critical or high finding shows up that the scan before did not have.",
+    "onlyOne": "This is the only reminder of its kind you will get."
+  },
+  "dormant": {
+    "subject": "{host} has not been scanned since {date}",
+    "preheader": "Sites change without telling anyone. One click rescans it.",
+    "preheaderGraded": "Sites change without telling anyone. It graded {grade} then. One click rescans it.",
+    "lead": "Your last scan with {app} was this site.",
+    "leadGraded": "Your last scan with {app} was this site. It graded {grade} then.",
+    "textLead": "Your last scan with {app} was {url}, on {date}.",
+    "textLeadGraded": "Your last scan with {app} was {url}, on {date}. It graded {grade} then.",
+    "body": "Sites change without telling anyone: a deploy, a new plugin, a certificate renewal. A rescan shows where it stands today.",
+    "button": "Rescan {host}",
+    "never": "We will not send this again unless you come back and then go quiet for another two months."
+  },
+  "certExpiry": {
+    "subject": "The certificate for {host} expires on {date}",
+    "preheader": "{days, plural, =0 {Less than a day left} one {# day left} other {# days left}}. Browsers block the site once it lapses.",
+    "heading": "The certificate for {host} expires soon",
+    "lead": "Once it lapses, browsers show a full-page warning instead of the site.",
+    "left": "{days, plural, =0 {Less than a day} one {# day} other {# days}}",
+    "textIntro": "The TLS certificate for {host} expires on {date}, {days, plural, =0 {less than a day from now} one {# day from now} other {# days from now}}.",
+    "body": "Renew it with whoever issued it. If renewal is automatic, check that it ran: the next scan of {host} reads the new end date, and these warnings stop."
+  },
+  "webhookFailed": {
+    "subject": "{app} couldn't deliver a scan to your webhook",
+    "heading": "Webhook delivery failed",
+    "statusNone": "no response / network error",
+    "statusHttp": "HTTP {status}",
+    "preheaderRetried": "{first} on the first attempt, {retry} on the retry.",
+    "preheaderNoRetry": "{first}, so {app} did not retry.",
+    "leadTeammate": "A teammate's scan finished, but {app} couldn't deliver the result to the team webhook you created.",
+    "leadOwn": "A scan finished, but {app} couldn't deliver the result to your webhook.",
+    "bothFailed": "Both the initial attempt and the retry failed.",
+    "noRetry": "The endpoint answered {status}, which a retry would not change, so none was made.",
+    "paused": "{app} paused this webhook because the endpoint says it is gone (HTTP 410). Resume it from your webhook settings once the endpoint is back.",
+    "pauseAfter": "This is the only email you will get until a delivery succeeds. After {count, plural, one {# failed delivery} other {# failed deliveries}} in a row {app} pauses the webhook, and your webhook settings show it as paused. Check that your endpoint is reachable and returns a 2xx status.",
+    "stillActive": "The webhook is still active, so future scans will keep trying to deliver to it. Check that your endpoint is reachable and returns a 2xx status, or pause it until it's fixed.",
+    "button": "Manage webhooks"
+  }
+}

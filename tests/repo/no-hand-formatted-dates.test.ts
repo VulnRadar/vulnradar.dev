@@ -23,7 +23,6 @@ const DATE_OPTION =
   /\b(?:year|month|day|weekday|hour|minute|dateStyle|timeStyle)\s*:/;
 
 const BASELINE: Record<string, number> = {
-  "app/actions/stripe.ts": 1,
   "app/api/internal/admin/route.ts": 1,
   "app/api/internal/ai/chat/route.ts": 1,
   "app/api/v3/webhooks/stripe/route.ts": 1,
@@ -37,7 +36,6 @@ const BASELINE: Record<string, number> = {
   "components/scanner/screenshot-panel.tsx": 1,
   "components/scanner/share-expiry.ts": 1,
   "lib/badge/svg.ts": 1,
-  "lib/email/email.ts": 2,
   "lib/reports/format-instant.ts": 2,
   "lib/ui/format-date.ts": 4,
   "lib/ui/relative-time.ts": 1,

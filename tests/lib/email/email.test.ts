@@ -889,7 +889,8 @@ describe("redactEmailHtml", () => {
 describe("criticalFindingsEmail with nothing new", () => {
   it("says what is still open, with no zero count and no empty panel", async () => {
     const { criticalFindingsEmail } = await import("@/lib/email/email");
-    const one = criticalFindingsEmail(
+    const one = await criticalFindingsEmail(
+      "en",
       "https://shop.example.test/checkout",
       [],
       [{ title: "Reflected XSS", severity: "critical" }],
@@ -906,7 +907,8 @@ describe("criticalFindingsEmail with nothing new", () => {
       expect(copy).not.toContain("New since your last scan");
     }
 
-    const two = criticalFindingsEmail(
+    const two = await criticalFindingsEmail(
+      "en",
       "https://shop.example.test/",
       [],
       [
@@ -922,7 +924,8 @@ describe("criticalFindingsEmail with nothing new", () => {
 
   it("keeps the regression wording when something is new", async () => {
     const { criticalFindingsEmail } = await import("@/lib/email/email");
-    const mail = criticalFindingsEmail(
+    const mail = await criticalFindingsEmail(
+      "en",
       "https://shop.example.test/",
       [{ title: "Reflected XSS", severity: "critical" }],
       [],
@@ -940,8 +943,9 @@ describe("high-stakes templates", () => {
   });
 
   describe("passwordResetEmail", () => {
-    it("carries the reset link in both bodies and names the app in the subject", () => {
-      const result = email.passwordResetEmail(
+    it("carries the reset link in both bodies and names the app in the subject", async () => {
+      const result = await email.passwordResetEmail(
+        "en",
         "https://vulnradar.dev/reset?token=xyz",
       );
       expect(result.subject).toContain("Reset your");
@@ -951,8 +955,9 @@ describe("high-stakes templates", () => {
       );
     });
 
-    it("states the link's expiry window", () => {
-      const result = email.passwordResetEmail(
+    it("states the link's expiry window", async () => {
+      const result = await email.passwordResetEmail(
+        "en",
         "https://vulnradar.dev/reset?token=xyz",
       );
       expect(result.text).toContain("works for 1 hour");
@@ -960,16 +965,19 @@ describe("high-stakes templates", () => {
   });
 
   describe("email2FACodeEmail", () => {
-    it("carries the verification code in both bodies, never the subject", () => {
-      const result = email.email2FACodeEmail("482913");
+    it("carries the verification code in both bodies, never the subject", async () => {
+      const result = await email.email2FACodeEmail("en", "482913");
       expect(result.subject).not.toContain("482913");
       expect(result.text).toContain("482913");
       expect(result.html).toContain("482913");
       expect(result.text).toContain("expires in 10 minutes");
     });
 
-    it("HTML-escapes the code so it cannot break out of the markup", () => {
-      const result = email.email2FACodeEmail("<img src=x onerror=alert(1)>");
+    it("HTML-escapes the code so it cannot break out of the markup", async () => {
+      const result = await email.email2FACodeEmail(
+        "en",
+        "<img src=x onerror=alert(1)>",
+      );
       expect(result.html).not.toContain("<img src=x onerror=alert(1)>");
       expect(result.html).toContain("&lt;img");
     });
@@ -978,26 +986,26 @@ describe("high-stakes templates", () => {
   describe("passwordChangedEmail (security alert)", () => {
     const details = { ipAddress: "203.0.113.5", userAgent: "Mozilla/5.0" };
 
-    it("names two-factor requirement when the account has 2FA enabled", () => {
-      const result = email.passwordChangedEmail(true, details);
+    it("names two-factor requirement when the account has 2FA enabled", async () => {
+      const result = await email.passwordChangedEmail("en", true, details);
       expect(result.subject).toContain("password was changed");
       expect(result.text).toContain("Two-factor authentication");
       expect(result.html).toContain(details.ipAddress);
     });
 
-    it("mentions session logout when the account has no 2FA", () => {
-      const result = email.passwordChangedEmail(false, details);
+    it("mentions session logout when the account has no 2FA", async () => {
+      const result = await email.passwordChangedEmail("en", false, details);
       expect(result.text).toContain("signed out");
     });
 
-    it("goes to the account's own address only via the caller -- the body carries no recipient, only IP/device metadata", () => {
-      const result = email.passwordChangedEmail(false, details);
+    it("goes to the account's own address only via the caller -- the body carries no recipient, only IP/device metadata", async () => {
+      const result = await email.passwordChangedEmail("en", false, details);
       expect(result.text).toContain(details.ipAddress);
       expect(result.text).toContain(details.userAgent);
     });
 
-    it("HTML-escapes a malicious user-agent instead of injecting it verbatim", () => {
-      const result = email.passwordChangedEmail(false, {
+    it("HTML-escapes a malicious user-agent instead of injecting it verbatim", async () => {
+      const result = await email.passwordChangedEmail("en", false, {
         ipAddress: "203.0.113.5",
         userAgent: "<script>alert(1)</script>",
       });
@@ -1005,45 +1013,64 @@ describe("high-stakes templates", () => {
       expect(result.html).toContain("&lt;script&gt;");
     });
 
-    it("never states the new password itself", () => {
-      const result = email.passwordChangedEmail(false, details);
+    it("never states the new password itself", async () => {
+      const result = await email.passwordChangedEmail("en", false, details);
       expect(result.text.toLowerCase()).not.toContain("your new password is");
     });
   });
 
   describe("newLoginEmail (security alert)", () => {
-    it("includes location, IP, and device in both bodies", () => {
-      const result = email.newLoginEmail("Austin, US", "203.0.113.9", {
-        ipAddress: "203.0.113.9",
-        userAgent: "curl/8.0",
-      });
+    it("includes location, IP, and device in both bodies", async () => {
+      const result = await email.newLoginEmail(
+        "en",
+        { kind: "newSession" },
+        "203.0.113.9",
+        {
+          ipAddress: "203.0.113.9",
+          userAgent: "curl/8.0",
+        },
+      );
       expect(result.subject).toContain("New sign-in");
-      expect(result.text).toContain("Austin, US");
+      expect(result.text).toContain("New session");
       expect(result.text).toContain("203.0.113.9");
-      expect(result.html).toContain("Austin, US");
+      expect(result.html).toContain("New session");
       expect(result.html).toContain("203.0.113.9");
     });
 
-    it("HTML-escapes the location field", () => {
-      const result = email.newLoginEmail("<b>Injected</b>", "203.0.113.9", {
-        ipAddress: "203.0.113.9",
-        userAgent: "curl/8.0",
-      });
+    it("HTML-escapes the API key name the location carries", async () => {
+      const result = await email.newLoginEmail(
+        "en",
+        { kind: "apiKeyNetwork", keyName: "<b>Injected</b>" },
+        "203.0.113.9",
+        {
+          ipAddress: "203.0.113.9",
+          userAgent: "curl/8.0",
+        },
+      );
       expect(result.html).not.toContain("<b>Injected</b>");
       expect(result.html).toContain("&lt;b&gt;Injected&lt;/b&gt;");
     });
   });
 });
 
-describe("escapeHtml (via contactEmail)", () => {
-  it("escapes a category label instead of injecting raw HTML", async () => {
+describe("contactEmail's category", () => {
+  it("prints a category it does not know as Other, never as written", async () => {
     const email = await loadEmail();
-    const result = email.contactEmail({
+    const result = await email.contactEmail("en", {
       submissionId: 9,
       category: "<script>steal()</script>",
     });
-    expect(result.html).not.toContain("<script>steal()</script>");
-    expect(result.html).toContain("&lt;script&gt;");
+    expect(result.html).not.toContain("steal()");
+    expect(result.subject).toBe("New contact submission #9 (Other)");
+  });
+
+  it("does not take a category from Object.prototype", async () => {
+    const email = await loadEmail();
+    const result = await email.contactEmail("en", {
+      submissionId: 9,
+      category: "constructor",
+    });
+    expect(result.subject).toBe("New contact submission #9 (Other)");
   });
 });
 
@@ -1057,9 +1084,9 @@ describe("escapeHtml (via contactEmail)", () => {
 describe("the contact form emails", () => {
   it("makes the staff copy a pointer: an id, a category and a link, none of the submission", async () => {
     const { contactEmail } = await loadEmail();
-    const mail = contactEmail({
+    const mail = await contactEmail("en", {
       submissionId: 128,
-      category: "Security Issue",
+      category: "security",
     });
 
     expect(mail.subject).toBe("New contact submission #128 (Security Issue)");
@@ -1077,11 +1104,13 @@ describe("the contact form emails", () => {
     const { contactConfirmationEmail } = await loadEmail();
     // It takes a category from our own fixed list and nothing else, which is
     // what makes a name like "Claim your payout at example.tld/x" harmless.
-    const mail = contactConfirmationEmail({ category: "Bug Report" });
+    const mail = await contactConfirmationEmail("en", {
+      category: "bug",
+    });
 
     expect(mail.text).not.toMatch(/^Hi\b/);
     expect(mail.html).not.toMatch(/Hi [A-Z]/);
-    expect(mail.text).toContain("bug report request");
+    expect(mail.text).toContain("Your request (Bug Report) is in our queue.");
   });
 });
 
@@ -1109,7 +1138,10 @@ describe("the staff alerts' links into the admin panel", () => {
 
   it("opens the ticket queue for a new ticket", async () => {
     const { supportTicketStaffAlertEmail } = await loadEmail();
-    const mail = supportTicketStaffAlertEmail({ ...ticketAlert, isNew: true });
+    const mail = await supportTicketStaffAlertEmail("en", {
+      ...ticketAlert,
+      isNew: true,
+    });
 
     expect(mail.text).toContain(`${APP_URL}/admin?tab=support-tickets`);
     expect(mail.html).toContain(`${APP_URL}/admin?tab=support-tickets"`);
@@ -1119,7 +1151,10 @@ describe("the staff alerts' links into the admin panel", () => {
 
   it("opens the same place for a reply on a ticket", async () => {
     const { supportTicketStaffAlertEmail } = await loadEmail();
-    const mail = supportTicketStaffAlertEmail({ ...ticketAlert, isNew: false });
+    const mail = await supportTicketStaffAlertEmail("en", {
+      ...ticketAlert,
+      isNew: false,
+    });
 
     expect(mail.text).toContain(`${APP_URL}/admin?tab=support-tickets`);
     expect(mail.html).toContain(`${APP_URL}/admin?tab=support-tickets"`);
@@ -1127,7 +1162,10 @@ describe("the staff alerts' links into the admin panel", () => {
 
   it("opens the contact view of the same tab for a contact submission", async () => {
     const { contactEmail } = await loadEmail();
-    const mail = contactEmail({ submissionId: 7, category: "Bug Report" });
+    const mail = await contactEmail("en", {
+      submissionId: 7,
+      category: "Bug Report",
+    });
 
     const [url] = adminUrls(mail.text);
     expect(url.searchParams.get("tab")).toBe("support-tickets");
@@ -1137,9 +1175,16 @@ describe("the staff alerts' links into the admin panel", () => {
   it("only ever names a tab the admin page routes on", async () => {
     const { contactEmail, supportTicketStaffAlertEmail } = await loadEmail();
     const urls = [
-      ...adminUrls(contactEmail({ submissionId: 7, category: "Other" }).text),
       ...adminUrls(
-        supportTicketStaffAlertEmail({ ...ticketAlert, isNew: true }).text,
+        (await contactEmail("en", { submissionId: 7, category: "Other" })).text,
+      ),
+      ...adminUrls(
+        (
+          await supportTicketStaffAlertEmail("en", {
+            ...ticketAlert,
+            isNew: true,
+          })
+        ).text,
       ),
     ];
 
@@ -1256,9 +1301,9 @@ describe("names printed to an address nobody has verified", () => {
   it("greets a real name in the verification email", async () => {
     const { emailVerificationEmail } = await loadEmail();
     const mail = await emailVerificationEmail(
+      "en",
       "Ada Lovelace",
       VERIFY_LINK,
-      "en",
     );
     expect(mail.text).toContain("Hi Ada Lovelace,");
     expect(mail.html).toContain("Hi Ada Lovelace,");
@@ -1274,7 +1319,7 @@ describe("names printed to an address nobody has verified", () => {
     "leaves a name carrying %s out of the verification email",
     async (_label, name) => {
       const { emailVerificationEmail } = await loadEmail();
-      const mail = await emailVerificationEmail(name, VERIFY_LINK, "en");
+      const mail = await emailVerificationEmail("en", name, VERIFY_LINK);
       expect(mail.text).not.toContain(name);
       expect(mail.html).not.toContain(name);
       expect(mail.text).not.toMatch(/^Hi /);
@@ -1286,7 +1331,8 @@ describe("names printed to an address nobody has verified", () => {
 
   it("does not print a team name or an inviter name that carries a link", async () => {
     const { teamInviteEmail } = await loadEmail();
-    const mail = teamInviteEmail(
+    const mail = await teamInviteEmail(
+      "en",
       SPAM_NAME,
       "https://vulnradar.dev/invite/abc",
       "Visit evil.test for prizes",
@@ -1296,29 +1342,30 @@ describe("names printed to an address nobody has verified", () => {
       expect(part).not.toContain("evil.test");
     }
     expect(mail.subject).toBe("You were invited to a team on VulnRadar");
-    expect(mail.text).toContain("Someone invited you to join a team");
+    expect(mail.text).toContain("Someone invited you to their team");
     // The link the invitee needs is untouched.
     expect(mail.text).toContain("https://vulnradar.dev/invite/abc");
   });
 
   it("still names a plain team and a plain inviter", async () => {
     const { teamInviteEmail } = await loadEmail();
-    const mail = teamInviteEmail(
+    const mail = await teamInviteEmail(
+      "en",
       "Payments Platform",
       "https://vulnradar.dev/invite/abc",
       "Priya",
     );
     expect(mail.subject).toBe("Join Payments Platform on VulnRadar");
-    expect(mail.text).toContain(
-      'Priya invited you to join the team "Payments Platform"',
-    );
+    expect(mail.text).toContain("Join Payments Platform on VulnRadar");
+    expect(mail.text).toContain("Priya invited you to their team");
   });
 });
 
 describe("teamInviteEmail link guard", () => {
   it("keeps a real https invite link", async () => {
     const email = await loadEmail();
-    const result = email.teamInviteEmail(
+    const result = await email.teamInviteEmail(
+      "en",
       "Acme",
       "https://vulnradar.dev/invite/abc",
       "Alice",
@@ -1328,7 +1375,8 @@ describe("teamInviteEmail link guard", () => {
 
   it("replaces a non-http(s) link (e.g. javascript:) with a safe placeholder in the button href", async () => {
     const email = await loadEmail();
-    const result = email.teamInviteEmail(
+    const result = await email.teamInviteEmail(
+      "en",
       "Acme",
       "javascript:alert(1)",
       "Alice",
@@ -1350,7 +1398,8 @@ describe("teamInviteEmail link guard", () => {
   // match.
   it("escapes the 'copy this link' fallback text instead of printing markup verbatim", async () => {
     const email = await loadEmail();
-    const result = email.teamInviteEmail(
+    const result = await email.teamInviteEmail(
+      "en",
       "Acme",
       "<script>alert(1)</script>",
       "Alice",
@@ -1413,10 +1462,14 @@ describe("every template meets the same bar", () => {
   // search show without the message being opened.
   it("keeps a one-time code out of the subject and the preheader", async () => {
     const email = await loadEmail();
-    const code = email.email2FACodeEmail("418246", 10);
+    const code = await email.email2FACodeEmail("en", "418246", 10);
     expect(code.subject).not.toContain("418246");
     expect(code.preheader).not.toContain("418246");
-    const billing = email.billingVerificationCodeEmail("730914", 10);
+    const billing = await email.billingVerificationCodeEmail(
+      "en",
+      "730914",
+      10,
+    );
     expect(billing.subject).not.toContain("730914");
     expect(billing.preheader).not.toContain("730914");
   });
@@ -1521,7 +1574,7 @@ describe("templates take the brand from config, never from a literal", () => {
 describe("postureDigestEmail", () => {
   it("mentions the new-finding count and site count in the subject when there are new findings", async () => {
     const email = await loadEmail();
-    const result = email.postureDigestEmail({
+    const result = await email.postureDigestEmail("en", {
       siteCount: 2,
       newFindings: [
         { title: "Missing CSP", severity: "critical", url: "https://a.com" },
@@ -1545,7 +1598,7 @@ describe("postureDigestEmail", () => {
 
   it("uses a calm 'nothing new' subject and body when there are no new findings", async () => {
     const email = await loadEmail();
-    const result = email.postureDigestEmail({
+    const result = await email.postureDigestEmail("en", {
       siteCount: 1,
       newFindings: [],
       newFindingsTotal: 0,
@@ -1563,7 +1616,7 @@ describe("postureDigestEmail", () => {
 
   it("says 'month' instead of 'week' once the window is 28+ days", async () => {
     const email = await loadEmail();
-    const result = email.postureDigestEmail({
+    const result = await email.postureDigestEmail("en", {
       siteCount: 1,
       newFindings: [],
       newFindingsTotal: 0,
@@ -1585,7 +1638,7 @@ describe("postureDigestEmail", () => {
       severity: "high",
       url: "https://a.com",
     }));
-    const result = email.postureDigestEmail({
+    const result = await email.postureDigestEmail("en", {
       siteCount: 1,
       newFindings,
       newFindingsTotal: 10,
@@ -1602,7 +1655,7 @@ describe("postureDigestEmail", () => {
 
   it("escapes finding titles and URLs before embedding them in HTML", async () => {
     const email = await loadEmail();
-    const result = email.postureDigestEmail({
+    const result = await email.postureDigestEmail("en", {
       siteCount: 1,
       newFindings: [
         {
@@ -1633,8 +1686,8 @@ describe("billing + account transactional templates", () => {
   });
 
   describe("paymentReceiptEmail", () => {
-    it("names the plan and amount and links the invoice when present", () => {
-      const result = email.paymentReceiptEmail({
+    it("names the plan and amount and links the invoice when present", async () => {
+      const result = await email.paymentReceiptEmail("en", {
         planName: "Pro Supporter",
         amountCents: 1000,
         currency: "usd",
@@ -1650,8 +1703,8 @@ describe("billing + account transactional templates", () => {
       );
     });
 
-    it("falls back to a manage-subscription CTA when there's no invoice URL", () => {
-      const result = email.paymentReceiptEmail({
+    it("falls back to a manage-subscription CTA when there's no invoice URL", async () => {
+      const result = await email.paymentReceiptEmail("en", {
         planName: "Core Supporter",
         amountCents: 500,
         currency: "usd",
@@ -1661,8 +1714,8 @@ describe("billing + account transactional templates", () => {
       expect(result.html).toContain("/profile?tab=billing");
     });
 
-    it("escapes an attacker-controlled plan name", () => {
-      const result = email.paymentReceiptEmail({
+    it("escapes an attacker-controlled plan name", async () => {
+      const result = await email.paymentReceiptEmail("en", {
         planName: "<script>alert(1)</script>",
         amountCents: 500,
         currency: "usd",
@@ -1674,8 +1727,8 @@ describe("billing + account transactional templates", () => {
   });
 
   describe("paymentFailedEmail", () => {
-    it("states the amount, the retry date, and links the card-update page", () => {
-      const result = email.paymentFailedEmail({
+    it("states the amount, the retry date, and links the card-update page", async () => {
+      const result = await email.paymentFailedEmail("en", {
         planName: "Pro Supporter",
         amountCents: 1000,
         currency: "usd",
@@ -1688,8 +1741,8 @@ describe("billing + account transactional templates", () => {
       expect(result.html).toContain("/profile?tab=billing");
     });
 
-    it("still builds without a next-retry date", () => {
-      const result = email.paymentFailedEmail({
+    it("still builds without a next-retry date", async () => {
+      const result = await email.paymentFailedEmail("en", {
         planName: "Pro Supporter",
         amountCents: 1000,
         currency: "usd",
@@ -1699,8 +1752,8 @@ describe("billing + account transactional templates", () => {
   });
 
   describe("subscriptionChangedEmail", () => {
-    it("reads as an upgrade and names both plans", () => {
-      const result = email.subscriptionChangedEmail({
+    it("reads as an upgrade and names both plans", async () => {
+      const result = await email.subscriptionChangedEmail("en", {
         kind: "upgraded",
         planName: "Elite Supporter",
         previousPlanName: "Pro Supporter",
@@ -1711,8 +1764,8 @@ describe("billing + account transactional templates", () => {
       expect(result.html).toContain("Elite Supporter");
     });
 
-    it("reads as a cancellation and offers reactivation", () => {
-      const result = email.subscriptionChangedEmail({
+    it("reads as a cancellation and offers reactivation", async () => {
+      const result = await email.subscriptionChangedEmail("en", {
         kind: "canceled",
         planName: "Pro Supporter",
       });
@@ -1720,16 +1773,16 @@ describe("billing + account transactional templates", () => {
       expect(result.html).toContain("Reactivate subscription");
     });
 
-    it("reads as a renewal", () => {
-      const result = email.subscriptionChangedEmail({
+    it("reads as a renewal", async () => {
+      const result = await email.subscriptionChangedEmail("en", {
         kind: "renewed",
         planName: "Core Supporter",
       });
       expect(result.subject).toContain("renewed");
     });
 
-    it("escapes an attacker-controlled plan name", () => {
-      const result = email.subscriptionChangedEmail({
+    it("escapes an attacker-controlled plan name", async () => {
+      const result = await email.subscriptionChangedEmail("en", {
         kind: "upgraded",
         planName: "<script>alert(1)</script>",
       });
@@ -1739,16 +1792,16 @@ describe("billing + account transactional templates", () => {
   });
 
   describe("accountDeletedEmail", () => {
-    it("confirms an irreversible purge and greets by name", () => {
-      const result = email.accountDeletedEmail("Alice");
+    it("confirms an irreversible purge and greets by name", async () => {
+      const result = await email.accountDeletedEmail("en", "Alice");
       expect(result.subject).toContain("account was deleted");
       expect(result.text).toContain("Hi Alice");
       expect(result.text).toContain("permanently deleted");
       expect(result.html).toContain("permanently deleted");
     });
 
-    it("says payment records outlive the account in anonymised form (decision D5)", () => {
-      const result = email.accountDeletedEmail("Alice");
+    it("says payment records outlive the account in anonymised form (decision D5)", async () => {
+      const result = await email.accountDeletedEmail("en", "Alice");
       for (const body of [result.text, result.html, result.preheader]) {
         expect(body).not.toContain("billing records are gone");
       }
@@ -1760,22 +1813,25 @@ describe("billing + account transactional templates", () => {
       );
     });
 
-    it("builds a generic greeting when there's no name", () => {
-      const result = email.accountDeletedEmail(null);
+    it("builds a generic greeting when there's no name", async () => {
+      const result = await email.accountDeletedEmail("en", null);
       expect(result.text).not.toContain("Hi ,");
       expect(result.html).toContain("<h1");
     });
 
-    it("escapes a malicious display name", () => {
-      const result = email.accountDeletedEmail("<script>alert(1)</script>");
+    it("escapes a malicious display name", async () => {
+      const result = await email.accountDeletedEmail(
+        "en",
+        "<script>alert(1)</script>",
+      );
       expect(result.html).not.toContain("<script>alert(1)</script>");
       expect(result.html).toContain("&lt;script&gt;");
     });
   });
 
   describe("sessionRevokedEmail", () => {
-    it("names the sign-out and carries IP and device", () => {
-      const result = email.sessionRevokedEmail({
+    it("names the sign-out and carries IP and device", async () => {
+      const result = await email.sessionRevokedEmail("en", {
         ipAddress: "203.0.113.5",
         userAgent: "Mozilla/5.0",
       });
@@ -1784,8 +1840,8 @@ describe("billing + account transactional templates", () => {
       expect(result.html).toContain("203.0.113.5");
     });
 
-    it("escapes a malicious user-agent", () => {
-      const result = email.sessionRevokedEmail({
+    it("escapes a malicious user-agent", async () => {
+      const result = await email.sessionRevokedEmail("en", {
         ipAddress: "203.0.113.5",
         userAgent: "<script>alert(1)</script>",
       });
@@ -1795,22 +1851,29 @@ describe("billing + account transactional templates", () => {
   });
 
   describe("team change templates", () => {
-    it("teamMemberRemovedEmail names the team and escapes it", () => {
-      const result = email.teamMemberRemovedEmail("<b>Acme</b>");
+    it("teamMemberRemovedEmail names the team and escapes it", async () => {
+      const result = await email.teamMemberRemovedEmail("en", "<b>Acme</b>");
       expect(result.subject).toContain("removed");
       expect(result.html).not.toContain("<b>Acme</b>");
       expect(result.html).toContain("&lt;b&gt;Acme&lt;/b&gt;");
     });
 
-    it("teamRoleChangedEmail shows the old and new role", () => {
-      const result = email.teamRoleChangedEmail("Acme", "viewer", "admin");
+    it("teamRoleChangedEmail shows the old and new role", async () => {
+      const result = await email.teamRoleChangedEmail(
+        "en",
+        "Acme",
+        "viewer",
+        "admin",
+      );
       expect(result.subject).toContain("role in Acme changed");
-      expect(result.html).toContain("viewer");
-      expect(result.html).toContain("admin");
+      // The role is printed as its word, in the reader's language.
+      expect(result.html).toContain("Viewer");
+      expect(result.html).toContain("Admin");
     });
 
-    it("teamRoleChangedEmail escapes role values", () => {
-      const result = email.teamRoleChangedEmail(
+    it("teamRoleChangedEmail escapes role values", async () => {
+      const result = await email.teamRoleChangedEmail(
+        "en",
         "Acme",
         "<i>viewer</i>",
         "admin",
@@ -1843,8 +1906,14 @@ describe("maskedWebhookEndpoint", () => {
       await import("@/lib/email/email");
     const url = "https://discord.com/api/webhooks/1234567/abcDEFsecret";
     const details = { ipAddress: "203.0.113.9", userAgent: "Mozilla/5.0" };
-    const created = webhookCreatedEmail("Alerts", url, "discord", details);
-    const failed = webhookDeliveryFailedEmail(url, {
+    const created = await webhookCreatedEmail(
+      "en",
+      "Alerts",
+      url,
+      "discord",
+      details,
+    );
+    const failed = await webhookDeliveryFailedEmail("en", url, {
       firstStatus: 500,
       retryStatus: null,
       manageUrl: "https://vulnradar.dev/profile",
@@ -1863,8 +1932,8 @@ describe("maskedWebhookEndpoint", () => {
       manageUrl: "https://vulnradar.dev/profile",
     };
 
-    const own = webhookDeliveryFailedEmail(url, base);
-    const shared = webhookDeliveryFailedEmail(url, {
+    const own = await webhookDeliveryFailedEmail("en", url, base);
+    const shared = await webhookDeliveryFailedEmail("en", url, {
       ...base,
       teammateScan: true,
     });
@@ -2114,7 +2183,10 @@ describe("every template names itself", () => {
     configureSmtp();
     sendMailMock.mockResolvedValueOnce({ messageId: "1" });
     const email = await loadEmail();
-    const content = email.passwordResetEmail("https://vulnradar.dev/reset?t=1");
+    const content = await email.passwordResetEmail(
+      "en",
+      "https://vulnradar.dev/reset?t=1",
+    );
     await email.sendEmail({ to: "u@x.com", ...content });
     expect(emailLogInserts[0][6]).toBe("passwordReset");
   });

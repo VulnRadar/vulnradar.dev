@@ -27,10 +27,11 @@ vi.mock("@/lib/notifications/notifications", () => ({
     mockSendNotificationEmail(...args),
 }));
 
-const mockPostureDigestEmail = vi.fn((..._args: unknown[]) => ({
+const mockPostureDigestEmail = vi.fn((...args: unknown[]) => ({
   subject: "Posture Digest",
   text: "text",
   html: "<p>html</p>",
+  locale: args[0],
 }));
 vi.mock("@/lib/email/email", () => ({
   postureDigestEmail: (...args: unknown[]) => mockPostureDigestEmail(...args),
@@ -325,6 +326,10 @@ describe("sendWeeklyDigests", () => {
     expect(sent.find((s) => s.userId === 9)?.emailContent).toMatchObject({
       locale: "de",
     });
+    // The builder itself got the language, so the body is written in it.
+    expect(mockPostureDigestEmail.mock.calls.map(([locale]) => locale)).toEqual(
+      expect.arrayContaining(["de", "en"]),
+    );
     expect(sent.find((s) => s.userId === 10)?.emailContent).toMatchObject({
       locale: "en",
     });

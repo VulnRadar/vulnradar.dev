@@ -1,1 +1,144 @@
-{}
+{
+  "openReport": "Bericht öffnen",
+  "priority": "{critical} kritische und {high} hohe {total, plural, one {Fund ist} other {Funde sind}} in diesem Bericht. Fang mit diesen an.",
+  "scanComplete": {
+    "subject": "{host}: Scan abgeschlossen, {count, plural, one {# Fund} other {# Funde}}",
+    "heading": "Scan abgeschlossen: {count, plural, one {# Fund} other {# Funde}} auf {host}",
+    "leadClean": "Wir haben {host} in {duration} gescannt und nichts Auffälliges gefunden.",
+    "leadFindings": "Wir haben {host} in {duration} gescannt und {count, plural, one {# Fund} other {# Funde}} gemeldet.",
+    "noCritical": "Nichts davon ist kritisch.",
+    "strip": "{count, plural, one {# Fund} other {# Funde}} in diesem Scan",
+    "findings": "{count, plural, one {# Fund} other {# Funde}}",
+    "textClean": "Nichts Auffälliges auf {url}, gescannt in {duration}.",
+    "textFindings": "{breakdown} auf {url}, gescannt in {duration}."
+  },
+  "critical": {
+    "listNew": "Neu seit deinem letzten Scan",
+    "listOutstanding": "Weiterhin offen von vorher",
+    "risk": "Diese stellen ein echtes Risiko dar. Prüfe und behebe sie so bald wie möglich.",
+    "fixSteps": "Zu jedem Fund im Bericht stehen die Schritte zur Behebung.",
+    "fixCritical": "{count, plural, one {Fang mit dem kritischen an.} other {Fang mit den kritischen an.}}",
+    "stillOpen": {
+      "subject": "{host}: {count, plural, one {# kritischer Fund} other {# kritische Funde}} weiterhin offen",
+      "preheader": "{url}: {count, plural, one {# kritischer Fund} other {# kritische Funde}} von vorher weiterhin offen.",
+      "heading": "Kritische Funde auf {host} weiterhin offen",
+      "lead": "Dein letzter Scan von {url} hat nichts Neues gefunden, und {count, plural, one {# kritischer Fund von vorher ist} other {# kritische Funde von vorher sind}} weiterhin offen.",
+      "strip": "{count, plural, one {# kritischer Fund} other {# kritische Funde}} weiterhin offen",
+      "textIntro": "In deinem letzten Scan sind weiterhin kritische Funde offen."
+    },
+    "new": {
+      "subject": "{host}: {count, plural, one {# neuer kritischer/hoher Fund} other {# neue kritische/hohe Funde}}",
+      "preheader": "{url}: {count} neu, {open} von vorher weiterhin offen.",
+      "heading": "{count, plural, one {# neuer kritischer oder hoher Fund} other {# neue kritische oder hohe Funde}} auf {host}",
+      "lead": "Dein letzter Scan von {url} hat {count, plural, one {# Fund gefunden, der im Scan davor nicht enthalten war} other {# Funde gefunden, die im Scan davor nicht enthalten waren}}.",
+      "leadMore": "{count, plural, one {# weiterer von früher ist} other {# weitere von früher sind}} weiterhin offen.",
+      "strip": "{count, plural, one {# neuer kritischer oder hoher Fund} other {# neue kritische oder hohe Funde}}",
+      "textIntro": "Neue kritische/hohe Funde in deinem letzten Scan."
+    }
+  },
+  "scheduledComplete": {
+    "subject": "{host}: geplanter Scan „{schedule}“ abgeschlossen",
+    "preheader": "{count, plural, one {# Fund} other {# Funde}} auf {url}, gescannt in {duration}.",
+    "heading": "Geplanter Scan abgeschlossen: {count, plural, one {# Fund} other {# Funde}}",
+    "leadClean": "Dein Zeitplan {schedule} lief auf {host} in {duration} und hat nichts Auffälliges gefunden.",
+    "leadFindings": "Dein Zeitplan {schedule} lief auf {host} in {duration} und hat {count, plural, one {# Fund} other {# Funde}} gemeldet.",
+    "textIntro": "Dein geplanter Scan „{schedule}“ wurde in {duration} abgeschlossen."
+  },
+  "scheduleCreated": {
+    "subject": "Geplanter Scan für {host} erstellt",
+    "preheader": "Scans von {url} ({frequency}), ab dem nächsten Durchlauf.",
+    "heading": "Geplanter Scan erstellt",
+    "lead": "Deinem {app}-Konto wurde gerade ein neuer wiederkehrender Scan hinzugefügt.",
+    "note": "Wenn du das nicht eingerichtet hast, lösche ihn in deinem Profil."
+  },
+  "scheduleDeleted": {
+    "subject": "Geplanter Scan für {host} gelöscht",
+    "preheader": "Keine automatischen Scans von {url} mehr.",
+    "heading": "Geplanter Scan gelöscht",
+    "lead": "Ein wiederkehrender Scan wurde gerade aus deinem {app}-Konto entfernt.",
+    "note": "Wenn du ihn nicht entfernt hast, prüfe die Aktivität deines Kontos und ändere dein Passwort."
+  },
+  "scheduleDisabled": {
+    "subject": "Geplanter Scan für {host} deaktiviert",
+    "preheader": "Keine weiteren Durchläufe, bis das Ziel die Sicherheitsprüfung wieder besteht.",
+    "heading": "Geplanter Scan deaktiviert",
+    "lead": "Ein wiederkehrender Scan wurde ausgeschaltet, weil sein Ziel unsere Sicherheitsprüfung nicht mehr besteht.",
+    "body": "Für diesen Zeitplan laufen keine automatischen Scans mehr. Entferne ihn aus deinem Profil oder lege ihn neu an, sobald das Ziel die Sicherheitsprüfung wieder besteht."
+  },
+  "scheduledFailed": {
+    "subject": "Geplanter Scan für {host} konnte nicht laufen",
+    "preheader": "Wir versuchen es zum üblichen Zeitpunkt erneut.",
+    "heading": "Ein geplanter Scan konnte nicht laufen",
+    "lead": "Der Zeitplan ist weiterhin aktiv. Das ist die einzige E-Mail, bis ein Durchlauf gelingt und danach erneut fehlschlägt.",
+    "body": "Ein Scan, der nicht laufen kann, ist nicht dasselbe wie ein Scan, der nichts gefunden hat. Wenn die Website erreichbar sein soll, lohnt sich ein Blick."
+  },
+  "digest": {
+    "subjectNew": "Sicherheitsübersicht: {count, plural, one {# neuer kritischer/hoher Fund} other {# neue kritische/hohe Funde}} auf {sites, plural, one {# Website} other {# Websites}}",
+    "subjectQuietWeek": "Sicherheitsübersicht: {sites, plural, one {# Website} other {# Websites}} überwacht, diese Woche nichts Neues",
+    "subjectQuietMonth": "Sicherheitsübersicht: {sites, plural, one {# Website} other {# Websites}} überwacht, diesen Monat nichts Neues",
+    "headingNewWeek": "Diese Woche: {count, plural, one {# neuer kritischer oder hoher Fund} other {# neue kritische oder hohe Funde}} auf {sites, plural, one {# Website} other {# Websites}}",
+    "headingNewMonth": "Diesen Monat: {count, plural, one {# neuer kritischer oder hoher Fund} other {# neue kritische oder hohe Funde}} auf {sites, plural, one {# Website} other {# Websites}}",
+    "headingQuietWeek": "Diese Woche: nichts Neues auf {sites, plural, one {# Website} other {# Websites}}",
+    "headingQuietMonth": "Diesen Monat: nichts Neues auf {sites, plural, one {# Website} other {# Websites}}",
+    "leadFlat": "Offene kritische und hohe Funde liegen seit deiner letzten Übersicht unverändert bei {count}.",
+    "leadMoved": "Offene kritische und hohe Funde sind seit deiner letzten Übersicht von {previous} auf {current} gegangen.",
+    "strip": "{count, plural, one {# neuer kritischer oder hoher Fund} other {# neue kritische oder hohe Funde}} seit deiner letzten Übersicht",
+    "listLabel": "Neu seit deiner letzten Übersicht",
+    "showing": "{shown} von {total} angezeigt",
+    "none": "Keine neuen kritischen oder hohen Funde seit deiner letzten Übersicht.",
+    "was": "(vorher {count})",
+    "preheader": "Von {previous} auf {current} offene kritische/hohe Funde auf {sites, plural, one {# Website} other {# Websites}}.",
+    "textIntroWeek": "Deine wöchentliche Sicherheitsübersicht für {sites, plural, one {# Website} other {# Websites}}.",
+    "textIntroMonth": "Deine monatliche Sicherheitsübersicht für {sites, plural, one {# Website} other {# Websites}}.",
+    "textNew": "Neue kritische/hohe Funde seit deiner letzten Übersicht: {count}",
+    "button": "Scan-Verlauf öffnen",
+    "trendUp": "Offene kritische/hohe Funde gestiegen",
+    "trendDown": "Offene kritische/hohe Funde gesunken",
+    "trendFlat": "Offene kritische/hohe Funde unverändert"
+  },
+  "watchReminder": {
+    "subject": "{host} wöchentlich überwachen",
+    "preheader": "{critical} kritisch und {high} hoch offen beim letzten Scan.",
+    "preheaderGraded": "Letzte Note {grade}, {critical} kritisch und {high} hoch offen beim letzten Scan.",
+    "lead": "{host} ist die Website, die du am häufigsten gescannt hast, bisher {count, plural, one {# Mal} other {# Mal}}.",
+    "watching": "Beim Überwachen läuft dieser Scan einmal pro Woche, und du bekommst nur dann eine E-Mail, wenn ein kritischer oder hoher Fund auftaucht, den der Scan davor nicht hatte.",
+    "onlyOne": "Das ist die einzige Erinnerung dieser Art, die du bekommst."
+  },
+  "dormant": {
+    "subject": "{host} wurde seit dem {date} nicht gescannt",
+    "preheader": "Websites ändern sich, ohne es jemandem zu sagen. Ein Klick scannt sie neu.",
+    "preheaderGraded": "Websites ändern sich, ohne es jemandem zu sagen. Damals hatte sie die Note {grade}. Ein Klick scannt sie neu.",
+    "lead": "Dein letzter Scan mit {app} war diese Website.",
+    "leadGraded": "Dein letzter Scan mit {app} war diese Website. Damals hatte sie die Note {grade}.",
+    "textLead": "Dein letzter Scan mit {app} war {url}, am {date}.",
+    "textLeadGraded": "Dein letzter Scan mit {app} war {url}, am {date}. Damals hatte sie die Note {grade}.",
+    "body": "Websites ändern sich, ohne es jemandem zu sagen: ein Deployment, ein neues Plugin, ein erneuertes Zertifikat. Ein neuer Scan zeigt, wo sie heute steht.",
+    "button": "{host} neu scannen",
+    "never": "Wir schicken das nicht noch einmal, es sei denn, du kommst zurück und bist danach wieder zwei Monate inaktiv."
+  },
+  "certExpiry": {
+    "subject": "Das Zertifikat für {host} läuft am {date} ab",
+    "preheader": "{days, plural, =0 {Weniger als ein Tag übrig} one {# Tag übrig} other {# Tage übrig}}. Browser blockieren die Website, sobald es abläuft.",
+    "heading": "Das Zertifikat für {host} läuft bald ab",
+    "lead": "Sobald es abläuft, zeigen Browser statt der Website eine ganzseitige Warnung.",
+    "left": "{days, plural, =0 {Weniger als ein Tag} one {# Tag} other {# Tage}}",
+    "textIntro": "Das TLS-Zertifikat für {host} läuft am {date} ab, {days, plural, =0 {in weniger als einem Tag} one {in # Tag} other {in # Tagen}}.",
+    "body": "Erneuere es bei der Stelle, die es ausgestellt hat. Wenn die Erneuerung automatisch läuft, prüfe, ob sie stattgefunden hat: Der nächste Scan von {host} liest das neue Ablaufdatum, und diese Warnungen hören auf."
+  },
+  "webhookFailed": {
+    "subject": "{app} konnte einen Scan nicht an deinen Webhook zustellen",
+    "heading": "Webhook-Zustellung fehlgeschlagen",
+    "statusNone": "keine Antwort / Netzwerkfehler",
+    "statusHttp": "HTTP {status}",
+    "preheaderRetried": "{first} beim ersten Versuch, {retry} bei der Wiederholung.",
+    "preheaderNoRetry": "{first}, daher hat {app} es nicht erneut versucht.",
+    "leadTeammate": "Der Scan eines Teammitglieds ist fertig, aber {app} konnte das Ergebnis nicht an den von dir erstellten Team-Webhook zustellen.",
+    "leadOwn": "Ein Scan ist fertig, aber {app} konnte das Ergebnis nicht an deinen Webhook zustellen.",
+    "bothFailed": "Sowohl der erste Versuch als auch die Wiederholung sind fehlgeschlagen.",
+    "noRetry": "Der Endpunkt hat mit {status} geantwortet, was eine Wiederholung nicht ändern würde, daher gab es keine.",
+    "paused": "{app} hat diesen Webhook pausiert, weil der Endpunkt meldet, dass er nicht mehr existiert (HTTP 410). Setze ihn in deinen Webhook-Einstellungen fort, sobald der Endpunkt wieder da ist.",
+    "pauseAfter": "Das ist die einzige E-Mail, bis eine Zustellung gelingt. Nach {count, plural, one {# fehlgeschlagenen Zustellung} other {# fehlgeschlagenen Zustellungen}} in Folge pausiert {app} den Webhook, und deine Webhook-Einstellungen zeigen ihn als pausiert an. Prüfe, ob dein Endpunkt erreichbar ist und einen 2xx-Status zurückgibt.",
+    "stillActive": "Der Webhook ist weiterhin aktiv, daher versuchen künftige Scans weiter, an ihn zuzustellen. Prüfe, ob dein Endpunkt erreichbar ist und einen 2xx-Status zurückgibt, oder pausiere ihn, bis er repariert ist.",
+    "button": "Webhooks verwalten"
+  }
+}

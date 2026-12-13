@@ -23,6 +23,11 @@ import {
   teamDeletedEmail,
   teamOwnershipTransferredEmail,
 } from "@/lib/email/email";
+import {
+  normalizeLocale,
+  resolveRecipientLocale,
+} from "@/lib/i18n/recipient-locale";
+import type { Locale } from "@/lib/i18n/config";
 import { pluralize } from "@/lib/ui/plural";
 import {
   deleteTeamAvatarFile,
@@ -441,7 +446,10 @@ export const DELETE = withErrorHandling(async (request: Request) => {
           userId: member.user_id,
           userEmail: member.email,
           type: "team_changes",
-          emailContent: teamDeletedEmail(member.team_name),
+          emailContent: await teamDeletedEmail(
+            await resolveRecipientLocale({ userId: member.user_id }),
+            member.team_name,
+          ),
         });
       } catch (err) {
         console.error("Failed to send team deleted notice:", err);
@@ -650,29 +658,44 @@ async function notifyOwnershipTransfer(
   newOwnerLabel: string,
 ): Promise<void> {
   try {
-    const res = await pool.query<{ email: string; name: string | null }>(
-      "SELECT email, name FROM users WHERE id = $1",
-      [previousOwnerId],
-    );
+    const res = await pool.query<{
+      email: string;
+      name: string | null;
+      locale: string | null;
+    }>("SELECT email, name, locale FROM users WHERE id = $1", [
+      previousOwnerId,
+    ]);
     const previous = res.rows[0];
     const previousLabel =
       previous?.name?.trim() || previous?.email || "The previous owner";
-    const mails: { to: string; recipient: "new" | "previous" }[] = [
-      { to: newOwnerEmail, recipient: "new" },
+    const mails: {
+      to: string;
+      recipient: "new" | "previous";
+      locale: Locale;
+    }[] = [
+      {
+        to: newOwnerEmail,
+        recipient: "new",
+        locale: await resolveRecipientLocale({ email: newOwnerEmail }),
+      },
     ];
     if (previous?.email) {
-      mails.push({ to: previous.email, recipient: "previous" });
+      mails.push({
+        to: previous.email,
+        recipient: "previous",
+        locale: normalizeLocale(previous.locale),
+      });
     }
     await Promise.all(
-      mails.map(({ to, recipient }) =>
+      mails.map(async ({ to, recipient, locale }) =>
         sendEmail({
           to,
-          ...teamOwnershipTransferredEmail({
+          ...(await teamOwnershipTransferredEmail(locale, {
             teamName,
             previousOwner: previousLabel,
             newOwner: newOwnerLabel,
             recipient,
-          }),
+          })),
         }).catch((err: unknown) =>
           console.error("Team ownership transfer email failed:", err),
         ),

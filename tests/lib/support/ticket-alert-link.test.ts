@@ -75,8 +75,8 @@ describe("the staff alert for a ticket", () => {
     expect(mockSendEmail.mock.calls[0][0].to).toBe(SUPPORT_EMAIL);
   });
 
-  it("still opens the plain queue when the template is given no link", () => {
-    const mail = supportTicketStaffAlertEmail(alert);
+  it("still opens the plain queue when the template is given no link", async () => {
+    const mail = await supportTicketStaffAlertEmail("en", alert);
     expect(mail.text).toContain("/admin?tab=support-tickets");
     expect(mail.text).not.toContain(`${INBOX_TICKET_PARAM}=`);
   });

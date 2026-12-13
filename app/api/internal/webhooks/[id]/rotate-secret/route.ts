@@ -9,6 +9,7 @@ import { encryptWebhookSecret, readWebhookUrl } from "@/lib/webhooks/secret";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { webhookSecretRotatedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 
 /**
  * POST /api/v3/webhooks/[id]/rotate-secret: issue a new HMAC signing
@@ -84,7 +85,8 @@ export const POST = withErrorHandling(
           userId: session.userId,
           userEmail: session.email,
           type: "webhooks",
-          emailContent: webhookSecretRotatedEmail(
+          emailContent: await webhookSecretRotatedEmail(
+            await resolveRecipientLocale({ userId: session.userId }),
             rotated.name || rotated.url || "",
             {
               ipAddress: (await getClientIp()) || "Unknown",

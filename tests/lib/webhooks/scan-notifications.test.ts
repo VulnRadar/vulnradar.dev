@@ -26,10 +26,13 @@ vi.mock("@/lib/notifications/notifications", () => ({
 
 const mockCriticalFindingsEmail = vi.fn();
 vi.mock("@/lib/email/email", () => ({
-  scanCompleteEmail: (url: string) => ({ subject: `complete ${url}` }),
-  criticalFindingsEmail: (url: string, ...rest: unknown[]) => {
+  scanCompleteEmail: (locale: string, url: string) => ({
+    subject: `complete ${url}`,
+    locale,
+  }),
+  criticalFindingsEmail: (locale: string, url: string, ...rest: unknown[]) => {
     mockCriticalFindingsEmail(url, ...rest);
-    return { subject: `critical ${url}` };
+    return { subject: `critical ${url}`, locale };
   },
 }));
 
@@ -100,18 +103,20 @@ function installQueryMock(
     }[];
     previousFindings?: unknown[] | null;
     userEmail?: string | null;
+    userLocale?: string | null;
   } = {},
 ) {
   const {
     webhooks = [],
     previousFindings = null,
     userEmail = "owner@example.com",
+    userLocale = null,
   } = opts;
   mockQuery.mockImplementation(async (sql: string) => {
-    if (sql.includes("SELECT email FROM users")) {
+    if (sql.includes("SELECT email, locale FROM users")) {
       return userEmail === null
         ? { rows: [], rowCount: 0 }
-        : { rows: [{ email: userEmail }], rowCount: 1 };
+        : { rows: [{ email: userEmail, locale: userLocale }], rowCount: 1 };
     }
     if (sql.includes("FROM webhooks")) {
       return { rows: webhooks, rowCount: webhooks.length };
@@ -199,6 +204,21 @@ describe("notifyScanComplete: delivery fan-out", () => {
     expect(mockSendNotificationEmail).toHaveBeenCalledWith(
       expect.objectContaining({ type: "scan_complete" }),
     );
+  });
+
+  it("writes the scan mail in the language the owner saved, read with the address", async () => {
+    installQueryMock({ userLocale: "de" });
+    await notifyScanComplete(baseParams());
+    const sent = mockSendNotificationEmail.mock.calls.find(
+      ([arg]) => arg.type === "scan_complete",
+    )?.[0];
+    expect(sent?.emailContent.locale).toBe("de");
+    // No second lookup: the locale came with the email.
+    expect(
+      mockQuery.mock.calls.filter(([sql]) =>
+        String(sql).includes("FROM users WHERE"),
+      ),
+    ).toHaveLength(1);
   });
 
   it("delivers to the opened URL of an encrypted row, and picks its format from it (enc-2)", async () => {
@@ -556,7 +576,7 @@ describe("notifyScanComplete: a failed notification never fails the scan", () =>
   it("resolves when the webhook lookup itself throws", async () => {
     mockQuery.mockImplementation(async (sql: string) => {
       if (sql.includes("FROM webhooks")) throw new Error("pool exhausted");
-      if (sql.includes("SELECT email FROM users")) {
+      if (sql.includes("SELECT email, locale FROM users")) {
         return { rows: [{ email: "owner@example.com" }] };
       }
       return { rows: [] };

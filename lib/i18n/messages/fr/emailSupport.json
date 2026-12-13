@@ -1,1 +1,75 @@
-{}
+{
+  "ticketSubject": "[Ticket #{id}] {subject}",
+  "replySubject": "Re: [Ticket #{id}] {subject}",
+  "replyTime": "Nous répondons à la plupart des tickets sous {from} à {to} heures.",
+  "category": {
+    "billing": "Facturation",
+    "scanning": "Analyses",
+    "account": "Compte",
+    "other": "Autre"
+  },
+  "status": {
+    "open": "Ouvert",
+    "awaiting_staff": "En attente de l'équipe",
+    "awaiting_user": "En attente de votre réponse",
+    "resolved": "Résolu",
+    "closed": "Fermé"
+  },
+  "contactCategory": {
+    "bug": "Signalement de bug",
+    "feature": "Demande de fonctionnalité",
+    "security": "Problème de sécurité",
+    "help": "Aide générale",
+    "billing": "Problème de facturation",
+    "enterprise": "Enterprise",
+    "staff_application": "Candidature à l'équipe",
+    "feedback": "Retour d'expérience",
+    "other": "Autre"
+  },
+  "contact": {
+    "subject": "Nouveau message de contact #{id} ({category})",
+    "preheader": "Ouvrez la boîte de contact pour le lire.",
+    "heading": "Nouveau message de contact",
+    "lead": "Le message #{id} est arrivé par le formulaire de contact, dans la catégorie {category}.",
+    "button": "Ouvrir la boîte de contact",
+    "note": "Le nom, l'adresse et le message de l'expéditeur sont dans la boîte, pas dans cet e-mail."
+  },
+  "contactConfirmation": {
+    "subject": "Nous avons bien reçu votre message",
+    "lead": "Merci de nous avoir écrit. Votre demande ({category}) est dans notre file d'attente.",
+    "responseSecurity": "Nous accusons réception des signalements de sécurité sous {hours, plural, one {# heure} other {# heures}}.",
+    "response": "Nous répondons généralement sous {from} à {to} heures.",
+    "followUp": "Pour ajouter quelque chose, répondez à cet e-mail : il arrivera dans notre boîte d'assistance.",
+    "signoff": "L'équipe d'assistance {app}"
+  },
+  "received": {
+    "heading": "Votre ticket est ouvert",
+    "lead": "Le ticket #{id} est dans notre file d'attente.",
+    "whatYouSent": "Ce que vous avez envoyé :",
+    "button": "Suivre ce ticket"
+  },
+  "staffAlert": {
+    "preheader": "{category} de {from}",
+    "headingNew": "Nouveau ticket d'assistance",
+    "headingReply": "Nouvelle réponse sur un ticket",
+    "leadNew": "{from} a ouvert le ticket #{id}.",
+    "leadReply": "{from} a répondu sur le ticket #{id}.",
+    "button": "Ouvrir la boîte d'assistance"
+  },
+  "reply": {
+    "preheader": "Répondez sur le ticket pour rester dans le même fil.",
+    "heading": "L'assistance a répondu à votre ticket",
+    "lead": "Il y a une nouvelle réponse sur le ticket #{id}, « {subject} ».",
+    "button": "Voir et répondre"
+  },
+  "statusChanged": {
+    "subject": "Ticket #{id} : {status}",
+    "preheaderClosed": "Répondez dessus et il se rouvre, inutile d'en créer un nouveau.",
+    "preheaderOpen": "Quelqu'un s'en occupe à nouveau.",
+    "heading": "Ticket #{id} : {status}",
+    "lead": "« {subject} » est passé au statut {status}.",
+    "bodyClosed": "Si ce n'est pas vraiment réglé, répondez sur le ticket et il se rouvre. Inutile d'en créer un nouveau.",
+    "bodyOpen": "Quelqu'un s'en occupe à nouveau. Nous vous écrirons dès qu'il y aura une réponse.",
+    "button": "Voir le ticket"
+  }
+}

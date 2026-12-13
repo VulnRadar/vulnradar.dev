@@ -19,6 +19,7 @@ import {
 import type { ApiVersion } from "@/lib/api/versions";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { newLoginEmail, apiKeyRotationEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   DEFAULT_NEW_KEY_SCOPES,
   resolveApiKeyScopes,
@@ -438,8 +439,9 @@ async function notifyApiKeyIpMismatch(params: {
     );
 
   try {
-    const emailContent = newLoginEmail(
-      `An unrecognized network (API key "${keyName}")`,
+    const emailContent = await newLoginEmail(
+      await resolveRecipientLocale({ userId: userId }),
+      { kind: "apiKeyNetwork", keyName },
       currentIp,
       { ipAddress: currentIp, userAgent: "API request (no browser)" },
     );
@@ -1128,7 +1130,8 @@ export async function rotateApiKey(
         userId,
         userEmail,
         type: "api_keys",
-        emailContent: apiKeyRotationEmail(
+        emailContent: await apiKeyRotationEmail(
+          await resolveRecipientLocale({ userId: userId }),
           newKey.name,
           // apiKeyRotationEmail's newKeyCreatedAt is typed string, but
           // pg parses a TIMESTAMPTZ column (created_at) into a real Date

@@ -17,15 +17,25 @@ vi.mock("@/lib/notifications/notifications", () => ({
   sendNotificationEmail: (...args: unknown[]) => mockSend(...args),
 }));
 
+// The recipient's saved language, so a test can see it reach the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "de"));
+vi.mock("@/lib/i18n/recipient-locale", () => ({
+  resolveRecipientLocale: mockResolveLocale,
+}));
 const mockTemplate = vi.fn(
-  (name: string, expiresAt: Date | string, manageUrl: string) => ({
+  (
+    _locale: string,
+    name: string,
+    expiresAt: Date | string,
+    manageUrl: string,
+  ) => ({
     subject: `Your API key ${name} expires`,
     text: `${String(expiresAt)} ${manageUrl}`,
     html: "",
   }),
 );
 vi.mock("@/lib/email/email", () => ({
-  apiKeyExpiringEmail: (...args: [string, Date | string, string]) =>
+  apiKeyExpiringEmail: (...args: [string, string, Date | string, string]) =>
     mockTemplate(...args),
 }));
 vi.mock("@/lib/config/server-app-url", () => ({
@@ -84,7 +94,10 @@ describe("runApiKeyExpiryWarnings", () => {
     mockQuery.mockResolvedValueOnce({ rows: [expiring(3, 11)] });
     await runApiKeyExpiryWarnings();
 
+    // The key owner's saved language, looked up by their id.
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 11 });
     expect(mockTemplate).toHaveBeenCalledWith(
+      "de",
       "key-3",
       EXPIRES,
       "https://vr.example/profile?tab=developer",

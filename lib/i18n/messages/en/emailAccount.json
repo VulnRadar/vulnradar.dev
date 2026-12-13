@@ -1,1 +1,287 @@
-{}
+{
+  "signupAttempt": {
+    "subject": "Someone tried to sign up with your {app} email",
+    "preheader": "Nothing was created and nothing changed. Sign in, or reset the password.",
+    "heading": "You already have an account",
+    "leadNamed": "Hi {name}, someone just tried to create a {app} account with this email address. You already have one, so nothing was created and nothing changed.",
+    "lead": "Someone just tried to create a {app} account with this email address. You already have one, so nothing was created and nothing changed.",
+    "button": "Sign in instead",
+    "forgot": "Forgot your password? {link}.",
+    "resetLink": "Reset it here",
+    "textSignIn": "If that was you, sign in instead:",
+    "textReset": "If you don't remember your password, reset it:",
+    "ignore": "If it wasn't you, you can ignore this email. Your account is untouched, and whoever submitted the form was not told whether this address is registered."
+  },
+  "addressInUse": {
+    "subject": "Someone tried to use this address on {app}",
+    "preheader": "Your account is untouched and no link was sent.",
+    "heading": "This address is already in use",
+    "body": "Someone tried to use this address for another {app} account. Nothing changed. If it was you, sign in to the account that already uses it."
+  },
+  "passwordReset": {
+    "subject": "Reset your {app} password",
+    "preheader": "The link works for {hours, plural, one {# hour} other {# hours}}. Ignore this and your current password stays.",
+    "heading": "Reset your password",
+    "lead": "Someone asked to reset the password for your {app} account. If that was you, set a new one below.",
+    "button": "Choose a new password",
+    "note": "The link works for {hours, plural, one {# hour} other {# hours}}, then it stops working. If you didn't request this, you can ignore this email and your current password stays the same."
+  },
+  "passwordChanged": {
+    "subject": "Your {app} password was changed",
+    "heading": "Your password was changed",
+    "lead": "The password for your {app} account was just changed.",
+    "twoFactorOn": "Two-factor authentication is on, so you'll enter your authenticator code the next time you sign in.",
+    "signedOut": "Every active session was signed out. Sign in again with your new password."
+  },
+  "profilePasswordChanged": {
+    "preheader": "Changed from {ip}. Review your sessions if that wasn't you.",
+    "lead": "The password for your {app} account was just updated.",
+    "note": "Signed in on a shared device recently? Review your active sessions in profile settings and sign out anything you don't recognize."
+  },
+  "profileNameChanged": {
+    "subject": "Your {app} account name was changed",
+    "preheader": "{previous} is now {current}.",
+    "heading": "Your account name was changed",
+    "lead": "The name on your {app} account was just updated."
+  },
+  "profileEmailChanged": {
+    "subject": "Your {app} account email was changed",
+    "preheader": "{previous} is now {current}.",
+    "heading": "Your account email was changed",
+    "lead": "The email address on your {app} account was just updated."
+  },
+  "twoFactorEnabled": {
+    "subject": "Two-factor authentication is on for your {app} account",
+    "preheader": "Sign-in now asks for an authenticator code. Keep your backup codes safe.",
+    "heading": "Two-factor authentication is on",
+    "lead": "Two-factor authentication was just turned on for your {app} account. From now on you'll enter a code from your authenticator app each time you sign in.",
+    "note": "Keep your backup codes somewhere safe. They're the way back in if you lose access to your authenticator app."
+  },
+  "twoFactorDisabled": {
+    "subject": "Two-factor authentication is off for your {app} account",
+    "preheader": "Sign-in no longer asks for a code. You can turn it back on at any time.",
+    "heading": "Two-factor authentication is off",
+    "lead": "Two-factor authentication was just turned off for your {app} account. Signing in no longer asks for an authenticator code.",
+    "body": "Two-factor authentication is one of the best defenses against a stolen password. You can turn it back on anytime in your security settings."
+  },
+  "backupCodes": {
+    "subject": "Your {app} backup codes were regenerated",
+    "preheader": "The old codes stopped working the moment the new set was generated.",
+    "heading": "Your backup codes were regenerated",
+    "lead": "A new set of two-factor backup codes was just generated for your {app} account.",
+    "body": "Your old backup codes no longer work. Save the new ones somewhere safe, like a password manager."
+  },
+  "recoveryCode": {
+    "subject": "Your {app} two-factor recovery code",
+    "preheader": "Use it once at the two-factor prompt, then generate a fresh set of backup codes.",
+    "heading": "Your two-factor recovery code",
+    "lead": "{issuer} issued a one-time recovery code for your {app} account, because you asked for help getting back in.",
+    "textCode": "Your recovery code is {code}",
+    "caption": "Works once",
+    "howTo": "Sign in with your password as usual. At the two-factor prompt, choose \"Use a backup code\" and enter this one. It works once, and any backup codes you had before it no longer work.",
+    "next": "As soon as you are back in, go to Profile > Security, generate a new set of backup codes, and re-enrol your authenticator app.",
+    "warning": "If you did not ask for this, your account may be targeted: change your password and contact {support} right away."
+  },
+  "signInCode": {
+    "subject": "Your {app} sign-in code",
+    "preheader": "The code expires in {minutes, plural, one {# minute} other {# minutes}}. We will never ask you to share it.",
+    "heading": "Your sign-in code",
+    "lead": "Enter this code to finish signing in.",
+    "textCode": "Your {app} sign-in code is {code}. It expires in {minutes, plural, one {# minute} other {# minutes}}.",
+    "caption": "Works for {minutes, plural, one {# minute} other {# minutes}}, once",
+    "neverShare": "Never share it.",
+    "note": "{app} will not ask you for this code. If you didn't try to sign in, change your password."
+  },
+  "emailTwoFactorEnabled": {
+    "subject": "Email two-factor authentication is on for your {app} account",
+    "preheader": "Each sign-in now sends a verification code to this address.",
+    "heading": "Email two-factor authentication is on",
+    "lead": "Email-based two-factor authentication was just turned on for your {app} account. You'll get a verification code by email each time you sign in."
+  },
+  "emailTwoFactorDisabled": {
+    "subject": "Email two-factor authentication is off for your {app} account",
+    "preheader": "Sign-in no longer sends a verification code to this address.",
+    "heading": "Email two-factor authentication is off",
+    "lead": "Email-based two-factor authentication was just turned off for your {app} account. Signing in no longer sends a verification code by email.",
+    "body": "Two-factor authentication makes a stolen password much harder to use. You can turn it back on anytime in your security settings."
+  },
+  "newLogin": {
+    "subject": "New sign-in to your {app} account",
+    "preheader": "{location}, {ip}. Nothing to do if that was you.",
+    "heading": "New sign-in to your account",
+    "lead": "Your {app} account was just accessed. If that was you, there's nothing to do.",
+    "button": "Review active sessions",
+    "via": {
+      "twoFactor": "Two-factor sign-in",
+      "trustedDevice": "Trusted device",
+      "newSession": "New session",
+      "newNetwork": "A new network",
+      "apiKeyNetwork": "An unrecognized network (API key \"{key}\")"
+    }
+  },
+  "failedLogins": {
+    "subject": "Failed sign-in attempts on your {app} account",
+    "preheader": "{attempts, plural, one {# failed sign-in attempt} other {# failed sign-in attempts}}, so new ones are refused for now. Your account is fine.",
+    "heading": "Repeated failed sign-in attempts",
+    "lead": "There {attempts, plural, one {was # failed sign-in attempt} other {were # failed sign-in attempts}} on your {app} account in a short window, so new attempts are refused for now. They can come from more than one address: the one below is the latest.",
+    "note": "If that was you, no action is needed. If not, change your password and turn on two-factor authentication now."
+  },
+  "dataRequest": {
+    "preheader": "We have {days} days to complete it, and we'll email you the moment it's done.",
+    "body": "We'll process this within {days} days, as required by GDPR and similar privacy rules. You'll get another email when it's done.",
+    "export": {
+      "type": "Data export",
+      "subject": "We received your data export request",
+      "heading": "Data export request received",
+      "lead": "Your data export request has been received and is queued for review."
+    },
+    "deletion": {
+      "type": "Account deletion",
+      "subject": "We received your account deletion request",
+      "heading": "Account deletion request received",
+      "lead": "Your account deletion request has been received and is queued for review."
+    }
+  },
+  "accountDeleted": {
+    "subject": "Your {app} account was deleted",
+    "preheader": "Scans, schedules and API keys are gone. Last email from us.",
+    "heading": "Your account was deleted",
+    "leadNamed": "Hi {name}, your {app} account and all of its data have been permanently deleted.",
+    "lead": "Your {app} account and all of its data have been permanently deleted.",
+    "gone": "Scans, schedules and API keys are gone and can't be recovered. Payment records are kept only in anonymised form, for accounting.",
+    "last": "This is the last email we'll send to this address.",
+    "notYou": "Didn't do this?",
+    "notYouBody": "Someone had your password. Change it anywhere else you used it.",
+    "thanks": "Thanks for trying {app}."
+  },
+  "sessionRevoked": {
+    "subject": "You were signed out of every {app} session",
+    "preheader": "Signed out from {ip}. Sign in again on each device.",
+    "heading": "You were signed out everywhere",
+    "lead": "Every active session on your {app} account was just signed out. You'll need to sign in again on each device."
+  },
+  "emailVerified": {
+    "subject": "Your {app} email is verified",
+    "preheader": "Paste a URL and the first scan takes about three seconds.",
+    "heading": "Your email is verified",
+    "leadNamed": "Hi {name}, your address is confirmed and your {app} account is fully active.",
+    "lead": "Your address is confirmed and your {app} account is fully active.",
+    "body": "Paste a URL on the dashboard and the first scan takes about three seconds. There is no agent to install.",
+    "button": "Run your first scan",
+    "docs": "The {docs} cover the API, scheduled scans, and the CI integrations if you want them.",
+    "docsLink": "docs",
+    "docsButton": "Read the docs"
+  },
+  "loginMethod": {
+    "subjectConnected": "{provider} was connected to your {app} account",
+    "subjectDisconnected": "{provider} was disconnected from your {app} account",
+    "headingConnected": "A sign-in method was added",
+    "headingDisconnected": "A sign-in method was removed",
+    "leadConnected": "{provider} was just connected to your {app} account.",
+    "leadDisconnected": "{provider} was just disconnected from your {app} account.",
+    "connected": "Signing in with {provider} now works on this account.",
+    "disconnected": "Signing in with {provider} no longer works. Make sure you still have a password or another provider you can use."
+  },
+  "googleRemoved": {
+    "subject": "Set a password to keep signing in to {app}",
+    "preheader": "Google sign-in was removed. Your account and scans are unchanged.",
+    "heading": "Google sign-in was removed",
+    "intro": "{app} no longer offers Google sign-in, and your account used it to sign in. Your account, its scans and its settings are unchanged.",
+    "setPassword": "Set a password and sign in with your email from now on.",
+    "button": "Set a password",
+    "linkLater": "Once you are signed in, you can link GitHub or Discord under Profile, Social if you would rather sign in with a button."
+  },
+  "adminChange": {
+    "subject": "An administrator updated your {app} account",
+    "preheader": "{count, plural, one {# field} other {# fields}} changed by {admin}.",
+    "heading": "Your account was updated",
+    "lead": "Hi {name}, {admin} changed some details on your {app} account on {date}.",
+    "footer": "If any of this looks wrong, reach the team at {support}."
+  },
+  "adminMessage": {
+    "preheader": "From {admin} on the {app} team.",
+    "lead": "Hi {name}, a message from the {app} team.",
+    "from": "{admin} ({app} team)",
+    "footer": "If anything here needs clarifying, reach the team at {support}."
+  },
+  "apiKeyCreated": {
+    "subject": "A new API key was created on your {app} account",
+    "preheader": "A new API key can now call the API on your behalf.",
+    "heading": "A new API key was created",
+    "lead": "A new API key was just added to your {app} account.",
+    "note": "If you didn't create this key, revoke it from your API settings and email {support}."
+  },
+  "apiKeyRevoked": {
+    "subject": "An API key was revoked on your {app} account",
+    "preheader": "{key} can no longer authenticate. Requests using it now fail.",
+    "heading": "An API key was revoked",
+    "lead": "The API key \"{key}\" was just revoked on your {app} account. It can no longer be used to authenticate API requests.",
+    "note": "If you didn't revoke this key, someone may have access to your account. Change your password and email {support}."
+  },
+  "apiKeyRotated": {
+    "subject": "An API key was rotated on your {app} account",
+    "preheader": "{key} has a new secret. The old one stopped working immediately.",
+    "heading": "An API key was rotated",
+    "lead": "An API key on your {app} account was just rotated. The old key stops working and a new one takes its place.",
+    "note": "If you didn't rotate this key, revoke it from your API settings and email {support}."
+  },
+  "apiKeyBindingReset": {
+    "subject": "The IP lock on an API key was removed",
+    "preheader": "{key} will now accept requests from any address.",
+    "heading": "An API key's IP lock was removed",
+    "lead": "The IP binding on your API key \"{key}\" was just cleared. It now accepts requests from any address, and re-binds to the first one it sees.",
+    "note": "If you didn't do this, revoke the key from your API settings and email {support}."
+  },
+  "apiKeyExpiring": {
+    "subject": "Your API key {key} expires on {date}",
+    "preheader": "Calls with {key} fail after {date}.",
+    "heading": "An API key is about to expire",
+    "lead": "Your API key \"{key}\" expires on {date}. Calls made with it fail after that date.",
+    "body": "If something still uses it, create a replacement under Profile > Developer > API Keys and switch over before then.",
+    "button": "Open API keys"
+  },
+  "rateLimited": {
+    "subject": "Your {app} API key was rate limited",
+    "preheader": "{key} was throttled from {ip}. Requests resume when the window resets.",
+    "heading": "Your API key was rate limited",
+    "lead": "Your {app} API key hit its request limit and is temporarily throttled. Requests will start going through again once the window resets.",
+    "note": "The limit is tied to your plan and resets within {hours} hours. If you're hitting it often, spread requests out or upgrade for more headroom."
+  },
+  "webhookCreated": {
+    "subject": "A webhook was created on your {app} account",
+    "preheader": "{name} ({type}) will receive scan events from now on.",
+    "heading": "A webhook was created",
+    "lead": "A new webhook was just added to your {app} account.",
+    "note": "If you didn't create this webhook, delete it from your webhook settings."
+  },
+  "webhookDeleted": {
+    "subject": "A webhook was deleted from your {app} account",
+    "preheader": "{name} will not receive scan events any more.",
+    "heading": "A webhook was deleted",
+    "lead": "The webhook \"{name}\" was just removed from your {app} account. It will no longer receive scan events.",
+    "note": "If you didn't delete this webhook, review your account activity and change your password."
+  },
+  "webhookModified": {
+    "subject": "A webhook was changed on your {app} account",
+    "preheader": "{name}: {changes} changed.",
+    "heading": "A webhook was changed",
+    "leadTeammate": "A teammate with access to this webhook just changed the webhook \"{name}\" on your {app} account.",
+    "leadSelf": "Someone signed in to your account just changed the webhook \"{name}\" on your {app} account.",
+    "note": "If this wasn't you or someone you trust, delete the webhook from your webhook settings and rotate its signing secret.",
+    "change": {
+      "address": "address",
+      "type": "type",
+      "resumed": "resumed",
+      "paused": "paused",
+      "team": "team"
+    }
+  },
+  "webhookSecretRotated": {
+    "subject": "The signing secret for a webhook was rotated",
+    "preheader": "{name} deliveries fail signature checks until you update the receiver.",
+    "heading": "A webhook signing secret was rotated",
+    "lead": "The signing secret for your webhook \"{name}\" was just rotated.",
+    "note": "Any receiver still verifying with the old secret will reject deliveries. Copy the new secret from your webhook settings and update it there.",
+    "button": "Open webhook settings"
+  }
+}

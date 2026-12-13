@@ -1,1 +1,83 @@
-{}
+{
+  "viewTeam": "View the team",
+  "manageTeam": "Manage the team",
+  "acceptButton": "Accept invitation",
+  "expiry": "The invite expires in {days, plural, one {# day} other {# days}}. If you weren't expecting it, you can ignore this email.",
+  "role": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "manager": "Manager",
+    "operator": "Operator",
+    "member": "Member",
+    "viewer": "Viewer"
+  },
+  "invite": {
+    "subjectNamed": "Join {team} on {app}",
+    "subject": "You were invited to a team on {app}",
+    "preheaderBy": "Invited by {inviter}. The link expires in {days, plural, one {# day} other {# days}}.",
+    "preheader": "The link expires in {days, plural, one {# day} other {# days}}.",
+    "headingNamed": "Join {team} on {app}",
+    "heading": "Join a team on {app}",
+    "lead": "{inviter} invited you to their team. Accepting shares scans, history, and reports across everyone on it.",
+    "leadSomeone": "Someone invited you to their team. Accepting shares scans, history, and reports across everyone on it."
+  },
+  "staffInvite": {
+    "subject": "Join the {app} team as {role}",
+    "preheader": "Invited by {inviter} as {role}. Expires in {days, plural, one {# day} other {# days}}.",
+    "heading": "Join the {app} team",
+    "lead": "{inviter} invited you to join the {app} staff as {role}."
+  },
+  "memberRemoved": {
+    "subject": "You were removed from {team} on {app}",
+    "preheader": "Your own account, scans and history are untouched.",
+    "heading": "You were removed from a team",
+    "lead": "You were removed from the team \"{team}\" on {app}.",
+    "body": "You no longer have access to that team's shared scans, history, or reports. Your own account and scans are untouched.",
+    "note": "If you think this was a mistake, reach out to the team's owner."
+  },
+  "roleChanged": {
+    "subject": "Your role in {team} changed",
+    "preheader": "{previous} to {current} in {team}.",
+    "heading": "Your team role changed",
+    "lead": "Your role in the team \"{team}\" was just changed.",
+    "body": "What you can do in the team may have changed with it.",
+    "note": "If you think this is a mistake, ask the team's owner."
+  },
+  "inviteResolved": {
+    "subjectAccepted": "{invitee} accepted your invite to {team}",
+    "subjectDeclined": "{invitee} declined your invite to {team}",
+    "preheaderAccepted": "They can now see the team's scans, history and reports.",
+    "preheaderDeclined": "Nothing changed on the team. You can invite them again at any time.",
+    "headingAccepted": "Your invite was accepted",
+    "headingDeclined": "Your invite was declined",
+    "leadAccepted": "{invitee} accepted your invitation to the team \"{team}\".",
+    "leadDeclined": "{invitee} declined your invitation to the team \"{team}\".",
+    "bodyAccepted": "They can now see the team's shared scans, history, and reports.",
+    "bodyDeclined": "Nothing changed on the team. You can send another invite whenever you want."
+  },
+  "deleted": {
+    "subject": "The team {team} was deleted",
+    "heading": "A team you were on was deleted",
+    "lead": "The team \"{team}\" was deleted by its owner.",
+    "body": "Its shared scans, history, and reports are no longer available to anyone who was on it. Your own account and your own scans are untouched.",
+    "note": "If you think this was a mistake, talk to whoever owned the team."
+  },
+  "ownership": {
+    "toNew": {
+      "subject": "You now own {team} on {app}",
+      "preheader": "{previous} handed the team to you and is an admin now.",
+      "heading": "You own a team now",
+      "lead": "{previous} transferred ownership of the team \"{team}\" to you.",
+      "previousValue": "{previous}, now an admin",
+      "body": "You can now delete the team or transfer it to another member, and its member limit comes from your plan."
+    },
+    "toPrevious": {
+      "subject": "You transferred {team} to {owner}",
+      "preheader": "You are an admin of the team now. Only {owner} can delete it.",
+      "heading": "You transferred a team",
+      "lead": "You transferred ownership of the team \"{team}\" to {owner}.",
+      "body": "You keep the team's scans and its members, but only {owner} can delete the team or transfer it back.",
+      "note": "If you did not do this, change your password and email {support}."
+    }
+  }
+}

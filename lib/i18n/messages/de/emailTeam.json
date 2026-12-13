@@ -1,1 +1,83 @@
-{}
+{
+  "viewTeam": "Team ansehen",
+  "manageTeam": "Team verwalten",
+  "acceptButton": "Einladung annehmen",
+  "expiry": "Die Einladung läuft in {days, plural, one {# Tag} other {# Tagen}} ab. Wenn du sie nicht erwartet hast, kannst du diese E-Mail ignorieren.",
+  "role": {
+    "owner": "Inhaber",
+    "admin": "Admin",
+    "manager": "Manager",
+    "operator": "Operator",
+    "member": "Mitglied",
+    "viewer": "Betrachter"
+  },
+  "invite": {
+    "subjectNamed": "Tritt {team} bei {app} bei",
+    "subject": "Du wurdest bei {app} in ein Team eingeladen",
+    "preheaderBy": "Eingeladen von {inviter}. Der Link läuft in {days, plural, one {# Tag} other {# Tagen}} ab.",
+    "preheader": "Der Link läuft in {days, plural, one {# Tag} other {# Tagen}} ab.",
+    "headingNamed": "Tritt {team} bei {app} bei",
+    "heading": "Tritt einem Team bei {app} bei",
+    "lead": "{inviter} hat dich in ein Team eingeladen. Wenn du annimmst, teilen alle im Team Scans, Verlauf und Berichte.",
+    "leadSomeone": "Jemand hat dich in ein Team eingeladen. Wenn du annimmst, teilen alle im Team Scans, Verlauf und Berichte."
+  },
+  "staffInvite": {
+    "subject": "Tritt dem {app}-Team als {role} bei",
+    "preheader": "Eingeladen von {inviter} als {role}. Läuft in {days, plural, one {# Tag} other {# Tagen}} ab.",
+    "heading": "Tritt dem {app}-Team bei",
+    "lead": "{inviter} hat dich eingeladen, dem {app}-Team als {role} beizutreten."
+  },
+  "memberRemoved": {
+    "subject": "Du wurdest bei {app} aus {team} entfernt",
+    "preheader": "Dein eigenes Konto, deine Scans und dein Verlauf sind unverändert.",
+    "heading": "Du wurdest aus einem Team entfernt",
+    "lead": "Du wurdest bei {app} aus dem Team „{team}“ entfernt.",
+    "body": "Du hast keinen Zugriff mehr auf die geteilten Scans, den Verlauf und die Berichte dieses Teams. Dein eigenes Konto und deine Scans sind unverändert.",
+    "note": "Wenn du denkst, dass das ein Fehler war, wende dich an den Inhaber des Teams."
+  },
+  "roleChanged": {
+    "subject": "Deine Rolle in {team} wurde geändert",
+    "preheader": "{previous} zu {current} in {team}.",
+    "heading": "Deine Team-Rolle wurde geändert",
+    "lead": "Deine Rolle im Team „{team}“ wurde gerade geändert.",
+    "body": "Was du im Team tun kannst, hat sich damit möglicherweise geändert.",
+    "note": "Wenn du denkst, dass das ein Fehler ist, frag den Inhaber des Teams."
+  },
+  "inviteResolved": {
+    "subjectAccepted": "{invitee} hat deine Einladung zu {team} angenommen",
+    "subjectDeclined": "{invitee} hat deine Einladung zu {team} abgelehnt",
+    "preheaderAccepted": "Die Person sieht jetzt die Scans, den Verlauf und die Berichte des Teams.",
+    "preheaderDeclined": "Am Team hat sich nichts geändert. Du kannst die Person jederzeit erneut einladen.",
+    "headingAccepted": "Deine Einladung wurde angenommen",
+    "headingDeclined": "Deine Einladung wurde abgelehnt",
+    "leadAccepted": "{invitee} hat deine Einladung in das Team „{team}“ angenommen.",
+    "leadDeclined": "{invitee} hat deine Einladung in das Team „{team}“ abgelehnt.",
+    "bodyAccepted": "Die Person sieht jetzt die geteilten Scans, den Verlauf und die Berichte des Teams.",
+    "bodyDeclined": "Am Team hat sich nichts geändert. Du kannst jederzeit eine neue Einladung senden."
+  },
+  "deleted": {
+    "subject": "Das Team {team} wurde gelöscht",
+    "heading": "Ein Team, in dem du warst, wurde gelöscht",
+    "lead": "Das Team „{team}“ wurde von seinem Inhaber gelöscht.",
+    "body": "Seine geteilten Scans, der Verlauf und die Berichte stehen niemandem mehr zur Verfügung, der im Team war. Dein eigenes Konto und deine eigenen Scans sind unverändert.",
+    "note": "Wenn du denkst, dass das ein Fehler war, sprich mit der Person, der das Team gehörte."
+  },
+  "ownership": {
+    "toNew": {
+      "subject": "Dir gehört jetzt {team} bei {app}",
+      "preheader": "{previous} hat dir das Team übergeben und ist jetzt Admin.",
+      "heading": "Dir gehört jetzt ein Team",
+      "lead": "{previous} hat dir die Inhaberschaft des Teams „{team}“ übertragen.",
+      "previousValue": "{previous}, jetzt Admin",
+      "body": "Du kannst das Team jetzt löschen oder an ein anderes Mitglied übertragen, und sein Mitgliederlimit richtet sich nach deinem Tarif."
+    },
+    "toPrevious": {
+      "subject": "Du hast {team} an {owner} übertragen",
+      "preheader": "Du bist jetzt Admin des Teams. Nur {owner} kann es löschen.",
+      "heading": "Du hast ein Team übertragen",
+      "lead": "Du hast die Inhaberschaft des Teams „{team}“ an {owner} übertragen.",
+      "body": "Du behältst die Scans und Mitglieder des Teams, aber nur {owner} kann das Team löschen oder zurückübertragen.",
+      "note": "Wenn du das nicht warst, ändere dein Passwort und schreib an {support}."
+    }
+  }
+}

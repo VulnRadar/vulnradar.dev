@@ -48,6 +48,12 @@ vi.mock("@/lib/support/contact-submissions", () => ({
     mockRecordEmailOutcome(...args),
 }));
 
+// The sender's language comes from an account behind the address, if any.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "de"));
+vi.mock("@/lib/i18n/recipient-locale", () => ({
+  resolveRecipientLocale: mockResolveLocale,
+}));
+
 const mockSendEmail = vi.fn();
 const mockContactEmail = vi.fn();
 const mockContactConfirmationEmail = vi.fn();
@@ -234,41 +240,31 @@ describe("POST /api/v3/contact (Turnstile disabled, the default test env state)"
     expect((await res.json()).error).toContain("the limit is 200.");
   });
 
-  it("maps a known category to its label", async () => {
+  // The builders turn the id into a word in the reader's language, "Other"
+  // for one they do not know and for an Object.prototype member, which the
+  // contactEmail tests in tests/lib/email/email.test.ts hold.
+  it("hands the builders the category id the form sent", async () => {
     await POST(postRequest({ ...VALID_BODY, category: "security" }));
     await flushMicrotasks();
 
     expect(mockContactEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ category: "Security Issue" }),
+      expect.any(String),
+      expect.objectContaining({ category: "security" }),
+    );
+    expect(mockContactConfirmationEmail).toHaveBeenCalledWith(
+      expect.any(String),
+      { category: "security" },
     );
   });
 
-  // A plain-object lookup resolves Object.prototype members, so
-  // CATEGORY_LABELS["constructor"] was the Object function itself: truthy, so
-  // the `|| "Other"` never ran and a function went to the email builders.
-  it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
-    "labels the inherited key %s as 'Other', never as an Object.prototype member",
-    async (category) => {
-      const res = await POST(postRequest({ ...VALID_BODY, category }));
-      expect(res.status).toBe(200);
-      await flushMicrotasks();
-
-      expect(mockContactEmail).toHaveBeenCalledWith(
-        expect.objectContaining({ category: "Other" }),
-      );
-      expect(mockContactConfirmationEmail).toHaveBeenCalledWith({
-        category: "Other",
-      });
-    },
-  );
-
-  it("falls back to 'Other' for an unrecognized category", async () => {
-    await POST(postRequest({ ...VALID_BODY, category: "mystery" }));
+  it("writes the confirmation in the language of the address it goes to", async () => {
+    await POST(postRequest(VALID_BODY));
     await flushMicrotasks();
 
-    expect(mockContactEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ category: "Other" }),
-    );
+    expect(mockResolveLocale).toHaveBeenCalledWith({
+      email: "alex.morgan@example.com",
+    });
+    expect(mockContactConfirmationEmail.mock.calls[0][0]).toBe("de");
   });
 
   // The staff alert went to the no-reply sender, a mailbox nobody reads, so a
@@ -302,9 +298,9 @@ describe("POST /api/v3/contact (Turnstile disabled, the default test env state)"
     await flushMicrotasks();
 
     // The id is the stored submission's, so the pointer opens the right row.
-    expect(mockContactEmail).toHaveBeenCalledWith({
+    expect(mockContactEmail).toHaveBeenCalledWith(expect.any(String), {
       submissionId: 7,
-      category: "Bug Report",
+      category: "bug",
     });
   });
 
@@ -317,9 +313,10 @@ describe("POST /api/v3/contact (Turnstile disabled, the default test env state)"
     );
     await flushMicrotasks();
 
-    expect(mockContactConfirmationEmail).toHaveBeenCalledWith({
-      category: "Bug Report",
-    });
+    expect(mockContactConfirmationEmail).toHaveBeenCalledWith(
+      expect.any(String),
+      { category: "bug" },
+    );
   });
 
   it("sends both the internal and confirmation emails and returns a success message", async () => {

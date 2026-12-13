@@ -1,1 +1,287 @@
-{}
+{
+  "signupAttempt": {
+    "subject": "Jemand wollte sich mit deiner E-Mail-Adresse bei {app} registrieren",
+    "preheader": "Es wurde nichts erstellt und nichts geändert. Melde dich an oder setze das Passwort zurück.",
+    "heading": "Du hast bereits ein Konto",
+    "leadNamed": "Hallo {name}, gerade wollte jemand mit dieser E-Mail-Adresse ein {app}-Konto erstellen. Du hast bereits eines, daher wurde nichts erstellt und nichts geändert.",
+    "lead": "Gerade wollte jemand mit dieser E-Mail-Adresse ein {app}-Konto erstellen. Du hast bereits eines, daher wurde nichts erstellt und nichts geändert.",
+    "button": "Stattdessen anmelden",
+    "forgot": "Passwort vergessen? {link}.",
+    "resetLink": "Hier zurücksetzen",
+    "textSignIn": "Wenn du das warst, melde dich stattdessen an:",
+    "textReset": "Wenn du dein Passwort nicht mehr weißt, setze es zurück:",
+    "ignore": "Wenn du das nicht warst, kannst du diese E-Mail ignorieren. Dein Konto ist unverändert, und wer das Formular abgeschickt hat, hat nicht erfahren, ob diese Adresse registriert ist."
+  },
+  "addressInUse": {
+    "subject": "Jemand wollte diese Adresse bei {app} verwenden",
+    "preheader": "Dein Konto ist unverändert und es wurde kein Link verschickt.",
+    "heading": "Diese Adresse wird bereits verwendet",
+    "body": "Jemand wollte diese Adresse für ein anderes {app}-Konto verwenden. Es hat sich nichts geändert. Wenn du das warst, melde dich bei dem Konto an, das sie bereits verwendet."
+  },
+  "passwordReset": {
+    "subject": "Setze dein {app}-Passwort zurück",
+    "preheader": "Der Link gilt {hours, plural, one {# Stunde} other {# Stunden}}. Ignorierst du diese E-Mail, bleibt dein Passwort unverändert.",
+    "heading": "Passwort zurücksetzen",
+    "lead": "Jemand hat angefordert, das Passwort deines {app}-Kontos zurückzusetzen. Wenn du das warst, lege unten ein neues fest.",
+    "button": "Neues Passwort wählen",
+    "note": "Der Link gilt {hours, plural, one {# Stunde} other {# Stunden}} und funktioniert danach nicht mehr. Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren, und dein aktuelles Passwort bleibt bestehen."
+  },
+  "passwordChanged": {
+    "subject": "Dein {app}-Passwort wurde geändert",
+    "heading": "Dein Passwort wurde geändert",
+    "lead": "Das Passwort deines {app}-Kontos wurde gerade geändert.",
+    "twoFactorOn": "Die Zwei-Faktor-Authentifizierung ist aktiv, daher gibst du bei der nächsten Anmeldung deinen Authenticator-Code ein.",
+    "signedOut": "Alle aktiven Sitzungen wurden abgemeldet. Melde dich mit deinem neuen Passwort wieder an."
+  },
+  "profilePasswordChanged": {
+    "preheader": "Geändert von {ip}. Prüfe deine Sitzungen, falls du das nicht warst.",
+    "lead": "Das Passwort deines {app}-Kontos wurde gerade aktualisiert.",
+    "note": "Hast du dich kürzlich auf einem fremden Gerät angemeldet? Prüfe deine aktiven Sitzungen in den Profileinstellungen und melde alles ab, was du nicht kennst."
+  },
+  "profileNameChanged": {
+    "subject": "Der Name deines {app}-Kontos wurde geändert",
+    "preheader": "Aus {previous} wurde {current}.",
+    "heading": "Dein Kontoname wurde geändert",
+    "lead": "Der Name in deinem {app}-Konto wurde gerade aktualisiert."
+  },
+  "profileEmailChanged": {
+    "subject": "Die E-Mail-Adresse deines {app}-Kontos wurde geändert",
+    "preheader": "Aus {previous} wurde {current}.",
+    "heading": "Deine Konto-E-Mail-Adresse wurde geändert",
+    "lead": "Die E-Mail-Adresse in deinem {app}-Konto wurde gerade aktualisiert."
+  },
+  "twoFactorEnabled": {
+    "subject": "Die Zwei-Faktor-Authentifizierung für dein {app}-Konto ist aktiv",
+    "preheader": "Bei der Anmeldung wird jetzt ein Authenticator-Code abgefragt. Bewahre deine Backup-Codes sicher auf.",
+    "heading": "Zwei-Faktor-Authentifizierung ist aktiv",
+    "lead": "Die Zwei-Faktor-Authentifizierung wurde gerade für dein {app}-Konto aktiviert. Ab jetzt gibst du bei jeder Anmeldung einen Code aus deiner Authenticator-App ein.",
+    "note": "Bewahre deine Backup-Codes an einem sicheren Ort auf. Mit ihnen kommst du wieder hinein, falls du keinen Zugriff mehr auf deine Authenticator-App hast."
+  },
+  "twoFactorDisabled": {
+    "subject": "Die Zwei-Faktor-Authentifizierung für dein {app}-Konto ist aus",
+    "preheader": "Bei der Anmeldung wird kein Code mehr abgefragt. Du kannst sie jederzeit wieder einschalten.",
+    "heading": "Zwei-Faktor-Authentifizierung ist aus",
+    "lead": "Die Zwei-Faktor-Authentifizierung wurde gerade für dein {app}-Konto deaktiviert. Bei der Anmeldung wird kein Authenticator-Code mehr abgefragt.",
+    "body": "Die Zwei-Faktor-Authentifizierung ist einer der besten Schutzmechanismen gegen ein gestohlenes Passwort. Du kannst sie jederzeit in deinen Sicherheitseinstellungen wieder einschalten."
+  },
+  "backupCodes": {
+    "subject": "Deine {app}-Backup-Codes wurden neu erstellt",
+    "preheader": "Die alten Codes funktionieren nicht mehr, seit die neuen erstellt wurden.",
+    "heading": "Deine Backup-Codes wurden neu erstellt",
+    "lead": "Für dein {app}-Konto wurde gerade ein neuer Satz Zwei-Faktor-Backup-Codes erstellt.",
+    "body": "Deine alten Backup-Codes funktionieren nicht mehr. Bewahre die neuen an einem sicheren Ort auf, zum Beispiel in einem Passwort-Manager."
+  },
+  "recoveryCode": {
+    "subject": "Dein {app}-Wiederherstellungscode für die Zwei-Faktor-Anmeldung",
+    "preheader": "Verwende ihn einmal bei der Zwei-Faktor-Abfrage und erstelle danach neue Backup-Codes.",
+    "heading": "Dein Zwei-Faktor-Wiederherstellungscode",
+    "lead": "{issuer} hat einen einmaligen Wiederherstellungscode für dein {app}-Konto ausgestellt, weil du um Hilfe beim Zugang gebeten hast.",
+    "textCode": "Dein Wiederherstellungscode lautet {code}",
+    "caption": "Funktioniert einmal",
+    "howTo": "Melde dich wie gewohnt mit deinem Passwort an. Wähle bei der Zwei-Faktor-Abfrage „Backup-Code verwenden“ und gib diesen ein. Er funktioniert einmal, und alle Backup-Codes, die du vorher hattest, sind ungültig.",
+    "next": "Sobald du wieder drin bist, gehe zu Profil > Sicherheit, erstelle einen neuen Satz Backup-Codes und richte deine Authenticator-App neu ein.",
+    "warning": "Wenn du das nicht angefordert hast, wird dein Konto möglicherweise angegriffen: Ändere sofort dein Passwort und wende dich an {support}."
+  },
+  "signInCode": {
+    "subject": "Dein {app}-Anmeldecode",
+    "preheader": "Der Code läuft in {minutes, plural, one {# Minute} other {# Minuten}} ab. Wir werden dich nie bitten, ihn weiterzugeben.",
+    "heading": "Dein Anmeldecode",
+    "lead": "Gib diesen Code ein, um die Anmeldung abzuschließen.",
+    "textCode": "Dein {app}-Anmeldecode lautet {code}. Er läuft in {minutes, plural, one {# Minute} other {# Minuten}} ab.",
+    "caption": "Gilt {minutes, plural, one {# Minute} other {# Minuten}}, einmalig",
+    "neverShare": "Gib ihn niemals weiter.",
+    "note": "{app} wird dich nie nach diesem Code fragen. Wenn du dich nicht anmelden wolltest, ändere dein Passwort."
+  },
+  "emailTwoFactorEnabled": {
+    "subject": "Die Zwei-Faktor-Authentifizierung per E-Mail für dein {app}-Konto ist aktiv",
+    "preheader": "Bei jeder Anmeldung wird jetzt ein Bestätigungscode an diese Adresse gesendet.",
+    "heading": "Zwei-Faktor-Authentifizierung per E-Mail ist aktiv",
+    "lead": "Die Zwei-Faktor-Authentifizierung per E-Mail wurde gerade für dein {app}-Konto aktiviert. Du erhältst bei jeder Anmeldung einen Bestätigungscode per E-Mail."
+  },
+  "emailTwoFactorDisabled": {
+    "subject": "Die Zwei-Faktor-Authentifizierung per E-Mail für dein {app}-Konto ist aus",
+    "preheader": "Bei der Anmeldung wird kein Bestätigungscode mehr an diese Adresse gesendet.",
+    "heading": "Zwei-Faktor-Authentifizierung per E-Mail ist aus",
+    "lead": "Die Zwei-Faktor-Authentifizierung per E-Mail wurde gerade für dein {app}-Konto deaktiviert. Bei der Anmeldung wird kein Bestätigungscode mehr per E-Mail gesendet.",
+    "body": "Mit Zwei-Faktor-Authentifizierung ist ein gestohlenes Passwort viel schwerer zu nutzen. Du kannst sie jederzeit in deinen Sicherheitseinstellungen wieder einschalten."
+  },
+  "newLogin": {
+    "subject": "Neue Anmeldung bei deinem {app}-Konto",
+    "preheader": "{location}, {ip}. Wenn du das warst, ist nichts zu tun.",
+    "heading": "Neue Anmeldung bei deinem Konto",
+    "lead": "Gerade wurde auf dein {app}-Konto zugegriffen. Wenn du das warst, ist nichts zu tun.",
+    "button": "Aktive Sitzungen prüfen",
+    "via": {
+      "twoFactor": "Zwei-Faktor-Anmeldung",
+      "trustedDevice": "Vertrauenswürdiges Gerät",
+      "newSession": "Neue Sitzung",
+      "newNetwork": "Ein neues Netzwerk",
+      "apiKeyNetwork": "Ein unbekanntes Netzwerk (API-Schlüssel „{key}“)"
+    }
+  },
+  "failedLogins": {
+    "subject": "Fehlgeschlagene Anmeldeversuche bei deinem {app}-Konto",
+    "preheader": "{attempts, plural, one {# fehlgeschlagener Anmeldeversuch} other {# fehlgeschlagene Anmeldeversuche}}, daher werden neue vorerst abgelehnt. Mit deinem Konto ist alles in Ordnung.",
+    "heading": "Wiederholt fehlgeschlagene Anmeldeversuche",
+    "lead": "Bei deinem {app}-Konto {attempts, plural, one {gab es # fehlgeschlagenen Anmeldeversuch} other {gab es # fehlgeschlagene Anmeldeversuche}} in kurzer Zeit, daher werden neue Versuche vorerst abgelehnt. Sie können von mehreren Adressen kommen: Die unten angezeigte ist die letzte.",
+    "note": "Wenn du das warst, ist nichts zu tun. Wenn nicht, ändere dein Passwort und schalte jetzt die Zwei-Faktor-Authentifizierung ein."
+  },
+  "dataRequest": {
+    "preheader": "Wir haben {days} Tage Zeit dafür und schreiben dir, sobald sie erledigt ist.",
+    "body": "Wir bearbeiten sie innerhalb von {days} Tagen, wie es die DSGVO und ähnliche Datenschutzregeln verlangen. Du erhältst eine weitere E-Mail, sobald sie erledigt ist.",
+    "export": {
+      "type": "Datenexport",
+      "subject": "Wir haben deine Anfrage zum Datenexport erhalten",
+      "heading": "Anfrage zum Datenexport erhalten",
+      "lead": "Deine Anfrage zum Datenexport ist eingegangen und wartet auf Prüfung."
+    },
+    "deletion": {
+      "type": "Kontolöschung",
+      "subject": "Wir haben deine Anfrage zur Kontolöschung erhalten",
+      "heading": "Anfrage zur Kontolöschung erhalten",
+      "lead": "Deine Anfrage zur Kontolöschung ist eingegangen und wartet auf Prüfung."
+    }
+  },
+  "accountDeleted": {
+    "subject": "Dein {app}-Konto wurde gelöscht",
+    "preheader": "Scans, Zeitpläne und API-Schlüssel sind weg. Das ist unsere letzte E-Mail.",
+    "heading": "Dein Konto wurde gelöscht",
+    "leadNamed": "Hallo {name}, dein {app}-Konto und alle zugehörigen Daten wurden dauerhaft gelöscht.",
+    "lead": "Dein {app}-Konto und alle zugehörigen Daten wurden dauerhaft gelöscht.",
+    "gone": "Scans, Zeitpläne und API-Schlüssel sind weg und können nicht wiederhergestellt werden. Zahlungsbelege werden nur anonymisiert für die Buchhaltung aufbewahrt.",
+    "last": "Das ist die letzte E-Mail, die wir an diese Adresse senden.",
+    "notYou": "Das warst nicht du?",
+    "notYouBody": "Dann kannte jemand dein Passwort. Ändere es überall, wo du es sonst noch verwendet hast.",
+    "thanks": "Danke, dass du {app} ausprobiert hast."
+  },
+  "sessionRevoked": {
+    "subject": "Du wurdest aus allen {app}-Sitzungen abgemeldet",
+    "preheader": "Abgemeldet von {ip}. Melde dich auf jedem Gerät neu an.",
+    "heading": "Du wurdest überall abgemeldet",
+    "lead": "Alle aktiven Sitzungen deines {app}-Kontos wurden gerade abgemeldet. Du musst dich auf jedem Gerät neu anmelden."
+  },
+  "emailVerified": {
+    "subject": "Deine {app}-E-Mail-Adresse ist bestätigt",
+    "preheader": "URL einfügen, und der erste Scan dauert etwa drei Sekunden.",
+    "heading": "Deine E-Mail-Adresse ist bestätigt",
+    "leadNamed": "Hallo {name}, deine Adresse ist bestätigt und dein {app}-Konto ist voll aktiv.",
+    "lead": "Deine Adresse ist bestätigt und dein {app}-Konto ist voll aktiv.",
+    "body": "Füge im Dashboard eine URL ein, und der erste Scan dauert etwa drei Sekunden. Es muss kein Agent installiert werden.",
+    "button": "Ersten Scan starten",
+    "docs": "Die {docs} erklären die API, geplante Scans und die CI-Integrationen, falls du sie brauchst.",
+    "docsLink": "Dokumentation",
+    "docsButton": "Dokumentation lesen"
+  },
+  "loginMethod": {
+    "subjectConnected": "{provider} wurde mit deinem {app}-Konto verbunden",
+    "subjectDisconnected": "{provider} wurde von deinem {app}-Konto getrennt",
+    "headingConnected": "Eine Anmeldemethode wurde hinzugefügt",
+    "headingDisconnected": "Eine Anmeldemethode wurde entfernt",
+    "leadConnected": "{provider} wurde gerade mit deinem {app}-Konto verbunden.",
+    "leadDisconnected": "{provider} wurde gerade von deinem {app}-Konto getrennt.",
+    "connected": "Die Anmeldung mit {provider} funktioniert jetzt für dieses Konto.",
+    "disconnected": "Die Anmeldung mit {provider} funktioniert nicht mehr. Stelle sicher, dass du noch ein Passwort oder einen anderen Anbieter nutzen kannst."
+  },
+  "googleRemoved": {
+    "subject": "Lege ein Passwort fest, um dich weiter bei {app} anzumelden",
+    "preheader": "Die Google-Anmeldung wurde entfernt. Dein Konto und deine Scans sind unverändert.",
+    "heading": "Die Google-Anmeldung wurde entfernt",
+    "intro": "{app} bietet keine Google-Anmeldung mehr an, und dein Konto hat sie zur Anmeldung genutzt. Dein Konto, seine Scans und seine Einstellungen sind unverändert.",
+    "setPassword": "Lege ein Passwort fest und melde dich ab jetzt mit deiner E-Mail-Adresse an.",
+    "button": "Passwort festlegen",
+    "linkLater": "Sobald du angemeldet bist, kannst du unter Profil, Soziale Konten GitHub oder Discord verknüpfen, wenn du dich lieber per Klick anmeldest."
+  },
+  "adminChange": {
+    "subject": "Ein Administrator hat dein {app}-Konto aktualisiert",
+    "preheader": "{count, plural, one {# Feld} other {# Felder}} geändert von {admin}.",
+    "heading": "Dein Konto wurde aktualisiert",
+    "lead": "Hallo {name}, {admin} hat am {date} einige Angaben in deinem {app}-Konto geändert.",
+    "footer": "Wenn dir etwas davon falsch vorkommt, erreichst du das Team unter {support}."
+  },
+  "adminMessage": {
+    "preheader": "Von {admin} aus dem {app}-Team.",
+    "lead": "Hallo {name}, eine Nachricht vom {app}-Team.",
+    "from": "{admin} ({app}-Team)",
+    "footer": "Wenn etwas unklar ist, erreichst du das Team unter {support}."
+  },
+  "apiKeyCreated": {
+    "subject": "In deinem {app}-Konto wurde ein neuer API-Schlüssel erstellt",
+    "preheader": "Ein neuer API-Schlüssel kann jetzt in deinem Namen die API aufrufen.",
+    "heading": "Ein neuer API-Schlüssel wurde erstellt",
+    "lead": "Deinem {app}-Konto wurde gerade ein neuer API-Schlüssel hinzugefügt.",
+    "note": "Wenn du diesen Schlüssel nicht erstellt hast, widerrufe ihn in deinen API-Einstellungen und schreib an {support}."
+  },
+  "apiKeyRevoked": {
+    "subject": "In deinem {app}-Konto wurde ein API-Schlüssel widerrufen",
+    "preheader": "{key} kann sich nicht mehr authentifizieren. Anfragen damit schlagen jetzt fehl.",
+    "heading": "Ein API-Schlüssel wurde widerrufen",
+    "lead": "Der API-Schlüssel „{key}“ in deinem {app}-Konto wurde gerade widerrufen. Er kann nicht mehr zur Authentifizierung von API-Anfragen verwendet werden.",
+    "note": "Wenn du diesen Schlüssel nicht widerrufen hast, hat möglicherweise jemand Zugriff auf dein Konto. Ändere dein Passwort und schreib an {support}."
+  },
+  "apiKeyRotated": {
+    "subject": "In deinem {app}-Konto wurde ein API-Schlüssel rotiert",
+    "preheader": "{key} hat ein neues Geheimnis. Das alte funktioniert seit sofort nicht mehr.",
+    "heading": "Ein API-Schlüssel wurde rotiert",
+    "lead": "Ein API-Schlüssel in deinem {app}-Konto wurde gerade rotiert. Der alte Schlüssel funktioniert nicht mehr, ein neuer tritt an seine Stelle.",
+    "note": "Wenn du diesen Schlüssel nicht rotiert hast, widerrufe ihn in deinen API-Einstellungen und schreib an {support}."
+  },
+  "apiKeyBindingReset": {
+    "subject": "Die IP-Sperre eines API-Schlüssels wurde entfernt",
+    "preheader": "{key} akzeptiert jetzt Anfragen von jeder Adresse.",
+    "heading": "Die IP-Sperre eines API-Schlüssels wurde entfernt",
+    "lead": "Die IP-Bindung deines API-Schlüssels „{key}“ wurde gerade aufgehoben. Er akzeptiert jetzt Anfragen von jeder Adresse und bindet sich an die erste, die er sieht.",
+    "note": "Wenn du das nicht warst, widerrufe den Schlüssel in deinen API-Einstellungen und schreib an {support}."
+  },
+  "apiKeyExpiring": {
+    "subject": "Dein API-Schlüssel {key} läuft am {date} ab",
+    "preheader": "Aufrufe mit {key} schlagen nach dem {date} fehl.",
+    "heading": "Ein API-Schlüssel läuft bald ab",
+    "lead": "Dein API-Schlüssel „{key}“ läuft am {date} ab. Aufrufe damit schlagen nach diesem Datum fehl.",
+    "body": "Wenn ihn noch etwas verwendet, erstelle unter Profil > Entwickler > API-Schlüssel einen Ersatz und stelle vorher um.",
+    "button": "API-Schlüssel öffnen"
+  },
+  "rateLimited": {
+    "subject": "Dein {app}-API-Schlüssel wurde gedrosselt",
+    "preheader": "{key} wurde von {ip} aus gedrosselt. Anfragen laufen wieder, sobald das Zeitfenster zurückgesetzt ist.",
+    "heading": "Dein API-Schlüssel wurde gedrosselt",
+    "lead": "Dein {app}-API-Schlüssel hat sein Anfragelimit erreicht und ist vorübergehend gedrosselt. Anfragen gehen wieder durch, sobald das Zeitfenster zurückgesetzt ist.",
+    "note": "Das Limit hängt von deinem Tarif ab und wird innerhalb von {hours} Stunden zurückgesetzt. Wenn du es oft erreichst, verteile deine Anfragen oder wechsle für mehr Spielraum in einen höheren Tarif."
+  },
+  "webhookCreated": {
+    "subject": "In deinem {app}-Konto wurde ein Webhook erstellt",
+    "preheader": "{name} ({type}) erhält ab jetzt Scan-Ereignisse.",
+    "heading": "Ein Webhook wurde erstellt",
+    "lead": "Deinem {app}-Konto wurde gerade ein neuer Webhook hinzugefügt.",
+    "note": "Wenn du diesen Webhook nicht erstellt hast, lösche ihn in deinen Webhook-Einstellungen."
+  },
+  "webhookDeleted": {
+    "subject": "Aus deinem {app}-Konto wurde ein Webhook gelöscht",
+    "preheader": "{name} erhält keine Scan-Ereignisse mehr.",
+    "heading": "Ein Webhook wurde gelöscht",
+    "lead": "Der Webhook „{name}“ wurde gerade aus deinem {app}-Konto entfernt. Er erhält keine Scan-Ereignisse mehr.",
+    "note": "Wenn du diesen Webhook nicht gelöscht hast, prüfe die Aktivität deines Kontos und ändere dein Passwort."
+  },
+  "webhookModified": {
+    "subject": "In deinem {app}-Konto wurde ein Webhook geändert",
+    "preheader": "{name}: {changes} geändert.",
+    "heading": "Ein Webhook wurde geändert",
+    "leadTeammate": "Ein Teammitglied mit Zugriff auf diesen Webhook hat gerade den Webhook „{name}“ in deinem {app}-Konto geändert.",
+    "leadSelf": "Jemand, der in deinem Konto angemeldet ist, hat gerade den Webhook „{name}“ in deinem {app}-Konto geändert.",
+    "note": "Wenn das nicht du oder jemand war, dem du vertraust, lösche den Webhook in deinen Webhook-Einstellungen und rotiere sein Signaturgeheimnis.",
+    "change": {
+      "address": "Adresse",
+      "type": "Typ",
+      "resumed": "fortgesetzt",
+      "paused": "pausiert",
+      "team": "Team"
+    }
+  },
+  "webhookSecretRotated": {
+    "subject": "Das Signaturgeheimnis eines Webhooks wurde rotiert",
+    "preheader": "Zustellungen an {name} bestehen die Signaturprüfung erst, wenn du den Empfänger aktualisierst.",
+    "heading": "Ein Webhook-Signaturgeheimnis wurde rotiert",
+    "lead": "Das Signaturgeheimnis deines Webhooks „{name}“ wurde gerade rotiert.",
+    "note": "Jeder Empfänger, der noch mit dem alten Geheimnis prüft, lehnt Zustellungen ab. Kopiere das neue Geheimnis aus deinen Webhook-Einstellungen und trage es dort ein.",
+    "button": "Webhook-Einstellungen öffnen"
+  }
+}

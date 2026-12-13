@@ -16,6 +16,7 @@ import {
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { newLoginEmail, isEmailConfigured } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
 import {
   deleteAuthCookie,
@@ -358,10 +359,15 @@ async function notifySessionIpMismatch(params: {
     );
 
   try {
-    const emailContent = newLoginEmail("A new network", currentIp, {
-      ipAddress: currentIp,
-      userAgent,
-    });
+    const emailContent = await newLoginEmail(
+      await resolveRecipientLocale({ userId: userId }),
+      { kind: "newNetwork" },
+      currentIp,
+      {
+        ipAddress: currentIp,
+        userAgent,
+      },
+    );
     await sendNotificationEmail({
       userId,
       userEmail,

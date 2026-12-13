@@ -168,33 +168,39 @@ vi.mock("@/lib/billing/stripe", () => ({
 }));
 
 const mockSendEmail = vi.fn();
+// Each builder hands back the language it was given, as the real ones do.
 vi.mock("@/lib/email/email", () => ({
   isEmailConfigured: () => true,
   sendEmail: (...args: unknown[]) => mockSendEmail(...args),
-  adminNotificationEmail: vi.fn(() => ({
+  adminNotificationEmail: vi.fn((locale: string, ..._rest: unknown[]) => ({
     subject: "s",
     text: "t",
     html: "<p>h</p>",
+    locale,
   })),
-  adminAccountChangeEmail: vi.fn(() => ({
+  adminAccountChangeEmail: vi.fn((locale: string, ..._rest: unknown[]) => ({
     subject: "s",
     text: "t",
     html: "<p>h</p>",
+    locale,
   })),
-  passwordResetEmail: vi.fn(() => ({
+  passwordResetEmail: vi.fn((locale: string, ..._rest: unknown[]) => ({
     subject: "s",
     text: "t",
     html: "<p>h</p>",
+    locale,
   })),
-  passwordChangedEmail: vi.fn(() => ({
+  passwordChangedEmail: vi.fn((locale: string, ..._rest: unknown[]) => ({
     subject: "s",
     text: "t",
     html: "<p>h</p>",
+    locale,
   })),
-  twoFactorRecoveryCodeEmail: vi.fn((code: string) => ({
+  twoFactorRecoveryCodeEmail: vi.fn((locale: string, code: string) => ({
     subject: "s",
     text: `code ${code}`,
     html: "<p>h</p>",
+    locale,
   })),
 }));
 
@@ -1660,6 +1666,40 @@ describe("PATCH /api/v3/admin — update_email is admin-only (AUDIT-002#auth-01)
         /UPDATE users\s+SET email/.test(String(c[0])),
       ),
     ).toBe(false);
+  }, 20000);
+
+  // After the change neither address finds the account by lookup, so both
+  // notices are built in the language read with the target row, before it.
+  it("writes both notices in the account's saved language, read before the change", async () => {
+    queueRole("admin");
+    queueTarget({
+      email: "old@example.com",
+      role: "user",
+      unsubscribe_token: null,
+      locale: "de-DE",
+    });
+    queueAdminPassword(adminHash);
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // duplicate-email check
+    const { adminAccountChangeEmail } = await import("@/lib/email/email");
+    vi.mocked(adminAccountChangeEmail).mockClear();
+    const res = await PATCH(
+      patchRequest({
+        action: "update_email",
+        userId: 5,
+        email: "new@example.com",
+        currentAdminPassword: ADMIN_PASSWORD,
+        notifyUser: true,
+      }),
+    );
+    expect(res.status).toBe(200);
+    const locales = vi
+      .mocked(adminAccountChangeEmail)
+      .mock.calls.map(([locale]) => locale);
+    expect(locales).toEqual(["de", "de"]);
+    const toOld = mockSendEmail.mock.calls.find(
+      ([mail]) => mail.to === "old@example.com",
+    );
+    expect(toOld?.[0].locale).toBe("de");
   }, 20000);
 
   it("rolls the correction back whole when the user row cannot be written", async () => {
@@ -3543,7 +3583,7 @@ describe("PATCH /api/v3/admin — reset_password still refuses a 2FA-enabled tar
       );
 
       expect(res.status).toBe(200);
-      expect(vi.mocked(passwordResetEmail).mock.calls[0][0]).toMatch(
+      expect(vi.mocked(passwordResetEmail).mock.calls[0][1]).toMatch(
         /^https:\/\/scanner\.example\.org\/reset-password\?token=[0-9a-f]{64}$/,
       );
     } finally {
@@ -3602,7 +3642,7 @@ describe("PATCH /api/v3/admin, reset_password stores the keyed token digest", ()
     );
     expect(res.status).toBe(200);
 
-    const link = String(vi.mocked(passwordResetEmail).mock.calls[0][0]);
+    const link = String(vi.mocked(passwordResetEmail).mock.calls[0][1]);
     const token = new URL(link).searchParams.get("token") ?? "";
     const insert = mockClientQuery.mock.calls.find(([sql]) =>
       String(sql).includes("INSERT INTO password_reset_tokens"),
@@ -5029,7 +5069,7 @@ describe("PATCH /api/v3/admin, allowed paths", () => {
         );
         expect(res.status).toBe(200);
         expect(mockSendEmail).toHaveBeenCalledTimes(1);
-        const arg = vi.mocked(adminAccountChangeEmail).mock.calls[0][0] as {
+        const arg = vi.mocked(adminAccountChangeEmail).mock.calls[0][1] as {
           changes: unknown[];
         };
         expect(arg.changes).toHaveLength(20);

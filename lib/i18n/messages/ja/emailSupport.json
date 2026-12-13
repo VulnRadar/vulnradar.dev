@@ -1,1 +1,75 @@
-{}
+{
+  "ticketSubject": "[チケット #{id}] {subject}",
+  "replySubject": "Re: [チケット #{id}] {subject}",
+  "replyTime": "ほとんどのチケットには{from}〜{to}時間以内に返信しています。",
+  "category": {
+    "billing": "請求",
+    "scanning": "スキャン",
+    "account": "アカウント",
+    "other": "その他"
+  },
+  "status": {
+    "open": "受付中",
+    "awaiting_staff": "サポートの返信待ち",
+    "awaiting_user": "あなたの返信待ち",
+    "resolved": "解決済み",
+    "closed": "終了"
+  },
+  "contactCategory": {
+    "bug": "不具合の報告",
+    "feature": "機能のリクエスト",
+    "security": "セキュリティの問題",
+    "help": "一般的なサポート",
+    "billing": "請求の問題",
+    "enterprise": "Enterprise",
+    "staff_application": "スタッフへの応募",
+    "feedback": "フィードバック",
+    "other": "その他"
+  },
+  "contact": {
+    "subject": "新しいお問い合わせ #{id} ({category})",
+    "preheader": "お問い合わせの受信箱を開いて確認してください。",
+    "heading": "新しいお問い合わせ",
+    "lead": "お問い合わせ #{id} がお問い合わせフォームから届きました。カテゴリは {category} です。",
+    "button": "お問い合わせの受信箱を開く",
+    "note": "送信者の名前、アドレス、メッセージはこのメールではなく受信箱にあります。"
+  },
+  "contactConfirmation": {
+    "subject": "メッセージを受け付けました",
+    "lead": "お問い合わせありがとうございます。リクエスト ({category}) を受け付けました。",
+    "responseSecurity": "セキュリティに関する報告には{hours, plural, other {#時間}}以内に受領のご連絡をしています。",
+    "response": "通常{from}〜{to}時間以内に返信しています。",
+    "followUp": "追加の情報がある場合は、このメールに返信するとサポートの受信箱に届きます。",
+    "signoff": "{app} サポートチーム"
+  },
+  "received": {
+    "heading": "チケットを受け付けました",
+    "lead": "チケット #{id} を受け付けました。",
+    "whatYouSent": "送信内容:",
+    "button": "このチケットを確認"
+  },
+  "staffAlert": {
+    "preheader": "{from} からの {category}",
+    "headingNew": "新しいサポートチケット",
+    "headingReply": "チケットへの新しい返信",
+    "leadNew": "{from} がチケット #{id} を作成しました。",
+    "leadReply": "{from} がチケット #{id} に返信しました。",
+    "button": "サポートの受信箱を開く"
+  },
+  "reply": {
+    "preheader": "チケットに返信すれば、同じスレッドでやり取りが続きます。",
+    "heading": "チケットにサポートから返信がありました",
+    "lead": "チケット #{id}「{subject}」に新しい返信があります。",
+    "button": "確認して返信"
+  },
+  "statusChanged": {
+    "subject": "チケット #{id}: {status}",
+    "preheaderClosed": "返信すれば再開されるので、新しく作成する必要はありません。",
+    "preheaderOpen": "担当者が再び確認しています。",
+    "heading": "チケット #{id}: {status}",
+    "lead": "「{subject}」のステータスが{status}になりました。",
+    "bodyClosed": "まだ解決していない場合は、チケットに返信すると再開されます。新しく作成する必要はありません。",
+    "bodyOpen": "担当者が再び確認しています。返信があればメールでお知らせします。",
+    "button": "チケットを表示"
+  }
+}

@@ -28,6 +28,11 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
+// The recipient's saved language, so a test can see it reach the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "en"));
+vi.mock("@/lib/i18n/recipient-locale", () => ({
+  resolveRecipientLocale: mockResolveLocale,
+}));
 const mockSendEmail = vi.fn();
 vi.mock("@/lib/email/email", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/email/email")>();
@@ -101,6 +106,9 @@ describe("sendDiscordEmail2FACode", () => {
     expect(insertSql).toContain("$4 * INTERVAL '1 minute'");
 
     expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    // The code mail is in the account's own language, looked up by its id.
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 42 });
+    expect(mockSendEmail.mock.calls[0][0].locale).toBe("en");
     const emailArgs = mockSendEmail.mock.calls[0][0];
     expect(emailArgs.to).toBe("user@example.com");
 

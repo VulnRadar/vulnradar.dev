@@ -251,7 +251,8 @@ describe("rendered through sendEmail", () => {
 
   it("labels a scan alert, names its switch and says who it went to", async () => {
     const email = await import("@/lib/email/email");
-    const mail = email.criticalFindingsEmail(
+    const mail = await email.criticalFindingsEmail(
+      "en",
       "https://shop.example.test/",
       [{ title: "T", severity: "critical" }],
       [],
@@ -270,10 +271,15 @@ describe("rendered through sendEmail", () => {
 
   it("gives a security notice no switch and no preferences link", async () => {
     const email = await import("@/lib/email/email");
-    const mail = email.newLoginEmail("Atlanta", "203.0.113.24", {
-      ipAddress: "203.0.113.24",
-      userAgent: "Mozilla/5.0 Chrome/120",
-    });
+    const mail = await email.newLoginEmail(
+      "en",
+      { kind: "newSession" },
+      "203.0.113.24",
+      {
+        ipAddress: "203.0.113.24",
+        userAgent: "Mozilla/5.0 Chrome/120",
+      },
+    );
     const sent = await send(mail);
     expect(sent.html).toContain("Security</td>");
     expect(sent.html).toContain("has no unsubscribe link");
@@ -304,15 +310,27 @@ describe("rendered through sendEmail", () => {
       total: 2,
     };
     const mails = [
-      email.scanCompleteEmail(hostile, summary, 2800),
-      email.scanCompleteEmail("<img src=x onerror=alert(1)>", summary, 2800),
-      email.scheduledScanCompleteEmail(`<b>name</b>`, hostile, summary, 3100),
-      email.criticalFindingsEmail(
+      await email.scanCompleteEmail("en", hostile, summary, 2800),
+      await email.scanCompleteEmail(
+        "en",
+        "<img src=x onerror=alert(1)>",
+        summary,
+        2800,
+      ),
+      await email.scheduledScanCompleteEmail(
+        "en",
+        `<b>name</b>`,
+        hostile,
+        summary,
+        3100,
+      ),
+      await email.criticalFindingsEmail(
+        "en",
         hostile,
         [{ title: "<script>x</script>", severity: "critical" }],
         [{ title: "<script>y</script>", severity: "high" }],
       ),
-      email.postureDigestEmail({
+      await email.postureDigestEmail("en", {
         siteCount: 1,
         newFindings: [
           { title: "<script>x</script>", severity: "high", url: hostile },
@@ -351,20 +369,20 @@ describe("rendered through sendEmail", () => {
     const email = await import("@/lib/email/email");
     const evil = `<img src=x onerror=alert(1)>`;
     const mails = [
-      email.supportTicketReplyEmail({
+      await email.supportTicketReplyEmail("en", {
         ticketId: 7,
         subject: evil,
         body: evil,
       }),
-      email.supportTicketReceivedEmail({
+      await email.supportTicketReceivedEmail("en", {
         ticketId: 7,
         subject: evil,
         category: evil,
         body: evil,
       }),
-      email.teamMemberRemovedEmail(evil),
-      email.teamDeletedEmail(evil),
-      email.accountDeletedEmail(evil),
+      await email.teamMemberRemovedEmail("en", evil),
+      await email.teamDeletedEmail("en", evil),
+      await email.accountDeletedEmail("en", evil),
     ];
     for (const m of mails) {
       expect(m.html).not.toContain("<img src=x");
@@ -375,9 +393,10 @@ describe("rendered through sendEmail", () => {
     const email = await import("@/lib/email/email");
     const reset = "https://vulnradar.dev/reset-password?token=a1b2c3d4e5f6&x=1";
     const verify = "https://vulnradar.dev/verify-email?token=6f1c0b9e4a2d";
-    const resetMail = email.passwordResetEmail(reset);
-    const verifyMail = await email.emailVerificationEmail("Sam", verify, "en");
-    const signIn = email.signupAttemptOnExistingAccountEmail(
+    const resetMail = await email.passwordResetEmail("en", reset);
+    const verifyMail = await email.emailVerificationEmail("en", "Sam", verify);
+    const signIn = await email.signupAttemptOnExistingAccountEmail(
+      "en",
       "Sam",
       "https://vulnradar.dev/login",
       "https://vulnradar.dev/forgot-password",
@@ -395,7 +414,7 @@ describe("the account-deleted notice", () => {
 
   it("no longer sends anyone to support about a deletion that cannot be undone", async () => {
     const email = await import("@/lib/email/email");
-    const mail = email.accountDeletedEmail("Sam");
+    const mail = await email.accountDeletedEmail("en", "Sam");
     for (const part of [mail.html, mail.text]) {
       expect(part).not.toContain("email support");
       expect(part).not.toContain("right away");

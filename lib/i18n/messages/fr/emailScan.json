@@ -1,1 +1,144 @@
-{}
+{
+  "openReport": "Ouvrir le rapport",
+  "priority": "{total, plural, one {Ce rapport contient # résultat prioritaire} other {Ce rapport contient # résultats prioritaires}} : {critical} de gravité critique et {high} de gravité élevée. Commencez par eux.",
+  "scanComplete": {
+    "subject": "{host} : analyse terminée, {count, plural, one {# résultat} other {# résultats}}",
+    "heading": "Analyse terminée : {count, plural, one {# résultat} other {# résultats}} sur {host}",
+    "leadClean": "Nous avons analysé {host} en {duration} et n'avons rien trouvé à signaler.",
+    "leadFindings": "Nous avons analysé {host} en {duration} et relevé {count, plural, one {# résultat} other {# résultats}}.",
+    "noCritical": "Rien de critique.",
+    "strip": "{count, plural, one {# résultat} other {# résultats}} dans cette analyse",
+    "findings": "{count, plural, one {# résultat} other {# résultats}}",
+    "textClean": "Rien à signaler sur {url}, analysé en {duration}.",
+    "textFindings": "{breakdown} sur {url}, analysé en {duration}."
+  },
+  "critical": {
+    "listNew": "Nouveaux depuis votre dernière analyse",
+    "listOutstanding": "Toujours ouverts depuis avant",
+    "risk": "Ils représentent un risque réel. Examinez-les et corrigez-les dès que possible.",
+    "fixSteps": "Chaque résultat du rapport indique les étapes pour le corriger.",
+    "fixCritical": "{count, plural, one {Commencez par le résultat critique.} other {Commencez par les résultats critiques.}}",
+    "stillOpen": {
+      "subject": "{host} : {count, plural, one {# résultat critique toujours ouvert} other {# résultats critiques toujours ouverts}}",
+      "preheader": "{url} : {count, plural, one {# résultat critique d'avant toujours ouvert} other {# résultats critiques d'avant toujours ouverts}}.",
+      "heading": "Des résultats critiques restent ouverts sur {host}",
+      "lead": "Votre dernière analyse de {url} n'a rien trouvé de nouveau, et {count, plural, one {# résultat critique d'avant est toujours ouvert} other {# résultats critiques d'avant sont toujours ouverts}}.",
+      "strip": "{count, plural, one {# résultat critique toujours ouvert} other {# résultats critiques toujours ouverts}}",
+      "textIntro": "Des résultats critiques restent ouverts dans votre dernière analyse."
+    },
+    "new": {
+      "subject": "{host} : {count, plural, one {# nouveau résultat critique/élevé} other {# nouveaux résultats critiques/élevés}}",
+      "preheader": "{url} : {count, plural, one {# nouveau} other {# nouveaux}}, {open, plural, one {# toujours ouvert} other {# toujours ouverts}} depuis avant.",
+      "heading": "{count, plural, one {# nouveau résultat critique ou élevé} other {# nouveaux résultats critiques ou élevés}} sur {host}",
+      "lead": "Votre dernière analyse de {url} a trouvé {count, plural, one {# résultat absent} other {# résultats absents}} de l'analyse précédente.",
+      "leadMore": "{count, plural, one {# autre d'avant est toujours ouvert} other {# autres d'avant sont toujours ouverts}}.",
+      "strip": "{count, plural, one {# nouveau résultat critique ou élevé} other {# nouveaux résultats critiques ou élevés}}",
+      "textIntro": "Nouveaux résultats critiques/élevés dans votre dernière analyse."
+    }
+  },
+  "scheduledComplete": {
+    "subject": "{host} : analyse planifiée « {schedule} » terminée",
+    "preheader": "{count, plural, one {# résultat} other {# résultats}} sur {url}, analysé en {duration}.",
+    "heading": "Analyse planifiée terminée : {count, plural, one {# résultat} other {# résultats}}",
+    "leadClean": "Votre planification {schedule} a tourné sur {host} en {duration} et n'a rien trouvé à signaler.",
+    "leadFindings": "Votre planification {schedule} a tourné sur {host} en {duration} et relevé {count, plural, one {# résultat} other {# résultats}}.",
+    "textIntro": "Votre analyse planifiée « {schedule} » s'est terminée en {duration}."
+  },
+  "scheduleCreated": {
+    "subject": "Analyse planifiée créée pour {host}",
+    "preheader": "Analyses de {url} ({frequency}), à partir de la prochaine exécution.",
+    "heading": "Analyse planifiée créée",
+    "lead": "Une nouvelle analyse récurrente vient d'être ajoutée à votre compte {app}.",
+    "note": "Si vous ne l'avez pas configurée, supprimez-la depuis votre profil."
+  },
+  "scheduleDeleted": {
+    "subject": "Analyse planifiée supprimée pour {host}",
+    "preheader": "Plus d'analyses automatiques de {url}.",
+    "heading": "Analyse planifiée supprimée",
+    "lead": "Une analyse récurrente vient d'être retirée de votre compte {app}.",
+    "note": "Si vous ne l'avez pas retirée, vérifiez l'activité de votre compte et changez votre mot de passe."
+  },
+  "scheduleDisabled": {
+    "subject": "Analyse planifiée désactivée pour {host}",
+    "preheader": "Plus aucune exécution tant que la cible ne repasse pas le contrôle de sécurité.",
+    "heading": "Analyse planifiée désactivée",
+    "lead": "Une analyse récurrente a été désactivée parce que sa cible ne passe plus notre contrôle de sécurité.",
+    "body": "Plus aucune analyse automatique ne sera exécutée pour cette planification. Retirez-la de votre profil, ou ajoutez-la de nouveau quand la cible passera à nouveau le contrôle de sécurité."
+  },
+  "scheduledFailed": {
+    "subject": "L'analyse planifiée de {host} n'a pas pu s'exécuter",
+    "preheader": "Nous réessaierons selon la planification habituelle.",
+    "heading": "Une analyse planifiée n'a pas pu s'exécuter",
+    "lead": "La planification reste active. C'est le seul e-mail que vous recevrez jusqu'à ce qu'une exécution réussisse puis échoue à nouveau.",
+    "body": "Une analyse qui ne peut pas s'exécuter n'est pas la même chose qu'une analyse qui n'a rien trouvé. Si le site doit être accessible, cela vaut la peine d'y jeter un œil."
+  },
+  "digest": {
+    "subjectNew": "Résumé de posture : {count, plural, one {# nouveau résultat critique/élevé} other {# nouveaux résultats critiques/élevés}} sur {sites, plural, one {# site} other {# sites}}",
+    "subjectQuietWeek": "Résumé de posture : {sites, plural, one {# site surveillé} other {# sites surveillés}}, rien de nouveau cette semaine",
+    "subjectQuietMonth": "Résumé de posture : {sites, plural, one {# site surveillé} other {# sites surveillés}}, rien de nouveau ce mois-ci",
+    "headingNewWeek": "Cette semaine : {count, plural, one {# nouveau résultat critique ou élevé} other {# nouveaux résultats critiques ou élevés}} sur {sites, plural, one {# site} other {# sites}}",
+    "headingNewMonth": "Ce mois-ci : {count, plural, one {# nouveau résultat critique ou élevé} other {# nouveaux résultats critiques ou élevés}} sur {sites, plural, one {# site} other {# sites}}",
+    "headingQuietWeek": "Cette semaine : rien de nouveau sur {sites, plural, one {# site} other {# sites}}",
+    "headingQuietMonth": "Ce mois-ci : rien de nouveau sur {sites, plural, one {# site} other {# sites}}",
+    "leadFlat": "Les résultats critiques et élevés ouverts restent à {count} depuis votre dernier résumé.",
+    "leadMoved": "Les résultats critiques et élevés ouverts sont passés de {previous} à {current} depuis votre dernier résumé.",
+    "strip": "{count, plural, one {# nouveau résultat critique ou élevé} other {# nouveaux résultats critiques ou élevés}} depuis votre dernier résumé",
+    "listLabel": "Nouveaux depuis votre dernier résumé",
+    "showing": "{shown} affichés sur {total}",
+    "none": "Aucun nouveau résultat de gravité critique ou élevée depuis votre dernier résumé.",
+    "was": "(avant {count})",
+    "preheader": "De {previous} à {current} critiques/élevés ouverts sur {sites, plural, one {# site} other {# sites}}.",
+    "textIntroWeek": "Votre résumé hebdomadaire de posture sur {sites, plural, one {# site} other {# sites}}.",
+    "textIntroMonth": "Votre résumé mensuel de posture sur {sites, plural, one {# site} other {# sites}}.",
+    "textNew": "Nouveaux résultats critiques/élevés depuis votre dernier résumé : {count}",
+    "button": "Ouvrir l'historique des analyses",
+    "trendUp": "Les résultats critiques/élevés ouverts ont augmenté",
+    "trendDown": "Les résultats critiques/élevés ouverts ont diminué",
+    "trendFlat": "Les résultats critiques/élevés ouverts sont stables"
+  },
+  "watchReminder": {
+    "subject": "Surveillez {host} chaque semaine",
+    "preheader": "{critical} critiques et {high} élevés ouverts lors de sa dernière analyse.",
+    "preheaderGraded": "Dernière note {grade}, {critical} critiques et {high} élevés ouverts lors de sa dernière analyse.",
+    "lead": "{host} est le site que vous avez le plus analysé, {count, plural, one {# fois} other {# fois}} jusqu'ici.",
+    "watching": "En le surveillant, cette analyse tourne une fois par semaine et ne vous écrit que lorsqu'un résultat critique ou élevé apparaît alors qu'il n'était pas dans l'analyse précédente.",
+    "onlyOne": "C'est le seul rappel de ce type que vous recevrez."
+  },
+  "dormant": {
+    "subject": "{host} n'a pas été analysé depuis le {date}",
+    "preheader": "Les sites changent sans prévenir personne. Un clic suffit pour le réanalyser.",
+    "preheaderGraded": "Les sites changent sans prévenir personne. Il avait la note {grade} à l'époque. Un clic suffit pour le réanalyser.",
+    "lead": "Votre dernière analyse avec {app} portait sur ce site.",
+    "leadGraded": "Votre dernière analyse avec {app} portait sur ce site. Il avait la note {grade} à l'époque.",
+    "textLead": "Votre dernière analyse avec {app} portait sur {url}, le {date}.",
+    "textLeadGraded": "Votre dernière analyse avec {app} portait sur {url}, le {date}. Il avait la note {grade} à l'époque.",
+    "body": "Les sites changent sans prévenir personne : un déploiement, un nouveau plugin, un certificat renouvelé. Une nouvelle analyse montre où il en est aujourd'hui.",
+    "button": "Réanalyser {host}",
+    "never": "Nous ne vous enverrons plus ce message, sauf si vous revenez puis restez inactif deux mois de plus."
+  },
+  "certExpiry": {
+    "subject": "Le certificat de {host} expire le {date}",
+    "preheader": "{days, plural, =0 {Moins d'un jour restant} one {# jour restant} other {# jours restants}}. Les navigateurs bloquent le site dès qu'il expire.",
+    "heading": "Le certificat de {host} expire bientôt",
+    "lead": "Dès qu'il expire, les navigateurs affichent un avertissement en pleine page à la place du site.",
+    "left": "{days, plural, =0 {Moins d'un jour} one {# jour} other {# jours}}",
+    "textIntro": "Le certificat TLS de {host} expire le {date}, {days, plural, =0 {dans moins d'un jour} one {dans # jour} other {dans # jours}}.",
+    "body": "Renouvelez-le auprès de son émetteur. Si le renouvellement est automatique, vérifiez qu'il a bien eu lieu : la prochaine analyse de {host} lira la nouvelle date d'expiration et ces avertissements cesseront."
+  },
+  "webhookFailed": {
+    "subject": "{app} n'a pas pu livrer une analyse à votre webhook",
+    "heading": "Échec de livraison du webhook",
+    "statusNone": "aucune réponse / erreur réseau",
+    "statusHttp": "HTTP {status}",
+    "preheaderRetried": "{first} à la première tentative, {retry} à la nouvelle tentative.",
+    "preheaderNoRetry": "{first}, donc {app} n'a pas réessayé.",
+    "leadTeammate": "L'analyse d'un membre de l'équipe est terminée, mais {app} n'a pas pu livrer le résultat au webhook d'équipe que vous avez créé.",
+    "leadOwn": "Une analyse est terminée, mais {app} n'a pas pu livrer le résultat à votre webhook.",
+    "bothFailed": "La première tentative et la nouvelle tentative ont toutes deux échoué.",
+    "noRetry": "Le point de terminaison a répondu {status}, ce qu'une nouvelle tentative ne changerait pas, donc aucune n'a été faite.",
+    "paused": "{app} a mis ce webhook en pause, car le point de terminaison indique qu'il n'existe plus (HTTP 410). Reprenez-le dans vos paramètres de webhooks quand le point de terminaison sera de retour.",
+    "pauseAfter": "C'est le seul e-mail que vous recevrez jusqu'à ce qu'une livraison réussisse. Après {count, plural, one {# livraison échouée} other {# livraisons échouées}} d'affilée, {app} met le webhook en pause, et vos paramètres de webhooks l'affichent comme en pause. Vérifiez que votre point de terminaison est accessible et renvoie un statut 2xx.",
+    "stillActive": "Le webhook est toujours actif, les prochaines analyses continueront donc d'essayer de le livrer. Vérifiez que votre point de terminaison est accessible et renvoie un statut 2xx, ou mettez-le en pause jusqu'à sa réparation.",
+    "button": "Gérer les webhooks"
+  }
+}

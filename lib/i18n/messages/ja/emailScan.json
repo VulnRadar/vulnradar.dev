@@ -1,1 +1,144 @@
-{}
+{
+  "openReport": "レポートを開く",
+  "priority": "このレポートには重大が{critical}件、高が{high}件、合わせて{total, plural, other {#件}}の優先度の高い検出結果があります。まずこれらに対応してください。",
+  "scanComplete": {
+    "subject": "{host}: スキャン完了、検出結果{count, plural, other {#件}}",
+    "heading": "スキャン完了: {host} で検出結果{count, plural, other {#件}}",
+    "leadClean": "{host} のスキャンが {duration} で完了し、指摘すべき問題は見つかりませんでした。",
+    "leadFindings": "{host} のスキャンが {duration} で完了し、検出結果は{count, plural, other {#件}}でした。",
+    "noCritical": "重大なものはありません。",
+    "strip": "このスキャンの検出結果: {count, plural, other {#件}}",
+    "findings": "{count, plural, other {#件}}",
+    "textClean": "{url} に指摘すべき問題はありません (スキャン時間 {duration})。",
+    "textFindings": "{url} で {breakdown} (スキャン時間 {duration})。"
+  },
+  "critical": {
+    "listNew": "前回のスキャン以降の新規",
+    "listOutstanding": "以前から未解決",
+    "risk": "これらは実際のリスクです。できるだけ早く確認して修正してください。",
+    "fixSteps": "レポートの各検出結果に修正手順が記載されています。",
+    "fixCritical": "{count, plural, other {まず重大なものから対応してください。}}",
+    "stillOpen": {
+      "subject": "{host}: 重大な検出結果{count, plural, other {#件}}が未解決のままです",
+      "preheader": "{url}: 以前からの重大な検出結果{count, plural, other {#件}}が未解決のままです。",
+      "heading": "{host} で重大な検出結果が未解決のままです",
+      "lead": "{url} の最新のスキャンで新しい問題は見つかりませんでしたが、以前からの重大な検出結果{count, plural, other {#件}}が未解決のままです。",
+      "strip": "重大な検出結果{count, plural, other {#件}}が未解決",
+      "textIntro": "最新のスキャンで重大な検出結果が未解決のままです。"
+    },
+    "new": {
+      "subject": "{host}: 重大・高の新しい検出結果{count, plural, other {#件}}",
+      "preheader": "{url}: 新規 {count} 件、以前から未解決 {open} 件。",
+      "heading": "{host} で重大・高の新しい検出結果{count, plural, other {#件}}",
+      "lead": "{url} の最新のスキャンで、前回のスキャンにはなかった検出結果が{count, plural, other {#件}}見つかりました。",
+      "leadMore": "以前からの{count, plural, other {#件}}も未解決のままです。",
+      "strip": "重大・高の新しい検出結果{count, plural, other {#件}}",
+      "textIntro": "最新のスキャンで重大・高の新しい検出結果がありました。"
+    }
+  },
+  "scheduledComplete": {
+    "subject": "{host}: 定期スキャン「{schedule}」が完了しました",
+    "preheader": "{url} で検出結果{count, plural, other {#件}} (スキャン時間 {duration})。",
+    "heading": "定期スキャン完了: 検出結果{count, plural, other {#件}}",
+    "leadClean": "スケジュール{schedule}が {host} で {duration} で実行され、指摘すべき問題は見つかりませんでした。",
+    "leadFindings": "スケジュール{schedule}が {host} で {duration} で実行され、検出結果は{count, plural, other {#件}}でした。",
+    "textIntro": "定期スキャン「{schedule}」が {duration} で完了しました。"
+  },
+  "scheduleCreated": {
+    "subject": "{host} の定期スキャンが作成されました",
+    "preheader": "次回の実行から {url} をスキャンします ({frequency})。",
+    "heading": "定期スキャンが作成されました",
+    "lead": "{app} アカウントに新しい定期スキャンが追加されました。",
+    "note": "設定した覚えがない場合は、プロフィールから削除してください。"
+  },
+  "scheduleDeleted": {
+    "subject": "{host} の定期スキャンが削除されました",
+    "preheader": "{url} の自動スキャンは今後行われません。",
+    "heading": "定期スキャンが削除されました",
+    "lead": "{app} アカウントから定期スキャンが削除されました。",
+    "note": "削除した覚えがない場合は、アカウントのアクティビティを確認し、パスワードを変更してください。"
+  },
+  "scheduleDisabled": {
+    "subject": "{host} の定期スキャンが無効になりました",
+    "preheader": "対象が再び安全性チェックに合格するまで、実行は行われません。",
+    "heading": "定期スキャンが無効になりました",
+    "lead": "対象が安全性チェックに合格しなくなったため、定期スキャンが無効になりました。",
+    "body": "このスケジュールでは今後自動スキャンは実行されません。プロフィールから削除するか、対象が再び安全性チェックに合格したら追加し直してください。"
+  },
+  "scheduledFailed": {
+    "subject": "{host} の定期スキャンを実行できませんでした",
+    "preheader": "通常のスケジュールで再度実行します。",
+    "heading": "定期スキャンを実行できませんでした",
+    "lead": "スケジュールは有効なままです。実行が一度成功してから再び失敗するまで、このメールは今回だけです。",
+    "body": "実行できなかったスキャンは、何も見つからなかったスキャンとは違います。サイトにアクセスできるはずであれば、確認することをおすすめします。"
+  },
+  "digest": {
+    "subjectNew": "セキュリティ状況ダイジェスト: {sites, plural, other {#サイト}}で重大・高の新しい検出結果{count, plural, other {#件}}",
+    "subjectQuietWeek": "セキュリティ状況ダイジェスト: {sites, plural, other {#サイト}}を監視、今週の新規なし",
+    "subjectQuietMonth": "セキュリティ状況ダイジェスト: {sites, plural, other {#サイト}}を監視、今月の新規なし",
+    "headingNewWeek": "今週: {sites, plural, other {#サイト}}で重大・高の新しい検出結果{count, plural, other {#件}}",
+    "headingNewMonth": "今月: {sites, plural, other {#サイト}}で重大・高の新しい検出結果{count, plural, other {#件}}",
+    "headingQuietWeek": "今週: {sites, plural, other {#サイト}}で新規なし",
+    "headingQuietMonth": "今月: {sites, plural, other {#サイト}}で新規なし",
+    "leadFlat": "未解決の重大・高の検出結果は、前回のダイジェストから変わらず {count} 件です。",
+    "leadMoved": "未解決の重大・高の検出結果は、前回のダイジェストから {previous} 件が {current} 件になりました。",
+    "strip": "前回のダイジェスト以降の重大・高の新しい検出結果{count, plural, other {#件}}",
+    "listLabel": "前回のダイジェスト以降の新規",
+    "showing": "{total} 件中 {shown} 件を表示",
+    "none": "前回のダイジェスト以降、重大・高の新しい検出結果はありません。",
+    "was": "(以前は {count})",
+    "preheader": "{sites, plural, other {#サイト}}で未解決の重大・高が {previous} 件から {current} 件に。",
+    "textIntroWeek": "{sites, plural, other {#サイト}}の週間セキュリティ状況ダイジェストです。",
+    "textIntroMonth": "{sites, plural, other {#サイト}}の月間セキュリティ状況ダイジェストです。",
+    "textNew": "前回のダイジェスト以降の重大・高の新しい検出結果: {count}",
+    "button": "スキャン履歴を開く",
+    "trendUp": "未解決の重大・高の検出結果が増加",
+    "trendDown": "未解決の重大・高の検出結果が減少",
+    "trendFlat": "未解決の重大・高の検出結果は変化なし"
+  },
+  "watchReminder": {
+    "subject": "{host} を毎週監視する",
+    "preheader": "前回のスキャンで重大 {critical} 件、高 {high} 件が未解決です。",
+    "preheaderGraded": "前回の評価は {grade}、前回のスキャンで重大 {critical} 件、高 {high} 件が未解決です。",
+    "lead": "{host} はあなたが最も多くスキャンしたサイトで、これまでに{count, plural, other {#回}}スキャンしています。",
+    "watching": "監視すると、このスキャンが週に一度実行され、前回のスキャンになかった重大または高の検出結果が見つかったときだけメールでお知らせします。",
+    "onlyOne": "この種類のリマインダーはこれ一度きりです。"
+  },
+  "dormant": {
+    "subject": "{host} は {date} 以降スキャンされていません",
+    "preheader": "サイトは誰にも知らせずに変化します。ワンクリックで再スキャンできます。",
+    "preheaderGraded": "サイトは誰にも知らせずに変化します。当時の評価は {grade} でした。ワンクリックで再スキャンできます。",
+    "lead": "{app} での最後のスキャンはこのサイトでした。",
+    "leadGraded": "{app} での最後のスキャンはこのサイトでした。当時の評価は {grade} でした。",
+    "textLead": "{app} での最後のスキャンは {date} の {url} でした。",
+    "textLeadGraded": "{app} での最後のスキャンは {date} の {url} でした。当時の評価は {grade} でした。",
+    "body": "デプロイ、新しいプラグイン、証明書の更新など、サイトは誰にも知らせずに変化します。再スキャンすれば今の状態がわかります。",
+    "button": "{host} を再スキャン",
+    "never": "再びご利用いただいた後、さらに2か月間利用がない場合を除き、このメールを再送することはありません。"
+  },
+  "certExpiry": {
+    "subject": "{host} の証明書は {date} に期限切れになります",
+    "preheader": "{days, plural, =0 {残り1日未満です} other {残り#日です}}。期限が切れるとブラウザはサイトをブロックします。",
+    "heading": "{host} の証明書の期限が近づいています",
+    "lead": "期限が切れると、ブラウザはサイトの代わりに全画面の警告を表示します。",
+    "left": "{days, plural, =0 {1日未満} other {#日}}",
+    "textIntro": "{host} の TLS 証明書は {date} に期限切れになります ({days, plural, =0 {残り1日未満} other {残り#日}})。",
+    "body": "発行元で更新してください。自動更新の場合は、更新が実行されたか確認してください。次回の {host} のスキャンで新しい期限が読み取られ、この警告は止まります。"
+  },
+  "webhookFailed": {
+    "subject": "{app} は Webhook にスキャン結果を配信できませんでした",
+    "heading": "Webhook の配信に失敗しました",
+    "statusNone": "応答なし / ネットワークエラー",
+    "statusHttp": "HTTP {status}",
+    "preheaderRetried": "初回は {first}、再試行は {retry} でした。",
+    "preheaderNoRetry": "{first} のため、{app} は再試行しませんでした。",
+    "leadTeammate": "チームメンバーのスキャンが完了しましたが、{app} はあなたが作成したチーム Webhook に結果を配信できませんでした。",
+    "leadOwn": "スキャンが完了しましたが、{app} は Webhook に結果を配信できませんでした。",
+    "bothFailed": "初回の試行と再試行の両方が失敗しました。",
+    "noRetry": "エンドポイントは {status} を返しました。再試行しても変わらないため、再試行は行っていません。",
+    "paused": "エンドポイントが存在しないと応答したため (HTTP 410)、{app} はこの Webhook を一時停止しました。エンドポイントが復旧したら、Webhook 設定から再開してください。",
+    "pauseAfter": "配信が成功するまで、このメールは今回だけです。配信が{count, plural, other {#回}}連続で失敗すると、{app} は Webhook を一時停止し、Webhook 設定に一時停止中と表示されます。エンドポイントにアクセスでき、2xx ステータスを返すことを確認してください。",
+    "stillActive": "Webhook は有効なままなので、今後のスキャンも配信を試み続けます。エンドポイントにアクセスでき、2xx ステータスを返すことを確認するか、直るまで一時停止してください。",
+    "button": "Webhook を管理"
+  }
+}

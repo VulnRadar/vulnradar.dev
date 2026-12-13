@@ -98,6 +98,7 @@ import {
   scheduledScanCompleteEmail,
   scheduledScanFailedEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { APP_NAME, DEFAULT_SCAN_NOTE } from "@/lib/config/constants";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { emitAuditEvent } from "@/lib/audit/record";
@@ -463,8 +464,9 @@ async function skipRun(
     await notifyOwner(
       schedule,
       owner,
-      scheduledScanFailedEmail(
-        FREQUENCIES[scheduleFrequency(schedule)].label,
+      await scheduledScanFailedEmail(
+        await resolveRecipientLocale({ userId: schedule.user_id }),
+        scheduleFrequency(schedule),
         schedule.url,
         reason,
       ),
@@ -502,8 +504,9 @@ async function failRun(
     await notifyOwner(
       schedule,
       owner,
-      scheduledScanFailedEmail(
-        FREQUENCIES[scheduleFrequency(schedule)].label,
+      await scheduledScanFailedEmail(
+        await resolveRecipientLocale({ userId: schedule.user_id }),
+        scheduleFrequency(schedule),
         schedule.url,
         reason,
       ),
@@ -544,7 +547,11 @@ async function deactivateForUnsafeTarget(
   await notifyOwner(
     schedule,
     owner,
-    scheduleDisabledEmail(schedule.url, reason),
+    await scheduleDisabledEmail(
+      await resolveRecipientLocale({ userId: schedule.user_id }),
+      schedule.url,
+      reason,
+    ),
   );
   return { id: schedule.id, outcome: "blocked", detail: reason };
 }
@@ -923,8 +930,9 @@ export async function processSchedule(
         await notifyOwner(
           schedule,
           owner,
-          scheduledScanCompleteEmail(
-            FREQUENCIES[frequency].label,
+          await scheduledScanCompleteEmail(
+            await resolveRecipientLocale({ userId: schedule.user_id }),
+            frequency,
             schedule.url,
             summary,
             row.duration,

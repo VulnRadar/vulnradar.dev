@@ -1,5 +1,6 @@
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { profileNameChangedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 
 /**
@@ -22,7 +23,8 @@ export function noticeProfileNameChanged(
         userId: session.userId,
         userEmail: session.email,
         type: "account_changes",
-        emailContent: profileNameChangedEmail(
+        emailContent: await profileNameChangedEmail(
+          await resolveRecipientLocale({ userId: session.userId }),
           session.name || "Not set",
           newName,
           {

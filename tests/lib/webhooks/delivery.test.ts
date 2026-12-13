@@ -38,7 +38,11 @@ vi.mock("@/lib/notifications/notifications", () => ({
 }));
 
 vi.mock("@/lib/email/email", () => ({
-  webhookDeliveryFailedEmail: (url: string, details: unknown) => ({
+  webhookDeliveryFailedEmail: (
+    _locale: string,
+    url: string,
+    details: unknown,
+  ) => ({
     subject: "Webhook Delivery Failed - VulnRadar",
     text: `failed: ${url}`,
     html: `<p>${JSON.stringify(details)}</p>`,

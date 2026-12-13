@@ -9,6 +9,7 @@ import { validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { getClientIp } from "@/lib/api/request-utils";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { webhookModifiedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   detectWebhookType,
   isWebhookType,
@@ -417,7 +418,8 @@ async function notifyWebhookModified(input: {
       userId: webhook.user_id,
       userEmail: ownerEmail,
       type: "webhooks",
-      emailContent: webhookModifiedEmail(
+      emailContent: await webhookModifiedEmail(
+        await resolveRecipientLocale({ userId: webhook.user_id }),
         input.name,
         input.changes,
         input.endpoint,

@@ -9,6 +9,7 @@ import {
   emailVerifiedEmail,
   profileEmailChangedEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 
@@ -29,7 +30,14 @@ const ADDRESS_TAKEN_MESSAGE =
 function sendVerifiedConfirmation(to: string, name: string | null) {
   void (async () => {
     try {
-      await sendEmail({ to, ...emailVerifiedEmail(name) });
+      // Called once the address is the account's, so the lookup finds it.
+      await sendEmail({
+        to,
+        ...(await emailVerifiedEmail(
+          await resolveRecipientLocale({ email: to }),
+          name,
+        )),
+      });
     } catch (err) {
       console.error("[Email Error] Verified-confirmation email failed:", err);
     }
@@ -111,10 +119,16 @@ async function swapInPendingAddress(
 
   const ipAddress = (await getClientIp()) || "Unknown";
   const userAgent = (await getUserAgent()) || "Unknown";
-  const notice = profileEmailChangedEmail(change.oldEmail, change.newEmail, {
-    ipAddress,
-    userAgent,
-  });
+  // By the account's id: the old address no longer maps to it.
+  const notice = await profileEmailChangedEmail(
+    await resolveRecipientLocale({ userId: change.userId }),
+    change.oldEmail,
+    change.newEmail,
+    {
+      ipAddress,
+      userAgent,
+    },
+  );
   void sendNotificationEmail({
     userId: change.userId,
     userEmail: change.oldEmail,

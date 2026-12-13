@@ -7,6 +7,7 @@ import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { secretLinkAppUrl } from "@/lib/config/server-app-url";
 import { getSetting } from "@/lib/config/runtime-config";
 import { sendEmail, passwordResetEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { issueResetLinkToken } from "@/lib/auth/password-reset-token";
 import {
   ApiResponse,
@@ -105,7 +106,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   // Send reset email via SMTP in the background
   const resetLink = `${secretLinkAppUrl()}/reset-password?token=${token}`;
-  const emailPayload = passwordResetEmail(
+  const emailPayload = await passwordResetEmail(
+    await resolveRecipientLocale({ userId: user.id }),
     resetLink,
     await getSetting("PASSWORD_RESET_HOURS"),
   );

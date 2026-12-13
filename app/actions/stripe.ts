@@ -40,6 +40,9 @@ import { syncPreStaffPlanForManualPlanChange } from "@/lib/billing/staff-plan";
 import { APP_URL, ROUTES } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
 import { sendEmail, creditPurchaseReceiptEmail } from "@/lib/email/email";
+import { normalizeLocale } from "@/lib/i18n/recipient-locale";
+import { createFormatters } from "@/lib/i18n/format";
+import type { CreditKind } from "@/lib/billing/credit-reversal-ledger";
 
 /** A billing period's length in days, for comparing one against another. */
 function periodDays(
@@ -399,7 +402,7 @@ export interface ConfirmSubscriptionResult {
 async function receiptCreditPurchase(opts: {
   credited: boolean;
   userId: number;
-  creditLabel: string;
+  credit: CreditKind;
   quantity: number;
   amountCents: number;
   currency: string;
@@ -407,26 +410,24 @@ async function receiptCreditPurchase(opts: {
 }): Promise<void> {
   if (!opts.credited) return;
   try {
-    const res = await pool.query<{ email: string }>(
-      "SELECT email FROM users WHERE id = $1",
+    const res = await pool.query<{ email: string; locale: string | null }>(
+      "SELECT email, locale FROM users WHERE id = $1",
       [opts.userId],
     );
     const email = res.rows[0]?.email;
     if (!email) return;
+    const locale = normalizeLocale(res.rows[0]?.locale);
     await sendEmail({
       to: email,
-      ...creditPurchaseReceiptEmail({
-        creditLabel: opts.creditLabel,
+      ...(await creditPurchaseReceiptEmail(locale, {
+        credit: opts.credit,
         quantity: opts.quantity,
         amountCents: opts.amountCents,
         currency: opts.currency,
-        date: new Date(opts.createdAt * 1000).toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        }),
+        date:
+          createFormatters(locale).date(new Date(opts.createdAt * 1000)) ?? "",
         invoiceUrl: null,
-      }),
+      })),
     });
   } catch (err) {
     console.error("[Stripe] credit receipt email failed:", err);
@@ -703,7 +704,7 @@ export async function confirmAiCreditPurchase(
     await receiptCreditPurchase({
       credited,
       userId: sessionUser.userId,
-      creditLabel: "AI analysis tokens",
+      credit: "ai",
       quantity: tier!.tokens,
       amountCents: tier!.priceInCents,
       currency: paymentIntent.currency,
@@ -909,7 +910,7 @@ export async function confirmGithubCreditPurchase(
     await receiptCreditPurchase({
       credited,
       userId: sessionUser.userId,
-      creditLabel: "GitHub review tokens",
+      credit: "github",
       quantity: tier!.tokens,
       amountCents: tier!.priceInCents,
       currency: paymentIntent.currency,
@@ -1072,7 +1073,7 @@ export async function confirmBrowserbaseCreditPurchase(
     await receiptCreditPurchase({
       credited,
       userId: sessionUser.userId,
-      creditLabel: "Browserbase minutes",
+      credit: "browserbase",
       quantity: tier!.minutes,
       amountCents: tier!.priceInCents,
       currency: paymentIntent.currency,

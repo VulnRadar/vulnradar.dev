@@ -1,1 +1,75 @@
-{}
+{
+  "ticketSubject": "[Chamado #{id}] {subject}",
+  "replySubject": "Re: [Chamado #{id}] {subject}",
+  "replyTime": "Respondemos à maioria dos chamados em {from} a {to} horas.",
+  "category": {
+    "billing": "Cobrança",
+    "scanning": "Varreduras",
+    "account": "Conta",
+    "other": "Outro"
+  },
+  "status": {
+    "open": "Aberto",
+    "awaiting_staff": "Aguardando a equipe",
+    "awaiting_user": "Aguardando sua resposta",
+    "resolved": "Resolvido",
+    "closed": "Fechado"
+  },
+  "contactCategory": {
+    "bug": "Relato de bug",
+    "feature": "Pedido de recurso",
+    "security": "Problema de segurança",
+    "help": "Ajuda geral",
+    "billing": "Problema de cobrança",
+    "enterprise": "Enterprise",
+    "staff_application": "Candidatura à equipe",
+    "feedback": "Feedback",
+    "other": "Outro"
+  },
+  "contact": {
+    "subject": "Novo contato #{id} ({category})",
+    "preheader": "Abra a caixa de contatos para ler.",
+    "heading": "Novo contato recebido",
+    "lead": "O contato #{id} chegou pelo formulário de contato, na categoria {category}.",
+    "button": "Abrir a caixa de contatos",
+    "note": "O nome, o endereço e a mensagem do remetente estão na caixa de entrada, não neste e-mail."
+  },
+  "contactConfirmation": {
+    "subject": "Recebemos sua mensagem",
+    "lead": "Obrigado pelo contato. Sua solicitação ({category}) está na nossa fila.",
+    "responseSecurity": "Confirmamos o recebimento de relatos de segurança em até {hours, plural, one {# hora} other {# horas}}.",
+    "response": "Costumamos responder em {from} a {to} horas.",
+    "followUp": "Para acrescentar algo, responda a este e-mail e ele chega à nossa caixa de suporte.",
+    "signoff": "Equipe de suporte do {app}"
+  },
+  "received": {
+    "heading": "Seu chamado está aberto",
+    "lead": "O chamado #{id} está na nossa fila.",
+    "whatYouSent": "O que você enviou:",
+    "button": "Acompanhar este chamado"
+  },
+  "staffAlert": {
+    "preheader": "{category} de {from}",
+    "headingNew": "Novo chamado de suporte",
+    "headingReply": "Nova resposta em um chamado",
+    "leadNew": "{from} abriu o chamado #{id}.",
+    "leadReply": "{from} respondeu no chamado #{id}.",
+    "button": "Abrir a caixa de suporte"
+  },
+  "reply": {
+    "preheader": "Responda no chamado e tudo fica na mesma conversa.",
+    "heading": "O suporte respondeu ao seu chamado",
+    "lead": "Há uma nova resposta no chamado #{id}, \"{subject}\".",
+    "button": "Ver e responder"
+  },
+  "statusChanged": {
+    "subject": "Chamado #{id}: {status}",
+    "preheaderClosed": "Responda e ele é reaberto, sem precisar abrir outro.",
+    "preheaderOpen": "Alguém está olhando de novo.",
+    "heading": "Chamado #{id}: {status}",
+    "lead": "\"{subject}\" foi marcado como {status}.",
+    "bodyClosed": "Se não estiver resolvido de verdade, responda no chamado e ele é reaberto. Não é preciso abrir um novo.",
+    "bodyOpen": "Alguém está olhando de novo. Vamos enviar um e-mail quando houver uma resposta.",
+    "button": "Ver o chamado"
+  }
+}

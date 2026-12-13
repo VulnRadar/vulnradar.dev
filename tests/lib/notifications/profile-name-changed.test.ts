@@ -10,6 +10,11 @@ vi.mock("@/lib/email/email", () => ({
   profileNameChangedEmail: mockEmail,
 }));
 
+const mockResolveLocale = vi.hoisted(() => vi.fn(async () => "de"));
+vi.mock("@/lib/i18n/recipient-locale", () => ({
+  resolveRecipientLocale: mockResolveLocale,
+}));
+
 vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: async () => "203.0.113.9",
   getUserAgent: async () => "test-agent",
@@ -32,7 +37,9 @@ describe("noticeProfileNameChanged", () => {
     noticeProfileNameChanged(session, "New");
 
     await vi.waitFor(() => expect(mockSend).toHaveBeenCalledTimes(1));
-    expect(mockEmail).toHaveBeenCalledWith("Old", "New", {
+    // The account's saved language, by its id, reaches the builder.
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 7 });
+    expect(mockEmail).toHaveBeenCalledWith("de", "Old", "New", {
       ipAddress: "203.0.113.9",
       userAgent: "test-agent",
     });
@@ -48,7 +55,7 @@ describe("noticeProfileNameChanged", () => {
     noticeProfileNameChanged({ ...session, name: null }, "New");
 
     await vi.waitFor(() => expect(mockSend).toHaveBeenCalledTimes(1));
-    expect(mockEmail.mock.calls[0][0]).toBe("Not set");
+    expect(mockEmail.mock.calls[0][1]).toBe("Not set");
   });
 
   it("sends nothing when the name did not change", async () => {

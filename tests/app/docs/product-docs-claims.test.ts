@@ -301,13 +301,21 @@ describe("/docs/account-security", () => {
   });
 
   it("does not claim more emails are translated than are", () => {
-    // One message namespace per translated template. The shell's footer has
-    // its own, so a second template translating its body is what trips this.
+    // Every template is written from the email catalogs now, and
+    // tests/repo/email-recipient-locale.test.ts holds every builder to the
+    // recipient's locale, so the page's claim is a floor and not a stretch.
     const namespaces = read("lib/email/email.ts").matchAll(
-      /\bt\(\s*"email\.(\w+)\./g,
+      /\bt\(\s*"(email\w*)\./g,
     );
     expect(new Set(Array.from(namespaces, (m) => m[1]))).toEqual(
-      new Set(["verify", "layout"]),
+      new Set([
+        "email",
+        "emailAccount",
+        "emailScan",
+        "emailBilling",
+        "emailTeam",
+        "emailSupport",
+      ]),
     );
     expect(page).toContain(
       "sign-up verification email goes out in your account language",

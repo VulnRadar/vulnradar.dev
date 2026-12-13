@@ -1,1 +1,87 @@
-{}
+{
+  "manageButton": "Manage subscription",
+  "invoiceButton": "Download invoice",
+  "credit": {
+    "ai": "{count, plural, one {# AI analysis token} other {# AI analysis tokens}}",
+    "github": "{count, plural, one {# GitHub review token} other {# GitHub review tokens}}",
+    "browserbase": "{count, plural, one {# Browserbase minute} other {# Browserbase minutes}}"
+  },
+  "code": {
+    "subject": "Your {app} billing access code",
+    "preheader": "The code expires in {minutes, plural, one {# minute} other {# minutes}} and unlocks billing once.",
+    "heading": "Billing access code",
+    "lead": "Enter this code to view your billing details.",
+    "textCode": "Your {app} billing access code is {code}. It expires in {minutes, plural, one {# minute} other {# minutes}}.",
+    "caption": "Works for {minutes, plural, one {# minute} other {# minutes}}",
+    "note": "You'll need a fresh code each time you open billing. Don't share it with anyone.",
+    "body": "We ask for this so payment details stay locked even if someone reaches your account, since only your email can unlock them.",
+    "ignore": "If you didn't request this, secure your account."
+  },
+  "receipt": {
+    "subject": "Your {app} payment receipt",
+    "preheader": "{amount} for {plan} on {date}.",
+    "heading": "Payment received",
+    "lead": "Thanks, your {amount} payment for {plan} went through. Here's your receipt.",
+    "manage": "Manage your subscription or update your card anytime from your {link}.",
+    "billingSettings": "billing settings"
+  },
+  "paymentFailed": {
+    "subject": "{app} couldn't process your payment",
+    "preheader": "{amount} for {plan} was declined. We'll retry it, so update the card before then.",
+    "heading": "Your payment didn't go through",
+    "lead": "We couldn't charge your card {amount} for your {plan} subscription.",
+    "staysActive": "Your plan stays active while we retry.",
+    "retryOn": "We'll retry the card on {date}.",
+    "retrySoon": "We'll retry the card automatically in the next few days.",
+    "consequence": "If the retry fails too, the subscription is canceled and the account moves to the free plan.",
+    "button": "Update payment method"
+  },
+  "planCancelled": {
+    "subject": "Your {plan} subscription was canceled",
+    "preheader": "The {amount} renewal failed twice. The account is on the free plan now.",
+    "heading": "Your subscription was canceled",
+    "lead": "We couldn't charge your card {amount} for your {plan} subscription. The payment failed twice, so the subscription is canceled.",
+    "note": "The account is on the free plan now, and the card won't be charged again.",
+    "button": "Subscribe again"
+  },
+  "subscription": {
+    "preheader": "Plan is now {plan}. Status: {status}.",
+    "reactivate": "Reactivate subscription",
+    "upgraded": {
+      "subject": "You're now on {plan}",
+      "heading": "Your plan was upgraded",
+      "lead": "You're now on {plan}. The higher limits are live on your account right away."
+    },
+    "downgraded": {
+      "subject": "Your plan changed to {plan}",
+      "heading": "Your plan was changed",
+      "lead": "Your subscription is now {plan}. The new limits apply from your next billing cycle."
+    },
+    "canceled": {
+      "subject": "Your {app} subscription was canceled",
+      "heading": "Your subscription was canceled",
+      "lead": "Your {plan} subscription is canceled. You keep its features until the end of the period you already paid for, then the account drops to the free plan."
+    },
+    "renewed": {
+      "subject": "Your {app} subscription renewed",
+      "heading": "Your subscription renewed",
+      "lead": "Your {plan} subscription is active for another cycle. Nothing to do."
+    }
+  },
+  "creditReceipt": {
+    "subject": "Your {app} credit receipt",
+    "preheader": "{credits} for {amount}, already on your balance.",
+    "heading": "Credits added",
+    "lead": "Your {amount} payment went through and the credits are already on your balance.",
+    "balanceButton": "Check your balance",
+    "body": "Credits do not expire and are spent oldest first. Nothing recurring was set up by this purchase."
+  },
+  "creditRefund": {
+    "subject": "{amount} was refunded and the credits were removed",
+    "preheader": "{credits} came off your balance.",
+    "heading": "A credit purchase was refunded",
+    "disputed": "Your bank opened a dispute on the charge, so we reversed it.",
+    "refunded": "The charge was refunded, so we reversed it.",
+    "note": "Your balance no longer includes them. If this doesn't look right, email {support} and we'll sort it out."
+  }
+}

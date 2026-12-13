@@ -10,6 +10,7 @@ import { getClientIp } from "@/lib/api/request-utils";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { sendEmail, staffInviteEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   ApiResponse,
   parseBody,
@@ -191,7 +192,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const invitedByName =
     inviterRes.rows[0]?.name || inviterRes.rows[0]?.email || "An administrator";
   const inviteLink = `${secretLinkAppUrl()}/staff-invite/${token}`;
-  const emailPayload = staffInviteEmail(
+  // Usually an address with no account yet, which reads in English.
+  const emailPayload = await staffInviteEmail(
+    await resolveRecipientLocale({ email }),
     STAFF_ROLE_LABELS[role] || role,
     inviteLink,
     invitedByName,

@@ -34,7 +34,8 @@ async function templates() {
   return {
     e,
     list: [
-      e.watchReminderEmail(
+      await e.watchReminderEmail(
+        "en",
         {
           host: "shop.example.dev",
           url: "https://shop.example.dev/",
@@ -45,7 +46,8 @@ async function templates() {
         },
         `${APP}/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F`,
       ),
-      e.dormantNoteEmail(
+      await e.dormantNoteEmail(
+        "en",
         {
           host: "app.example.dev",
           url: "https://app.example.dev/",
@@ -54,7 +56,12 @@ async function templates() {
         },
         `${APP}/dashboard?url=https%3A%2F%2Fapp.example.dev%2F`,
       ),
-      e.certExpiryEmail("shop.example.dev", "2026-09-15T12:00:00.000Z", 7),
+      await e.certExpiryEmail(
+        "en",
+        "shop.example.dev",
+        "2026-09-15T12:00:00.000Z",
+        7,
+      ),
     ],
   };
 }
@@ -106,12 +113,13 @@ describe("lifecycle templates", () => {
       "/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F",
     );
     expect(reminder.text).toContain("Last grade: C");
-    expect(reminder.text).toContain("Open critical and high findings: 3");
+    expect(reminder.text).toContain("Open critical and high: 3");
   });
 
   it("leaves the grade out when the scan never stored one", async () => {
     const e = await import("@/lib/email/email");
-    const t = e.dormantNoteEmail(
+    const t = await e.dormantNoteEmail(
+      "en",
       {
         host: "old.example.dev",
         url: "https://old.example.dev/",
@@ -127,14 +135,24 @@ describe("lifecycle templates", () => {
 
   it("escapes a host it puts into markup", async () => {
     const e = await import("@/lib/email/email");
-    const t = e.certExpiryEmail("<b>x</b>.example", "2026-09-15T12:00:00Z", 1);
+    const t = await e.certExpiryEmail(
+      "en",
+      "<b>x</b>.example",
+      "2026-09-15T12:00:00Z",
+      1,
+    );
     expect(t.html).not.toContain("<b>x</b>");
     expect(t.html).toContain("&lt;b&gt;x&lt;/b&gt;.example");
   });
 
   it("says less than a day rather than zero days", async () => {
     const e = await import("@/lib/email/email");
-    const t = e.certExpiryEmail("a.example", "2026-09-15T12:00:00Z", 0);
+    const t = await e.certExpiryEmail(
+      "en",
+      "a.example",
+      "2026-09-15T12:00:00Z",
+      0,
+    );
     expect(t.text).toContain("less than a day from now");
     expect(t.text).not.toContain("0 days");
   });

@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
-import { getTranslator } from "@/lib/i18n/translate";
+import { getSeverityLabeller, getTranslator } from "@/lib/i18n/translate";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   APP_NAME,
@@ -50,8 +50,9 @@ import { secretLinkAppUrl } from "@/lib/config/server-app-url";
 import { logError } from "@/lib/logging/log";
 import { safeDisplayName } from "@/lib/email/safe-name";
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
-import { pluralize } from "@/lib/ui/plural";
-import { formatDate } from "@/lib/ui/format-date";
+import { createFormatters } from "@/lib/i18n/format";
+import type { SeverityName } from "@/lib/config/client-constants";
+import type { CreditKind } from "@/lib/billing/credit-reversal-ledger";
 import { escapeRegExp } from "@/lib/utils/escape";
 import type { NotificationColumn } from "@/lib/notifications/columns";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
@@ -218,124 +219,124 @@ interface LayoutOptions {
  * The word across from the logo, by builder. It tells the reader what kind of
  * message this is before they read a heading: a scan report, a security
  * notice, a bill. A builder with no entry gets no label rather than a wrong
- * one. English only: the label is new copy with no catalog entry yet (wave
- * 8f3 moves the email copy into the catalogs), and the one translated builder
- * is not drawn with a label it cannot say in its own language.
+ * one. The value is the catalog key, so the label is in the reader's language.
  */
-const HEADER_LABELS: Record<string, string> = {
-  criticalFindings: "Scan alert",
-  scanComplete: "Scan report",
-  scheduledScanComplete: "Scheduled scan",
-  scheduledScanFailed: "Scheduled scan",
-  scheduleCreated: "Scheduled scan",
-  scheduleDeleted: "Scheduled scan",
-  scheduleDisabled: "Scheduled scan",
-  bulkScanComplete: "Bulk scan",
-  postureDigest: "Weekly digest",
-  watchReminder: "Reminder",
-  dormantNote: "Reminder",
-  certExpiry: "Alert",
-  webhookDeliveryFailed: "Alert",
-  rateLimited: "Alert",
-  emailVerification: "Account",
-  emailVerified: "Account",
-  signupAttemptOnExistingAccount: "Account",
-  addressInUseNotice: "Account",
-  passwordReset: "Account",
-  accountDeleted: "Account",
-  googleRemovedNotice: "Account",
-  dataRequestCreated: "Privacy",
-  email2FACode: "Sign-in",
-  billingVerificationCode: "Billing",
-  twoFactorRecoveryCode: "Sign-in",
-  newLogin: "Security",
-  failedLoginAttempts: "Security",
-  passwordChanged: "Security",
-  profilePasswordChanged: "Security",
-  profileNameChanged: "Security",
-  profileEmailChanged: "Security",
-  twoFactorEnabled: "Security",
-  twoFactorDisabled: "Security",
-  email2FAEnabled: "Security",
-  email2FADisabled: "Security",
-  backupCodesRegenerated: "Security",
-  sessionRevoked: "Security",
-  loginMethodChanged: "Security",
-  adminAccountChange: "Security",
-  apiKeyCreated: "Security",
-  apiKeyDeleted: "Security",
-  apiKeyRotation: "Security",
-  apiKeyBindingReset: "Security",
-  apiKeyExpiring: "Security",
-  webhookCreated: "Security",
-  webhookDeleted: "Security",
-  webhookModified: "Security",
-  webhookSecretRotated: "Security",
-  teamInvite: "Team invite",
-  staffInvite: "Team invite",
-  teamInviteResolved: "Team",
-  teamMemberRemoved: "Team",
-  teamRoleChanged: "Team",
-  teamDeleted: "Team",
-  teamOwnershipTransferred: "Team",
-  paymentReceipt: "Billing",
-  creditPurchaseReceipt: "Billing",
-  paymentFailed: "Billing",
-  planCancelled: "Billing",
-  subscriptionChanged: "Billing",
-  creditRefund: "Billing",
-  supportTicketReceived: "Support",
-  supportTicketReply: "Support",
-  supportTicketStatusChanged: "Support",
-  supportTicketStaffAlert: "Support",
-  contact: "Support",
-  contactConfirmation: "Support",
-  adminNotification: "Admin",
-  broadcast: "Product update",
-  broadcastTest: "Product update",
+const HEADER_LABELS: Record<string, MessageKey> = {
+  criticalFindings: "email.layout.label.scanAlert",
+  scanComplete: "email.layout.label.scanReport",
+  scheduledScanComplete: "email.layout.label.scheduledScan",
+  scheduledScanFailed: "email.layout.label.scheduledScan",
+  scheduleCreated: "email.layout.label.scheduledScan",
+  scheduleDeleted: "email.layout.label.scheduledScan",
+  scheduleDisabled: "email.layout.label.scheduledScan",
+  bulkScanComplete: "email.layout.label.bulkScan",
+  postureDigest: "email.layout.label.weeklyDigest",
+  watchReminder: "email.layout.label.reminder",
+  dormantNote: "email.layout.label.reminder",
+  certExpiry: "email.layout.label.alert",
+  webhookDeliveryFailed: "email.layout.label.alert",
+  rateLimited: "email.layout.label.alert",
+  emailVerification: "email.layout.label.account",
+  emailVerified: "email.layout.label.account",
+  signupAttemptOnExistingAccount: "email.layout.label.account",
+  addressInUseNotice: "email.layout.label.account",
+  passwordReset: "email.layout.label.account",
+  accountDeleted: "email.layout.label.account",
+  googleRemovedNotice: "email.layout.label.account",
+  dataRequestCreated: "email.layout.label.privacy",
+  email2FACode: "email.layout.label.signIn",
+  billingVerificationCode: "email.layout.label.billing",
+  twoFactorRecoveryCode: "email.layout.label.signIn",
+  newLogin: "email.layout.label.security",
+  failedLoginAttempts: "email.layout.label.security",
+  passwordChanged: "email.layout.label.security",
+  profilePasswordChanged: "email.layout.label.security",
+  profileNameChanged: "email.layout.label.security",
+  profileEmailChanged: "email.layout.label.security",
+  twoFactorEnabled: "email.layout.label.security",
+  twoFactorDisabled: "email.layout.label.security",
+  email2FAEnabled: "email.layout.label.security",
+  email2FADisabled: "email.layout.label.security",
+  backupCodesRegenerated: "email.layout.label.security",
+  sessionRevoked: "email.layout.label.security",
+  loginMethodChanged: "email.layout.label.security",
+  adminAccountChange: "email.layout.label.security",
+  apiKeyCreated: "email.layout.label.security",
+  apiKeyDeleted: "email.layout.label.security",
+  apiKeyRotation: "email.layout.label.security",
+  apiKeyBindingReset: "email.layout.label.security",
+  apiKeyExpiring: "email.layout.label.security",
+  webhookCreated: "email.layout.label.security",
+  webhookDeleted: "email.layout.label.security",
+  webhookModified: "email.layout.label.security",
+  webhookSecretRotated: "email.layout.label.security",
+  teamInvite: "email.layout.label.teamInvite",
+  staffInvite: "email.layout.label.teamInvite",
+  teamInviteResolved: "email.layout.label.team",
+  teamMemberRemoved: "email.layout.label.team",
+  teamRoleChanged: "email.layout.label.team",
+  teamDeleted: "email.layout.label.team",
+  teamOwnershipTransferred: "email.layout.label.team",
+  paymentReceipt: "email.layout.label.billing",
+  creditPurchaseReceipt: "email.layout.label.billing",
+  paymentFailed: "email.layout.label.billing",
+  planCancelled: "email.layout.label.billing",
+  subscriptionChanged: "email.layout.label.billing",
+  creditRefund: "email.layout.label.billing",
+  supportTicketReceived: "email.layout.label.support",
+  supportTicketReply: "email.layout.label.support",
+  supportTicketStatusChanged: "email.layout.label.support",
+  supportTicketStaffAlert: "email.layout.label.support",
+  contact: "email.layout.label.support",
+  contactConfirmation: "email.layout.label.support",
+  adminNotification: "email.layout.label.admin",
+  broadcast: "email.layout.label.productUpdate",
+  broadcastTest: "email.layout.label.productUpdate",
 };
 
-function headerLabel(template: string | undefined): string {
-  if (!template) return "";
-  if (template.startsWith("v3-sunset-notice")) return "Product update";
-  return HEADER_LABELS[template] ?? "";
+function headerLabel(template: string | undefined): MessageKey | undefined {
+  if (!template) return undefined;
+  if (template.startsWith("v3-sunset-notice")) {
+    return "email.layout.label.productUpdate";
+  }
+  return Object.hasOwn(HEADER_LABELS, template)
+    ? HEADER_LABELS[template]
+    : undefined;
 }
 
 /**
  * The footer's reason on mail the recipient can turn off, naming the switch
  * that governs it ("scan reports are on for your account") instead of saying
- * only that they have an account. The boolean is whether the phrase is plural.
+ * only that they have an account. One whole sentence per switch, since the
+ * agreement between the phrase and its verb differs by language.
  * A column with no entry, or a message with no column, keeps the generic line.
  */
-const PREFERENCE_REASONS: Partial<
-  Record<NotificationColumn, [string, boolean]>
-> = {
-  email_scan_complete: ["scan reports", true],
-  email_critical_findings: ["critical findings alerts", true],
-  email_regression_alert: ["severity alerts", true],
-  email_schedules: ["schedule alerts", true],
-  email_posture_digest: ["the posture digest", false],
-  email_cert_expiry: ["certificate expiry alerts", true],
-  email_api_keys: ["API key alerts", true],
-  email_api_limit_warning: ["API usage alerts", true],
-  email_webhooks: ["webhook alerts", true],
-  email_webhook_failure: ["webhook failure alerts", true],
-  email_data_requests: ["privacy request updates", true],
-  email_account_deletion: ["account change notices", true],
-  email_team_invite: ["team invites", true],
-  email_team_changes: ["team change notices", true],
-  email_product_updates: ["product updates", true],
-  email_tips_guides: ["tips and guides", true],
-  email_reminders: ["reminders", true],
+const PREFERENCE_REASONS: Partial<Record<NotificationColumn, MessageKey>> = {
+  email_scan_complete: "email.layout.reason.scanComplete",
+  email_critical_findings: "email.layout.reason.criticalFindings",
+  email_regression_alert: "email.layout.reason.regressionAlert",
+  email_schedules: "email.layout.reason.schedules",
+  email_posture_digest: "email.layout.reason.postureDigest",
+  email_cert_expiry: "email.layout.reason.certExpiry",
+  email_api_keys: "email.layout.reason.apiKeys",
+  email_api_limit_warning: "email.layout.reason.apiLimitWarning",
+  email_webhooks: "email.layout.reason.webhooks",
+  email_webhook_failure: "email.layout.reason.webhookFailure",
+  email_data_requests: "email.layout.reason.dataRequests",
+  email_account_deletion: "email.layout.reason.accountDeletion",
+  email_team_invite: "email.layout.reason.teamInvite",
+  email_team_changes: "email.layout.reason.teamChanges",
+  email_product_updates: "email.layout.reason.productUpdates",
+  email_tips_guides: "email.layout.reason.tipsGuides",
+  email_reminders: "email.layout.reason.reminders",
 };
 
 function preferenceReason(
   column: NotificationColumn | undefined,
+  t: Translator,
 ): string | undefined {
-  const entry = column ? PREFERENCE_REASONS[column] : undefined;
-  if (!entry) return undefined;
-  const [phrase, plural] = entry;
-  return `You're getting this because ${phrase} ${plural ? "are" : "is"} on for your account. You can turn ${plural ? "them" : "it"} off in your notification settings.`;
+  const key = column ? PREFERENCE_REASONS[column] : undefined;
+  return key ? t(key) : undefined;
 }
 
 // escapeHtml used to be a private copy here, byte-identical to the one in
@@ -450,14 +451,11 @@ async function layout(
 ): Promise<string> {
   const t = await getTranslator(locale);
   const app = escapeHtml(APP_NAME);
-  // The label, the per-switch reason and the "Sent to" line are English-only
-  // new copy (see HEADER_LABELS), so a translated message keeps the shell it
-  // had rather than getting English words in a German footer.
-  const english = locale === DEFAULT_LOCALE;
+  const label = headerLabel(template);
   return emailLayout({
-    label: english ? escapeHtml(headerLabel(template)) : "",
-    reasonHtml: english ? preferenceReason(column) : undefined,
-    recipient: english ? recipient : undefined,
+    label: label ? escapeHtml(t(label)) : "",
+    reasonHtml: preferenceReason(column, t),
+    recipient,
     content,
     appName: APP_NAME,
     appUrl: APP_URL,
@@ -471,7 +469,7 @@ async function layout(
       reasonAccount: t("email.layout.reasonAccount", { app }),
       reasonService: t("email.layout.reasonService", { app }),
       managePreferences: t("email.layout.managePreferences"),
-      sentTo: english ? "Sent to" : undefined,
+      sentTo: t("email.layout.sentTo"),
     },
   });
 }
@@ -525,7 +523,8 @@ const UA_PLATFORMS: [RegExp, string][] = [
 ];
 
 /**
- * "Firefox 155 on Windows" from a raw user-agent string.
+ * "Firefox 155 on Windows" (in the reader's language) from a raw user-agent
+ * string. The browser and platform names are names and stay as they are.
  *
  * The security notices used to print the header verbatim, so the reader of a
  * "was this you?" email got
@@ -539,9 +538,9 @@ const UA_PLATFORMS: [RegExp, string][] = [
  * an OS well enough for a human to recognise their own session, not to
  * identify a device.
  */
-function describeUserAgent(userAgent: string): string {
+function describeUserAgent(userAgent: string, t: Translator): string {
   const ua = userAgent.trim();
-  if (!ua) return "Unknown device";
+  if (!ua) return t("email.security.unknownDevice");
 
   let browser = "";
   for (const [pattern, name] of UA_BROWSERS) {
@@ -559,9 +558,11 @@ function describeUserAgent(userAgent: string): string {
     }
   }
 
-  if (browser && platform) return `${browser} on ${platform}`;
+  if (browser && platform) {
+    return t("email.security.browserOnPlatform", { browser, platform });
+  }
   if (browser) return browser;
-  if (platform) return `Unrecognized browser on ${platform}`;
+  if (platform) return t("email.security.unknownBrowserOn", { platform });
   // Nothing matched, so the string itself is all there is to show. Kept short:
   // the full value is still on the row beneath.
   return ua.length > 48 ? `${ua.slice(0, 45)}...` : ua;
@@ -575,12 +576,12 @@ const RAW_USER_AGENT_MAX_CHARS = 160;
  * The "Device" row: what the session looks like to a human, with the exact
  * header underneath in small type for whoever is diffing against a log.
  */
-function deviceRow(userAgent: string): EmailDetailRow {
-  const described = describeUserAgent(userAgent);
+function deviceRow(userAgent: string, t: Translator): EmailDetailRow {
+  const described = describeUserAgent(userAgent, t);
   const raw = userAgent.trim();
   const showRaw = raw && raw !== described;
   return {
-    label: "Device",
+    label: t("email.label.device"),
     value: escapeHtml(described),
     hint: showRaw
       ? escapeHtml(
@@ -601,31 +602,65 @@ function deviceRow(userAgent: string): EmailDetailRow {
  * spread these into their existing panel instead; `securityDetailsBlock`
  * below is for the ones that have no panel to spread into.
  */
-function securityDetailRows(details: SecurityAlertDetails): EmailDetailRow[] {
+function securityDetailRows(
+  details: SecurityAlertDetails,
+  t: Translator,
+): EmailDetailRow[] {
   return [
-    { label: "IP address", value: escapeHtml(details.ipAddress), mono: true },
-    deviceRow(details.userAgent),
+    {
+      label: t("email.label.ipAddress"),
+      value: escapeHtml(details.ipAddress),
+      mono: true,
+    },
+    deviceRow(details.userAgent, t),
   ];
 }
 
-function securityDetailsBlock(details: SecurityAlertDetails): string {
-  return emailDetailPanel(securityDetailRows(details));
+function securityDetailsBlock(
+  details: SecurityAlertDetails,
+  t: Translator,
+): string {
+  return emailDetailPanel(securityDetailRows(details, t));
 }
 
-/** The humanised device string for the plain-text part, which has to say the
- * same thing the HTML says. */
-function textDevice(userAgent: string): string {
-  return describeUserAgent(userAgent);
+/** The IP and device rows for the plain-text part, which has to say the same
+ * thing the HTML panel says. */
+function securityText(details: SecurityAlertDetails, t: Translator): string {
+  return [
+    field(t, t("email.label.ipAddress"), details.ipAddress),
+    field(t, t("email.label.device"), describeUserAgent(details.userAgent, t)),
+  ].join("\n");
+}
+
+/**
+ * One "Label: value" line of a plain-text part. The separator is part of the
+ * message because French puts a space before the colon and Japanese uses a
+ * full-width one.
+ */
+function field(t: Translator, label: string, value: string | number): string {
+  return t("email.field", { label, value: String(value) });
 }
 
 // The "if this wasn't you" aside shared by the account-change notices. Prose in
 // a warning-accent note, no rhetorical question label.
-function securityWarningBlock(): string {
+function securityWarningBlock(t: Translator): string {
   return emailNote(
-    `If this wasn't you, change your password and review your active sessions right away, then email ${supportLink()}.`,
+    t("email.security.warning", { support: supportLink() }),
     "warn",
   );
 }
+
+/** The same aside for the plain-text part, with the bare address. */
+function securityWarningText(t: Translator): string {
+  return t("email.security.warning", { support: SUPPORT_EMAIL });
+}
+
+/**
+ * The translator a template writes with, for the recipient's language. Typed
+ * from the English catalog, so a key that does not exist fails to compile.
+ */
+type Translator = Awaited<ReturnType<typeof getTranslator>>;
+type MessageKey = Parameters<Translator>[0];
 
 // A support-address link inside note or paragraph copy.
 function supportLink(): string {
@@ -1223,26 +1258,63 @@ function supportInboxUrl(view?: "contact"): string {
  * only points at the row: an id, one of our own category labels, and a link to
  * the admin contact inbox where the message is read and answered.
  */
-export function contactEmail(input: {
-  submissionId: number;
-  category: string;
-}) {
-  const category = escapeHtml(input.category);
+export async function contactEmail(
+  locale: Locale,
+  input: {
+    submissionId: number;
+    /** The category id the form sent (bug, security, ...), not its label. */
+    category: string;
+  },
+) {
+  const t = await getTranslator(locale);
+  const category = contactCategoryLabel(t, input.category);
   const inboxUrl = supportInboxUrl("contact");
+  const id = input.submissionId;
+  const button = t("emailSupport.contact.button");
 
   return {
     template: "contact",
-    preheader: "Open the contact inbox to read it.",
-    subject: `New contact submission #${input.submissionId} (${input.category})`,
-    text: `New contact submission #${input.submissionId} (${input.category}).\n\nOpen the contact inbox to read it: ${inboxUrl}`,
+    locale,
+    preheader: t("emailSupport.contact.preheader"),
+    subject: t("emailSupport.contact.subject", { id, category }),
+    text: `${t("emailSupport.contact.lead", { id, category })}\n\n${field(t, button, inboxUrl)}`,
     html: `
-      ${emailHeading("New contact submission")}
-      ${emailLead(`Submission #${input.submissionId} came in through the contact form, filed under ${category}.`)}
-      ${emailButton(inboxUrl, "Open the contact inbox")}
-      ${emailNote("The sender's name, address and message are in the inbox, not in this email.")}
+      ${emailHeading(t("emailSupport.contact.heading"))}
+      ${emailLead(t("emailSupport.contact.lead", { id, category: escapeHtml(category) }))}
+      ${emailButton(inboxUrl, button)}
+      ${emailNote(t("emailSupport.contact.note"))}
     `,
   };
 }
+
+/**
+ * The words for a contact-form category id (components/contact/contact-types.ts
+ * lists what the form offers), "Other" for one we do not know. Object.hasOwn,
+ * not a bare index: "constructor" or "toString" would otherwise resolve to an
+ * Object.prototype function. "ticket" is absent on purpose: that option opens
+ * a tracked support thread through a different route.
+ */
+const CONTACT_CATEGORY_KEYS: Record<string, MessageKey> = {
+  bug: "emailSupport.contactCategory.bug",
+  feature: "emailSupport.contactCategory.feature",
+  security: "emailSupport.contactCategory.security",
+  help: "emailSupport.contactCategory.help",
+  billing: "emailSupport.contactCategory.billing",
+  enterprise: "emailSupport.contactCategory.enterprise",
+  staff_application: "emailSupport.contactCategory.staff_application",
+  feedback: "emailSupport.contactCategory.feedback",
+};
+
+function contactCategoryLabel(t: Translator, category: string): string {
+  return t(
+    Object.hasOwn(CONTACT_CATEGORY_KEYS, category)
+      ? CONTACT_CATEGORY_KEYS[category]
+      : "emailSupport.contactCategory.other",
+  );
+}
+
+/** The reply window both the contact receipt and a new ticket promise. */
+const SUPPORT_REPLY_HOURS = { from: 24, to: 48 } as const;
 
 /**
  * The receipt sent to whoever filled in the contact form.
@@ -1253,31 +1325,39 @@ export function contactEmail(input: {
  * being delivered from our domain to a stranger's inbox as "Hi Claim your
  * payout at example.tld/x".
  */
-export function contactConfirmationEmail(input: { category: string }) {
-  const category = escapeHtml(input.category);
-  const responseTime = /^security\b/i.test(input.category)
-    ? `We acknowledge security reports within ${pluralize(SECURITY_ACK_HOURS, "hour")}.`
-    : "We usually reply within 24 to 48 hours.";
+export async function contactConfirmationEmail(
+  locale: Locale,
+  input: { category: string },
+) {
+  const t = await getTranslator(locale);
+  const category = contactCategoryLabel(t, input.category);
+  const responseTime =
+    input.category === "security"
+      ? t("emailSupport.contactConfirmation.responseSecurity", {
+          hours: SECURITY_ACK_HOURS,
+        })
+      : t("emailSupport.contactConfirmation.response", SUPPORT_REPLY_HOURS);
   // There is no inbound mail handling, so a reply was never going to land on
   // any thread: it went to the no-reply sender. Reply-To sends it to a mailbox
   // someone reads, and the copy promises only that.
-  const followUp =
-    "To add anything, reply to this email and it reaches our support inbox.";
+  const followUp = t("emailSupport.contactConfirmation.followUp");
+  const subject = t("emailSupport.contactConfirmation.subject");
 
   return {
     template: "contactConfirmation",
+    locale,
     replyTo: SUPPORT_EMAIL,
     preheader: responseTime,
-    subject: "We got your message",
-    text: `Thanks for contacting ${APP_NAME}. Your ${input.category.toLowerCase()} request is in our queue.\n\n${responseTime} ${followUp}\n\n- ${APP_NAME} Support`,
+    subject,
+    text: `${t("emailSupport.contactConfirmation.lead", { category })}\n\n${responseTime} ${followUp}\n\n${t("emailSupport.contactConfirmation.signoff", { app: APP_NAME })}`,
     html: `
-      ${emailHeading("We got your message")}
-      ${emailLead(`Thanks for reaching out. Your ${category.toLowerCase()} request is in our queue.`)}
+      ${emailHeading(subject)}
+      ${emailLead(t("emailSupport.contactConfirmation.lead", { category: escapeHtml(category) }))}
       ${emailDetailPanel([
-        { label: "Request type", value: category },
+        { label: t("email.label.requestType"), value: escapeHtml(category) },
         {
-          label: "Status",
-          value: "In review",
+          label: t("email.label.status"),
+          value: t("email.status.inReview"),
           accent: "ok",
         },
       ])}
@@ -1295,10 +1375,10 @@ export function contactConfirmationEmail(input: { category: string }) {
  * loaded, not compiled in.
  */
 export async function emailVerificationEmail(
-  name: string,
-  verifyLink: string,
   // Required: a default here is how a caller forgets to look the recipient up.
   locale: Locale,
+  name: string,
+  verifyLink: string,
   // EMAIL_VERIFICATION_HOURS is admin-editable, and the copy has to say what
   // the link's real lifetime is. The default matches an untouched install.
   hours: number = CONFIG_EMAIL_VERIFICATION_HOURS,
@@ -1346,14 +1426,17 @@ export async function emailVerificationEmail(
  * real person who forgot they had an account waiting for a verification link
  * that never arrives.
  */
-export function signupAttemptOnExistingAccountEmail(
+export async function signupAttemptOnExistingAccountEmail(
+  locale: Locale,
   name: string,
   loginLink: string,
   resetLink: string,
 ) {
-  const safeName = escapeHtml(name);
-  const greeting = name ? `Hi ${name}, ` : "";
-  const safeGreeting = safeName ? `Hi ${safeName}, ` : "";
+  const t = await getTranslator(locale);
+  const lead = (who: string) =>
+    who
+      ? t("emailAccount.signupAttempt.leadNamed", { name: who, app: APP_NAME })
+      : t("emailAccount.signupAttempt.lead", { app: APP_NAME });
   // Same scheme guard teamInviteEmail uses. The signup route builds both links
   // from secretLinkAppUrl(), which reads only the process environment, but a
   // template that renders an href must never assume its caller.
@@ -1363,23 +1446,27 @@ export function signupAttemptOnExistingAccountEmail(
   const safeResetLink = /^https?:\/\//i.test(resetLink)
     ? resetLink
     : "#invalid";
+  const ignore = t("emailAccount.signupAttempt.ignore");
   return {
     template: "signupAttemptOnExistingAccount",
-    preheader:
-      "Nothing was created and nothing changed. Sign in, or reset the password.",
-    subject: `Someone tried to sign up with your ${APP_NAME} email`,
-    text: `${greeting}someone just tried to create a ${APP_NAME} account with this email address. You already have one, so nothing was created and nothing changed.\n\nIf that was you, sign in instead:\n${loginLink}\n\nIf you don't remember your password, reset it:\n${resetLink}\n\nIf it wasn't you, you can ignore this email. Your account is untouched and whoever submitted the form was not told whether this address is registered.`,
+    locale,
+    preheader: t("emailAccount.signupAttempt.preheader"),
+    subject: t("emailAccount.signupAttempt.subject", { app: APP_NAME }),
+    text: `${lead(name)}\n\n${t("emailAccount.signupAttempt.textSignIn")}\n${loginLink}\n\n${t("emailAccount.signupAttempt.textReset")}\n${resetLink}\n\n${ignore}`,
     html: `
-      ${emailHeading("You already have an account")}
-      ${emailLead(`${safeGreeting}someone just tried to create a ${APP_NAME} account with this email address. You already have one, so nothing was created and nothing changed.`)}
-      ${emailButton(safeLoginLink, "Sign in instead")}
+      ${emailHeading(t("emailAccount.signupAttempt.heading"))}
+      ${emailLead(lead(escapeHtml(name)))}
+      ${emailButton(safeLoginLink, t("emailAccount.signupAttempt.button"))}
       ${emailParagraph(
-        `Forgot your password? ${emailLink(safeResetLink, "Reset it here")}.`,
+        t("emailAccount.signupAttempt.forgot", {
+          link: emailLink(
+            safeResetLink,
+            t("emailAccount.signupAttempt.resetLink"),
+          ),
+        }),
       )}
-      ${emailNote(
-        "If it wasn't you, you can ignore this email. Your account is untouched, and whoever submitted the form was not told whether this address is registered.",
-      )}
-      ${emailFallbackLink(safeLoginLink)}
+      ${emailNote(ignore)}
+      ${emailFallbackLink(safeLoginLink, t("email.layout.fallbackLink"))}
     `,
   };
 }
@@ -1392,70 +1479,79 @@ export function signupAttemptOnExistingAccountEmail(
  * address and IP stay out, or the notice would hand over the account it
  * protects.
  */
-export function addressInUseNoticeEmail() {
-  const body = `Someone tried to use this address for another ${APP_NAME} account. Nothing changed. If it was you, sign in to the account that already uses it.`;
+export async function addressInUseNoticeEmail(locale: Locale) {
+  const t = await getTranslator(locale);
+  const body = t("emailAccount.addressInUse.body", { app: APP_NAME });
   return {
     template: "addressInUseNotice",
-    preheader: "Your account is untouched and no link was sent.",
-    subject: `Someone tried to use this address on ${APP_NAME}`,
+    locale,
+    preheader: t("emailAccount.addressInUse.preheader"),
+    subject: t("emailAccount.addressInUse.subject", { app: APP_NAME }),
     text: body,
     html: `
-      ${emailHeading("This address is already in use")}
+      ${emailHeading(t("emailAccount.addressInUse.heading"))}
       ${emailLead(escapeHtml(body))}
     `,
   };
 }
 
-export function passwordResetEmail(
+export async function passwordResetEmail(
+  locale: Locale,
   resetLink: string,
   // PASSWORD_RESET_HOURS is admin-editable. Same reasoning as the code and
   // invite templates: mail that states a window the link does not have is
   // worse than mail that states none.
   hours: number = CONFIG_PASSWORD_RESET_HOURS,
 ) {
-  const window = pluralize(hours, "hour");
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.passwordReset.lead", { app: APP_NAME });
+  const button = t("emailAccount.passwordReset.button");
+  const note = t("emailAccount.passwordReset.note", { hours });
   return {
     template: "passwordReset",
-    preheader: `The link works for ${window}. Ignore this and your current password stays.`,
-    subject: `Reset your ${APP_NAME} password`,
-    text: `Someone asked to reset the password for your ${APP_NAME} account.\n\nChoose a new password here:\n${resetLink}\n\nThe link works for ${window}, then it stops working. If you didn't request this, you can ignore this email and your current password stays the same.`,
+    locale,
+    preheader: t("emailAccount.passwordReset.preheader", { hours }),
+    subject: t("emailAccount.passwordReset.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, button, resetLink)}\n\n${note}`,
     html: `
-      ${emailHeading("Reset your password")}
-      ${emailLead(`Someone asked to reset the password for your ${APP_NAME} account. If that was you, set a new one below.`)}
-      ${emailButton(resetLink, "Choose a new password")}
-      ${emailNote(
-        `The link works for ${window}, then it stops working. If you didn't request this, you can ignore this email and your current password stays the same.`,
-        "warn",
-      )}
-      ${emailFallbackLink(resetLink)}
+      ${emailHeading(t("emailAccount.passwordReset.heading"))}
+      ${emailLead(lead)}
+      ${emailButton(resetLink, button)}
+      ${emailNote(note, "warn")}
+      ${emailFallbackLink(resetLink, t("email.layout.fallbackLink"))}
     `,
   };
 }
 
-export function passwordChangedEmail(
+export async function passwordChangedEmail(
+  locale: Locale,
   hasTwoFactor: boolean,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
   const securityInfo = hasTwoFactor
-    ? "Two-factor authentication is on, so you'll enter your authenticator code the next time you sign in."
-    : "Every active session was signed out. Sign in again with your new password.";
+    ? t("emailAccount.passwordChanged.twoFactorOn")
+    : t("emailAccount.passwordChanged.signedOut");
+  const lead = t("emailAccount.passwordChanged.lead", { app: APP_NAME });
 
   return {
     template: "passwordChanged",
+    locale,
     preheader: securityInfo,
-    subject: `Your ${APP_NAME} password was changed`,
-    text: `The password for your ${APP_NAME} account was just changed.\n\n${securityInfo}\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away, then email ${SUPPORT_EMAIL}.`,
+    subject: t("emailAccount.passwordChanged.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${securityInfo}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Your password was changed")}
-      ${emailLead(`The password for your ${APP_NAME} account was just changed.`)}
+      ${emailHeading(t("emailAccount.passwordChanged.heading"))}
+      ${emailLead(lead)}
       ${emailNote(securityInfo)}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
-export function teamInviteEmail(
+export async function teamInviteEmail(
+  locale: Locale,
   teamName: string,
   inviteLink: string,
   invitedBy: string,
@@ -1467,6 +1563,7 @@ export function teamInviteEmail(
   // still matches a default install.
   expiryDays: number = CONFIG_TEAM_INVITE_EXPIRY_DAYS,
 ) {
+  const t = await getTranslator(locale);
   // Both names are typed by the sender and the invitee's address has been
   // verified by nobody, so a team called "Claim your payout at example.tld/x"
   // would otherwise open the subject line of a message from our domain. A name
@@ -1474,182 +1571,245 @@ export function teamInviteEmail(
   // the copy falls back to wording that needs no name.
   const team = safeDisplayName(teamName);
   const inviter = safeDisplayName(invitedBy);
-  const who = inviter || "Someone";
   const safeInviteLink = /^https?:\/\//i.test(inviteLink)
     ? inviteLink
     : "#invalid";
-  const window = `${expiryDays} ${expiryDays === 1 ? "day" : "days"}`;
-  const expiryCopy = `The invite expires in ${expiryDays} ${expiryDays === 1 ? "day" : "days"}. If you weren't expecting it, you can ignore this email.`;
+  const days = expiryDays;
+  const expiryCopy = t("emailTeam.expiry", { days });
+  const lead = (who: string) =>
+    who
+      ? t("emailTeam.invite.lead", { inviter: who })
+      : t("emailTeam.invite.leadSomeone");
+  const button = t("emailTeam.acceptButton");
+  // The heading names the team, so the plain-text part opens with it too.
+  const heading = (name: string) =>
+    name
+      ? t("emailTeam.invite.headingNamed", { team: name, app: APP_NAME })
+      : t("emailTeam.invite.heading", { app: APP_NAME });
   return {
     template: "teamInvite",
-    preheader: `${inviter ? `Invited by ${inviter}. ` : ""}The link expires in ${window}.`,
+    locale,
+    preheader: inviter
+      ? t("emailTeam.invite.preheaderBy", { inviter, days })
+      : t("emailTeam.invite.preheader", { days }),
     subject: team
-      ? `Join ${team} on ${APP_NAME}`
-      : `You were invited to a team on ${APP_NAME}`,
-    text: `${who} invited you to join ${team ? `the team "${team}"` : "a team"} on ${APP_NAME}. Accepting shares scans, history, and reports across everyone on the team.\n\nAccept the invitation:\n${inviteLink}\n\n${expiryCopy}`,
+      ? t("emailTeam.invite.subjectNamed", { team, app: APP_NAME })
+      : t("emailTeam.invite.subject", { app: APP_NAME }),
+    text: `${heading(team)}\n\n${lead(inviter)}\n\n${field(t, button, inviteLink)}\n\n${expiryCopy}`,
     html: `
-      ${emailHeading(team ? `Join ${escapeHtml(team)} on ${APP_NAME}` : `Join a team on ${APP_NAME}`)}
-      ${emailLead(`${emailStrong(escapeHtml(who))} invited you to their team. Accepting shares scans, history, and reports across everyone on it.`)}
-      ${emailButton(safeInviteLink, "Accept invitation")}
+      ${emailHeading(heading(team ? escapeHtml(team) : ""))}
+      ${emailLead(lead(inviter ? emailStrong(escapeHtml(inviter)) : ""))}
+      ${emailButton(safeInviteLink, button)}
       ${emailNote(expiryCopy)}
-      ${emailFallbackLink(inviteLink)}
+      ${emailFallbackLink(inviteLink, t("email.layout.fallbackLink"))}
     `,
   };
 }
 
-export function staffInviteEmail(
+export async function staffInviteEmail(
+  locale: Locale,
   roleLabel: string,
   inviteLink: string,
   invitedBy: string,
 ) {
-  const safeRoleLabel = escapeHtml(roleLabel);
-  const safeInvitedBy = escapeHtml(invitedBy);
+  const t = await getTranslator(locale);
   const safeInviteLink = /^https?:\/\//i.test(inviteLink)
     ? inviteLink
     : "#invalid";
+  const days = STAFF_INVITE_EXPIRY_DAYS;
+  const expiry = t("emailTeam.expiry", { days });
+  const button = t("emailTeam.acceptButton");
   return {
     template: "staffInvite",
-    preheader: `Invited by ${invitedBy} as ${roleLabel}. Expires in ${STAFF_INVITE_EXPIRY_DAYS} days.`,
-    subject: `Join the ${APP_NAME} team as ${roleLabel}`,
-    text: `${invitedBy} invited you to join the ${APP_NAME} staff as ${roleLabel}.\n\nAccept the invitation:\n${inviteLink}\n\nThe invite expires in ${STAFF_INVITE_EXPIRY_DAYS} days. If you weren't expecting it, you can ignore this email.`,
+    locale,
+    preheader: t("emailTeam.staffInvite.preheader", {
+      inviter: invitedBy,
+      role: roleLabel,
+      days,
+    }),
+    subject: t("emailTeam.staffInvite.subject", {
+      app: APP_NAME,
+      role: roleLabel,
+    }),
+    text: `${t("emailTeam.staffInvite.lead", { inviter: invitedBy, app: APP_NAME, role: roleLabel })}\n\n${field(t, button, inviteLink)}\n\n${expiry}`,
     html: `
-      ${emailHeading(`Join the ${APP_NAME} team`)}
-      ${emailLead(`${emailStrong(safeInvitedBy)} invited you to join the ${APP_NAME} staff as ${safeRoleLabel}.`)}
-      ${emailButton(safeInviteLink, "Accept invitation")}
-      ${emailNote(
-        `The invite expires in ${STAFF_INVITE_EXPIRY_DAYS} days. If you weren't expecting it, you can ignore this email.`,
-        "warn",
+      ${emailHeading(t("emailTeam.staffInvite.heading", { app: APP_NAME }))}
+      ${emailLead(
+        t("emailTeam.staffInvite.lead", {
+          inviter: emailStrong(escapeHtml(invitedBy)),
+          app: APP_NAME,
+          role: escapeHtml(roleLabel),
+        }),
       )}
-      ${emailFallbackLink(inviteLink)}
+      ${emailButton(safeInviteLink, button)}
+      ${emailNote(expiry, "warn")}
+      ${emailFallbackLink(inviteLink, t("email.layout.fallbackLink"))}
     `,
   };
 }
 
-export function profileNameChangedEmail(
+export async function profileNameChangedEmail(
+  locale: Locale,
   oldName: string,
   newName: string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.profileNameChanged.lead", { app: APP_NAME });
+  const previousLabel = t("email.label.previousName");
+  const newLabel = t("email.label.newName");
   return {
     template: "profileNameChanged",
-    preheader: sentence(`${oldName} is now ${newName}`),
-    subject: `Your ${APP_NAME} account name was changed`,
-    text: `The name on your ${APP_NAME} account was just updated.\n\nPrevious name: ${oldName}\nNew name: ${newName}\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.profileNameChanged.preheader", {
+      previous: oldName,
+      current: newName,
+    }),
+    subject: t("emailAccount.profileNameChanged.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, previousLabel, oldName)}\n${field(t, newLabel, newName)}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Your account name was changed")}
-      ${emailLead(`The name on your ${APP_NAME} account was just updated.`)}
+      ${emailHeading(t("emailAccount.profileNameChanged.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Previous name", value: escapeHtml(oldName) },
+        { label: previousLabel, value: escapeHtml(oldName) },
         {
-          label: "New name",
+          label: newLabel,
           value: escapeHtml(newName),
           accent: "ok",
         },
-        ...securityDetailRows(details),
+        ...securityDetailRows(details, t),
       ])}
-      ${securityWarningBlock()}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
-export function profileEmailChangedEmail(
+export async function profileEmailChangedEmail(
+  locale: Locale,
   oldEmail: string,
   newEmail: string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.profileEmailChanged.lead", { app: APP_NAME });
+  const previousLabel = t("email.label.previousEmail");
+  const newLabel = t("email.label.newEmail");
   return {
     template: "profileEmailChanged",
-    preheader: sentence(`${oldEmail} is now ${newEmail}`),
-    subject: `Your ${APP_NAME} account email was changed`,
-    text: `The email address on your ${APP_NAME} account was just updated.\n\nPrevious email: ${oldEmail}\nNew email: ${newEmail}\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.profileEmailChanged.preheader", {
+      previous: oldEmail,
+      current: newEmail,
+    }),
+    subject: t("emailAccount.profileEmailChanged.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, previousLabel, oldEmail)}\n${field(t, newLabel, newEmail)}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Your account email was changed")}
-      ${emailLead(`The email address on your ${APP_NAME} account was just updated.`)}
+      ${emailHeading(t("emailAccount.profileEmailChanged.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Previous email", value: escapeHtml(oldEmail) },
+        { label: previousLabel, value: escapeHtml(oldEmail) },
         {
-          label: "New email",
+          label: newLabel,
           value: escapeHtml(newEmail),
           accent: "ok",
         },
-        ...securityDetailRows(details),
+        ...securityDetailRows(details, t),
       ])}
-      ${securityWarningBlock()}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
-export function profilePasswordChangedEmail(details: SecurityAlertDetails) {
+export async function profilePasswordChangedEmail(
+  locale: Locale,
+  details: SecurityAlertDetails,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.profilePasswordChanged.lead", { app: APP_NAME });
+  const note = t("emailAccount.profilePasswordChanged.note");
   return {
     template: "profilePasswordChanged",
-    preheader: `Changed from ${details.ipAddress}. Review your sessions if that wasn't you.`,
-    subject: `Your ${APP_NAME} password was changed`,
-    text: `The password for your ${APP_NAME} account was just updated.\n\nSigned in on a shared device recently? Review your active sessions in profile settings and sign out anything you don't recognize.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.profilePasswordChanged.preheader", {
+      ip: details.ipAddress,
+    }),
+    subject: t("emailAccount.passwordChanged.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${note}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Your password was changed")}
-      ${emailLead(`The password for your ${APP_NAME} account was just updated.`)}
-      ${emailNote(
-        "Signed in on a shared device recently? Review your active sessions in profile settings and sign out anything you don't recognize.",
-      )}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(t("emailAccount.passwordChanged.heading"))}
+      ${emailLead(lead)}
+      ${emailNote(note)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
-export function twoFactorEnabledEmail(details: SecurityAlertDetails) {
+export async function twoFactorEnabledEmail(
+  locale: Locale,
+  details: SecurityAlertDetails,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.twoFactorEnabled.lead", { app: APP_NAME });
+  const note = t("emailAccount.twoFactorEnabled.note");
   return {
     template: "twoFactorEnabled",
-    preheader:
-      "Sign-in now asks for an authenticator code. Keep your backup codes safe.",
-    subject: `Two-factor authentication is on for your ${APP_NAME} account`,
-    text: `Two-factor authentication was just turned on for your ${APP_NAME} account. From now on you'll enter a code from your authenticator app each time you sign in.\n\nKeep your backup codes somewhere safe. They're the way back in if you lose access to your authenticator app.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.twoFactorEnabled.preheader"),
+    subject: t("emailAccount.twoFactorEnabled.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${note}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Two-factor authentication is on")}
-      ${emailLead(`Two-factor authentication was just turned on for your ${APP_NAME} account. From now on you'll enter a code from your authenticator app each time you sign in.`)}
-      ${emailNote(
-        "Keep your backup codes somewhere safe. They're the way back in if you lose access to your authenticator app.",
-      )}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(t("emailAccount.twoFactorEnabled.heading"))}
+      ${emailLead(lead)}
+      ${emailNote(note)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
-export function twoFactorDisabledEmail(details: SecurityAlertDetails) {
+export async function twoFactorDisabledEmail(
+  locale: Locale,
+  details: SecurityAlertDetails,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.twoFactorDisabled.lead", { app: APP_NAME });
+  const body = t("emailAccount.twoFactorDisabled.body");
   return {
     template: "twoFactorDisabled",
-    preheader:
-      "Sign-in no longer asks for a code. You can turn it back on at any time.",
-    subject: `Two-factor authentication is off for your ${APP_NAME} account`,
-    text: `Two-factor authentication was just turned off for your ${APP_NAME} account. Signing in no longer asks for an authenticator code.\n\nTwo-factor authentication is one of the best defenses against a stolen password. You can turn it back on anytime in your security settings.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.twoFactorDisabled.preheader"),
+    subject: t("emailAccount.twoFactorDisabled.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${body}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Two-factor authentication is off")}
-      ${emailLead(`Two-factor authentication was just turned off for your ${APP_NAME} account. Signing in no longer asks for an authenticator code.`)}
-      ${emailParagraph(
-        "Two-factor authentication is one of the best defenses against a stolen password. You can turn it back on anytime in your security settings.",
-      )}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(t("emailAccount.twoFactorDisabled.heading"))}
+      ${emailLead(lead)}
+      ${emailParagraph(body)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
-export function backupCodesRegeneratedEmail(details: SecurityAlertDetails) {
+export async function backupCodesRegeneratedEmail(
+  locale: Locale,
+  details: SecurityAlertDetails,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.backupCodes.lead", { app: APP_NAME });
+  const body = t("emailAccount.backupCodes.body");
   return {
     template: "backupCodesRegenerated",
-    preheader:
-      "The old codes stopped working the moment the new set was generated.",
-    subject: `Your ${APP_NAME} backup codes were regenerated`,
-    text: `A new set of two-factor backup codes was just generated for your ${APP_NAME} account.\n\nYour old backup codes no longer work. Save the new ones somewhere safe, like a password manager.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.backupCodes.preheader"),
+    subject: t("emailAccount.backupCodes.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${body}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Your backup codes were regenerated")}
-      ${emailLead(`A new set of two-factor backup codes was just generated for your ${APP_NAME} account.`)}
-      ${emailParagraph(
-        "Your old backup codes no longer work. Save the new ones somewhere safe, like a password manager.",
-      )}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(t("emailAccount.backupCodes.heading"))}
+      ${emailLead(lead)}
+      ${emailParagraph(body)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
@@ -1661,26 +1821,35 @@ export function backupCodesRegeneratedEmail(details: SecurityAlertDetails) {
  * ownership is the mailbox, exactly as it is for a password reset, with the
  * staff decision on top.
  */
-export function twoFactorRecoveryCodeEmail(code: string, issuedBy: string) {
-  const safeIssuedBy = escapeHtml(issuedBy);
+export async function twoFactorRecoveryCodeEmail(
+  locale: Locale,
+  code: string,
+  issuedBy: string,
+) {
+  const t = await getTranslator(locale);
+  const howTo = t("emailAccount.recoveryCode.howTo");
+  const next = t("emailAccount.recoveryCode.next");
   return {
     template: "twoFactorRecoveryCode",
-    preheader:
-      "Use it once at the two-factor prompt, then generate a fresh set of backup codes.",
-    subject: `Your ${APP_NAME} two-factor recovery code`,
-    text: `${issuedBy} issued a one-time two-factor recovery code for your ${APP_NAME} account, because you asked for help getting back in.\n\nYour recovery code is ${code}\n\nSign in with your password as usual. At the two-factor prompt, choose "Use a backup code" and enter this one. It works once, and any backup codes you had before it no longer work.\n\nAs soon as you are back in, go to Profile > Security and generate a new set of backup codes, and re-enrol your authenticator app.\n\nIf you did not ask for this, your account may be targeted: change your password and contact ${SUPPORT_EMAIL} right away.`,
+    locale,
+    preheader: t("emailAccount.recoveryCode.preheader"),
+    subject: t("emailAccount.recoveryCode.subject", { app: APP_NAME }),
+    text: `${t("emailAccount.recoveryCode.lead", { issuer: issuedBy, app: APP_NAME })}\n\n${t("emailAccount.recoveryCode.textCode", { code })}\n\n${howTo}\n\n${next}\n\n${t("emailAccount.recoveryCode.warning", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("Your two-factor recovery code")}
-      ${emailLead(`${emailStrong(safeIssuedBy)} issued a one-time recovery code for your ${APP_NAME} account, because you asked for help getting back in.`)}
-      ${emailCodeBlock(code, "Works once")}
-      ${emailParagraph(
-        'Sign in with your password as usual. At the two-factor prompt, choose "Use a backup code" and enter this one. It works once, and any backup codes you had before it no longer work.',
+      ${emailHeading(t("emailAccount.recoveryCode.heading"))}
+      ${emailLead(
+        t("emailAccount.recoveryCode.lead", {
+          issuer: emailStrong(escapeHtml(issuedBy)),
+          app: APP_NAME,
+        }),
       )}
-      ${emailParagraph(
-        "As soon as you are back in, go to Profile &gt; Security, generate a new set of backup codes, and re-enrol your authenticator app.",
-      )}
+      ${emailCodeBlock(code, t("emailAccount.recoveryCode.caption"))}
+      ${emailParagraph(escapeHtml(howTo))}
+      ${emailParagraph(escapeHtml(next))}
       ${emailNote(
-        `If you did not ask for this, your account may be targeted: change your password and contact ${SUPPORT_EMAIL} right away.`,
+        t("emailAccount.recoveryCode.warning", {
+          support: escapeHtml(SUPPORT_EMAIL),
+        }),
         "warn",
       )}
     `,
@@ -1688,60 +1857,70 @@ export function twoFactorRecoveryCodeEmail(code: string, issuedBy: string) {
 }
 
 // API Key emails
-export function apiKeyCreatedEmail(
+export async function apiKeyCreatedEmail(
+  locale: Locale,
   keyName: string,
   keyPrefix: string,
   details: SecurityAlertDetails,
 ) {
-  const safeName = escapeHtml(keyName);
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.apiKeyCreated.lead", { app: APP_NAME });
   return {
     template: "apiKeyCreated",
+    locale,
     // No key name or prefix here: the preheader is what a lock screen shows,
     // and a name like "prod-payments-writer" says more than it should there.
-    preheader: "A new API key can now call the API on your behalf.",
-    subject: `A new API key was created on your ${APP_NAME} account`,
-    text: `A new API key "${keyName}" was just added to your ${APP_NAME} account.\n\nKey prefix: ${keyPrefix}...\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't create this key, revoke it from your API settings and email ${SUPPORT_EMAIL}.`,
+    preheader: t("emailAccount.apiKeyCreated.preheader"),
+    subject: t("emailAccount.apiKeyCreated.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, t("email.label.keyName"), keyName)}\n${field(t, t("email.label.keyPrefix"), `${keyPrefix}...`)}\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyCreated.note", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("A new API key was created")}
-      ${emailLead(`A new API key was just added to your ${APP_NAME} account.`)}
+      ${emailHeading(t("emailAccount.apiKeyCreated.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Key name", value: safeName },
+        { label: t("email.label.keyName"), value: escapeHtml(keyName) },
         {
-          label: "Key prefix",
+          label: t("email.label.keyPrefix"),
           value: `${escapeHtml(keyPrefix)}...`,
           mono: true,
           accent: "brand",
         },
-        ...securityDetailRows(details),
+        ...securityDetailRows(details, t),
       ])}
       ${emailNote(
-        `If you didn't create this key, revoke it from your API settings and email ${supportLink()}.`,
+        t("emailAccount.apiKeyCreated.note", { support: supportLink() }),
         "warn",
       )}
     `,
   };
 }
 
-export function apiKeyDeletedEmail(
+export async function apiKeyDeletedEmail(
+  locale: Locale,
   keyName: string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
   const safeName = escapeHtml(keyName);
   return {
     template: "apiKeyDeleted",
-    preheader: `${keyName} can no longer authenticate. Requests using it now fail.`,
-    subject: `An API key was revoked on your ${APP_NAME} account`,
-    text: `The API key "${keyName}" was just revoked on your ${APP_NAME} account. It can no longer be used to authenticate API requests.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't revoke this key, someone may have access to your account. Change your password and email ${SUPPORT_EMAIL}.`,
+    locale,
+    preheader: t("emailAccount.apiKeyRevoked.preheader", { key: keyName }),
+    subject: t("emailAccount.apiKeyRevoked.subject", { app: APP_NAME }),
+    text: `${t("emailAccount.apiKeyRevoked.lead", { key: keyName, app: APP_NAME })}\n\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyRevoked.note", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("An API key was revoked")}
-      ${emailLead(`The API key "${safeName}" was just revoked on your ${APP_NAME} account. It can no longer be used to authenticate API requests.`)}
+      ${emailHeading(t("emailAccount.apiKeyRevoked.heading"))}
+      ${emailLead(t("emailAccount.apiKeyRevoked.lead", { key: safeName, app: APP_NAME }))}
       ${emailDetailPanel([
-        { label: "Key name", value: safeName },
-        { label: "Status", value: "Revoked", accent: "bad" },
-        ...securityDetailRows(details),
+        { label: t("email.label.keyName"), value: safeName },
+        {
+          label: t("email.label.status"),
+          value: t("email.status.revoked"),
+          accent: "bad",
+        },
+        ...securityDetailRows(details, t),
       ])}
       ${emailNote(
-        `If you didn't revoke this key, someone may have access to your account. Change your password and email ${supportLink()}.`,
+        t("emailAccount.apiKeyRevoked.note", { support: supportLink() }),
         "bad",
       )}
     `,
@@ -1760,12 +1939,15 @@ export function apiKeyDeletedEmail(
  * forwarded, archived and indexed. webhookSecretRotatedEmail already never
  * prints the signing secret for the same reason.
  */
-export function maskedWebhookEndpoint(url: string): string {
+export function maskedWebhookEndpoint(
+  url: string,
+  unreadable = "(unreadable URL)",
+): string {
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    return "(unreadable URL)";
+    return unreadable;
   }
   const segments = parsed.pathname.split("/").filter(Boolean);
   const shown = segments.slice(
@@ -1774,65 +1956,80 @@ export function maskedWebhookEndpoint(url: string): string {
   );
   const hidden = segments.length > shown.length || parsed.search !== "";
   const path = shown.length > 0 ? `/${shown.join("/")}` : "";
-  return `${parsed.host}${path}${hidden ? "/\u2026" : ""}`;
+  return `${parsed.host}${path}${hidden ? "/…" : ""}`;
 }
 
-export function webhookCreatedEmail(
+export async function webhookCreatedEmail(
+  locale: Locale,
   webhookName: string,
   webhookUrl: string,
   webhookType: string,
   details: SecurityAlertDetails,
 ) {
-  const safeName = escapeHtml(webhookName);
-  const safeType = escapeHtml(webhookType);
+  const t = await getTranslator(locale);
+  const endpoint = maskedWebhookEndpoint(webhookUrl, t("email.unreadableUrl"));
+  const lead = t("emailAccount.webhookCreated.lead", { app: APP_NAME });
+  const note = t("emailAccount.webhookCreated.note");
   return {
     template: "webhookCreated",
-    preheader: `${webhookName} (${webhookType}) will receive scan events from now on.`,
-    subject: `A webhook was created on your ${APP_NAME} account`,
-    text: `A new ${webhookType} webhook "${webhookName}" was just added to your ${APP_NAME} account.\n\nEndpoint: ${maskedWebhookEndpoint(webhookUrl)}\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't create this webhook, delete it from your webhook settings.`,
+    locale,
+    preheader: t("emailAccount.webhookCreated.preheader", {
+      name: webhookName,
+      type: webhookType,
+    }),
+    subject: t("emailAccount.webhookCreated.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, t("email.label.webhookName"), webhookName)}\n${field(t, t("email.label.type"), webhookType)}\n${field(t, t("email.label.endpoint"), endpoint)}\n${securityText(details, t)}\n\n${note}`,
     html: `
-      ${emailHeading("A webhook was created")}
-      ${emailLead(`A new webhook was just added to your ${APP_NAME} account.`)}
+      ${emailHeading(t("emailAccount.webhookCreated.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Webhook name", value: safeName },
-        { label: "Type", value: safeType, accent: "brand" },
+        { label: t("email.label.webhookName"), value: escapeHtml(webhookName) },
         {
-          label: "Endpoint",
-          value: escapeHtml(maskedWebhookEndpoint(webhookUrl)),
+          label: t("email.label.type"),
+          value: escapeHtml(webhookType),
+          accent: "brand",
+        },
+        {
+          label: t("email.label.endpoint"),
+          value: escapeHtml(endpoint),
           mono: true,
         },
-        ...securityDetailRows(details),
+        ...securityDetailRows(details, t),
       ])}
-      ${emailNote(
-        "If you didn't create this webhook, delete it from your webhook settings.",
-        "warn",
-      )}
+      ${emailNote(note, "warn")}
     `,
   };
 }
 
-export function webhookDeletedEmail(
+export async function webhookDeletedEmail(
+  locale: Locale,
   webhookName: string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
   const safeName = escapeHtml(webhookName);
+  const note = t("emailAccount.webhookDeleted.note");
   return {
     template: "webhookDeleted",
-    preheader: `${webhookName} will not receive scan events any more.`,
-    subject: `A webhook was deleted from your ${APP_NAME} account`,
-    text: `The webhook "${webhookName}" was just removed from your ${APP_NAME} account. It will no longer receive scan events.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't delete this webhook, review your account activity and change your password.`,
+    locale,
+    preheader: t("emailAccount.webhookDeleted.preheader", {
+      name: webhookName,
+    }),
+    subject: t("emailAccount.webhookDeleted.subject", { app: APP_NAME }),
+    text: `${t("emailAccount.webhookDeleted.lead", { name: webhookName, app: APP_NAME })}\n\n${securityText(details, t)}\n\n${note}`,
     html: `
-      ${emailHeading("A webhook was deleted")}
-      ${emailLead(`The webhook "${safeName}" was just removed from your ${APP_NAME} account. It will no longer receive scan events.`)}
+      ${emailHeading(t("emailAccount.webhookDeleted.heading"))}
+      ${emailLead(t("emailAccount.webhookDeleted.lead", { name: safeName, app: APP_NAME }))}
       ${emailDetailPanel([
-        { label: "Webhook name", value: safeName },
-        { label: "Status", value: "Deleted", accent: "bad" },
-        ...securityDetailRows(details),
+        { label: t("email.label.webhookName"), value: safeName },
+        {
+          label: t("email.label.status"),
+          value: t("email.status.deleted"),
+          accent: "bad",
+        },
+        ...securityDetailRows(details, t),
       ])}
-      ${emailNote(
-        "If you didn't delete this webhook, review your account activity and change your password.",
-        "warn",
-      )}
+      ${emailNote(note, "warn")}
     `,
   };
 }
@@ -1843,39 +2040,70 @@ export function webhookDeletedEmail(
  * to where it goes, what it receives or whether it is live is mailed to the
  * creator even when a teammate made it. A rename is not.
  */
-export function webhookModifiedEmail(
+export async function webhookModifiedEmail(
+  locale: Locale,
   webhookName: string,
   changes: string[],
   webhookUrl: string,
   details: SecurityAlertDetails & { byTeammate?: boolean },
 ) {
+  const t = await getTranslator(locale);
   const safeName = escapeHtml(webhookName);
-  const endpoint = maskedWebhookEndpoint(webhookUrl);
-  const changed = changes.join(", ");
-  const who = details.byTeammate
-    ? "A teammate with access to this webhook"
-    : "Someone signed in to your account";
+  const endpoint = maskedWebhookEndpoint(webhookUrl, t("email.unreadableUrl"));
+  const changed = new Intl.ListFormat(locale, {
+    style: "long",
+    type: "conjunction",
+  }).format(
+    changes.map((change) =>
+      Object.hasOwn(WEBHOOK_CHANGE_KEYS, change)
+        ? t(WEBHOOK_CHANGE_KEYS[change])
+        : change,
+    ),
+  );
+  const lead = (name: string) =>
+    details.byTeammate
+      ? t("emailAccount.webhookModified.leadTeammate", { name, app: APP_NAME })
+      : t("emailAccount.webhookModified.leadSelf", { name, app: APP_NAME });
+  const note = t("emailAccount.webhookModified.note");
   return {
     template: "webhookModified",
-    preheader: `${webhookName}: ${changed} changed.`,
-    subject: `A webhook was changed on your ${APP_NAME} account`,
-    text: `${who} just changed the webhook "${webhookName}" on your ${APP_NAME} account.\n\nChanged: ${changed}\nEndpoint: ${endpoint}\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you or someone you trust, delete the webhook from your webhook settings and rotate its signing secret.`,
+    locale,
+    preheader: t("emailAccount.webhookModified.preheader", {
+      name: webhookName,
+      changes: changed,
+    }),
+    subject: t("emailAccount.webhookModified.subject", { app: APP_NAME }),
+    text: `${lead(webhookName)}\n\n${field(t, t("email.label.changed"), changed)}\n${field(t, t("email.label.endpoint"), endpoint)}\n${securityText(details, t)}\n\n${note}`,
     html: `
-      ${emailHeading("A webhook was changed")}
-      ${emailLead(`${who} just changed the webhook "${safeName}" on your ${APP_NAME} account.`)}
+      ${emailHeading(t("emailAccount.webhookModified.heading"))}
+      ${emailLead(lead(safeName))}
       ${emailDetailPanel([
-        { label: "Webhook name", value: safeName },
-        { label: "Changed", value: escapeHtml(changed), accent: "warn" },
-        { label: "Endpoint", value: escapeHtml(endpoint), mono: true },
-        ...securityDetailRows(details),
+        { label: t("email.label.webhookName"), value: safeName },
+        {
+          label: t("email.label.changed"),
+          value: escapeHtml(changed),
+          accent: "warn",
+        },
+        {
+          label: t("email.label.endpoint"),
+          value: escapeHtml(endpoint),
+          mono: true,
+        },
+        ...securityDetailRows(details, t),
       ])}
-      ${emailNote(
-        "If this wasn't you or someone you trust, delete the webhook from your webhook settings and rotate its signing secret.",
-        "warn",
-      )}
+      ${emailNote(note, "warn")}
     `,
   };
 }
+
+/** The words for the change names app/api/internal/webhooks/[id] reports. */
+const WEBHOOK_CHANGE_KEYS: Record<string, MessageKey> = {
+  address: "emailAccount.webhookModified.change.address",
+  type: "emailAccount.webhookModified.change.type",
+  resumed: "emailAccount.webhookModified.change.resumed",
+  paused: "emailAccount.webhookModified.change.paused",
+  team: "emailAccount.webhookModified.change.team",
+};
 
 interface WebhookFailureDetails {
   firstStatus: number | null;
@@ -1892,126 +2120,172 @@ interface WebhookFailureDetails {
   paused?: boolean;
 }
 
-function statusLabel(status: number | null): string {
-  return status === null ? "no response / network error" : `HTTP ${status}`;
+function statusLabel(status: number | null, t: Translator): string {
+  return status === null
+    ? t("emailScan.webhookFailed.statusNone")
+    : t("emailScan.webhookFailed.statusHttp", { status: String(status) });
 }
 
-export function webhookDeliveryFailedEmail(
+export async function webhookDeliveryFailedEmail(
+  locale: Locale,
   webhookUrl: string,
   details: WebhookFailureDetails,
 ) {
-  const endpoint = maskedWebhookEndpoint(webhookUrl);
-  const safeUrl = escapeHtml(endpoint);
-  const firstLabel = statusLabel(details.firstStatus);
-  const retryLabel = statusLabel(details.retryStatus);
+  const t = await getTranslator(locale);
+  const endpoint = maskedWebhookEndpoint(webhookUrl, t("email.unreadableUrl"));
+  const firstLabel = statusLabel(details.firstStatus, t);
+  const retryLabel = statusLabel(details.retryStatus, t);
   const retried = details.retried !== false;
   const attempts = retried
-    ? "Both the initial attempt and the retry failed."
-    : `The endpoint answered ${firstLabel}, which a retry would not change, so none was made.`;
-  const lead = details.teammateScan
-    ? `A teammate's scan finished, but ${APP_NAME} couldn't deliver the result to the team webhook you created. ${attempts}`
-    : `A scan finished, but ${APP_NAME} couldn't deliver the result to your webhook. ${attempts}`;
+    ? t("emailScan.webhookFailed.bothFailed")
+    : t("emailScan.webhookFailed.noRetry", { status: firstLabel });
+  const lead = `${
+    details.teammateScan
+      ? t("emailScan.webhookFailed.leadTeammate", { app: APP_NAME })
+      : t("emailScan.webhookFailed.leadOwn", { app: APP_NAME })
+  } ${attempts}`;
   const aftermath = details.paused
-    ? `${APP_NAME} paused this webhook because the endpoint says it is gone (HTTP 410). Resume it from your webhook settings once the endpoint is back.`
+    ? t("emailScan.webhookFailed.paused", { app: APP_NAME })
     : details.pauseAfter
-      ? `This is the only email you will get until a delivery succeeds. After ${details.pauseAfter} failed deliveries in a row ${APP_NAME} pauses the webhook, and your webhook settings show it as paused. Check that your endpoint is reachable and returns a 2xx status.`
-      : "The webhook is still active, so future scans will keep trying to deliver to it. Check that your endpoint is reachable and returns a 2xx status, or pause it until it's fixed.";
+      ? t("emailScan.webhookFailed.pauseAfter", {
+          count: details.pauseAfter,
+          app: APP_NAME,
+        })
+      : t("emailScan.webhookFailed.stillActive");
+  const button = t("emailScan.webhookFailed.button");
   return {
     template: "webhookDeliveryFailed",
+    locale,
     preheader: retried
-      ? `${firstLabel} on the first attempt, ${retryLabel} on the retry.`
-      : `${firstLabel}, so ${APP_NAME} did not retry.`,
-    subject: `${APP_NAME} couldn't deliver a scan to your webhook`,
-    text: `${lead}\n\nWebhook: ${endpoint}\nFirst attempt: ${firstLabel}${retried ? `\nRetry: ${retryLabel}` : ""}\n\n${aftermath} Manage it at ${details.manageUrl}`,
+      ? t("emailScan.webhookFailed.preheaderRetried", {
+          first: firstLabel,
+          retry: retryLabel,
+        })
+      : t("emailScan.webhookFailed.preheaderNoRetry", {
+          first: firstLabel,
+          app: APP_NAME,
+        }),
+    subject: t("emailScan.webhookFailed.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, t("email.label.webhook"), endpoint)}\n${field(t, t("email.label.firstAttempt"), firstLabel)}${retried ? `\n${field(t, t("email.label.retry"), retryLabel)}` : ""}\n\n${aftermath}\n\n${field(t, button, details.manageUrl)}`,
     html: `
-      ${emailHeading("Webhook delivery failed")}
-      ${emailLead(lead)}
+      ${emailHeading(t("emailScan.webhookFailed.heading"))}
+      ${emailLead(escapeHtml(lead))}
       ${emailDetailPanel([
-        { label: "Webhook", value: safeUrl, mono: true },
         {
-          label: "First attempt",
-          value: firstLabel,
+          label: t("email.label.webhook"),
+          value: escapeHtml(endpoint),
+          mono: true,
+        },
+        {
+          label: t("email.label.firstAttempt"),
+          value: escapeHtml(firstLabel),
           accent: "warn",
         },
         ...(retried
           ? [
               {
-                label: "Retry",
-                value: retryLabel,
+                label: t("email.label.retry"),
+                value: escapeHtml(retryLabel),
                 accent: "warn" as const,
               },
             ]
           : []),
       ])}
-      ${emailNote(aftermath, "warn")}
-      ${emailButton(details.manageUrl, "Manage webhooks")}
+      ${emailNote(escapeHtml(aftermath), "warn")}
+      ${emailButton(details.manageUrl, button)}
     `,
   };
 }
 
 // Scheduled scan emails
-export function scheduleCreatedEmail(
+export async function scheduleCreatedEmail(
+  locale: Locale,
   url: string,
   frequency: string,
   details: SecurityAlertDetails,
 ) {
-  const safeUrl = escapeHtml(url);
-  const safeFrequency = escapeHtml(frequency);
-  const frequencyLabel =
-    safeFrequency.charAt(0).toUpperCase() + safeFrequency.slice(1);
+  const t = await getTranslator(locale);
+  const frequencyLabel = frequencyWord(frequency, t);
+  const lead = t("emailScan.scheduleCreated.lead", { app: APP_NAME });
+  const note = t("emailScan.scheduleCreated.note");
   return {
     template: "scheduleCreated",
-    preheader: `${frequencyLabel} scans of ${url}, starting from the next run.`,
-    subject: `Scheduled scan created for ${hostOf(url)}`,
-    text: `A new recurring scan of ${url} was just added to your ${APP_NAME} account, running ${frequency}.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't set this up, delete it from your profile.`,
+    locale,
+    preheader: t("emailScan.scheduleCreated.preheader", {
+      url,
+      frequency: frequencyLabel,
+    }),
+    subject: t("emailScan.scheduleCreated.subject", { host: hostOf(url) }),
+    text: `${lead}\n\n${field(t, t("email.label.target"), url)}\n${field(t, t("email.label.frequency"), frequencyLabel)}\n${securityText(details, t)}\n\n${note}`,
     html: `
-      ${emailHeading("Scheduled scan created")}
-      ${emailLead(`A new recurring scan was just added to your ${APP_NAME} account.`)}
+      ${emailHeading(t("emailScan.scheduleCreated.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
         {
-          label: "Target",
-          value: safeUrl,
+          label: t("email.label.target"),
+          value: escapeHtml(url),
           mono: true,
           accent: "brand",
         },
-        { label: "Frequency", value: frequencyLabel },
-        ...securityDetailRows(details),
+        {
+          label: t("email.label.frequency"),
+          value: escapeHtml(frequencyLabel),
+        },
+        ...securityDetailRows(details, t),
       ])}
-      ${emailNote(
-        "If you didn't set this up, delete it from your profile.",
-        "warn",
-      )}
+      ${emailNote(note, "warn")}
     `,
   };
 }
 
-export function scheduleDeletedEmail(
+/** The keys of lib/scanner/schedule-timing.ts's FREQUENCIES, as words. */
+const FREQUENCY_KEYS: Record<string, MessageKey> = {
+  hourly: "email.frequency.hourly",
+  "6hourly": "email.frequency.sixHourly",
+  daily: "email.frequency.daily",
+  weekly: "email.frequency.weekly",
+  monthly: "email.frequency.monthly",
+};
+
+/** A schedule frequency key in the reader's language; an unknown one as it is. */
+function frequencyWord(frequency: string, t: Translator): string {
+  return Object.hasOwn(FREQUENCY_KEYS, frequency)
+    ? t(FREQUENCY_KEYS[frequency])
+    : frequency;
+}
+
+export async function scheduleDeletedEmail(
+  locale: Locale,
   url: string,
   details: SecurityAlertDetails,
 ) {
-  const safeUrl = escapeHtml(url);
+  const t = await getTranslator(locale);
+  const lead = t("emailScan.scheduleDeleted.lead", { app: APP_NAME });
+  const note = t("emailScan.scheduleDeleted.note");
   return {
     template: "scheduleDeleted",
-    preheader: `No more automatic scans of ${url}.`,
-    subject: `Scheduled scan deleted for ${hostOf(url)}`,
-    text: `The recurring scan of ${url} was just removed from your ${APP_NAME} account.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't remove it, review your account activity and change your password.`,
+    locale,
+    preheader: t("emailScan.scheduleDeleted.preheader", { url }),
+    subject: t("emailScan.scheduleDeleted.subject", { host: hostOf(url) }),
+    text: `${lead}\n\n${field(t, t("email.label.target"), url)}\n${securityText(details, t)}\n\n${note}`,
     html: `
-      ${emailHeading("Scheduled scan deleted")}
-      ${emailLead(`A recurring scan was just removed from your ${APP_NAME} account.`)}
+      ${emailHeading(t("emailScan.scheduleDeleted.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
         {
-          label: "Target",
-          value: safeUrl,
+          label: t("email.label.target"),
+          value: escapeHtml(url),
           mono: true,
           accent: "brand",
         },
-        { label: "Status", value: "Deleted", accent: "bad" },
-        ...securityDetailRows(details),
+        {
+          label: t("email.label.status"),
+          value: t("email.status.deleted"),
+          accent: "bad",
+        },
+        ...securityDetailRows(details, t),
       ])}
-      ${emailNote(
-        "If you didn't remove it, review your account activity and change your password.",
-        "warn",
-      )}
+      ${emailNote(note, "warn")}
     `,
   };
 }
@@ -2026,29 +2300,37 @@ export function scheduleDeletedEmail(
  * `SecurityAlertDetails` (IP/device) here: there is no request to attribute
  * this to, it was raised by the background worker.
  */
-export function scheduleDisabledEmail(url: string, reason: string) {
-  const safeUrl = escapeHtml(url);
-  const safeReason = escapeHtml(reason);
+export async function scheduleDisabledEmail(
+  locale: Locale,
+  url: string,
+  reason: string,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailScan.scheduleDisabled.lead");
+  const body = t("emailScan.scheduleDisabled.body");
   return {
     template: "scheduleDisabled",
-    preheader: `${sentence(sentenceCase(reason))} No further runs until the target passes the check again.`,
-    subject: `Scheduled scan disabled for ${hostOf(url)}`,
-    text: `Your recurring scan of ${url} was turned off because the target no longer passes our safety check: ${reason}\n\nNo more automatic scans will run for this schedule. Remove it from your profile, or re-add it once the target passes the safety check again.`,
+    locale,
+    preheader: t("emailScan.scheduleDisabled.preheader"),
+    subject: t("emailScan.scheduleDisabled.subject", { host: hostOf(url) }),
+    text: `${lead}\n\n${field(t, t("email.label.target"), url)}\n${field(t, t("email.label.reason"), reason)}\n\n${body}`,
     html: `
-      ${emailHeading("Scheduled scan disabled")}
-      ${emailLead("A recurring scan was turned off because its target stopped passing our safety check.")}
+      ${emailHeading(t("emailScan.scheduleDisabled.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
         {
-          label: "Target",
-          value: safeUrl,
+          label: t("email.label.target"),
+          value: escapeHtml(url),
           mono: true,
           accent: "brand",
         },
-        { label: "Reason", value: safeReason, accent: "bad" },
+        {
+          label: t("email.label.reason"),
+          value: escapeHtml(reason),
+          accent: "bad",
+        },
       ])}
-      ${emailParagraph(
-        "No more automatic scans will run for this schedule. Remove it from your profile, or re-add it once the target passes the safety check again.",
-      )}
+      ${emailParagraph(body)}
     `,
   };
 }
@@ -2062,187 +2344,268 @@ export function scheduleDisabledEmail(url: string, reason: string) {
  * reason is the sanitised one (lib/api/scan-error-message.ts), never the raw
  * error text.
  */
-export function scheduledScanFailedEmail(
-  frequencyLabel: string,
+export async function scheduledScanFailedEmail(
+  locale: Locale,
+  /** The schedule's frequency key (daily, weekly, ...). */
+  frequency: string,
   url: string,
   reason: string,
 ) {
-  const safeUrl = escapeHtml(url);
-  const safeReason = escapeHtml(reason);
+  const t = await getTranslator(locale);
+  const schedule = frequencyWord(frequency, t);
+  const lead = t("emailScan.scheduledFailed.lead");
+  const body = t("emailScan.scheduledFailed.body");
   return {
     template: "scheduledScanFailed",
-    preheader: `${sentenceCase(reason)} We will try again on the usual schedule.`,
-    subject: `Scheduled scan could not run for ${hostOf(url)}`,
-    text: `Your ${frequencyLabel.toLowerCase()} scan of ${url} could not complete: ${reason}\n\nThe schedule is still on and will try again as usual. You will not get another email about it until a run succeeds and then fails again, so this is not going to fill your inbox.\n\nIf the site is meant to be reachable, it is worth a look: a scan that cannot run is not the same as a scan that found nothing.`,
+    locale,
+    preheader: t("emailScan.scheduledFailed.preheader"),
+    subject: t("emailScan.scheduledFailed.subject", { host: hostOf(url) }),
+    text: `${lead}\n\n${field(t, t("email.label.target"), url)}\n${field(t, t("email.label.schedule"), schedule)}\n${field(t, t("email.label.whatHappened"), reason)}\n\n${body}`,
     html: `
-      ${emailHeading("A scheduled scan could not run")}
-      ${emailLead("The schedule is still on. This is the one email you get until a run succeeds and then fails again.")}
+      ${emailHeading(t("emailScan.scheduledFailed.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Target", value: safeUrl, mono: true, accent: "brand" },
-        { label: "Schedule", value: escapeHtml(frequencyLabel) },
-        { label: "What happened", value: safeReason, accent: "bad" },
+        {
+          label: t("email.label.target"),
+          value: escapeHtml(url),
+          mono: true,
+          accent: "brand",
+        },
+        { label: t("email.label.schedule"), value: escapeHtml(schedule) },
+        {
+          label: t("email.label.whatHappened"),
+          value: escapeHtml(reason),
+          accent: "bad",
+        },
       ])}
-      ${emailParagraph(
-        "A scan that cannot run is not the same as a scan that found nothing, so if the site is meant to be reachable it is worth a look.",
-      )}
+      ${emailParagraph(body)}
     `,
   };
 }
 
 // Data request emails
-export function dataRequestCreatedEmail(
+export async function dataRequestCreatedEmail(
+  locale: Locale,
   requestType: string,
   details: SecurityAlertDetails,
 ) {
-  const typeLabel =
-    requestType === "export" ? "Data Export" : "Account Deletion";
+  const t = await getTranslator(locale);
+  const exporting = requestType === "export";
+  const typeLabel = exporting
+    ? t("emailAccount.dataRequest.export.type")
+    : t("emailAccount.dataRequest.deletion.type");
+  const lead = exporting
+    ? t("emailAccount.dataRequest.export.lead")
+    : t("emailAccount.dataRequest.deletion.lead");
+  const body = t("emailAccount.dataRequest.body", {
+    days: DATA_REQUEST_DAYS,
+  });
   return {
     template: "dataRequestCreated",
-    preheader:
-      "We have 30 days to complete it, and we'll email you the moment it's done.",
-    subject: `We received your ${typeLabel.toLowerCase()} request`,
-    text: `Your ${typeLabel.toLowerCase()} request for your ${APP_NAME} account has been received and is queued for review.\n\nWe'll process this within 30 days, as required by GDPR and similar privacy rules. You'll get another email when it's done.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't make this request, contact support right away.`,
+    locale,
+    preheader: t("emailAccount.dataRequest.preheader", {
+      days: DATA_REQUEST_DAYS,
+    }),
+    subject: exporting
+      ? t("emailAccount.dataRequest.export.subject")
+      : t("emailAccount.dataRequest.deletion.subject"),
+    text: `${lead}\n\n${body}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading(`${typeLabel} request received`)}
-      ${emailLead(`Your ${typeLabel.toLowerCase()} request has been received and is queued for review.`)}
-      ${emailParagraph(
-        "We'll process this within 30 days, as required by GDPR and similar privacy rules. You'll get another email when it's done.",
+      ${emailHeading(
+        exporting
+          ? t("emailAccount.dataRequest.export.heading")
+          : t("emailAccount.dataRequest.deletion.heading"),
       )}
+      ${emailLead(lead)}
+      ${emailParagraph(body)}
       ${emailDetailPanel([
-        { label: "Request type", value: typeLabel },
-        { label: "Status", value: "Pending review", accent: "warn" },
-        ...securityDetailRows(details),
+        { label: t("email.label.requestType"), value: typeLabel },
+        {
+          label: t("email.label.status"),
+          value: t("email.status.pendingReview"),
+          accent: "warn",
+        },
+        ...securityDetailRows(details, t),
       ])}
-      ${securityWarningBlock()}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
+/** The GDPR window the data-request notice promises. */
+const DATA_REQUEST_DAYS = 30;
+
 // Security notification emails
-export function newLoginEmail(
-  location: string,
+export async function newLoginEmail(
+  locale: Locale,
+  /** How the session started, which the notice names as its location. */
+  via: NewLoginVia,
   ipAddress: string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
+  const location =
+    via.kind === "apiKeyNetwork"
+      ? t("emailAccount.newLogin.via.apiKeyNetwork", { key: via.keyName })
+      : t(NEW_LOGIN_VIA_KEYS[via.kind]);
   const sessionsUrl = `${APP_URL}/profile?tab=security`;
+  const lead = t("emailAccount.newLogin.lead", { app: APP_NAME });
+  const button = t("emailAccount.newLogin.button");
   return {
     template: "newLogin",
-    preheader: `${location}, ${ipAddress}. Nothing to do if that was you.`,
-    subject: `New sign-in to your ${APP_NAME} account`,
-    text: `Your ${APP_NAME} account was just accessed.\n\nLocation: ${location}\nIP address: ${ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf that was you, there's nothing to do. If it wasn't, change your password and review your active sessions right away: ${sessionsUrl}`,
+    locale,
+    preheader: t("emailAccount.newLogin.preheader", {
+      location,
+      ip: ipAddress,
+    }),
+    subject: t("emailAccount.newLogin.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, t("email.label.location"), location)}\n${field(t, t("email.label.ipAddress"), ipAddress)}\n${field(t, t("email.label.device"), describeUserAgent(details.userAgent, t))}\n\n${securityWarningText(t)}\n\n${field(t, button, sessionsUrl)}`,
     html: `
-      ${emailHeading("New sign-in to your account")}
-      ${emailLead(`Your ${APP_NAME} account was just accessed. If that was you, there's nothing to do.`)}
+      ${emailHeading(t("emailAccount.newLogin.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Location", value: escapeHtml(location) },
-        { label: "IP address", value: escapeHtml(ipAddress), mono: true },
-        deviceRow(details.userAgent),
+        { label: t("email.label.location"), value: escapeHtml(location) },
+        {
+          label: t("email.label.ipAddress"),
+          value: escapeHtml(ipAddress),
+          mono: true,
+        },
+        deviceRow(details.userAgent, t),
       ])}
-      ${securityWarningBlock()}
-      ${emailButton(sessionsUrl, "Review active sessions")}
+      ${securityWarningBlock(t)}
+      ${emailButton(sessionsUrl, button)}
     `,
   };
 }
 
-export function failedLoginAttemptsEmail(
+/** Where a new sign-in came from, as the sign-in paths report it. */
+export type NewLoginVia =
+  | { kind: "twoFactor" | "trustedDevice" | "newSession" | "newNetwork" }
+  | { kind: "apiKeyNetwork"; keyName: string };
+
+const NEW_LOGIN_VIA_KEYS: Record<
+  Exclude<NewLoginVia["kind"], "apiKeyNetwork">,
+  MessageKey
+> = {
+  twoFactor: "emailAccount.newLogin.via.twoFactor",
+  trustedDevice: "emailAccount.newLogin.via.trustedDevice",
+  newSession: "emailAccount.newLogin.via.newSession",
+  newNetwork: "emailAccount.newLogin.via.newNetwork",
+};
+
+export async function failedLoginAttemptsEmail(
+  locale: Locale,
   attempts: number,
   ipAddress: string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.failedLogins.lead", {
+    attempts,
+    app: APP_NAME,
+  });
+  const note = t("emailAccount.failedLogins.note");
   return {
     template: "failedLoginAttempts",
-    preheader: `${attempts} failed sign-in attempts, so new ones are refused for now. Your account is fine.`,
-    subject: `Failed sign-in attempts on your ${APP_NAME} account`,
-    text: `There were ${attempts} failed sign-in attempts on your ${APP_NAME} account in a short window, so new attempts are refused for now. They can come from more than one address: the one below is the latest.\n\nFailed attempts: ${attempts}\nLatest IP address: ${ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf that was you, no action is needed. If not, change your password and turn on two-factor authentication now.`,
+    locale,
+    preheader: t("emailAccount.failedLogins.preheader", { attempts }),
+    subject: t("emailAccount.failedLogins.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, t("email.label.failedAttempts"), attempts)}\n${field(t, t("email.label.latestIpAddress"), ipAddress)}\n${field(t, t("email.label.device"), describeUserAgent(details.userAgent, t))}\n\n${note}`,
     html: `
-      ${emailHeading("Repeated failed sign-in attempts")}
-      ${emailLead(`There were ${attempts} failed sign-in attempts on your ${APP_NAME} account in a short window, so new attempts are refused for now. They can come from more than one address: the one below is the latest.`)}
+      ${emailHeading(t("emailAccount.failedLogins.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Failed attempts", value: String(attempts) },
+        { label: t("email.label.failedAttempts"), value: String(attempts) },
         {
-          label: "Latest IP address",
+          label: t("email.label.latestIpAddress"),
           value: escapeHtml(ipAddress),
           mono: true,
         },
-        deviceRow(details.userAgent),
+        deviceRow(details.userAgent, t),
       ])}
-      ${emailNote(
-        "If that was you, no action is needed. If not, change your password and turn on two-factor authentication now.",
-        "bad",
-      )}
+      ${emailNote(note, "bad")}
     `,
   };
 }
 
 // keyName: an account with several keys (CI, a staging deploy, a laptop) had
 // no way to tell from this email which one was stuck in a retry loop.
-export function rateLimitedEmail(
+export async function rateLimitedEmail(
+  locale: Locale,
   ipAddress: string,
   _details: SecurityAlertDetails,
   keyName: string,
 ) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.rateLimited.lead", { app: APP_NAME });
+  const note = t("emailAccount.rateLimited.note", {
+    hours: RATE_LIMIT_WINDOW_HOURS,
+  });
+  const status = t("email.status.rateLimited");
   return {
     template: "rateLimited",
-    preheader: `${keyName} was throttled from ${ipAddress}. Requests resume when the window resets.`,
-    subject: `Your ${APP_NAME} API key was rate limited`,
-    text: `Your ${APP_NAME} API key hit its request limit and is temporarily throttled. Requests will start going through again once the window resets.\n\nKey name: ${keyName}\nIP address: ${ipAddress}\nStatus: Rate limited\n\nThe limit is tied to your plan and resets within 24 hours. If you're hitting it often, spread requests out or upgrade for more headroom.`,
+    locale,
+    preheader: t("emailAccount.rateLimited.preheader", {
+      key: keyName,
+      ip: ipAddress,
+    }),
+    subject: t("emailAccount.rateLimited.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, t("email.label.keyName"), keyName)}\n${field(t, t("email.label.ipAddress"), ipAddress)}\n${field(t, t("email.label.status"), status)}\n\n${note}`,
     html: `
-      ${emailHeading("Your API key was rate limited")}
-      ${emailLead(`Your ${APP_NAME} API key hit its request limit and is temporarily throttled. Requests will start going through again once the window resets.`)}
+      ${emailHeading(t("emailAccount.rateLimited.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Key name", value: escapeHtml(keyName) },
-        { label: "IP address", value: escapeHtml(ipAddress), mono: true },
+        { label: t("email.label.keyName"), value: escapeHtml(keyName) },
         {
-          label: "Status",
-          value: "Rate limited",
-          accent: "warn",
+          label: t("email.label.ipAddress"),
+          value: escapeHtml(ipAddress),
+          mono: true,
         },
+        { label: t("email.label.status"), value: status, accent: "warn" },
       ])}
-      ${emailNote(
-        "The limit is tied to your plan and resets within 24 hours. If you're hitting it often, spread requests out or upgrade for more headroom.",
-      )}
+      ${emailNote(note)}
     `,
   };
 }
 
-export function apiKeyRotationEmail(
+/** The window the API request limit resets in, as the notice states it. */
+const RATE_LIMIT_WINDOW_HOURS = 24;
+
+export async function apiKeyRotationEmail(
+  locale: Locale,
   keyName: string,
-  newKeyCreatedAt: string,
+  newKeyCreatedAt: Date | string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
+  const created =
+    createFormatters(locale).dateTime(newKeyCreatedAt) ??
+    String(newKeyCreatedAt);
+  const lead = t("emailAccount.apiKeyRotated.lead", { app: APP_NAME });
   return {
     template: "apiKeyRotation",
-    preheader: `${keyName} has a new secret. The old one stopped working immediately.`,
-    subject: `An API key was rotated on your ${APP_NAME} account`,
-    text: `An API key on your ${APP_NAME} account was just rotated. The old key stops working and a new one takes its place.\n\nKey name: ${keyName}\nNew key created: ${newKeyCreatedAt}\nIP address: ${details.ipAddress}\n\nIf you didn't rotate this key, revoke it from your API settings and email ${SUPPORT_EMAIL}.`,
+    locale,
+    preheader: t("emailAccount.apiKeyRotated.preheader", { key: keyName }),
+    subject: t("emailAccount.apiKeyRotated.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${field(t, t("email.label.keyName"), keyName)}\n${field(t, t("email.label.newKeyCreated"), created)}\n${field(t, t("email.label.ipAddress"), details.ipAddress)}\n\n${t("emailAccount.apiKeyRotated.note", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("An API key was rotated")}
-      ${emailLead(`An API key on your ${APP_NAME} account was just rotated. The old key stops working and a new one takes its place.`)}
+      ${emailHeading(t("emailAccount.apiKeyRotated.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Key name", value: escapeHtml(keyName) },
-        { label: "New key created", value: escapeHtml(newKeyCreatedAt) },
+        { label: t("email.label.keyName"), value: escapeHtml(keyName) },
+        { label: t("email.label.newKeyCreated"), value: escapeHtml(created) },
         {
-          label: "IP address",
+          label: t("email.label.ipAddress"),
           value: escapeHtml(details.ipAddress),
           mono: true,
         },
       ])}
       ${emailNote(
-        `If you didn't rotate this key, revoke it from your API settings and email ${supportLink()}.`,
+        t("emailAccount.apiKeyRotated.note", { support: supportLink() }),
         "warn",
       )}
     `,
   };
-}
-
-/** Upper-cases the first letter, for a value that has to open a sentence. */
-function sentenceCase(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-/** Ends a sentence, without doubling a full stop the value already carries. */
-function sentence(value: string): string {
-  return /[.!?]$/.test(value) ? value : `${value}.`;
 }
 
 /**
@@ -2261,12 +2624,8 @@ function hostOf(url: string): string {
   }
 }
 
-/** "10 minutes" / "1 minute", for copy that has to follow a live setting. */
-function minutesCopy(minutes: number): string {
-  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
-}
-
-export function email2FACodeEmail(
+export async function email2FACodeEmail(
+  locale: Locale,
   code: string,
   // EMAIL_2FA_CODE_EXPIRY_MINUTES is admin-editable, and the call sites
   // already resolve it one line above their INSERT. Hardcoding "10 minutes"
@@ -2275,81 +2634,97 @@ export function email2FACodeEmail(
   // then report as codes "expiring early".
   expiryMinutes: number = CONFIG_EMAIL_2FA_CODE_EXPIRY_MINUTES,
 ) {
-  const window = minutesCopy(expiryMinutes);
+  const t = await getTranslator(locale);
+  const minutes = expiryMinutes;
+  const note = t("emailAccount.signInCode.note", { app: APP_NAME });
+  const neverShare = t("emailAccount.signInCode.neverShare");
   return {
     template: "email2FACode",
-    preheader: `The code expires in ${window}. We will never ask you to share it.`,
+    locale,
+    preheader: t("emailAccount.signInCode.preheader", { minutes }),
     // Never the code itself: a subject is on the lock screen, in the inbox
     // list and in search, which is why derivePreheader already keeps codes
     // out of the preheader.
-    subject: `Your ${APP_NAME} sign-in code`,
-    text: `Your ${APP_NAME} sign-in code is ${code}. It expires in ${window}.\n\nDon't share this code with anyone. ${APP_NAME} will never ask you for it. If you didn't try to sign in, change your password.`,
+    subject: t("emailAccount.signInCode.subject", { app: APP_NAME }),
+    text: `${t("emailAccount.signInCode.textCode", { app: APP_NAME, code, minutes })}\n\n${neverShare} ${note}`,
     html: `
-      ${emailHeading("Your sign-in code")}
-      ${emailLead("Enter this code to finish signing in.")}
-      ${emailCodeBlock(code, `Works for ${window}, once`)}
-      ${emailNote(
-        `${emailStrong("Never share it.")} ${APP_NAME} will not ask you for this code. If you didn't try to sign in, change your password.`,
-        "warn",
-      )}
+      ${emailHeading(t("emailAccount.signInCode.heading"))}
+      ${emailLead(t("emailAccount.signInCode.lead"))}
+      ${emailCodeBlock(code, t("emailAccount.signInCode.caption", { minutes }))}
+      ${emailNote(`${emailStrong(neverShare)} ${note}`, "warn")}
     `,
   };
 }
 
-export function billingVerificationCodeEmail(
+export async function billingVerificationCodeEmail(
+  locale: Locale,
   code: string,
   expiryMinutes: number = CONFIG_BILLING_VERIFY_CODE_EXPIRY_MINUTES,
 ) {
-  const window = minutesCopy(expiryMinutes);
+  const t = await getTranslator(locale);
+  const minutes = expiryMinutes;
+  const note = t("emailBilling.code.note");
+  const body = t("emailBilling.code.body");
   return {
     template: "billingVerificationCode",
-    preheader: `The code expires in ${window} and unlocks billing once.`,
-    subject: `Your ${APP_NAME} billing access code`,
-    text: `Your ${APP_NAME} billing access code is ${code}. It expires in ${window}.\n\nYou'll need a fresh code each time you open billing. Don't share it with anyone. We ask for this so payment details stay locked even if someone reaches your account, since only your email can unlock them.\n\nIf you didn't request this, secure your account.`,
+    locale,
+    preheader: t("emailBilling.code.preheader", { minutes }),
+    subject: t("emailBilling.code.subject", { app: APP_NAME }),
+    text: `${t("emailBilling.code.textCode", { app: APP_NAME, code, minutes })}\n\n${note} ${body}\n\n${t("emailBilling.code.ignore")}`,
     html: `
-      ${emailHeading("Billing access code")}
-      ${emailLead("Enter this code to view your billing details.")}
-      ${emailCodeBlock(code, `Works for ${window}`)}
-      ${emailNote(
-        `You'll need a fresh code each time you open billing. Don't share it with anyone.`,
-        "warn",
-      )}
-      ${emailParagraph(
-        "We ask for this so payment details stay locked even if someone reaches your account, since only your email can unlock them.",
-      )}
+      ${emailHeading(t("emailBilling.code.heading"))}
+      ${emailLead(t("emailBilling.code.lead"))}
+      ${emailCodeBlock(code, t("emailBilling.code.caption", { minutes }))}
+      ${emailNote(note, "warn")}
+      ${emailParagraph(body)}
     `,
   };
 }
 
-export function email2FAEnabledEmail(details: SecurityAlertDetails) {
+export async function email2FAEnabledEmail(
+  locale: Locale,
+  details: SecurityAlertDetails,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.emailTwoFactorEnabled.lead", { app: APP_NAME });
   return {
     template: "email2FAEnabled",
-    preheader: "Each sign-in now sends a verification code to this address.",
-    subject: `Email two-factor authentication is on for your ${APP_NAME} account`,
-    text: `Email-based two-factor authentication was just turned on for your ${APP_NAME} account. You'll get a verification code by email each time you sign in.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.emailTwoFactorEnabled.preheader"),
+    subject: t("emailAccount.emailTwoFactorEnabled.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Email two-factor authentication is on")}
-      ${emailLead(`Email-based two-factor authentication was just turned on for your ${APP_NAME} account. You'll get a verification code by email each time you sign in.`)}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(t("emailAccount.emailTwoFactorEnabled.heading"))}
+      ${emailLead(lead)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
-export function email2FADisabledEmail(details: SecurityAlertDetails) {
+export async function email2FADisabledEmail(
+  locale: Locale,
+  details: SecurityAlertDetails,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.emailTwoFactorDisabled.lead", {
+    app: APP_NAME,
+  });
+  const body = t("emailAccount.emailTwoFactorDisabled.body");
   return {
     template: "email2FADisabled",
-    preheader: "Sign-in no longer sends a verification code to this address.",
-    subject: `Email two-factor authentication is off for your ${APP_NAME} account`,
-    text: `Email-based two-factor authentication was just turned off for your ${APP_NAME} account. Signing in no longer sends a verification code by email.\n\nTwo-factor authentication makes a stolen password much harder to use. You can turn it back on anytime in your security settings.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away.`,
+    locale,
+    preheader: t("emailAccount.emailTwoFactorDisabled.preheader"),
+    subject: t("emailAccount.emailTwoFactorDisabled.subject", {
+      app: APP_NAME,
+    }),
+    text: `${lead}\n\n${body}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("Email two-factor authentication is off")}
-      ${emailLead(`Email-based two-factor authentication was just turned off for your ${APP_NAME} account. Signing in no longer sends a verification code by email.`)}
-      ${emailParagraph(
-        "Two-factor authentication makes a stolen password much harder to use. You can turn it back on anytime in your security settings.",
-      )}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(t("emailAccount.emailTwoFactorDisabled.heading"))}
+      ${emailLead(lead)}
+      ${emailParagraph(body)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
@@ -2364,19 +2739,16 @@ export interface AdminNotificationInput {
   timestamp: Date;
 }
 
-export function adminNotificationEmail(input: AdminNotificationInput) {
-  const userName = escapeHtml(input.userName);
-  const adminName = escapeHtml(input.adminName);
+export async function adminNotificationEmail(
+  locale: Locale,
+  input: AdminNotificationInput,
+) {
+  const t = await getTranslator(locale);
   const title = escapeHtml(input.title);
   const message = escapeHtml(input.message).replace(/\n/g, "<br>");
-  const timestamp = input.timestamp.toLocaleString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const timestamp =
+    createFormatters(locale).dateTime(input.timestamp) ??
+    input.timestamp.toISOString();
 
   // The message type only sets an accent colour now (the old map carried an
   // emoji icon and a filled banner; both are gone). The accent rides on the
@@ -2392,22 +2764,36 @@ export function adminNotificationEmail(input: AdminNotificationInput) {
     alert: "bad",
   };
   const accent = typeAccent[input.type ?? "info"];
+  const from = (admin: string) =>
+    t("emailAccount.adminMessage.from", { admin, app: APP_NAME });
 
   return {
     template: "adminNotification",
-    preheader: `From ${input.adminName} on the ${APP_NAME} team.`,
+    locale,
+    preheader: t("emailAccount.adminMessage.preheader", {
+      admin: input.adminName,
+      app: APP_NAME,
+    }),
     subject: input.title,
-    text: `Hi ${input.userName},\n\n${input.title}\n\n${input.message}\n\nFrom: ${input.adminName} (${APP_NAME} team)\nSent: ${timestamp}\n\nIf anything here needs clarifying, reach the team at ${SUPPORT_EMAIL}.`,
+    text: `${t("email.greeting", { name: input.userName })}\n\n${input.title}\n\n${input.message}\n\n${field(t, t("email.label.from"), from(input.adminName))}\n${field(t, t("email.label.sent"), timestamp)}\n\n${t("emailAccount.adminMessage.footer", { support: SUPPORT_EMAIL })}`,
     html: `
       ${emailHeading(title)}
-      ${emailLead(`Hi ${userName}, a message from the ${APP_NAME} team.`)}
+      ${emailLead(
+        t("emailAccount.adminMessage.lead", {
+          name: escapeHtml(input.userName),
+          app: APP_NAME,
+        }),
+      )}
       ${emailNote(message, accent)}
       ${emailDetailPanel([
-        { label: "From", value: `${adminName} (${APP_NAME} team)` },
-        { label: "Sent", value: escapeHtml(timestamp) },
+        {
+          label: t("email.label.from"),
+          value: from(escapeHtml(input.adminName)),
+        },
+        { label: t("email.label.sent"), value: escapeHtml(timestamp) },
       ])}
       ${emailParagraph(
-        `If anything here needs clarifying, reach the team at ${supportLink()}.`,
+        t("emailAccount.adminMessage.footer", { support: supportLink() }),
       )}
     `,
   };
@@ -2423,34 +2809,47 @@ export interface ScanCompleteSummary {
   total: number;
 }
 
-export function scanCompleteEmail(
+export async function scanCompleteEmail(
+  locale: Locale,
   url: string,
   summary: ScanCompleteSummary,
   duration: number,
   scanHistoryId?: number,
 ) {
-  const safeUrl = escapeHtml(url);
-  const durationSecs = (duration / 1000).toFixed(1);
+  const t = await getTranslator(locale);
+  const severityLabel = await getSeverityLabeller(locale);
   const viewLink = scanHistoryId
     ? `${APP_URL}/history/${scanHistoryId}`
     : `${APP_URL}/history`;
-  const findingCount = pluralize(summary.total, "finding");
+  const count = summary.total;
+  const took = t("email.duration", { seconds: duration / 1000 });
+  const host = hostOf(url);
+  const monoHost = emailMono(escapeHtml(host));
 
   // One strip for the scan report, the scheduled-scan report and the bulk
   // report, so the same five severities are never drawn from two ramps.
-  const strip = severityStrip(summary, `${findingCount} in this scan`);
-  const host = emailMono(escapeHtml(hostOf(url)));
+  const strip = severityStrip(
+    summary,
+    t("emailScan.scanComplete.strip", { count }),
+  );
 
   const lead =
-    summary.total === 0
-      ? `We finished scanning ${host} in ${durationSecs}s and found nothing to flag.`
-      : `We finished scanning ${host} in ${durationSecs}s and reported ${findingCount}.${summary.critical === 0 ? " Nothing is critical." : ""}`;
+    count === 0
+      ? t("emailScan.scanComplete.leadClean", {
+          host: monoHost,
+          duration: took,
+        })
+      : `${t("emailScan.scanComplete.leadFindings", { host: monoHost, duration: took, count })}${summary.critical === 0 ? ` ${t("emailScan.scanComplete.noCritical")}` : ""}`;
 
   const priority = summary.critical + summary.high;
   const priorityNote =
     priority > 0
       ? emailNote(
-          `${summary.critical} critical and ${summary.high} high severity ${priority === 1 ? "finding is" : "findings are"} in this report. Start with those.`,
+          t("emailScan.priority", {
+            critical: summary.critical,
+            high: summary.high,
+            total: priority,
+          }),
           "bad",
         )
       : "";
@@ -2460,42 +2859,63 @@ export function scanCompleteEmail(
   // duration. A recipient scanning an inbox can now tell a clean scan from
   // one with two criticals without opening the mail, which is the judgement
   // this email exists to let them make.
-  const countBreakdown = [
-    summary.critical > 0 ? `${summary.critical} critical` : "",
-    summary.high > 0 ? `${summary.high} high` : "",
-    summary.medium > 0 ? `${summary.medium} medium` : "",
-    summary.low > 0 ? `${summary.low} low` : "",
-    summary.info > 0 ? `${summary.info} info` : "",
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const breakdown = new Intl.ListFormat(locale, {
+    style: "short",
+    type: "unit",
+  }).format(
+    SEVERITY_NAMES.filter((s) => summary[s] > 0).map(
+      (s) => `${summary[s]} ${severityLabel(s)}`,
+    ),
+  );
   const textLead =
-    summary.total === 0
-      ? `Nothing to flag on ${url}, scanned in ${durationSecs}s.`
-      : `${countBreakdown} on ${url}, scanned in ${durationSecs}s.`;
+    count === 0
+      ? t("emailScan.scanComplete.textClean", { url, duration: took })
+      : t("emailScan.scanComplete.textFindings", {
+          breakdown,
+          url,
+          duration: took,
+        });
+  const findings = t("emailScan.scanComplete.findings", { count });
+  const button = t("emailScan.openReport");
 
   return {
     template: "scanComplete",
+    locale,
     preheader: textLead,
-    subject: `${hostOf(url)}: scan complete, ${findingCount}`,
-    text: `${textLead}\n\nFindings:\n- Critical: ${summary.critical}\n- High: ${summary.high}\n- Medium: ${summary.medium}\n- Low: ${summary.low}\n- Info: ${summary.info}\nTotal: ${summary.total}\n\nView the full report: ${viewLink}`,
+    subject: t("emailScan.scanComplete.subject", { host, count }),
+    text: `${textLead}\n\n${severityTable(summary, severityLabel, t)}\n\n${field(t, button, viewLink)}`,
     html: `
-      ${emailHeading(`Scan finished: ${findingCount} on ${host}`)}
+      ${emailHeading(t("emailScan.scanComplete.heading", { count, host: monoHost }))}
       ${emailLead(lead)}
       ${strip}
-      ${emailButton(viewLink, "Open the report")}
+      ${emailButton(viewLink, button)}
       ${emailDetailPanel([
         {
-          label: "Target",
-          value: safeUrl,
+          label: t("email.label.target"),
+          value: escapeHtml(url),
           mono: true,
         },
-        { label: "Findings", value: findingCount },
-        { label: "Scan time", value: `${durationSecs}s` },
+        { label: t("email.label.findings"), value: findings },
+        { label: t("email.label.scanTime"), value: took },
       ])}
       ${priorityNote}
     `,
   };
+}
+
+const SEVERITY_NAMES = ["critical", "high", "medium", "low", "info"] as const;
+
+/** The per-severity counts and the total, one line each, for a text part. */
+function severityTable(
+  summary: ScanCompleteSummary,
+  severityLabel: (severity: SeverityName) => string,
+  t: Translator,
+): string {
+  return [
+    `${t("email.label.findings")}:`,
+    ...SEVERITY_NAMES.map((s) => `- ${field(t, severityLabel(s), summary[s])}`),
+    field(t, t("email.label.total"), summary.total),
+  ].join("\n");
 }
 
 /** Minimal shape the critical-findings alert needs from a finding -- kept
@@ -2525,14 +2945,19 @@ function severityCounts(items: CriticalFindingSummary[]) {
 // Said once, under the lists. The alert used to say "These pose real risk"
 // in a red note and again in the plain-text part, and "worth looking at now"
 // in the lead.
-function fixHint(critical: number): string {
-  const steps = "Every finding in the report lists the steps to fix it.";
+function fixHint(critical: number, t: Translator): string {
+  const steps = t("emailScan.critical.fixSteps");
   if (critical === 0) return steps;
-  return `Start with the critical ${critical === 1 ? "one" : "ones"}. ${steps}`;
+  return `${t("emailScan.critical.fixCritical", { count: critical })} ${steps}`;
 }
 
-function findingListText(items: CriticalFindingSummary[]): string {
-  return items.map((f) => `  - [${f.severity}] ${f.title}`).join("\n");
+function findingListText(
+  items: CriticalFindingSummary[],
+  severityLabel: (severity: SeverityName) => string,
+): string {
+  return items
+    .map((f) => `  - [${severityLabel(f.severity as SeverityName)}] ${f.title}`)
+    .join("\n");
 }
 
 /**
@@ -2545,114 +2970,152 @@ function findingListText(items: CriticalFindingSummary[]): string {
  * anything marked false_positive) -- shown for context so the email
  * distinguishes "this just appeared" from "this was already known about."
  */
-export function criticalFindingsEmail(
+export async function criticalFindingsEmail(
+  locale: Locale,
   url: string,
   newFindings: CriticalFindingSummary[],
   outstandingFindings: CriticalFindingSummary[],
   scanHistoryId?: number,
 ) {
+  const t = await getTranslator(locale);
+  const severityLabel = await getSeverityLabeller(locale);
   const safeUrl = escapeHtml(url);
+  const host = hostOf(url);
+  const monoHost = emailMono(escapeHtml(host));
   const viewLink = scanHistoryId
     ? `${APP_URL}/history/${scanHistoryId}`
     : `${APP_URL}/history`;
-
-  const newCritical = newFindings.filter(
-    (f) => f.severity === "critical",
-  ).length;
-  const newHigh = newFindings.filter((f) => f.severity === "high").length;
-  const newWord = newFindings.length === 1 ? "finding" : "findings";
+  const button = t("emailScan.openReport");
+  const risk = t("emailScan.critical.risk");
+  const listNew = t("emailScan.critical.listNew");
+  const listOutstanding = t("emailScan.critical.listOutstanding");
+  const open = outstandingFindings.length;
+  const outstandingText = `${listOutstanding} (${open}):\n${findingListText(outstandingFindings, severityLabel)}`;
 
   // Nothing new is the Critical findings switch on a rescan that still has a
   // known critical (lib/webhooks/scan-notifications.ts). The wording below
   // would call that "0 new critical/high findings" above an empty panel.
   if (newFindings.length === 0) {
-    const stillOpen = pluralize(outstandingFindings.length, "critical finding");
     return {
       template: "criticalFindings",
-      preheader: `${url}: ${stillOpen} still open from before.`,
-      subject: `${hostOf(url)}: ${stillOpen} still open`,
-      text: `Critical findings are still open on your latest scan.\n\nURL: ${url}\n\nStill outstanding from before (${outstandingFindings.length}):\n${findingListText(outstandingFindings)}\n\nThese pose real risk. Review and fix them as soon as you can. View the report: ${viewLink}`,
+      locale,
+      preheader: t("emailScan.critical.stillOpen.preheader", {
+        url,
+        count: open,
+      }),
+      subject: t("emailScan.critical.stillOpen.subject", { host, count: open }),
+      text: `${t("emailScan.critical.stillOpen.textIntro")}\n\n${field(t, t("email.label.url"), url)}\n\n${outstandingText}\n\n${risk}\n\n${field(t, button, viewLink)}`,
       html: `
-      ${emailHeading(`Critical findings still open on ${emailMono(escapeHtml(hostOf(url)))}`)}
-      ${emailLead(`Your latest scan of ${emailStrong(safeUrl)} found nothing new, and ${stillOpen} from before ${outstandingFindings.length === 1 ? "is" : "are"} still open.`)}
-      ${severityStrip(severityCounts(outstandingFindings), `${stillOpen} still open`)}
-      ${emailButton(viewLink, "Open the report")}
-      ${findingRows("Still open from before", outstandingFindings)}
-      ${emailParagraph(fixHint(severityCounts(outstandingFindings).critical))}
+      ${emailHeading(t("emailScan.critical.stillOpen.heading", { host: monoHost }))}
+      ${emailLead(t("emailScan.critical.stillOpen.lead", { url: emailStrong(safeUrl), count: open }))}
+      ${severityStrip(severityCounts(outstandingFindings), t("emailScan.critical.stillOpen.strip", { count: open }))}
+      ${emailButton(viewLink, button)}
+      ${findingRows(listOutstanding, outstandingFindings)}
+      ${emailParagraph(fixHint(severityCounts(outstandingFindings).critical, t))}
     `,
     };
   }
 
+  const count = newFindings.length;
+  const newCritical = newFindings.filter(
+    (f) => f.severity === "critical",
+  ).length;
+  const newHigh = newFindings.filter((f) => f.severity === "high").length;
+  const lead = (target: string) =>
+    `${t("emailScan.critical.new.lead", { url: target, count })}${open > 0 ? ` ${t("emailScan.critical.new.leadMore", { count: open })}` : ""}`;
+
   return {
     template: "criticalFindings",
-    preheader: `${url}: ${newFindings.length} new, ${outstandingFindings.length} still open from before.`,
-    subject: `${hostOf(url)}: ${newFindings.length} new critical/high finding${newFindings.length !== 1 ? "s" : ""}`,
-    text: `New critical/high findings on your latest scan.\n\nURL: ${url}\n\nNew since your last scan (${newFindings.length}):\n${findingListText(newFindings)}\n${
-      outstandingFindings.length > 0
-        ? `\nStill outstanding from before (${outstandingFindings.length}):\n${findingListText(outstandingFindings)}\n`
-        : ""
-    }\nThese pose real risk. Review and fix them as soon as you can. View the report: ${viewLink}`,
+    locale,
+    preheader: t("emailScan.critical.new.preheader", { url, count, open }),
+    subject: t("emailScan.critical.new.subject", { host, count }),
+    text: `${t("emailScan.critical.new.textIntro")}\n\n${field(t, t("email.label.url"), url)}\n\n${listNew} (${count}):\n${findingListText(newFindings, severityLabel)}\n${open > 0 ? `\n${outstandingText}\n` : ""}\n${risk}\n\n${field(t, button, viewLink)}`,
     html: `
-      ${emailHeading(`${newFindings.length} new critical or high ${newWord} on ${emailMono(escapeHtml(hostOf(url)))}`)}
-      ${emailLead(`Your latest scan of ${emailStrong(safeUrl)} found ${newFindings.length} ${newWord} that ${newFindings.length === 1 ? "was" : "were"} not in the scan before it.${outstandingFindings.length > 0 ? ` ${outstandingFindings.length} more from earlier ${outstandingFindings.length === 1 ? "is" : "are"} still open.` : ""}`)}
-      ${severityStrip({ critical: newCritical, high: newHigh }, `${newFindings.length} new critical or high ${newWord}`)}
-      ${emailButton(viewLink, "Open the report")}
-      ${findingRows("New since your last scan", newFindings)}
-      ${outstandingFindings.length > 0 ? findingRows("Still open from before", outstandingFindings) : ""}
-      ${emailParagraph(fixHint(newCritical + severityCounts(outstandingFindings).critical))}
+      ${emailHeading(t("emailScan.critical.new.heading", { count, host: monoHost }))}
+      ${emailLead(lead(emailStrong(safeUrl)))}
+      ${severityStrip({ critical: newCritical, high: newHigh }, t("emailScan.critical.new.strip", { count }))}
+      ${emailButton(viewLink, button)}
+      ${findingRows(listNew, newFindings)}
+      ${open > 0 ? findingRows(listOutstanding, outstandingFindings) : ""}
+      ${emailParagraph(fixHint(newCritical + severityCounts(outstandingFindings).critical, t))}
     `,
   };
 }
 
-export function scheduledScanCompleteEmail(
-  scheduleName: string,
+export async function scheduledScanCompleteEmail(
+  locale: Locale,
+  /** The schedule's frequency key (daily, weekly, ...), which names it. */
+  frequency: string,
   url: string,
   summary: ScanCompleteSummary,
   duration: number,
   scanHistoryId?: number,
 ) {
-  const safeName = escapeHtml(scheduleName);
-  const safeUrl = escapeHtml(url);
-  const safeHost = escapeHtml(hostOf(url));
-  const durationSecs = (duration / 1000).toFixed(1);
+  const t = await getTranslator(locale);
+  const severityLabel = await getSeverityLabeller(locale);
+  const schedule = frequencyWord(frequency, t);
+  const safeSchedule = escapeHtml(schedule);
+  const host = hostOf(url);
+  const monoHost = emailMono(escapeHtml(host));
+  const took = t("email.duration", { seconds: duration / 1000 });
   const viewLink = scanHistoryId
     ? `${APP_URL}/history/${scanHistoryId}`
     : `${APP_URL}/history`;
-  const findingCount = pluralize(summary.total, "finding");
+  const count = summary.total;
+  const findings = t("emailScan.scanComplete.findings", { count });
+  const button = t("emailScan.openReport");
 
   const lead =
-    summary.total === 0
-      ? `Your schedule ${emailStrong(safeName)} ran on ${emailMono(safeHost)} in ${durationSecs}s and found nothing to flag.`
-      : `Your schedule ${emailStrong(safeName)} ran on ${emailMono(safeHost)} in ${durationSecs}s and reported ${findingCount}.`;
+    count === 0
+      ? t("emailScan.scheduledComplete.leadClean", {
+          schedule: emailStrong(safeSchedule),
+          host: monoHost,
+          duration: took,
+        })
+      : t("emailScan.scheduledComplete.leadFindings", {
+          schedule: emailStrong(safeSchedule),
+          host: monoHost,
+          duration: took,
+          count,
+        });
 
   const priority = summary.critical + summary.high;
   const priorityNote =
     priority > 0
       ? emailNote(
-          `${summary.critical} critical and ${summary.high} high severity ${priority === 1 ? "finding is" : "findings are"} in this report. Start with those.`,
+          t("emailScan.priority", {
+            critical: summary.critical,
+            high: summary.high,
+            total: priority,
+          }),
           "bad",
         )
       : "";
 
   return {
     template: "scheduledScanComplete",
-    preheader: `${findingCount} on ${url}, scanned in ${durationSecs}s.`,
-    subject: `${hostOf(url)}: scheduled scan "${scheduleName}" complete`,
-    text: `Your scheduled scan "${scheduleName}" finished in ${durationSecs}s.\n\nURL: ${url}\nFindings:\n- Critical: ${summary.critical}\n- High: ${summary.high}\n- Medium: ${summary.medium}\n- Low: ${summary.low}\n- Info: ${summary.info}\nTotal: ${summary.total}\n\nView the full report: ${viewLink}`,
+    locale,
+    preheader: t("emailScan.scheduledComplete.preheader", {
+      count,
+      url,
+      duration: took,
+    }),
+    subject: t("emailScan.scheduledComplete.subject", { host, schedule }),
+    text: `${t("emailScan.scheduledComplete.textIntro", { schedule, duration: took })}\n\n${field(t, t("email.label.url"), url)}\n${severityTable(summary, severityLabel, t)}\n\n${field(t, button, viewLink)}`,
     html: `
-      ${emailHeading(`Scheduled scan finished: ${findingCount}`)}
+      ${emailHeading(t("emailScan.scheduledComplete.heading", { count }))}
       ${emailLead(lead)}
-      ${severityStrip(summary, `${findingCount} in this scan`)}
-      ${emailButton(viewLink, "Open the report")}
+      ${severityStrip(summary, t("emailScan.scanComplete.strip", { count }))}
+      ${emailButton(viewLink, button)}
       ${emailDetailPanel([
-        { label: "Schedule", value: safeName },
+        { label: t("email.label.schedule"), value: safeSchedule },
         {
-          label: "Target",
-          value: safeUrl,
+          label: t("email.label.target"),
+          value: escapeHtml(url),
           mono: true,
         },
-        { label: "Findings", value: findingCount },
-        { label: "Scan time", value: `${durationSecs}s` },
+        { label: t("email.label.findings"), value: findings },
+        { label: t("email.label.scanTime"), value: took },
       ])}
       ${priorityNote}
     `,
@@ -2686,9 +3149,15 @@ export interface PostureDigestData {
   windowDays: number;
 }
 
-function postureFindingListText(items: PostureDigestFinding[]): string {
+function postureFindingListText(
+  items: PostureDigestFinding[],
+  severityLabel: (severity: SeverityName) => string,
+): string {
   return items
-    .map((f) => `  - [${f.severity}] ${f.title} (${f.url})`)
+    .map(
+      (f) =>
+        `  - [${severityLabel(f.severity as SeverityName)}] ${f.title} (${f.url})`,
+    )
     .join("\n");
 }
 
@@ -2701,7 +3170,12 @@ function postureFindingListText(items: PostureDigestFinding[]): string {
  * latest completed scan against what it looked like as of the previous
  * digest. See lib/notifications/posture-digest.ts for how `data` is built.
  */
-export function postureDigestEmail(data: PostureDigestData) {
+export async function postureDigestEmail(
+  locale: Locale,
+  data: PostureDigestData,
+) {
+  const t = await getTranslator(locale);
+  const severityLabel = await getSeverityLabeller(locale);
   const {
     siteCount,
     newFindings,
@@ -2714,94 +3188,110 @@ export function postureDigestEmail(data: PostureDigestData) {
     windowDays,
   } = data;
 
-  const periodLabel = windowDays >= 28 ? "month" : "week";
-  const siteLabel = `${siteCount} site${siteCount !== 1 ? "s" : ""}`;
+  const monthly = windowDays >= 28;
+  const sites = siteCount;
+  const count = newFindingsTotal;
 
   const subject =
-    newFindingsTotal > 0
-      ? `Posture digest: ${newFindingsTotal} new critical/high finding${newFindingsTotal !== 1 ? "s" : ""} across ${siteLabel}`
-      : `Posture digest: ${siteLabel} monitored, nothing new this ${periodLabel}`;
+    count > 0
+      ? t("emailScan.digest.subjectNew", { count, sites })
+      : monthly
+        ? t("emailScan.digest.subjectQuietMonth", { sites })
+        : t("emailScan.digest.subjectQuietWeek", { sites });
 
   const trendCopy: Record<
     PostureDigestData["trend"],
     { accent: EmailAccent; label: string }
   > = {
-    up: {
-      accent: "bad",
-      label: "Open critical/high findings increased",
-    },
-    down: {
-      accent: "ok",
-      label: "Open critical/high findings decreased",
-    },
-    flat: {
-      accent: "neutral",
-      label: "Open critical/high findings unchanged",
-    },
+    up: { accent: "bad", label: t("emailScan.digest.trendUp") },
+    down: { accent: "ok", label: t("emailScan.digest.trendDown") },
+    flat: { accent: "neutral", label: t("emailScan.digest.trendFlat") },
   };
   const trend_ = trendCopy[trend];
 
-  const findingsLabel = "New since your last digest";
+  const findingsLabel = t("emailScan.digest.listLabel");
+  const button = t("emailScan.digest.button");
+  const historyUrl = `${APP_URL}/history`;
 
-  const text = `Your ${periodLabel}ly posture digest across ${siteLabel}.\n\nNew critical/high findings since your last digest: ${newFindingsTotal}\n${
-    newFindings.length > 0 ? `\n${postureFindingListText(newFindings)}\n` : ""
-  }\n${trend_.label}: ${previousOpenCount} -> ${currentOpenCount} open critical/high findings.\n\nView your scan history: ${APP_URL}/history`;
+  const text = `${monthly ? t("emailScan.digest.textIntroMonth", { sites }) : t("emailScan.digest.textIntroWeek", { sites })}\n\n${t("emailScan.digest.textNew", { count })}\n${
+    newFindings.length > 0
+      ? `\n${postureFindingListText(newFindings, severityLabel)}\n`
+      : ""
+  }\n${field(t, trend_.label, `${previousOpenCount} -> ${currentOpenCount}`)}\n\n${field(t, button, historyUrl)}`;
 
   const findingsBlock =
     newFindings.length > 0
       ? emailFindingRows(
           findingsLabel,
-          newFindingsTotal > newFindings.length
-            ? `showing ${newFindings.length} of ${newFindingsTotal}`
-            : newFindingsTotal,
+          count > newFindings.length
+            ? t("emailScan.digest.showing", {
+                shown: newFindings.length,
+                total: count,
+              })
+            : count,
           newFindings.map((f) => ({
             severity: f.severity,
             title: escapeHtml(f.title),
             context: escapeHtml(f.url),
           })),
         )
-      : emailNote(
-          "No new critical or high severity findings since your last digest.",
-          "ok",
-        );
+      : emailNote(t("emailScan.digest.none"), "ok");
 
   const heading =
-    newFindingsTotal > 0
-      ? `This ${periodLabel}: ${newFindingsTotal} new critical or high finding${newFindingsTotal !== 1 ? "s" : ""} across ${siteLabel}`
-      : `This ${periodLabel}: nothing new across ${siteLabel}`;
+    count > 0
+      ? monthly
+        ? t("emailScan.digest.headingNewMonth", { count, sites })
+        : t("emailScan.digest.headingNewWeek", { count, sites })
+      : monthly
+        ? t("emailScan.digest.headingQuietMonth", { sites })
+        : t("emailScan.digest.headingQuietWeek", { sites });
   const lead =
     trend === "flat"
-      ? `Open critical and high findings are unchanged at ${currentOpenCount} since your last digest.`
-      : `Open critical and high findings went from ${previousOpenCount} to ${currentOpenCount} since your last digest.`;
+      ? t("emailScan.digest.leadFlat", { count: currentOpenCount })
+      : t("emailScan.digest.leadMoved", {
+          previous: previousOpenCount,
+          current: currentOpenCount,
+        });
 
   const html = `
       ${emailHeading(heading)}
       ${emailLead(lead)}
-      ${severityStrip({ critical: newCriticalCount, high: newHighCount }, `${newFindingsTotal} new critical or high finding${newFindingsTotal !== 1 ? "s" : ""} since your last digest`)}
-      ${emailButton(`${APP_URL}/history`, "Open scan history")}
+      ${severityStrip({ critical: newCriticalCount, high: newHighCount }, t("emailScan.digest.strip", { count }))}
+      ${emailButton(historyUrl, button)}
       ${findingsBlock}
       ${emailDetailPanel([
-        { label: "Sites monitored", value: `${siteCount}` },
+        { label: t("email.label.sitesMonitored"), value: `${siteCount}` },
         {
-          label: "New critical/high",
-          value: `${newFindingsTotal}`,
-          ...(newFindingsTotal > 0 ? { accent: "bad" as const } : {}),
+          label: t("email.label.newCriticalHigh"),
+          value: `${count}`,
+          ...(count > 0 ? { accent: "bad" as const } : {}),
         },
         {
           // The trend used to be a callout under this panel repeating the two
           // numbers the panel already carried, which on a quiet week meant
           // two green boxes in a row saying the same thing. The previous
           // count belongs next to the current one.
-          label: "Open now",
-          value: `${currentOpenCount} ${emailQuiet(`(was ${previousOpenCount})`)}`,
+          label: t("email.label.openNow"),
+          value: `${currentOpenCount} ${emailQuiet(t("emailScan.digest.was", { count: previousOpenCount }))}`,
           accent: trend_.accent,
         },
       ])}
     `;
 
-  const preheader = `${previousOpenCount} to ${currentOpenCount} open critical/high across ${siteLabel}.`;
+  const preheader = t("emailScan.digest.preheader", {
+    previous: previousOpenCount,
+    current: currentOpenCount,
+    sites,
+  });
 
-  return { template: "postureDigest", subject, preheader, text, html };
+  return {
+    template: "postureDigest",
+    locale,
+    subject,
+    preheader,
+    text,
+    html,
+  };
 }
 
 export interface AdminChangeNotification {
@@ -2811,43 +3301,56 @@ export interface AdminChangeNotification {
   timestamp: Date;
 }
 
-export function adminAccountChangeEmail(input: AdminChangeNotification) {
-  const userName = escapeHtml(input.userName);
-  const adminName = escapeHtml(input.adminName);
-  const timestamp = input.timestamp.toLocaleString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+export async function adminAccountChangeEmail(
+  locale: Locale,
+  input: AdminChangeNotification,
+) {
+  const t = await getTranslator(locale);
+  const timestamp =
+    createFormatters(locale).dateTime(input.timestamp) ??
+    input.timestamp.toISOString();
+  const empty = t("email.empty");
 
+  // The field names and values are the administrator's own words, written in
+  // the admin panel, which stays English (lib/i18n/README.md).
   const changesHtml = input.changes
-    .map((c) => emailChangeRow(c.field, c.oldValue, c.newValue))
+    .map((c) =>
+      emailChangeRow(c.field, c.oldValue || empty, c.newValue || empty),
+    )
     .join("");
 
   const changesText = input.changes
     .map(
       (c) =>
-        `  - ${c.field}: "${c.oldValue || "(empty)"}" -> "${c.newValue || "(empty)"}"`,
+        `  - ${c.field}: "${c.oldValue || empty}" -> "${c.newValue || empty}"`,
     )
     .join("\n");
 
   return {
     template: "adminAccountChange",
-    preheader: `${input.changes.length} field${input.changes.length === 1 ? "" : "s"} changed by ${input.adminName}.`,
-    subject: `An administrator updated your ${APP_NAME} account`,
-    text: `Hi ${input.userName},\n\nAn administrator (${input.adminName}) changed some details on your ${APP_NAME} account on ${timestamp}.\n\nChanges:\n${changesText}\n\nIf any of this looks wrong, reach the team at ${SUPPORT_EMAIL}.`,
+    locale,
+    preheader: t("emailAccount.adminChange.preheader", {
+      count: input.changes.length,
+      admin: input.adminName,
+    }),
+    subject: t("emailAccount.adminChange.subject", { app: APP_NAME }),
+    text: `${t("emailAccount.adminChange.lead", { name: input.userName, admin: input.adminName, app: APP_NAME, date: timestamp })}\n\n${t("email.label.changes")}:\n${changesText}\n\n${t("emailAccount.adminChange.footer", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("Your account was updated")}
-      ${emailLead(`Hi ${userName}, ${emailStrong(adminName)} changed some details on your ${APP_NAME} account on ${escapeHtml(timestamp)}.`)}
+      ${emailHeading(t("emailAccount.adminChange.heading"))}
+      ${emailLead(
+        t("emailAccount.adminChange.lead", {
+          name: escapeHtml(input.userName),
+          admin: emailStrong(escapeHtml(input.adminName)),
+          app: APP_NAME,
+          date: escapeHtml(timestamp),
+        }),
+      )}
       ${emailPanel(
-        "Changes",
+        t("email.label.changes"),
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${changesHtml}</table>`,
       )}
       ${emailParagraph(
-        `If any of this looks wrong, reach the team at ${supportLink()}.`,
+        t("emailAccount.adminChange.footer", { support: supportLink() }),
       )}
     `,
   };
@@ -2861,9 +3364,13 @@ export function adminAccountChangeEmail(input: AdminChangeNotification) {
 
 // Renders a Stripe minor-unit amount (cents) in its currency. Stripe hands us
 // the currency lowercase ("usd"); Intl.NumberFormat wants it uppercase.
-function formatMoney(amountCents: number, currency: string): string {
+function formatMoney(
+  amountCents: number,
+  currency: string,
+  locale: Locale,
+): string {
   try {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat(locale, {
       style: "currency",
       currency: currency.toUpperCase(),
     }).format(amountCents / 100);
@@ -2874,119 +3381,157 @@ function formatMoney(amountCents: number, currency: string): string {
   }
 }
 
-export function paymentReceiptEmail(input: {
-  planName: string;
-  amountCents: number;
-  currency: string;
-  date: string;
-  invoiceUrl?: string | null;
-}) {
+export async function paymentReceiptEmail(
+  locale: Locale,
+  input: {
+    planName: string;
+    amountCents: number;
+    currency: string;
+    date: string;
+    invoiceUrl?: string | null;
+  },
+) {
+  const t = await getTranslator(locale);
   const safePlan = escapeHtml(input.planName);
-  const amount = formatMoney(input.amountCents, input.currency);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
   const manageUrl = `${APP_URL}/profile?tab=billing`;
   const hasInvoice =
     !!input.invoiceUrl && /^https?:\/\//i.test(input.invoiceUrl);
+  const invoice = t("emailBilling.invoiceButton");
+  const manage = t("emailBilling.manageButton");
 
   return {
     template: "paymentReceipt",
-    preheader: `${amount} for ${input.planName} on ${input.date}.`,
-    subject: `Your ${APP_NAME} payment receipt`,
-    text: `Thanks, your payment went through.\n\nPlan: ${input.planName}\nAmount: ${amount}\nDate: ${input.date}\n${
-      hasInvoice ? `\nDownload your invoice: ${input.invoiceUrl}\n` : ""
-    }\nManage your subscription or update your card: ${manageUrl}`,
+    locale,
+    preheader: t("emailBilling.receipt.preheader", {
+      amount,
+      plan: input.planName,
+      date: input.date,
+    }),
+    subject: t("emailBilling.receipt.subject", { app: APP_NAME }),
+    text: `${t("emailBilling.receipt.lead", { amount, plan: input.planName })}\n\n${field(t, t("email.label.plan"), input.planName)}\n${field(t, t("email.label.amount"), amount)}\n${field(t, t("email.label.date"), input.date)}\n${
+      hasInvoice ? `\n${field(t, invoice, input.invoiceUrl!)}\n` : ""
+    }\n${field(t, manage, manageUrl)}`,
     html: `
-      ${emailHeading("Payment received")}
-      ${emailLead(`Thanks, your ${amount} payment for ${safePlan} went through. Here's your receipt.`)}
+      ${emailHeading(t("emailBilling.receipt.heading"))}
+      ${emailLead(t("emailBilling.receipt.lead", { amount, plan: safePlan }))}
       ${emailDetailPanel([
-        { label: "Plan", value: safePlan },
-        { label: "Amount", value: amount, accent: "ok" },
-        { label: "Date", value: escapeHtml(input.date) },
+        { label: t("email.label.plan"), value: safePlan },
+        { label: t("email.label.amount"), value: amount, accent: "ok" },
+        { label: t("email.label.date"), value: escapeHtml(input.date) },
       ])}
       ${
         hasInvoice
-          ? emailButton(input.invoiceUrl!, "Download invoice")
-          : emailButton(manageUrl, "Manage subscription")
+          ? emailButton(input.invoiceUrl!, invoice)
+          : emailButton(manageUrl, manage)
       }
       ${emailParagraph(
-        `Manage your subscription or update your card anytime from your ${emailLink(manageUrl, "billing settings")}.`,
+        t("emailBilling.receipt.manage", {
+          link: emailLink(manageUrl, t("emailBilling.receipt.billingSettings")),
+        }),
       )}
     `,
   };
 }
 
-export function paymentFailedEmail(input: {
-  planName: string;
-  amountCents: number;
-  currency: string;
-  nextAttempt?: string | null;
-  /** Whether the webhook's two-strike rule cancels the plan on the next
-   *  failure. It never does for a staff account, an active gift or an invoice
-   *  that is not a renewal, so the sentence is only true when the caller
-   *  knows it applies. */
-  secondFailureCancels?: boolean;
-}) {
+export async function paymentFailedEmail(
+  locale: Locale,
+  input: {
+    planName: string;
+    amountCents: number;
+    currency: string;
+    nextAttempt?: string | null;
+    /** Whether the webhook's two-strike rule cancels the plan on the next
+     *  failure. It never does for a staff account, an active gift or an invoice
+     *  that is not a renewal, so the sentence is only true when the caller
+     *  knows it applies. */
+    secondFailureCancels?: boolean;
+  },
+) {
+  const t = await getTranslator(locale);
   const safePlan = escapeHtml(input.planName);
-  const amount = formatMoney(input.amountCents, input.currency);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
   const updateUrl = `${APP_URL}/profile?tab=billing`;
   const consequence = input.secondFailureCancels
-    ? "If the retry fails too, the subscription is canceled and the account moves to the free plan."
+    ? t("emailBilling.paymentFailed.consequence")
     : null;
   const retry = input.nextAttempt
-    ? `We'll retry the card on ${escapeHtml(input.nextAttempt)}.`
-    : "We'll retry the card automatically in the next few days.";
+    ? t("emailBilling.paymentFailed.retryOn", { date: input.nextAttempt })
+    : t("emailBilling.paymentFailed.retrySoon");
   const retryLine = consequence ? `${retry} ${consequence}` : retry;
+  const button = t("emailBilling.paymentFailed.button");
 
   const rows: EmailDetailRow[] = [
-    { label: "Plan", value: safePlan },
-    { label: "Amount due", value: amount, accent: "bad" },
+    { label: t("email.label.plan"), value: safePlan },
+    { label: t("email.label.amountDue"), value: amount, accent: "bad" },
   ];
   if (input.nextAttempt) {
-    rows.push({ label: "Next retry", value: escapeHtml(input.nextAttempt) });
+    rows.push({
+      label: t("email.label.nextRetry"),
+      value: escapeHtml(input.nextAttempt),
+    });
   }
 
   return {
     template: "paymentFailed",
-    preheader: `${amount} for ${input.planName} was declined. We'll retry it, so update the card before then.`,
-    subject: `${APP_NAME} couldn't process your payment`,
-    text: `We couldn't charge your card ${amount} for your ${input.planName} subscription. Your plan stays active while we retry.\n${
-      input.nextAttempt ? `\nNext retry: ${input.nextAttempt}\n` : ""
-    }\nUpdate your payment method: ${updateUrl}${consequence ? `\n\n${consequence}` : ""}`,
+    locale,
+    preheader: t("emailBilling.paymentFailed.preheader", {
+      amount,
+      plan: input.planName,
+    }),
+    subject: t("emailBilling.paymentFailed.subject", { app: APP_NAME }),
+    text: `${t("emailBilling.paymentFailed.lead", { amount, plan: input.planName })} ${t("emailBilling.paymentFailed.staysActive")}\n${
+      input.nextAttempt
+        ? `\n${field(t, t("email.label.nextRetry"), input.nextAttempt)}\n`
+        : ""
+    }\n${field(t, button, updateUrl)}${consequence ? `\n\n${consequence}` : ""}`,
     html: `
-      ${emailHeading("Your payment didn't go through")}
-      ${emailLead(`We couldn't charge your card ${amount} for your ${safePlan} subscription.`)}
+      ${emailHeading(t("emailBilling.paymentFailed.heading"))}
+      ${emailLead(t("emailBilling.paymentFailed.lead", { amount, plan: safePlan }))}
       ${emailDetailPanel(rows)}
-      ${emailNote(retryLine, "warn")}
-      ${emailButton(updateUrl, "Update payment method")}
+      ${emailNote(escapeHtml(retryLine), "warn")}
+      ${emailButton(updateUrl, button)}
     `,
   };
 }
 
 // The second strike: the renewal failed on its retry too, so the webhook
 // canceled the subscription. Transactional, like the failure notice before it.
-export function planCancelledEmail(input: {
-  planName: string;
-  amountCents: number;
-  currency: string;
-}) {
+export async function planCancelledEmail(
+  locale: Locale,
+  input: {
+    planName: string;
+    amountCents: number;
+    currency: string;
+  },
+) {
+  const t = await getTranslator(locale);
   const safePlan = escapeHtml(input.planName);
-  const amount = formatMoney(input.amountCents, input.currency);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
   const pricingUrl = `${APP_URL}${ROUTES.PRICING}`;
+  const note = t("emailBilling.planCancelled.note");
+  const button = t("emailBilling.planCancelled.button");
 
   return {
     template: "planCancelled",
-    preheader: `The ${amount} renewal failed twice. The account is on the free plan now.`,
-    subject: `Your ${input.planName} subscription was canceled`,
-    text: `We couldn't charge your card ${amount} for your ${input.planName} subscription. The payment failed twice, so the subscription is canceled. The account is on the free plan now, and the card won't be charged again.\n\nTo get the plan back, subscribe again: ${pricingUrl}`,
+    locale,
+    preheader: t("emailBilling.planCancelled.preheader", { amount }),
+    subject: t("emailBilling.planCancelled.subject", { plan: input.planName }),
+    text: `${t("emailBilling.planCancelled.lead", { amount, plan: input.planName })} ${note}\n\n${field(t, button, pricingUrl)}`,
     html: `
-      ${emailHeading("Your subscription was canceled")}
-      ${emailLead(`We couldn't charge your card ${amount} for your ${safePlan} subscription. The payment failed twice, so the subscription is canceled.`)}
+      ${emailHeading(t("emailBilling.planCancelled.heading"))}
+      ${emailLead(t("emailBilling.planCancelled.lead", { amount, plan: safePlan }))}
       ${emailDetailPanel([
-        { label: "Plan", value: safePlan },
-        { label: "Amount due", value: amount, accent: "bad" },
-        { label: "Status", value: "Canceled", accent: "bad" },
+        { label: t("email.label.plan"), value: safePlan },
+        { label: t("email.label.amountDue"), value: amount, accent: "bad" },
+        {
+          label: t("email.label.status"),
+          value: t("email.status.canceled"),
+          accent: "bad",
+        },
       ])}
-      ${emailNote("The account is on the free plan now, and the card won't be charged again.", "warn")}
-      ${emailButton(pricingUrl, "Subscribe again")}
+      ${emailNote(note, "warn")}
+      ${emailButton(pricingUrl, button)}
     `,
   };
 }
@@ -2997,18 +3542,22 @@ export type SubscriptionChangeKind =
 // One builder for every subscription lifecycle change, parameterized by kind.
 // The Stripe webhook (customer.subscription.created/updated/deleted) resolves
 // the kind from the old and new plan prices and calls this once.
-export function subscriptionChangedEmail(input: {
-  kind: SubscriptionChangeKind;
-  planName: string;
-  previousPlanName?: string | null;
-  effectiveDate?: string | null;
-}) {
+export async function subscriptionChangedEmail(
+  locale: Locale,
+  input: {
+    kind: SubscriptionChangeKind;
+    planName: string;
+    previousPlanName?: string | null;
+    effectiveDate?: string | null;
+  },
+) {
+  const t = await getTranslator(locale);
   const safePlan = escapeHtml(input.planName);
-  const safePrev = input.previousPlanName
-    ? escapeHtml(input.previousPlanName)
-    : null;
   const manageUrl = `${APP_URL}/profile?tab=billing`;
   const isPlanMove = input.kind === "upgraded" || input.kind === "downgraded";
+  const plan = input.planName;
+  const app = APP_NAME;
+  const manage = t("emailBilling.manageButton");
 
   const copy: Record<
     SubscriptionChangeKind,
@@ -3022,69 +3571,81 @@ export function subscriptionChangedEmail(input: {
     }
   > = {
     upgraded: {
-      subject: `You're now on ${input.planName}`,
-      heading: "Your plan was upgraded",
-      lead: `You're now on ${safePlan}. The higher limits are live on your account right away.`,
-      statusLabel: "Upgraded",
+      subject: t("emailBilling.subscription.upgraded.subject", { plan }),
+      heading: t("emailBilling.subscription.upgraded.heading"),
+      lead: t("emailBilling.subscription.upgraded.lead", { plan: safePlan }),
+      statusLabel: t("email.status.upgraded"),
       statusAccent: "ok",
-      cta: "Manage subscription",
+      cta: manage,
     },
     downgraded: {
-      subject: `Your plan changed to ${input.planName}`,
-      heading: "Your plan was changed",
-      lead: `Your subscription is now ${safePlan}. The new limits apply from your next billing cycle.`,
-      statusLabel: "Downgraded",
+      subject: t("emailBilling.subscription.downgraded.subject", { plan }),
+      heading: t("emailBilling.subscription.downgraded.heading"),
+      lead: t("emailBilling.subscription.downgraded.lead", { plan: safePlan }),
+      statusLabel: t("email.status.downgraded"),
       statusAccent: "warn",
-      cta: "Manage subscription",
+      cta: manage,
     },
     canceled: {
-      subject: `Your ${APP_NAME} subscription was canceled`,
-      heading: "Your subscription was canceled",
-      lead: `Your ${safePlan} subscription is canceled. You keep its features until the end of the period you already paid for, then the account drops to the free plan.`,
-      statusLabel: "Canceled",
+      subject: t("emailBilling.subscription.canceled.subject", { app }),
+      heading: t("emailBilling.subscription.canceled.heading"),
+      lead: t("emailBilling.subscription.canceled.lead", { plan: safePlan }),
+      statusLabel: t("email.status.canceled"),
       statusAccent: "bad",
-      cta: "Reactivate subscription",
+      cta: t("emailBilling.subscription.reactivate"),
     },
     renewed: {
-      subject: `Your ${APP_NAME} subscription renewed`,
-      heading: "Your subscription renewed",
-      lead: `Your ${safePlan} subscription is active for another cycle. Nothing to do.`,
-      statusLabel: "Active",
+      subject: t("emailBilling.subscription.renewed.subject", { app }),
+      heading: t("emailBilling.subscription.renewed.heading"),
+      lead: t("emailBilling.subscription.renewed.lead", { plan: safePlan }),
+      statusLabel: t("email.status.active"),
       statusAccent: "ok",
-      cta: "Manage subscription",
+      cta: manage,
     },
   };
   const c = copy[input.kind];
+  const dateLabel =
+    input.kind === "canceled"
+      ? t("email.label.accessUntil")
+      : t("email.label.effective");
 
   const rows: EmailDetailRow[] = [];
-  if (safePrev && isPlanMove) {
-    rows.push({ label: "Previous plan", value: safePrev });
-  }
-  rows.push({ label: "Plan", value: safePlan });
-  rows.push({ label: "Status", value: c.statusLabel, accent: c.statusAccent });
-  if (input.effectiveDate) {
+  if (input.previousPlanName && isPlanMove) {
     rows.push({
-      label: input.kind === "canceled" ? "Access until" : "Effective",
-      value: escapeHtml(input.effectiveDate),
+      label: t("email.label.previousPlan"),
+      value: escapeHtml(input.previousPlanName),
     });
+  }
+  rows.push({ label: t("email.label.plan"), value: safePlan });
+  rows.push({
+    label: t("email.label.status"),
+    value: c.statusLabel,
+    accent: c.statusAccent,
+  });
+  if (input.effectiveDate) {
+    rows.push({ label: dateLabel, value: escapeHtml(input.effectiveDate) });
   }
 
   const textLines = [c.heading, ""];
   if (input.previousPlanName && isPlanMove) {
-    textLines.push(`Previous plan: ${input.previousPlanName}`);
-  }
-  textLines.push(`Plan: ${input.planName}`);
-  textLines.push(`Status: ${c.statusLabel}`);
-  if (input.effectiveDate) {
     textLines.push(
-      `${input.kind === "canceled" ? "Access until" : "Effective"}: ${input.effectiveDate}`,
+      field(t, t("email.label.previousPlan"), input.previousPlanName),
     );
   }
-  textLines.push("", `Manage your subscription: ${manageUrl}`);
+  textLines.push(field(t, t("email.label.plan"), input.planName));
+  textLines.push(field(t, t("email.label.status"), c.statusLabel));
+  if (input.effectiveDate) {
+    textLines.push(field(t, dateLabel, input.effectiveDate));
+  }
+  textLines.push("", field(t, c.cta, manageUrl));
 
   return {
     template: "subscriptionChanged",
-    preheader: `Plan is now ${input.planName}. Status: ${c.statusLabel}.`,
+    locale,
+    preheader: t("emailBilling.subscription.preheader", {
+      plan,
+      status: c.statusLabel,
+    }),
     subject: c.subject,
     text: textLines.join("\n"),
     html: `
@@ -3100,142 +3661,204 @@ export function subscriptionChangedEmail(input: {
 // deletion). The caller captures the recipient's email BEFORE the purge runs,
 // since the users row is gone by the time this sends. Transactional: it's the
 // confirmation of an irreversible action, not a notification.
-export function accountDeletedEmail(name?: string | null) {
-  const safeName = name ? escapeHtml(name) : null;
-  const greetingHtml = safeName ? `Hi ${safeName}, your` : "Your";
-  const greetingText = name ? `Hi ${name}, your` : "Your";
+export async function accountDeletedEmail(
+  locale: Locale,
+  name?: string | null,
+) {
+  const t = await getTranslator(locale);
+  const lead = (who: string | null | undefined) =>
+    who
+      ? t("emailAccount.accountDeleted.leadNamed", { name: who, app: APP_NAME })
+      : t("emailAccount.accountDeleted.lead", { app: APP_NAME });
+  const gone = t("emailAccount.accountDeleted.gone");
+  const last = t("emailAccount.accountDeleted.last");
+  const notYou = t("emailAccount.accountDeleted.notYou");
+  const notYouBody = t("emailAccount.accountDeleted.notYouBody");
+  const thanks = t("emailAccount.accountDeleted.thanks", { app: APP_NAME });
 
   return {
     template: "accountDeleted",
-    preheader: "Scans, schedules and API keys are gone. Last email from us.",
-    subject: `Your ${APP_NAME} account was deleted`,
+    locale,
+    preheader: t("emailAccount.accountDeleted.preheader"),
+    subject: t("emailAccount.accountDeleted.subject", { app: APP_NAME }),
     // Deletion is immediate and final: backups are whole-database copies and
     // are never restored for one account. So the mail does not send anyone to
     // support to "stop" it. The one useful thing left to say is what an
     // unrequested deletion means: someone had the password.
-    text: `${greetingText} ${APP_NAME} account and all of its data have been permanently deleted. Scans, schedules and API keys are gone and can't be recovered. Payment records are kept only in anonymised form, for accounting.\n\nThis is the last email we'll send to this address.\n\nDidn't do this? Someone had your password. Change it anywhere else you used it.\n\nThanks for trying ${APP_NAME}.`,
+    text: `${lead(name)} ${gone}\n\n${last}\n\n${notYou} ${notYouBody}\n\n${thanks}`,
     html: `
-      ${emailHeading("Your account was deleted")}
-      ${emailLead(`${greetingHtml} ${APP_NAME} account and all of its data have been permanently deleted.`)}
-      ${emailBulletList([
-        "Scans, schedules and API keys are gone and can't be recovered. Payment records are kept only in anonymised form, for accounting.",
-        "This is the last email we'll send to this address.",
-      ])}
-      ${emailParagraph(`${emailStrong("Didn't do this?")} Someone had your password. Change it anywhere else you used it.`)}
-      ${emailParagraph(`Thanks for trying ${APP_NAME}.`)}
+      ${emailHeading(t("emailAccount.accountDeleted.heading"))}
+      ${emailLead(lead(name ? escapeHtml(name) : null))}
+      ${emailBulletList([gone, last])}
+      ${emailParagraph(`${emailStrong(notYou)} ${notYouBody}`)}
+      ${emailParagraph(thanks)}
     `,
   };
 }
 
 // Sent when a user revokes every session ("sign out everywhere"). Security
 // notice, gated on the session_alerts preference.
-export function sessionRevokedEmail(details: SecurityAlertDetails) {
+export async function sessionRevokedEmail(
+  locale: Locale,
+  details: SecurityAlertDetails,
+) {
+  const t = await getTranslator(locale);
+  const lead = t("emailAccount.sessionRevoked.lead", { app: APP_NAME });
   return {
     template: "sessionRevoked",
-    preheader: `Signed out from ${details.ipAddress}. Sign in again on each device.`,
-    subject: `You were signed out of every ${APP_NAME} session`,
-    text: `Every active session on your ${APP_NAME} account was just signed out. You'll need to sign in again on each device.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't do this, change your password and turn on two-factor authentication right away, then email ${SUPPORT_EMAIL}.`,
+    locale,
+    preheader: t("emailAccount.sessionRevoked.preheader", {
+      ip: details.ipAddress,
+    }),
+    subject: t("emailAccount.sessionRevoked.subject", { app: APP_NAME }),
+    text: `${lead}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading("You were signed out everywhere")}
-      ${emailLead(`Every active session on your ${APP_NAME} account was just signed out. You'll need to sign in again on each device.`)}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(t("emailAccount.sessionRevoked.heading"))}
+      ${emailLead(lead)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
 
 // Sent to a member removed from a team by someone with manage_members. Gated
 // on the team_changes preference.
-export function teamMemberRemovedEmail(teamName: string) {
-  const safeTeam = escapeHtml(teamName);
+export async function teamMemberRemovedEmail(locale: Locale, teamName: string) {
+  const t = await getTranslator(locale);
+  const body = t("emailTeam.memberRemoved.body");
+  const note = t("emailTeam.memberRemoved.note");
   return {
     template: "teamMemberRemoved",
-    preheader: "Your own account, scans and history are untouched.",
-    subject: `You were removed from ${teamName} on ${APP_NAME}`,
-    text: `You were removed from the team "${teamName}" on ${APP_NAME}. You no longer have access to that team's shared scans, history, or reports. Your own account and scans are untouched.\n\nIf you think this was a mistake, reach out to the team's owner.`,
+    locale,
+    preheader: t("emailTeam.memberRemoved.preheader"),
+    subject: t("emailTeam.memberRemoved.subject", {
+      team: teamName,
+      app: APP_NAME,
+    }),
+    text: `${t("emailTeam.memberRemoved.lead", { team: teamName, app: APP_NAME })} ${body}\n\n${note}`,
     html: `
-      ${emailHeading("You were removed from a team")}
-      ${emailLead(`You were removed from the team "${safeTeam}" on ${APP_NAME}.`)}
-      ${emailParagraph(
-        "You no longer have access to that team's shared scans, history, or reports. Your own account and scans are untouched.",
-      )}
-      ${emailNote("If you think this was a mistake, reach out to the team's owner.")}
+      ${emailHeading(t("emailTeam.memberRemoved.heading"))}
+      ${emailLead(t("emailTeam.memberRemoved.lead", { team: escapeHtml(teamName), app: APP_NAME }))}
+      ${emailParagraph(body)}
+      ${emailNote(note)}
     `,
   };
 }
 
 // Sent to a member whose role in a team was changed. Gated on the team_changes
 // preference.
-export function teamRoleChangedEmail(
+export async function teamRoleChangedEmail(
+  locale: Locale,
   teamName: string,
   oldRole: string,
   newRole: string,
 ) {
-  const safeTeam = escapeHtml(teamName);
+  const t = await getTranslator(locale);
+  const previous = roleWord(oldRole, t);
+  const current = roleWord(newRole, t);
+  const teamUrl = `${APP_URL}/teams`;
+  const body = t("emailTeam.roleChanged.body");
+  const button = t("emailTeam.viewTeam");
   return {
     template: "teamRoleChanged",
-    preheader: `${oldRole} to ${newRole} in ${teamName}.`,
-    subject: `Your role in ${teamName} changed`,
-    text: `Your role in the team "${teamName}" on ${APP_NAME} was changed from ${oldRole} to ${newRole}. What you can do in the team may have changed with it.\n\nView the team: ${APP_URL}/teams`,
+    locale,
+    preheader: t("emailTeam.roleChanged.preheader", {
+      previous,
+      current,
+      team: teamName,
+    }),
+    subject: t("emailTeam.roleChanged.subject", { team: teamName }),
+    text: `${t("emailTeam.roleChanged.lead", { team: teamName })}\n\n${field(t, t("email.label.previousRole"), previous)}\n${field(t, t("email.label.newRole"), current)}\n\n${body}\n\n${field(t, button, teamUrl)}`,
     html: `
-      ${emailHeading("Your team role changed")}
-      ${emailLead(`Your role in the team "${safeTeam}" was just changed.`)}
+      ${emailHeading(t("emailTeam.roleChanged.heading"))}
+      ${emailLead(t("emailTeam.roleChanged.lead", { team: escapeHtml(teamName) }))}
       ${emailDetailPanel([
-        { label: "Previous role", value: escapeHtml(oldRole) },
+        { label: t("email.label.previousRole"), value: escapeHtml(previous) },
         {
-          label: "New role",
-          value: escapeHtml(newRole),
+          label: t("email.label.newRole"),
+          value: escapeHtml(current),
           accent: "brand",
         },
       ])}
-      ${emailParagraph("What you can do in the team may have changed with it.")}
-      ${emailButton(`${APP_URL}/teams`, "View the team")}
-      ${emailNote("If you think this is a mistake, ask the team's owner.")}
+      ${emailParagraph(body)}
+      ${emailButton(teamUrl, button)}
+      ${emailNote(t("emailTeam.roleChanged.note"))}
     `,
   };
+}
+
+/** lib/config/client-constants.ts's TEAM_ROLES, as words. */
+const TEAM_ROLE_KEYS: Record<string, MessageKey> = {
+  owner: "emailTeam.role.owner",
+  admin: "emailTeam.role.admin",
+  manager: "emailTeam.role.manager",
+  operator: "emailTeam.role.operator",
+  member: "emailTeam.role.member",
+  viewer: "emailTeam.role.viewer",
+};
+
+function roleWord(role: string, t: Translator): string {
+  return Object.hasOwn(TEAM_ROLE_KEYS, role) ? t(TEAM_ROLE_KEYS[role]) : role;
 }
 
 // Sent to the person who sent the invite once the recipient answers it. The
 // invitee already gets the invite mail and the in-app bell; the inviter had no
 // signal at all, so a team owner who invited five people had to keep opening
 // the members page to find out who had joined.
-export function teamInviteResolvedEmail(
+export async function teamInviteResolvedEmail(
+  locale: Locale,
   teamName: string,
   inviteeEmail: string,
   accepted: boolean,
 ) {
+  const t = await getTranslator(locale);
   const safeTeam = escapeHtml(teamName);
   const safeEmail = escapeHtml(inviteeEmail);
-  const verb = accepted ? "accepted" : "declined";
+  const teamUrl = `${APP_URL}/teams`;
+  const button = t("emailTeam.manageTeam");
+  const body = accepted
+    ? t("emailTeam.inviteResolved.bodyAccepted")
+    : t("emailTeam.inviteResolved.bodyDeclined");
+  const lead = (invitee: string, team: string) =>
+    accepted
+      ? t("emailTeam.inviteResolved.leadAccepted", { invitee, team })
+      : t("emailTeam.inviteResolved.leadDeclined", { invitee, team });
   return {
     template: "teamInviteResolved",
-    subject: `${inviteeEmail} ${verb} your invite to ${teamName}`,
+    locale,
+    subject: accepted
+      ? t("emailTeam.inviteResolved.subjectAccepted", {
+          invitee: inviteeEmail,
+          team: teamName,
+        })
+      : t("emailTeam.inviteResolved.subjectDeclined", {
+          invitee: inviteeEmail,
+          team: teamName,
+        }),
     preheader: accepted
-      ? `They can now see the team's scans, history and reports.`
-      : `Nothing changed on the team. You can invite them again at any time.`,
-    text: `${inviteeEmail} ${verb} your invitation to the team "${teamName}" on ${APP_NAME}.\n\n${
-      accepted
-        ? "They can now see the team's shared scans, history, and reports."
-        : "Nothing changed on the team. You can send another invite whenever you want."
-    }\n\nManage the team: ${APP_URL}/teams`,
+      ? t("emailTeam.inviteResolved.preheaderAccepted")
+      : t("emailTeam.inviteResolved.preheaderDeclined"),
+    text: `${lead(inviteeEmail, teamName)}\n\n${body}\n\n${field(t, button, teamUrl)}`,
     html: `
-      ${emailHeading(accepted ? "Your invite was accepted" : "Your invite was declined")}
-      ${emailLead(`${emailStrong(safeEmail)} ${verb} your invitation to the team "${safeTeam}".`)}
+      ${emailHeading(
+        accepted
+          ? t("emailTeam.inviteResolved.headingAccepted")
+          : t("emailTeam.inviteResolved.headingDeclined"),
+      )}
+      ${emailLead(lead(emailStrong(safeEmail), safeTeam))}
       ${emailDetailPanel([
-        { label: "Team", value: safeTeam },
-        { label: "Invitee", value: safeEmail },
+        { label: t("email.label.team"), value: safeTeam },
+        { label: t("email.label.invitee"), value: safeEmail },
         {
-          label: "Answer",
-          value: accepted ? "Accepted" : "Declined",
+          label: t("email.label.answer"),
+          value: accepted
+            ? t("email.status.accepted")
+            : t("email.status.declined"),
           accent: accepted ? "ok" : "neutral",
         },
       ])}
-      ${emailParagraph(
-        accepted
-          ? "They can now see the team's shared scans, history, and reports."
-          : "Nothing changed on the team. You can send another invite whenever you want.",
-      )}
-      ${emailButton(`${APP_URL}/teams`, "Manage the team")}
+      ${emailParagraph(body)}
+      ${emailButton(teamUrl, button)}
     `,
   };
 }
@@ -3243,20 +3866,21 @@ export function teamInviteResolvedEmail(
 // Sent to every member when a team is deleted outright. teamMemberRemovedEmail
 // covers one member being removed; deleting the team removed all of them and
 // told none of them, so a member's shared scans simply stopped being there.
-export function teamDeletedEmail(teamName: string) {
-  const safeTeam = escapeHtml(teamName);
+export async function teamDeletedEmail(locale: Locale, teamName: string) {
+  const t = await getTranslator(locale);
+  const body = t("emailTeam.deleted.body");
+  const note = t("emailTeam.deleted.note");
   return {
     template: "teamDeleted",
-    subject: `The team ${teamName} was deleted`,
-    preheader: "Your own account, scans and history are untouched.",
-    text: `The team "${teamName}" on ${APP_NAME} was deleted by its owner.\n\nIts shared scans, history, and reports are no longer available to anyone who was on it. Your own account and your own scans are untouched.\n\nIf you think this was a mistake, talk to whoever owned the team.`,
+    locale,
+    subject: t("emailTeam.deleted.subject", { team: teamName }),
+    preheader: t("emailTeam.memberRemoved.preheader"),
+    text: `${t("emailTeam.deleted.lead", { team: teamName })}\n\n${body}\n\n${note}`,
     html: `
-      ${emailHeading("A team you were on was deleted")}
-      ${emailLead(`The team "${safeTeam}" was deleted by its owner.`)}
-      ${emailParagraph(
-        "Its shared scans, history, and reports are no longer available to anyone who was on it. Your own account and your own scans are untouched.",
-      )}
-      ${emailNote("If you think this was a mistake, talk to whoever owned the team.")}
+      ${emailHeading(t("emailTeam.deleted.heading"))}
+      ${emailLead(t("emailTeam.deleted.lead", { team: escapeHtml(teamName) }))}
+      ${emailParagraph(body)}
+      ${emailNote(note)}
     `,
   };
 }
@@ -3265,56 +3889,80 @@ export function teamDeletedEmail(teamName: string) {
 // PATCH /api/v3/teams. Not behind a preference: it moves who can delete the
 // team and whose plan pays for its seats, and an owner whose session was used
 // to give their team away must hear about it.
-export function teamOwnershipTransferredEmail({
-  teamName,
-  previousOwner,
-  newOwner,
-  recipient,
-}: {
-  teamName: string;
-  /** How the previous owner is named: their name, or their address. */
-  previousOwner: string;
-  /** How the new owner is named. */
-  newOwner: string;
-  recipient: "previous" | "new";
-}) {
+export async function teamOwnershipTransferredEmail(
+  locale: Locale,
+  {
+    teamName,
+    previousOwner,
+    newOwner,
+    recipient,
+  }: {
+    teamName: string;
+    /** How the previous owner is named: their name, or their address. */
+    previousOwner: string;
+    /** How the new owner is named. */
+    newOwner: string;
+    recipient: "previous" | "new";
+  },
+) {
+  const t = await getTranslator(locale);
   const safeTeam = escapeHtml(teamName);
   const safePrevious = escapeHtml(previousOwner);
   const safeNew = escapeHtml(newOwner);
+  const teamUrl = `${APP_URL}/teams`;
   if (recipient === "new") {
+    const body = t("emailTeam.ownership.toNew.body");
+    const button = t("emailTeam.viewTeam");
     return {
       template: "teamOwnershipTransferred",
-      subject: `You now own ${teamName} on ${APP_NAME}`,
-      preheader: `${previousOwner} handed the team to you and is an admin now.`,
-      text: `${previousOwner} transferred ownership of the team "${teamName}" on ${APP_NAME} to you.\n\nYou can now delete the team or transfer it to another member, and its member limit comes from your plan. ${previousOwner} stays on the team as an admin.\n\nView the team: ${APP_URL}/teams`,
+      locale,
+      subject: t("emailTeam.ownership.toNew.subject", {
+        team: teamName,
+        app: APP_NAME,
+      }),
+      preheader: t("emailTeam.ownership.toNew.preheader", {
+        previous: previousOwner,
+      }),
+      text: `${t("emailTeam.ownership.toNew.lead", { previous: previousOwner, team: teamName })}\n\n${body}\n\n${field(t, button, teamUrl)}`,
       html: `
-      ${emailHeading("You own a team now")}
-      ${emailLead(`${emailStrong(safePrevious)} transferred ownership of the team "${safeTeam}" to you.`)}
+      ${emailHeading(t("emailTeam.ownership.toNew.heading"))}
+      ${emailLead(t("emailTeam.ownership.toNew.lead", { previous: emailStrong(safePrevious), team: safeTeam }))}
       ${emailDetailPanel([
-        { label: "Team", value: safeTeam },
-        { label: "Owner", value: safeNew, accent: "brand" },
-        { label: "Previous owner", value: `${safePrevious}, now an admin` },
+        { label: t("email.label.team"), value: safeTeam },
+        { label: t("email.label.owner"), value: safeNew, accent: "brand" },
+        {
+          label: t("email.label.previousOwner"),
+          value: t("emailTeam.ownership.toNew.previousValue", {
+            previous: safePrevious,
+          }),
+        },
       ])}
-      ${emailParagraph("You can now delete the team or transfer it to another member, and its member limit comes from your plan.")}
-      ${emailButton(`${APP_URL}/teams`, "View the team")}
+      ${emailParagraph(body)}
+      ${emailButton(teamUrl, button)}
     `,
     };
   }
   return {
     template: "teamOwnershipTransferred",
-    subject: `You transferred ${teamName} to ${newOwner}`,
-    preheader: `You are an admin of the team now. Only ${newOwner} can delete it.`,
-    text: `You transferred ownership of the team "${teamName}" on ${APP_NAME} to ${newOwner}.\n\nYou are an admin of the team now. You keep its scans and its members, but only ${newOwner} can delete the team or transfer it back.\n\nIf you did not do this, change your password and email ${SUPPORT_EMAIL}.`,
+    locale,
+    subject: t("emailTeam.ownership.toPrevious.subject", {
+      team: teamName,
+      owner: newOwner,
+    }),
+    preheader: t("emailTeam.ownership.toPrevious.preheader", {
+      owner: newOwner,
+    }),
+    text: `${t("emailTeam.ownership.toPrevious.lead", { team: teamName, owner: newOwner })}\n\n${t("emailTeam.ownership.toPrevious.body", { owner: newOwner })}\n\n${t("emailTeam.ownership.toPrevious.note", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("You transferred a team")}
-      ${emailLead(`You transferred ownership of the team "${safeTeam}" to ${emailStrong(safeNew)}.`)}
+      ${emailHeading(t("emailTeam.ownership.toPrevious.heading"))}
+      ${emailLead(t("emailTeam.ownership.toPrevious.lead", { team: safeTeam, owner: emailStrong(safeNew) }))}
       ${emailDetailPanel([
-        { label: "Team", value: safeTeam },
-        { label: "Owner", value: safeNew, accent: "brand" },
-        { label: "Your role", value: "Admin" },
+        { label: t("email.label.team"), value: safeTeam },
+        { label: t("email.label.owner"), value: safeNew, accent: "brand" },
+        { label: t("email.label.yourRole"), value: t("email.status.admin") },
       ])}
-      ${emailParagraph(`You keep the team's scans and its members, but only ${safeNew} can delete the team or transfer it back.`)}
-      ${emailNote(`If you did not do this, change your password and email ${escapeHtml(SUPPORT_EMAIL)}.`)}
+      ${emailParagraph(t("emailTeam.ownership.toPrevious.body", { owner: safeNew }))}
+      ${emailNote(t("emailTeam.ownership.toPrevious.note", { support: escapeHtml(SUPPORT_EMAIL) }))}
     `,
   };
 }
@@ -3322,23 +3970,31 @@ export function teamOwnershipTransferredEmail({
 // Sent the first time an address is confirmed. The verification mail covers
 // the request; nothing covered the result, so a new account's first successful
 // action produced silence.
-export function emailVerifiedEmail(name?: string | null) {
-  const greetingHtml = name ? `Hi ${escapeHtml(name)}, your` : "Your";
-  const greetingText = name ? `Hi ${name}, your` : "Your";
+export async function emailVerifiedEmail(locale: Locale, name?: string | null) {
+  const t = await getTranslator(locale);
+  const lead = (who: string | null | undefined) =>
+    who
+      ? t("emailAccount.emailVerified.leadNamed", { name: who, app: APP_NAME })
+      : t("emailAccount.emailVerified.lead", { app: APP_NAME });
+  const body = t("emailAccount.emailVerified.body");
+  const button = t("emailAccount.emailVerified.button");
+  const dashboardUrl = `${APP_URL}/dashboard`;
+  const docsUrl = `${APP_URL}/docs`;
   return {
     template: "emailVerified",
-    subject: `Your ${APP_NAME} email is verified`,
-    preheader: "Paste a URL and the first scan takes about three seconds.",
-    text: `${greetingText} email address is confirmed and your ${APP_NAME} account is fully active.\n\nPaste a URL on the dashboard and the first scan takes about three seconds. Nothing to install.\n\nStart scanning: ${APP_URL}/dashboard\nRead the docs: ${APP_URL}/docs`,
+    locale,
+    subject: t("emailAccount.emailVerified.subject", { app: APP_NAME }),
+    preheader: t("emailAccount.emailVerified.preheader"),
+    text: `${lead(name)}\n\n${body}\n\n${field(t, button, dashboardUrl)}\n${field(t, t("emailAccount.emailVerified.docsButton"), docsUrl)}`,
     html: `
-      ${emailHeading("Your email is verified")}
-      ${emailLead(`${greetingHtml} address is confirmed and your ${APP_NAME} account is fully active.`)}
-      ${emailParagraph(
-        "Paste a URL on the dashboard and the first scan takes about three seconds. There is no agent to install.",
-      )}
-      ${emailButton(`${APP_URL}/dashboard`, "Run your first scan")}
+      ${emailHeading(t("emailAccount.emailVerified.heading"))}
+      ${emailLead(lead(name ? escapeHtml(name) : null))}
+      ${emailParagraph(body)}
+      ${emailButton(dashboardUrl, button)}
       ${emailNote(
-        `The ${emailLink(`${APP_URL}/docs`, "docs")} cover the API, scheduled scans, and the CI integrations if you want them.`,
+        t("emailAccount.emailVerified.docs", {
+          docs: emailLink(docsUrl, t("emailAccount.emailVerified.docsLink")),
+        }),
       )}
     `,
   };
@@ -3352,26 +4008,50 @@ export function emailVerifiedEmail(name?: string | null) {
  * owner may not have added; disconnecting one can lock a password-less account
  * out of itself. Neither said anything before.
  */
-export function loginMethodChangedEmail(
+export async function loginMethodChangedEmail(
+  locale: Locale,
   providerLabel: string,
   connected: boolean,
   details: SecurityAlertDetails,
 ) {
-  const safeProvider = escapeHtml(providerLabel);
-  const verb = connected ? "connected to" : "disconnected from";
+  const t = await getTranslator(locale);
+  const provider = providerLabel;
   const consequence = connected
-    ? `Signing in with ${providerLabel} now works on this account.`
-    : `Signing in with ${providerLabel} no longer works. Make sure you still have a password or another provider you can use.`;
+    ? t("emailAccount.loginMethod.connected", { provider })
+    : t("emailAccount.loginMethod.disconnected", { provider });
+  const lead = (name: string) =>
+    connected
+      ? t("emailAccount.loginMethod.leadConnected", {
+          provider: name,
+          app: APP_NAME,
+        })
+      : t("emailAccount.loginMethod.leadDisconnected", {
+          provider: name,
+          app: APP_NAME,
+        });
   return {
     template: "loginMethodChanged",
-    subject: `${providerLabel} was ${verb} your ${APP_NAME} account`,
+    locale,
+    subject: connected
+      ? t("emailAccount.loginMethod.subjectConnected", {
+          provider,
+          app: APP_NAME,
+        })
+      : t("emailAccount.loginMethod.subjectDisconnected", {
+          provider,
+          app: APP_NAME,
+        }),
     preheader: consequence,
-    text: `${providerLabel} was just ${verb} your ${APP_NAME} account.\n\n${consequence}\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you, change your password and review your active sessions right away, then email ${SUPPORT_EMAIL}.`,
+    text: `${lead(provider)}\n\n${consequence}\n\n${securityText(details, t)}\n\n${securityWarningText(t)}`,
     html: `
-      ${emailHeading(connected ? "A sign-in method was added" : "A sign-in method was removed")}
-      ${emailLead(`${emailStrong(safeProvider)} was just ${verb} your ${APP_NAME} account. ${escapeHtml(consequence)}`)}
-      ${securityDetailsBlock(details)}
-      ${securityWarningBlock()}
+      ${emailHeading(
+        connected
+          ? t("emailAccount.loginMethod.headingConnected")
+          : t("emailAccount.loginMethod.headingDisconnected"),
+      )}
+      ${emailLead(`${lead(emailStrong(escapeHtml(provider)))} ${escapeHtml(consequence)}`)}
+      ${securityDetailsBlock(details, t)}
+      ${securityWarningBlock(t)}
     `,
   };
 }
@@ -3380,26 +4060,33 @@ export function loginMethodChangedEmail(
 // already emailed; deliberately removing it did not, which is the wrong way
 // round: one is a failed request, the other is a security control being
 // switched off.
-export function apiKeyBindingResetEmail(
+export async function apiKeyBindingResetEmail(
+  locale: Locale,
   keyName: string,
   details: SecurityAlertDetails,
 ) {
+  const t = await getTranslator(locale);
   const safeName = escapeHtml(keyName);
   return {
     template: "apiKeyBindingReset",
-    subject: `The IP lock on an API key was removed`,
-    preheader: `${keyName} will now accept requests from any address.`,
-    text: `The IP binding on your API key "${keyName}" was just cleared. The key will now accept requests from any address, and re-binds to the first one it sees.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf you didn't do this, revoke the key from your API settings and email ${SUPPORT_EMAIL}.`,
+    locale,
+    subject: t("emailAccount.apiKeyBindingReset.subject"),
+    preheader: t("emailAccount.apiKeyBindingReset.preheader", { key: keyName }),
+    text: `${t("emailAccount.apiKeyBindingReset.lead", { key: keyName })}\n\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyBindingReset.note", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("An API key's IP lock was removed")}
-      ${emailLead(`The IP binding on your API key "${safeName}" was just cleared. It now accepts requests from any address, and re-binds to the first one it sees.`)}
+      ${emailHeading(t("emailAccount.apiKeyBindingReset.heading"))}
+      ${emailLead(t("emailAccount.apiKeyBindingReset.lead", { key: safeName }))}
       ${emailDetailPanel([
-        { label: "Key name", value: safeName },
-        { label: "Binding", value: "Cleared", accent: "warn" },
-        ...securityDetailRows(details),
+        { label: t("email.label.keyName"), value: safeName },
+        {
+          label: t("email.label.binding"),
+          value: t("email.status.cleared"),
+          accent: "warn",
+        },
+        ...securityDetailRows(details, t),
       ])}
       ${emailNote(
-        `If you didn't do this, revoke the key from your API settings and email ${supportLink()}.`,
+        t("emailAccount.apiKeyBindingReset.note", { support: supportLink() }),
         "bad",
       )}
     `,
@@ -3411,29 +4098,39 @@ export function apiKeyBindingResetEmail(
  * manageUrl is built by the sender from serverAppUrl(), which is async and
  * reads the saved URL setting, so a template that stays synchronous takes it.
  */
-export function apiKeyExpiringEmail(
+export async function apiKeyExpiringEmail(
+  locale: Locale,
   keyName: string,
   expiresAt: Date | string,
   manageUrl: string,
 ) {
+  const t = await getTranslator(locale);
   const safeName = escapeHtml(keyName);
-  const date = formatDate(expiresAt);
+  const date = createFormatters(locale).date(expiresAt) ?? String(expiresAt);
+  const body = t("emailAccount.apiKeyExpiring.body");
+  const button = t("emailAccount.apiKeyExpiring.button");
   return {
     template: "apiKeyExpiring",
-    preheader: `Calls with ${keyName} fail after ${date}.`,
-    subject: `Your API key ${keyName} expires on ${date}`,
-    text: `Your API key "${keyName}" expires on ${date}. Calls made with it fail after that date.\n\nIf something still uses it, create a replacement under Profile > Developer > API Keys and switch over before then: ${manageUrl}`,
+    locale,
+    preheader: t("emailAccount.apiKeyExpiring.preheader", {
+      key: keyName,
+      date,
+    }),
+    subject: t("emailAccount.apiKeyExpiring.subject", { key: keyName, date }),
+    text: `${t("emailAccount.apiKeyExpiring.lead", { key: keyName, date })}\n\n${body}\n\n${field(t, button, manageUrl)}`,
     html: `
-      ${emailHeading("An API key is about to expire")}
-      ${emailLead(`Your API key "${safeName}" expires on ${escapeHtml(date)}. Calls made with it fail after that date.`)}
+      ${emailHeading(t("emailAccount.apiKeyExpiring.heading"))}
+      ${emailLead(t("emailAccount.apiKeyExpiring.lead", { key: safeName, date: escapeHtml(date) }))}
       ${emailDetailPanel([
-        { label: "Key name", value: safeName },
-        { label: "Expires", value: escapeHtml(date), accent: "warn" },
+        { label: t("email.label.keyName"), value: safeName },
+        {
+          label: t("email.label.expires"),
+          value: escapeHtml(date),
+          accent: "warn",
+        },
       ])}
-      ${emailParagraph(
-        "If something still uses it, create a replacement under Profile &gt; Developer &gt; API Keys and switch over before then.",
-      )}
-      ${emailButton(manageUrl, "Open API keys")}
+      ${emailParagraph(escapeHtml(body))}
+      ${emailButton(manageUrl, button)}
     `,
   };
 }
@@ -3446,8 +4143,10 @@ export interface LifecycleSite {
   grade: string | null;
 }
 
-function gradeRow(grade: string | null): EmailDetailRow[] {
-  return grade ? [{ label: "Last grade", value: escapeHtml(grade) }] : [];
+function gradeRow(grade: string | null, t: Translator): EmailDetailRow[] {
+  return grade
+    ? [{ label: t("email.label.lastGrade"), value: escapeHtml(grade) }]
+    : [];
 }
 
 /**
@@ -3455,7 +4154,8 @@ function gradeRow(grade: string | null): EmailDetailRow[] {
  * schedule (lib/notifications/lifecycle-mail.ts). watchUrl opens the schedule
  * form already filled in with this site.
  */
-export function watchReminderEmail(
+export async function watchReminderEmail(
+  locale: Locale,
   site: LifecycleSite & {
     scanCount: number;
     criticalCount: number;
@@ -3463,36 +4163,45 @@ export function watchReminderEmail(
   },
   watchUrl: string,
 ) {
+  const t = await getTranslator(locale);
   const safeHost = escapeHtml(site.host);
   const open = site.criticalCount + site.highCount;
-  const openLine = `${site.criticalCount} critical and ${site.highCount} high`;
-  const watching =
-    "Watching it runs this scan once a week and emails you only when a critical or high finding shows up that the scan before did not have.";
+  const watching = t("emailScan.watchReminder.watching");
+  const onlyOne = t("emailScan.watchReminder.onlyOne");
+  const counts = { critical: site.criticalCount, high: site.highCount };
+  const button = (host: string) =>
+    t("emailScan.watchReminder.subject", { host });
   return {
     template: "watchReminder",
-    subject: `Watch ${site.host} weekly`,
-    preheader: `${site.grade ? `Last grade ${site.grade}, ` : ""}${openLine} open on its last scan.`,
-    text: `${site.host} is the site you have scanned most, ${pluralize(site.scanCount, "time")} so far.\n\nSite: ${site.url}\n${site.grade ? `Last grade: ${site.grade}\n` : ""}Open critical and high findings: ${open}\n\n${watching}\n\nWatch ${site.host} weekly: ${watchUrl}\n\nThis is the only reminder of its kind you will get.`,
+    locale,
+    subject: button(site.host),
+    preheader: site.grade
+      ? t("emailScan.watchReminder.preheaderGraded", {
+          grade: site.grade,
+          ...counts,
+        })
+      : t("emailScan.watchReminder.preheader", counts),
+    text: `${t("emailScan.watchReminder.lead", { host: site.host, count: site.scanCount })}\n\n${field(t, t("email.label.site"), site.url)}\n${site.grade ? `${field(t, t("email.label.lastGrade"), site.grade)}\n` : ""}${field(t, t("email.label.openCriticalHigh"), open)}\n\n${watching}\n\n${field(t, button(site.host), watchUrl)}\n\n${onlyOne}`,
     html: `
-      ${emailHeading(`Watch ${safeHost} weekly`)}
-      ${emailLead(`${safeHost} is the site you have scanned most, ${pluralize(site.scanCount, "time")} so far.`)}
+      ${emailHeading(button(safeHost))}
+      ${emailLead(t("emailScan.watchReminder.lead", { host: safeHost, count: site.scanCount }))}
       ${emailDetailPanel([
         {
-          label: "Site",
+          label: t("email.label.site"),
           value: escapeHtml(site.url),
           mono: true,
           accent: "brand",
         },
-        ...gradeRow(site.grade),
+        ...gradeRow(site.grade, t),
         {
-          label: "Open critical and high",
+          label: t("email.label.openCriticalHigh"),
           value: `${open}`,
           ...(open > 0 ? { accent: "bad" as const } : {}),
         },
       ])}
       ${emailParagraph(watching)}
-      ${emailButton(watchUrl, `Watch ${safeHost} weekly`)}
-      ${emailParagraph(emailQuiet("This is the only reminder of its kind you will get."))}
+      ${emailButton(watchUrl, button(safeHost))}
+      ${emailParagraph(emailQuiet(onlyOne))}
     `,
   };
 }
@@ -3502,34 +4211,63 @@ export function watchReminderEmail(
  * (lib/notifications/lifecycle-mail.ts): the site it scanned last, the grade it
  * had then, and a rescan link. Nothing about features it did not ask about.
  */
-export function dormantNoteEmail(
+export async function dormantNoteEmail(
+  locale: Locale,
   site: LifecycleSite & { scannedAt: Date | string },
   rescanUrl: string,
 ) {
+  const t = await getTranslator(locale);
   const safeHost = escapeHtml(site.host);
-  const when = formatDate(site.scannedAt);
-  const gradeText = site.grade ? ` It graded ${site.grade} then.` : "";
+  const when =
+    createFormatters(locale).date(site.scannedAt) ?? String(site.scannedAt);
+  const grade = site.grade;
+  const body = t("emailScan.dormant.body");
+  const never = t("emailScan.dormant.never");
+  const button = (host: string) => t("emailScan.dormant.button", { host });
   return {
     template: "dormantNote",
-    subject: `${site.host} has not been scanned since ${when}`,
-    preheader: `Sites change without telling anyone.${gradeText} One click rescans it.`,
-    text: `Your last scan with ${APP_NAME} was ${site.url}, on ${when}.${gradeText}\n\nSites change without telling anyone: a deploy, a new plugin, a certificate renewal. A rescan shows where it stands today.\n\nRescan ${site.host}: ${rescanUrl}\n\nWe will not send this again unless you come back and then go quiet for another two months.`,
+    locale,
+    subject: t("emailScan.dormant.subject", { host: site.host, date: when }),
+    preheader: grade
+      ? t("emailScan.dormant.preheaderGraded", { grade })
+      : t("emailScan.dormant.preheader"),
+    text: `${
+      grade
+        ? t("emailScan.dormant.textLeadGraded", {
+            app: APP_NAME,
+            url: site.url,
+            date: when,
+            grade,
+          })
+        : t("emailScan.dormant.textLead", {
+            app: APP_NAME,
+            url: site.url,
+            date: when,
+          })
+    }\n\n${body}\n\n${field(t, button(site.host), rescanUrl)}\n\n${never}`,
     html: `
-      ${emailHeading(`${safeHost} has not been scanned since ${escapeHtml(when)}`)}
-      ${emailLead(`Your last scan with ${APP_NAME} was this site.${escapeHtml(gradeText)}`)}
+      ${emailHeading(t("emailScan.dormant.subject", { host: safeHost, date: escapeHtml(when) }))}
+      ${emailLead(
+        grade
+          ? t("emailScan.dormant.leadGraded", {
+              app: APP_NAME,
+              grade: escapeHtml(grade),
+            })
+          : t("emailScan.dormant.lead", { app: APP_NAME }),
+      )}
       ${emailDetailPanel([
         {
-          label: "Site",
+          label: t("email.label.site"),
           value: escapeHtml(site.url),
           mono: true,
           accent: "brand",
         },
-        ...gradeRow(site.grade),
-        { label: "Scanned", value: escapeHtml(when) },
+        ...gradeRow(grade, t),
+        { label: t("email.label.scanned"), value: escapeHtml(when) },
       ])}
-      ${emailParagraph("Sites change without telling anyone: a deploy, a new plugin, a certificate renewal. A rescan shows where it stands today.")}
-      ${emailButton(rescanUrl, `Rescan ${safeHost}`)}
-      ${emailParagraph(emailQuiet("We will not send this again unless you come back and then go quiet for another two months."))}
+      ${emailParagraph(body)}
+      ${emailButton(rescanUrl, button(safeHost))}
+      ${emailParagraph(emailQuiet(never))}
     `,
   };
 }
@@ -3539,28 +4277,42 @@ export function dormantNoteEmail(
  * (lib/notifications/cert-expiry.ts), at 14, 7 and 1 days. A renewed
  * certificate has a new end date, so it stops the warnings on its own.
  */
-export function certExpiryEmail(
+export async function certExpiryEmail(
+  locale: Locale,
   host: string,
   notAfter: Date | string,
   daysLeft: number,
 ) {
+  const t = await getTranslator(locale);
   const safeHost = escapeHtml(host);
-  const date = formatDate(notAfter);
-  const left = daysLeft < 1 ? "less than a day" : pluralize(daysLeft, "day");
+  const date = createFormatters(locale).date(notAfter) ?? String(notAfter);
+  // Under a day reads as "less than a day" (the =0 branch), never "0 days".
+  const days = Math.max(0, Math.floor(daysLeft));
+  const left = t("emailScan.certExpiry.left", { days });
   return {
     template: "certExpiry",
-    subject: `The certificate for ${host} expires on ${date}`,
-    preheader: `${sentenceCase(left)} left. Browsers block the site once it lapses.`,
-    text: `The TLS certificate for ${host} expires on ${date}, ${left} from now. Once it lapses, browsers show a full-page warning instead of the site.\n\nRenew it with whoever issued it. If renewal is automatic, check that it ran: the next scan of ${host} reads the new end date, and these warnings stop.`,
+    locale,
+    subject: t("emailScan.certExpiry.subject", { host, date }),
+    preheader: t("emailScan.certExpiry.preheader", { days }),
+    text: `${t("emailScan.certExpiry.textIntro", { host, date, days })} ${t("emailScan.certExpiry.lead")}\n\n${t("emailScan.certExpiry.body", { host })}`,
     html: `
-      ${emailHeading(`The certificate for ${safeHost} expires soon`)}
-      ${emailLead(`Once it lapses, browsers show a full-page warning instead of the site.`)}
+      ${emailHeading(t("emailScan.certExpiry.heading", { host: safeHost }))}
+      ${emailLead(t("emailScan.certExpiry.lead"))}
       ${emailDetailPanel([
-        { label: "Site", value: safeHost, mono: true, accent: "brand" },
-        { label: "Expires", value: escapeHtml(date), accent: "warn" },
-        { label: "Time left", value: escapeHtml(left), accent: "warn" },
+        {
+          label: t("email.label.site"),
+          value: safeHost,
+          mono: true,
+          accent: "brand",
+        },
+        {
+          label: t("email.label.expires"),
+          value: escapeHtml(date),
+          accent: "warn",
+        },
+        { label: t("email.label.timeLeft"), value: left, accent: "warn" },
       ])}
-      ${emailParagraph(`Renew it with whoever issued it. If renewal is automatic, check that it ran: the next scan of ${safeHost} reads the new end date, and these warnings stop.`)}
+      ${emailParagraph(t("emailScan.certExpiry.body", { host: safeHost }))}
     `,
   };
 }
@@ -3572,27 +4324,27 @@ export function certExpiryEmail(
  * no unsubscribe footer and ignores the reminder preferences, and the job
  * sends it once.
  */
-export function googleRemovedNoticeEmail(setPasswordUrl: string) {
-  const intro = `${APP_NAME} no longer offers Google sign-in, and your account used it to sign in. Your account, its scans and its settings are unchanged.`;
-  const linkLater =
-    "Once you are signed in, you can link GitHub or Discord under Profile, Social if you would rather sign in with a button.";
+export async function googleRemovedNoticeEmail(
+  locale: Locale,
+  setPasswordUrl: string,
+) {
+  const t = await getTranslator(locale);
+  const intro = t("emailAccount.googleRemoved.intro", { app: APP_NAME });
+  const setPassword = t("emailAccount.googleRemoved.setPassword");
+  const linkLater = t("emailAccount.googleRemoved.linkLater");
   return {
     template: "googleRemovedNotice",
-    subject: `Set a password to keep signing in to ${APP_NAME}`,
-    preheader:
-      "Google sign-in was removed. Your account and scans are unchanged.",
-    text: [
-      intro,
-      `Set a password and sign in with your email from now on:\n${setPasswordUrl}`,
-      linkLater,
-    ].join("\n\n"),
+    locale,
+    subject: t("emailAccount.googleRemoved.subject", { app: APP_NAME }),
+    preheader: t("emailAccount.googleRemoved.preheader"),
+    text: [intro, `${setPassword}\n${setPasswordUrl}`, linkLater].join("\n\n"),
     html: `
-      ${emailHeading("Google sign-in was removed")}
+      ${emailHeading(t("emailAccount.googleRemoved.heading"))}
       ${emailLead(intro)}
-      ${emailParagraph("Set a password and sign in with your email from now on.")}
-      ${emailButton(setPasswordUrl, "Set a password")}
+      ${emailParagraph(setPassword)}
+      ${emailButton(setPasswordUrl, t("emailAccount.googleRemoved.button"))}
       ${emailParagraph(linkLater)}
-      ${emailFallbackLink(setPasswordUrl)}
+      ${emailFallbackLink(setPasswordUrl, t("email.layout.fallbackLink"))}
     `,
   };
 }
@@ -3600,26 +4352,29 @@ export function googleRemovedNoticeEmail(setPasswordUrl: string) {
 // Sent when a webhook's signing secret is rotated. Every receiver verifying
 // signatures starts rejecting deliveries the moment this happens, which makes
 // it the webhook change most worth an email, and it was the one with none.
-export function webhookSecretRotatedEmail(
+export async function webhookSecretRotatedEmail(
+  locale: Locale,
   webhookName: string,
   details: SecurityAlertDetails,
 ) {
-  const safeName = escapeHtml(webhookName);
+  const t = await getTranslator(locale);
   const manageUrl = `${APP_URL}${ROUTES.ALERTS}`;
+  const note = t("emailAccount.webhookSecretRotated.note");
+  const button = t("emailAccount.webhookSecretRotated.button");
   return {
     template: "webhookSecretRotated",
-    subject: `The signing secret for a webhook was rotated`,
-    preheader: `${webhookName} deliveries fail signature checks until you update the receiver.`,
-    text: `The signing secret for your webhook "${webhookName}" was just rotated.\n\nAny receiver still verifying with the old secret will reject deliveries. Copy the new secret from your webhook settings and update it there.\n\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nManage webhooks: ${manageUrl}`,
+    locale,
+    subject: t("emailAccount.webhookSecretRotated.subject"),
+    preheader: t("emailAccount.webhookSecretRotated.preheader", {
+      name: webhookName,
+    }),
+    text: `${t("emailAccount.webhookSecretRotated.lead", { name: webhookName })}\n\n${note}\n\n${securityText(details, t)}\n\n${field(t, button, manageUrl)}`,
     html: `
-      ${emailHeading("A webhook signing secret was rotated")}
-      ${emailLead(`The signing secret for your webhook "${safeName}" was just rotated.`)}
-      ${emailNote(
-        "Any receiver still verifying with the old secret will reject deliveries. Copy the new secret from your webhook settings and update it there.",
-        "warn",
-      )}
-      ${securityDetailsBlock(details)}
-      ${emailButton(manageUrl, "Open webhook settings")}
+      ${emailHeading(t("emailAccount.webhookSecretRotated.heading"))}
+      ${emailLead(t("emailAccount.webhookSecretRotated.lead", { name: escapeHtml(webhookName) }))}
+      ${emailNote(note, "warn")}
+      ${securityDetailsBlock(details, t)}
+      ${emailButton(manageUrl, button)}
     `,
   };
 }
@@ -3634,79 +4389,86 @@ export function webhookSecretRotatedEmail(
 // ---------------------------------------------------------------------------
 
 export interface CreditLedgerEntry {
-  /** Human label for the credit type, e.g. "AI analysis credits". */
-  creditLabel: string;
+  /** Which balance the credits are on; the receipt names them from it. */
+  credit: CreditKind;
   quantity: number;
   amountCents: number;
   currency: string;
 }
 
-export function creditPurchaseReceiptEmail(
+const CREDIT_KEYS: Record<CreditKind, MessageKey> = {
+  ai: "emailBilling.credit.ai",
+  github: "emailBilling.credit.github",
+  browserbase: "emailBilling.credit.browserbase",
+};
+
+export async function creditPurchaseReceiptEmail(
+  locale: Locale,
   input: CreditLedgerEntry & { date: string; invoiceUrl?: string | null },
 ) {
-  const amount = formatMoney(input.amountCents, input.currency);
-  const safeLabel = escapeHtml(input.creditLabel);
+  const t = await getTranslator(locale);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
+  const credits = t(CREDIT_KEYS[input.credit], { count: input.quantity });
   const balanceUrl = `${APP_URL}/profile?tab=billing`;
   const hasInvoice =
     !!input.invoiceUrl && /^https?:\/\//i.test(input.invoiceUrl);
+  const invoice = t("emailBilling.invoiceButton");
+  const balance = t("emailBilling.creditReceipt.balanceButton");
+  const lead = t("emailBilling.creditReceipt.lead", { amount });
   return {
     template: "creditPurchaseReceipt",
-    subject: `Your ${APP_NAME} credit receipt`,
-    preheader: `${input.quantity} ${input.creditLabel} for ${amount}, already on your balance.`,
-    text: `Thanks, your payment went through and the credits are already on your balance.\n\nCredits: ${input.quantity} ${input.creditLabel}\nAmount: ${amount}\nDate: ${input.date}\n${
-      hasInvoice ? `\nDownload your invoice: ${input.invoiceUrl}\n` : ""
-    }\nCheck your balance: ${balanceUrl}`,
+    locale,
+    subject: t("emailBilling.creditReceipt.subject", { app: APP_NAME }),
+    preheader: t("emailBilling.creditReceipt.preheader", { credits, amount }),
+    text: `${lead}\n\n${field(t, t("email.label.credits"), credits)}\n${field(t, t("email.label.amount"), amount)}\n${field(t, t("email.label.date"), input.date)}\n${
+      hasInvoice ? `\n${field(t, invoice, input.invoiceUrl!)}\n` : ""
+    }\n${field(t, balance, balanceUrl)}`,
     html: `
-      ${emailHeading("Credits added")}
-      ${emailLead(`Your ${amount} payment went through and the credits are already on your balance.`)}
+      ${emailHeading(t("emailBilling.creditReceipt.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        {
-          label: "Credits",
-          value: `${input.quantity} ${safeLabel}`,
-          accent: "ok",
-        },
-        { label: "Amount", value: amount },
-        { label: "Date", value: escapeHtml(input.date) },
+        { label: t("email.label.credits"), value: credits, accent: "ok" },
+        { label: t("email.label.amount"), value: amount },
+        { label: t("email.label.date"), value: escapeHtml(input.date) },
       ])}
       ${
         hasInvoice
-          ? emailButton(input.invoiceUrl!, "Download invoice")
-          : emailButton(balanceUrl, "Check your balance")
+          ? emailButton(input.invoiceUrl!, invoice)
+          : emailButton(balanceUrl, balance)
       }
-      ${emailParagraph(
-        "Credits do not expire and are spent oldest first. Nothing recurring was set up by this purchase.",
-      )}
+      ${emailParagraph(t("emailBilling.creditReceipt.body"))}
     `,
   };
 }
 
-export function creditRefundEmail(
+export async function creditRefundEmail(
+  locale: Locale,
   input: CreditLedgerEntry & { disputed?: boolean },
 ) {
-  const amount = formatMoney(input.amountCents, input.currency);
-  const safeLabel = escapeHtml(input.creditLabel);
+  const t = await getTranslator(locale);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
+  const credits = t(CREDIT_KEYS[input.credit], { count: input.quantity });
   const reason = input.disputed
-    ? "Your bank opened a dispute on the charge, so we reversed it."
-    : "The charge was refunded, so we reversed it.";
+    ? t("emailBilling.creditRefund.disputed")
+    : t("emailBilling.creditRefund.refunded");
   return {
     template: "creditRefund",
-    subject: `${amount} was refunded and the credits were removed`,
-    preheader: `${input.quantity} ${input.creditLabel} came off your balance.`,
-    text: `${reason}\n\nRefunded: ${amount}\nCredits removed: ${input.quantity} ${input.creditLabel}\n\nYour balance no longer includes them. If this doesn't look right, email ${SUPPORT_EMAIL} and we'll sort it out.`,
+    locale,
+    subject: t("emailBilling.creditRefund.subject", { amount }),
+    preheader: t("emailBilling.creditRefund.preheader", { credits }),
+    text: `${reason}\n\n${field(t, t("email.label.refunded"), amount)}\n${field(t, t("email.label.creditsRemoved"), credits)}\n\n${t("emailBilling.creditRefund.note", { support: SUPPORT_EMAIL })}`,
     html: `
-      ${emailHeading("A credit purchase was refunded")}
-      ${emailLead(escapeHtml(reason))}
+      ${emailHeading(t("emailBilling.creditRefund.heading"))}
+      ${emailLead(reason)}
       ${emailDetailPanel([
-        { label: "Refunded", value: amount, accent: "ok" },
+        { label: t("email.label.refunded"), value: amount, accent: "ok" },
         {
-          label: "Credits removed",
-          value: `${input.quantity} ${safeLabel}`,
+          label: t("email.label.creditsRemoved"),
+          value: credits,
           accent: "bad",
         },
       ])}
-      ${emailNote(
-        `Your balance no longer includes them. If this doesn't look right, email ${supportLink()} and we'll sort it out.`,
-      )}
+      ${emailNote(t("emailBilling.creditRefund.note", { support: supportLink() }))}
     `,
   };
 }
@@ -3723,137 +4485,203 @@ export function creditRefundEmail(
 // The ticket text itself, as a quote rather than a panel. It used to be a
 // second grey box stacked under the metadata one, which made the sender's own
 // sentences look like one more exported field.
-function ticketBodyBlock(body: string): string {
+function ticketBodyBlock(body: string, t: Translator): string {
   return emailQuote(
-    "Message",
+    t("email.label.message"),
     // Bright, not muted: it is the sentence the mail exists to deliver.
     emailProse(escapeHtml(body).replace(/\n/g, "<br />"), "bright"),
   );
 }
 
+/** A ticket category id in the reader's language; an unknown one as it is. */
+const TICKET_CATEGORY_KEYS: Record<string, MessageKey> = {
+  billing: "emailSupport.category.billing",
+  scanning: "emailSupport.category.scanning",
+  account: "emailSupport.category.account",
+  other: "emailSupport.category.other",
+};
+
+const TICKET_STATUS_KEYS: Record<string, MessageKey> = {
+  open: "emailSupport.status.open",
+  awaiting_staff: "emailSupport.status.awaiting_staff",
+  awaiting_user: "emailSupport.status.awaiting_user",
+  resolved: "emailSupport.status.resolved",
+  closed: "emailSupport.status.closed",
+};
+
+function lookupWord(
+  table: Record<string, MessageKey>,
+  value: string,
+  t: Translator,
+): string {
+  return Object.hasOwn(table, value) ? t(table[value]) : value;
+}
+
 /** To the user, confirming their in-app ticket landed. */
-export function supportTicketReceivedEmail(input: {
-  ticketId: number;
-  subject: string;
-  category: string;
-  body: string;
-}) {
-  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${input.ticketId}`;
+export async function supportTicketReceivedEmail(
+  locale: Locale,
+  input: {
+    ticketId: number;
+    subject: string;
+    category: string;
+    body: string;
+  },
+) {
+  const t = await getTranslator(locale);
+  const id = input.ticketId;
+  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${id}`;
+  const category = lookupWord(TICKET_CATEGORY_KEYS, input.category, t);
+  const replyTime = t("emailSupport.replyTime", SUPPORT_REPLY_HOURS);
+  const lead = `${t("emailSupport.received.lead", { id })} ${replyTime}`;
+  const button = t("emailSupport.received.button");
   return {
     template: "supportTicketReceived",
-    subject: `[Ticket #${input.ticketId}] ${input.subject}`,
-    preheader: "We reply to most tickets within 24 to 48 hours.",
-    text: `Your support ticket #${input.ticketId} is open and in our queue.\n\nSubject: ${input.subject}\nCategory: ${input.category}\n\nWhat you sent:\n${input.body}\n\nWe reply to most tickets within 24 to 48 hours. Track it here: ${url}`,
+    locale,
+    subject: t("emailSupport.ticketSubject", { id, subject: input.subject }),
+    preheader: replyTime,
+    text: `${lead}\n\n${field(t, t("email.label.subject"), input.subject)}\n${field(t, t("email.label.category"), category)}\n\n${t("emailSupport.received.whatYouSent")}\n${input.body}\n\n${field(t, button, url)}`,
     html: `
-      ${emailHeading("Your ticket is open")}
-      ${emailLead(`Ticket #${input.ticketId} is in our queue. We reply to most tickets within 24 to 48 hours.`)}
+      ${emailHeading(t("emailSupport.received.heading"))}
+      ${emailLead(lead)}
       ${emailDetailPanel([
-        { label: "Ticket", value: `#${input.ticketId}`, mono: true },
-        { label: "Subject", value: escapeHtml(input.subject) },
-        { label: "Category", value: escapeHtml(input.category) },
-        { label: "Status", value: "Open", accent: "ok" },
+        { label: t("email.label.ticket"), value: `#${id}`, mono: true },
+        { label: t("email.label.subject"), value: escapeHtml(input.subject) },
+        { label: t("email.label.category"), value: escapeHtml(category) },
+        {
+          label: t("email.label.status"),
+          value: t("emailSupport.status.open"),
+          accent: "ok",
+        },
       ])}
-      ${ticketBodyBlock(input.body)}
-      ${emailButton(url, "Track this ticket")}
+      ${ticketBodyBlock(input.body, t)}
+      ${emailButton(url, button)}
     `,
   };
 }
 
 /** To the staff inbox, on a new ticket or a user reply. */
-export function supportTicketStaffAlertEmail(input: {
-  ticketId: number;
-  subject: string;
-  category: string;
-  fromEmail: string;
-  body: string;
-  isNew: boolean;
-  /** A link that opens this ticket's thread; the plain queue when omitted. */
-  inboxUrl?: string;
-}) {
-  const verb = input.isNew ? "New" : "Reply on";
+export async function supportTicketStaffAlertEmail(
+  locale: Locale,
+  input: {
+    ticketId: number;
+    subject: string;
+    category: string;
+    fromEmail: string;
+    body: string;
+    isNew: boolean;
+    /** A link that opens this ticket's thread; the plain queue when omitted. */
+    inboxUrl?: string;
+  },
+) {
+  const t = await getTranslator(locale);
+  const id = input.ticketId;
   const inboxUrl = input.inboxUrl ?? supportInboxUrl();
+  const category = lookupWord(TICKET_CATEGORY_KEYS, input.category, t);
+  const lead = (from: string) =>
+    input.isNew
+      ? t("emailSupport.staffAlert.leadNew", { from, id })
+      : t("emailSupport.staffAlert.leadReply", { from, id });
+  const button = t("emailSupport.staffAlert.button");
   return {
     template: "supportTicketStaffAlert",
-    subject: `[Ticket #${input.ticketId}] ${input.subject}`,
-    preheader: `${input.category} from ${input.fromEmail}`,
-    text: `${verb} ${input.category} support ticket #${input.ticketId} from ${input.fromEmail}\n\nSubject: ${input.subject}\n\n${input.body}\n\nOpen the admin support inbox: ${inboxUrl}`,
+    locale,
+    subject: t("emailSupport.ticketSubject", { id, subject: input.subject }),
+    preheader: t("emailSupport.staffAlert.preheader", {
+      category,
+      from: input.fromEmail,
+    }),
+    text: `${lead(input.fromEmail)}\n\n${field(t, t("email.label.subject"), input.subject)}\n${field(t, t("email.label.category"), category)}\n\n${input.body}\n\n${field(t, button, inboxUrl)}`,
     html: `
-      ${emailHeading(input.isNew ? "New support ticket" : "New reply on a ticket")}
-      ${emailLead(`${emailStrong(escapeHtml(input.fromEmail))} ${input.isNew ? "opened" : "replied on"} ticket #${input.ticketId}.`)}
+      ${emailHeading(
+        input.isNew
+          ? t("emailSupport.staffAlert.headingNew")
+          : t("emailSupport.staffAlert.headingReply"),
+      )}
+      ${emailLead(lead(emailStrong(escapeHtml(input.fromEmail))))}
       ${emailDetailPanel([
-        { label: "Ticket", value: `#${input.ticketId}`, mono: true },
-        { label: "Subject", value: escapeHtml(input.subject) },
+        { label: t("email.label.ticket"), value: `#${id}`, mono: true },
+        { label: t("email.label.subject"), value: escapeHtml(input.subject) },
         {
-          label: "Category",
-          value: escapeHtml(input.category),
+          label: t("email.label.category"),
+          value: escapeHtml(category),
           accent: "brand",
         },
-        { label: "From", value: escapeHtml(input.fromEmail) },
+        { label: t("email.label.from"), value: escapeHtml(input.fromEmail) },
       ])}
-      ${ticketBodyBlock(input.body)}
-      ${emailButton(inboxUrl, "Open the support inbox")}
+      ${ticketBodyBlock(input.body, t)}
+      ${emailButton(inboxUrl, button)}
     `,
   };
 }
 
 /** To the user, when staff reply. */
-export function supportTicketReplyEmail(input: {
-  ticketId: number;
-  subject: string;
-  body: string;
-}) {
-  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${input.ticketId}`;
+export async function supportTicketReplyEmail(
+  locale: Locale,
+  input: {
+    ticketId: number;
+    subject: string;
+    body: string;
+  },
+) {
+  const t = await getTranslator(locale);
+  const id = input.ticketId;
+  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${id}`;
+  const button = t("emailSupport.reply.button");
   return {
     template: "supportTicketReply",
-    subject: `Re: [Ticket #${input.ticketId}] ${input.subject}`,
-    preheader: "Reply on the ticket and it stays on the same thread.",
-    text: `Our team replied to your support ticket #${input.ticketId}.\n\n${input.body}\n\nView and reply: ${url}`,
+    locale,
+    subject: t("emailSupport.replySubject", { id, subject: input.subject }),
+    preheader: t("emailSupport.reply.preheader"),
+    text: `${t("emailSupport.reply.lead", { id, subject: input.subject })}\n\n${input.body}\n\n${field(t, button, url)}`,
     html: `
-      ${emailHeading("Support replied to your ticket")}
-      ${emailLead(`There's a new reply on ticket #${input.ticketId}, "${escapeHtml(input.subject)}".`)}
-      ${ticketBodyBlock(input.body)}
-      ${emailButton(url, "View and reply")}
+      ${emailHeading(t("emailSupport.reply.heading"))}
+      ${emailLead(t("emailSupport.reply.lead", { id, subject: escapeHtml(input.subject) }))}
+      ${ticketBodyBlock(input.body, t)}
+      ${emailButton(url, button)}
     `,
   };
 }
 
 /** To the user, when staff resolve, close, or reopen the ticket. */
-export function supportTicketStatusChangedEmail(input: {
-  ticketId: number;
-  subject: string;
-  status: string;
-}) {
-  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${input.ticketId}`;
-  const status = input.status.toLowerCase();
-  const closed = status === "resolved" || status === "closed";
+export async function supportTicketStatusChangedEmail(
+  locale: Locale,
+  input: {
+    ticketId: number;
+    subject: string;
+    status: string;
+  },
+) {
+  const t = await getTranslator(locale);
+  const id = input.ticketId;
+  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${id}`;
+  const key = input.status.toLowerCase();
+  const closed = key === "resolved" || key === "closed";
+  const status = lookupWord(TICKET_STATUS_KEYS, key, t);
+  const body = closed
+    ? t("emailSupport.statusChanged.bodyClosed")
+    : t("emailSupport.statusChanged.bodyOpen");
+  const button = t("emailSupport.statusChanged.button");
   return {
     template: "supportTicketStatusChanged",
-    subject: `Ticket #${input.ticketId} is ${status}`,
+    locale,
+    subject: t("emailSupport.statusChanged.subject", { id, status }),
     preheader: closed
-      ? "Reply on it and it reopens, no need to start a new one."
-      : "Someone is looking at it again.",
-    text: `Your support ticket #${input.ticketId} ("${input.subject}") is now ${status}.\n\n${
-      closed
-        ? "If it isn't actually sorted, reply on the ticket and it reopens. You don't need to start a new one."
-        : "Someone is looking at it again. We'll email you when there's a reply."
-    }\n\nView the ticket: ${url}`,
+      ? t("emailSupport.statusChanged.preheaderClosed")
+      : t("emailSupport.statusChanged.preheaderOpen"),
+    text: `${t("emailSupport.statusChanged.lead", { subject: input.subject, status })}\n\n${body}\n\n${field(t, button, url)}`,
     html: `
-      ${emailHeading(`Ticket #${input.ticketId} is ${escapeHtml(status)}`)}
-      ${emailLead(`"${escapeHtml(input.subject)}" was marked ${escapeHtml(status)}.`)}
+      ${emailHeading(t("emailSupport.statusChanged.heading", { id, status: escapeHtml(status) }))}
+      ${emailLead(t("emailSupport.statusChanged.lead", { subject: escapeHtml(input.subject), status: escapeHtml(status) }))}
       ${emailDetailPanel([
-        { label: "Ticket", value: `#${input.ticketId}`, mono: true },
+        { label: t("email.label.ticket"), value: `#${id}`, mono: true },
         {
-          label: "Status",
+          label: t("email.label.status"),
           value: escapeHtml(status),
           accent: closed ? "ok" : "brand",
         },
       ])}
-      ${emailParagraph(
-        closed
-          ? "If it isn't actually sorted, reply on the ticket and it reopens. You don't need to start a new one."
-          : "Someone is looking at it again. We'll email you when there's a reply.",
-      )}
-      ${emailButton(url, "View the ticket")}
+      ${emailParagraph(body)}
+      ${emailButton(url, button)}
     `,
   };
 }

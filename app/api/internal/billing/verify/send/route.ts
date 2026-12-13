@@ -4,6 +4,7 @@ import { ApiResponse } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { billingVerificationCodeEmail, sendEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { getSetting } from "@/lib/config/runtime-config";
 import { hashOneTimeCode } from "@/lib/auth/one-time-code";
 
@@ -73,7 +74,11 @@ export async function POST(_request: NextRequest) {
 
     // The lifetime the code was just stored with, so the email quotes what
     // an admin configured rather than the shipped default.
-    const emailContent = billingVerificationCodeEmail(code, codeExpiryMinutes);
+    const emailContent = await billingVerificationCodeEmail(
+      await resolveRecipientLocale({ userId: session.userId }),
+      code,
+      codeExpiryMinutes,
+    );
     await sendEmail({
       to: user.email,
       ...emailContent,

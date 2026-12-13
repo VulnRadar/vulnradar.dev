@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/api-keys";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { apiKeyCreatedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   ApiResponse,
   parseBody,
@@ -178,10 +179,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Send notification email in background
   const ip = await getClientIp();
   const userAgent = await getUserAgent();
-  const emailContent = apiKeyCreatedEmail(name, key.key_prefix, {
-    ipAddress: ip,
-    userAgent,
-  });
+  const emailContent = await apiKeyCreatedEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    name,
+    key.key_prefix,
+    {
+      ipAddress: ip,
+      userAgent,
+    },
+  );
 
   setImmediate(() => {
     sendNotificationEmail({

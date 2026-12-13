@@ -5,6 +5,7 @@ import {
   isEmailConfigured,
   sendEmail,
 } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { getSetting } from "@/lib/config/runtime-config";
 import { getSession } from "@/lib/auth";
@@ -69,7 +70,11 @@ async function sendLoginCode(request: NextRequest) {
 
   await sendEmail({
     to: user.email,
-    ...email2FACodeEmail(issued.code, codeExpiryMinutes),
+    ...(await email2FACodeEmail(
+      await resolveRecipientLocale({ userId: userId }),
+      issued.code,
+      codeExpiryMinutes,
+    )),
   });
 
   return ApiResponse.success({

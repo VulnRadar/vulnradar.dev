@@ -9,6 +9,14 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const mockQuery = vi.fn();
+// The recipient's saved language, mocked at the lookup so it neither
+// consumes a queued query nor hides which language reached the builder.
+const mockResolveLocale = vi.hoisted(() => vi.fn(async (_r: unknown) => "de"));
+vi.mock("@/lib/i18n/recipient-locale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/i18n/recipient-locale")>()),
+  resolveRecipientLocale: mockResolveLocale,
+}));
+
 vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
@@ -102,6 +110,9 @@ describe("POST /api/v3/keys/[id]/reset-binding", () => {
     expect(call.userEmail).toBe("owner@example.com");
     expect(call.type).toBe("api_keys");
     expect(JSON.stringify(call.emailContent)).toContain("CI runner");
+    // In the key owner's saved language, by their id.
+    expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 7 });
+    expect(call.emailContent.locale).toBe("de");
     // The name comes back from the scoped UPDATE itself: no second read.
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });

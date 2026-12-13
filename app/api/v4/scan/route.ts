@@ -64,6 +64,7 @@ import {
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { rateLimitedEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { scanningPausedResponse } from "@/lib/admin/service-state";
 
 const createScan = withErrorHandling(async (request: NextRequest) => {
@@ -127,7 +128,8 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
             userId: keyData.userId,
             userEmail: keyData.email,
             type: "api_usage_alerts",
-            emailContent: rateLimitedEmail(
+            emailContent: await rateLimitedEmail(
+              await resolveRecipientLocale({ userId: keyData.userId }),
               rateLimitIp,
               {
                 ipAddress: rateLimitIp,

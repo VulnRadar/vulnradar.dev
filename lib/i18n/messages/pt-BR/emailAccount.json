@@ -1,1 +1,287 @@
-{}
+{
+  "signupAttempt": {
+    "subject": "Alguém tentou se cadastrar com seu e-mail do {app}",
+    "preheader": "Nada foi criado e nada mudou. Faça login ou redefina a senha.",
+    "heading": "Você já tem uma conta",
+    "leadNamed": "Olá, {name}: alguém acabou de tentar criar uma conta do {app} com este endereço de e-mail. Você já tem uma, então nada foi criado e nada mudou.",
+    "lead": "Alguém acabou de tentar criar uma conta do {app} com este endereço de e-mail. Você já tem uma, então nada foi criado e nada mudou.",
+    "button": "Fazer login",
+    "forgot": "Esqueceu sua senha? {link}.",
+    "resetLink": "Redefina aqui",
+    "textSignIn": "Se foi você, faça login:",
+    "textReset": "Se não lembra sua senha, redefina:",
+    "ignore": "Se não foi você, pode ignorar este e-mail. Sua conta não foi alterada, e quem enviou o formulário não ficou sabendo se este endereço está cadastrado."
+  },
+  "addressInUse": {
+    "subject": "Alguém tentou usar este endereço no {app}",
+    "preheader": "Sua conta não foi alterada e nenhum link foi enviado.",
+    "heading": "Este endereço já está em uso",
+    "body": "Alguém tentou usar este endereço em outra conta do {app}. Nada mudou. Se foi você, faça login na conta que já o usa."
+  },
+  "passwordReset": {
+    "subject": "Redefina sua senha do {app}",
+    "preheader": "O link funciona por {hours, plural, one {# hora} other {# horas}}. Ignore este e-mail e sua senha atual continua valendo.",
+    "heading": "Redefina sua senha",
+    "lead": "Alguém pediu para redefinir a senha da sua conta do {app}. Se foi você, defina uma nova abaixo.",
+    "button": "Escolher uma nova senha",
+    "note": "O link funciona por {hours, plural, one {# hora} other {# horas}} e depois para de funcionar. Se você não pediu isso, pode ignorar este e-mail e sua senha atual continua a mesma."
+  },
+  "passwordChanged": {
+    "subject": "Sua senha do {app} foi alterada",
+    "heading": "Sua senha foi alterada",
+    "lead": "A senha da sua conta do {app} acabou de ser alterada.",
+    "twoFactorOn": "A autenticação em dois fatores está ativa, então você vai digitar o código do autenticador no próximo login.",
+    "signedOut": "Todas as sessões ativas foram encerradas. Faça login de novo com a nova senha."
+  },
+  "profilePasswordChanged": {
+    "preheader": "Alterada a partir de {ip}. Revise suas sessões se não foi você.",
+    "lead": "A senha da sua conta do {app} acabou de ser atualizada.",
+    "note": "Fez login em um dispositivo compartilhado recentemente? Revise suas sessões ativas nas configurações do perfil e encerre qualquer uma que não reconheça."
+  },
+  "profileNameChanged": {
+    "subject": "O nome da sua conta do {app} foi alterado",
+    "preheader": "{previous} agora é {current}.",
+    "heading": "O nome da sua conta foi alterado",
+    "lead": "O nome da sua conta do {app} acabou de ser atualizado."
+  },
+  "profileEmailChanged": {
+    "subject": "O e-mail da sua conta do {app} foi alterado",
+    "preheader": "{previous} agora é {current}.",
+    "heading": "O e-mail da sua conta foi alterado",
+    "lead": "O endereço de e-mail da sua conta do {app} acabou de ser atualizado."
+  },
+  "twoFactorEnabled": {
+    "subject": "A autenticação em dois fatores está ativa na sua conta do {app}",
+    "preheader": "Agora o login pede um código do autenticador. Guarde seus códigos de backup em local seguro.",
+    "heading": "A autenticação em dois fatores está ativa",
+    "lead": "A autenticação em dois fatores acabou de ser ativada na sua conta do {app}. A partir de agora, você vai digitar um código do seu app autenticador a cada login.",
+    "note": "Guarde seus códigos de backup em um lugar seguro. Eles são a forma de voltar a entrar se você perder o acesso ao seu app autenticador."
+  },
+  "twoFactorDisabled": {
+    "subject": "A autenticação em dois fatores está desativada na sua conta do {app}",
+    "preheader": "O login não pede mais um código. Você pode reativá-la quando quiser.",
+    "heading": "A autenticação em dois fatores está desativada",
+    "lead": "A autenticação em dois fatores acabou de ser desativada na sua conta do {app}. O login não pede mais um código do autenticador.",
+    "body": "A autenticação em dois fatores é uma das melhores defesas contra uma senha roubada. Você pode reativá-la quando quiser nas suas configurações de segurança."
+  },
+  "backupCodes": {
+    "subject": "Seus códigos de backup do {app} foram gerados de novo",
+    "preheader": "Os códigos antigos pararam de funcionar no momento em que o novo conjunto foi gerado.",
+    "heading": "Seus códigos de backup foram gerados de novo",
+    "lead": "Um novo conjunto de códigos de backup de dois fatores acabou de ser gerado para sua conta do {app}.",
+    "body": "Seus códigos de backup antigos não funcionam mais. Guarde os novos em um lugar seguro, como um gerenciador de senhas."
+  },
+  "recoveryCode": {
+    "subject": "Seu código de recuperação de dois fatores do {app}",
+    "preheader": "Use-o uma vez na etapa de dois fatores e depois gere um novo conjunto de códigos de backup.",
+    "heading": "Seu código de recuperação de dois fatores",
+    "lead": "{issuer} emitiu um código de recuperação de uso único para sua conta do {app}, porque você pediu ajuda para voltar a entrar.",
+    "textCode": "Seu código de recuperação é {code}",
+    "caption": "Funciona uma vez",
+    "howTo": "Faça login com sua senha como sempre. Na etapa de dois fatores, escolha \"Usar um código de backup\" e digite este. Ele funciona uma vez, e os códigos de backup que você tinha antes deixam de funcionar.",
+    "next": "Assim que entrar, vá em Perfil > Segurança, gere um novo conjunto de códigos de backup e cadastre de novo seu app autenticador.",
+    "warning": "Se você não pediu isso, sua conta pode estar sendo alvo: troque sua senha e fale com {support} agora mesmo."
+  },
+  "signInCode": {
+    "subject": "Seu código de login do {app}",
+    "preheader": "O código expira em {minutes, plural, one {# minuto} other {# minutos}}. Nunca vamos pedir que você o compartilhe.",
+    "heading": "Seu código de login",
+    "lead": "Digite este código para concluir o login.",
+    "textCode": "Seu código de login do {app} é {code}. Ele expira em {minutes, plural, one {# minuto} other {# minutos}}.",
+    "caption": "Vale por {minutes, plural, one {# minuto} other {# minutos}}, uma única vez",
+    "neverShare": "Nunca compartilhe.",
+    "note": "O {app} nunca vai pedir este código. Se você não tentou fazer login, troque sua senha."
+  },
+  "emailTwoFactorEnabled": {
+    "subject": "A autenticação em dois fatores por e-mail está ativa na sua conta do {app}",
+    "preheader": "Cada login agora envia um código de verificação para este endereço.",
+    "heading": "A autenticação em dois fatores por e-mail está ativa",
+    "lead": "A autenticação em dois fatores por e-mail acabou de ser ativada na sua conta do {app}. Você vai receber um código de verificação por e-mail a cada login."
+  },
+  "emailTwoFactorDisabled": {
+    "subject": "A autenticação em dois fatores por e-mail está desativada na sua conta do {app}",
+    "preheader": "O login não envia mais um código de verificação para este endereço.",
+    "heading": "A autenticação em dois fatores por e-mail está desativada",
+    "lead": "A autenticação em dois fatores por e-mail acabou de ser desativada na sua conta do {app}. O login não envia mais um código de verificação por e-mail.",
+    "body": "A autenticação em dois fatores torna uma senha roubada muito mais difícil de usar. Você pode reativá-la quando quiser nas suas configurações de segurança."
+  },
+  "newLogin": {
+    "subject": "Novo login na sua conta do {app}",
+    "preheader": "{location}, {ip}. Nada a fazer se foi você.",
+    "heading": "Novo login na sua conta",
+    "lead": "Sua conta do {app} acabou de ser acessada. Se foi você, não há nada a fazer.",
+    "button": "Revisar sessões ativas",
+    "via": {
+      "twoFactor": "Login com dois fatores",
+      "trustedDevice": "Dispositivo confiável",
+      "newSession": "Nova sessão",
+      "newNetwork": "Uma rede nova",
+      "apiKeyNetwork": "Uma rede não reconhecida (chave de API \"{key}\")"
+    }
+  },
+  "failedLogins": {
+    "subject": "Tentativas de login com falha na sua conta do {app}",
+    "preheader": "{attempts, plural, one {# tentativa de login com falha} other {# tentativas de login com falha}}, então novas tentativas estão sendo recusadas por enquanto. Sua conta está bem.",
+    "heading": "Várias tentativas de login com falha",
+    "lead": "{attempts, plural, one {Houve # tentativa de login com falha} other {Houve # tentativas de login com falha}} na sua conta do {app} em pouco tempo, então novas tentativas estão sendo recusadas por enquanto. Elas podem vir de mais de um endereço: o abaixo é o mais recente.",
+    "note": "Se foi você, não é preciso fazer nada. Se não, troque sua senha e ative a autenticação em dois fatores agora."
+  },
+  "dataRequest": {
+    "preheader": "Temos {days} dias para concluir e vamos avisar por e-mail assim que terminar.",
+    "body": "Vamos processar em até {days} dias, como exigem a LGPD, o GDPR e regras de privacidade semelhantes. Você vai receber outro e-mail quando terminar.",
+    "export": {
+      "type": "Exportação de dados",
+      "subject": "Recebemos sua solicitação de exportação de dados",
+      "heading": "Solicitação de exportação de dados recebida",
+      "lead": "Sua solicitação de exportação de dados foi recebida e está na fila para análise."
+    },
+    "deletion": {
+      "type": "Exclusão de conta",
+      "subject": "Recebemos sua solicitação de exclusão de conta",
+      "heading": "Solicitação de exclusão de conta recebida",
+      "lead": "Sua solicitação de exclusão de conta foi recebida e está na fila para análise."
+    }
+  },
+  "accountDeleted": {
+    "subject": "Sua conta do {app} foi excluída",
+    "preheader": "Varreduras, agendamentos e chaves de API não existem mais. Último e-mail nosso.",
+    "heading": "Sua conta foi excluída",
+    "leadNamed": "Olá, {name}: sua conta do {app} e todos os dados dela foram excluídos permanentemente.",
+    "lead": "Sua conta do {app} e todos os dados dela foram excluídos permanentemente.",
+    "gone": "Varreduras, agendamentos e chaves de API não existem mais e não podem ser recuperados. Os registros de pagamento são mantidos apenas de forma anonimizada, para fins contábeis.",
+    "last": "Este é o último e-mail que enviaremos para este endereço.",
+    "notYou": "Não foi você?",
+    "notYouBody": "Alguém tinha sua senha. Troque-a em qualquer outro lugar onde você a use.",
+    "thanks": "Obrigado por experimentar o {app}."
+  },
+  "sessionRevoked": {
+    "subject": "Você foi desconectado de todas as sessões do {app}",
+    "preheader": "Desconectado a partir de {ip}. Faça login de novo em cada dispositivo.",
+    "heading": "Você foi desconectado de todos os lugares",
+    "lead": "Todas as sessões ativas da sua conta do {app} acabaram de ser encerradas. Você vai precisar fazer login de novo em cada dispositivo."
+  },
+  "emailVerified": {
+    "subject": "Seu e-mail do {app} foi confirmado",
+    "preheader": "Cole uma URL e a primeira varredura leva cerca de três segundos.",
+    "heading": "Seu e-mail foi confirmado",
+    "leadNamed": "Olá, {name}: seu endereço está confirmado e sua conta do {app} está totalmente ativa.",
+    "lead": "Seu endereço está confirmado e sua conta do {app} está totalmente ativa.",
+    "body": "Cole uma URL no painel e a primeira varredura leva cerca de três segundos. Não há agente para instalar.",
+    "button": "Fazer sua primeira varredura",
+    "docs": "A {docs} cobre a API, as varreduras agendadas e as integrações de CI, se você precisar.",
+    "docsLink": "documentação",
+    "docsButton": "Ler a documentação"
+  },
+  "loginMethod": {
+    "subjectConnected": "{provider} foi conectado à sua conta do {app}",
+    "subjectDisconnected": "{provider} foi desconectado da sua conta do {app}",
+    "headingConnected": "Um método de login foi adicionado",
+    "headingDisconnected": "Um método de login foi removido",
+    "leadConnected": "{provider} acabou de ser conectado à sua conta do {app}.",
+    "leadDisconnected": "{provider} acabou de ser desconectado da sua conta do {app}.",
+    "connected": "Agora o login com {provider} funciona nesta conta.",
+    "disconnected": "O login com {provider} não funciona mais. Confirme que você ainda tem uma senha ou outro provedor que possa usar."
+  },
+  "googleRemoved": {
+    "subject": "Defina uma senha para continuar entrando no {app}",
+    "preheader": "O login com Google foi removido. Sua conta e suas varreduras não mudaram.",
+    "heading": "O login com Google foi removido",
+    "intro": "O {app} não oferece mais login com Google, e sua conta usava esse método para entrar. Sua conta, as varreduras e as configurações dela não mudaram.",
+    "setPassword": "Defina uma senha e entre com seu e-mail a partir de agora.",
+    "button": "Definir uma senha",
+    "linkLater": "Depois de entrar, você pode vincular GitHub ou Discord em Perfil, Redes sociais se preferir entrar com um botão."
+  },
+  "adminChange": {
+    "subject": "Um administrador atualizou sua conta do {app}",
+    "preheader": "{count, plural, one {# campo alterado} other {# campos alterados}} por {admin}.",
+    "heading": "Sua conta foi atualizada",
+    "lead": "Olá, {name}: {admin} alterou alguns dados da sua conta do {app} em {date}.",
+    "footer": "Se algo parecer errado, fale com a equipe em {support}."
+  },
+  "adminMessage": {
+    "preheader": "De {admin}, da equipe do {app}.",
+    "lead": "Olá, {name}: uma mensagem da equipe do {app}.",
+    "from": "{admin} (equipe do {app})",
+    "footer": "Se algo precisar de esclarecimento, fale com a equipe em {support}."
+  },
+  "apiKeyCreated": {
+    "subject": "Uma nova chave de API foi criada na sua conta do {app}",
+    "preheader": "Uma nova chave de API já pode chamar a API em seu nome.",
+    "heading": "Uma nova chave de API foi criada",
+    "lead": "Uma nova chave de API acabou de ser adicionada à sua conta do {app}.",
+    "note": "Se você não criou esta chave, revogue-a nas configurações da API e escreva para {support}."
+  },
+  "apiKeyRevoked": {
+    "subject": "Uma chave de API foi revogada na sua conta do {app}",
+    "preheader": "{key} não consegue mais se autenticar. As requisições com ela agora falham.",
+    "heading": "Uma chave de API foi revogada",
+    "lead": "A chave de API \"{key}\" acabou de ser revogada na sua conta do {app}. Ela não pode mais ser usada para autenticar requisições à API.",
+    "note": "Se você não revogou esta chave, alguém pode ter acesso à sua conta. Troque sua senha e escreva para {support}."
+  },
+  "apiKeyRotated": {
+    "subject": "Uma chave de API foi rotacionada na sua conta do {app}",
+    "preheader": "{key} tem um novo segredo. O antigo parou de funcionar na hora.",
+    "heading": "Uma chave de API foi rotacionada",
+    "lead": "Uma chave de API da sua conta do {app} acabou de ser rotacionada. A chave antiga para de funcionar e uma nova toma o lugar dela.",
+    "note": "Se você não rotacionou esta chave, revogue-a nas configurações da API e escreva para {support}."
+  },
+  "apiKeyBindingReset": {
+    "subject": "O bloqueio por IP de uma chave de API foi removido",
+    "preheader": "{key} agora aceita requisições de qualquer endereço.",
+    "heading": "O bloqueio por IP de uma chave de API foi removido",
+    "lead": "O vínculo de IP da sua chave de API \"{key}\" acabou de ser removido. Agora ela aceita requisições de qualquer endereço e se vincula ao primeiro que vir.",
+    "note": "Se não foi você, revogue a chave nas configurações da API e escreva para {support}."
+  },
+  "apiKeyExpiring": {
+    "subject": "Sua chave de API {key} expira em {date}",
+    "preheader": "Chamadas com {key} vão falhar depois de {date}.",
+    "heading": "Uma chave de API está prestes a expirar",
+    "lead": "Sua chave de API \"{key}\" expira em {date}. As chamadas feitas com ela vão falhar depois dessa data.",
+    "body": "Se algo ainda usa essa chave, crie uma substituta em Perfil > Desenvolvedor > Chaves de API e faça a troca antes disso.",
+    "button": "Abrir chaves de API"
+  },
+  "rateLimited": {
+    "subject": "Sua chave de API do {app} foi limitada",
+    "preheader": "{key} foi limitada a partir de {ip}. As requisições voltam quando a janela for reiniciada.",
+    "heading": "Sua chave de API foi limitada",
+    "lead": "Sua chave de API do {app} atingiu o limite de requisições e está limitada temporariamente. As requisições voltam a passar assim que a janela for reiniciada.",
+    "note": "O limite depende do seu plano e é reiniciado em até {hours} horas. Se você atinge o limite com frequência, distribua as requisições ou faça upgrade para ter mais folga."
+  },
+  "webhookCreated": {
+    "subject": "Um webhook foi criado na sua conta do {app}",
+    "preheader": "{name} ({type}) vai receber eventos de varredura a partir de agora.",
+    "heading": "Um webhook foi criado",
+    "lead": "Um novo webhook acabou de ser adicionado à sua conta do {app}.",
+    "note": "Se você não criou este webhook, exclua-o nas configurações de webhooks."
+  },
+  "webhookDeleted": {
+    "subject": "Um webhook foi excluído da sua conta do {app}",
+    "preheader": "{name} não vai mais receber eventos de varredura.",
+    "heading": "Um webhook foi excluído",
+    "lead": "O webhook \"{name}\" acabou de ser removido da sua conta do {app}. Ele não vai mais receber eventos de varredura.",
+    "note": "Se você não excluiu este webhook, revise a atividade da sua conta e troque sua senha."
+  },
+  "webhookModified": {
+    "subject": "Um webhook foi alterado na sua conta do {app}",
+    "preheader": "{name}: {changes} alterado.",
+    "heading": "Um webhook foi alterado",
+    "leadTeammate": "Um colega de equipe com acesso a este webhook acabou de alterar o webhook \"{name}\" na sua conta do {app}.",
+    "leadSelf": "Alguém conectado à sua conta acabou de alterar o webhook \"{name}\" na sua conta do {app}.",
+    "note": "Se não foi você nem alguém de confiança, exclua o webhook nas configurações de webhooks e rotacione o segredo de assinatura dele.",
+    "change": {
+      "address": "endereço",
+      "type": "tipo",
+      "resumed": "retomado",
+      "paused": "pausado",
+      "team": "equipe"
+    }
+  },
+  "webhookSecretRotated": {
+    "subject": "O segredo de assinatura de um webhook foi rotacionado",
+    "preheader": "As entregas de {name} vão falhar na verificação de assinatura até você atualizar o receptor.",
+    "heading": "Um segredo de assinatura de webhook foi rotacionado",
+    "lead": "O segredo de assinatura do seu webhook \"{name}\" acabou de ser rotacionado.",
+    "note": "Qualquer receptor que ainda verifique com o segredo antigo vai rejeitar as entregas. Copie o novo segredo nas configurações de webhooks e atualize-o lá.",
+    "button": "Abrir configurações de webhooks"
+  }
+}

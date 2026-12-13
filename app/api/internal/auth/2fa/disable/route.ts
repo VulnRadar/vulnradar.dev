@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
 import { twoFactorDisabledEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import pool from "@/lib/database/db";
 import { ApiResponse, parseBody, withErrorHandling } from "@/lib/api/api-utils";
@@ -78,7 +79,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Send 2FA change notification email (don't await)
   const userAgent = await getUserAgent();
 
-  const emailContent = twoFactorDisabledEmail({ ipAddress: ip, userAgent });
+  const emailContent = await twoFactorDisabledEmail(
+    await resolveRecipientLocale({ userId: session.userId }),
+    { ipAddress: ip, userAgent },
+  );
   sendNotificationEmail({
     userId: session.userId,
     userEmail: session.email,
