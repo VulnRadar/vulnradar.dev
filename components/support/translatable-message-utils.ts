@@ -27,14 +27,6 @@ export function originalTextLang(
   return bodyLocale && isLocale(bodyLocale) ? bodyLocale : undefined;
 }
 
-export const TRANSLATE_FAILED_TEXT =
-  "Could not translate this one. It is shown as written.";
-
-/** The live region's text: the failure, or nothing. */
-export function translateStatusText(failed: boolean): string {
-  return failed ? TRANSLATE_FAILED_TEXT : "";
-}
-
 /**
  * Whether a message gets a control at all.
  *

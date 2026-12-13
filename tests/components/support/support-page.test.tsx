@@ -22,6 +22,8 @@ import {
 const auth = vi.hoisted(() => ({
   me: { userId: 1 } as { userId: number } | null,
 }));
+import { Intl } from "../../_helpers/intl";
+
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: auth.me, isLoading: false }),
 }));
@@ -161,7 +163,11 @@ afterEach(() => {
 
 describe("the ticket list", () => {
   it("opens on the Open tab, with a status word and a count on each tab", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     expect(await screen.findByText("Scheduled scan skipped")).toBeTruthy();
     expect(screen.getByText("Awaiting your reply")).toBeTruthy();
     expect(screen.getByText("Awaiting staff")).toBeTruthy();
@@ -177,7 +183,11 @@ describe("the ticket list", () => {
   });
 
   it("lists shared tickets with who shared them, and resolved ones with their word", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     await screen.findByText("Scheduled scan skipped");
     fireEvent.click(screen.getByRole("tab", { name: /Shared with me/ }));
     expect(screen.getByText("Seat count looks off")).toBeTruthy();
@@ -187,7 +197,11 @@ describe("the ticket list", () => {
   });
 
   it("shows the rail: other ways to reach us and the limits from the constants", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     await screen.findByText("Scheduled scan skipped");
     expect(screen.getByText("Other ways to reach us")).toBeTruthy();
     expect(screen.getByText("Contact form, no ticket")).toBeTruthy();
@@ -204,14 +218,22 @@ describe("the ticket list", () => {
 
   it("says the tickets could not load, and offers a retry, when the list fails", async () => {
     listStatus = 500;
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     expect(await screen.findByText("Could not load your tickets")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
   it("asks for a new sign-in instead of an endless skeleton when the session has ended", () => {
     auth.me = null;
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     expect(screen.getByText("Sign in to see your tickets")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Sign in" }).getAttribute("href"),
@@ -220,7 +242,11 @@ describe("the ticket list", () => {
   });
 
   it("opens New ticket in a dialog, marked as the primary action", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     await screen.findByText("Scheduled scan skipped");
     const button = screen.getByRole("button", { name: "New ticket" });
     expect(button.hasAttribute("data-primary-action")).toBe(true);
@@ -236,7 +262,11 @@ describe("a thread opened from ?ticket=", () => {
   });
 
   it("shows the subject, the status word, the messages and the composer's counter", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     expect(
       await screen.findByRole("heading", { name: "Scheduled scan skipped" }),
     ).toBeTruthy();
@@ -247,7 +277,7 @@ describe("a thread opened from ?ticket=", () => {
       screen.getByText("Re-queued it, it finished at 08:41."),
     ).toBeTruthy();
     expect(screen.getByText("ticket #1")).toBeTruthy();
-    expect(screen.getByText(/0 \/ 5000, no attachments/)).toBeTruthy();
+    expect(screen.getByText(/0 \/ 5,000, no attachments/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send reply" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
     // The list view's header is not on a thread.
@@ -255,7 +285,11 @@ describe("a thread opened from ?ticket=", () => {
   });
 
   it("sends a reply to the ticket", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     const box = await screen.findByLabelText("Reply");
     fireEvent.change(box, { target: { value: "Yes, Saturday at 8 PM." } });
     fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
@@ -267,7 +301,11 @@ describe("a thread opened from ?ticket=", () => {
   });
 
   it("marks resolved without asking, since it can be reopened", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Mark resolved" }),
     );
@@ -280,7 +318,11 @@ describe("a thread opened from ?ticket=", () => {
   });
 
   it("asks before closing and says the user cannot reply after", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Close ticket" }),
     );
@@ -298,7 +340,11 @@ describe("a thread opened from ?ticket=", () => {
   });
 
   it("goes back to the list with All tickets", async () => {
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     fireEvent.click(await screen.findByRole("button", { name: "All tickets" }));
     expect(await screen.findByText("Other ways to reach us")).toBeTruthy();
     expect(window.location.search).toBe("");
@@ -306,7 +352,11 @@ describe("a thread opened from ?ticket=", () => {
 
   it("says a ticket that is not yours is not yours", async () => {
     window.history.pushState(null, "", "/support?ticket=404");
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     expect(await screen.findByText("This ticket is not yours")).toBeTruthy();
   });
 });

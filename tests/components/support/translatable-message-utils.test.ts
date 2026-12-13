@@ -1,15 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
-  TRANSLATE_FAILED_TEXT,
   offersTranslateControl,
   originalTextLang,
-  translateStatusText,
 } from "@/components/support/translatable-message-utils";
 
 /**
  * A support message in someone else's language must be read out in it
- * (WCAG 3.1.2), and the one thing that can go wrong with a translation must be
- * announced rather than silently leaving the text as it was.
+ * (WCAG 3.1.2). The failure message is a catalog string now, rendered by the
+ * component (tests/components/support/translated-surfaces.test.tsx).
  */
 describe("originalTextLang", () => {
   it("tags the author's own words with the language they wrote in", () => {
@@ -73,16 +71,5 @@ describe("offersTranslateControl", () => {
         translationAvailable: true,
       }),
     ).toBe(false);
-  });
-});
-
-describe("translateStatusText", () => {
-  it("is empty until a translation fails, so the live region exists but says nothing", () => {
-    expect(translateStatusText(false)).toBe("");
-  });
-
-  it("says what happened and what the reader is looking at", () => {
-    expect(translateStatusText(true)).toBe(TRANSLATE_FAILED_TEXT);
-    expect(TRANSLATE_FAILED_TEXT).toContain("shown as written");
   });
 });

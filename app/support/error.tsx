@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("support");
   return (
     <RouteError
       area="Support"
-      title="Couldn’t load your tickets"
-      description="Something went wrong while loading support. Your tickets have not been changed or removed."
+      title={t("supportError.title")}
+      description={t("supportError.description")}
       error={error}
       reset={reset}
     />

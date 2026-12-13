@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   AlertCircle,
   ArrowLeft,
@@ -40,7 +41,7 @@ import {
 import { MetaLine } from "@/components/shared/meta-line";
 import { StatusWord, TicketTabs } from "@/components/support/ticket-parts";
 import {
-  STATUS_ANNOUNCEMENT,
+  STATUS_ANNOUNCE_KEY,
   tabCounts,
   ticketTab,
   ticketsInFlight,
@@ -50,18 +51,15 @@ import {
 } from "@/components/support/ticket-model";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import { formatDate, formatDateTime } from "@/lib/ui/format-date";
-import { formatRelativeTime } from "@/lib/ui/relative-time";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { AI_BOT_NAME, API, ROUTES } from "@/lib/config/client-constants";
 import {
   MAX_OPEN_TICKETS_PER_USER,
   CLOSED_TICKET_SLOT_HOURS,
   OPEN_TICKET_STATUSES,
-  TICKET_CATEGORY_LABELS,
   TICKET_MESSAGE_MAX,
-  TICKET_STATUS_NEXT,
   type TicketStatus,
 } from "@/lib/support/ticket-constants";
 
@@ -91,6 +89,9 @@ const STATUS_STRIP: Record<TicketStatus, { box: string; text: string }> = {
 type ThreadFailure = "missing" | "failed";
 
 export function SupportTickets() {
+  const t = useTranslations("support");
+  const fmt = useFormatters();
+  const now = useNow();
   const { me, isLoading: authLoading } = useAuth();
   const { confirm, confirmDialog } = useConfirm();
   const panelId = useId();
@@ -223,10 +224,12 @@ export function SupportTickets() {
     [tickets, listFailed, loadedAt],
   );
   const atLimit = inFlight !== null && inFlight >= MAX_OPEN_TICKETS_PER_USER;
+  const canReply = thread?.ticket.status !== "closed";
   const shown = useMemo(
-    () => (tickets ?? []).filter((t) => ticketTab(t) === tab),
+    () => (tickets ?? []).filter((row) => ticketTab(row) === tab),
     [tickets, tab],
   );
+  const showClosedNote = !listFailed && tab === "closed" && shown.length > 0;
 
   function openTicket(id: number) {
     focusOn("thread-heading");
@@ -268,16 +271,16 @@ export function SupportTickets() {
         body: JSON.stringify({ message: reply }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Could not send your reply.");
+      if (!res.ok) throw new Error(data?.error || t("thread.replyFailed"));
       setReply("");
       // The Send button was focused and is about to be disabled for the
       // duration of the reload; the composer is where they go on typing.
       focusOn("reply");
       await loadThread(thread.ticket.id);
-      setAnnouncement("Reply sent.");
+      setAnnouncement(t("announce.replySent"));
       void loadTickets();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send your reply.");
+      setError(e instanceof Error ? e.message : t("thread.replyFailed"));
     } finally {
       setReplying(false);
     }
@@ -298,17 +301,17 @@ export function SupportTickets() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data?.error || "Could not update the ticket.");
+        throw new Error(data?.error || t("thread.updateFailed"));
       }
       await loadThread(thread.ticket.id);
       // Resolving, closing and reopening each remove the very button that was
       // pressed (the strip's buttons depend on the status), so focus has to be
       // given somewhere or it falls to <body>.
       if (opts.focusHeading) focusOn("thread-heading");
-      setAnnouncement(STATUS_ANNOUNCEMENT[status] ?? "Ticket updated.");
+      setAnnouncement(t(STATUS_ANNOUNCE_KEY[status] ?? "announce.updated"));
       void loadTickets();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update the ticket.");
+      setError(e instanceof Error ? e.message : t("thread.updateFailed"));
     }
   }
 
@@ -318,10 +321,9 @@ export function SupportTickets() {
   // closes on both outcomes and the banner says what went wrong.
   function askToClose() {
     confirm({
-      title: "Close this ticket?",
-      description:
-        "You cannot reply after closing, and a closed ticket cannot be reopened. Open a new ticket if you need more help.",
-      confirmLabel: "Close ticket",
+      title: t("thread.closeTitle"),
+      description: t("thread.closeDescription"),
+      confirmLabel: t("thread.close"),
       danger: true,
       // The button that opened the dialog is gone along with the rest of the
       // strip, so focus goes to the heading once the dialog has closed.
@@ -347,7 +349,7 @@ export function SupportTickets() {
       }}
     >
       <Plus className="h-4 w-4" aria-hidden="true" />
-      New ticket
+      {t("list.newTicket")}
     </Button>
   );
 
@@ -358,11 +360,11 @@ export function SupportTickets() {
     return (
       <EmptyState
         icon={LifeBuoy}
-        title="Sign in to see your tickets"
-        description="Your session has ended. Sign in again and your tickets will be here."
+        title={t("list.signInTitle")}
+        description={t("list.signInBody")}
         action={
           <Button asChild size="sm" className="h-9 px-3">
-            <Link href={ROUTES.LOGIN}>Sign in</Link>
+            <Link href={ROUTES.LOGIN}>{t("list.signIn")}</Link>
           </Button>
         }
       />
@@ -383,17 +385,22 @@ export function SupportTickets() {
 
           {atLimit && (
             <InlineAlert tone="warning" live="off" className="mb-4">
-              <strong className="font-semibold">
-                {inFlight} of {MAX_OPEN_TICKETS_PER_USER} tickets in flight.
-              </strong>{" "}
-              Close or resolve one to open another. A closed ticket frees its
-              slot after {CLOSED_TICKET_SLOT_HOURS} hours.{" "}
-              <Link
-                href={ROUTES.CONTACT}
-                className="rounded-sm underline underline-offset-4"
-              >
-                Use the contact form instead
-              </Link>
+              {t.rich("list.atLimit", {
+                count: inFlight,
+                max: MAX_OPEN_TICKETS_PER_USER,
+                hours: CLOSED_TICKET_SLOT_HOURS,
+                strong: (chunks) => (
+                  <strong className="font-semibold">{chunks}</strong>
+                ),
+                link: (chunks) => (
+                  <Link
+                    href={ROUTES.CONTACT}
+                    className="rounded-sm underline underline-offset-4"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </InlineAlert>
           )}
           {error && (
@@ -428,8 +435,8 @@ export function SupportTickets() {
                     <EmptyState
                       icon={AlertCircle}
                       tone="error"
-                      title="Could not load your tickets"
-                      description={`Your tickets are safe. Try again, or write to us from the contact page.`}
+                      title={t("list.failedTitle")}
+                      description={t("list.failedBody")}
                       action={
                         <Button
                           size="sm"
@@ -444,7 +451,7 @@ export function SupportTickets() {
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
                           />
-                          Try again
+                          {t("list.tryAgain")}
                         </Button>
                       }
                     />
@@ -454,12 +461,12 @@ export function SupportTickets() {
                     // A divided list, not a stack of separate cards: these
                     // rows are one column of the same thing.
                     <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
-                      {shown.map((t) => (
+                      {shown.map((row) => (
                         <button
-                          key={t.id}
+                          key={row.id}
                           type="button"
-                          data-focus-id={`ticket-row-${t.id}`}
-                          onClick={() => openTicket(t.id)}
+                          data-focus-id={`ticket-row-${row.id}`}
+                          onClick={() => openTicket(row.id)}
                           className={cn(
                             "block w-full px-4 py-3.5 text-left transition-colors hover:bg-muted/30 focus-visible:ring-inset",
                             focus.ring,
@@ -467,7 +474,7 @@ export function SupportTickets() {
                         >
                           <span className="flex items-center justify-between gap-3">
                             <span className="truncate text-[15px] font-semibold text-foreground">
-                              {t.subject}
+                              {row.subject}
                             </span>
                             <LeadingIcon
                               icon={ChevronRight}
@@ -475,13 +482,19 @@ export function SupportTickets() {
                             />
                           </span>
                           <MetaLine className="mt-1 text-[13px]">
-                            <StatusWord status={t.status} />
-                            {t.shared
-                              ? `Shared by ${t.shared_owner_name ?? "a teammate"}`
+                            <StatusWord status={row.status} />
+                            {row.shared
+                              ? row.shared_owner_name
+                                ? t("list.sharedBy", {
+                                    name: row.shared_owner_name,
+                                  })
+                                : t("list.sharedByTeammate")
                               : null}
-                            {TICKET_CATEGORY_LABELS[t.category]}
-                            {pluralize(t.message_count, "message")}
-                            {formatRelativeTime(t.last_message_at)}
+                            {t(`ticketCategory.${row.category}`)}
+                            {t("list.messageCount", {
+                              count: row.message_count,
+                            })}
+                            {fmt.relativeTime(row.last_message_at, now)}
                           </MetaLine>
                         </button>
                       ))}
@@ -489,14 +502,14 @@ export function SupportTickets() {
                   )}
                   {!listFailed && truncatedAt !== null && (
                     <p className="mt-3 text-xs text-muted-foreground">
-                      Showing your {truncatedAt} most recently active tickets.
-                      Older ones are kept, but not listed here.
+                      {t("list.truncated", { limit: truncatedAt })}
                     </p>
                   )}
-                  {!listFailed && tab === "closed" && shown.length > 0 && (
+                  {showClosedNote && (
                     <p className="mt-3 text-xs text-muted-foreground">
-                      Closed tickets keep their slot for{" "}
-                      {CLOSED_TICKET_SLOT_HOURS} hours, then free it.
+                      {t("list.closedNote", {
+                        hours: CLOSED_TICKET_SLOT_HOURS,
+                      })}
                     </p>
                   )}
                 </div>
@@ -515,7 +528,7 @@ export function SupportTickets() {
               onClick={backToList}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              All tickets
+              {t("thread.allTickets")}
             </Button>
             {thread?.viewerIsOwner && (
               <Button
@@ -526,7 +539,7 @@ export function SupportTickets() {
                 aria-haspopup="dialog"
               >
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                Share
+                {t("thread.share")}
               </Button>
             )}
           </div>
@@ -560,12 +573,14 @@ export function SupportTickets() {
                 </h1>
                 <MetaLine className="mt-2 text-sm">
                   <StatusWord status={thread.ticket.status} />
-                  {TICKET_CATEGORY_LABELS[thread.ticket.category]}
+                  {t(`ticketCategory.${thread.ticket.category}`)}
                   {thread.ticket.createdAt
-                    ? `opened ${formatDate(thread.ticket.createdAt)}`
+                    ? t("thread.opened", {
+                        date: fmt.date(thread.ticket.createdAt) ?? "",
+                      })
                     : null}
-                  {`ticket #${thread.ticket.id}`}
-                  {thread.viewerIsOwner ? null : "shared with you"}
+                  {t("thread.ticketNumber", { id: thread.ticket.id })}
+                  {thread.viewerIsOwner ? null : t("thread.sharedWithYou")}
                 </MetaLine>
                 <div
                   className={cn(
@@ -579,7 +594,7 @@ export function SupportTickets() {
                       STATUS_STRIP[thread.ticket.status].text,
                     )}
                   >
-                    {TICKET_STATUS_NEXT[thread.ticket.status]}
+                    {t(`statusNext.${thread.ticket.status}`)}
                   </p>
                   {/* Closed is terminal for the requester, so the strip has no
                       buttons in that state. Rendering the container anyway
@@ -599,7 +614,7 @@ export function SupportTickets() {
                               setStatus("resolved", { focusHeading: true })
                             }
                           >
-                            Mark resolved
+                            {t("thread.markResolved")}
                           </Button>
                           <Button
                             size="sm"
@@ -609,7 +624,7 @@ export function SupportTickets() {
                             data-focus-id="close-ticket"
                             onClick={askToClose}
                           >
-                            Close ticket
+                            {t("thread.close")}
                           </Button>
                         </>
                       )}
@@ -629,7 +644,7 @@ export function SupportTickets() {
                             setStatus("awaiting_staff", { focusHeading: true })
                           }
                         >
-                          Reopen
+                          {t("thread.reopen")}
                         </Button>
                       )}
                     </div>
@@ -653,12 +668,12 @@ export function SupportTickets() {
                   >
                     <span className="px-1 text-xs text-muted-foreground">
                       {m.mine
-                        ? "You"
+                        ? t("thread.you")
                         : m.isStaff
-                          ? (m.authorName ?? "Support")
-                          : (m.authorName ?? "Teammate")}
+                          ? (m.authorName ?? t("thread.support"))
+                          : (m.authorName ?? t("thread.teammate"))}
                       {", "}
-                      {formatDateTime(m.createdAt)}
+                      {fmt.dateTime(m.createdAt)}
                     </span>
                     {/* Tinted rather than a solid primary block: a saturated
                         fill behind a long message is hard to read, and the
@@ -690,7 +705,7 @@ export function SupportTickets() {
               {/* A closed ticket gets no reply box and no notice in its place:
                   the status strip above the conversation already says the
                   ticket is closed and what to do instead. */}
-              {thread.ticket.status !== "closed" && (
+              {canReply && (
                 <form
                   onSubmit={sendReply}
                   data-skeleton-section="composer"
@@ -701,8 +716,8 @@ export function SupportTickets() {
                     value={reply}
                     maxLength={TICKET_MESSAGE_MAX}
                     onChange={(e) => setReply(e.target.value)}
-                    placeholder="Write a reply..."
-                    aria-label="Reply"
+                    placeholder={t("thread.replyPlaceholder")}
+                    aria-label={t("thread.replyLabel")}
                     aria-describedby="reply-counter"
                     rows={3}
                     required
@@ -713,8 +728,10 @@ export function SupportTickets() {
                       id="reply-counter"
                       className="text-xs tabular-nums text-muted-foreground"
                     >
-                      {reply.length} / {TICKET_MESSAGE_MAX}, no attachments,
-                      paste text or a link
+                      {t("thread.replyCounter", {
+                        count: reply.length,
+                        max: TICKET_MESSAGE_MAX,
+                      })}
                     </span>
                     <Button
                       type="submit"
@@ -723,7 +740,9 @@ export function SupportTickets() {
                       disabled={replying || reply.trim().length === 0}
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      {replying ? "Sending..." : "Send reply"}
+                      {replying
+                        ? t("thread.sendingReply")
+                        : t("thread.sendReply")}
                     </Button>
                   </div>
                 </form>
@@ -732,11 +751,11 @@ export function SupportTickets() {
           ) : threadFailure === "missing" ? (
             <EmptyState
               icon={LifeBuoy}
-              title="This ticket is not yours"
-              description="It does not exist, or it belongs to another account and was not shared with you."
+              title={t("thread.missingTitle")}
+              description={t("thread.missingBody")}
               action={
                 <Button size="sm" className="h-9 px-3" onClick={backToList}>
-                  All tickets
+                  {t("thread.allTickets")}
                 </Button>
               }
             />
@@ -744,8 +763,8 @@ export function SupportTickets() {
             <EmptyState
               icon={AlertCircle}
               tone="error"
-              title="Could not load this ticket"
-              description="The request did not come back. Try again, or go back to all tickets."
+              title={t("thread.failedTitle")}
+              description={t("thread.failedBody")}
               action={
                 <Button
                   size="sm"
@@ -754,7 +773,7 @@ export function SupportTickets() {
                   onClick={() => void loadThread(ticketId)}
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Try again
+                  {t("list.tryAgain")}
                 </Button>
               }
             />
@@ -789,12 +808,13 @@ export function SupportTickets() {
 
 /** What an empty tab says, and the way out of it. */
 function EmptyTab({ tab }: { tab: TicketTabId }) {
+  const t = useTranslations("support");
   if (tab === "shared") {
     return (
       <EmptyState
         icon={Users}
-        title="Nothing shared with you"
-        description="When a teammate shares a ticket with you, it shows up here."
+        title={t("empty.sharedTitle")}
+        description={t("empty.sharedBody")}
       />
     );
   }
@@ -802,16 +822,16 @@ function EmptyTab({ tab }: { tab: TicketTabId }) {
     return (
       <EmptyState
         icon={LifeBuoy}
-        title="No resolved or closed tickets"
-        description="Tickets you resolve or close, and ones the team resolves, are kept here."
+        title={t("empty.closedTitle")}
+        description={t("empty.closedBody")}
       />
     );
   }
   return (
     <EmptyState
       icon={LifeBuoy}
-      title="No open tickets"
-      description="Ask a question, report a bug or tell us about a billing problem. A person reads it, and the reply comes back here, by email and in your notifications."
+      title={t("empty.openTitle")}
+      description={t("empty.openBody")}
       action={
         <Button
           size="sm"
@@ -819,7 +839,7 @@ function EmptyTab({ tab }: { tab: TicketTabId }) {
           className="h-9 px-3"
           onClick={openAiChat}
         >
-          Ask {AI_BOT_NAME} first
+          {t("empty.askBot", { bot: AI_BOT_NAME })}
         </Button>
       }
     />

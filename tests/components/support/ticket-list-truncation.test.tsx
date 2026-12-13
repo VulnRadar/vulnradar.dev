@@ -8,6 +8,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
+import { Intl } from "../../_helpers/intl";
+
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: { userId: 1 }, isLoading: false }),
 }));
@@ -56,7 +58,11 @@ describe("the ticket list's page limit", () => {
       limit: 2,
       truncated: true,
     });
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     expect(
       await screen.findByText(
         "Showing your 2 most recently active tickets. Older ones are kept, but not listed here.",
@@ -66,7 +72,11 @@ describe("the ticket list's page limit", () => {
 
   it("says nothing about a limit the list did not reach", async () => {
     serveList({ tickets: [ticket(1)], limit: 100, truncated: false });
-    render(<SupportTickets />);
+    render(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     await screen.findByText("Ticket 1");
     expect(screen.queryByText(/most recently active tickets/)).toBeNull();
   });

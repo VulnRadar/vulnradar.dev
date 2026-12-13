@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import {
@@ -7,7 +8,6 @@ import {
   ROUTES,
 } from "@/lib/config/client-constants";
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
-import { pluralize } from "@/lib/ui/plural";
 
 const LINK = cn(
   "text-primary rounded-sm hover:underline underline-offset-4",
@@ -21,57 +21,63 @@ const LINK = cn(
  * reads as the end of the page and not as three more things to choose from.
  */
 export function ContactReach() {
+  const t = useTranslations("support");
   return (
     <div className="mt-10 grid grid-cols-1 border-t border-border md:grid-cols-3">
       <div className="pt-4 text-sm md:pr-5">
         <b className="mb-0.5 block font-semibold text-foreground">
-          Security reports
+          {t("reach.securityTitle")}
         </b>
         <span className="text-muted-foreground">
-          Choose Security Issue above. We aim to acknowledge inside{" "}
-          {pluralize(SECURITY_ACK_HOURS, "hour")}.
+          {t("reach.securityBody", { hours: SECURITY_ACK_HOURS })}
         </span>
       </div>
       <div className="pt-4 text-sm md:pr-5">
         <b className="mb-0.5 block font-semibold text-foreground">
-          Already a user?
+          {t("reach.userTitle")}
         </b>
         <span className="text-muted-foreground">
-          A Support Ticket keeps the whole thread in one place, on every plan
-          including free. Your tickets are on the{" "}
-          <Link href={ROUTES.SUPPORT} className={LINK}>
-            Support page
-          </Link>
-          .
+          {t.rich("reach.userBody", {
+            link: (chunks) => (
+              <Link href={ROUTES.SUPPORT} className={LINK}>
+                {chunks}
+              </Link>
+            ),
+          })}
         </span>
       </div>
       <div className="pt-4 text-sm">
-        <b className="mb-0.5 block font-semibold text-foreground">Elsewhere</b>
+        <b className="mb-0.5 block font-semibold text-foreground">
+          {t("reach.elsewhereTitle")}
+        </b>
         <span className="text-muted-foreground">
-          <a
-            href={`https://github.com/${APP_REPO}/issues`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK}
-          >
-            GitHub issues
-          </a>{" "}
-          for code
-          {DISCORD_INVITE_URL && (
-            <>
-              ,{" "}
-              <a
-                href={DISCORD_INVITE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={LINK}
-              >
-                Discord
-              </a>{" "}
-              for chat
-            </>
+          {t.rich(
+            DISCORD_INVITE_URL
+              ? "reach.elsewhereGithubDiscord"
+              : "reach.elsewhereGithub",
+            {
+              github: (chunks) => (
+                <a
+                  href={`https://github.com/${APP_REPO}/issues`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={LINK}
+                >
+                  {chunks}
+                </a>
+              ),
+              discord: (chunks) => (
+                <a
+                  href={DISCORD_INVITE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={LINK}
+                >
+                  {chunks}
+                </a>
+              ),
+            },
           )}
-          .
         </span>
       </div>
     </div>

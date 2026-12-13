@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import {
@@ -29,6 +30,7 @@ const RAIL_LINK = cn(
  * passed in, null while the list is still loading.
  */
 export function SupportRail({ inFlight }: { inFlight: number | null }) {
+  const t = useTranslations("support");
   return (
     <aside
       data-skeleton-section="rail"
@@ -36,45 +38,48 @@ export function SupportRail({ inFlight }: { inFlight: number | null }) {
     >
       <section className="p-4 sm:p-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Other ways to reach us
+          {t("rail.otherWays")}
         </h2>
         <div className="mt-3 flex flex-col text-sm">
           <Link href={ROUTES.CONTACT} className={RAIL_LINK}>
-            Contact form, no ticket
+            {t("rail.contactForm")}
           </Link>
           <EmailLink address={SUPPORT_EMAIL} reveal className={RAIL_LINK}>
-            our support team
+            {t("rail.supportTeam")}
           </EmailLink>
           <Link href={ROUTES.DOCS} className={RAIL_LINK}>
-            Documentation
+            {t("rail.docs")}
           </Link>
           <button
             type="button"
             onClick={openAiChat}
             className={cn(RAIL_LINK, "text-left")}
           >
-            Ask {AI_BOT_NAME}, the AI assistant
+            {t("rail.askBot", { bot: AI_BOT_NAME })}
           </button>
         </div>
       </section>
       <section className="border-t border-border p-4 sm:p-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Limits
+          {t("rail.limits")}
         </h2>
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Tickets in flight</dt>
+          <dt className="text-muted-foreground">{t("rail.inFlight")}</dt>
           <dd className="tabular-nums text-foreground">
             {inFlight === null
-              ? "Unknown"
-              : `${inFlight} of ${MAX_OPEN_TICKETS_PER_USER}`}
+              ? t("rail.unknown")
+              : t("rail.inFlightValue", {
+                  count: inFlight,
+                  max: MAX_OPEN_TICKETS_PER_USER,
+                })}
           </dd>
-          <dt className="text-muted-foreground">Reply length</dt>
+          <dt className="text-muted-foreground">{t("rail.replyLength")}</dt>
           <dd className="text-foreground">
-            {TICKET_MESSAGE_MAX.toLocaleString("en-US")} characters
+            {t("rail.replyLengthValue", { count: TICKET_MESSAGE_MAX })}
           </dd>
-          <dt className="text-muted-foreground">Closed ticket slot</dt>
+          <dt className="text-muted-foreground">{t("rail.closedSlot")}</dt>
           <dd className="text-foreground">
-            Frees after {CLOSED_TICKET_SLOT_HOURS} h
+            {t("rail.closedSlotValue", { hours: CLOSED_TICKET_SLOT_HOURS })}
           </dd>
         </dl>
       </section>

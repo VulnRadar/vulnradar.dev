@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { ROUTES, SUPPORT_EMAIL } from "@/lib/config/constants";
@@ -25,25 +26,31 @@ const INLINE_LINK = cn(
  * different weights, in the order they matter.
  */
 export function ContactQuickLinks() {
+  const t = useTranslations("support");
   return (
     <section>
       <p className="text-sm text-muted-foreground leading-relaxed">
-        The answer might already be written down.{" "}
-        <Link href={ROUTES.DOCS} className={INLINE_LINK}>
-          The docs
-        </Link>{" "}
-        cover setup, the API reference, self-hosting and rate limits, and{" "}
-        <Link href={ROUTES.CHANGELOG} className={INLINE_LINK}>
-          the changelog
-        </Link>{" "}
-        has what shipped, when, and what broke on the way.
+        {t.rich("quickLinks.answers", {
+          docs: (chunks) => (
+            <Link href={ROUTES.DOCS} className={INLINE_LINK}>
+              {chunks}
+            </Link>
+          ),
+          changelog: (chunks) => (
+            <Link href={ROUTES.CHANGELOG} className={INLINE_LINK}>
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
       <p className="text-xs text-muted-foreground mt-2">
-        If a form is not how you want to do this, write to{" "}
-        <EmailLink address={SUPPORT_EMAIL} reveal className={INLINE_LINK}>
-          our support team
-        </EmailLink>
-        .
+        {t.rich("quickLinks.noForm", {
+          mail: (chunks) => (
+            <EmailLink address={SUPPORT_EMAIL} reveal className={INLINE_LINK}>
+              {chunks}
+            </EmailLink>
+          ),
+        })}
       </p>
     </section>
   );

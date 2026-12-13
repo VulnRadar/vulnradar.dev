@@ -67,7 +67,10 @@ describe.each([
   it("returns focus to the composer after a reply, and says it was sent", () => {
     expect(src).toContain('focusOn("reply")');
     expect(src).toContain('data-focus-id="reply"');
-    expect(src).toContain('setAnnouncement("Reply sent.")');
+    // The staff inbox stays English; the customer's page reads it from the catalog.
+    expect(src).toMatch(
+      /setAnnouncement\((?:"Reply sent\."|t\("announce\.replySent"\))\)/,
+    );
   });
 
   it("announces through a status region that is mounted from the first render", () => {
@@ -146,7 +149,7 @@ describe("a support message", () => {
 
   it("keeps its status region mounted, outside the translate button's condition", () => {
     expect(MESSAGE).toContain(
-      '<span role="status">{translateStatusText(failed)}</span>',
+      '<span role="status">{failed ? t("message.translateFailed") : ""}</span>',
     );
     // The row holding it is not itself conditional on there being a button.
     expect(MESSAGE).not.toMatch(/\{canTranslate && \(\s*<div/);
@@ -163,6 +166,6 @@ describe("a support message", () => {
     // on whether the last attempt failed.
     expect(MESSAGE).toContain("const canTranslate = offersTranslateControl({");
     expect(MESSAGE).not.toMatch(/canTranslate = [^;]*failed/);
-    expect(MESSAGE).toContain('"Try again"');
+    expect(MESSAGE).toContain('t("message.tryAgain")');
   });
 });

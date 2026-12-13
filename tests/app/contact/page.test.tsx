@@ -46,6 +46,7 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
   useClientConfig: () => ({ contactMessageMaxLength: 5000 }),
 }));
 
+const { Intl } = await import("../../_helpers/intl");
 const { default: ContactPage } = await import("@/app/contact/page");
 
 beforeEach(() => {
@@ -65,7 +66,11 @@ afterEach(() => {
 
 describe("the two-column contact page", () => {
   it("puts the category list and the form side by side from md up", () => {
-    const { container } = render(<ContactPage />);
+    const { container } = render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     const grid = container.querySelector(
       ".md\\:grid-cols-\\[340px_minmax\\(0\\,1fr\\)\\]",
     );
@@ -75,7 +80,11 @@ describe("the two-column contact page", () => {
   });
 
   it("offers every category it had before, as radios and in the phone select", () => {
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     const radios = screen.getAllByRole("radio");
     expect(radios.map((r) => r.textContent)).toEqual(
       CATEGORIES.map((c) => `${c.label}${c.desc}`),
@@ -96,7 +105,11 @@ describe("the two-column contact page", () => {
   });
 
   it("keeps the docs and changelog prose and the support address", () => {
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     expect(screen.getByRole("link", { name: "The docs" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "the changelog" })).toBeTruthy();
     expect(
@@ -105,7 +118,11 @@ describe("the two-column contact page", () => {
   });
 
   it("opens the form for the chosen category on the right", () => {
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     expect(
       screen.getByText("Pick a category and the form opens here."),
     ).toBeTruthy();
@@ -122,7 +139,11 @@ describe("the two-column contact page", () => {
   });
 
   it("ends with the three notes, the acknowledgement time from code", () => {
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     expect(screen.getByText("Security reports")).toBeTruthy();
     expect(
       screen.getByText(new RegExp(`inside ${SECURITY_ACK_HOURS} hours`)),
@@ -132,7 +153,11 @@ describe("the two-column contact page", () => {
   });
 
   it("opens the new-ticket dialog from Support Ticket when signed in", async () => {
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     fireEvent.click(screen.getByRole("radio", { name: /Support Ticket/ }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(
@@ -142,7 +167,11 @@ describe("the two-column contact page", () => {
 
   it("asks a signed-out visitor to sign in instead", () => {
     signedIn = false;
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     fireEvent.click(screen.getByRole("radio", { name: /Support Ticket/ }));
     expect(
       screen.getByRole("link", { name: "Sign in" }).getAttribute("href"),
@@ -154,7 +183,11 @@ describe("the two-column contact page", () => {
 describe("old ticket links", () => {
   it("sends a signed-in visitor with ?ticket= to the thread, replacing the entry", async () => {
     window.history.pushState(null, "", "/contact?ticket=482");
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith("/support?ticket=482"),
     );
@@ -164,13 +197,21 @@ describe("old ticket links", () => {
   it("leaves a signed-out visitor on the contact page, at the sign-in prompt", async () => {
     signedIn = false;
     window.history.pushState(null, "", "/contact?ticket=482");
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
   });
 
   it("does nothing for a plain /contact", () => {
-    render(<ContactPage />);
+    render(
+      <Intl>
+        <ContactPage />
+      </Intl>,
+    );
     expect(replace).not.toHaveBeenCalled();
   });
 });

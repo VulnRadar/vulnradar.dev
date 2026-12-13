@@ -1,1 +1,291 @@
-{}
+{
+  "contact": {
+    "title": "Contact",
+    "intro": "Bugs, false positives, feature ideas, security disclosures, or enterprise deployments: pick a category and it goes to the right place.",
+    "pickCategory": "Pick a category and the form opens here.",
+    "errorTitle": "Couldn’t load this page",
+    "errorDescription": "Something went wrong while loading the contact page. Your existing tickets are unaffected.",
+    "categoryHeading": "What is this about?",
+    "categoryHint": "Pick one and the form adjusts to it.",
+    "categoryLabel": "Message category",
+    "chooseCategory": "Choose a category"
+  },
+  "supportError": {
+    "title": "Couldn’t load your tickets",
+    "description": "Something went wrong while loading support. Your tickets have not been changed or removed."
+  },
+  "categories": {
+    "ticket": {
+      "label": "Support Ticket",
+      "desc": "Open a tracked, two-way thread with our team"
+    },
+    "bug": {
+      "label": "Bug Report",
+      "desc": "Something is broken or not working"
+    },
+    "feature": {
+      "label": "Feature Request",
+      "desc": "Suggest a new feature or improvement"
+    },
+    "security": {
+      "label": "Security Issue",
+      "desc": "Report a vulnerability responsibly"
+    },
+    "help": {
+      "label": "General Help",
+      "desc": "Need help using {app}"
+    },
+    "billing": {
+      "label": "Billing Issue",
+      "desc": "Payment or subscription help"
+    },
+    "enterprise": {
+      "label": "Enterprise",
+      "desc": "Team plans & partnerships"
+    },
+    "staff_application": {
+      "label": "Apply for Staff",
+      "desc": "Join the {app} team"
+    },
+    "feedback": {
+      "label": "Feedback",
+      "desc": "Share your thoughts with us"
+    }
+  },
+  "staffRoles": {
+    "support": {
+      "label": "Support Agent",
+      "desc": "Help users with technical issues and questions"
+    },
+    "moderator": {
+      "label": "Community Moderator",
+      "desc": "Enforce policies and maintain community standards"
+    },
+    "content": {
+      "label": "Content Creator",
+      "desc": "Create tutorials, docs, and educational content"
+    }
+  },
+  "quickLinks": {
+    "answers": "The answer might already be written down. <docs>The docs</docs> cover setup, the API reference, self-hosting and rate limits, and <changelog>the changelog</changelog> has what shipped, when, and what broke on the way.",
+    "noForm": "If a form is not how you want to do this, write to <mail>our support team</mail>."
+  },
+  "reach": {
+    "securityTitle": "Security reports",
+    "securityBody": "Choose Security Issue above. We aim to acknowledge inside {hours, plural, one {# hour} other {# hours}}.",
+    "userTitle": "Already a user?",
+    "userBody": "A Support Ticket keeps the whole thread in one place, on every plan including free. Your tickets are on the <link>Support page</link>.",
+    "elsewhereTitle": "Elsewhere",
+    "elsewhereGithub": "<github>GitHub issues</github> for code.",
+    "elsewhereGithubDiscord": "<github>GitHub issues</github> for code, <discord>Discord</discord> for chat."
+  },
+  "success": {
+    "title": "Message sent",
+    "securityBody": "We'll review the report and follow up on the resolution.",
+    "body": "We'll get back to you as soon as we can.",
+    "sendAnother": "Send another",
+    "backTo": "Back to {app}"
+  },
+  "ticketEntry": {
+    "loading": "Loading support tickets",
+    "signIn": "<link>Sign in</link> to open a tracked support ticket and talk to our team directly. Every plan, including the free tier, can open tickets.",
+    "heading": "Support Ticket",
+    "body": "A ticket keeps the whole thread in one place. Replies come back on the Support page, by email and in your notifications.",
+    "newTicket": "New ticket",
+    "yourTickets": "Your tickets"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "Your name",
+    "email": "Email",
+    "autoFilled": "Auto-filled from your account",
+    "role": "Role",
+    "selectRole": "Select a role",
+    "roleOption": "{label}: {desc}",
+    "discord": "Discord Username",
+    "discordPlaceholder": "username",
+    "availability": "Availability",
+    "availabilityPlaceholder": "e.g. 10 hrs/week, evenings",
+    "subject": "Subject",
+    "subjectPlaceholder": "Brief summary of your message",
+    "message": "Message",
+    "staffMessage": "Why do you want to join? (Experience, motivation, etc.)",
+    "characters": "{count, number} of {max, plural, one {# character} other {# characters}}",
+    "placeholder": {
+      "bug": "What happened? Steps to reproduce, expected vs actual behavior...",
+      "feature": "Describe the feature you'd like to see and how it would help...",
+      "security": "Please describe the vulnerability in detail. Include steps to reproduce if possible.",
+      "help": "What are you trying to do, and what is happening instead?",
+      "billing": "Describe your billing issue. Include transaction IDs if relevant...",
+      "enterprise": "Tell us about your organization, team size, and security needs...",
+      "staff_application": "Why do you want to join? Share your experience and motivation...",
+      "feedback": "What works, what does not, and what you would change first.",
+      "fallback": "What are you trying to do, and what is happening instead?"
+    },
+    "securityNote": "Security reports jump the queue. We aim to acknowledge inside {hours, plural, one {# hour} other {# hours}} and will tell you what we did about it.",
+    "staffNote": "Staff roles are voluntary and unpaid. There are no set hours and you can step down whenever you want. Submitting this means you understand it is a community contribution, not employment.",
+    "enterpriseNote": "Enterprise covers dedicated support, custom integrations, SSO, and volume pricing. Expect a reply within one business day.",
+    "privacy": "Sending this form stores your name, email, and message so we can reply. Nothing here feeds a marketing list. The details are in the <link>Privacy Policy</link>.",
+    "send": "Send message",
+    "sending": "Sending",
+    "botCheckHint": "Send unlocks once the bot check passes.",
+    "pickRole": "Pick the role you are applying for, then send this again.",
+    "botCheckPending": "The bot check above has not finished. Wait for it to tick, then send this again.",
+    "rejected": "We could not accept that message and the server did not say why. Nothing was sent. Try again in a moment, or email {email} directly.",
+    "networkFailed": "Your message never reached us: the request failed before it was sent. Check your connection and send again, or email {email} directly."
+  },
+  "header": {
+    "title": "Support",
+    "intro": "Your tickets with the {app} team. A reply lands here, by email and in <link>your notifications</link>."
+  },
+  "rail": {
+    "otherWays": "Other ways to reach us",
+    "contactForm": "Contact form, no ticket",
+    "supportTeam": "our support team",
+    "docs": "Documentation",
+    "askBot": "Ask {bot}, the AI assistant",
+    "limits": "Limits",
+    "inFlight": "Tickets in flight",
+    "inFlightValue": "{count} of {max}",
+    "unknown": "Unknown",
+    "replyLength": "Reply length",
+    "replyLengthValue": "{count, plural, one {# character} other {# characters}}",
+    "closedSlot": "Closed ticket slot",
+    "closedSlotValue": "Frees after {hours, plural, one {# hour} other {# hours}}"
+  },
+  "skeleton": {
+    "list": "Loading your tickets",
+    "thread": "Loading this ticket"
+  },
+  "tabs": {
+    "label": "Ticket lists",
+    "open": "Open",
+    "closed": "Resolved and closed",
+    "shared": "Shared with me"
+  },
+  "status": {
+    "open": "Open",
+    "awaiting_staff": "Awaiting staff",
+    "awaiting_user": "Awaiting your reply",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "statusNext": {
+    "open": "A reply comes back here, by email and in your notifications.",
+    "awaiting_staff": "A reply comes back here, by email and in your notifications.",
+    "awaiting_user": "Send a reply and it goes straight back to the team.",
+    "resolved": "Reopen it if the problem is still there.",
+    "closed": "No more replies here. Open a new ticket if you still need help."
+  },
+  "ticketCategory": {
+    "billing": "Billing",
+    "scanning": "Scanning",
+    "account": "Account",
+    "other": "Other"
+  },
+  "announce": {
+    "resolved": "Ticket marked resolved.",
+    "closed": "Ticket closed.",
+    "reopened": "Ticket reopened.",
+    "updated": "Ticket updated.",
+    "replySent": "Reply sent."
+  },
+  "list": {
+    "newTicket": "New ticket",
+    "atLimit": "<strong>{count} of {max} tickets in flight.</strong> Close or resolve one to open another. A closed ticket frees its slot after {hours, plural, one {# hour} other {# hours}}. <link>Use the contact form instead</link>",
+    "failedTitle": "Could not load your tickets",
+    "failedBody": "Your tickets are safe. Try again, or write to us from the contact page.",
+    "tryAgain": "Try again",
+    "sharedBy": "Shared by {name}",
+    "sharedByTeammate": "Shared by a teammate",
+    "messageCount": "{count, plural, one {# message} other {# messages}}",
+    "truncated": "Showing your {limit, number} most recently active tickets. Older ones are kept, but not listed here.",
+    "closedNote": "Closed tickets keep their slot for {hours, plural, one {# hour} other {# hours}}, then free it.",
+    "signInTitle": "Sign in to see your tickets",
+    "signInBody": "Your session has ended. Sign in again and your tickets will be here.",
+    "signIn": "Sign in"
+  },
+  "thread": {
+    "allTickets": "All tickets",
+    "share": "Share",
+    "opened": "opened {date}",
+    "ticketNumber": "ticket #{id}",
+    "sharedWithYou": "shared with you",
+    "markResolved": "Mark resolved",
+    "close": "Close ticket",
+    "reopen": "Reopen",
+    "you": "You",
+    "support": "Support",
+    "teammate": "Teammate",
+    "replyPlaceholder": "Write a reply...",
+    "replyLabel": "Reply",
+    "replyCounter": "{count, number} / {max, number}, no attachments, paste text or a link",
+    "sendReply": "Send reply",
+    "sendingReply": "Sending...",
+    "closeTitle": "Close this ticket?",
+    "closeDescription": "You cannot reply after closing, and a closed ticket cannot be reopened. Open a new ticket if you need more help.",
+    "missingTitle": "This ticket is not yours",
+    "missingBody": "It does not exist, or it belongs to another account and was not shared with you.",
+    "failedTitle": "Could not load this ticket",
+    "failedBody": "The request did not come back. Try again, or go back to all tickets.",
+    "replyFailed": "Could not send your reply.",
+    "updateFailed": "Could not update the ticket."
+  },
+  "empty": {
+    "sharedTitle": "Nothing shared with you",
+    "sharedBody": "When a teammate shares a ticket with you, it shows up here.",
+    "closedTitle": "No resolved or closed tickets",
+    "closedBody": "Tickets you resolve or close, and ones the team resolves, are kept here.",
+    "openTitle": "No open tickets",
+    "openBody": "Ask a question, report a bug or tell us about a billing problem. A person reads it, and the reply comes back here, by email and in your notifications.",
+    "askBot": "Ask {bot} first"
+  },
+  "newTicket": {
+    "title": "New ticket",
+    "description": "Starts a thread with our team. A person picks it up, and the reply comes back here, by email and in your notifications.",
+    "save": "Open ticket",
+    "saving": "Opening...",
+    "subject": "Subject",
+    "subjectPlaceholder": "Short summary of the issue",
+    "category": "Category",
+    "message": "Message",
+    "messagePlaceholder": "Tell us what is going on.",
+    "hint": "Include the URL you scanned or the invoice, if relevant.",
+    "atLimit": "{count} of {max} tickets in flight. Close one first, or use the contact form.",
+    "inFlight": "You have {count} of {max} tickets in flight. A closed ticket keeps its slot for {hours, plural, one {# hour} other {# hours}}.",
+    "failed": "Could not open the ticket."
+  },
+  "share": {
+    "title": "Who can see this ticket",
+    "save": "Save sharing",
+    "loading": "Loading...",
+    "tryAgain": "Try again",
+    "canSee": "Can see this ticket",
+    "remove": "Remove",
+    "removeLabel": "Remove {who}",
+    "removeNote": "A teammate you remove can no longer see or reply to this ticket.",
+    "shareWith": "Share with a teammate",
+    "add": "Add",
+    "addLabel": "Add {who}",
+    "everyone": "Everyone on your team already has access.",
+    "noTeammates": "No teammates to share with yet. Add people to a team first.",
+    "loadFailed": "Could not load sharing.",
+    "addFailed": "Could not share the ticket.",
+    "removeFailed": "Could not update sharing.",
+    "went": "Shared with {names}.",
+    "wentRemoved": "Removed {names}.",
+    "couldNotShare": "Could not share with {label}: {reason}",
+    "couldNotRemove": "Could not remove {label}: {reason}",
+    "notTried": "{count, plural, one {# other change was not tried.} other {# other changes were not tried.}}",
+    "dropped": "{count, plural, one {Not shared with {who}, who is no longer on your team.} other {Not shared with {who}, who are no longer on your team.}}"
+  },
+  "message": {
+    "translateFailed": "Could not translate this one. It is shown as written.",
+    "showOriginalFrom": "Translated. Show the original ({language})",
+    "showOriginal": "Translated. Show the original",
+    "showTranslation": "Show the translation",
+    "tryAgain": "Try again",
+    "translateFrom": "Translate from {language}",
+    "translate": "Translate"
+  }
+}

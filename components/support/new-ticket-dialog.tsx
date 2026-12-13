@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +14,6 @@ import {
   CLOSED_TICKET_SLOT_HOURS,
   MAX_OPEN_TICKETS_PER_USER,
   TICKET_CATEGORIES,
-  TICKET_CATEGORY_LABELS,
   TICKET_SUBJECT_MAX,
   TICKET_MESSAGE_MAX,
   type TicketCategory,
@@ -27,9 +28,10 @@ import {
 
 /** Mono 11px counter beside a field, "32 / 200". */
 function Counter({ value, max }: { value: number; max: number }) {
+  const fmt = useFormatters();
   return (
     <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-      {value} / {max}
+      {fmt.number(value)} / {fmt.number(max)}
     </span>
   );
 }
@@ -53,6 +55,7 @@ export function NewTicketDialog({
   onCreated: (id: number) => void;
   inFlight?: number;
 }) {
+  const t = useTranslations("support");
   const [draft, setDraft] = useState<NewTicketDraft>(EMPTY_TICKET_DRAFT);
   const patch = (next: Partial<NewTicketDraft>) =>
     setDraft((prev) => ({ ...prev, ...next }));
@@ -66,22 +69,22 @@ export function NewTicketDialog({
         if (!open) onClose();
       }}
       size="md"
-      title="New ticket"
-      description="Starts a thread with our team. A person picks it up, and the reply comes back here, by email and in your notifications."
-      saveLabel="Open ticket"
-      savingLabel="Opening..."
+      title={t("newTicket.title")}
+      description={t("newTicket.description")}
+      saveLabel={t("newTicket.save")}
+      savingLabel={t("newTicket.saving")}
       dirty={newTicketDirty(draft)}
       canSave={!atLimit && newTicketCanSave(draft, TURNSTILE_ENABLED)}
       onSave={async () => {
         const result = await createTicket(draft, TURNSTILE_ENABLED);
-        if (!result.ok) return result.error;
+        if (!result.ok) return result.error ?? t("newTicket.failed");
         onCreated(result.id);
       }}
     >
       <div className="space-y-4">
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-2">
-            <Label htmlFor="ticket-subject">Subject</Label>
+            <Label htmlFor="ticket-subject">{t("newTicket.subject")}</Label>
             <Counter value={draft.subject.length} max={TICKET_SUBJECT_MAX} />
           </div>
           <Input
@@ -89,13 +92,13 @@ export function NewTicketDialog({
             value={draft.subject}
             maxLength={TICKET_SUBJECT_MAX}
             onChange={(e) => patch({ subject: e.target.value })}
-            placeholder="Short summary of the issue"
+            placeholder={t("newTicket.subjectPlaceholder")}
             autoFocus
             required
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ticket-category">Category</Label>
+          <Label htmlFor="ticket-category">{t("newTicket.category")}</Label>
           <select
             id="ticket-category"
             value={draft.category}
@@ -106,19 +109,19 @@ export function NewTicketDialog({
           >
             {TICKET_CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {TICKET_CATEGORY_LABELS[c]}
+                {t(`ticketCategory.${c}`)}
               </option>
             ))}
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ticket-message">Message</Label>
+          <Label htmlFor="ticket-message">{t("newTicket.message")}</Label>
           <Textarea
             id="ticket-message"
             value={draft.message}
             maxLength={TICKET_MESSAGE_MAX}
             onChange={(e) => patch({ message: e.target.value })}
-            placeholder="Tell us what is going on."
+            placeholder={t("newTicket.messagePlaceholder")}
             aria-describedby="ticket-message-hint"
             rows={5}
             required
@@ -128,7 +131,7 @@ export function NewTicketDialog({
               id="ticket-message-hint"
               className="text-xs text-muted-foreground"
             >
-              Include the URL you scanned or the invoice, if relevant.
+              {t("newTicket.hint")}
             </p>
             <Counter value={draft.message.length} max={TICKET_MESSAGE_MAX} />
           </div>
@@ -136,14 +139,18 @@ export function NewTicketDialog({
         {inFlight !== undefined &&
           (atLimit ? (
             <InlineAlert tone="warning" live="off">
-              {inFlight} of {MAX_OPEN_TICKETS_PER_USER} tickets in flight. Close
-              one first, or use the contact form.
+              {t("newTicket.atLimit", {
+                count: inFlight,
+                max: MAX_OPEN_TICKETS_PER_USER,
+              })}
             </InlineAlert>
           ) : (
             <p className="text-xs text-muted-foreground">
-              You have {inFlight} of {MAX_OPEN_TICKETS_PER_USER} tickets in
-              flight. A closed ticket keeps its slot for{" "}
-              {CLOSED_TICKET_SLOT_HOURS} hours.
+              {t("newTicket.inFlight", {
+                count: inFlight,
+                max: MAX_OPEN_TICKETS_PER_USER,
+                hours: CLOSED_TICKET_SLOT_HOURS,
+              })}
             </p>
           ))}
         {/* The widget is 300px wide and the body is narrower than that on the

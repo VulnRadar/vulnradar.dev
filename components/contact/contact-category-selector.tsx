@@ -1,6 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
+import { APP_NAME } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
 import {
   useRadioGroupKeys,
@@ -30,6 +32,7 @@ export function ContactCategorySelector({
   selected,
   onSelect,
 }: ContactCategorySelectorProps) {
+  const t = useTranslations("support");
   const { getRadioProps } = useRadioGroupKeys({
     values: CATEGORIES.map((c) => c.id),
     selected,
@@ -39,31 +42,31 @@ export function ContactCategorySelector({
   return (
     <section>
       <h2 className="mb-1 text-base font-semibold tracking-tight text-foreground">
-        What is this about?
+        {t("contact.categoryHeading")}
       </h2>
       <p className="mb-3 text-sm text-muted-foreground">
-        Pick one and the form adjusts to it.
+        {t("contact.categoryHint")}
       </p>
 
       <select
-        aria-label="Message category"
+        aria-label={t("contact.categoryLabel")}
         value={selected ?? ""}
         onChange={(e) => onSelect(e.target.value)}
         className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm focus-visible:outline-hidden focus-visible:border-foreground/35 md:hidden"
       >
         <option value="" disabled>
-          Choose a category
+          {t("contact.chooseCategory")}
         </option>
         {CATEGORIES.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.label}
+            {t(`categories.${c.id}.label`)}
           </option>
         ))}
       </select>
 
       <div
         role="radiogroup"
-        aria-label="Message category"
+        aria-label={t("contact.categoryLabel")}
         className="hidden overflow-hidden rounded-xl border border-border bg-card md:block"
       >
         {CATEGORIES.map((cat) => (
@@ -91,6 +94,7 @@ function CategoryOption({
   onSelect: (id: string) => void;
   radioProps: RadioItemProps;
 }) {
+  const t = useTranslations("support");
   return (
     <button
       type="button"
@@ -118,10 +122,10 @@ function CategoryOption({
       </span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-foreground">
-          {category.label}
+          {t(`categories.${category.id}.label`)}
         </span>
         <span className="block text-[13px] leading-snug text-muted-foreground">
-          {category.desc}
+          {t(`categories.${category.id}.desc`, { app: APP_NAME })}
         </span>
       </span>
     </button>

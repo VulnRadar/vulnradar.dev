@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   SkeletonBlock,
   SkeletonPanel,
@@ -12,8 +13,9 @@ import {
  * data-skeleton-section, in the same order.
  */
 export function TicketListSkeleton() {
+  const t = useTranslations("support");
   return (
-    <SkeletonRegion label="Loading your tickets">
+    <SkeletonRegion label={t("skeleton.list")}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
         <div className="min-w-0">
           <div
@@ -68,8 +70,9 @@ export function TicketListSkeleton() {
  * the panel is real, so it is not drawn.
  */
 export function TicketThreadSkeleton() {
+  const t = useTranslations("support");
   return (
-    <SkeletonRegion label="Loading this ticket">
+    <SkeletonRegion label={t("skeleton.thread")}>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div data-skeleton-section="thread-header" className="p-4 sm:p-5">
           <SkeletonBlock width="60%" height={32} />

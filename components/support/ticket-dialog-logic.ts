@@ -53,10 +53,9 @@ export function newTicketBody(
   };
 }
 
+/** `error` is the server's own sentence, or null when it gave none and the dialog says it in the reader's language. */
 export type CreateTicketResult =
-  { ok: true; id: number } | { ok: false; error: string };
-
-const CREATE_FAILED = "Could not open the ticket.";
+  { ok: true; id: number } | { ok: false; error: string | null };
 
 export async function createTicket(
   draft: NewTicketDraft,
@@ -69,14 +68,12 @@ export async function createTicket(
       body: JSON.stringify(newTicketBody(draft, turnstileEnabled)),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return { ok: false, error: data?.error || CREATE_FAILED };
+    if (!res.ok) return { ok: false, error: data?.error || null };
     const id = Number(data?.ticket?.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return { ok: false, error: CREATE_FAILED };
-    }
+    if (!Number.isInteger(id) || id <= 0) return { ok: false, error: null };
     return { ok: true, id };
   } catch {
-    return { ok: false, error: CREATE_FAILED };
+    return { ok: false, error: null };
   }
 }
 
@@ -95,13 +92,12 @@ export function shareLabel(entry: ShareEntry): string {
   return entry.name ? `${entry.name} (${entry.email})` : entry.email;
 }
 
-export type LoadSharesResult =
-  ({ ok: true } & ShareLists) | { ok: false; error: string };
+export type LoadSharesResult = ({ ok: true } & ShareLists) | { ok: false };
 
 export async function fetchShares(ticketId: number): Promise<LoadSharesResult> {
   try {
     const res = await fetch(API.SUPPORT_TICKET_SHARES(ticketId));
-    if (!res.ok) throw new Error("Could not load sharing.");
+    if (!res.ok) return { ok: false };
     const data = await res.json();
     return {
       ok: true,
@@ -109,7 +105,7 @@ export async function fetchShares(ticketId: number): Promise<LoadSharesResult> {
       eligible: data.eligible ?? [],
     };
   } catch {
-    return { ok: false, error: "Could not load sharing." };
+    return { ok: false };
   }
 }
 
@@ -146,16 +142,13 @@ export function planShareOps(
   return [...adds, ...removes];
 }
 
+/** `error` is the server's own sentence; absent when it gave none. */
 export type ShareSendResult = { ok: true } | { ok: false; error?: string };
 
 export async function sendShareOp(
   ticketId: number,
   op: ShareOp,
 ): Promise<ShareSendResult> {
-  const fallback =
-    op.kind === "add"
-      ? "Could not share the ticket."
-      : "Could not update sharing.";
   try {
     const res =
       op.kind === "add"
@@ -170,16 +163,16 @@ export async function sendShareOp(
           );
     if (res.ok) return { ok: true };
     const data = await res.json().catch(() => ({}));
-    return { ok: false, error: data?.error || fallback };
+    return { ok: false, error: data?.error || undefined };
   } catch {
-    return { ok: false, error: fallback };
+    return { ok: false };
   }
 }
 
 export interface ShareRunResult {
   done: ShareOp[];
   /** The op that failed, with why. Null when every op went through. */
-  failed: { op: ShareOp; error: string } | null;
+  failed: { op: ShareOp; error: string | undefined } | null;
   /** Never attempted, because an earlier one failed. */
   skipped: ShareOp[];
 }
@@ -195,7 +188,7 @@ export async function runShareOps(
     if (!result.ok) {
       return {
         done,
-        failed: { op, error: result.error ?? "Could not update sharing." },
+        failed: { op, error: result.error },
         skipped: ops.slice(i + 1),
       };
     }
@@ -204,6 +197,12 @@ export async function runShareOps(
   return { done, failed: null, skipped: [] };
 }
 
+/** What a `support.share.*` message needs: next-intl's translator fits it. */
+export type ShareTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 function names(ops: readonly ShareOp[]): string {
   return ops.map((o) => o.label).join(", ");
 }
@@ -211,27 +210,34 @@ function names(ops: readonly ShareOp[]): string {
 /**
  * Says what did go through before it says what did not, so a person looking at
  * a dialog that stayed open knows which of their changes to expect already
- * took effect. Null when nothing failed.
+ * took effect. Null when nothing failed. Each sentence is its own message, so
+ * a language is free to order the parts of it as it likes.
  */
-export function shareFailureMessage(run: ShareRunResult): string | null {
+export function shareFailureMessage(
+  run: ShareRunResult,
+  t: ShareTranslate,
+): string | null {
   if (!run.failed) return null;
+  const { op, error } = run.failed;
   const added = run.done.filter((o) => o.kind === "add");
   const removed = run.done.filter((o) => o.kind === "remove");
-  const went: string[] = [];
-  if (added.length > 0) went.push(`Shared with ${names(added)}.`);
-  if (removed.length > 0) went.push(`Removed ${names(removed)}.`);
-  const verb = run.failed.op.kind === "add" ? "share with" : "remove";
-  const tail =
-    run.skipped.length > 0
-      ? ` ${run.skipped.length} other ${run.skipped.length === 1 ? "change was" : "changes were"} not tried.`
-      : "";
-  const reason = /[.!?]$/.test(run.failed.error)
-    ? run.failed.error
-    : `${run.failed.error}.`;
+  const reason = error
+    ? /[.!?\u3002]$/.test(error)
+      ? error
+      : `${error}.`
+    : t(op.kind === "add" ? "share.addFailed" : "share.removeFailed");
   return [
-    ...went,
-    `Could not ${verb} ${run.failed.op.label}: ${reason}${tail}`,
-  ].join(" ");
+    added.length > 0 && t("share.went", { names: names(added) }),
+    removed.length > 0 && t("share.wentRemoved", { names: names(removed) }),
+    t(op.kind === "add" ? "share.couldNotShare" : "share.couldNotRemove", {
+      label: op.label,
+      reason,
+    }),
+    run.skipped.length > 0 &&
+      t("share.notTried", { count: run.skipped.length }),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**

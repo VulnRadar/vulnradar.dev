@@ -1,1 +1,291 @@
-{}
+{
+  "contact": {
+    "title": "お問い合わせ",
+    "intro": "バグ、誤検知、機能のアイデア、セキュリティの報告、エンタープライズ導入について: カテゴリを選ぶと、適切な窓口に届きます。",
+    "pickCategory": "カテゴリを選ぶと、ここにフォームが開きます。",
+    "errorTitle": "このページを読み込めませんでした",
+    "errorDescription": "お問い合わせページの読み込み中に問題が発生しました。既存のチケットには影響ありません。",
+    "categoryHeading": "どのようなご用件ですか?",
+    "categoryHint": "ひとつ選ぶと、フォームがそれに合わせて変わります。",
+    "categoryLabel": "メッセージのカテゴリ",
+    "chooseCategory": "カテゴリを選択"
+  },
+  "supportError": {
+    "title": "チケットを読み込めませんでした",
+    "description": "サポートの読み込み中に問題が発生しました。チケットは変更も削除もされていません。"
+  },
+  "categories": {
+    "ticket": {
+      "label": "サポートチケット",
+      "desc": "チームとやり取りできる、追跡付きのスレッドを開きます"
+    },
+    "bug": {
+      "label": "バグ報告",
+      "desc": "壊れている、または動作しないものがある"
+    },
+    "feature": {
+      "label": "機能のリクエスト",
+      "desc": "新機能や改善を提案する"
+    },
+    "security": {
+      "label": "セキュリティ上の問題",
+      "desc": "脆弱性を責任を持って報告する"
+    },
+    "help": {
+      "label": "一般的なヘルプ",
+      "desc": "{app} の使い方で困っている"
+    },
+    "billing": {
+      "label": "請求の問題",
+      "desc": "お支払いやサブスクリプションのサポート"
+    },
+    "enterprise": {
+      "label": "エンタープライズ",
+      "desc": "チームプランとパートナーシップ"
+    },
+    "staff_application": {
+      "label": "スタッフに応募",
+      "desc": "{app} のチームに参加する"
+    },
+    "feedback": {
+      "label": "フィードバック",
+      "desc": "ご意見をお聞かせください"
+    }
+  },
+  "staffRoles": {
+    "support": {
+      "label": "サポート担当",
+      "desc": "技術的な問題や質問でユーザーを助ける"
+    },
+    "moderator": {
+      "label": "コミュニティモデレーター",
+      "desc": "ルールを運用し、コミュニティの基準を保つ"
+    },
+    "content": {
+      "label": "コンテンツ制作",
+      "desc": "チュートリアル、ドキュメント、学習用コンテンツを作る"
+    }
+  },
+  "quickLinks": {
+    "answers": "答えはすでに書かれているかもしれません。<docs>ドキュメント</docs>にはセットアップ、API リファレンス、セルフホスト、レート制限がまとまっていて、<changelog>変更履歴</changelog>には何がいつ公開され、途中で何が壊れたかが載っています。",
+    "noForm": "フォームを使いたくない場合は、<mail>サポートチーム</mail>に直接メールしてください。"
+  },
+  "reach": {
+    "securityTitle": "セキュリティの報告",
+    "securityBody": "上の「セキュリティ上の問題」を選んでください。{hours, plural, other {#時間}}以内に受領を確認することを目標にしています。",
+    "userTitle": "すでにご利用中ですか?",
+    "userBody": "サポートチケットなら、やり取りをすべて一か所にまとめられます。無料プランを含むすべてのプランで使えます。チケットは<link>サポートページ</link>にあります。",
+    "elsewhereTitle": "ほかの窓口",
+    "elsewhereGithub": "コードのことは <github>GitHub Issues</github> へ。",
+    "elsewhereGithubDiscord": "コードのことは <github>GitHub Issues</github>、雑談は <discord>Discord</discord> へ。"
+  },
+  "success": {
+    "title": "メッセージを送信しました",
+    "securityBody": "報告を確認し、対応結果をご連絡します。",
+    "body": "できるだけ早くご返信します。",
+    "sendAnother": "もう一件送る",
+    "backTo": "{app} に戻る"
+  },
+  "ticketEntry": {
+    "loading": "サポートチケットを読み込み中",
+    "signIn": "<link>ログイン</link>すると、追跡付きのサポートチケットを開いてチームと直接やり取りできます。無料プランを含むすべてのプランでチケットを開けます。",
+    "heading": "サポートチケット",
+    "body": "チケットなら、やり取りをすべて一か所にまとめられます。返信はサポートページ、メール、通知に届きます。",
+    "newTicket": "新規チケット",
+    "yourTickets": "自分のチケット"
+  },
+  "form": {
+    "name": "名前",
+    "namePlaceholder": "お名前",
+    "email": "メールアドレス",
+    "autoFilled": "アカウントの情報から入力済み",
+    "role": "役割",
+    "selectRole": "役割を選択",
+    "roleOption": "{label}: {desc}",
+    "discord": "Discord ユーザー名",
+    "discordPlaceholder": "ユーザー名",
+    "availability": "稼働できる時間",
+    "availabilityPlaceholder": "例: 週10時間、夜間",
+    "subject": "件名",
+    "subjectPlaceholder": "メッセージの短い要約",
+    "message": "メッセージ",
+    "staffMessage": "参加を希望する理由(経験、動機など)",
+    "characters": "{count, number} / {max, plural, other {#文字}}",
+    "placeholder": {
+      "bug": "何が起きましたか? 再現手順、期待した動作と実際の動作...",
+      "feature": "ほしい機能と、それがどう役立つかを書いてください...",
+      "security": "脆弱性の内容を詳しく書いてください。可能なら再現手順も添えてください。",
+      "help": "何をしようとしていて、代わりに何が起きていますか?",
+      "billing": "請求の問題を書いてください。必要なら取引 ID も添えてください...",
+      "enterprise": "組織の概要、チームの規模、セキュリティ面の要件を教えてください...",
+      "staff_application": "参加を希望する理由を書いてください。経験や動機もお聞かせください...",
+      "feedback": "うまくいっていること、いっていないこと、最初に変えたいこと。",
+      "fallback": "何をしようとしていて、代わりに何が起きていますか?"
+    },
+    "securityNote": "セキュリティの報告は優先して対応します。{hours, plural, other {#時間}}以内に受領を確認することを目標にし、対応内容もお伝えします。",
+    "staffNote": "スタッフの役割はボランティアで、無報酬です。決まった時間はなく、いつでも辞められます。送信すると、これが雇用ではなくコミュニティへの貢献であることに同意したものとみなします。",
+    "enterpriseNote": "エンタープライズには、専任サポート、個別の連携、SSO、ボリューム割引が含まれます。返信は1営業日以内が目安です。",
+    "privacy": "このフォームを送信すると、返信のためにお名前、メールアドレス、メッセージを保存します。マーケティング用のリストには使いません。詳細は<link>プライバシーポリシー</link>をご覧ください。",
+    "send": "メッセージを送信",
+    "sending": "送信中",
+    "botCheckHint": "ボット確認に通ると、送信できるようになります。",
+    "pickRole": "応募する役割を選んでから、もう一度送信してください。",
+    "botCheckPending": "上のボット確認がまだ終わっていません。確認が済むのを待ってから、もう一度送信してください。",
+    "rejected": "メッセージを受け付けられず、サーバーからも理由が返りませんでした。何も送信されていません。しばらくしてからもう一度試すか、{email} に直接メールしてください。",
+    "networkFailed": "メッセージが届きませんでした。送信前にリクエストが失敗しています。接続を確認してもう一度送信するか、{email} に直接メールしてください。"
+  },
+  "header": {
+    "title": "サポート",
+    "intro": "{app} チームとのチケットです。返信はここ、メール、<link>通知</link>に届きます。"
+  },
+  "rail": {
+    "otherWays": "ほかの連絡方法",
+    "contactForm": "お問い合わせフォーム(チケットなし)",
+    "supportTeam": "サポートチーム",
+    "docs": "ドキュメント",
+    "askBot": "AI アシスタントの {bot} に聞く",
+    "limits": "上限",
+    "inFlight": "対応中のチケット",
+    "inFlightValue": "{count} / {max}",
+    "unknown": "不明",
+    "replyLength": "返信の長さ",
+    "replyLengthValue": "{count, plural, other {#文字}}",
+    "closedSlot": "クローズ済みチケットの枠",
+    "closedSlotValue": "{hours, plural, other {#時間}}後に空きます"
+  },
+  "skeleton": {
+    "list": "チケットを読み込み中",
+    "thread": "このチケットを読み込み中"
+  },
+  "tabs": {
+    "label": "チケット一覧",
+    "open": "オープン",
+    "closed": "解決済みとクローズ済み",
+    "shared": "共有されたもの"
+  },
+  "status": {
+    "open": "オープン",
+    "awaiting_staff": "チームの対応待ち",
+    "awaiting_user": "あなたの返信待ち",
+    "resolved": "解決済み",
+    "closed": "クローズ済み"
+  },
+  "statusNext": {
+    "open": "返信はここ、メール、通知に届きます。",
+    "awaiting_staff": "返信はここ、メール、通知に届きます。",
+    "awaiting_user": "返信を送ると、そのままチームに届きます。",
+    "resolved": "問題が残っている場合は、再オープンしてください。",
+    "closed": "ここでの返信はもうできません。まだ助けが必要なら、新しいチケットを開いてください。"
+  },
+  "ticketCategory": {
+    "billing": "請求",
+    "scanning": "スキャン",
+    "account": "アカウント",
+    "other": "その他"
+  },
+  "announce": {
+    "resolved": "チケットを解決済みにしました。",
+    "closed": "チケットをクローズしました。",
+    "reopened": "チケットを再オープンしました。",
+    "updated": "チケットを更新しました。",
+    "replySent": "返信を送信しました。"
+  },
+  "list": {
+    "newTicket": "新規チケット",
+    "atLimit": "<strong>対応中のチケットが {count} / {max} 件です。</strong>別のチケットを開くには、どれかをクローズするか解決済みにしてください。クローズ済みチケットの枠は{hours, plural, other {#時間}}後に空きます。<link>代わりにお問い合わせフォームを使う</link>",
+    "failedTitle": "チケットを読み込めませんでした",
+    "failedBody": "チケットは失われていません。もう一度試すか、お問い合わせページから連絡してください。",
+    "tryAgain": "再試行",
+    "sharedBy": "{name} が共有",
+    "sharedByTeammate": "チームメンバーが共有",
+    "messageCount": "{count, plural, other {#件のメッセージ}}",
+    "truncated": "直近に動きのあった {limit, number} 件のチケットを表示しています。それより古いものは保持されていますが、ここには表示されません。",
+    "closedNote": "クローズ済みチケットは{hours, plural, other {#時間}}のあいだ枠を使い、その後に枠が空きます。",
+    "signInTitle": "ログインしてチケットを表示",
+    "signInBody": "セッションが終了しました。もう一度ログインすると、チケットが表示されます。",
+    "signIn": "ログイン"
+  },
+  "thread": {
+    "allTickets": "すべてのチケット",
+    "share": "共有",
+    "opened": "{date} にオープン",
+    "ticketNumber": "チケット #{id}",
+    "sharedWithYou": "あなたと共有",
+    "markResolved": "解決済みにする",
+    "close": "チケットをクローズ",
+    "reopen": "再オープン",
+    "you": "あなた",
+    "support": "サポート",
+    "teammate": "チームメンバー",
+    "replyPlaceholder": "返信を書く...",
+    "replyLabel": "返信",
+    "replyCounter": "{count, number} / {max, number}、添付はできません。テキストかリンクを貼り付けてください",
+    "sendReply": "返信を送信",
+    "sendingReply": "送信中...",
+    "closeTitle": "このチケットをクローズしますか?",
+    "closeDescription": "クローズすると返信できなくなり、クローズしたチケットは再オープンできません。さらに助けが必要なら、新しいチケットを開いてください。",
+    "missingTitle": "このチケットはあなたのものではありません",
+    "missingBody": "存在しないか、別のアカウントのチケットであなたに共有されていません。",
+    "failedTitle": "このチケットを読み込めませんでした",
+    "failedBody": "リクエストが返ってきませんでした。もう一度試すか、すべてのチケットに戻ってください。",
+    "replyFailed": "返信を送信できませんでした。",
+    "updateFailed": "チケットを更新できませんでした。"
+  },
+  "empty": {
+    "sharedTitle": "共有されたチケットはありません",
+    "sharedBody": "チームメンバーがチケットを共有すると、ここに表示されます。",
+    "closedTitle": "解決済み・クローズ済みのチケットはありません",
+    "closedBody": "あなたが解決またはクローズしたチケットと、チームが解決したチケットがここに残ります。",
+    "openTitle": "オープンなチケットはありません",
+    "openBody": "質問、バグ報告、請求の問題など、何でも書いてください。担当者が読み、返信はここ、メール、通知に届きます。",
+    "askBot": "先に {bot} に聞く"
+  },
+  "newTicket": {
+    "title": "新規チケット",
+    "description": "チームとのスレッドを開始します。担当者が対応し、返信はここ、メール、通知に届きます。",
+    "save": "チケットを開く",
+    "saving": "開いています...",
+    "subject": "件名",
+    "subjectPlaceholder": "問題の短い要約",
+    "category": "カテゴリ",
+    "message": "メッセージ",
+    "messagePlaceholder": "何が起きているか教えてください。",
+    "hint": "関係があれば、スキャンした URL や請求書も書いてください。",
+    "atLimit": "対応中のチケットが {count} / {max} 件です。先にどれかをクローズするか、お問い合わせフォームを使ってください。",
+    "inFlight": "対応中のチケットは {count} / {max} 件です。クローズ済みチケットは{hours, plural, other {#時間}}のあいだ枠を使います。",
+    "failed": "チケットを開けませんでした。"
+  },
+  "share": {
+    "title": "このチケットを見られる人",
+    "save": "共有を保存",
+    "loading": "読み込み中...",
+    "tryAgain": "再試行",
+    "canSee": "このチケットを見られる人",
+    "remove": "外す",
+    "removeLabel": "{who} を外す",
+    "removeNote": "外したチームメンバーは、このチケットを見ることも返信することもできなくなります。",
+    "shareWith": "チームメンバーと共有",
+    "add": "追加",
+    "addLabel": "{who} を追加",
+    "everyone": "チーム全員がすでにアクセスできます。",
+    "noTeammates": "共有できるチームメンバーがまだいません。先にチームにメンバーを追加してください。",
+    "loadFailed": "共有の状態を読み込めませんでした。",
+    "addFailed": "チケットを共有できませんでした。",
+    "removeFailed": "共有を更新できませんでした。",
+    "went": "{names} と共有しました。",
+    "wentRemoved": "{names} を外しました。",
+    "couldNotShare": "{label} と共有できませんでした: {reason}",
+    "couldNotRemove": "{label} を外せませんでした: {reason}",
+    "notTried": "{count, plural, other {ほかの#件の変更は試していません。}}",
+    "dropped": "{count, plural, other {{who} とは共有していません。すでにあなたのチームにいないためです。}}"
+  },
+  "message": {
+    "translateFailed": "このメッセージは翻訳できませんでした。書かれたままの状態で表示しています。",
+    "showOriginalFrom": "翻訳済み。原文を表示({language})",
+    "showOriginal": "翻訳済み。原文を表示",
+    "showTranslation": "翻訳を表示",
+    "tryAgain": "再試行",
+    "translateFrom": "{language} から翻訳",
+    "translate": "翻訳"
+  }
+}

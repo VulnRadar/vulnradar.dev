@@ -3,10 +3,12 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Send } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   API,
+  APP_NAME,
   ROUTES,
   SUPPORT_EMAIL,
   TURNSTILE_ENABLED,
@@ -19,7 +21,6 @@ import {
   DEFAULT_CONTACT_LIMITS,
   type ContactLimits,
 } from "@/lib/support/contact-limits";
-import { pluralize } from "@/lib/ui/plural";
 
 /* The select and the textarea are drawn by hand rather than by the Input
    primitive, so they have to match it: rounded-md, not rounded-lg (this form
@@ -30,26 +31,16 @@ import { pluralize } from "@/lib/ui/plural";
 const FIELD_CLASS =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-foreground/35";
 
-function getPlaceholder(category: string): string {
-  const placeholders: Record<string, string> = {
-    bug: "What happened? Steps to reproduce, expected vs actual behavior...",
-    feature: "Describe the feature you'd like to see and how it would help...",
-    security:
-      "Please describe the vulnerability in detail. Include steps to reproduce if possible.",
-    help: "What are you trying to do, and what is happening instead?",
-    billing:
-      "Describe your billing issue. Include transaction IDs if relevant...",
-    enterprise:
-      "Tell us about your organization, team size, and security needs...",
-    staff_application:
-      "Why do you want to join? Share your experience and motivation...",
-    feedback: "What works, what does not, and what you would change first.",
-  };
-  return (
-    placeholders[category] ||
-    "What are you trying to do, and what is happening instead?"
-  );
-}
+const PLACEHOLDER_CATEGORIES = new Set([
+  "bug",
+  "feature",
+  "security",
+  "help",
+  "billing",
+  "enterprise",
+  "staff_application",
+  "feedback",
+]);
 
 /**
  * The three category notes above the submit. They were four near-identical
@@ -87,7 +78,8 @@ function CategoryNote({
  * A staff application is sent as one message with the role, Discord name and
  * availability written above what the applicant typed, and the server holds
  * that whole text to the message limit. Built in one place so the textarea's
- * own limit can leave room for it.
+ * own limit can leave room for it. It goes to the team, who read English, so
+ * it stays English whatever language the form is shown in.
  */
 export function staffApplicationMessage(
   roleLabel: string | undefined,
@@ -123,6 +115,7 @@ export function ContactForm({
   onError,
   limits = DEFAULT_CONTACT_LIMITS,
 }: ContactFormProps) {
+  const t = useTranslations("support");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [emailLocked, setEmailLocked] = useState(false);
@@ -158,6 +151,8 @@ export function ContactForm({
   }, []);
 
   const isStaff = category === "staff_application";
+  const isSecurity = category === "security";
+  const isEnterprise = category === "enterprise";
   const staffRoleLabel = STAFF_ROLES.find((r) => r.id === staffRole)?.label;
   // The room the staff header lines take out of the message limit.
   const messageOverhead = isStaff
@@ -169,15 +164,14 @@ export function ContactForm({
     e.preventDefault();
 
     if (category === "staff_application" && !staffRole) {
-      const msg = "Pick the role you are applying for, then send this again.";
+      const msg = t("form.pickRole");
       setError(msg);
       onError(msg);
       return;
     }
 
     if (TURNSTILE_ENABLED && !turnstileToken) {
-      const msg =
-        "The bot check above has not finished. Wait for it to tick, then send this again.";
+      const msg = t("form.botCheckPending");
       setError(msg);
       onError(msg);
       return;
@@ -216,8 +210,7 @@ export function ContactForm({
         // entirely, since a broken contact form is the one bug a contact form
         // cannot be used to report.
         const errorMsg =
-          data?.error ||
-          `We could not accept that message and the server did not say why. Nothing was sent. Try again in a moment, or email ${SUPPORT_EMAIL} directly.`;
+          data?.error || t("form.rejected", { email: SUPPORT_EMAIL });
         setError(errorMsg);
         onError(errorMsg);
         return;
@@ -225,7 +218,7 @@ export function ContactForm({
 
       onSuccess();
     } catch {
-      const errorMsg = `Your message never reached us: the request failed before it was sent. Check your connection and send again, or email ${SUPPORT_EMAIL} directly.`;
+      const errorMsg = t("form.networkFailed", { email: SUPPORT_EMAIL });
       setError(errorMsg);
       onError(errorMsg);
     } finally {
@@ -234,15 +227,21 @@ export function ContactForm({
   }
 
   const categoryInfo = CATEGORIES.find((c) => c.id === category);
+  const staffRoleOption = (r: (typeof STAFF_ROLES)[number]) =>
+    t("form.roleOption", {
+      label: t(`staffRoles.${r.id}.label`),
+      desc: t(`staffRoles.${r.id}.desc`),
+    });
 
   return (
     <section className="rounded-xl border border-border/50 bg-card/50">
       <header className="px-5 py-4 border-b border-border/50">
         <h3 className="text-base font-semibold tracking-tight">
-          {categoryInfo?.label}
+          {categoryInfo && t(`categories.${categoryInfo.id}.label`)}
         </h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          {categoryInfo?.desc}
+          {categoryInfo &&
+            t(`categories.${categoryInfo.id}.desc`, { app: APP_NAME })}
         </p>
       </header>
       <div className="p-5">
@@ -253,13 +252,13 @@ export function ContactForm({
                 htmlFor="contact-name"
                 className="text-sm font-medium text-foreground"
               >
-                Name
+                {t("form.name")}
               </label>
               <Input
                 id="contact-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
+                placeholder={t("form.namePlaceholder")}
                 autoComplete="name"
                 maxLength={limits.name}
                 required
@@ -270,7 +269,7 @@ export function ContactForm({
                 htmlFor="contact-email"
                 className="text-sm font-medium text-foreground"
               >
-                Email
+                {t("form.email")}
               </label>
               <Input
                 id="contact-email"
@@ -284,7 +283,7 @@ export function ContactForm({
               />
               {emailLocked && (
                 <p className="text-[11px] text-muted-foreground">
-                  Auto-filled from your account
+                  {t("form.autoFilled")}
                 </p>
               )}
             </div>
@@ -297,7 +296,7 @@ export function ContactForm({
                   htmlFor="contact-role"
                   className="text-sm font-medium text-foreground"
                 >
-                  Role
+                  {t("form.role")}
                 </label>
                 <select
                   id="contact-role"
@@ -306,10 +305,10 @@ export function ContactForm({
                   required
                   className={FIELD_CLASS}
                 >
-                  <option value="">Select a role</option>
+                  <option value="">{t("form.selectRole")}</option>
                   {STAFF_ROLES.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.label}: {r.desc}
+                      {staffRoleOption(r)}
                     </option>
                   ))}
                 </select>
@@ -320,13 +319,13 @@ export function ContactForm({
                     htmlFor="contact-discord"
                     className="text-sm font-medium text-foreground"
                   >
-                    Discord Username
+                    {t("form.discord")}
                   </label>
                   <Input
                     id="contact-discord"
                     value={discord}
                     onChange={(e) => setDiscord(e.target.value)}
-                    placeholder="username"
+                    placeholder={t("form.discordPlaceholder")}
                     required
                   />
                 </div>
@@ -335,13 +334,13 @@ export function ContactForm({
                     htmlFor="contact-availability"
                     className="text-sm font-medium text-foreground"
                   >
-                    Availability
+                    {t("form.availability")}
                   </label>
                   <Input
                     id="contact-availability"
                     value={availability}
                     onChange={(e) => setAvailability(e.target.value)}
-                    placeholder="e.g. 10 hrs/week, evenings"
+                    placeholder={t("form.availabilityPlaceholder")}
                     required
                   />
                 </div>
@@ -353,13 +352,13 @@ export function ContactForm({
                 htmlFor="contact-subject"
                 className="text-sm font-medium text-foreground"
               >
-                Subject
+                {t("form.subject")}
               </label>
               <Input
                 id="contact-subject"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="Brief summary of your message"
+                placeholder={t("form.subjectPlaceholder")}
                 maxLength={limits.subject}
                 required
               />
@@ -372,14 +371,18 @@ export function ContactForm({
               className="text-sm font-medium text-foreground"
             >
               {category === "staff_application"
-                ? "Why do you want to join? (Experience, motivation, etc.)"
-                : "Message"}
+                ? t("form.staffMessage")
+                : t("form.message")}
             </label>
             <textarea
               id="contact-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder={getPlaceholder(category)}
+              placeholder={t(
+                PLACEHOLDER_CATEGORIES.has(category)
+                  ? `form.placeholder.${category}`
+                  : "form.placeholder.fallback",
+              )}
               rows={5}
               maxLength={messageMax}
               aria-describedby="contact-message-count"
@@ -392,30 +395,25 @@ export function ContactForm({
               id="contact-message-count"
               className="text-[11px] text-muted-foreground text-right tabular-nums"
             >
-              {message.length} of {pluralize(messageMax, "character")}
+              {t("form.characters", { count: message.length, max: messageMax })}
             </p>
           </div>
 
-          {category === "security" && (
+          {isSecurity && (
             <CategoryNote tone="warning">
-              Security reports jump the queue. We aim to acknowledge inside{" "}
-              {pluralize(SECURITY_ACK_HOURS, "hour")} and will tell you what we
-              did about it.
+              {t("form.securityNote", { hours: SECURITY_ACK_HOURS })}
             </CategoryNote>
           )}
 
           {category === "staff_application" && (
             <InlineAlert tone="warning" live="off">
-              Staff roles are voluntary and unpaid. There are no set hours and
-              you can step down whenever you want. Submitting this means you
-              understand it is a community contribution, not employment.
+              {t("form.staffNote")}
             </InlineAlert>
           )}
 
-          {category === "enterprise" && (
+          {isEnterprise && (
             <CategoryNote tone="primary">
-              Enterprise covers dedicated support, custom integrations, SSO, and
-              volume pricing. Expect a reply within one business day.
+              {t("form.enterpriseNote")}
             </CategoryNote>
           )}
 
@@ -424,15 +422,16 @@ export function ContactForm({
           {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Sending this form stores your name, email, and message so we can
-            reply. Nothing here feeds a marketing list. The details are in the{" "}
-            <Link
-              href={ROUTES.LEGAL_PRIVACY}
-              className="text-primary hover:underline underline-offset-4"
-            >
-              Privacy Policy
-            </Link>
-            .
+            {t.rich("form.privacy", {
+              link: (chunks) => (
+                <Link
+                  href={ROUTES.LEGAL_PRIVACY}
+                  className="text-primary hover:underline underline-offset-4"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
 
           {/* The submit sits at the end of the form, which is where a submit
@@ -458,11 +457,11 @@ export function ContactForm({
                 }
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                {isSubmitting ? "Sending" : "Send message"}
+                {isSubmitting ? t("form.sending") : t("form.send")}
               </Button>
               {TURNSTILE_ENABLED && !turnstileToken && !isSubmitting && (
                 <p className="text-[11px] text-muted-foreground text-center sm:text-right">
-                  Send unlocks once the bot check passes.
+                  {t("form.botCheckHint")}
                 </p>
               )}
             </div>

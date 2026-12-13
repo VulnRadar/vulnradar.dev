@@ -54,12 +54,6 @@ export interface Thread {
 export const TICKET_TAB_IDS = ["open", "closed", "shared"] as const;
 export type TicketTabId = (typeof TICKET_TAB_IDS)[number];
 
-export const TICKET_TAB_LABELS: Record<TicketTabId, string> = {
-  open: "Open",
-  closed: "Resolved and closed",
-  shared: "Shared with me",
-};
-
 /** The tab a ticket is listed under. */
 export function ticketTab(
   t: Pick<TicketListItem, "shared" | "status">,
@@ -105,9 +99,9 @@ export const STATUS_WORD_TONE: Record<TicketStatus, string> = {
   closed: "text-muted-foreground",
 };
 
-/** What a screen reader hears once a status change has gone through. */
-export const STATUS_ANNOUNCEMENT: Partial<Record<TicketStatus, string>> = {
-  resolved: "Ticket marked resolved.",
-  closed: "Ticket closed.",
-  awaiting_staff: "Ticket reopened.",
+/** The `announce.*` message a screen reader hears once a status change has gone through. */
+export const STATUS_ANNOUNCE_KEY: Partial<Record<TicketStatus, string>> = {
+  resolved: "announce.resolved",
+  closed: "announce.closed",
+  awaiting_staff: "announce.reopened",
 };

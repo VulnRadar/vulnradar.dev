@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 import { ContactCategorySelector } from "@/components/contact/contact-category-selector";
 import { CATEGORIES } from "@/components/contact/contact-types";
 
@@ -15,7 +16,11 @@ afterEach(cleanup);
 
 function Picker({ initial = null }: { initial?: string | null }) {
   const [selected, setSelected] = useState<string | null>(initial);
-  return <ContactCategorySelector selected={selected} onSelect={setSelected} />;
+  return (
+    <Intl>
+      <ContactCategorySelector selected={selected} onSelect={setSelected} />
+    </Intl>
+  );
 }
 
 function radios() {

@@ -21,6 +21,8 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../_helpers/intl";
+import { supportTranslator } from "./_intl";
 import { editCloseDecision } from "@/components/shared/edit-dialog-outcome";
 import {
   EMPTY_TICKET_DRAFT,
@@ -142,10 +144,15 @@ const bob: ShareEntry = { userId: 2, email: "bob@example.com", name: null };
 const cy: ShareEntry = { userId: 3, email: "cy@example.com", name: "Cy" };
 const di: ShareEntry = { userId: 4, email: "di@example.com", name: null };
 const lists: ShareLists = { shares: [ann, bob], eligible: [cy, di] };
+const t = await supportTranslator();
 
 describe("the New ticket button", () => {
   it("is always on screen, names itself, and opens a dialog", () => {
-    const html = renderToStaticMarkup(<SupportTickets />);
+    const html = renderToStaticMarkup(
+      <Intl>
+        <SupportTickets />
+      </Intl>,
+    );
     const tag = buttonTag(html, "New ticket");
     expect(tag).toContain('data-focus-id="new-ticket"');
     expect(tag).toContain('aria-haspopup="dialog"');
@@ -156,16 +163,22 @@ describe("the New ticket button", () => {
   });
 
   it("does not render the dialog until it is opened", () => {
-    expect(renderToStaticMarkup(<SupportTickets />)).not.toContain(
-      "Open ticket",
-    );
+    expect(
+      renderToStaticMarkup(
+        <Intl>
+          <SupportTickets />
+        </Intl>,
+      ),
+    ).not.toContain("Open ticket");
   });
 });
 
 describe("NewTicketDialog", () => {
   const html = () =>
     renderToStaticMarkup(
-      <NewTicketDialog onClose={() => {}} onCreated={() => {}} />,
+      <Intl>
+        <NewTicketDialog onClose={() => {}} onCreated={() => {}} />
+      </Intl>,
     );
 
   it("shows every field empty, with a real label on each, Cancel and Open ticket", () => {
@@ -226,7 +239,9 @@ describe("NewTicketDialog", () => {
     const onClose = vi.fn();
     const onCreated = vi.fn();
     renderToStaticMarkup(
-      <NewTicketDialog onClose={onClose} onCreated={onCreated} />,
+      <Intl>
+        <NewTicketDialog onClose={onClose} onCreated={onCreated} />
+      </Intl>,
     );
     // Untouched, Escape and Cancel close at once.
     expect(
@@ -248,7 +263,9 @@ describe("NewTicketDialog", () => {
     );
     const onCreated = vi.fn();
     renderToStaticMarkup(
-      <NewTicketDialog onClose={() => {}} onCreated={onCreated} />,
+      <Intl>
+        <NewTicketDialog onClose={() => {}} onCreated={onCreated} />
+      </Intl>,
     );
     await expect(last().onSave()).resolves.toBe(
       "Slow down. Try again in a minute.",
@@ -266,7 +283,9 @@ describe("NewTicketDialog", () => {
     );
     const onCreated = vi.fn();
     renderToStaticMarkup(
-      <NewTicketDialog onClose={() => {}} onCreated={onCreated} />,
+      <Intl>
+        <NewTicketDialog onClose={() => {}} onCreated={onCreated} />
+      </Intl>,
     );
     await expect(last().onSave()).resolves.toBeUndefined();
     expect(onCreated).toHaveBeenCalledWith(42);
@@ -338,7 +357,7 @@ describe("the new-ticket decisions", () => {
     });
   });
 
-  it("maps every failure to a message", async () => {
+  it("keeps the server's sentence, and leaves a failure with none to the dialog to say", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: false, json: async () => ({ error: "No." }) })),
@@ -354,7 +373,7 @@ describe("the new-ticket decisions", () => {
     );
     expect(await createTicket(filled, false)).toEqual({
       ok: false,
-      error: "Could not open the ticket.",
+      error: null,
     });
 
     vi.stubGlobal(
@@ -365,7 +384,7 @@ describe("the new-ticket decisions", () => {
     );
     expect(await createTicket(filled, false)).toEqual({
       ok: false,
-      error: "Could not open the ticket.",
+      error: null,
     });
 
     // A 200 that does not carry a ticket is not a created ticket.
@@ -375,7 +394,7 @@ describe("the new-ticket decisions", () => {
     );
     expect(await createTicket(filled, false)).toEqual({
       ok: false,
-      error: "Could not open the ticket.",
+      error: null,
     });
   });
 });
@@ -388,7 +407,7 @@ describe("the Share button", () => {
     const button = SOURCE.slice(
       SOURCE.indexOf("onClick={() => setShareOpen(true)}"),
     );
-    expect(button.slice(0, 300)).toMatch(/Share\s*<\/Button>/);
+    expect(button.slice(0, 300)).toMatch(/t\("thread\.share"\)\}\s*<\/Button>/);
     // 44px on a phone, 32px from sm, over the 24px floor
     expect(SOURCE).toMatch(
       /className="h-11 gap-1\.5 px-3 sm:h-8"\s+onClick=\{\(\) => setShareOpen\(true\)\}/,
@@ -405,7 +424,9 @@ describe("the Share button", () => {
 describe("ShareTicketDialog", () => {
   it("shows the loading line and holds Save closed until the lists arrive", () => {
     const out = renderToStaticMarkup(
-      <ShareTicketDialog ticketId={5} onClose={() => {}} />,
+      <Intl>
+        <ShareTicketDialog ticketId={5} onClose={() => {}} />
+      </Intl>,
     );
     expect(out).toContain("Who can see this ticket");
     expect(out).toContain("Loading...");
@@ -419,7 +440,11 @@ describe("ShareTicketDialog", () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     const onClose = vi.fn();
-    renderToStaticMarkup(<ShareTicketDialog ticketId={5} onClose={onClose} />);
+    renderToStaticMarkup(
+      <Intl>
+        <ShareTicketDialog ticketId={5} onClose={onClose} />
+      </Intl>,
+    );
     last().onOpenChange(false);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -429,13 +454,15 @@ describe("ShareTicketDialog", () => {
 describe("ShareTicketFields", () => {
   const render = (added: number[] = [], removed: number[] = [], l = lists) =>
     renderToStaticMarkup(
-      <ShareTicketFields
-        lists={l}
-        added={new Set(added)}
-        removed={new Set(removed)}
-        onToggleAdd={() => {}}
-        onToggleRemove={() => {}}
-      />,
+      <Intl>
+        <ShareTicketFields
+          lists={l}
+          added={new Set(added)}
+          removed={new Set(removed)}
+          onToggleAdd={() => {}}
+          onToggleRemove={() => {}}
+        />
+      </Intl>,
     );
 
   it("gives every current share a Remove toggle and every teammate an Add toggle", () => {
@@ -520,7 +547,7 @@ describe("what Save sends for the share dialog", () => {
       'POST /5/shares {"userId":3}',
       "DELETE /5/shares?userId=2",
     ]);
-    expect(shareFailureMessage(run)).toBeNull();
+    expect(shareFailureMessage(run, t)).toBeNull();
   });
 
   it("stops at the first failure and says what did go through", async () => {
@@ -547,7 +574,7 @@ describe("what Save sends for the share dialog", () => {
     expect(run.failed?.op.userId).toBe(4);
     expect(run.skipped.map((o) => o.userId)).toEqual([1]);
 
-    const message = shareFailureMessage(run);
+    const message = shareFailureMessage(run, t);
     expect(message).toBe(
       "Shared with Cy (cy@example.com). Could not share with di@example.com: Not on your team. 1 other change was not tried.",
     );
@@ -571,13 +598,13 @@ describe("what Save sends for the share dialog", () => {
     );
     const ops = [...planShareOps(lists, new Set(), new Set([2]))];
     const first = await runShareOps(ops, (op) => sendShareOp(5, op));
-    expect(shareFailureMessage(first)).toBeNull();
+    expect(shareFailureMessage(first, t)).toBeNull();
 
     const failingFirst = await runShareOps(
       planShareOps(lists, new Set([3]), new Set([2])),
       (op) => sendShareOp(5, op),
     );
-    expect(shareFailureMessage(failingFirst)).toBe(
+    expect(shareFailureMessage(failingFirst, t)).toBe(
       "Could not share with Cy (cy@example.com): Could not share the ticket. 1 other change was not tried.",
     );
     expect(failingFirst.done).toEqual([]);
@@ -594,8 +621,8 @@ describe("what Save sends for the share dialog", () => {
       planShareOps(lists, new Set(), new Set([1])),
       (op) => sendShareOp(5, op),
     );
-    expect(run.failed?.error).toBe("Could not update sharing.");
-    expect(shareFailureMessage(run)).toBe(
+    expect(run.failed?.error).toBeUndefined();
+    expect(shareFailureMessage(run, t)).toBe(
       "Could not remove Ann (ann@example.com): Could not update sharing.",
     );
   });

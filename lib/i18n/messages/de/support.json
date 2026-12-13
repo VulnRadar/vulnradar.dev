@@ -1,1 +1,291 @@
-{}
+{
+  "contact": {
+    "title": "Kontakt",
+    "intro": "Fehler, Fehlalarme, Funktionswünsche, Sicherheitsmeldungen oder Enterprise-Einsätze: Wähle eine Kategorie, dann landet die Nachricht an der richtigen Stelle.",
+    "pickCategory": "Wähle eine Kategorie, dann öffnet sich hier das Formular.",
+    "errorTitle": "Diese Seite ließ sich nicht laden",
+    "errorDescription": "Beim Laden der Kontaktseite ist etwas schiefgelaufen. Deine bestehenden Tickets sind nicht betroffen.",
+    "categoryHeading": "Worum geht es?",
+    "categoryHint": "Wähle eine aus, das Formular passt sich an.",
+    "categoryLabel": "Kategorie der Nachricht",
+    "chooseCategory": "Kategorie wählen"
+  },
+  "supportError": {
+    "title": "Deine Tickets ließen sich nicht laden",
+    "description": "Beim Laden des Supports ist etwas schiefgelaufen. Deine Tickets wurden weder geändert noch entfernt."
+  },
+  "categories": {
+    "ticket": {
+      "label": "Support-Ticket",
+      "desc": "Einen nachverfolgten Austausch mit unserem Team eröffnen"
+    },
+    "bug": {
+      "label": "Fehlerbericht",
+      "desc": "Etwas ist kaputt oder funktioniert nicht"
+    },
+    "feature": {
+      "label": "Funktionswunsch",
+      "desc": "Eine neue Funktion oder Verbesserung vorschlagen"
+    },
+    "security": {
+      "label": "Sicherheitsproblem",
+      "desc": "Eine Schwachstelle verantwortungsvoll melden"
+    },
+    "help": {
+      "label": "Allgemeine Hilfe",
+      "desc": "Du brauchst Hilfe bei der Nutzung von {app}"
+    },
+    "billing": {
+      "label": "Abrechnungsproblem",
+      "desc": "Hilfe bei Zahlung oder Abo"
+    },
+    "enterprise": {
+      "label": "Enterprise",
+      "desc": "Team-Tarife und Partnerschaften"
+    },
+    "staff_application": {
+      "label": "Im Team mitarbeiten",
+      "desc": "Werde Teil des {app}-Teams"
+    },
+    "feedback": {
+      "label": "Feedback",
+      "desc": "Sag uns, was du denkst"
+    }
+  },
+  "staffRoles": {
+    "support": {
+      "label": "Support-Mitarbeiter",
+      "desc": "Nutzern bei technischen Problemen und Fragen helfen"
+    },
+    "moderator": {
+      "label": "Community-Moderator",
+      "desc": "Regeln durchsetzen und die Standards der Community wahren"
+    },
+    "content": {
+      "label": "Content-Ersteller",
+      "desc": "Tutorials, Dokumentation und Lerninhalte schreiben"
+    }
+  },
+  "quickLinks": {
+    "answers": "Vielleicht steht die Antwort schon irgendwo. <docs>Die Dokumentation</docs> behandelt Einrichtung, API-Referenz, Self-Hosting und Ratenlimits, und <changelog>das Änderungsprotokoll</changelog> zeigt, was wann erschienen ist und was dabei kaputtging.",
+    "noForm": "Wenn du kein Formular ausfüllen möchtest, schreib an <mail>unser Support-Team</mail>."
+  },
+  "reach": {
+    "securityTitle": "Sicherheitsmeldungen",
+    "securityBody": "Wähle oben Sicherheitsproblem. Wir bestätigen den Eingang in der Regel innerhalb von {hours, plural, one {# Stunde} other {# Stunden}}.",
+    "userTitle": "Schon Nutzer?",
+    "userBody": "Ein Support-Ticket hält den ganzen Austausch an einem Ort, in jedem Tarif, auch im kostenlosen. Deine Tickets findest du auf der <link>Support-Seite</link>.",
+    "elsewhereTitle": "Anderswo",
+    "elsewhereGithub": "<github>GitHub-Issues</github> für Code.",
+    "elsewhereGithubDiscord": "<github>GitHub-Issues</github> für Code, <discord>Discord</discord> zum Chatten."
+  },
+  "success": {
+    "title": "Nachricht gesendet",
+    "securityBody": "Wir prüfen die Meldung und melden uns zur Lösung.",
+    "body": "Wir melden uns, sobald wir können.",
+    "sendAnother": "Weitere senden",
+    "backTo": "Zurück zu {app}"
+  },
+  "ticketEntry": {
+    "loading": "Support-Tickets werden geladen",
+    "signIn": "<link>Melde dich an</link>, um ein nachverfolgtes Support-Ticket zu eröffnen und direkt mit unserem Team zu sprechen. Jeder Tarif, auch der kostenlose, kann Tickets eröffnen.",
+    "heading": "Support-Ticket",
+    "body": "Ein Ticket hält den ganzen Austausch an einem Ort. Antworten kommen auf der Support-Seite an, per E-Mail und in deinen Benachrichtigungen.",
+    "newTicket": "Neues Ticket",
+    "yourTickets": "Deine Tickets"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "Dein Name",
+    "email": "E-Mail",
+    "autoFilled": "Aus deinem Konto übernommen",
+    "role": "Rolle",
+    "selectRole": "Rolle wählen",
+    "roleOption": "{label}: {desc}",
+    "discord": "Discord-Benutzername",
+    "discordPlaceholder": "Benutzername",
+    "availability": "Verfügbarkeit",
+    "availabilityPlaceholder": "z. B. 10 Std./Woche, abends",
+    "subject": "Betreff",
+    "subjectPlaceholder": "Kurze Zusammenfassung deiner Nachricht",
+    "message": "Nachricht",
+    "staffMessage": "Warum möchtest du mitmachen? (Erfahrung, Motivation usw.)",
+    "characters": "{count, number} von {max, plural, one {# Zeichen} other {# Zeichen}}",
+    "placeholder": {
+      "bug": "Was ist passiert? Schritte zum Nachstellen, erwartetes und tatsächliches Verhalten...",
+      "feature": "Beschreibe die gewünschte Funktion und wie sie helfen würde...",
+      "security": "Beschreibe die Schwachstelle bitte ausführlich. Gib nach Möglichkeit die Schritte zum Nachstellen an.",
+      "help": "Was möchtest du tun, und was passiert stattdessen?",
+      "billing": "Beschreibe dein Abrechnungsproblem. Gib gegebenenfalls Transaktions-IDs an...",
+      "enterprise": "Erzähl uns von deiner Organisation, der Teamgröße und deinen Sicherheitsanforderungen...",
+      "staff_application": "Warum möchtest du mitmachen? Berichte von deiner Erfahrung und deiner Motivation...",
+      "feedback": "Was funktioniert, was nicht und was du als Erstes ändern würdest.",
+      "fallback": "Was möchtest du tun, und was passiert stattdessen?"
+    },
+    "securityNote": "Sicherheitsmeldungen werden vorgezogen. Wir bestätigen den Eingang in der Regel innerhalb von {hours, plural, one {# Stunde} other {# Stunden}} und sagen dir, was wir unternommen haben.",
+    "staffNote": "Team-Rollen sind freiwillig und unbezahlt. Es gibt keine festen Zeiten, und du kannst jederzeit aufhören. Mit dem Absenden bestätigst du, dass es ein Beitrag zur Community ist und kein Arbeitsverhältnis.",
+    "enterpriseNote": "Enterprise umfasst dedizierten Support, individuelle Integrationen, SSO und Mengenrabatte. Du bekommst innerhalb eines Werktags eine Antwort.",
+    "privacy": "Beim Absenden dieses Formulars speichern wir deinen Namen, deine E-Mail-Adresse und deine Nachricht, damit wir antworten können. Nichts davon landet in einem Marketing-Verteiler. Die Einzelheiten stehen in der <link>Datenschutzerklärung</link>.",
+    "send": "Nachricht senden",
+    "sending": "Wird gesendet",
+    "botCheckHint": "Senden wird freigeschaltet, sobald die Bot-Prüfung bestanden ist.",
+    "pickRole": "Wähle die Rolle, für die du dich bewirbst, und sende dann erneut.",
+    "botCheckPending": "Die Bot-Prüfung oben ist noch nicht fertig. Warte, bis sie bestätigt ist, und sende dann erneut.",
+    "rejected": "Wir konnten diese Nachricht nicht annehmen, und der Server hat keinen Grund genannt. Es wurde nichts gesendet. Versuche es gleich noch einmal oder schreib direkt an {email}.",
+    "networkFailed": "Deine Nachricht hat uns nicht erreicht: Die Anfrage ist gescheitert, bevor sie gesendet wurde. Prüfe deine Verbindung und sende erneut, oder schreib direkt an {email}."
+  },
+  "header": {
+    "title": "Support",
+    "intro": "Deine Tickets beim {app}-Team. Eine Antwort landet hier, per E-Mail und in <link>deinen Benachrichtigungen</link>."
+  },
+  "rail": {
+    "otherWays": "Weitere Wege zu uns",
+    "contactForm": "Kontaktformular, ohne Ticket",
+    "supportTeam": "unser Support-Team",
+    "docs": "Dokumentation",
+    "askBot": "{bot} fragen, den KI-Assistenten",
+    "limits": "Limits",
+    "inFlight": "Tickets in Bearbeitung",
+    "inFlightValue": "{count} von {max}",
+    "unknown": "Unbekannt",
+    "replyLength": "Länge einer Antwort",
+    "replyLengthValue": "{count, plural, one {# Zeichen} other {# Zeichen}}",
+    "closedSlot": "Platz eines geschlossenen Tickets",
+    "closedSlotValue": "Wird nach {hours, plural, one {# Stunde} other {# Stunden}} frei"
+  },
+  "skeleton": {
+    "list": "Deine Tickets werden geladen",
+    "thread": "Dieses Ticket wird geladen"
+  },
+  "tabs": {
+    "label": "Ticketlisten",
+    "open": "Offen",
+    "closed": "Gelöst und geschlossen",
+    "shared": "Mit mir geteilt"
+  },
+  "status": {
+    "open": "Offen",
+    "awaiting_staff": "Wartet auf das Team",
+    "awaiting_user": "Wartet auf deine Antwort",
+    "resolved": "Gelöst",
+    "closed": "Geschlossen"
+  },
+  "statusNext": {
+    "open": "Eine Antwort kommt hier an, per E-Mail und in deinen Benachrichtigungen.",
+    "awaiting_staff": "Eine Antwort kommt hier an, per E-Mail und in deinen Benachrichtigungen.",
+    "awaiting_user": "Schick eine Antwort, und sie geht direkt an das Team zurück.",
+    "resolved": "Öffne es wieder, falls das Problem noch besteht.",
+    "closed": "Hier gibt es keine Antworten mehr. Eröffne ein neues Ticket, wenn du noch Hilfe brauchst."
+  },
+  "ticketCategory": {
+    "billing": "Abrechnung",
+    "scanning": "Scans",
+    "account": "Konto",
+    "other": "Sonstiges"
+  },
+  "announce": {
+    "resolved": "Ticket als gelöst markiert.",
+    "closed": "Ticket geschlossen.",
+    "reopened": "Ticket wieder geöffnet.",
+    "updated": "Ticket aktualisiert.",
+    "replySent": "Antwort gesendet."
+  },
+  "list": {
+    "newTicket": "Neues Ticket",
+    "atLimit": "<strong>{count} von {max} Tickets in Bearbeitung.</strong> Schließe oder löse eines, um ein weiteres zu eröffnen. Ein geschlossenes Ticket gibt seinen Platz nach {hours, plural, one {# Stunde} other {# Stunden}} frei. <link>Stattdessen das Kontaktformular nutzen</link>",
+    "failedTitle": "Deine Tickets ließen sich nicht laden",
+    "failedBody": "Deine Tickets sind sicher. Versuche es erneut oder schreib uns über die Kontaktseite.",
+    "tryAgain": "Erneut versuchen",
+    "sharedBy": "Geteilt von {name}",
+    "sharedByTeammate": "Von einem Teammitglied geteilt",
+    "messageCount": "{count, plural, one {# Nachricht} other {# Nachrichten}}",
+    "truncated": "Angezeigt werden deine {limit, number} zuletzt aktiven Tickets. Ältere bleiben erhalten, werden hier aber nicht aufgelistet.",
+    "closedNote": "Geschlossene Tickets behalten ihren Platz {hours, plural, one {# Stunde} other {# Stunden}} lang und geben ihn dann frei.",
+    "signInTitle": "Melde dich an, um deine Tickets zu sehen",
+    "signInBody": "Deine Sitzung ist abgelaufen. Melde dich erneut an, dann sind deine Tickets wieder da.",
+    "signIn": "Anmelden"
+  },
+  "thread": {
+    "allTickets": "Alle Tickets",
+    "share": "Teilen",
+    "opened": "eröffnet am {date}",
+    "ticketNumber": "Ticket Nr. {id}",
+    "sharedWithYou": "mit dir geteilt",
+    "markResolved": "Als gelöst markieren",
+    "close": "Ticket schließen",
+    "reopen": "Wieder öffnen",
+    "you": "Du",
+    "support": "Support",
+    "teammate": "Teammitglied",
+    "replyPlaceholder": "Antwort schreiben...",
+    "replyLabel": "Antwort",
+    "replyCounter": "{count, number} / {max, number}, keine Anhänge, Text oder Link einfügen",
+    "sendReply": "Antwort senden",
+    "sendingReply": "Wird gesendet...",
+    "closeTitle": "Dieses Ticket schließen?",
+    "closeDescription": "Nach dem Schließen kannst du nicht mehr antworten, und ein geschlossenes Ticket lässt sich nicht wieder öffnen. Eröffne ein neues Ticket, wenn du weitere Hilfe brauchst.",
+    "missingTitle": "Dieses Ticket gehört nicht dir",
+    "missingBody": "Es existiert nicht, oder es gehört zu einem anderen Konto und wurde nicht mit dir geteilt.",
+    "failedTitle": "Dieses Ticket ließ sich nicht laden",
+    "failedBody": "Die Anfrage kam nicht zurück. Versuche es erneut oder geh zurück zu allen Tickets.",
+    "replyFailed": "Deine Antwort ließ sich nicht senden.",
+    "updateFailed": "Das Ticket ließ sich nicht aktualisieren."
+  },
+  "empty": {
+    "sharedTitle": "Nichts mit dir geteilt",
+    "sharedBody": "Wenn ein Teammitglied ein Ticket mit dir teilt, erscheint es hier.",
+    "closedTitle": "Keine gelösten oder geschlossenen Tickets",
+    "closedBody": "Tickets, die du löst oder schließt, und solche, die das Team löst, bleiben hier erhalten.",
+    "openTitle": "Keine offenen Tickets",
+    "openBody": "Stell eine Frage, melde einen Fehler oder erzähl uns von einem Abrechnungsproblem. Ein Mensch liest es, und die Antwort kommt hier an, per E-Mail und in deinen Benachrichtigungen.",
+    "askBot": "Erst {bot} fragen"
+  },
+  "newTicket": {
+    "title": "Neues Ticket",
+    "description": "Eröffnet einen Austausch mit unserem Team. Ein Mensch nimmt sich der Sache an, und die Antwort kommt hier an, per E-Mail und in deinen Benachrichtigungen.",
+    "save": "Ticket eröffnen",
+    "saving": "Wird eröffnet...",
+    "subject": "Betreff",
+    "subjectPlaceholder": "Kurze Zusammenfassung des Problems",
+    "category": "Kategorie",
+    "message": "Nachricht",
+    "messagePlaceholder": "Erzähl uns, was los ist.",
+    "hint": "Gib die gescannte URL oder die Rechnung an, falls relevant.",
+    "atLimit": "{count} von {max} Tickets in Bearbeitung. Schließe zuerst eines oder nutze das Kontaktformular.",
+    "inFlight": "Du hast {count} von {max} Tickets in Bearbeitung. Ein geschlossenes Ticket behält seinen Platz {hours, plural, one {# Stunde} other {# Stunden}} lang.",
+    "failed": "Das Ticket ließ sich nicht eröffnen."
+  },
+  "share": {
+    "title": "Wer dieses Ticket sehen kann",
+    "save": "Freigabe speichern",
+    "loading": "Wird geladen...",
+    "tryAgain": "Erneut versuchen",
+    "canSee": "Können dieses Ticket sehen",
+    "remove": "Entfernen",
+    "removeLabel": "{who} entfernen",
+    "removeNote": "Ein entferntes Teammitglied kann dieses Ticket weder sehen noch darauf antworten.",
+    "shareWith": "Mit einem Teammitglied teilen",
+    "add": "Hinzufügen",
+    "addLabel": "{who} hinzufügen",
+    "everyone": "Dein ganzes Team hat bereits Zugriff.",
+    "noTeammates": "Noch keine Teammitglieder zum Teilen. Füge zuerst Personen zu einem Team hinzu.",
+    "loadFailed": "Die Freigabe ließ sich nicht laden.",
+    "addFailed": "Das Ticket ließ sich nicht teilen.",
+    "removeFailed": "Die Freigabe ließ sich nicht aktualisieren.",
+    "went": "Geteilt mit {names}.",
+    "wentRemoved": "Entfernt: {names}.",
+    "couldNotShare": "Teilen mit {label} nicht möglich: {reason}",
+    "couldNotRemove": "{label} ließ sich nicht entfernen: {reason}",
+    "notTried": "{count, plural, one {# weitere Änderung wurde nicht versucht.} other {# weitere Änderungen wurden nicht versucht.}}",
+    "dropped": "{count, plural, one {Nicht geteilt mit {who}, der oder die nicht mehr in deinem Team ist.} other {Nicht geteilt mit {who}, die nicht mehr in deinem Team sind.}}"
+  },
+  "message": {
+    "translateFailed": "Diese Nachricht ließ sich nicht übersetzen. Sie wird so angezeigt, wie sie geschrieben wurde.",
+    "showOriginalFrom": "Übersetzt. Original anzeigen ({language})",
+    "showOriginal": "Übersetzt. Original anzeigen",
+    "showTranslation": "Übersetzung anzeigen",
+    "tryAgain": "Erneut versuchen",
+    "translateFrom": "Aus {language} übersetzen",
+    "translate": "Übersetzen"
+  }
+}

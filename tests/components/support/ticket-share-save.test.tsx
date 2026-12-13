@@ -26,6 +26,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 
+import { Intl } from "../../_helpers/intl";
+import { supportTranslator } from "./_intl";
+
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: { userId: 1 }, isLoading: false }),
 }));
@@ -35,6 +38,8 @@ vi.mock("@/components/shared/turnstile-widget", () => ({
 
 const { ShareTicketDialog, droppedShareSentence } =
   await import("@/components/support/share-ticket-dialog");
+
+const t = await supportTranslator();
 
 const ALEX = { userId: 2, email: "alex@example.com", name: "Alex" };
 const BEA = { userId: 3, email: "bea@example.com", name: "Bea" };
@@ -81,7 +86,11 @@ describe("ShareTicketDialog after a partial failure", () => {
       json({ shares: [], eligible: [] }),
     );
     const onClose = vi.fn();
-    render(<ShareTicketDialog ticketId={42} onClose={onClose} />);
+    render(
+      <Intl>
+        <ShareTicketDialog ticketId={42} onClose={onClose} />
+      </Intl>,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: /Add Alex/ }));
     fireEvent.click(saveButton());
@@ -105,7 +114,11 @@ describe("ShareTicketDialog after a partial failure", () => {
       json({ shared: true }, 201),
     );
     const onClose = vi.fn();
-    render(<ShareTicketDialog ticketId={42} onClose={onClose} />);
+    render(
+      <Intl>
+        <ShareTicketDialog ticketId={42} onClose={onClose} />
+      </Intl>,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: /Add Alex/ }));
     fireEvent.click(screen.getByRole("button", { name: /Add Bea/ }));
@@ -142,7 +155,10 @@ describe("droppedShareSentence", () => {
     // shared her), so "not shared with Bea" would be false.
     const run = {
       done: [],
-      failed: { op: add(ALEX), error: "Could not share the ticket." },
+      failed: {
+        op: add(ALEX),
+        error: "Could not share the ticket." as string | undefined,
+      },
       skipped: [add(BEA)],
     };
     expect(
@@ -150,6 +166,7 @@ describe("droppedShareSentence", () => {
         run,
         { added: new Set([ALEX.userId]) },
         { shares: [BEA], eligible: [ALEX] },
+        t,
       ),
     ).toBeNull();
     expect(
@@ -157,6 +174,7 @@ describe("droppedShareSentence", () => {
         run,
         { added: new Set([ALEX.userId]) },
         { shares: [], eligible: [ALEX] },
+        t,
       ),
     ).toBe(
       "Not shared with Bea (bea@example.com), who is no longer on your team.",

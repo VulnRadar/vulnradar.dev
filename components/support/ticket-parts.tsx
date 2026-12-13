@@ -1,23 +1,21 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import {
-  TICKET_STATUS_LABELS,
-  type TicketStatus,
-} from "@/lib/support/ticket-constants";
+import type { TicketStatus } from "@/lib/support/ticket-constants";
 import {
   STATUS_WORD_TONE,
   TICKET_TAB_IDS,
-  TICKET_TAB_LABELS,
   type TicketTabId,
 } from "@/components/support/ticket-model";
 
 /** The state of a ticket as a word, coloured by who owes the next move. */
 export function StatusWord({ status }: { status: TicketStatus }) {
+  const t = useTranslations("support");
   return (
     <span className={cn("font-semibold", STATUS_WORD_TONE[status])}>
-      {TICKET_STATUS_LABELS[status]}
+      {t(`status.${status}`)}
     </span>
   );
 }
@@ -39,11 +37,12 @@ export function TicketTabs({
   onChange: (tab: TicketTabId) => void;
   panelId: string;
 }) {
+  const t = useTranslations("support");
   return (
     <div className="-mx-4 overflow-x-auto scrollbar-hide px-4 sm:mx-0 sm:px-0">
       <div
         role="tablist"
-        aria-label="Ticket lists"
+        aria-label={t("tabs.label")}
         className="flex w-max min-w-full gap-1 border-b border-border"
       >
         {TICKET_TAB_IDS.map((id) => {
@@ -81,7 +80,7 @@ export function TicketTabs({
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {TICKET_TAB_LABELS[id]}
+              {t(`tabs.${id}`)}
               {counts && (
                 <span className="ml-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                   {counts[id]}

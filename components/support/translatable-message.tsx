@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Languages, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { API } from "@/lib/config/client-constants";
@@ -9,7 +10,6 @@ import { LOCALE_NAMES, isLocale } from "@/lib/i18n/config";
 import {
   offersTranslateControl,
   originalTextLang,
-  translateStatusText,
 } from "@/components/support/translatable-message-utils";
 
 export interface TranslatableMessageProps {
@@ -51,6 +51,7 @@ export function TranslatableMessage({
   translationAvailable = true,
   className,
 }: TranslatableMessageProps) {
+  const t = useTranslations("support");
   const [translated, setTranslated] = useState<string | null>(
     translation ?? null,
   );
@@ -132,9 +133,9 @@ export function TranslatableMessage({
               <Languages aria-hidden className="h-3 w-3" />
               {readingTranslation
                 ? writtenIn
-                  ? `Translated. Show the original (${writtenIn})`
-                  : "Translated. Show the original"
-                : "Show the translation"}
+                  ? t("message.showOriginalFrom", { language: writtenIn })
+                  : t("message.showOriginal")
+                : t("message.showTranslation")}
             </button>
           ) : (
             <button
@@ -152,13 +153,13 @@ export function TranslatableMessage({
                 <Languages aria-hidden className="h-3 w-3" />
               )}
               {failed
-                ? "Try again"
+                ? t("message.tryAgain")
                 : writtenIn
-                  ? `Translate from ${writtenIn}`
-                  : "Translate"}
+                  ? t("message.translateFrom", { language: writtenIn })
+                  : t("message.translate")}
             </button>
           ))}
-        <span role="status">{translateStatusText(failed)}</span>
+        <span role="status">{failed ? t("message.translateFailed") : ""}</span>
       </div>
     </div>
   );

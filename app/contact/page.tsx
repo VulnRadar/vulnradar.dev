@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import {
   ContactQuickLinks,
@@ -28,6 +29,7 @@ import {
 const VALID_CATEGORIES = CATEGORIES.map((c) => c.id);
 
 export default function ContactPage() {
+  const t = useTranslations("support");
   const [category, setCategory] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [_error, setError] = useState<string | null>(null);
@@ -79,12 +81,10 @@ export default function ContactPage() {
           Tier B, where the wrapper is muted; nothing mutes this one. */}
       <header className={submitted ? "mb-8" : "mb-4"}>
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
-          Contact
+          {t("contact.title")}
         </h1>
         <p className="max-w-[62ch] text-muted-foreground leading-relaxed">
-          Bugs, false positives, feature ideas, security disclosures, or
-          enterprise deployments: pick a category and it goes to the right
-          place.
+          {t("contact.intro")}
         </p>
       </header>
 
@@ -125,7 +125,7 @@ export default function ContactPage() {
                 />
               ) : (
                 <p className="rounded-xl border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">
-                  Pick a category and the form opens here.
+                  {t("contact.pickCategory")}
                 </p>
               )}
             </div>

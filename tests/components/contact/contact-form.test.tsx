@@ -16,6 +16,7 @@ vi.mock("@/components/shared/turnstile-widget", () => ({
   TurnstileWidget: () => null,
 }));
 
+const { Intl } = await import("../../_helpers/intl");
 const { ContactForm, staffApplicationMessage } =
   await import("@/components/contact/contact-form");
 const { CONFIG_CONTACT_MESSAGE_MAX_LENGTH } =
@@ -41,12 +42,14 @@ function renderForm(
   limits?: { name: number; subject: number; message: number },
 ) {
   return render(
-    <ContactForm
-      category={category}
-      onSuccess={() => {}}
-      onError={() => {}}
-      limits={limits}
-    />,
+    <Intl>
+      <ContactForm
+        category={category}
+        onSuccess={() => {}}
+        onError={() => {}}
+        limits={limits}
+      />
+    </Intl>,
   );
 }
 
@@ -78,11 +81,11 @@ describe("ContactForm limits", () => {
 
   it("counts the message as it is typed, and ties the count to the field", () => {
     renderForm("bug", { name: 120, subject: 160, message: 1234 });
-    expect(screen.getByText("0 of 1234 characters")).toBeTruthy();
+    expect(screen.getByText("0 of 1,234 characters")).toBeTruthy();
 
     fireEvent.change(messageField(), { target: { value: "hello" } });
 
-    const count = screen.getByText("5 of 1234 characters");
+    const count = screen.getByText("5 of 1,234 characters");
     expect(messageField().getAttribute("aria-describedby")).toBe(count.id);
   });
 
