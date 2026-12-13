@@ -374,9 +374,8 @@ export default function AccountSecurityDocsPage() {
           notification centre, for things like team invites and announcements)
           and email. Which emails you get is entirely up to you, set in{" "}
           <DocsUiPath to="profile.notifications" />. The security-related
-          categories are the ones worth leaving on. The sign-up verification
-          email goes out in your account language; the emails below are in
-          English for now.
+          categories are the ones worth leaving on. Every email, the sign-up
+          verification email included, goes out in your account language.
         </p>
 
         <p>

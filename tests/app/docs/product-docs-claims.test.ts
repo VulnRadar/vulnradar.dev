@@ -318,8 +318,9 @@ describe("/docs/account-security", () => {
       ]),
     );
     expect(page).toContain(
-      "sign-up verification email goes out in your account language",
+      "Every email, the sign-up verification email included, goes out in your account language",
     );
+    expect(page).not.toContain("English for now");
   });
 });
 
