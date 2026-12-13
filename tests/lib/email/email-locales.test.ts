@@ -167,6 +167,20 @@ describe("the strings come from the catalog (de)", () => {
     expect(mail.html).toContain("Aktive Sitzungen prüfen");
   });
 
+  it("scan: the HTML strip and finding rows name severities in German", () => {
+    for (const name of [
+      "scanComplete",
+      "criticalFindings",
+      "scheduledScanComplete",
+      "postureDigest",
+    ]) {
+      const html = de().get(name)!.html;
+      expect(html, name).toContain("Kritisch");
+      expect(html, name).not.toMatch(/>\s*(Critical|High)\s*</);
+      expect(html, name).not.toMatch(/ (Critical|High)<\/span>/);
+    }
+  });
+
   it("scan: the scan report, with its severities in German", () => {
     const mail = de().get("scanComplete")!;
     expect(mail.subject).toMatch(/Scan abgeschlossen, \d+ Funde/);

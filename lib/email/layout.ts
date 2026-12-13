@@ -840,13 +840,14 @@ export function emailFindingRows(
   label: string,
   count: number | string,
   rows: EmailFindingRow[],
+  labels: Record<EmailSeverity, string> = SEVERITY_LABEL,
 ): string {
   const body = rows
     .map((r, i) => {
       const known = (SEVERITY_ORDER as string[]).includes(r.severity);
       const key = (known ? r.severity : "info") as EmailSeverity;
       const { light } = SEVERITIES[key];
-      const word = known ? SEVERITY_LABEL[key] : escapeHtml(r.severity);
+      const word = known ? escapeHtml(labels[key]) : escapeHtml(r.severity);
       const where = r.context
         ? `&nbsp;&nbsp;<span style="font-family:${MONO_STACK};font-size:12px;">${r.context}</span>`
         : "";

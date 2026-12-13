@@ -42,6 +42,7 @@ import {
   emailProse,
   type EmailAccent,
   type EmailDetailRow,
+  type EmailSeverity,
 } from "@/lib/email/layout";
 import { FROZEN } from "@/lib/api/frozen-paths";
 import { resolveEmailLogoSrc } from "@/lib/email/logo-src";
@@ -2831,6 +2832,7 @@ export async function scanCompleteEmail(
   const strip = severityStrip(
     summary,
     t("emailScan.scanComplete.strip", { count }),
+    severityWords(severityLabel),
   );
 
   const lead =
@@ -2926,11 +2928,29 @@ export interface CriticalFindingSummary {
   severity: string;
 }
 
-function findingRows(label: string, items: CriticalFindingSummary[]): string {
+/** The five severity words in the recipient's language, for the HTML strip and rows. */
+function severityWords(
+  severityLabel: (severity: SeverityName) => string,
+): Record<EmailSeverity, string> {
+  return {
+    critical: severityLabel("critical"),
+    high: severityLabel("high"),
+    medium: severityLabel("medium"),
+    low: severityLabel("low"),
+    info: severityLabel("info"),
+  };
+}
+
+function findingRows(
+  label: string,
+  items: CriticalFindingSummary[],
+  words: Record<EmailSeverity, string>,
+): string {
   return emailFindingRows(
     label,
     items.length,
     items.map((f) => ({ severity: f.severity, title: escapeHtml(f.title) })),
+    words,
   );
 }
 
@@ -3008,9 +3028,9 @@ export async function criticalFindingsEmail(
       html: `
       ${emailHeading(t("emailScan.critical.stillOpen.heading", { host: monoHost }))}
       ${emailLead(t("emailScan.critical.stillOpen.lead", { url: emailStrong(safeUrl), count: open }))}
-      ${severityStrip(severityCounts(outstandingFindings), t("emailScan.critical.stillOpen.strip", { count: open }))}
+      ${severityStrip(severityCounts(outstandingFindings), t("emailScan.critical.stillOpen.strip", { count: open }), severityWords(severityLabel))}
       ${emailButton(viewLink, button)}
-      ${findingRows(listOutstanding, outstandingFindings)}
+      ${findingRows(listOutstanding, outstandingFindings, severityWords(severityLabel))}
       ${emailParagraph(fixHint(severityCounts(outstandingFindings).critical, t))}
     `,
     };
@@ -3033,10 +3053,10 @@ export async function criticalFindingsEmail(
     html: `
       ${emailHeading(t("emailScan.critical.new.heading", { count, host: monoHost }))}
       ${emailLead(lead(emailStrong(safeUrl)))}
-      ${severityStrip({ critical: newCritical, high: newHigh }, t("emailScan.critical.new.strip", { count }))}
+      ${severityStrip({ critical: newCritical, high: newHigh }, t("emailScan.critical.new.strip", { count }), severityWords(severityLabel))}
       ${emailButton(viewLink, button)}
-      ${findingRows(listNew, newFindings)}
-      ${open > 0 ? findingRows(listOutstanding, outstandingFindings) : ""}
+      ${findingRows(listNew, newFindings, severityWords(severityLabel))}
+      ${open > 0 ? findingRows(listOutstanding, outstandingFindings, severityWords(severityLabel)) : ""}
       ${emailParagraph(fixHint(newCritical + severityCounts(outstandingFindings).critical, t))}
     `,
   };
@@ -3105,7 +3125,7 @@ export async function scheduledScanCompleteEmail(
     html: `
       ${emailHeading(t("emailScan.scheduledComplete.heading", { count }))}
       ${emailLead(lead)}
-      ${severityStrip(summary, t("emailScan.scanComplete.strip", { count }))}
+      ${severityStrip(summary, t("emailScan.scanComplete.strip", { count }), severityWords(severityLabel))}
       ${emailButton(viewLink, button)}
       ${emailDetailPanel([
         { label: t("email.label.schedule"), value: safeSchedule },
@@ -3234,6 +3254,7 @@ export async function postureDigestEmail(
             title: escapeHtml(f.title),
             context: escapeHtml(f.url),
           })),
+          severityWords(severityLabel),
         )
       : emailNote(t("emailScan.digest.none"), "ok");
 
@@ -3256,7 +3277,7 @@ export async function postureDigestEmail(
   const html = `
       ${emailHeading(heading)}
       ${emailLead(lead)}
-      ${severityStrip({ critical: newCriticalCount, high: newHighCount }, t("emailScan.digest.strip", { count }))}
+      ${severityStrip({ critical: newCriticalCount, high: newHighCount }, t("emailScan.digest.strip", { count }), severityWords(severityLabel))}
       ${emailButton(historyUrl, button)}
       ${findingsBlock}
       ${emailDetailPanel([
