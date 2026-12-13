@@ -55,7 +55,7 @@
   "errorRequest": "Die Anfrage ist nicht durchgegangen. Sende sie noch einmal.",
   "errorSignedOut": "Deine Sitzung ist beendet. Melde dich erneut an, um weiterzuchatten.",
   "errorRateLimited": "Zu viele Fragen in kurzer Zeit. Warte einen Moment und sende sie noch einmal.",
-  "errorRestricted": "Dein Konto kann den KI-Assistenten nicht nutzen.",
+  "errorRestricted": "Der KI-Assistent ist für dein Konto ausgeschaltet oder eingeschränkt.",
   "errorUnavailable": "Der Assistent ist gerade nicht verfügbar. Versuche es später noch einmal.",
   "errorNoAnswer": "Es kam keine Antwort an. Sende die Frage noch einmal.",
   "errorCutOff": "Die Antwort wurde abgebrochen. Sende die Frage noch einmal, um den Rest zu bekommen.",

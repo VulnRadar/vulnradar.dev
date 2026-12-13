@@ -1435,14 +1435,14 @@ export function ChatWidget({
         : null;
 
   // Anything beyond the canned welcome. Nothing to clear before that.
-  const hasConversation = messages.some((m) => m.id !== "welcome");
+  const hasConversation = messages.some((m) => m.id !== WELCOME_ID);
 
   const shownMessages = useMemo(
     () =>
       messages
         .filter((m) => !m.contextCmd)
         .map((m) =>
-          m.id === "welcome"
+          m.id === WELCOME_ID
             ? { ...m, content: t("welcome", { name: BOT_NAME, app: APP_NAME }) }
             : m,
         ),

@@ -55,7 +55,7 @@
   "errorRequest": "That request did not go through. Send it again.",
   "errorSignedOut": "Your session ended. Sign in again to keep chatting.",
   "errorRateLimited": "Too many questions in a short time. Wait a moment and send it again.",
-  "errorRestricted": "Your account cannot use the AI assistant.",
+  "errorRestricted": "The AI assistant is turned off or restricted for your account.",
   "errorUnavailable": "The assistant is not available right now. Try again later.",
   "errorNoAnswer": "No answer came back. Send it again.",
   "errorCutOff": "The reply was cut off. Send it again for the rest.",

@@ -55,7 +55,7 @@
   "errorRequest": "La requête n'a pas abouti. Renvoyez-la.",
   "errorSignedOut": "Votre session a pris fin. Reconnectez-vous pour continuer.",
   "errorRateLimited": "Trop de questions en peu de temps. Patientez un instant puis renvoyez-la.",
-  "errorRestricted": "Votre compte ne peut pas utiliser l'assistant IA.",
+  "errorRestricted": "L'assistant IA est désactivé ou restreint pour votre compte.",
   "errorUnavailable": "L'assistant n'est pas disponible pour le moment. Réessayez plus tard.",
   "errorNoAnswer": "Aucune réponse n'est arrivée. Renvoyez la question.",
   "errorCutOff": "La réponse a été coupée. Renvoyez la question pour obtenir la suite.",

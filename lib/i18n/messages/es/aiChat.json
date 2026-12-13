@@ -55,7 +55,7 @@
   "errorRequest": "La solicitud no se completó. Envíala de nuevo.",
   "errorSignedOut": "Tu sesión terminó. Inicia sesión de nuevo para seguir chateando.",
   "errorRateLimited": "Demasiadas preguntas en poco tiempo. Espera un momento y envíala de nuevo.",
-  "errorRestricted": "Tu cuenta no puede usar el asistente de IA.",
+  "errorRestricted": "El asistente de IA está desactivado o restringido para tu cuenta.",
   "errorUnavailable": "El asistente no está disponible ahora. Inténtalo más tarde.",
   "errorNoAnswer": "No llegó ninguna respuesta. Envíala de nuevo.",
   "errorCutOff": "La respuesta se cortó. Envíala de nuevo para ver el resto.",

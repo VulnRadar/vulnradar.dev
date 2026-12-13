@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { AI_BOT_NAME, APP_NAME } from "@/lib/config/client-constants";
+import { TOOL_ACTIVITY_LABELS } from "@/lib/ai/chat/stream-protocol";
 
 /**
  * The chat panel's own words come from the aiChat catalog, not from the
@@ -142,6 +143,17 @@ describe("every key the chat names exists in English", () => {
     for (const key of used) expect(keys.has(key), key).toBe(true);
   });
 
+  // The error keys are picked in ternaries, which the t("...") scan above misses.
+  it("names every failure message the widget can show", () => {
+    const src = fs.readFileSync(
+      path.join(root, "components/ai-chat/chat-widget.tsx"),
+      "utf8",
+    );
+    const errors = [...src.matchAll(/"(error[A-Z]\w*)"/g)].map((m) => m[1]);
+    expect(errors.length).toBeGreaterThan(5);
+    for (const key of errors) expect(keys.has(key), key).toBe(true);
+  });
+
   it("covers every tool name the server sends", () => {
     const src = fs.readFileSync(
       path.join(root, "components/ai-chat/chat-widget.tsx"),
@@ -149,6 +161,9 @@ describe("every key the chat names exists in English", () => {
     );
     for (const [, key] of src.matchAll(/: "(tool[A-Z]\w+)",/g)) {
       expect(keys.has(key), key).toBe(true);
+    }
+    for (const name of Object.keys(TOOL_ACTIVITY_LABELS)) {
+      expect(src, name).toContain(`${name}: "tool`);
     }
   });
 });
