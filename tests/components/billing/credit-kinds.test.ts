@@ -5,12 +5,14 @@ import {
   CREDIT_KINDS,
   CREDIT_KIND_ORDER,
   bestRateTierId,
+  creditKindBySuccessKind,
   formatCount,
-  formatUnits,
   formatUsd,
   unitsPerDollar,
   type CreditKind,
 } from "@/components/billing/credit-kinds";
+import { createFormatters } from "@/lib/i18n/format";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { AI_CREDIT_TIERS } from "@/lib/billing/ai-credit-catalog";
 import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
 import { BROWSERBASE_CREDIT_TIERS } from "@/lib/billing/browserbase-credit-catalog";
@@ -40,6 +42,17 @@ describe("formatUsd", () => {
   });
 });
 
+describe("formatUsd in the reader's language", () => {
+  it("keeps the whole-dollar and cents rule, in each language's own shape", () => {
+    const en = createFormatters("en");
+    expect(formatUsd(1000, en)).toBe("$10");
+    expect(formatUsd(1250, en)).toBe("$12.50");
+    // The currency sign moves for German and the text is the same amount.
+    expect(formatUsd(1000, createFormatters("de"))).toMatch(/^10\s\$$/);
+    expect(formatUsd(1250, createFormatters("de"))).toMatch(/^12,50\s\$$/);
+  });
+});
+
 describe("formatCount", () => {
   it("groups digits the same way whatever the ambient locale is", () => {
     // Pinned to en-US on purpose: these render on the server and hydrate in
@@ -53,13 +66,34 @@ describe("formatCount", () => {
     expect(formatCount(1.5)).toBe("1.5");
     expect(formatCount(3)).toBe("3");
   });
+
+  it("groups and separates the way the reader's language does", () => {
+    expect(formatCount(1_000_000, createFormatters("de"))).toBe("1.000.000");
+    expect(formatCount(1.5, createFormatters("de"))).toBe("1,5");
+    expect(formatCount(3, createFormatters("ja"))).toBe("3");
+  });
 });
 
-describe("formatUnits", () => {
-  it("agrees with itself about singular and plural", () => {
-    expect(formatUnits(CREDIT_KINDS.browser, 1)).toBe("1 minute");
-    expect(formatUnits(CREDIT_KINDS.browser, 30)).toBe("30 minutes");
-    expect(formatUnits(CREDIT_KINDS.ai, 1_000_000)).toBe("1,000,000 tokens");
+describe("the English catalog is the wording the table carries", () => {
+  // CREDIT_KINDS keeps the English name and sentence because /docs prints them
+  // as they are; the credits pages read billing.kinds. Two copies of one
+  // sentence would drift without this.
+  it.each(CREDIT_KIND_ORDER)("billing.kinds.%s matches CREDIT_KINDS", (id) => {
+    const english = CATALOG.en.billing.kinds[id];
+    expect(english.name).toBe(CREDIT_KINDS[id].name);
+    expect(english.buys).toBe(CREDIT_KINDS[id].buys);
+  });
+});
+
+describe("creditKindBySuccessKind", () => {
+  it("finds each kind by the ?kind= it sends, and nothing for the rest", () => {
+    for (const id of CREDIT_KIND_ORDER) {
+      expect(creditKindBySuccessKind(CREDIT_KINDS[id].successKind)?.id).toBe(
+        id,
+      );
+    }
+    expect(creditKindBySuccessKind("subscription")).toBeUndefined();
+    expect(creditKindBySuccessKind(null)).toBeUndefined();
   });
 });
 
@@ -138,7 +172,7 @@ describe("the kind table mirrors the catalogs it normalises", () => {
     expect(CREDIT_KINDS.github.tiers.map((t) => t.priceInCents)).toEqual(
       CREDIT_KINDS.ai.tiers.map((t) => t.priceInCents),
     );
-    expect(read("components/billing/credits-overview.tsx")).toContain(
+    expect(CATALOG.en.billing.overview.hintPriced).toContain(
       "priced identically",
     );
   });
@@ -174,11 +208,13 @@ describe("credit route shape", () => {
   });
 
   /** /checkout/success reads ?kind= back off a redirect-based payment method,
-   *  so these three strings have to keep matching what it knows about. */
-  it("sends a ?kind= that the success page still recognises", () => {
+   *  so it resolves the value through the same table the checkouts send it
+   *  from, and has no list of its own to fall out of step. */
+  it("resolves ?kind= through the table", () => {
     const success = read("app/checkout/success/checkout-success-content.tsx");
+    expect(success).toContain("creditKindBySuccessKind(");
     for (const kindId of CREDIT_KIND_ORDER) {
-      expect(success).toContain(`"${CREDIT_KINDS[kindId].successKind}"`);
+      expect(success).not.toContain(`"${CREDIT_KINDS[kindId].successKind}"`);
     }
   });
 });

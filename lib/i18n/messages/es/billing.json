@@ -1,1 +1,159 @@
-{}
+{
+  "goToScanner": "Ir al escáner",
+  "startScanning": "Empezar a escanear",
+  "backToDashboard": "Volver al panel",
+  "goToDashboard": "Ir al panel",
+  "goToBilling": "Ir a Facturación",
+  "backToPlans": "Volver a los planes",
+  "viewPlans": "Ver planes",
+  "stillConfirming": "Aún confirmando",
+  "confirmingBody": "Suele tardar unos segundos. Tu tarjeta ya se ha cobrado, así que puedes salir de esta página sin problema.",
+  "paymentDetails": "Datos de pago",
+  "stripeNote": "El pago lo gestiona Stripe, no nosotros.",
+  "totalToday": "Total de hoy",
+  "oneTime": "pago único",
+  "takingPayment": "Procesando el pago...",
+  "nothingToBuy": "No hay nada que comprar",
+  "units": {
+    "minutes": "{count, plural, one {{amount} minuto} many {{amount} de minutos} other {{amount} minutos}}",
+    "tokens": "{count, plural, one {{amount} token} many {{amount} de tokens} other {{amount} tokens}}"
+  },
+  "unit": {
+    "minutes": "minutos",
+    "tokens": "tokens"
+  },
+  "kinds": {
+    "ai": {
+      "name": "Créditos de IA",
+      "buys": "Verificación con IA: la pasada que lee un hallazgo y te dice si es real antes de que te pongas a corregirlo.",
+      "meter": "la verificación con IA"
+    },
+    "github": {
+      "name": "Créditos de revisión de GitHub",
+      "buys": "Revisión de código con IA en un repositorio conectado, que lee el código fuente en lugar del sitio desplegado.",
+      "meter": "la revisión de GitHub"
+    },
+    "browser": {
+      "name": "Minutos de navegador en vivo",
+      "buys": "Una sesión real de Chrome contra un objetivo: flujos de inicio de sesión, páginas renderizadas con JavaScript, todo lo que una petición simple no alcanza.",
+      "meter": "el navegador en vivo"
+    }
+  },
+  "errors": {
+    "cardInvalid": "No se pudieron validar los datos de tu tarjeta. Revisa el número, la fecha de caducidad y el CVC, y vuelve a enviar. No se ha cobrado nada.",
+    "stripeSilent": "Stripe no pudo procesar el pago y no dijo por qué. No se ha cobrado nada. Vuelve a enviar o usa otra tarjeta.",
+    "startFailed": "No pudimos iniciar el pago. No se ha cobrado nada. Inténtalo de nuevo en un momento."
+  },
+  "skeleton": {
+    "checkout": "Cargando el pago",
+    "payment": "Cargando el formulario de pago",
+    "credits": "Cargando créditos",
+    "creditOptions": "Cargando opciones de créditos"
+  },
+  "returning": {
+    "title": "Confirmando tu pago",
+    "body": "Acabas de volver de Stripe. Esto tarda unos segundos."
+  },
+  "allowance": {
+    "ownKey": "Tienes configurada tu propia clave de proveedor de IA, así que esta asignación nunca se te aplica.",
+    "uncapped": "Este plan no tiene límite, así que nada está consumiendo tu saldo comprado.",
+    "none": "Tu plan no incluye {unit} gratis para esto, así que solo funcionan los {unit} comprados.",
+    "leftMonth": "Quedan {left} de {limit} {unit} gratis este mes. Se restablece el {resets}.",
+    "leftWindow": "Quedan {left} de {limit} {unit} gratis en esta ventana de {hours} horas. Se restablece el {resets}."
+  },
+  "overview": {
+    "heading": "Créditos",
+    "hintLabel": "Acerca de los créditos",
+    "hintSpent": "Un saldo solo se gasta cuando se agota la asignación gratuita de esa función para el periodo, y ninguno caduca.",
+    "hintPriced": "Los créditos de IA y los de revisión de GitHub cuestan lo mismo, nivel por nivel: la misma llamada al proveedor cuesta igual sea cual sea la función que la hizo. Son saldos separados porque los gastan funciones distintas, no porque uno sea más caro que el otro.",
+    "lead": "Tres saldos separados, uno por cada función medida.",
+    "purchased": "{unit} comprados",
+    "buy": "Comprar {unit}",
+    "footer": "Cada recarga es un único pago, nunca una suscripción. Los recibos, las facturas y tu plan están en <link>Perfil, Facturación</link>.",
+    "billingOff": "La facturación está desactivada en esta instalación de {app}, así que ninguna función tiene un límite que los créditos puedan ampliar."
+  },
+  "topup": {
+    "billingOff": "La facturación está desactivada en esta instalación de {app}, así que {meter} no tiene un límite que ampliar.",
+    "added": "{units} añadidos",
+    "balanceNow": "Tu saldo comprado es ahora de <strong>{units}</strong>. No caducan y solo se gastan cuando se agota la asignación gratuita de tu plan.",
+    "backToCredits": "Volver a créditos",
+    "allCredits": "Todos los créditos",
+    "held": "{unit} comprados que tienes ahora",
+    "pickAmount": "Elige una cantidad",
+    "bestRate": "Mejor precio",
+    "perDollar": "{rate} {unit} por dólar",
+    "finePrint": "Un único pago, nunca una suscripción. Los {unit} comprados no caducan y solo se gastan cuando se agota la asignación gratuita de arriba. El pago lo gestiona Stripe, no nosotros.",
+    "changeAmount": "Cambiar cantidad",
+    "balanceCurrent": "Saldo actual",
+    "balanceAfter": "Saldo tras el pago",
+    "credited": "Se abona en cuanto se confirma el pago. No caduca y no se renueva."
+  },
+  "credit": {
+    "notCompleted": "Tu banco no completó el pago, así que no se ha cobrado nada y no se añadieron {unit}. Vuelve a enviar o usa otra tarjeta.",
+    "confirmingTitle": "Pago recibido. Añadiendo tus {unit}",
+    "goToBillingNow": "Ir a Facturación ahora",
+    "pendingBody": "Stripe recibió el pago, pero todavía no hemos podido confirmarlo. Puede pasar con algunos métodos de pago. Actualiza esta página en un minuto o revisa Perfil > Facturación.",
+    "pay": "Pagar {price}"
+  },
+  "subscription": {
+    "upgradeUnpaid": "El cobro de la mejora no se completó con la tarjeta que tienes guardada, así que tu plan no ha cambiado. Actualiza la tarjeta desde Gestionar facturación en la pestaña Facturación y vuelve a cambiar.",
+    "confirmingTitle": "Pago recibido. Cambiando tu plan",
+    "goToDashboardNow": "Ir al panel ahora",
+    "verifiedTitle": "Ya estás suscrito",
+    "verifiedBody": "Tu cuenta tiene ahora el plan <strong>{plan}</strong>. El nuevo límite de escaneos se aplica de inmediato.",
+    "verifiedBodyNoPlan": "Tu nuevo plan está activo. El nuevo límite de escaneos se aplica de inmediato.",
+    "pendingBody": "Stripe recibió el pago, pero todavía no hemos podido confirmarlo. Puede pasar con algunos métodos de pago. Actualiza esta página en un minuto o revisa el panel.",
+    "notCompleted": "Tu banco no completó el pago, así que no se ha cobrado nada y tu plan no ha cambiado. Vuelve a enviar o usa otra tarjeta.",
+    "subscribe": "Suscribirme",
+    "switchBody": "Ya tienes una suscripción, así que el cambio se hace con la tarjeta que tienes guardada. Un plan superior o un periodo de facturación distinto cobra ahora a esa tarjeta la diferencia prorrateada, y el nuevo plan empieza cuando el cobro se completa. Un plan inferior en el mismo periodo de facturación no cobra nada ahora: el tiempo sin usar se descuenta de tu próxima factura.",
+    "switching": "Cambiando...",
+    "switchTo": "Cambiar a {plan}",
+    "switchFailed": "No pudimos cambiar tu plan. No ha cambiado nada. Inténtalo de nuevo en un momento."
+  },
+  "checkout": {
+    "nothingToPay": "No hay nada que pagar",
+    "billingOff": "La facturación está desactivada en esta instalación de {app}, así que todas las cuentas ya tienen acceso completo.",
+    "staffFloor": "Las cuentas del equipo ya tienen acceso a {pro}, así que no hace falta suscribirse a un plan inferior. Si lo quieres, aún puedes mejorar a {elite} desde la página de precios.",
+    "unknownTitle": "Ese plan no existe",
+    "unknownBody": "El enlace que has seguido no coincide con ningún plan actual. No se ha cobrado nada.",
+    "headingYearly": "Cambiar a facturación anual",
+    "headingNew": "Empieza tu suscripción",
+    "lead": "{product} permite {count, plural, one {# escaneo} other {# escaneos}} al día, desde el momento en que se confirma el pago.",
+    "scansPerDay": "{count, plural, one {# escaneo/día} other {# escaneos/día}}",
+    "yearlySubscription": "Suscripción anual",
+    "monthlySubscription": "Suscripción mensual",
+    "perYear": "{price}/año",
+    "perMonth": "{price}/mes",
+    "discount": "Descuento anual ({percent})",
+    "discountIncluded": "Incluido",
+    "effectiveMonthly": "{price}/mes efectivo",
+    "billedMonthly": "Facturación mensual",
+    "renewsYearly": "Se renueva cada año por {price} hasta que canceles. Sin prueba y sin cuota de alta aparte.",
+    "renewsMonthly": "Se renueva cada mes por {price} hasta que canceles. Sin prueba y sin cuota de alta aparte.",
+    "whatsIncluded": "Qué incluye",
+    "cancelNote": "El pago lo gestiona Stripe, no nosotros. Cancela cuando quieras, sin permanencia.",
+    "agree": "Al suscribirte, aceptas nuestros <terms>Términos del servicio</terms> y la <privacy>Política de privacidad</privacy>."
+  },
+  "success": {
+    "failedTitle": "El pago no se completó",
+    "failedBody": "Tu banco no completó este pago, así que no se ha cobrado nada y tu cuenta no ha cambiado. Puedes volver a intentarlo con la misma tarjeta o con otra.",
+    "creditTitle": "Pago recibido",
+    "creditBody": {
+      "ai": "Tus créditos de IA se están añadiendo a tu cuenta. El saldo de tu página de facturación es la cifra real. Gracias por apoyar {app}.",
+      "github": "Tus créditos de revisión de GitHub se están añadiendo a tu cuenta. El saldo de tu página de facturación es la cifra real. Gracias por apoyar {app}.",
+      "browser": "Tus minutos de navegador en vivo se están añadiendo a tu cuenta. El saldo de tu página de facturación es la cifra real. Gracias por apoyar {app}."
+    },
+    "verifyingBody": "Suele tardar unos segundos. Tu tarjeta ya se ha cobrado.",
+    "pendingBody": "Stripe recibió el pago, pero todavía no hemos podido confirmar tu nuevo plan. Puede pasar con algunos métodos de pago. Actualiza esta página en un minuto o revisa Perfil > Facturación.",
+    "viewBalance": "Ver tu saldo",
+    "viewBilling": "Ver los datos de facturación",
+    "planTitle": "Ahora tienes el plan {plan}",
+    "planTitleFallback": "Ahora tienes tu nuevo plan",
+    "planBody": "Se ha cobrado tu tarjeta y el nuevo límite de escaneos se aplica enseguida. Gracias por apoyar {app}.",
+    "support": "¿Necesitas ayuda? Escríbenos a través de <support>nuestro equipo de soporte</support>"
+  },
+  "error": {
+    "title": "No se pudo cargar el pago",
+    "description": "Algo falló antes de que cargara el formulario de pago. No se ha cobrado nada."
+  }
+}

@@ -6,6 +6,7 @@
 // Component that reads the balances, and it hands them down already resolved.
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Monitor, Sparkles } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 import type { IconType } from "react-icons";
@@ -16,10 +17,10 @@ import { ROUTES } from "@/lib/config/client-constants";
 import {
   CREDIT_KINDS,
   CREDIT_KIND_ORDER,
-  formatCount,
   type CreditKindId,
 } from "./credit-kinds";
-import { CreditMeter, allowanceSentence } from "./credit-allowance";
+import { useCreditFormat } from "./credit-format";
+import { CreditMeter, useAllowanceSentence } from "./credit-allowance";
 import type { CreditSnapshot } from "./credit-usage";
 
 /** Kept out of credit-kinds.ts so that table stays plain serializable data a
@@ -45,28 +46,23 @@ export function CreditsOverview({
 }: {
   snapshots: Record<CreditKindId, CreditSnapshot>;
 }) {
+  const t = useTranslations("billing");
+  const { count, unit } = useCreditFormat();
+  const allowanceSentence = useAllowanceSentence();
   return (
     <div className="flex flex-col gap-8">
       <div className="max-w-2xl">
         <div className="flex items-center gap-2">
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Credits
+            {t("overview.heading")}
           </h1>
-          <InfoHint label="About credits" size="lg">
-            <span className="block">
-              A balance is spent only after that feature&apos;s free allowance
-              for the period runs out, and none of them expires.
-            </span>
-            <span className="mt-2 block">
-              AI credits and GitHub review credits are priced identically, tier
-              for tier: the same provider call costs the same whichever feature
-              made it. They are separate balances because separate features
-              spend them, not because one is dearer than the other.
-            </span>
+          <InfoHint label={t("overview.hintLabel")} size="lg">
+            <span className="block">{t("overview.hintSpent")}</span>
+            <span className="mt-2 block">{t("overview.hintPriced")}</span>
           </InfoHint>
         </div>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Three separate balances, one for each metered feature.
+          {t("overview.lead")}
         </p>
       </div>
 
@@ -84,10 +80,10 @@ export function CreditsOverview({
                       className="h-4 w-4 shrink-0 text-muted-foreground"
                       aria-hidden="true"
                     />
-                    {kind.name}
+                    {t(`kinds.${kindId}.name`)}
                   </h2>
                   <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
-                    {kind.buys}
+                    {t(`kinds.${kindId}.buys`)}
                   </p>
                   <div className="mt-4 max-w-md space-y-2">
                     <CreditMeter snapshot={snapshot} />
@@ -97,21 +93,25 @@ export function CreditsOverview({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 sm:w-44 sm:shrink-0 sm:flex-col sm:items-end sm:justify-start sm:gap-3 sm:text-right">
+                <div className="flex flex-wrap items-center justify-between gap-4 sm:w-44 sm:shrink-0 sm:flex-col sm:items-end sm:justify-start sm:gap-3 sm:text-right">
                   <div>
                     <p className="text-2xl font-semibold tabular-nums leading-none text-foreground">
-                      {formatCount(snapshot.purchased)}
+                      {count(snapshot.purchased)}
                     </p>
                     <p className="mt-1.5 text-xs text-muted-foreground">
-                      purchased {kind.unitMany}
+                      {t("overview.purchased", { unit: unit(kindId) })}
                     </p>
                   </div>
+                  {/* A translated label can run longer than "Buy tokens": it
+                      wraps inside the column instead of spilling out of it. */}
                   <Button
                     variant="outline"
-                    className="h-11 px-4 shrink-0"
+                    className="h-auto min-h-11 px-4 py-2 shrink-0 whitespace-normal text-center sm:max-w-full"
                     asChild
                   >
-                    <Link href={kind.path}>Buy {kind.unitMany}</Link>
+                    <Link href={kind.path}>
+                      {t("overview.buy", { unit: unit(kindId) })}
+                    </Link>
                   </Button>
                 </div>
               </div>
@@ -122,15 +122,16 @@ export function CreditsOverview({
 
       <div className="max-w-2xl space-y-2 text-sm text-muted-foreground">
         <p>
-          Every top-up is one payment, never a subscription. Receipts, invoices
-          and your plan live in{" "}
-          <Link
-            href={`${ROUTES.PROFILE}?tab=billing`}
-            className="underline underline-offset-2 rounded-sm hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Profile, Billing
-          </Link>
-          .
+          {t.rich("overview.footer", {
+            link: (chunks) => (
+              <Link
+                href={`${ROUTES.PROFILE}?tab=billing`}
+                className="underline underline-offset-2 rounded-sm hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </div>
     </div>

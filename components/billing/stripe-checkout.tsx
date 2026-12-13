@@ -2,9 +2,10 @@
 
 import { useCallback, useState } from "react";
 import { Elements, PaymentElement } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, type StripeElementLocale } from "@stripe/stripe-js";
 import { Loader2 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -12,7 +13,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { createSubscription, confirmSubscription } from "@/app/actions/stripe";
 import { getPlanById } from "@/lib/billing/catalog";
 import { CHECKOUT_CONFIRM_BACKOFF_MS } from "./checkout-confirm";
-import { CHECKOUT_ERRORS, usePaymentSubmit } from "./use-payment-submit";
+import { usePaymentSubmit } from "./use-payment-submit";
 import {
   CheckoutStatus,
   PaymentFormSkeleton,
@@ -25,9 +26,6 @@ const stripePromise = loadStripe(
 );
 
 type ConfirmStatus = "idle" | "confirming" | "verified" | "pending";
-
-const UPGRADE_UNPAID_MESSAGE =
-  "The upgrade charge did not go through on the card you have on file, so your plan has not changed. Update the card from Manage billing on your Billing tab, then switch again.";
 
 /**
  * Confirms a subscription directly against Stripe via the confirmSubscription
@@ -88,11 +86,12 @@ function useConfirmSubscription(onSuccess?: () => void) {
 // sitting on the checkout route. It navigates for real now, the same way the
 // three credit purchase screens do.
 function ConfirmingStatus() {
+  const t = useTranslations("billing");
   return (
     <CheckoutStatus
       tone="progress"
-      title="Payment taken. Switching your plan over"
-      description="This usually lands in a few seconds. Your card has already been charged, so it is safe to leave."
+      title={t("subscription.confirmingTitle")}
+      description={t("confirmingBody")}
       action={
         <Button
           variant="ghost"
@@ -100,7 +99,9 @@ function ConfirmingStatus() {
           asChild
           className="text-muted-foreground hover:text-foreground"
         >
-          <Link href={ROUTES.DASHBOARD}>Go to the dashboard now</Link>
+          <Link href={ROUTES.DASHBOARD}>
+            {t("subscription.goToDashboardNow")}
+          </Link>
         </Button>
       }
     />
@@ -108,30 +109,26 @@ function ConfirmingStatus() {
 }
 
 function VerifiedStatus({ plan }: { plan: string }) {
+  const t = useTranslations("billing");
+  const planName = getPlanById(plan)?.name;
   return (
     <CheckoutStatus
       tone="success"
-      title="You are subscribed"
+      title={t("subscription.verifiedTitle")}
       description={
-        <>
-          {getPlanById(plan) ? (
-            <>
-              Your account is on{" "}
-              <span className="font-medium text-foreground">
-                {getPlanById(plan)?.name}
-              </span>{" "}
-              now.
-            </>
-          ) : (
-            // Never the raw plan id: a slug on a success screen reads as broken.
-            "Your new plan is active."
-          )}{" "}
-          The new scan limit applies immediately.
-        </>
+        planName
+          ? t.rich("subscription.verifiedBody", {
+              plan: planName,
+              strong: (chunks) => (
+                <span className="font-medium text-foreground">{chunks}</span>
+              ),
+            })
+          : // Never the raw plan id: a slug on a success screen reads as broken.
+            t("subscription.verifiedBodyNoPlan")
       }
       action={
         <Button size="lg" className="h-11 px-6 gap-2" asChild>
-          <Link href={ROUTES.DASHBOARD}>Start scanning</Link>
+          <Link href={ROUTES.DASHBOARD}>{t("startScanning")}</Link>
         </Button>
       }
     />
@@ -139,14 +136,15 @@ function VerifiedStatus({ plan }: { plan: string }) {
 }
 
 function PendingStatus() {
+  const t = useTranslations("billing");
   return (
     <CheckoutStatus
       tone="warning"
-      title="Still confirming"
-      description="Stripe took the payment, but we have not been able to confirm it yet. This can happen with some payment methods. Refresh this page in a minute, or check the dashboard."
+      title={t("stillConfirming")}
+      description={t("subscription.pendingBody")}
       action={
         <Button size="lg" className="h-11 px-6 gap-2" variant="outline" asChild>
-          <Link href={ROUTES.DASHBOARD}>Go to dashboard</Link>
+          <Link href={ROUTES.DASHBOARD}>{t("goToDashboard")}</Link>
         </Button>
       }
     />
@@ -160,6 +158,7 @@ function CheckoutForm({
   productId: string;
   onSuccess?: () => void;
 }) {
+  const t = useTranslations("billing");
   const { isStaff } = useAuth();
   const { ready, isProcessing, error, fail, begin, validateCard, confirm } =
     usePaymentSubmit();
@@ -184,8 +183,9 @@ function CheckoutForm({
     let subscription: Awaited<ReturnType<typeof createSubscription>>;
     try {
       subscription = await createSubscription(productId);
-    } catch (err) {
-      fail(err instanceof Error ? err.message : CHECKOUT_ERRORS.startFailed);
+    } catch {
+      // Not the server's sentence: it is English.
+      fail(t("errors.startFailed"));
       return;
     }
 
@@ -196,7 +196,7 @@ function CheckoutForm({
     }
 
     if (subscription.kind === "upgrade_unpaid") {
-      fail(UPGRADE_UNPAID_MESSAGE);
+      fail(t("subscription.upgradeUnpaid"));
       return;
     }
 
@@ -216,7 +216,7 @@ function CheckoutForm({
     const paid = await confirm(
       subscription.clientSecret,
       "subscription",
-      "Your bank did not complete the payment, so nothing has been charged and your plan has not changed. Submit again, or use a different card.",
+      t("subscription.notCompleted"),
     );
     if (paid) await run(subscription.subscriptionId);
   };
@@ -244,10 +244,10 @@ function CheckoutForm({
         {isProcessing ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Taking payment...
+            {t("takingPayment")}
           </>
         ) : (
-          "Subscribe"
+          t("subscription.subscribe")
         )}
       </Button>
     </form>
@@ -266,6 +266,7 @@ function SwitchPlanPanel({
   planName: string;
   onSuccess?: () => void;
 }) {
+  const t = useTranslations("billing");
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { status, resolvedPlan, run, markVerified } =
@@ -282,13 +283,14 @@ function SwitchPlanPanel({
         return;
       }
       if (result.kind === "upgrade_unpaid") {
-        setError(UPGRADE_UNPAID_MESSAGE);
+        setError(t("subscription.upgradeUnpaid"));
         setIsProcessing(false);
         return;
       }
       await run(result.subscriptionId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to switch plans");
+    } catch {
+      // Not the server's sentence: it is English.
+      setError(t("subscription.switchFailed"));
       setIsProcessing(false);
     }
   };
@@ -302,11 +304,7 @@ function SwitchPlanPanel({
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
-        You already have a subscription, so this switches it on the card you
-        have on file. A higher plan or a different billing period charges the
-        prorated difference to that card now, and the new plan starts once the
-        charge goes through. A lower plan on the same billing period charges
-        nothing now: the unused time comes off your next invoice.
+        {t("subscription.switchBody")}
       </p>
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <Button
@@ -318,10 +316,10 @@ function SwitchPlanPanel({
         {isProcessing ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Switching...
+            {t("subscription.switching")}
           </>
         ) : (
-          `Switch to ${planName}`
+          t("subscription.switchTo", { plan: planName })
         )}
       </Button>
     </div>
@@ -342,6 +340,7 @@ export function StripeCheckout({
   onSuccess?: () => void;
 }) {
   const { resolvedTheme } = useTheme();
+  const locale = useLocale();
 
   if (hasActiveSubscription) {
     return (
@@ -373,6 +372,10 @@ export function StripeCheckout({
         amount: amountCents,
         currency: "usd",
         appearance,
+        // The form's own labels and errors, in the language of the page: left
+        // to "auto" Stripe follows the browser, which can disagree with the
+        // language the reader picked here.
+        locale: locale as StripeElementLocale,
       }}
     >
       <CheckoutForm productId={productId} onSuccess={onSuccess} />

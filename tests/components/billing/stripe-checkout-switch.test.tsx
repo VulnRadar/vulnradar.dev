@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../_helpers/intl";
 
 /**
  * The plan switch screen is the only thing a subscriber reads before their
@@ -22,12 +23,14 @@ const { StripeCheckout } = await import("@/components/billing/stripe-checkout");
 
 describe("the plan switch panel", () => {
   const html = renderToStaticMarkup(
-    <StripeCheckout
-      productId="elite_supporter_monthly"
-      planName="Elite Supporter"
-      amountCents={2000}
-      hasActiveSubscription
-    />,
+    <Intl>
+      <StripeCheckout
+        productId="elite_supporter_monthly"
+        planName="Elite Supporter"
+        amountCents={2000}
+        hasActiveSubscription
+      />
+    </Intl>,
   );
 
   it("says an upgrade is charged now, and when the new plan starts", () => {

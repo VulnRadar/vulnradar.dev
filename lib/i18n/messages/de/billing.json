@@ -1,1 +1,159 @@
-{}
+{
+  "goToScanner": "Zum Scanner",
+  "startScanning": "Scannen starten",
+  "backToDashboard": "Zurück zum Dashboard",
+  "goToDashboard": "Zum Dashboard",
+  "goToBilling": "Zur Abrechnung",
+  "backToPlans": "Zurück zu den Tarifen",
+  "viewPlans": "Tarife ansehen",
+  "stillConfirming": "Bestätigung läuft noch",
+  "confirmingBody": "Das dauert meist nur ein paar Sekunden. Deine Karte wurde bereits belastet, du kannst die Seite also bedenkenlos verlassen.",
+  "paymentDetails": "Zahlungsdetails",
+  "stripeNote": "Die Zahlung wird von Stripe abgewickelt, nicht von uns.",
+  "totalToday": "Heute fällig",
+  "oneTime": "einmalig",
+  "takingPayment": "Zahlung wird verarbeitet...",
+  "nothingToBuy": "Es gibt nichts zu kaufen",
+  "units": {
+    "minutes": "{count, plural, one {{amount} Minute} other {{amount} Minuten}}",
+    "tokens": "{count, plural, one {{amount} Token} other {{amount} Tokens}}"
+  },
+  "unit": {
+    "minutes": "Minuten",
+    "tokens": "Tokens"
+  },
+  "kinds": {
+    "ai": {
+      "name": "KI-Guthaben",
+      "buys": "KI-Verifizierung: der Durchlauf, der einen Fund liest und dir sagt, ob er echt ist, bevor du dich ans Beheben machst.",
+      "meter": "KI-Verifizierung"
+    },
+    "github": {
+      "name": "GitHub-Review-Guthaben",
+      "buys": "KI-Code-Review für ein verbundenes Repository, das den Quellcode selbst liest und nicht die live geschaltete Seite.",
+      "meter": "GitHub-Review"
+    },
+    "browser": {
+      "name": "Live-Browser-Minuten",
+      "buys": "Eine echte Chrome-Sitzung, die gegen ein Ziel läuft: Login-Abläufe, per JavaScript gerenderte Seiten, alles, was ein einfacher Abruf nicht erreicht.",
+      "meter": "Live-Browser"
+    }
+  },
+  "errors": {
+    "cardInvalid": "Deine Kartendaten konnten nicht geprüft werden. Kontrolliere Kartennummer, Ablaufdatum und Prüfnummer (CVC) und sende das Formular erneut ab. Es wurde nichts abgebucht.",
+    "stripeSilent": "Stripe konnte die Zahlung nicht ausführen und hat keinen Grund genannt. Es wurde nichts abgebucht. Sende das Formular erneut ab oder nutze eine andere Karte.",
+    "startFailed": "Der Checkout konnte nicht gestartet werden. Es wurde nichts abgebucht. Versuche es gleich noch einmal."
+  },
+  "skeleton": {
+    "checkout": "Checkout wird geladen",
+    "payment": "Zahlungsformular wird geladen",
+    "credits": "Guthaben werden geladen",
+    "creditOptions": "Guthaben-Optionen werden geladen"
+  },
+  "returning": {
+    "title": "Zahlung wird bestätigt",
+    "body": "Du bist gerade von Stripe zurückgekehrt. Das dauert ein paar Sekunden."
+  },
+  "allowance": {
+    "ownKey": "Dein eigener Schlüssel für einen KI-Anbieter ist eingerichtet, daher gilt dieses Kontingent für dich nie.",
+    "uncapped": "In diesem Tarif gibt es keine Obergrenze, daher wird dein gekauftes Guthaben nicht angetastet.",
+    "none": "Dein Tarif enthält dafür keine kostenlosen {unit}, deshalb funktionieren nur gekaufte {unit}.",
+    "leftMonth": "{left} von {limit} kostenlosen {unit} sind in diesem Monat noch übrig, Zurücksetzung am {resets}.",
+    "leftWindow": "{left} von {limit} kostenlosen {unit} sind in diesem {hours}-Stunden-Fenster noch übrig, Zurücksetzung am {resets}."
+  },
+  "overview": {
+    "heading": "Guthaben",
+    "hintLabel": "Über Guthaben",
+    "hintSpent": "Ein Guthaben wird erst verbraucht, wenn das kostenlose Kontingent der jeweiligen Funktion für den Zeitraum aufgebraucht ist. Keines davon verfällt.",
+    "hintPriced": "KI-Guthaben und GitHub-Review-Guthaben kosten Stufe für Stufe genau dasselbe: Derselbe Anbieteraufruf kostet gleich viel, egal welche Funktion ihn ausgelöst hat. Es sind getrennte Guthaben, weil verschiedene Funktionen sie verbrauchen, nicht weil eines teurer wäre.",
+    "lead": "Drei getrennte Guthaben, eines für jede gemessene Funktion.",
+    "purchased": "gekaufte {unit}",
+    "buy": "{unit} kaufen",
+    "footer": "Jede Aufladung ist eine Einmalzahlung, nie ein Abo. Belege, Rechnungen und deinen Tarif findest du unter <link>Profil, Abrechnung</link>.",
+    "billingOff": "Die Abrechnung ist in dieser {app}-Installation abgeschaltet, daher gibt es keine Funktion mit einer Obergrenze, die sich mit Guthaben aufladen ließe."
+  },
+  "topup": {
+    "billingOff": "Die Abrechnung ist in dieser {app}-Installation abgeschaltet, daher gibt es für {meter} keine Obergrenze, die sich aufladen ließe.",
+    "added": "{units} hinzugefügt",
+    "balanceNow": "Dein gekauftes Guthaben beträgt jetzt <strong>{units}</strong>. Es verfällt nie und wird erst verbraucht, wenn das kostenlose Kontingent deines Tarifs aufgebraucht ist.",
+    "backToCredits": "Zurück zu den Guthaben",
+    "allCredits": "Alle Guthaben",
+    "held": "gekaufte {unit}, die du aktuell hast",
+    "pickAmount": "Menge wählen",
+    "bestRate": "Bester Preis",
+    "perDollar": "{rate} {unit} pro Dollar",
+    "finePrint": "Eine Zahlung, nie ein Abo. Gekaufte {unit} verfallen nie und werden erst verbraucht, wenn das kostenlose Kontingent oben aufgebraucht ist. Die Zahlung wird von Stripe abgewickelt, nicht von uns.",
+    "changeAmount": "Menge ändern",
+    "balanceCurrent": "Guthaben jetzt",
+    "balanceAfter": "Guthaben nach der Zahlung",
+    "credited": "Wird gutgeschrieben, sobald die Zahlung durch ist. Verfällt nie und verlängert sich nie."
+  },
+  "credit": {
+    "notCompleted": "Deine Bank hat die Zahlung nicht abgeschlossen, daher wurde nichts abgebucht und es wurden keine {unit} hinzugefügt. Sende das Formular erneut ab oder nutze eine andere Karte.",
+    "confirmingTitle": "Zahlung erhalten. Deine {unit} werden hinzugefügt",
+    "goToBillingNow": "Jetzt zur Abrechnung",
+    "pendingBody": "Stripe hat die Zahlung angenommen, wir konnten sie aber noch nicht bestätigen. Das kann bei manchen Zahlungsarten vorkommen. Lade diese Seite in einer Minute neu oder sieh unter Profil > Abrechnung nach.",
+    "pay": "{price} bezahlen"
+  },
+  "subscription": {
+    "upgradeUnpaid": "Die Abbuchung für das Upgrade ist auf der hinterlegten Karte nicht durchgegangen, daher hat sich dein Tarif nicht geändert. Aktualisiere die Karte über „Abrechnung verwalten“ im Tab Abrechnung und wechsle dann erneut.",
+    "confirmingTitle": "Zahlung erhalten. Dein Tarif wird umgestellt",
+    "goToDashboardNow": "Jetzt zum Dashboard",
+    "verifiedTitle": "Du bist abonniert",
+    "verifiedBody": "Dein Konto ist jetzt im Tarif <strong>{plan}</strong>. Das neue Scan-Limit gilt sofort.",
+    "verifiedBodyNoPlan": "Dein neuer Tarif ist aktiv. Das neue Scan-Limit gilt sofort.",
+    "pendingBody": "Stripe hat die Zahlung angenommen, wir konnten sie aber noch nicht bestätigen. Das kann bei manchen Zahlungsarten vorkommen. Lade diese Seite in einer Minute neu oder sieh im Dashboard nach.",
+    "notCompleted": "Deine Bank hat die Zahlung nicht abgeschlossen, daher wurde nichts abgebucht und dein Tarif hat sich nicht geändert. Sende das Formular erneut ab oder nutze eine andere Karte.",
+    "subscribe": "Abonnieren",
+    "switchBody": "Du hast bereits ein Abo, daher wird es auf der hinterlegten Karte umgestellt. Ein höherer Tarif oder ein anderer Abrechnungszeitraum belastet diese Karte jetzt mit der anteiligen Differenz, und der neue Tarif startet, sobald die Abbuchung durch ist. Ein niedrigerer Tarif im selben Abrechnungszeitraum kostet jetzt nichts: Die ungenutzte Zeit wird von deiner nächsten Rechnung abgezogen.",
+    "switching": "Wird umgestellt...",
+    "switchTo": "Zu {plan} wechseln",
+    "switchFailed": "Der Tarifwechsel hat nicht geklappt. Es hat sich nichts geändert. Versuche es gleich noch einmal."
+  },
+  "checkout": {
+    "nothingToPay": "Es gibt nichts zu bezahlen",
+    "billingOff": "Die Abrechnung ist in dieser {app}-Installation abgeschaltet, daher hat jedes Konto bereits vollen Zugriff.",
+    "staffFloor": "Team-Konten haben bereits Zugriff auf {pro}, du musst also keinen niedrigeren Tarif abonnieren. Ein Upgrade auf {elite} ist über die Preisseite weiterhin möglich.",
+    "unknownTitle": "Diesen Tarif gibt es nicht",
+    "unknownBody": "Der Link, dem du gefolgt bist, passt zu keinem aktuellen Tarif. Es wurde nichts abgebucht.",
+    "headingYearly": "Zur jährlichen Abrechnung wechseln",
+    "headingNew": "Dein Abo starten",
+    "lead": "{product} erlaubt {count, plural, one {# Scan} other {# Scans}} pro Tag, ab dem Moment, in dem die Zahlung durch ist.",
+    "scansPerDay": "{count, plural, one {# Scan/Tag} other {# Scans/Tag}}",
+    "yearlySubscription": "Jahresabo",
+    "monthlySubscription": "Monatsabo",
+    "perYear": "{price}/Jahr",
+    "perMonth": "{price}/Monat",
+    "discount": "Jahresrabatt ({percent})",
+    "discountIncluded": "Inklusive",
+    "effectiveMonthly": "effektiv {price}/Monat",
+    "billedMonthly": "Monatliche Abrechnung",
+    "renewsYearly": "Verlängert sich jedes Jahr für {price}, bis du kündigst. Keine Testphase, keine separate Einrichtungsgebühr.",
+    "renewsMonthly": "Verlängert sich jeden Monat für {price}, bis du kündigst. Keine Testphase, keine separate Einrichtungsgebühr.",
+    "whatsIncluded": "Das ist enthalten",
+    "cancelNote": "Die Zahlung wird von Stripe abgewickelt, nicht von uns. Jederzeit kündbar, ohne Bindung.",
+    "agree": "Mit dem Abschluss stimmst du unseren <terms>Nutzungsbedingungen</terms> und der <privacy>Datenschutzerklärung</privacy> zu."
+  },
+  "success": {
+    "failedTitle": "Zahlung nicht durchgegangen",
+    "failedBody": "Deine Bank hat diese Zahlung nicht abgeschlossen, daher wurde nichts abgebucht und an deinem Konto hat sich nichts geändert. Du kannst es mit derselben oder einer anderen Karte erneut versuchen.",
+    "creditTitle": "Zahlung erhalten",
+    "creditBody": {
+      "ai": "Dein KI-Guthaben wird deinem Konto gutgeschrieben. Maßgeblich ist der Stand auf deiner Abrechnungsseite. Danke, dass du {app} unterstützt.",
+      "github": "Dein GitHub-Review-Guthaben wird deinem Konto gutgeschrieben. Maßgeblich ist der Stand auf deiner Abrechnungsseite. Danke, dass du {app} unterstützt.",
+      "browser": "Deine Live-Browser-Minuten werden deinem Konto gutgeschrieben. Maßgeblich ist der Stand auf deiner Abrechnungsseite. Danke, dass du {app} unterstützt."
+    },
+    "verifyingBody": "Das dauert meist nur ein paar Sekunden. Deine Karte wurde bereits belastet.",
+    "pendingBody": "Stripe hat die Zahlung angenommen, wir konnten deinen neuen Tarif aber noch nicht bestätigen. Das kann bei manchen Zahlungsarten vorkommen. Lade diese Seite in einer Minute neu oder sieh unter Profil > Abrechnung nach.",
+    "viewBalance": "Guthaben ansehen",
+    "viewBilling": "Abrechnungsdetails ansehen",
+    "planTitle": "Du bist jetzt im Tarif {plan}",
+    "planTitleFallback": "Du bist jetzt in deinem neuen Tarif",
+    "planBody": "Deine Karte wurde belastet und das neue Scan-Limit gilt sofort. Danke, dass du {app} unterstützt.",
+    "support": "Brauchst du Hilfe? Schreib an <support>unser Support-Team</support>"
+  },
+  "error": {
+    "title": "Checkout konnte nicht geladen werden",
+    "description": "Etwas ist schiefgelaufen, bevor das Zahlungsformular geladen war. Es wurde nichts abgebucht."
+  }
+}

@@ -17,6 +17,7 @@
 import { AI_CREDIT_TIERS } from "@/lib/billing/ai-credit-catalog";
 import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
 import { BROWSERBASE_CREDIT_TIERS } from "@/lib/billing/browserbase-credit-catalog";
+import type { Formatters } from "@/lib/i18n/format";
 
 export type CreditKindId = "ai" | "github" | "browser";
 
@@ -29,7 +30,7 @@ export type CreditKindId = "ai" | "github" | "browser";
 export interface CreditTier {
   /** The catalog id threaded through Stripe metadata. Never rewritten here. */
   id: string;
-  /** Tokens, or minutes. See CreditKind.unitMany for which. */
+  /** Tokens, or minutes: minutes for the "browser" kind, tokens for the rest. */
   amount: number;
   priceInCents: number;
 }
@@ -43,14 +44,12 @@ export interface CreditKind {
    *  payment method. Unchanged from what the three old checkouts sent, so
    *  links already out in the wild still resolve to the right label. */
   successKind: string;
-  /** Page title and hub row title. */
+  /** Page title and hub row title. The English wording, which /docs prints as
+   *  it is (docs stay English); the pages a reader sees in their own language
+   *  read billing.kinds.<id>.* instead, and a test keeps the two equal. */
   name: string;
   /** What the credits buy, in one sentence, from the buyer's side. */
   buys: string;
-  /** What the free allowance is called on the hub, e.g. "AI verification". */
-  meter: string;
-  unitOne: string;
-  unitMany: string;
   /** How the FREE allowance resets. Purchased credits never expire. */
   period: "window" | "month";
   tiers: readonly CreditTier[];
@@ -63,9 +62,6 @@ export const CREDIT_KINDS: Record<CreditKindId, CreditKind> = {
     successKind: "ai-credits",
     name: "AI credits",
     buys: "AI verification: the pass that reads a finding and tells you whether it is real before you go and fix it.",
-    meter: "AI verification",
-    unitOne: "token",
-    unitMany: "tokens",
     period: "window",
     tiers: AI_CREDIT_TIERS.map((t) => ({
       id: t.id,
@@ -79,9 +75,6 @@ export const CREDIT_KINDS: Record<CreditKindId, CreditKind> = {
     successKind: "github-credits",
     name: "GitHub review credits",
     buys: "AI code review on a connected repository, which reads the source itself rather than the deployed site.",
-    meter: "GitHub review",
-    unitOne: "token",
-    unitMany: "tokens",
     period: "window",
     tiers: GITHUB_CREDIT_TIERS.map((t) => ({
       id: t.id,
@@ -95,9 +88,6 @@ export const CREDIT_KINDS: Record<CreditKindId, CreditKind> = {
     successKind: "browser-credits",
     name: "Live-browser minutes",
     buys: "A real Chrome session driven against a target: login flows, JavaScript-rendered pages, anything a plain fetch cannot reach.",
-    meter: "Live browser",
-    unitOne: "minute",
-    unitMany: "minutes",
     period: "month",
     tiers: BROWSERBASE_CREDIT_TIERS.map((t) => ({
       id: t.id,
@@ -121,34 +111,47 @@ export const CREDIT_KIND_ORDER: readonly CreditKindId[] = [
  * correct only for as long as every tier happens to be a whole number of
  * dollars. The first $12.50 tier would have rendered as "$13" on the page that
  * takes the payment while Stripe charged the real amount.
+ *
+ * Without `fmt` it is the English "$10" (the docs). A translated page passes
+ * its formatters and gets the reader's own shape for the same amount ("10 $",
+ * "US$ 10"): the language comes from the provider, which server and browser
+ * share, so the first paint and the hydrated one agree.
  */
-export function formatUsd(cents: number): string {
-  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
+export function formatUsd(cents: number, fmt?: Formatters): string {
+  const whole = cents % 100 === 0;
+  if (fmt) {
+    return (
+      fmt.number(cents / 100, {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: whole ? 0 : 2,
+        maximumFractionDigits: whole ? 0 : 2,
+      }) ?? `$${cents / 100}`
+    );
+  }
+  return whole ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
 }
 
 /**
- * Grouped digits, pinned to en-US rather than the ambient locale.
+ * Grouped digits, pinned to en-US unless the caller hands over formatters.
  *
  * These numbers are rendered on the server (app/credits and the three top-up
  * pages are Server Components) and hydrated in the browser. A bare
  * toLocaleString() resolves against the machine's locale on one side and the
  * visitor's on the other, so "1,000,000" and "1 000 000" are the same call
- * returning two different strings and React reports a hydration mismatch.
+ * returning two different strings and React reports a hydration mismatch. The
+ * formatters of a translated page are built from the provider's language, the
+ * same on both sides, so they do not have that problem.
  *
  * Live-browser minutes can carry a fraction (a 90 second session is 1.5
  * minutes of the monthly allowance, see credit-usage.ts), so a non-integer
  * keeps one decimal and an integer shows none: "3", never "3.0".
  */
-export function formatCount(amount: number): string {
-  return amount.toLocaleString("en-US", {
-    maximumFractionDigits: Number.isInteger(amount) ? 0 : 1,
-  });
-}
-
-/** "1 minute" / "30 minutes", "1 token" / "1,000,000 tokens". */
-export function formatUnits(kind: CreditKind, amount: number): string {
-  const noun = amount === 1 ? kind.unitOne : kind.unitMany;
-  return `${formatCount(amount)} ${noun}`;
+export function formatCount(amount: number, fmt?: Formatters): string {
+  const options = { maximumFractionDigits: Number.isInteger(amount) ? 0 : 1 };
+  return fmt
+    ? (fmt.number(amount, options) ?? String(amount))
+    : amount.toLocaleString("en-US", options);
 }
 
 /**
@@ -171,4 +174,13 @@ export function bestRateTierId(kind: CreditKind): string {
   return kind.tiers.reduce((best, tier) =>
     unitsPerDollar(tier) > unitsPerDollar(best) ? tier : best,
   ).id;
+}
+
+/** The kind a ?kind= from a redirect-based payment names, if it names one. */
+export function creditKindBySuccessKind(
+  successKind: string | null,
+): CreditKind | undefined {
+  return CREDIT_KIND_ORDER.map((id) => CREDIT_KINDS[id]).find(
+    (kind) => kind.successKind === successKind,
+  );
 }

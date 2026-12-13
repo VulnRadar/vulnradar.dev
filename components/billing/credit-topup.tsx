@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -14,17 +15,15 @@ import {
 } from "@/lib/config/client-constants";
 import { CheckoutMessage } from "./checkout-message";
 import { CreditCheckout } from "./credit-checkout";
-import { CreditMeter, allowanceSentence } from "./credit-allowance";
+import { CreditMeter, useAllowanceSentence } from "./credit-allowance";
 import {
   CREDIT_KINDS,
   bestRateTierId,
-  formatCount,
-  formatUnits,
-  formatUsd,
   unitsPerDollar,
   type CreditKindId,
   type CreditTier,
 } from "./credit-kinds";
+import { useCreditFormat } from "./credit-format";
 import type { CreditSnapshot } from "./credit-usage";
 
 const CREDITS_HUB = "/credits";
@@ -55,6 +54,9 @@ export function CreditTopUp({
   kindId: CreditKindId;
   snapshot: CreditSnapshot;
 }) {
+  const t = useTranslations("billing");
+  const { count, usd, unit, units } = useCreditFormat();
+  const allowanceSentence = useAllowanceSentence();
   const kind = CREDIT_KINDS[kindId];
   const [selectedTier, setSelectedTier] = useState<CreditTier | null>(null);
   const [purchase, setPurchase] = useState<{
@@ -69,11 +71,14 @@ export function CreditTopUp({
   if (!BILLING_ENABLED) {
     return (
       <CheckoutMessage
-        title="There is nothing to buy"
-        description={`Billing is switched off on this ${APP_NAME} deployment, so ${kind.meter} has no cap to top up.`}
+        title={t("nothingToBuy")}
+        description={t("topup.billingOff", {
+          app: APP_NAME,
+          meter: t(`kinds.${kind.id}.meter`),
+        })}
         action={
           <Button size="lg" className="h-11 px-6 gap-2" asChild>
-            <Link href={ROUTES.DASHBOARD}>Go to Scanner</Link>
+            <Link href={ROUTES.DASHBOARD}>{t("goToScanner")}</Link>
           </Button>
         }
       />
@@ -84,17 +89,13 @@ export function CreditTopUp({
     return (
       <CheckoutMessage
         tone="success"
-        title={`${formatUnits(kind, purchase.amount)} added`}
-        description={
-          <>
-            Your purchased balance is now{" "}
-            <span className="font-medium text-foreground">
-              {formatUnits(kind, purchase.balance)}
-            </span>
-            . They never expire and are spent only once your plan&apos;s free
-            allowance runs out.
-          </>
-        }
+        title={t("topup.added", { units: units(kind.id, purchase.amount) })}
+        description={t.rich("topup.balanceNow", {
+          units: units(kind.id, purchase.balance),
+          strong: (chunks) => (
+            <span className="font-medium text-foreground">{chunks}</span>
+          ),
+        })}
         action={
           <>
             <Button
@@ -103,10 +104,10 @@ export function CreditTopUp({
               className="h-11 px-6 gap-2"
               asChild
             >
-              <Link href={CREDITS_HUB}>Back to credits</Link>
+              <Link href={CREDITS_HUB}>{t("topup.backToCredits")}</Link>
             </Button>
             <Button size="lg" className="h-11 px-6 gap-2" asChild>
-              <Link href={ROUTES.DASHBOARD}>Start scanning</Link>
+              <Link href={ROUTES.DASHBOARD}>{t("startScanning")}</Link>
             </Button>
           </>
         }
@@ -131,13 +132,13 @@ export function CreditTopUp({
           className="inline-flex h-11 sm:h-8 items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          All credits
+          {t("topup.allCredits")}
         </Link>
         <h1 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          {kind.name}
+          {t(`kinds.${kind.id}.name`)}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-          {kind.buys}
+          {t(`kinds.${kind.id}.buys`)}
         </p>
       </div>
 
@@ -150,10 +151,10 @@ export function CreditTopUp({
       {!selectedTier && (
         <div className="rounded-xl border border-border bg-card p-5">
           <p className="text-2xl font-semibold tabular-nums leading-none text-foreground">
-            {formatCount(snapshot.purchased)}
+            {count(snapshot.purchased)}
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            purchased {kind.unitMany} you hold now
+            {t("topup.held", { unit: unit(kind.id) })}
           </p>
           <CreditMeter className="mt-4 max-w-md" snapshot={snapshot} />
           {/* The free allowance is what decides whether anyone needs to buy,
@@ -167,7 +168,7 @@ export function CreditTopUp({
       {!selectedTier ? (
         <div className="flex flex-col gap-3">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Pick an amount
+            {t("topup.pickAmount")}
           </h2>
           <ul className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
             {kind.tiers.map((tier) => {
@@ -184,28 +185,30 @@ export function CreditTopUp({
                   >
                     <div className="min-w-0">
                       <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-                        {formatUnits(kind, tier.amount)}
+                        {units(kind.id, tier.amount)}
                         {/* Words, not a bare icon. This was a Sparkles
                                 glyph floating in the left margin with no
                                 label, which reads as a rendering artifact
                                 rather than a recommendation. */}
                         {isBest && (
                           <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                            Best rate
+                            {t("topup.bestRate")}
                           </span>
                         )}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {formatCount(unitsPerDollar(tier))} {kind.unitMany} per
-                        dollar
+                        {t("topup.perDollar", {
+                          unit: unit(kind.id),
+                          rate: count(unitsPerDollar(tier)),
+                        })}
                       </span>
                     </div>
                     <div className="text-right shrink-0">
                       <span className="block text-lg font-semibold tabular-nums text-foreground">
-                        {formatUsd(tier.priceInCents)}
+                        {usd(tier.priceInCents)}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        one-time
+                        {t("oneTime")}
                       </span>
                     </div>
                   </button>
@@ -214,9 +217,7 @@ export function CreditTopUp({
             })}
           </ul>
           <p className="max-w-2xl text-xs text-muted-foreground">
-            One payment, never a subscription. Purchased {kind.unitMany} never
-            expire and are spent only after the free allowance above runs out.
-            Payment handled by Stripe, not us.
+            {t("topup.finePrint", { unit: unit(kind.id) })}
           </p>
         </div>
       ) : (
@@ -236,7 +237,7 @@ export function CreditTopUp({
               className="inline-flex h-11 items-center gap-2 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset mb-4 sm:h-8"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              Change amount
+              {t("topup.changeAmount")}
             </button>
 
             {/* Two ledgers, one for the credits and one for the money.
@@ -255,10 +256,10 @@ export function CreditTopUp({
                           and the one thing this panel is here to pin down is
                           how many. */}
                   <h2 className="font-semibold text-lg">
-                    {formatUnits(kind, selectedTier.amount)}
+                    {units(kind.id, selectedTier.amount)}
                   </h2>
                   <p className="text-sm font-medium text-muted-foreground">
-                    one-time
+                    {t("oneTime")}
                   </p>
                 </div>
 
@@ -266,18 +267,17 @@ export function CreditTopUp({
 
                 <dl className="space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Balance now</dt>
+                    <dt className="text-muted-foreground">
+                      {t("topup.balanceCurrent")}
+                    </dt>
                     <dd className="tabular-nums">
-                      {formatUnits(kind, snapshot.purchased)}
+                      {units(kind.id, snapshot.purchased)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3 border-t border-border pt-2 font-medium">
-                    <dt>Balance after payment</dt>
+                    <dt>{t("topup.balanceAfter")}</dt>
                     <dd className="tabular-nums">
-                      {formatUnits(
-                        kind,
-                        snapshot.purchased + selectedTier.amount,
-                      )}
+                      {units(kind.id, snapshot.purchased + selectedTier.amount)}
                     </dd>
                   </div>
                 </dl>
@@ -285,14 +285,13 @@ export function CreditTopUp({
                 <Separator className="my-4" />
 
                 <div className="flex justify-between items-center gap-3">
-                  <span className="font-semibold">Total today</span>
+                  <span className="font-semibold">{t("totalToday")}</span>
                   <span className="text-2xl font-semibold tabular-nums">
-                    {formatUsd(selectedTier.priceInCents)}
+                    {usd(selectedTier.priceInCents)}
                   </span>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Credited the moment payment clears. Never expires, and never
-                  renews.
+                  {t("topup.credited")}
                 </p>
               </div>
             </div>
@@ -300,7 +299,9 @@ export function CreditTopUp({
 
           <div>
             <div className="rounded-xl border border-border bg-card p-6">
-              <h2 className="text-base font-semibold mb-5">Payment details</h2>
+              <h2 className="text-base font-semibold mb-5">
+                {t("paymentDetails")}
+              </h2>
               <CreditCheckout
                 kind={kind}
                 tier={selectedTier}
@@ -310,7 +311,7 @@ export function CreditTopUp({
               />
             </div>
             <p className="text-center text-xs text-muted-foreground mt-4">
-              Payment handled by Stripe, not us.
+              {t("stripeNote")}
             </p>
           </div>
         </div>

@@ -1,1 +1,159 @@
-{}
+{
+  "goToScanner": "Go to Scanner",
+  "startScanning": "Start scanning",
+  "backToDashboard": "Back to dashboard",
+  "goToDashboard": "Go to dashboard",
+  "goToBilling": "Go to Billing",
+  "backToPlans": "Back to plans",
+  "viewPlans": "View plans",
+  "stillConfirming": "Still confirming",
+  "confirmingBody": "This usually lands in a few seconds. Your card has already been charged, so it is safe to leave.",
+  "paymentDetails": "Payment details",
+  "stripeNote": "Payment handled by Stripe, not us.",
+  "totalToday": "Total today",
+  "oneTime": "one-time",
+  "takingPayment": "Taking payment...",
+  "nothingToBuy": "There is nothing to buy",
+  "units": {
+    "minutes": "{count, plural, one {{amount} minute} other {{amount} minutes}}",
+    "tokens": "{count, plural, one {{amount} token} other {{amount} tokens}}"
+  },
+  "unit": {
+    "minutes": "minutes",
+    "tokens": "tokens"
+  },
+  "kinds": {
+    "ai": {
+      "name": "AI credits",
+      "buys": "AI verification: the pass that reads a finding and tells you whether it is real before you go and fix it.",
+      "meter": "AI verification"
+    },
+    "github": {
+      "name": "GitHub review credits",
+      "buys": "AI code review on a connected repository, which reads the source itself rather than the deployed site.",
+      "meter": "GitHub review"
+    },
+    "browser": {
+      "name": "Live-browser minutes",
+      "buys": "A real Chrome session driven against a target: login flows, JavaScript-rendered pages, anything a plain fetch cannot reach.",
+      "meter": "Live browser"
+    }
+  },
+  "errors": {
+    "cardInvalid": "Your card details did not validate. Check the card number, expiry date and CVC, then submit again. Nothing has been charged.",
+    "stripeSilent": "Stripe could not take the payment and did not say why. Nothing has been charged. Submit again, or use a different card.",
+    "startFailed": "We could not start checkout. Nothing has been charged. Try again in a moment."
+  },
+  "skeleton": {
+    "checkout": "Loading checkout",
+    "payment": "Loading payment form",
+    "credits": "Loading credits",
+    "creditOptions": "Loading credit options"
+  },
+  "returning": {
+    "title": "Confirming your payment",
+    "body": "You have just come back from Stripe. This takes a few seconds."
+  },
+  "allowance": {
+    "ownKey": "Your own AI provider key is configured, so this allowance never applies to you.",
+    "uncapped": "No cap on this plan, so nothing is drawing your purchased balance down.",
+    "none": "Your plan includes no free {unit} for this, so purchased {unit} are the only ones that work.",
+    "leftMonth": "{left} of {limit} free {unit} left this month, resetting {resets}.",
+    "leftWindow": "{left} of {limit} free {unit} left this {hours}-hour window, resetting {resets}."
+  },
+  "overview": {
+    "heading": "Credits",
+    "hintLabel": "About credits",
+    "hintSpent": "A balance is spent only after that feature's free allowance for the period runs out, and none of them expires.",
+    "hintPriced": "AI credits and GitHub review credits are priced identically, tier for tier: the same provider call costs the same whichever feature made it. They are separate balances because separate features spend them, not because one is dearer than the other.",
+    "lead": "Three separate balances, one for each metered feature.",
+    "purchased": "purchased {unit}",
+    "buy": "Buy {unit}",
+    "footer": "Every top-up is one payment, never a subscription. Receipts, invoices and your plan live in <link>Profile, Billing</link>.",
+    "billingOff": "Billing is switched off on this {app} deployment, so no feature has a cap that credits could top up."
+  },
+  "topup": {
+    "billingOff": "Billing is switched off on this {app} deployment, so {meter} has no cap to top up.",
+    "added": "{units} added",
+    "balanceNow": "Your purchased balance is now <strong>{units}</strong>. They never expire and are spent only once your plan's free allowance runs out.",
+    "backToCredits": "Back to credits",
+    "allCredits": "All credits",
+    "held": "purchased {unit} you hold now",
+    "pickAmount": "Pick an amount",
+    "bestRate": "Best rate",
+    "perDollar": "{rate} {unit} per dollar",
+    "finePrint": "One payment, never a subscription. Purchased {unit} never expire and are spent only after the free allowance above runs out. Payment handled by Stripe, not us.",
+    "changeAmount": "Change amount",
+    "balanceCurrent": "Balance now",
+    "balanceAfter": "Balance after payment",
+    "credited": "Credited the moment payment clears. Never expires, and never renews."
+  },
+  "credit": {
+    "notCompleted": "Your bank did not complete the payment, so nothing has been charged and no {unit} were added. Submit again, or use a different card.",
+    "confirmingTitle": "Payment taken. Adding your {unit}",
+    "goToBillingNow": "Go to Billing now",
+    "pendingBody": "Stripe took the payment, but we have not been able to confirm it yet. This can happen with some payment methods. Refresh this page in a minute, or check Profile > Billing.",
+    "pay": "Pay {price}"
+  },
+  "subscription": {
+    "upgradeUnpaid": "The upgrade charge did not go through on the card you have on file, so your plan has not changed. Update the card from Manage billing on your Billing tab, then switch again.",
+    "confirmingTitle": "Payment taken. Switching your plan over",
+    "goToDashboardNow": "Go to the dashboard now",
+    "verifiedTitle": "You are subscribed",
+    "verifiedBody": "Your account is on <strong>{plan}</strong> now. The new scan limit applies immediately.",
+    "verifiedBodyNoPlan": "Your new plan is active. The new scan limit applies immediately.",
+    "pendingBody": "Stripe took the payment, but we have not been able to confirm it yet. This can happen with some payment methods. Refresh this page in a minute, or check the dashboard.",
+    "notCompleted": "Your bank did not complete the payment, so nothing has been charged and your plan has not changed. Submit again, or use a different card.",
+    "subscribe": "Subscribe",
+    "switchBody": "You already have a subscription, so this switches it on the card you have on file. A higher plan or a different billing period charges the prorated difference to that card now, and the new plan starts once the charge goes through. A lower plan on the same billing period charges nothing now: the unused time comes off your next invoice.",
+    "switching": "Switching...",
+    "switchTo": "Switch to {plan}",
+    "switchFailed": "We could not switch your plan. Nothing has changed. Try again in a moment."
+  },
+  "checkout": {
+    "nothingToPay": "There is nothing to pay for",
+    "billingOff": "Billing is switched off on this {app} deployment, so every account already has full access.",
+    "staffFloor": "Staff accounts already have {pro} access, so there is no need to subscribe to a lower plan. You can still upgrade to {elite} from the pricing page if you want it.",
+    "unknownTitle": "That plan does not exist",
+    "unknownBody": "The link you followed does not match a current plan. Nothing has been charged.",
+    "headingYearly": "Switch to yearly billing",
+    "headingNew": "Start your subscription",
+    "lead": "{product} runs {count, plural, one {# scan} other {# scans}} a day, starting the moment payment goes through.",
+    "scansPerDay": "{count, plural, one {# scan/day} other {# scans/day}}",
+    "yearlySubscription": "Yearly subscription",
+    "monthlySubscription": "Monthly subscription",
+    "perYear": "{price}/yr",
+    "perMonth": "{price}/mo",
+    "discount": "Annual discount ({percent} off)",
+    "discountIncluded": "Included",
+    "effectiveMonthly": "{price}/mo effective",
+    "billedMonthly": "Billed monthly",
+    "renewsYearly": "Renews every year at {price} until you cancel. No trial, no separate setup fee.",
+    "renewsMonthly": "Renews every month at {price} until you cancel. No trial, no separate setup fee.",
+    "whatsIncluded": "What's included",
+    "cancelNote": "Payment handled by Stripe, not us. Cancel anytime, no lock-in.",
+    "agree": "By subscribing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>."
+  },
+  "success": {
+    "failedTitle": "Payment did not go through",
+    "failedBody": "Your bank did not complete this payment, so nothing has been charged and nothing has changed on your account. You can try again with the same or a different card.",
+    "creditTitle": "Payment received",
+    "creditBody": {
+      "ai": "Your AI credits are being added to your account. The balance on your billing page is the live number. Thank you for supporting {app}.",
+      "github": "Your GitHub review credits are being added to your account. The balance on your billing page is the live number. Thank you for supporting {app}.",
+      "browser": "Your live-browser minutes are being added to your account. The balance on your billing page is the live number. Thank you for supporting {app}."
+    },
+    "verifyingBody": "This usually lands in a few seconds. Your card has already been charged.",
+    "pendingBody": "Stripe took the payment, but we have not been able to confirm your new plan yet. This can happen with some payment methods. Refresh this page in a minute, or check Profile > Billing.",
+    "viewBalance": "View your balance",
+    "viewBilling": "View billing details",
+    "planTitle": "You are on {plan}",
+    "planTitleFallback": "You are on your new plan",
+    "planBody": "Your card has been charged and the new scan limit applies right away. Thank you for supporting {app}.",
+    "support": "Need help? Contact us at <support>our support team</support>"
+  },
+  "error": {
+    "title": "Couldn’t load checkout",
+    "description": "Something went wrong before the payment form loaded. Nothing has been charged."
+  }
+}

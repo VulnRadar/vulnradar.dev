@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
 
 /**
@@ -19,6 +20,7 @@ import { ROUTES } from "@/lib/config/client-constants";
  * auth check resolved.
  */
 export function CheckoutShell({ children }: { children: ReactNode }) {
+  const t = useTranslations("billing");
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card/50 sticky top-[calc(var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] z-10 transition-[top] duration-300">
@@ -33,7 +35,7 @@ export function CheckoutShell({ children }: { children: ReactNode }) {
             className="inline-flex h-11 items-center gap-2 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="text-sm">Back to plans</span>
+            <span className="text-sm">{t("backToPlans")}</span>
           </Link>
         </div>
       </header>

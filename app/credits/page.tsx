@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getSession } from "@/lib/auth";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 import { Button } from "@/components/ui/button";
@@ -32,13 +33,14 @@ export default async function CreditsPage() {
   }
 
   if (!BILLING_ENABLED) {
+    const t = await getTranslations("billing");
     return (
       <CheckoutMessage
-        title="There is nothing to buy"
-        description={`Billing is switched off on this ${APP_NAME} deployment, so no feature has a cap that credits could top up.`}
+        title={t("nothingToBuy")}
+        description={t("overview.billingOff", { app: APP_NAME })}
         action={
           <Button size="lg" className="h-11 px-6 gap-2" asChild>
-            <Link href={ROUTES.DASHBOARD}>Go to Scanner</Link>
+            <Link href={ROUTES.DASHBOARD}>{t("goToScanner")}</Link>
           </Button>
         }
       />

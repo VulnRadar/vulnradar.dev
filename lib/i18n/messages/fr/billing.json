@@ -1,1 +1,159 @@
-{}
+{
+  "goToScanner": "Aller au scanner",
+  "startScanning": "Lancer un scan",
+  "backToDashboard": "Retour au tableau de bord",
+  "goToDashboard": "Aller au tableau de bord",
+  "goToBilling": "Aller à la facturation",
+  "backToPlans": "Retour aux offres",
+  "viewPlans": "Voir les offres",
+  "stillConfirming": "Confirmation en cours",
+  "confirmingBody": "Cela prend en général quelques secondes. Votre carte a déjà été débitée, vous pouvez donc quitter cette page sans risque.",
+  "paymentDetails": "Informations de paiement",
+  "stripeNote": "Le paiement est géré par Stripe, pas par nous.",
+  "totalToday": "Total du jour",
+  "oneTime": "paiement unique",
+  "takingPayment": "Paiement en cours...",
+  "nothingToBuy": "Il n’y a rien à acheter",
+  "units": {
+    "minutes": "{count, plural, one {{amount} minute} many {{amount} de minutes} other {{amount} minutes}}",
+    "tokens": "{count, plural, one {{amount} jeton} many {{amount} de jetons} other {{amount} jetons}}"
+  },
+  "unit": {
+    "minutes": "minutes",
+    "tokens": "jetons"
+  },
+  "kinds": {
+    "ai": {
+      "name": "Crédits IA",
+      "buys": "Vérification par IA : la passe qui lit un résultat et vous dit s’il est réel avant que vous vous mettiez à le corriger.",
+      "meter": "la vérification par IA"
+    },
+    "github": {
+      "name": "Crédits de revue GitHub",
+      "buys": "Revue de code par IA sur un dépôt connecté, qui lit le code source lui-même plutôt que le site déployé.",
+      "meter": "la revue GitHub"
+    },
+    "browser": {
+      "name": "Minutes de navigateur en direct",
+      "buys": "Une vraie session Chrome pilotée contre une cible : parcours de connexion, pages rendues en JavaScript, tout ce qu’une simple requête ne peut pas atteindre.",
+      "meter": "le navigateur en direct"
+    }
+  },
+  "errors": {
+    "cardInvalid": "Les informations de votre carte n’ont pas été validées. Vérifiez le numéro, la date d’expiration et le CVC, puis renvoyez le formulaire. Rien n’a été débité.",
+    "stripeSilent": "Stripe n’a pas pu prélever le paiement et n’a pas dit pourquoi. Rien n’a été débité. Renvoyez le formulaire ou utilisez une autre carte.",
+    "startFailed": "Impossible de démarrer le paiement. Rien n’a été débité. Réessayez dans un instant."
+  },
+  "skeleton": {
+    "checkout": "Chargement du paiement",
+    "payment": "Chargement du formulaire de paiement",
+    "credits": "Chargement des crédits",
+    "creditOptions": "Chargement des options de crédits"
+  },
+  "returning": {
+    "title": "Confirmation de votre paiement",
+    "body": "Vous revenez de Stripe. Cela prend quelques secondes."
+  },
+  "allowance": {
+    "ownKey": "Votre propre clé de fournisseur d’IA est configurée, ce quota ne s’applique donc jamais à vous.",
+    "uncapped": "Cette offre n’a pas de plafond, donc rien ne vient entamer votre solde acheté.",
+    "none": "Votre offre n’inclut aucun quota gratuit de {unit} pour cela : seul le solde acheté fonctionne.",
+    "leftMonth": "Quota gratuit de ce mois-ci : il reste {left} sur {limit} {unit}. Remise à zéro le {resets}.",
+    "leftWindow": "Quota gratuit de cette fenêtre de {hours} heures : il reste {left} sur {limit} {unit}. Remise à zéro le {resets}."
+  },
+  "overview": {
+    "heading": "Crédits",
+    "hintLabel": "À propos des crédits",
+    "hintSpent": "Un solde n’est dépensé qu’une fois le quota gratuit de la fonctionnalité épuisé pour la période, et aucun n’expire.",
+    "hintPriced": "Les crédits IA et les crédits de revue GitHub sont au même prix, palier par palier : le même appel au fournisseur coûte autant quelle que soit la fonctionnalité qui l’a fait. Ce sont des soldes distincts parce que ce sont des fonctionnalités distinctes qui les dépensent, pas parce que l’un serait plus cher que l’autre.",
+    "lead": "Trois soldes distincts, un pour chaque fonctionnalité mesurée.",
+    "purchased": "solde acheté ({unit})",
+    "buy": "Acheter des {unit}",
+    "footer": "Chaque recharge est un paiement unique, jamais un abonnement. Les reçus, les factures et votre offre se trouvent dans <link>Profil, Facturation</link>.",
+    "billingOff": "La facturation est désactivée sur ce déploiement de {app}, donc aucune fonctionnalité n’a de plafond que des crédits pourraient relever."
+  },
+  "topup": {
+    "billingOff": "La facturation est désactivée sur ce déploiement de {app}, donc {meter} n’a pas de plafond à relever.",
+    "added": "Solde crédité de {units}",
+    "balanceNow": "Votre solde acheté est maintenant de <strong>{units}</strong>. Ce solde n’expire jamais et n’est dépensé qu’une fois le quota gratuit de votre offre épuisé.",
+    "backToCredits": "Retour aux crédits",
+    "allCredits": "Tous les crédits",
+    "held": "solde acheté actuel ({unit})",
+    "pickAmount": "Choisissez une quantité",
+    "bestRate": "Meilleur tarif",
+    "perDollar": "{rate} {unit} par dollar",
+    "finePrint": "Un seul paiement, jamais un abonnement. Ce que vous achetez en {unit} n’expire jamais et n’est dépensé qu’une fois le quota gratuit ci-dessus épuisé. Le paiement est géré par Stripe, pas par nous.",
+    "changeAmount": "Changer la quantité",
+    "balanceCurrent": "Solde actuel",
+    "balanceAfter": "Solde après paiement",
+    "credited": "Crédité dès que le paiement est validé. N’expire jamais et ne se renouvelle jamais."
+  },
+  "credit": {
+    "notCompleted": "Votre banque n’a pas finalisé le paiement : rien n’a été débité et aucun ajout de {unit} n’a eu lieu. Renvoyez le formulaire ou utilisez une autre carte.",
+    "confirmingTitle": "Paiement reçu. Ajout de vos {unit}",
+    "goToBillingNow": "Aller à la facturation maintenant",
+    "pendingBody": "Stripe a pris le paiement, mais nous n’avons pas encore pu le confirmer. Cela peut arriver avec certains moyens de paiement. Actualisez cette page dans une minute ou consultez Profil > Facturation.",
+    "pay": "Payer {price}"
+  },
+  "subscription": {
+    "upgradeUnpaid": "Le prélèvement du changement d’offre n’a pas abouti sur la carte enregistrée, votre offre n’a donc pas changé. Mettez la carte à jour depuis Gérer la facturation dans l’onglet Facturation, puis changez à nouveau.",
+    "confirmingTitle": "Paiement reçu. Changement de votre offre",
+    "goToDashboardNow": "Aller au tableau de bord maintenant",
+    "verifiedTitle": "Vous êtes abonné",
+    "verifiedBody": "Votre compte est maintenant sur l’offre <strong>{plan}</strong>. La nouvelle limite de scans s’applique immédiatement.",
+    "verifiedBodyNoPlan": "Votre nouvelle offre est active. La nouvelle limite de scans s’applique immédiatement.",
+    "pendingBody": "Stripe a pris le paiement, mais nous n’avons pas encore pu le confirmer. Cela peut arriver avec certains moyens de paiement. Actualisez cette page dans une minute ou consultez le tableau de bord.",
+    "notCompleted": "Votre banque n’a pas finalisé le paiement : rien n’a été débité et votre offre n’a pas changé. Renvoyez le formulaire ou utilisez une autre carte.",
+    "subscribe": "S’abonner",
+    "switchBody": "Vous avez déjà un abonnement, donc le changement se fait sur la carte enregistrée. Une offre supérieure ou une autre période de facturation débite dès maintenant cette carte de la différence au prorata, et la nouvelle offre démarre une fois le débit passé. Une offre inférieure sur la même période de facturation ne débite rien maintenant : le temps non utilisé est déduit de votre prochaine facture.",
+    "switching": "Changement en cours...",
+    "switchTo": "Passer à {plan}",
+    "switchFailed": "Impossible de changer votre offre. Rien n’a changé. Réessayez dans un instant."
+  },
+  "checkout": {
+    "nothingToPay": "Il n’y a rien à payer",
+    "billingOff": "La facturation est désactivée sur ce déploiement de {app}, donc tous les comptes ont déjà un accès complet.",
+    "staffFloor": "Les comptes de l’équipe ont déjà accès à {pro}, inutile donc de s’abonner à une offre inférieure. Vous pouvez toujours passer à {elite} depuis la page des tarifs si vous le souhaitez.",
+    "unknownTitle": "Cette offre n’existe pas",
+    "unknownBody": "Le lien que vous avez suivi ne correspond à aucune offre actuelle. Rien n’a été débité.",
+    "headingYearly": "Passer à la facturation annuelle",
+    "headingNew": "Démarrez votre abonnement",
+    "lead": "{product} permet {count, plural, one {# scan} other {# scans}} par jour, dès que le paiement est validé.",
+    "scansPerDay": "{count, plural, one {# scan/jour} other {# scans/jour}}",
+    "yearlySubscription": "Abonnement annuel",
+    "monthlySubscription": "Abonnement mensuel",
+    "perYear": "{price}/an",
+    "perMonth": "{price}/mois",
+    "discount": "Remise annuelle ({percent})",
+    "discountIncluded": "Incluse",
+    "effectiveMonthly": "{price}/mois en équivalent",
+    "billedMonthly": "Facturé chaque mois",
+    "renewsYearly": "Se renouvelle chaque année à {price} jusqu’à résiliation. Sans essai et sans frais de mise en service.",
+    "renewsMonthly": "Se renouvelle chaque mois à {price} jusqu’à résiliation. Sans essai et sans frais de mise en service.",
+    "whatsIncluded": "Ce qui est inclus",
+    "cancelNote": "Le paiement est géré par Stripe, pas par nous. Résiliable à tout moment, sans engagement.",
+    "agree": "En vous abonnant, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>."
+  },
+  "success": {
+    "failedTitle": "Le paiement n’a pas abouti",
+    "failedBody": "Votre banque n’a pas finalisé ce paiement : rien n’a été débité et rien n’a changé sur votre compte. Vous pouvez réessayer avec la même carte ou une autre.",
+    "creditTitle": "Paiement reçu",
+    "creditBody": {
+      "ai": "Vos crédits IA sont en cours d’ajout à votre compte. Le solde affiché sur votre page de facturation fait foi. Merci de soutenir {app}.",
+      "github": "Vos crédits de revue GitHub sont en cours d’ajout à votre compte. Le solde affiché sur votre page de facturation fait foi. Merci de soutenir {app}.",
+      "browser": "Vos minutes de navigateur en direct sont en cours d’ajout à votre compte. Le solde affiché sur votre page de facturation fait foi. Merci de soutenir {app}."
+    },
+    "verifyingBody": "Cela prend en général quelques secondes. Votre carte a déjà été débitée.",
+    "pendingBody": "Stripe a pris le paiement, mais nous n’avons pas encore pu confirmer votre nouvelle offre. Cela peut arriver avec certains moyens de paiement. Actualisez cette page dans une minute ou consultez Profil > Facturation.",
+    "viewBalance": "Voir votre solde",
+    "viewBilling": "Voir les détails de facturation",
+    "planTitle": "Vous êtes sur l’offre {plan}",
+    "planTitleFallback": "Vous êtes sur votre nouvelle offre",
+    "planBody": "Votre carte a été débitée et la nouvelle limite de scans s’applique tout de suite. Merci de soutenir {app}.",
+    "support": "Besoin d’aide ? Contactez-nous via <support>notre équipe d’assistance</support>"
+  },
+  "error": {
+    "title": "Impossible de charger le paiement",
+    "description": "Un problème est survenu avant le chargement du formulaire de paiement. Rien n’a été débité."
+  }
+}

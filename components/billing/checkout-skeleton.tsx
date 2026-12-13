@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import { CheckoutShell } from "./checkout-shell";
@@ -24,10 +25,11 @@ import { PaymentFormSkeleton } from "./checkout-status";
  * shows before it mounts, not a second hand-drawn guess at the same thing.
  */
 export function CheckoutSkeleton() {
+  const t = useTranslations("billing");
   return (
     <CheckoutShell>
       <SkeletonRegion
-        label="Loading checkout"
+        label={t("skeleton.checkout")}
         className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-x-12 md:items-start"
       >
         {/* The heading is its own full-width grid row on the real page, so

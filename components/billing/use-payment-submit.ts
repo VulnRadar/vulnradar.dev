@@ -2,19 +2,7 @@
 
 import { useState } from "react";
 import { useElements, useStripe } from "@stripe/react-stripe-js";
-
-/**
- * The error copy both Stripe Elements checkouts show. Stripe almost always
- * gives a specific message; these are for the rare case it does not, and they
- * still name the failure and the fix rather than say "try again".
- */
-export const CHECKOUT_ERRORS = {
-  cardInvalid:
-    "Your card details did not validate. Check the card number, expiry date and CVC, then submit again. Nothing has been charged.",
-  stripeSilent:
-    "Stripe could not take the payment and did not say why. Nothing has been charged. Submit again, or use a different card.",
-  startFailed: "Failed to start checkout",
-} as const;
+import { useTranslations } from "next-intl";
 
 /**
  * The submit steps the subscription and credit checkouts share: the busy and
@@ -22,8 +10,14 @@ export const CHECKOUT_ERRORS = {
  * and confirming the payment without a redirect unless the method needs one.
  * Each step that fails has already set the message and cleared the busy
  * state, so a caller only has to stop.
+ *
+ * Stripe almost always gives a specific message, and it writes it in the
+ * language of the browser. The two sentences here (billing.errors) are for the
+ * rare case it gives none, and they still name the failure and the fix rather
+ * than say "try again".
  */
 export function usePaymentSubmit() {
+  const t = useTranslations("billing");
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -52,7 +46,7 @@ export function usePaymentSubmit() {
     async validateCard(): Promise<boolean> {
       const { error: submitError } = await elements!.submit();
       if (!submitError) return true;
-      fail(submitError.message ?? CHECKOUT_ERRORS.cardInvalid);
+      fail(submitError.message ?? t("errors.cardInvalid"));
       return false;
     },
 
@@ -78,7 +72,7 @@ export function usePaymentSubmit() {
           redirect: "if_required",
         });
       if (confirmError) {
-        fail(confirmError.message ?? CHECKOUT_ERRORS.stripeSilent);
+        fail(confirmError.message ?? t("errors.stripeSilent"));
         return false;
       }
       // Any other state (requires_action the browser could not complete,

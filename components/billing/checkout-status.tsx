@@ -3,6 +3,7 @@
 import type { Appearance } from "@stripe/stripe-js";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/ui/utils";
 
@@ -29,8 +30,9 @@ import { cn } from "@/lib/ui/utils";
  * form mounts. Only shown for the brief window before the theme is known
  * client-side. */
 export function PaymentFormSkeleton() {
+  const t = useTranslations("billing");
   return (
-    <div className="space-y-5" role="status" aria-label="Loading payment form">
+    <div className="space-y-5" role="status" aria-label={t("skeleton.payment")}>
       <div className="flex gap-2">
         <Skeleton className="h-10 flex-1 rounded-md" />
         <Skeleton className="h-10 flex-1 rounded-md" />

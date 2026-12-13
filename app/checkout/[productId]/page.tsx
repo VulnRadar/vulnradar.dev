@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { PLANS, PRODUCTS, getPlanFromProductId } from "@/lib/billing/catalog";
@@ -18,6 +19,7 @@ import {
 import { StripeCheckout } from "@/components/billing/stripe-checkout";
 // The credit checkouts print $10, not $10.00; so does this one now.
 import { formatUsd } from "@/components/billing/credit-kinds";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { CheckoutShell } from "@/components/billing/checkout-shell";
 import { PaymentFormSkeleton } from "@/components/billing/checkout-status";
 import { CheckoutMessage } from "@/components/billing/checkout-message";
@@ -28,6 +30,9 @@ export default function CheckoutPage({
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = use(params);
+  const t = useTranslations("billing");
+  const fmt = useFormatters();
+  const price = (cents: number) => formatUsd(cents, fmt);
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [hasActiveSubscription, setHasActiveSubscription] = useState(false);
@@ -58,6 +63,11 @@ export default function CheckoutPage({
   const monthlyPrice = product ? product.priceInCents / 100 : 0;
   const isYearly = product?.interval === "year";
   const effectiveMonthly = isYearly ? monthlyPrice / 12 : monthlyPrice;
+  // The yearly discount is whatever the catalog's yearly price works out to,
+  // so the percentage in the copy cannot drift from the amount charged.
+  const yearlyDiscount =
+    isYearly && plan ? 1 - monthlyPrice / (plan.priceInCents / 100) / 12 : 0;
+  const planNameOf = (id: string) => PLANS.find((p) => p.id === id)?.name ?? id;
 
   useEffect(() => {
     // An unknown productId is knowable synchronously from PRODUCTS -- the
@@ -98,11 +108,11 @@ export default function CheckoutPage({
   if (!BILLING_ENABLED) {
     return (
       <CheckoutMessage
-        title="There is nothing to pay for"
-        description={`Billing is switched off on this ${APP_NAME} deployment, so every account already has full access.`}
+        title={t("checkout.nothingToPay")}
+        description={t("checkout.billingOff", { app: APP_NAME })}
         action={
           <Button size="lg" className="h-11 px-6 gap-2" asChild>
-            <Link href={ROUTES.DASHBOARD}>Go to Scanner</Link>
+            <Link href={ROUTES.DASHBOARD}>{t("goToScanner")}</Link>
           </Button>
         }
       />
@@ -112,11 +122,14 @@ export default function CheckoutPage({
   if (isStaffAccount && isBelowStaffFloor) {
     return (
       <CheckoutMessage
-        title="There is nothing to pay for"
-        description="Staff accounts already have Pro Supporter access, so there is no need to subscribe to a lower plan. You can still upgrade to Elite Supporter from the pricing page if you want it."
+        title={t("checkout.nothingToPay")}
+        description={t("checkout.staffFloor", {
+          pro: planNameOf("pro_supporter"),
+          elite: planNameOf("elite_supporter"),
+        })}
         action={
           <Button size="lg" className="h-11 px-6 gap-2" asChild>
-            <Link href={ROUTES.PRICING}>View plans</Link>
+            <Link href={ROUTES.PRICING}>{t("viewPlans")}</Link>
           </Button>
         }
       />
@@ -126,11 +139,11 @@ export default function CheckoutPage({
   if (!product || !plan) {
     return (
       <CheckoutMessage
-        title="That plan does not exist"
-        description="The link you followed does not match a current plan. Nothing has been charged."
+        title={t("checkout.unknownTitle")}
+        description={t("checkout.unknownBody")}
         action={
           <Button size="lg" className="h-11 px-6 gap-2" asChild>
-            <Link href={ROUTES.PRICING}>View plans</Link>
+            <Link href={ROUTES.PRICING}>{t("viewPlans")}</Link>
           </Button>
         }
       />
@@ -141,17 +154,16 @@ export default function CheckoutPage({
     return (
       <CheckoutMessage
         tone="success"
-        title="You are subscribed"
-        description={
-          <>
-            Your account is on{" "}
-            <span className="font-medium text-foreground">{plan.name}</span>{" "}
-            now. The new scan limit applies immediately.
-          </>
-        }
+        title={t("subscription.verifiedTitle")}
+        description={t.rich("subscription.verifiedBody", {
+          plan: plan.name,
+          strong: (chunks) => (
+            <span className="font-medium text-foreground">{chunks}</span>
+          ),
+        })}
         action={
           <Button size="lg" className="h-11 px-6 gap-2" asChild>
-            <Link href={ROUTES.DASHBOARD}>Start scanning</Link>
+            <Link href={ROUTES.DASHBOARD}>{t("startScanning")}</Link>
           </Button>
         }
       />
@@ -185,11 +197,10 @@ export default function CheckoutPage({
               120px tall. */}
         <div className="md:col-span-2">
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
-            {isYearly ? "Switch to yearly billing" : "Start your subscription"}
+            {isYearly ? t("checkout.headingYearly") : t("checkout.headingNew")}
           </h1>
           <p className="text-muted-foreground">
-            {product.name} runs {dailyScans} scans a day, starting the moment
-            payment goes through.
+            {t("checkout.lead", { product: product.name, count: dailyScans })}
           </p>
         </div>
 
@@ -221,7 +232,7 @@ export default function CheckoutPage({
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-semibold text-lg">{product.name}</p>
                   <p className="text-sm font-medium tabular-nums text-muted-foreground">
-                    {dailyScans} scans/day
+                    {t("checkout.scansPerDay", { count: dailyScans })}
                   </p>
                 </div>
                 <p className="text-sm text-muted-foreground mt-0.5">
@@ -234,18 +245,23 @@ export default function CheckoutPage({
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
                       {isYearly
-                        ? "Yearly subscription"
-                        : "Monthly subscription"}
+                        ? t("checkout.yearlySubscription")
+                        : t("checkout.monthlySubscription")}
                     </span>
                     <span className="font-medium">
-                      {formatUsd(Math.round(monthlyPrice * 100))}/
-                      {isYearly ? "yr" : "mo"}
+                      {t(isYearly ? "checkout.perYear" : "checkout.perMonth", {
+                        price: price(Math.round(monthlyPrice * 100)),
+                      })}
                     </span>
                   </div>
                   {isYearly && (
                     <div className="flex justify-between text-[hsl(var(--success))]">
-                      <span>Annual discount (20% off)</span>
-                      <span>Included</span>
+                      <span>
+                        {t("checkout.discount", {
+                          percent: fmt.percent(yearlyDiscount) ?? "",
+                        })}
+                      </span>
+                      <span>{t("checkout.discountIncluded")}</span>
                     </div>
                   )}
                 </div>
@@ -253,22 +269,29 @@ export default function CheckoutPage({
                 <Separator className="my-4" />
 
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold">Total today</span>
+                  <span className="font-semibold">{t("totalToday")}</span>
                   <div className="text-right">
                     <span className="text-2xl font-semibold tabular-nums">
-                      {formatUsd(Math.round(monthlyPrice * 100))}
+                      {price(Math.round(monthlyPrice * 100))}
                     </span>
                     <p className="text-xs text-muted-foreground">
                       {isYearly
-                        ? `${formatUsd(Math.round(effectiveMonthly * 100))}/mo effective`
-                        : "Billed monthly"}
+                        ? t("checkout.effectiveMonthly", {
+                            price: price(Math.round(effectiveMonthly * 100)),
+                          })
+                        : t("checkout.billedMonthly")}
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground mt-3">
-                  Renews {isYearly ? "every year" : "every month"} at{" "}
-                  {formatUsd(Math.round(monthlyPrice * 100))} until you cancel.
-                  No trial, no separate setup fee.
+                  {t(
+                    isYearly
+                      ? "checkout.renewsYearly"
+                      : "checkout.renewsMonthly",
+                    {
+                      price: price(Math.round(monthlyPrice * 100)),
+                    },
+                  )}
                 </p>
               </div>
             </div>
@@ -283,7 +306,7 @@ export default function CheckoutPage({
                   the summary states that number four lines above. */}
             <div className="mt-6">
               <h2 className="text-sm font-medium text-foreground mb-2">
-                What&apos;s included
+                {t("checkout.whatsIncluded")}
               </h2>
               <ul className="list-disc pl-4 space-y-1.5 text-sm text-muted-foreground marker:text-muted-foreground/50">
                 {plan.features.slice(0, 5).map((feature, i) => (
@@ -295,7 +318,7 @@ export default function CheckoutPage({
             </div>
 
             <p className="text-xs text-muted-foreground mt-6">
-              Payment handled by Stripe, not us. Cancel anytime, no lock-in.
+              {t("checkout.cancelNote")}
             </p>
           </div>
         </div>
@@ -304,7 +327,9 @@ export default function CheckoutPage({
         <div>
           <div className="sticky top-24">
             <div className="rounded-xl border border-border bg-card p-6">
-              <h2 className="text-base font-semibold mb-5">Payment details</h2>
+              <h2 className="text-base font-semibold mb-5">
+                {t("paymentDetails")}
+              </h2>
               {/* hasActiveSubscription is what the auth request is for, and
                     it decides whether Stripe opens a new subscription or an
                     upgrade, so the form cannot be mounted before it lands.
@@ -325,21 +350,24 @@ export default function CheckoutPage({
             </div>
 
             <p className="text-center text-xs text-muted-foreground mt-4">
-              By subscribing, you agree to our{" "}
-              <Link
-                href="/legal/terms"
-                className="underline hover:text-foreground"
-              >
-                Terms of Service
-              </Link>{" "}
-              and{" "}
-              <Link
-                href="/legal/privacy"
-                className="underline hover:text-foreground"
-              >
-                Privacy Policy
-              </Link>
-              .
+              {t.rich("checkout.agree", {
+                terms: (chunks) => (
+                  <Link
+                    href="/legal/terms"
+                    className="underline hover:text-foreground"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+                privacy: (chunks) => (
+                  <Link
+                    href="/legal/privacy"
+                    className="underline hover:text-foreground"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
           </div>
         </div>

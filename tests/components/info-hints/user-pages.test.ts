@@ -161,21 +161,6 @@ const ROWS: Row[] = [
     moved: ["Everyone on a team can open every report"],
     kept: ["A team shares its scans."],
   },
-  {
-    id: "UP-12/13",
-    file: CREDITS,
-    label: "About credits",
-    moved: [
-      "A balance is spent only after",
-      "AI credits and GitHub review credits are priced identically",
-    ],
-    kept: [
-      "Three separate balances, one for each metered feature.",
-      "Every top-up is one payment",
-    ],
-    // credit-kinds.test.ts asserts the file still carries this phrase.
-    inside: ["priced identically"],
-  },
 ];
 
 // JSX text is line-wrapped, so compare with whitespace collapsed.
@@ -249,5 +234,44 @@ describe("the team sentence stays conditional", () => {
   it("is gated on teams.assignable inside the domains hint", () => {
     const source = fs.readFileSync(path.join(ROOT, DOMAINS_SECTION), "utf8");
     expect(source).toMatch(/teams\.assignable\.length > 0 && \(\s*<span/);
+  });
+});
+
+/**
+ * UP-12/13 on the credits page. Its words are in the billing catalog now, so
+ * the hint's label and sentences are keys rather than literals: what is pinned
+ * is that the two explanatory sentences sit inside the hint, that the short
+ * lines stay outside it, and what the English says.
+ */
+describe("UP-12/13 in components/billing/credits-overview.tsx", () => {
+  const hint = findInfoHints(CREDITS)[0];
+  const outside = flat(textOutsideHints(CREDITS));
+  const en = CATALOG.en.billing.overview;
+
+  it("has the hint, named from the catalog for what it explains", () => {
+    expect(hint?.hasLabel).toBe(true);
+    expect(flat(fs.readFileSync(path.join(ROOT, CREDITS), "utf8"))).toContain(
+      't("overview.hintLabel")',
+    );
+    expect(en.hintLabel).toBe("About credits");
+  });
+
+  it("keeps both explanations inside the hint and out of the page text", () => {
+    const inside = flat((hint?.childText ?? []).join(" "));
+    expect(inside).toContain("overview.hintSpent");
+    expect(inside).toContain("overview.hintPriced");
+    expect(outside).not.toContain("overview.hintSpent");
+    expect(outside).not.toContain("overview.hintPriced");
+    expect(en.hintSpent).toContain("A balance is spent only after");
+    expect(en.hintPriced).toContain("priced identically");
+  });
+
+  it("keeps the line that has to stay visible", () => {
+    const source = flat(fs.readFileSync(path.join(ROOT, CREDITS), "utf8"));
+    expect(source).toContain('t("overview.lead")');
+    expect(en.lead).toBe(
+      "Three separate balances, one for each metered feature.",
+    );
+    expect(en.footer).toContain("Every top-up is one payment");
   });
 });

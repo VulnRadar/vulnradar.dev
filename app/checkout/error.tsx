@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("billing");
   return (
     <RouteError
       area="Checkout"
-      title="Couldn’t load checkout"
-      description="Something went wrong before the payment form loaded. Nothing has been charged."
+      title={t("error.title")}
+      description={t("error.description")}
       error={error}
       reset={reset}
       chrome="public"

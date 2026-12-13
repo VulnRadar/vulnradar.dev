@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, renderHook } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
+import { getMessages } from "@/lib/i18n/messages";
 
 /**
  * usePaymentSubmit is the submit path both Stripe checkouts share. What it
@@ -21,8 +23,11 @@ vi.mock("@stripe/react-stripe-js", () => ({
   useElements: () => ({ submit: stripe.submit }),
 }));
 
-const { usePaymentSubmit, CHECKOUT_ERRORS } =
+const { usePaymentSubmit } =
   await import("@/components/billing/use-payment-submit");
+
+// The two fallbacks are catalog sentences now: read them the way the page does.
+const { errors: CHECKOUT_ERRORS } = (await getMessages("en")).billing;
 
 const NOT_COMPLETED = "Your bank did not complete the payment.";
 
@@ -32,7 +37,7 @@ beforeEach(() => {
 });
 
 function started() {
-  const hook = renderHook(() => usePaymentSubmit());
+  const hook = renderHook(() => usePaymentSubmit(), { wrapper: Intl });
   act(() => {
     expect(hook.result.current.begin()).toBe(true);
   });

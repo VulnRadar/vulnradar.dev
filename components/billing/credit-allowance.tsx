@@ -1,39 +1,38 @@
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
-import { formatCount, type CreditKind } from "./credit-kinds";
+import type { CreditKind } from "./credit-kinds";
+import { useCreditFormat } from "./credit-format";
 import type { CreditSnapshot } from "./credit-usage";
-
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 /**
  * A reset time written in UTC, deterministically.
  *
- * Not toLocaleString(): these pages render on the server and hydrate in the
- * browser, and a locale-dependent date string differs between the two, which
+ * Not the browser's own zone: these pages render on the server and hydrate in
+ * the browser, and a zone-dependent date string differs between the two, which
  * is a hydration mismatch on the first paint of a page whose whole job is
  * showing correct numbers immediately. UTC is also the clock the allowance
  * actually resets on (lib/billing/browserbase-usage.ts's period boundary is
- * Date.UTC), so this is the honest label rather than a convenient one.
+ * Date.UTC), so this is the honest label rather than a convenient one. The
+ * words and the order of day and month are the reader's language's, from the
+ * provider's locale, which the server and the browser share.
  */
-export function formatResetUtc(iso: string, withTime: boolean): string {
-  const d = new Date(iso);
-  const day = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-  if (!withTime) return day;
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${day}, ${hh}:${mm} UTC`;
+export function formatResetUtc(
+  iso: string,
+  withTime: boolean,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    ...(withTime
+      ? {
+          hour: "2-digit" as const,
+          minute: "2-digit" as const,
+          timeZoneName: "short" as const,
+        }
+      : {}),
+  }).format(new Date(iso));
 }
 
 /** Free allowance left in the current period, floored at zero: a plan can be
@@ -52,27 +51,30 @@ function freeRemaining(snapshot: CreditSnapshot): number {
  * is deliberately NOT in here: it is the row's own headline number, and saying
  * it twice in one view is exactly the repetition this page set out to remove.
  */
-export function allowanceSentence(
-  kind: CreditKind,
-  snapshot: CreditSnapshot,
-): string {
-  if (snapshot.usingOwnKey) {
-    return "Your own AI provider key is configured, so this allowance never applies to you.";
-  }
-  if (snapshot.freeLimit === -1) {
-    return "No cap on this plan, so nothing is drawing your purchased balance down.";
-  }
-  if (snapshot.freeLimit === 0) {
-    return `Your plan includes no free ${kind.unitMany} for this, so purchased ${kind.unitMany} are the only ones that work.`;
-  }
-  const period =
-    kind.period === "month"
-      ? "this month"
-      : `this ${snapshot.windowHours}-hour window`;
-  const resets = formatResetUtc(snapshot.resetsAt, kind.period === "window");
-  return `${formatCount(freeRemaining(snapshot))} of ${formatCount(
-    snapshot.freeLimit,
-  )} free ${kind.unitMany} left ${period}, resetting ${resets}.`;
+export function useAllowanceSentence() {
+  const t = useTranslations("billing");
+  const locale = useLocale();
+  const { count, unit } = useCreditFormat();
+  return (kind: CreditKind, snapshot: CreditSnapshot): string => {
+    if (snapshot.usingOwnKey) return t("allowance.ownKey");
+    if (snapshot.freeLimit === -1) return t("allowance.uncapped");
+    if (snapshot.freeLimit === 0)
+      return t("allowance.none", { unit: unit(kind.id) });
+    const resets = formatResetUtc(
+      snapshot.resetsAt,
+      kind.period === "window",
+      locale,
+    );
+    const values = {
+      unit: unit(kind.id),
+      left: count(freeRemaining(snapshot)),
+      limit: count(snapshot.freeLimit),
+      resets,
+    };
+    return kind.period === "month"
+      ? t("allowance.leftMonth", values)
+      : t("allowance.leftWindow", { ...values, hours: snapshot.windowHours });
+  };
 }
 
 /**
@@ -85,7 +87,7 @@ export function allowanceSentence(
  * allowance still to come, then the purchased balance beyond it. The shape is
  * the mechanic, which is why it is worth drawing at all.
  *
- * aria-hidden on purpose: allowanceSentence() beside it already states both
+ * aria-hidden on purpose: the allowance sentence beside it already states both
  * numbers, and a progressbar role here would have to pick one of the two
  * pools to be its value.
  */

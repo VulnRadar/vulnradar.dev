@@ -2,9 +2,10 @@
 
 import { useCallback, useState } from "react";
 import { Elements, PaymentElement } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, type StripeElementLocale } from "@stripe/stripe-js";
 import { Loader2 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -17,7 +18,7 @@ import {
   confirmBrowserbaseCreditPurchase,
 } from "@/app/actions/stripe";
 import { CHECKOUT_CONFIRM_BACKOFF_MS } from "./checkout-confirm";
-import { CHECKOUT_ERRORS, usePaymentSubmit } from "./use-payment-submit";
+import { usePaymentSubmit } from "./use-payment-submit";
 import {
   CheckoutStatus,
   PaymentFormSkeleton,
@@ -25,11 +26,11 @@ import {
 } from "./checkout-status";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
-  formatUsd,
   type CreditKind,
   type CreditKindId,
   type CreditTier,
 } from "./credit-kinds";
+import { useCreditFormat } from "./credit-format";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!,
@@ -151,6 +152,8 @@ function CheckoutForm({
   tier: CreditTier;
   onSuccess: (amount: number, balance: number) => void;
 }) {
+  const t = useTranslations("billing");
+  const { usd, unit } = useCreditFormat();
   const { ready, isProcessing, error, fail, begin, validateCard, confirm } =
     usePaymentSubmit();
   const { status, run } = useConfirmPurchase(kind.id, onSuccess);
@@ -167,15 +170,16 @@ function CheckoutForm({
     let paymentIntent: { clientSecret: string; paymentIntentId: string };
     try {
       paymentIntent = await FLOWS[kind.id].createIntent(tier.id);
-    } catch (err) {
-      fail(err instanceof Error ? err.message : CHECKOUT_ERRORS.startFailed);
+    } catch {
+      // Not the server's sentence: it is English.
+      fail(t("errors.startFailed"));
       return;
     }
 
     const paid = await confirm(
       paymentIntent.clientSecret,
       kind.successKind,
-      `Your bank did not complete the payment, so nothing has been charged and no ${kind.unitMany} were added. Submit again, or use a different card.`,
+      t("credit.notCompleted", { unit: unit(kind.id) }),
     );
     if (paid) await run(paymentIntent.paymentIntentId);
   };
@@ -184,8 +188,8 @@ function CheckoutForm({
     return (
       <CheckoutStatus
         tone="progress"
-        title={`Payment taken. Adding your ${kind.unitMany}`}
-        description="This usually lands in a few seconds. Your card has already been charged, so it is safe to leave."
+        title={t("credit.confirmingTitle", { unit: unit(kind.id) })}
+        description={t("confirmingBody")}
         action={
           <Button
             variant="ghost"
@@ -194,7 +198,7 @@ function CheckoutForm({
             className="text-muted-foreground hover:text-foreground"
           >
             <Link href={`${ROUTES.PROFILE}?tab=billing`}>
-              Go to Billing now
+              {t("credit.goToBillingNow")}
             </Link>
           </Button>
         }
@@ -206,8 +210,8 @@ function CheckoutForm({
     return (
       <CheckoutStatus
         tone="warning"
-        title="Still confirming"
-        description="Stripe took the payment, but we have not been able to confirm it yet. This can happen with some payment methods. Refresh this page in a minute, or check Profile > Billing."
+        title={t("stillConfirming")}
+        description={t("credit.pendingBody")}
         action={
           <Button
             size="lg"
@@ -215,7 +219,9 @@ function CheckoutForm({
             variant="outline"
             asChild
           >
-            <Link href={`${ROUTES.PROFILE}?tab=billing`}>Go to Billing</Link>
+            <Link href={`${ROUTES.PROFILE}?tab=billing`}>
+              {t("goToBilling")}
+            </Link>
           </Button>
         }
       />
@@ -235,13 +241,13 @@ function CheckoutForm({
         {isProcessing ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Taking payment...
+            {t("takingPayment")}
           </>
         ) : (
           // The amount, on the button that charges it. "Buy tokens" made the
           // reader look back up at the summary to find out what pressing it
           // would cost.
-          `Pay ${formatUsd(tier.priceInCents)}`
+          t("credit.pay", { price: usd(tier.priceInCents) })
         )}
       </Button>
     </form>
@@ -259,6 +265,7 @@ export function CreditCheckout({
   onSuccess: (amount: number, balance: number) => void;
 }) {
   const { resolvedTheme } = useTheme();
+  const locale = useLocale();
 
   // resolvedTheme is undefined until next-themes mounts client-side: wait for
   // it rather than flashing the wrong-themed Stripe form.
@@ -279,6 +286,10 @@ export function CreditCheckout({
         amount: tier.priceInCents,
         currency: "usd",
         appearance: stripeAppearance(isDark),
+        // The form's own labels and errors, in the language of the page: left
+        // to "auto" Stripe follows the browser, which can disagree with the
+        // language the reader picked here.
+        locale: locale as StripeElementLocale,
       }}
     >
       <CheckoutForm kind={kind} tier={tier} onSuccess={onSuccess} />

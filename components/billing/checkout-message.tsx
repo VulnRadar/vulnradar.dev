@@ -1,4 +1,5 @@
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -68,11 +69,12 @@ const TONE: Record<
  * read its own query string yet, let alone asked the server.
  */
 export function CheckoutReturningMessage() {
+  const t = useTranslations("billing");
   return (
     <CheckoutMessage
       tone="progress"
-      title="Confirming your payment"
-      description="You have just come back from Stripe. This takes a few seconds."
+      title={t("returning.title")}
+      description={t("returning.body")}
     />
   );
 }

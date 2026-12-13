@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,9 +39,10 @@ function BalanceBlockSkeleton() {
 }
 
 export function CreditsHubSkeleton() {
+  const t = useTranslations("billing");
   return (
     <AppPageShell maxWidth="max-w-5xl">
-      <SkeletonRegion label="Loading credits" className="gap-8">
+      <SkeletonRegion label={t("skeleton.credits")} className="gap-8">
         <div className="max-w-2xl space-y-2">
           <Skeleton className="h-7 sm:h-8 w-28" />
           <Skeleton className="h-4 w-full" />
@@ -80,9 +82,10 @@ export function CreditsHubSkeleton() {
 }
 
 export function CreditTopUpSkeleton() {
+  const t = useTranslations("billing");
   return (
     <AppPageShell maxWidth="max-w-5xl">
-      <SkeletonRegion label="Loading credit options" className="gap-6">
+      <SkeletonRegion label={t("skeleton.creditOptions")} className="gap-6">
         <div>
           {/* The "All credits" pill is 44px on a phone and 32px from sm up
               (components/billing/credit-topup.tsx), so the placeholder shrinks
