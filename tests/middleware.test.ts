@@ -186,21 +186,6 @@ describe("middleware: security headers", () => {
     }
   });
 
-  it("tells shared caches that a page varies by the language cookie and Accept-Language", () => {
-    for (const cookie of [undefined, "vr_locale=es"]) {
-      const vary = (
-        middleware(makeRequest("/pricing", { cookie })).headers.get("Vary") ??
-        ""
-      )
-        .toLowerCase()
-        .split(",")
-        .map((s) => s.trim());
-      expect(vary).toEqual(
-        expect.arrayContaining(["cookie", "accept-language"]),
-      );
-    }
-  });
-
   it("does not set the deprecated X-XSS-Protection header", () => {
     const res = middleware(makeRequest("/landing"));
     expect(res.headers.get("X-XSS-Protection")).toBeNull();

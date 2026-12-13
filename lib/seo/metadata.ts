@@ -35,6 +35,12 @@ interface PageSeoOptions {
   /** Set for authenticated or tokenised pages that must stay out of search. */
   noIndex?: boolean;
   /**
+   * Leave the hreflang set off. For a URL variant that is kept out of search
+   * by an X-Robots-Tag header rather than by its metadata (the ?redirect=
+   * forms of /login and /signup), since only an indexable page carries one.
+   */
+  omitLanguages?: boolean;
+  /**
    * Overrides the configured social card. A page that passes one has a card
    * that draws its own title, so its alt is the full title. The default card
    * draws the wordmark and a sample report instead, and says so in its alt.
@@ -77,6 +83,7 @@ export function pageMetadata({
   publishedTime,
   isSectionRoot = false,
   absoluteTitle = false,
+  omitLanguages = false,
 }: PageSeoOptions): Metadata {
   const url = `${APP_URL}${path}`;
   // The root layout applies a "%s | <app>" template, so `title` here is the
@@ -99,9 +106,10 @@ export function pageMetadata({
     description,
     ...(keywords?.length ? { keywords } : {}),
     // The hreflang set is the one the sitemap carries too (lib/seo/alternates.ts).
-    alternates: noIndex
-      ? { canonical: url }
-      : { canonical: url, languages: pageAlternates(path) },
+    alternates:
+      noIndex || omitLanguages
+        ? { canonical: url }
+        : { canonical: url, languages: pageAlternates(path) },
     robots: noIndex
       ? { index: false, follow: false, nocache: true }
       : {

@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: TITLE,
     description: DESCRIPTION,
     path: "/login",
-    noIndex: (await headers()).get("x-vr-noindex") === "1",
+    omitLanguages: (await headers()).get("x-vr-noindex") === "1",
     // Clean /login stays indexable and in the sitemap. Its ?redirect=<path>
     // variants (a protected page bouncing an anonymous visitor here) canonicalise
     // to the clean /login, and middleware.ts sends them with X-Robots-Tag:

@@ -20,6 +20,7 @@ import {
   localPlainHttpApplies,
   refuseUnservablePath,
   trustedProxyCidr,
+  varyPagesByLocale,
 } from "./lib/server/http-front.mjs";
 
 /**
@@ -37,6 +38,7 @@ export function createFrontServer(getRequestHandler, env = process.env) {
       enforceForwardedFor(req, trustedProxyCidr(env));
       capRequestBody(req, res);
       if (refuseUnservablePath(req, env)) return;
+      varyPagesByLocale(res);
       await getRequestHandler()(req, res);
     } catch (err) {
       // Not req.url: console.error is persisted to the admin error log, and

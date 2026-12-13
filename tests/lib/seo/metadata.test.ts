@@ -304,4 +304,15 @@ describe("pageMetadata: home title and hreflang", () => {
     const meta = privatePageMetadata("Dashboard", "/dashboard");
     expect(meta.alternates).toEqual({ canonical: `${APP_URL}/dashboard` });
   });
+
+  it("declares no languages when asked to, and stays indexable", () => {
+    const meta = pageMetadata({
+      title: "Sign in",
+      description: "Sign in to the app.",
+      path: "/login",
+      omitLanguages: true,
+    });
+    expect(meta.alternates).toEqual({ canonical: `${APP_URL}/login` });
+    expect(meta.robots).toMatchObject({ index: true });
+  });
 });

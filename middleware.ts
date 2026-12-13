@@ -854,14 +854,9 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // the canonical path, the one every rule here was decided on.
   requestHeaders.set(PATHNAME_HEADER, decisionPath);
 
-  // /login?redirect=<path> and /signup?redirect=<path> go out with
-  // X-Robots-Tag: noindex below; their layouts read this to leave the hreflang
-  // set off too, since only a page that wants indexing should carry one.
-  const isAuthRedirectVariant =
-    (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
-    request.nextUrl.searchParams.has("redirect");
-  if (isAuthRedirectVariant) requestHeaders.set(NOINDEX_HEADER, "1");
-  else requestHeaders.delete(NOINDEX_HEADER);
+  // Set below only for the login and signup ?redirect variants; a
+  // client-sent copy is never passed on.
+  requestHeaders.delete(NOINDEX_HEADER);
 
   // The version marker selects a response shape and nothing else. Set (never
   // appended) on every API request, so a client-sent value is overwritten,
@@ -885,12 +880,6 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
           })
         : NextResponse.next({ request: { headers: requestHeaders } });
     finish(response);
-    // A page's <html lang> and copy follow the vr_locale cookie and
-    // Accept-Language, so a shared cache must key on both. Next appends its
-    // own RSC values to this rather than replacing it.
-    if (r.kind === "page") {
-      response.headers.append("Vary", "Cookie, Accept-Language");
-    }
     if (isEmbeddableBadgeImage(r)) {
       response.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
     }
@@ -1086,6 +1075,13 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
           NextResponse.redirect(new URL(ROUTES.DASHBOARD, request.url)),
         );
       }
+      // /login?redirect=<path> and /signup?redirect=<path> go out with
+      // X-Robots-Tag: noindex below; their layouts read this to leave the
+      // hreflang set off too, since only an indexable page carries one.
+      const isAuthRedirectVariant =
+        (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
+        request.nextUrl.searchParams.has("redirect");
+      if (isAuthRedirectVariant) requestHeaders.set(NOINDEX_HEADER, "1");
       const publicResponse = passThrough();
       // A protected page bounces an anonymous visitor (and a crawler following
       // a footer link) to /login?redirect=<path>. Each of those is the login

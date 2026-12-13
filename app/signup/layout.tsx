@@ -6,11 +6,12 @@ import { APP_NAME, BILLING_PLAN_LIMITS } from "@/lib/config/constants";
 
 const TITLE = "Create a Free Scanner Account, No Card";
 
-// ?redirect=<path> variants are noindex (middleware.ts), so they drop hreflang.
+// ?redirect=<path> variants are noindex by header (middleware.ts), so they
+// drop hreflang.
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: TITLE,
-    noIndex: (await headers()).get("x-vr-noindex") === "1",
+    omitLanguages: (await headers()).get("x-vr-noindex") === "1",
     // A plain template with the sentinel handled after it, not a ternary inside:
     // scripts/knowledge/compile-features-knowledge.mjs reads this literal and can
     // only resolve simple interpolations, and -1 means unlimited.
