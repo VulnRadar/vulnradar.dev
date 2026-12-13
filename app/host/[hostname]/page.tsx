@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ArrowRight, ScanSearch, ShieldQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
@@ -36,6 +37,7 @@ import { DomainTakedownLine } from "@/components/host/domain-takedown-line";
 import { ReportHead } from "@/components/host/report-head";
 
 export default function HostReportPage() {
+  const t = useTranslations("host");
   const params = useParams();
   const hostname = params.hostname as string;
 
@@ -46,7 +48,7 @@ export default function HostReportPage() {
     HostScoreTrendPoint[] | null | undefined
   >(undefined);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
   );
@@ -101,7 +103,7 @@ export default function HostReportPage() {
       ]);
       if (cancelled) return;
       if (report) setData(report);
-      else setError("Could not load this host's report.");
+      else setFailed(true);
       setTrendPoints(trend);
       setLoading(false);
     }
@@ -157,14 +159,14 @@ export default function HostReportPage() {
 
   return (
     <PublicPageShell
-      badge="Host Report"
+      badge={t("badge")}
       maxWidth="max-w-5xl"
       padding="py-6 sm:py-8"
     >
       <div className="flex flex-col gap-6">
         {loading && <SharedScanSkeleton />}
 
-        {!loading && error && (
+        {!loading && failed && (
           <div className="flex flex-col items-center gap-5 py-20 text-center">
             <ShieldQuestion
               aria-hidden
@@ -172,16 +174,16 @@ export default function HostReportPage() {
             />
             <div className="flex max-w-sm flex-col gap-2">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                Something went wrong
+                {t("errorTitle")}
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {error}
+                {t("loadFailed")}
               </p>
             </div>
           </div>
         )}
 
-        {!loading && !error && data && !data.known && (
+        {!loading && !failed && data && !data.known && (
           <div className="flex flex-col items-center gap-5 py-20 text-center">
             <ShieldQuestion
               aria-hidden
@@ -189,12 +191,10 @@ export default function HostReportPage() {
             />
             <div className="flex max-w-md flex-col gap-2">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                {data.host} hasn&rsquo;t been scanned yet
+                {t("notScannedTitle", { host: data.host })}
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                No public {APP_NAME} scan has run against this host. Run one
-                and, unless you mark it private, this page fills in with the
-                result.
+                {t("notScannedBody", { app: APP_NAME })}
               </p>
             </div>
             <Button asChild size="lg" className="h-11 gap-2 px-6">
@@ -205,14 +205,14 @@ export default function HostReportPage() {
               <Link
                 href={`${ROUTES.DEMO}?url=${encodeURIComponent(data.host)}`}
               >
-                Scan {data.host} now
+                {t("scanHostNow", { host: data.host })}
                 <ArrowRight aria-hidden className="h-4 w-4" />
               </Link>
             </Button>
           </div>
         )}
 
-        {!loading && !error && result && (
+        {!loading && !failed && result && (
           <div className="flex flex-col gap-5">
             {selectedIssue ? (
               <IssueDetail
@@ -235,13 +235,12 @@ export default function HostReportPage() {
                   }
                   sub={
                     <p className="text-xs text-muted-foreground">
-                      The latest public {APP_NAME} scan of this host. Anyone
-                      with this link can see it; no account needed.
+                      {t("latestScan", { app: APP_NAME })}
                     </p>
                   }
                   siteUrl={result.url}
                   ctaHref={ROUTES.DEMO}
-                  ctaLabel="Scan your own site"
+                  ctaLabel={t("scanOwnSite")}
                   onBack={canGoBack ? () => router.back() : undefined}
                   menu={<ScanActionsMenu result={result} isOwner={false} />}
                 />
@@ -271,7 +270,7 @@ export default function HostReportPage() {
                   {(data?.autoTags ?? []).length > 0 && (
                     <div className="p-4">
                       <h2 className="mb-2 text-base font-semibold tracking-tight text-foreground">
-                        Tags
+                        {t("tags")}
                       </h2>
                       <ScanTags
                         scanId={0}
@@ -302,11 +301,12 @@ export default function HostReportPage() {
                     />
                     <div>
                       <p className="text-sm font-semibold text-foreground">
-                        Scan your own site
+                        {t("scanOwnSite")}
                       </p>
                       <p className="mt-0.5 text-sm text-muted-foreground">
-                        Same {result.summary.total > 0 ? "checks" : "engine"},
-                        no signup required to see the first result.
+                        {result.summary.total > 0
+                          ? t("ctaBodyChecks")
+                          : t("ctaBodyEngine")}
                       </p>
                     </div>
                   </div>
@@ -317,7 +317,7 @@ export default function HostReportPage() {
                     data-primary-action
                   >
                     <Link href={ROUTES.DEMO}>
-                      Scan a URL
+                      {t("scanUrl")}
                       <ArrowRight aria-hidden className="h-4 w-4" />
                     </Link>
                   </Button>

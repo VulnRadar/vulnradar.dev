@@ -1,1 +1,11 @@
-{}
+{
+  "title": "Superfície de ataque",
+  "aboutLabel": "Sobre a sua superfície de ataque",
+  "aboutVerify": "Verificar um domínio prova que ele é seu: um domínio raiz verificado cobre todos os subdomínios abaixo dele e libera sondagem ativa, varreduras de portas, escaneamentos autenticados e descoberta de subdomínios nesses ativos.",
+  "aboutSay": "Isso também dá a você voz sobre os escaneamentos que outras pessoas executam. Abra Gerenciar em um domínio verificado para ver todos os escaneamentos dele que qualquer pessoa pode ler, tirá-los da visão pública, revogar seus links de compartilhamento ou desligar por completo o escaneamento do domínio.",
+  "subtitle": "Os domínios cuja propriedade você comprovou.",
+  "offTitle": "A verificação de domínio está desativada",
+  "offDescription": "Esta instalação roda com a verificação de domínio desativada, então não há portfólio para adicionar nada aqui. Os escaneamentos continuam funcionando para qualquer URL que você colar.",
+  "errorTitle": "Não foi possível carregar a sua superfície de ataque",
+  "errorDescription": "Algo deu errado ao carregar seus domínios e hosts. Nada foi removido."
+}

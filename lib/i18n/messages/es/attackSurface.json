@@ -1,1 +1,11 @@
-{}
+{
+  "title": "Superficie de ataque",
+  "aboutLabel": "Acerca de tu superficie de ataque",
+  "aboutVerify": "Verificar un dominio demuestra que es tuyo: un dominio apex verificado cubre todos los subdominios que cuelgan de él y desbloquea el sondeo activo, los barridos de puertos, los análisis autenticados y el descubrimiento de subdominios en esos activos.",
+  "aboutSay": "También te da voz sobre los análisis que ejecutan otras personas. Abre Gestionar en un dominio verificado para ver todos los análisis suyos que cualquiera puede leer, sacarlos de la vista pública, revocar sus enlaces para compartir o desactivar por completo el análisis del dominio.",
+  "subtitle": "Los dominios cuya propiedad has demostrado.",
+  "offTitle": "La verificación de dominios está desactivada",
+  "offDescription": "Esta instalación funciona con la verificación de dominios desactivada, así que aquí no hay ninguna cartera a la que añadir. Los análisis siguen funcionando con cualquier URL que pegues.",
+  "errorTitle": "No se pudo cargar tu superficie de ataque",
+  "errorDescription": "Algo salió mal al cargar tus dominios y hosts. No se ha eliminado nada."
+}

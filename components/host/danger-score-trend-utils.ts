@@ -27,13 +27,17 @@ export interface TrendChartDatum {
   dangerScore: number;
 }
 
-/** Chart-ready {date, dangerScore} pairs, points already in chronological order. */
-export function toChartData(points: HostScoreTrendPoint[]): TrendChartDatum[] {
+/**
+ * Chart-ready {date, dangerScore} pairs, points already in chronological
+ * order. The label comes from the caller so it prints in the reader's
+ * language (useFormatters().monthDay) and not in whatever the runtime's is.
+ */
+export function toChartData(
+  points: HostScoreTrendPoint[],
+  label: (scannedAt: string) => string,
+): TrendChartDatum[] {
   return points.map((p) => ({
-    date: new Date(p.scannedAt).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    }),
+    date: label(p.scannedAt),
     dangerScore: p.dangerScore,
   }));
 }

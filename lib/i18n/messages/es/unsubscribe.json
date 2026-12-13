@@ -1,1 +1,87 @@
-{}
+{
+  "invalidTitle": "Enlace de baja no válido.",
+  "invalidBody": "Este enlace ha caducado o no es válido. Inicia sesión para gestionar tus preferencias de correo desde tu perfil.",
+  "goToProfile": "Ir al perfil",
+  "doneTitle": "Baja completada.",
+  "doneBody": "Te has dado de baja de todos los correos opcionales de <who>{email}</who>.",
+  "reenable": "Puedes volver a activar las notificaciones cuando quieras desde los <link>ajustes de tu perfil</link>.",
+  "title": "Preferencias de correo",
+  "managing": "Gestionando las preferencias de <who>{email}</who>. Los avisos de inicio de sesión, contraseña, verificación en dos pasos y eliminación de cuenta no aparecen aquí: solo se pueden cambiar desde tu perfil, después de iniciar sesión.",
+  "saving": "Guardando...",
+  "saved": "Guardado.",
+  "unsubscribeAll": "Darme de baja de todo",
+  "saveFailed": "Ese cambio no se guardó. Inténtalo de nuevo en un momento.",
+  "saveUnreachable": "No se pudo contactar con el servidor, así que ese cambio no se guardó. Revisa tu conexión e inténtalo de nuevo.",
+  "allFailed": "No se pudo darte de baja. No se cambió nada, así que vuelve a intentarlo.",
+  "allUnreachable": "No se pudo contactar con el servidor, así que no se cambió nada. Revisa tu conexión e inténtalo de nuevo.",
+  "groupScanning": "Análisis",
+  "groupIntegrations": "API e integraciones",
+  "groupAccount": "Cuenta",
+  "groupProduct": "Producto",
+  "prefs": {
+    "email_scan_complete": {
+      "label": "Análisis terminado",
+      "description": "Cada análisis, en cuanto tiene un resultado."
+    },
+    "email_critical_findings": {
+      "label": "Hallazgos críticos",
+      "description": "Un análisis terminado encontró algo clasificado como crítico. Si ese análisis también envía la alerta de nuevos hallazgos críticos o altos, solo recibes la alerta. Las ejecuciones programadas lo envían únicamente ante un hallazgo nuevo."
+    },
+    "email_regression_alert": {
+      "label": "Hallazgos críticos o altos nuevos",
+      "description": "Un hallazgo crítico o alto en un objetivo que no lo tenía en el análisis anterior, incluido el primer análisis de un objetivo."
+    },
+    "email_schedules": {
+      "label": "Análisis programados",
+      "description": "Resultados de los análisis que configuraste para ejecutarse según un calendario."
+    },
+    "email_posture_digest": {
+      "label": "Resumen de postura",
+      "description": "Un resumen periódico de todos los sitios que has analizado: hallazgos críticos y altos nuevos, y si el número de abiertos sube o baja."
+    },
+    "email_cert_expiry": {
+      "label": "Caducidad de certificados",
+      "description": "Un certificado TLS de un sitio que vigilas está a punto de caducar. Los avisos se detienen cuando se renueva."
+    },
+    "email_api_keys": {
+      "label": "Actividad de claves de API",
+      "description": "Se creó o revocó una clave, o una de las tuyas está a punto de caducar. También el aviso de que la API v3 se retira, cuando una clave tuya aún la usa."
+    },
+    "email_api_limit_warning": {
+      "label": "Cerca de los límites de la API",
+      "description": "Tu uso de la API está cerca de un límite de frecuencia o de la cuota diaria."
+    },
+    "email_webhooks": {
+      "label": "Cambios en webhooks",
+      "description": "Se creó, editó o desactivó un webhook."
+    },
+    "email_webhook_failure": {
+      "label": "Fallos de webhooks",
+      "description": "Las entregas a uno de tus endpoints siguen fallando."
+    },
+    "email_data_requests": {
+      "label": "Exportaciones de datos",
+      "description": "Tu exportación está lista para descargar."
+    },
+    "email_team_invite": {
+      "label": "Invitaciones a equipos",
+      "description": "Alguien te invitó a unirte a su equipo."
+    },
+    "email_team_changes": {
+      "label": "Cambios en equipos",
+      "description": "Personas que se unen o salen de un equipo en el que estás, y cambios de rol."
+    },
+    "email_product_updates": {
+      "label": "Novedades del producto",
+      "description": "Nuevas funciones, mejoras y notas de versión."
+    },
+    "email_tips_guides": {
+      "label": "Consejos y guías",
+      "description": "Consejos ocasionales para sacarle más partido a {app}."
+    },
+    "email_reminders": {
+      "label": "Recordatorios",
+      "description": "Un recordatorio una semana después de tu primer análisis, solo si todavía no vigilas ningún sitio, y una nota si llevas tiempo sin volver."
+    }
+  }
+}

@@ -1,1 +1,11 @@
-{}
+{
+  "title": "Surface d'attaque",
+  "aboutLabel": "À propos de votre surface d'attaque",
+  "aboutVerify": "Vérifier un domaine prouve qu'il vous appartient : un domaine racine vérifié couvre tous les sous-domaines placés dessous et débloque le sondage actif, les balayages de ports, les analyses authentifiées et la découverte de sous-domaines sur ces actifs.",
+  "aboutSay": "Cela vous donne aussi un droit de regard sur les analyses lancées par d'autres personnes. Ouvrez Gérer sur un domaine vérifié pour voir toutes les analyses de ce domaine que n'importe qui peut lire, les retirer de la vue publique, révoquer leurs liens de partage ou désactiver complètement l'analyse du domaine.",
+  "subtitle": "Les domaines dont vous avez prouvé la propriété.",
+  "offTitle": "La vérification de domaine est désactivée",
+  "offDescription": "Cette installation fonctionne avec la vérification de domaine désactivée, il n'y a donc aucun portefeuille auquel ajouter quoi que ce soit. Les analyses fonctionnent toujours sur n'importe quelle URL que vous collez.",
+  "errorTitle": "Impossible de charger votre surface d'attaque",
+  "errorDescription": "Un problème est survenu lors du chargement de vos domaines et hôtes. Rien n'a été supprimé."
+}

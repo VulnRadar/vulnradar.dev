@@ -1,1 +1,87 @@
-{}
+{
+  "invalidTitle": "Invalid unsubscribe link.",
+  "invalidBody": "This link has expired or is not valid. Sign in to manage your email preferences from your profile.",
+  "goToProfile": "Go to profile",
+  "doneTitle": "Unsubscribed.",
+  "doneBody": "You have been unsubscribed from all optional emails for <who>{email}</who>.",
+  "reenable": "You can re-enable notifications anytime from your <link>profile settings</link>.",
+  "title": "Email preferences",
+  "managing": "Managing preferences for <who>{email}</who>. Sign-in, password, two-step and account deletion warnings are not listed here: they can only be changed from your profile, after signing in.",
+  "saving": "Saving...",
+  "saved": "Saved.",
+  "unsubscribeAll": "Unsubscribe from all",
+  "saveFailed": "That change was not saved. Try again in a moment.",
+  "saveUnreachable": "Could not reach the server, so that change was not saved. Check your connection and try again.",
+  "allFailed": "Could not unsubscribe you. Nothing was changed, so please try again.",
+  "allUnreachable": "Could not reach the server, so nothing was changed. Check your connection and try again.",
+  "groupScanning": "Scanning",
+  "groupIntegrations": "API & Integrations",
+  "groupAccount": "Account",
+  "groupProduct": "Product",
+  "prefs": {
+    "email_scan_complete": {
+      "label": "Scan finished",
+      "description": "Every scan, as soon as it has a result."
+    },
+    "email_critical_findings": {
+      "label": "Critical findings",
+      "description": "A finished scan found something rated critical. If that scan also sends the new critical or high findings alert, you only get the alert. Scheduled runs send this only for a new finding."
+    },
+    "email_regression_alert": {
+      "label": "New critical or high findings",
+      "description": "A critical or high finding on a target that did not have it on the last scan, including the first scan of a target."
+    },
+    "email_schedules": {
+      "label": "Scheduled scans",
+      "description": "Results from the scans you set to run on a schedule."
+    },
+    "email_posture_digest": {
+      "label": "Posture digest",
+      "description": "A periodic summary across every site you have scanned: new critical and high findings, and whether your open count is going up or down."
+    },
+    "email_cert_expiry": {
+      "label": "Certificate expiry",
+      "description": "A TLS certificate on a site you watch is close to expiring. The warnings stop once it is renewed."
+    },
+    "email_api_keys": {
+      "label": "API key activity",
+      "description": "A key was created or revoked, or one of yours is close to expiring. Also the notice that API v3 is being retired, when a key of yours still calls it."
+    },
+    "email_api_limit_warning": {
+      "label": "Approaching API limits",
+      "description": "Your API usage is close to a rate limit or the daily quota."
+    },
+    "email_webhooks": {
+      "label": "Webhook changes",
+      "description": "A webhook was created, edited, or switched off."
+    },
+    "email_webhook_failure": {
+      "label": "Webhook failures",
+      "description": "Deliveries to one of your endpoints keep failing."
+    },
+    "email_data_requests": {
+      "label": "Data exports",
+      "description": "Your export is built and ready to download."
+    },
+    "email_team_invite": {
+      "label": "Team invitations",
+      "description": "Someone invited you to join their team."
+    },
+    "email_team_changes": {
+      "label": "Team changes",
+      "description": "People joining or leaving a team you are in, and role changes."
+    },
+    "email_product_updates": {
+      "label": "Product updates",
+      "description": "New features, improvements, and release notes."
+    },
+    "email_tips_guides": {
+      "label": "Tips and guides",
+      "description": "Occasional tips on getting more out of {app}."
+    },
+    "email_reminders": {
+      "label": "Reminders",
+      "description": "One reminder a week after your first scan, only if you are not watching a site yet, and one note if you have not been back in a while."
+    }
+  }
+}

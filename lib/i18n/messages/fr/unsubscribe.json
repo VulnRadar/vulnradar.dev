@@ -1,1 +1,87 @@
-{}
+{
+  "invalidTitle": "Lien de désabonnement invalide.",
+  "invalidBody": "Ce lien a expiré ou n'est pas valide. Connectez-vous pour gérer vos préférences d'e-mail depuis votre profil.",
+  "goToProfile": "Aller au profil",
+  "doneTitle": "Désabonnement effectué.",
+  "doneBody": "Vous êtes désabonné de tous les e-mails facultatifs pour <who>{email}</who>.",
+  "reenable": "Vous pouvez réactiver les notifications à tout moment depuis les <link>paramètres de votre profil</link>.",
+  "title": "Préférences d'e-mail",
+  "managing": "Gestion des préférences de <who>{email}</who>. Les avertissements de connexion, de mot de passe, de double authentification et de suppression de compte ne sont pas listés ici : ils ne peuvent être modifiés que depuis votre profil, après connexion.",
+  "saving": "Enregistrement...",
+  "saved": "Enregistré.",
+  "unsubscribeAll": "Tout désactiver",
+  "saveFailed": "Cette modification n'a pas été enregistrée. Réessayez dans un instant.",
+  "saveUnreachable": "Impossible de joindre le serveur, cette modification n'a donc pas été enregistrée. Vérifiez votre connexion et réessayez.",
+  "allFailed": "Impossible de vous désabonner. Rien n'a été modifié, réessayez donc.",
+  "allUnreachable": "Impossible de joindre le serveur, rien n'a donc été modifié. Vérifiez votre connexion et réessayez.",
+  "groupScanning": "Analyses",
+  "groupIntegrations": "API et intégrations",
+  "groupAccount": "Compte",
+  "groupProduct": "Produit",
+  "prefs": {
+    "email_scan_complete": {
+      "label": "Analyse terminée",
+      "description": "Chaque analyse, dès qu'elle a un résultat."
+    },
+    "email_critical_findings": {
+      "label": "Constats critiques",
+      "description": "Une analyse terminée a trouvé quelque chose de classé critique. Si cette analyse envoie aussi l'alerte de nouveaux constats critiques ou élevés, vous ne recevez que l'alerte. Les exécutions planifiées ne l'envoient que pour un nouveau constat."
+    },
+    "email_regression_alert": {
+      "label": "Nouveaux constats critiques ou élevés",
+      "description": "Un constat critique ou élevé sur une cible qui ne l'avait pas lors de la dernière analyse, y compris la première analyse d'une cible."
+    },
+    "email_schedules": {
+      "label": "Analyses planifiées",
+      "description": "Les résultats des analyses que vous avez programmées."
+    },
+    "email_posture_digest": {
+      "label": "Synthèse de posture",
+      "description": "Un résumé périodique de tous les sites que vous avez analysés : nouveaux constats critiques et élevés, et si le nombre de constats ouverts augmente ou diminue."
+    },
+    "email_cert_expiry": {
+      "label": "Expiration des certificats",
+      "description": "Un certificat TLS d'un site que vous surveillez arrive bientôt à expiration. Les avertissements s'arrêtent une fois qu'il est renouvelé."
+    },
+    "email_api_keys": {
+      "label": "Activité des clés d'API",
+      "description": "Une clé a été créée ou révoquée, ou l'une des vôtres arrive bientôt à expiration. Également l'avis de retrait de l'API v3, lorsqu'une de vos clés l'appelle encore."
+    },
+    "email_api_limit_warning": {
+      "label": "Limites d'API proches",
+      "description": "Votre utilisation de l'API approche d'une limite de débit ou du quota quotidien."
+    },
+    "email_webhooks": {
+      "label": "Modifications des webhooks",
+      "description": "Un webhook a été créé, modifié ou désactivé."
+    },
+    "email_webhook_failure": {
+      "label": "Échecs des webhooks",
+      "description": "Les envois vers l'un de vos points de terminaison échouent de façon répétée."
+    },
+    "email_data_requests": {
+      "label": "Exports de données",
+      "description": "Votre export est prêt à être téléchargé."
+    },
+    "email_team_invite": {
+      "label": "Invitations d'équipe",
+      "description": "Quelqu'un vous a invité à rejoindre son équipe."
+    },
+    "email_team_changes": {
+      "label": "Changements d'équipe",
+      "description": "Des personnes qui rejoignent ou quittent une équipe dont vous faites partie, et les changements de rôle."
+    },
+    "email_product_updates": {
+      "label": "Nouveautés du produit",
+      "description": "Nouvelles fonctionnalités, améliorations et notes de version."
+    },
+    "email_tips_guides": {
+      "label": "Conseils et guides",
+      "description": "Quelques conseils pour tirer davantage de {app}."
+    },
+    "email_reminders": {
+      "label": "Rappels",
+      "description": "Un rappel une semaine après votre première analyse, seulement si vous ne surveillez pas encore de site, et une note si vous n'êtes pas revenu depuis un moment."
+    }
+  }
+}

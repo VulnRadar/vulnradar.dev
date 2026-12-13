@@ -1,1 +1,87 @@
-{}
+{
+  "invalidTitle": "Ungültiger Abmeldelink.",
+  "invalidBody": "Dieser Link ist abgelaufen oder ungültig. Melde dich an, um deine E-Mail-Einstellungen in deinem Profil zu verwalten.",
+  "goToProfile": "Zum Profil",
+  "doneTitle": "Abgemeldet.",
+  "doneBody": "Du wurdest von allen optionalen E-Mails für <who>{email}</who> abgemeldet.",
+  "reenable": "Du kannst Benachrichtigungen jederzeit in deinen <link>Profileinstellungen</link> wieder aktivieren.",
+  "title": "E-Mail-Einstellungen",
+  "managing": "Einstellungen für <who>{email}</who> verwalten. Warnungen zu Anmeldung, Passwort, Zwei-Faktor-Authentifizierung und Kontolöschung sind hier nicht aufgeführt: Sie lassen sich nur in deinem Profil ändern, nachdem du dich angemeldet hast.",
+  "saving": "Wird gespeichert...",
+  "saved": "Gespeichert.",
+  "unsubscribeAll": "Von allen abmelden",
+  "saveFailed": "Diese Änderung wurde nicht gespeichert. Versuche es gleich noch einmal.",
+  "saveUnreachable": "Der Server war nicht erreichbar, daher wurde diese Änderung nicht gespeichert. Prüfe deine Verbindung und versuche es erneut.",
+  "allFailed": "Die Abmeldung war nicht möglich. Es wurde nichts geändert, versuche es bitte erneut.",
+  "allUnreachable": "Der Server war nicht erreichbar, daher wurde nichts geändert. Prüfe deine Verbindung und versuche es erneut.",
+  "groupScanning": "Scans",
+  "groupIntegrations": "API und Integrationen",
+  "groupAccount": "Konto",
+  "groupProduct": "Produkt",
+  "prefs": {
+    "email_scan_complete": {
+      "label": "Scan abgeschlossen",
+      "description": "Jeder Scan, sobald ein Ergebnis vorliegt."
+    },
+    "email_critical_findings": {
+      "label": "Kritische Funde",
+      "description": "Ein abgeschlossener Scan hat etwas als kritisch Eingestuftes gefunden. Sendet dieser Scan auch die Warnung vor neuen kritischen oder hohen Funden, bekommst du nur die Warnung. Geplante Läufe senden dies nur bei einem neuen Fund."
+    },
+    "email_regression_alert": {
+      "label": "Neue kritische oder hohe Funde",
+      "description": "Ein kritischer oder hoher Fund bei einem Ziel, das ihn beim letzten Scan nicht hatte, einschließlich des ersten Scans eines Ziels."
+    },
+    "email_schedules": {
+      "label": "Geplante Scans",
+      "description": "Ergebnisse der Scans, die du nach Zeitplan laufen lässt."
+    },
+    "email_posture_digest": {
+      "label": "Sicherheitslage-Zusammenfassung",
+      "description": "Eine regelmäßige Zusammenfassung über alle gescannten Websites: neue kritische und hohe Funde und ob die Zahl der offenen steigt oder sinkt."
+    },
+    "email_cert_expiry": {
+      "label": "Ablauf von Zertifikaten",
+      "description": "Ein TLS-Zertifikat einer beobachteten Website läuft bald ab. Die Warnungen enden, sobald es erneuert ist."
+    },
+    "email_api_keys": {
+      "label": "Aktivität der API-Schlüssel",
+      "description": "Ein Schlüssel wurde erstellt oder widerrufen, oder einer deiner Schlüssel läuft bald ab. Außerdem der Hinweis, dass API v3 eingestellt wird, wenn einer deiner Schlüssel sie noch aufruft."
+    },
+    "email_api_limit_warning": {
+      "label": "API-Limits fast erreicht",
+      "description": "Deine API-Nutzung liegt nahe an einem Ratenlimit oder am Tageskontingent."
+    },
+    "email_webhooks": {
+      "label": "Webhook-Änderungen",
+      "description": "Ein Webhook wurde erstellt, bearbeitet oder abgeschaltet."
+    },
+    "email_webhook_failure": {
+      "label": "Webhook-Fehler",
+      "description": "Zustellungen an einen deiner Endpunkte schlagen immer wieder fehl."
+    },
+    "email_data_requests": {
+      "label": "Datenexporte",
+      "description": "Dein Export ist erstellt und kann heruntergeladen werden."
+    },
+    "email_team_invite": {
+      "label": "Team-Einladungen",
+      "description": "Jemand hat dich eingeladen, seinem Team beizutreten."
+    },
+    "email_team_changes": {
+      "label": "Team-Änderungen",
+      "description": "Personen, die einem Team von dir beitreten oder es verlassen, sowie Rollenänderungen."
+    },
+    "email_product_updates": {
+      "label": "Produkt-Updates",
+      "description": "Neue Funktionen, Verbesserungen und Release Notes."
+    },
+    "email_tips_guides": {
+      "label": "Tipps und Anleitungen",
+      "description": "Gelegentliche Tipps, um mehr aus {app} herauszuholen."
+    },
+    "email_reminders": {
+      "label": "Erinnerungen",
+      "description": "Eine Erinnerung eine Woche nach deinem ersten Scan, nur wenn du noch keine Website beobachtest, und eine Nachricht, wenn du länger nicht mehr da warst."
+    }
+  }
+}

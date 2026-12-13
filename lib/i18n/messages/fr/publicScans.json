@@ -1,1 +1,22 @@
-{}
+{
+  "badge": "Analyses publiques",
+  "title": "Analyses publiques",
+  "aboutLabel": "À propos des analyses publiques",
+  "aboutBody": "Chaque analyse listée renvoie vers le rapport complet en lecture seule. Partager une analyse la liste par défaut, sauf si vous ou les paramètres de votre compte en décident autrement.",
+  "subtitle": "Toutes les analyses que quelqu'un a choisi de lister ici, de la plus récente à la plus ancienne.",
+  "listed": "{count, number} listées",
+  "loadFailed": "Impossible de charger l'annuaire des analyses publiques.",
+  "emptyTitle": "Aucune analyse publique pour l'instant",
+  "emptyDescription": "Partagez une analyse et listez-la publiquement depuis la page Partagés pour être le premier ici.",
+  "colSite": "Site",
+  "colVerdict": "Verdict",
+  "colFindings": "Constats",
+  "colScannedBy": "Analysé par",
+  "verdictSafe": "Propre",
+  "verdictCaution": "Prudence",
+  "verdictUnsafe": "Exploitable",
+  "findingsCount": "{count, plural, one {# résultat} other {# résultats}}",
+  "unknownDate": "Date inconnue",
+  "errorTitle": "Impossible de charger l'annuaire des analyses publiques",
+  "errorDescription": "Un problème est survenu lors du chargement des analyses publiques récentes. Réessayez dans un instant."
+}

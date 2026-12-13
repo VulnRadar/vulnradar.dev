@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2 } from "lucide-react";
-import { API } from "@/lib/config/client-constants";
+import { API, APP_NAME } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
 import {
@@ -23,7 +24,21 @@ import {
   type PrefKey,
 } from "@/components/auth/unsubscribe-prefs";
 
+// PREF_GROUPS labels its groups in English and has no id to key on, so the
+// words come from here. tests/app/unsubscribe/unsubscribe-page-i18n.test.ts
+// fails when a group is added without an entry.
+const GROUP_WORDS: Record<string, string> = {
+  Scanning: "groupScanning",
+  "API & Integrations": "groupIntegrations",
+  Account: "groupAccount",
+  Product: "groupProduct",
+};
+
 function UnsubscribeContent() {
+  const t = useTranslations("unsubscribe");
+  const who = (chunks: ReactNode) => (
+    <span className="font-medium text-foreground break-all">{chunks}</span>
+  );
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
 
@@ -79,16 +94,12 @@ function UnsubscribeContent() {
         // A non-2xx means the preference was never stored. Showing "Saved."
         // anyway tells someone their unsubscribe took effect while the mail
         // keeps arriving, which on this screen is a compliance problem and not
-        // just a UI one. Roll the switch back and say what happened instead.
+        // just a UI one. Roll the switch back and say what happened instead,
+        // in the reader's language: the API's own sentence is English.
         if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as {
-            error?: string;
-          } | null;
           if (serverPrefsRef.current) setPrefs(serverPrefsRef.current);
           setSavedAt(null);
-          setSaveError(
-            body?.error || "That change was not saved. Try again in a moment.",
-          );
+          setSaveError(t("saveFailed"));
           return;
         }
         serverPrefsRef.current = updated;
@@ -97,9 +108,7 @@ function UnsubscribeContent() {
       } catch {
         if (serverPrefsRef.current) setPrefs(serverPrefsRef.current);
         setSavedAt(null);
-        setSaveError(
-          "Could not reach the server, so that change was not saved. Check your connection and try again.",
-        );
+        setSaveError(t("saveUnreachable"));
       } finally {
         setSaving(false);
       }
@@ -130,17 +139,9 @@ function UnsubscribeContent() {
         setUnsubscribedAll(true);
         return;
       }
-      const body = (await res.json().catch(() => null)) as {
-        error?: string;
-      } | null;
-      setSaveError(
-        body?.error ||
-          "Could not unsubscribe you. Nothing was changed, so please try again.",
-      );
+      setSaveError(t("allFailed"));
     } catch {
-      setSaveError(
-        "Could not reach the server, so nothing was changed. Check your connection and try again.",
-      );
+      setSaveError(t("allUnreachable"));
     } finally {
       setSaving(false);
     }
@@ -151,15 +152,14 @@ function UnsubscribeContent() {
       <div className="space-y-6">
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Invalid unsubscribe link.
+            {t("invalidTitle")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
-            This link has expired or is not valid. Sign in to manage your email
-            preferences from your profile.
+            {t("invalidBody")}
           </p>
         </div>
         <Button asChild variant="outline" className="border-border/50">
-          <Link href="/profile?tab=notifications">Go to profile</Link>
+          <Link href="/profile?tab=notifications">{t("goToProfile")}</Link>
         </Button>
       </div>
     );
@@ -173,28 +173,26 @@ function UnsubscribeContent() {
       <div className="space-y-4" role="status">
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-[hsl(var(--success))]">
-            Unsubscribed.
+            {t("doneTitle")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1.5">
-            You have been unsubscribed from all optional emails for{" "}
-            <span className="font-medium text-foreground break-all">
-              {email}
-            </span>
-            .
+            {t.rich("doneBody", { email, who })}
           </p>
         </div>
         <p className="text-xs text-muted-foreground/60">
-          You can re-enable notifications anytime from your{" "}
-          <Link
-            href="/profile?tab=notifications"
-            className={cn(
-              "-my-1.5 inline-block rounded-sm py-1.5 text-primary hover:underline",
-              focus.ring,
-            )}
-          >
-            profile settings
-          </Link>
-          .
+          {t.rich("reenable", {
+            link: (chunks) => (
+              <Link
+                href="/profile?tab=notifications"
+                className={cn(
+                  "-my-1.5 inline-block rounded-sm py-1.5 text-primary hover:underline",
+                  focus.ring,
+                )}
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </div>
     );
@@ -211,19 +209,13 @@ function UnsubscribeContent() {
           skeleton and then replaced again. */}
       <div>
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Email preferences
+          {t("title")}
         </h1>
         {loading ? (
           <Skeleton className="mt-1.5 h-4 w-56" />
         ) : (
           <p className="text-sm text-muted-foreground mt-1.5">
-            Managing preferences for{" "}
-            <span className="font-medium text-foreground break-all">
-              {email}
-            </span>
-            . Sign-in, password, two-step and account deletion warnings are not
-            listed here: they can only be changed from your profile, after
-            signing in.
+            {t.rich("managing", { email, who })}
           </p>
         )}
       </div>
@@ -236,10 +228,10 @@ function UnsubscribeContent() {
             {PREF_GROUPS.map((group) => (
               <div key={group.label}>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                  {group.label}
+                  {t(GROUP_WORDS[group.label])}
                 </p>
                 <div className="divide-y divide-border/40 rounded-lg border border-border/50 overflow-hidden">
-                  {group.rows.map(({ key, label, description }) => (
+                  {group.rows.map(({ key }) => (
                     // The Switch itself is a 24px-tall target with the row's
                     // padding outside its hit area, which is well under the 44px
                     // touch minimum. The whole row is the target now, and the
@@ -255,17 +247,17 @@ function UnsubscribeContent() {
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-foreground">
-                          {label}
+                          {t(`prefs.${key}.label`)}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                          {description}
+                          {t(`prefs.${key}.description`, { app: APP_NAME })}
                         </p>
                       </div>
                       <Switch
                         checked={prefs?.[key] ?? true}
                         onCheckedChange={(val) => handleToggle(key, val)}
                         disabled={saving}
-                        aria-label={label}
+                        aria-label={t(`prefs.${key}.label`)}
                         className="shrink-0 mt-0.5 pointer-events-none"
                       />
                     </div>
@@ -285,12 +277,14 @@ function UnsubscribeContent() {
                     className="h-3 w-3 animate-spin"
                     aria-hidden="true"
                   />
-                  <span>Saving...</span>
+                  <span>{t("saving")}</span>
                 </div>
               ) : saveError ? (
                 <p className="text-xs text-destructive">{saveError}</p>
               ) : savedAt ? (
-                <p className="text-xs text-[hsl(var(--success))]">Saved.</p>
+                <p className="text-xs text-[hsl(var(--success))]">
+                  {t("saved")}
+                </p>
               ) : null}
             </div>
 
@@ -302,7 +296,7 @@ function UnsubscribeContent() {
               disabled={saving}
               className="shrink-0 inline-flex h-11 items-center rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Unsubscribe from all
+              {t("unsubscribeAll")}
             </button>
           </div>
         </>

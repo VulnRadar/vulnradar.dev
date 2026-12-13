@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { formatMmSs, secondsRemaining } from "@/lib/browserbase/viewer-session";
-import { countdownAnnouncement } from "@/lib/browserbase/countdown-announcement";
+import {
+  ANNOUNCE_FINAL_SECONDS,
+  ANNOUNCE_WARNING_SECONDS,
+  countdownStage,
+} from "@/lib/browserbase/countdown-announcement";
 
 interface SessionCountdownProps {
   /** The user-controlled deadline, epoch ms. */
@@ -36,6 +41,7 @@ export function SessionCountdown({
   maxMinutes,
   onExtend,
 }: SessionCountdownProps) {
+  const t = useTranslations("browser");
   const [now, setNow] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -44,7 +50,17 @@ export function SessionCountdown({
   }, []);
 
   const remaining = secondsRemaining(expiresAt, now);
-  const message = countdownAnnouncement(remaining, minutesAllocated);
+  const stage = countdownStage(remaining);
+  const message =
+    stage === "ended"
+      ? t("ended")
+      : stage === "final"
+        ? t("announceSeconds", { seconds: ANNOUNCE_FINAL_SECONDS })
+        : stage === "warning"
+          ? t("announceSeconds", { seconds: ANNOUNCE_WARNING_SECONDS })
+          : minutesAllocated <= 1
+            ? t("announceRunning")
+            : t("announceExtended", { count: minutesAllocated });
   // Empty at first and filled in an effect: a live region only announces text
   // that arrives after it is in the page, so a value present on first render
   // would be skipped and "Session lasts 1 minute" would never be heard.
@@ -70,7 +86,7 @@ export function SessionCountdown({
       <div
         className="flex items-center gap-1.5 px-2.5 text-xs font-medium tabular-nums"
         role="timer"
-        title={`Session time remaining: ${formatMmSs(remaining)}`}
+        title={t("timeRemaining", { time: formatMmSs(remaining) })}
       >
         <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
           <span
@@ -102,11 +118,11 @@ export function SessionCountdown({
         // a11y (SC 4.1.2): the visible "+1m" is an abbreviation, so the
         // accessible name spells the action out. title stays as the
         // sighted-user tooltip, which is unreachable on touch.
-        aria-label="Extend session by 1 minute"
+        aria-label={t("extendLabel")}
         title={
           canExtend
-            ? `Add 1 minute (${minutesAllocated}/${maxMinutes} min used)`
-            : `Maximum session time reached (${maxMinutes} min total)`
+            ? t("extendTitle", { used: minutesAllocated, max: maxMinutes })
+            : t("extendMaxed", { max: maxMinutes })
         }
         className={cn(
           "flex items-center px-2 border-l text-[11px] font-medium tabular-nums transition-colors",
@@ -120,7 +136,7 @@ export function SessionCountdown({
             : "opacity-40 cursor-not-allowed",
         )}
       >
-        +1m
+        {t("extendButton")}
       </button>
       <span role="status" className="sr-only">
         {announced}

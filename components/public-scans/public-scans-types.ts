@@ -59,9 +59,6 @@ export const SAFETY_RATING_LABEL: Record<SafetyRating, string> = {
   unsafe: "Exploitable",
 };
 
-// Canonical relative-time formatter (see lib/ui/relative-time.ts).
-export { formatRelativeTime } from "@/lib/ui/relative-time";
-
 export function displayUrl(url: string): string {
   try {
     const u = new URL(url);

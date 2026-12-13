@@ -1,19 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { User, Clock } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
 import { SEVERITY_LEVELS, STAFF_ROLES } from "@/lib/config/client-constants";
 import { SeverityPill } from "@/components/history/severity-pill";
 import { ScanTags } from "@/components/history/scan-tags";
-import {
-  VERDICT,
-  SAFETY_RATING_LABEL,
-  formatRelativeTime,
-  displayUrl,
-} from "./public-scans-types";
+import { VERDICT, displayUrl } from "./public-scans-types";
 import type { PublicScan } from "./public-scans-types";
 
+const VERDICT_WORD = {
+  safe: "verdictSafe",
+  caution: "verdictCaution",
+  unsafe: "verdictUnsafe",
+} as const;
+
 export function PublicScanRow({ scan }: { scan: PublicScan }) {
+  const t = useTranslations("publicScans");
+  const fmt = useFormatters();
+  const now = useNow();
   const verdict = VERDICT[scan.verdict];
   const critical = scan.summary.critical || 0;
   const high = scan.summary.high || 0;
@@ -24,7 +31,7 @@ export function PublicScanRow({ scan }: { scan: PublicScan }) {
   return (
     <Link
       href={`/shared/${scan.token}`}
-      className="group relative flex flex-col gap-2.5 border-l-2 border-transparent py-3.5 pl-4 pr-4 transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:grid md:grid-cols-[minmax(0,1fr)_90px_150px_120px] md:items-center md:gap-4"
+      className="group relative flex flex-col gap-2.5 border-l-2 border-transparent py-3.5 pl-4 pr-4 transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:grid md:grid-cols-[minmax(0,1fr)_110px_150px_130px] md:items-center md:gap-4"
     >
       <span
         aria-hidden
@@ -53,14 +60,16 @@ export function PublicScanRow({ scan }: { scan: PublicScan }) {
       {/* Verdict */}
       <div className="flex items-center">
         <span className={cn("text-xs font-medium", verdict.text)}>
-          {SAFETY_RATING_LABEL[scan.verdict]}
+          {t(VERDICT_WORD[scan.verdict])}
         </span>
       </div>
 
       {/* Severity counts */}
       <div className="flex flex-wrap items-center gap-1">
         {scan.findingsCount === 0 ? (
-          <span className="text-xs text-muted-foreground">0 findings</span>
+          <span className="text-xs text-muted-foreground">
+            {t("findingsCount", { count: 0 })}
+          </span>
         ) : (
           <>
             <SeverityPill
@@ -99,7 +108,7 @@ export function PublicScanRow({ scan }: { scan: PublicScan }) {
         </span>
         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
           <Clock aria-hidden className="h-3 w-3" />
-          {formatRelativeTime(scan.scannedAt)}
+          {fmt.relativeTime(scan.scannedAt, now) ?? t("unknownDate")}
         </span>
       </div>
     </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { PowerOff } from "lucide-react";
 import { Header } from "@/components/scanner/header";
 import { cn } from "@/lib/ui/utils";
@@ -22,6 +23,7 @@ import { useClientConfig } from "@/lib/hooks/use-client-config";
  * portfolio-level view of your attack surface, not a per-scan one.
  */
 export default function AttackSurfacePage() {
+  const t = useTranslations("attackSurface");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   // `loaded` here, unlike the landing entry points: DomainsSection already
@@ -62,25 +64,15 @@ export default function AttackSurfacePage() {
               the title sits above a dense table and must not eat the fold. */}
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Attack surface
+              {t("title")}
             </h1>
-            <InfoHint label="About your attack surface" size="lg">
-              <span className="block">
-                Verifying a domain proves you own it: a verified apex covers
-                every subdomain beneath it and unlocks active probing, port
-                sweeps, authenticated scans, and subdomain discovery across
-                those assets.
-              </span>
-              <span className="mt-2 block">
-                It also gives you a say over scans other people run. Open Manage
-                on a verified domain to see every scan of it that anyone can
-                read, take those out of public view, revoke their share links,
-                or switch scanning of the domain off entirely.
-              </span>
+            <InfoHint label={t("aboutLabel")} size="lg">
+              <span className="block">{t("aboutVerify")}</span>
+              <span className="mt-2 block">{t("aboutSay")}</span>
             </InfoHint>
           </div>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            The domains you have proven you own.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -92,8 +84,8 @@ export default function AttackSurfacePage() {
           {loaded && !featureDomainVerification ? (
             <EmptyState
               icon={PowerOff}
-              title="Domain verification is turned off"
-              description="This deployment runs with domain verification disabled, so there is no portfolio to add to here. Scans still run against any URL you paste."
+              title={t("offTitle")}
+              description={t("offDescription")}
             />
           ) : (
             <DomainsSection setError={setError} setSuccess={setSuccess} />

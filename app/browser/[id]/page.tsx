@@ -2,6 +2,7 @@
 
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Activity,
   AlertTriangle,
@@ -80,6 +81,7 @@ function truncateUrl(url: string, max = 52): string {
 }
 
 export default function BrowserViewerPage({ params }: PageProps) {
+  const t = useTranslations("browser");
   const { id: sessionId } = use(params);
   const { browserbaseLogsPollIntervalMs: LOGS_POLL_MS } = useClientConfig();
   const searchParams = useSearchParams();
@@ -88,7 +90,8 @@ export default function BrowserViewerPage({ params }: PageProps) {
 
   const [session, setSession] = useState<BrowserSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Which sentence to show, never the one the API sends, which is English.
+  const [error, setError] = useState<"load" | "unreachable" | null>(null);
   const [ending, setEnding] = useState(false);
   const [ended, setEnded] = useState(false);
   const [autoCloseCountdown, setAutoCloseCountdown] = useState<number | null>(
@@ -138,7 +141,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
       );
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error || "Could not load session.");
+        setError("load");
         setSession(null);
         return;
       }
@@ -149,9 +152,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
       // surfaced `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` to
       // the user. The detail belongs in the console, not on screen.
       console.error("[browser-viewer] session fetch failed:", e);
-      setError(
-        "Could not reach the server to load this session. Try again in a moment.",
-      );
+      setError("unreachable");
     } finally {
       setLoading(false);
     }
@@ -388,7 +389,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
           nothing to orient from and no heading to jump to. The visible chrome
           is a brand mark and the target's address, neither of which is a
           heading, so the h1 is sr-only rather than inventing visible copy. */}
-      <h1 className="sr-only">Live browser session</h1>
+      <h1 className="sr-only">{t("pageTitle")}</h1>
 
       {/* Top bar. This is the ONLY chrome above the live view now. The frame
           below used to carry a second, fake browser window (traffic-light
@@ -443,7 +444,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
             pulsing dot already say. */}
           {autoCloseCountdown !== null ? (
             <div className="shrink-0 flex items-center h-9 sm:h-8 px-2.5 rounded-md text-xs font-medium tabular-nums bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20">
-              Closing in {autoCloseCountdown}s
+              {t("closingIn", { seconds: autoCloseCountdown })}
             </div>
           ) : virtualExpiresAt !== null && !ended ? (
             <SessionCountdown
@@ -462,8 +463,8 @@ export default function BrowserViewerPage({ params }: PageProps) {
               variant="ghost"
               size="sm"
               onClick={() => setNotice(true)}
-              title="Show the remote session notice"
-              aria-label="Show the remote session notice"
+              title={t("showNotice")}
+              aria-label={t("showNotice")}
               className="shrink-0 h-9 w-9 sm:h-8 sm:w-8 p-0 text-[hsl(var(--warning))]/70 hover:text-[hsl(var(--warning))]"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
@@ -475,7 +476,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
               variant={showLogs ? "secondary" : "outline"}
               size="sm"
               onClick={toggleLogs}
-              title={showLogs ? "Hide network panel" : "Show network panel"}
+              title={showLogs ? t("hideNetwork") : t("showNetwork")}
               aria-pressed={showLogs}
               className={cn(
                 "shrink-0 h-9 sm:h-8 gap-1.5 text-xs px-2.5",
@@ -484,7 +485,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
               )}
             >
               <Activity className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Network</span>
+              <span className="hidden md:inline">{t("network")}</span>
               {networkRequests.length > 0 && (
                 <span
                   className={cn(
@@ -505,6 +506,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
             size="sm"
             onClick={endSession}
             disabled={ending || ended}
+            aria-label={t("end")}
             className={cn(
               "shrink-0 h-9 sm:h-8 text-xs gap-1.5 px-2.5 transition-colors",
               !ended && !ending
@@ -517,7 +519,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
             ) : (
               <Power className="h-3 w-3" />
             )}
-            <span className="hidden md:inline">End</span>
+            <span className="hidden md:inline">{t("end")}</span>
           </Button>
         </div>
       </header>
@@ -527,14 +529,11 @@ export default function BrowserViewerPage({ params }: PageProps) {
       {!ended && showNotice && (
         <div className="shrink-0 flex items-start gap-2 px-3 sm:px-4 py-1.5 bg-[hsl(var(--warning))]/10 border-b border-[hsl(var(--warning))]/15 text-[hsl(var(--warning))] text-[11px] leading-snug">
           <LeadingIcon icon={AlertTriangle} line="xs" size="sm" />
-          <p className="min-w-0">
-            This browser runs on a cloud server, not on your device. Do not type
-            real passwords into it. The session is deleted when you close it.
-          </p>
+          <p className="min-w-0">{t("notice")}</p>
           <button
             onClick={() => setNotice(false)}
-            title="Dismiss"
-            aria-label="Dismiss the remote session notice"
+            title={t("dismiss")}
+            aria-label={t("dismissNotice")}
             // The after: overlay lifts the tap area to 44px without growing a
             // box that has to fit inside a 24px line of text.
             className="relative ml-auto shrink-0 rounded-sm opacity-60 hover:opacity-100 transition-opacity after:absolute after:-inset-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[hsl(var(--warning))]/50"
@@ -553,7 +552,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
               <div className="space-y-2">
                 <div className="flex items-center justify-center gap-2 text-[hsl(var(--success))]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <p className="text-base font-semibold">Session ended</p>
+                  <p className="text-base font-semibold">{t("ended")}</p>
                 </div>
                 {displayUrl && (
                   <p className="text-xs text-muted-foreground font-mono px-3 py-1.5 rounded-md bg-muted/50 border border-border/60 max-w-[260px] mx-auto truncate">
@@ -561,14 +560,18 @@ export default function BrowserViewerPage({ params }: PageProps) {
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  Closing in{" "}
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
-                    {autoCloseCountdown ?? AUTO_CLOSE_SECONDS}s
-                  </span>
+                  {t.rich("closingInRich", {
+                    seconds: autoCloseCountdown ?? AUTO_CLOSE_SECONDS,
+                    time: (chunks) => (
+                      <span className="font-mono font-semibold tabular-nums text-foreground">
+                        {chunks}
+                      </span>
+                    ),
+                  })}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground/50 max-w-xs">
-                Your session was not recorded or stored by {APP_NAME}.
+                {t("notStored", { app: APP_NAME })}
               </p>
               <Button
                 variant="outline"
@@ -577,7 +580,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
                 className="h-8 text-xs gap-1.5"
               >
                 <X className="h-3 w-3" />
-                Close now
+                {t("closeNow")}
               </Button>
             </div>
           ) : loading ? (
@@ -585,7 +588,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
               <div className="flex items-center gap-2.5">
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />
                 <p className="text-sm font-semibold text-foreground">
-                  Connecting to browser session
+                  {t("connecting")}
                 </p>
               </div>
               {displayUrl && (
@@ -593,9 +596,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
                   {truncateUrl(displayUrl, 36)}
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">
-                Booting a secure cloud instance...
-              </p>
+              <p className="text-xs text-muted-foreground">{t("booting")}</p>
             </div>
           ) : error ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center bg-background">
@@ -603,11 +604,11 @@ export default function BrowserViewerPage({ params }: PageProps) {
                 <div className="flex items-center justify-center gap-2">
                   <WifiOff className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <p className="text-sm font-semibold text-foreground">
-                    Session unavailable
+                    {t("unavailable")}
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-                  {error}
+                  {t(error === "unreachable" ? "unreachable" : "loadFailed")}
                 </p>
               </div>
               <Button
@@ -616,7 +617,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
                 onClick={load}
                 className="h-8 text-xs"
               >
-                Try again
+                {t("tryAgain")}
               </Button>
             </div>
           ) : viewerUrl ? (
@@ -640,7 +641,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
                   {embed.width > 0 && (
                     <iframe
                       src={viewerUrl}
-                      title="Live interactive browser"
+                      title={t("viewerTitle")}
                       className="absolute inset-0 h-full w-full border-0"
                       sandbox="allow-same-origin allow-scripts allow-forms"
                       allow="clipboard-read; clipboard-write"
@@ -653,11 +654,10 @@ export default function BrowserViewerPage({ params }: PageProps) {
             <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center bg-background">
               <div className="space-y-1.5">
                 <p className="text-sm font-semibold text-foreground">
-                  Viewer not available
+                  {t("viewerUnavailable")}
                 </p>
                 <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-                  The live viewer could not be loaded. Try refreshing in a
-                  moment.
+                  {t("viewerUnavailableBody")}
                 </p>
               </div>
               <Button
@@ -666,7 +666,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
                 onClick={load}
                 className="h-8 text-xs"
               >
-                Refresh
+                {t("refresh")}
               </Button>
             </div>
           )}
@@ -691,17 +691,17 @@ export default function BrowserViewerPage({ params }: PageProps) {
                 aria-hidden="true"
               />
               <span className="text-xs font-semibold text-foreground">
-                Network
+                {t("network")}
               </span>
               <span
                 className="flex items-center gap-1 text-[10px] font-medium text-[hsl(var(--success))]"
-                title={`Streaming, refreshes every ${LOGS_POLL_MS / 1000}s`}
+                title={t("streaming", { seconds: LOGS_POLL_MS / 1000 })}
               >
                 <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[hsl(var(--success))] opacity-60" />
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[hsl(var(--success))]" />
                 </span>
-                live
+                {t("live")}
               </span>
               <span className="ml-auto text-[10px] tabular-nums text-muted-foreground/60">
                 {networkRequests.length}
@@ -712,8 +712,8 @@ export default function BrowserViewerPage({ params }: PageProps) {
                 // without growing the box, which shares a dense panel header
                 // with the live indicator.
                 className="relative -mr-1 rounded-sm p-2 text-muted-foreground opacity-60 transition-opacity after:absolute after:-inset-1.5 hover:opacity-100 hover:text-foreground sm:p-1 sm:after:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                title="Hide network panel"
-                aria-label="Hide network panel"
+                title={t("hideNetwork")}
+                aria-label={t("hideNetwork")}
               >
                 <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               </button>
@@ -723,10 +723,10 @@ export default function BrowserViewerPage({ params }: PageProps) {
               <div className="flex-1 flex flex-col items-center justify-center gap-2 px-4 text-center">
                 <AlertTriangle className="h-4 w-4 text-destructive/60" />
                 <p className="text-[11px] font-semibold text-foreground">
-                  Could not load logs
+                  {t("logsFailedTitle")}
                 </p>
                 <p className="text-[10px] text-muted-foreground leading-relaxed">
-                  {logsError}
+                  {t("logsFailedBody")}
                 </p>
               </div>
             ) : (
@@ -738,11 +738,10 @@ export default function BrowserViewerPage({ params }: PageProps) {
                       <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary/70" />
                     </span>
                     <p className="text-xs font-medium text-muted-foreground/80">
-                      Listening for requests
+                      {t("listening")}
                     </p>
                     <p className="text-[10px] text-muted-foreground/50 leading-relaxed">
-                      Requests the remote browser makes appear here as they
-                      happen. Interact with the page to see traffic.
+                      {t("listeningBody")}
                     </p>
                   </div>
                 ) : (
@@ -757,19 +756,23 @@ export default function BrowserViewerPage({ params }: PageProps) {
       </main>
 
       {/* Footer */}
-      <footer className="shrink-0 h-6 border-t border-border/40 bg-card/40 flex items-center justify-center px-4">
-        <p className="text-[10px] text-muted-foreground/50 text-center truncate">
-          Powered by{" "}
-          <a
-            href="https://browserbase.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-muted-foreground/70 hover:text-foreground underline-offset-2 hover:underline transition-colors"
-          >
-            Browserbase
-          </a>
-          <span className="mx-1.5 opacity-40">·</span>
-          Sessions are ephemeral and not stored by {APP_NAME}
+      <footer className="shrink-0 min-h-6 border-t border-border/40 bg-card/40 flex items-center justify-center px-4 py-0.5">
+        <p className="flex flex-wrap items-center justify-center gap-x-3 text-[10px] text-muted-foreground/50 text-center">
+          <span>
+            {t.rich("poweredBy", {
+              link: (chunks) => (
+                <a
+                  href="https://browserbase.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground/70 hover:text-foreground underline-offset-2 hover:underline transition-colors"
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
+          </span>
+          <span>{t("ephemeral", { app: APP_NAME })}</span>
         </p>
       </footer>
     </div>

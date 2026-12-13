@@ -1,1 +1,87 @@
-{}
+{
+  "invalidTitle": "配信停止のリンクが無効です。",
+  "invalidBody": "このリンクは期限切れか、有効ではありません。サインインして、プロフィールからメールの設定を管理してください。",
+  "goToProfile": "プロフィールへ",
+  "doneTitle": "配信を停止しました。",
+  "doneBody": "<who>{email}</who> 宛ての任意のメールをすべて停止しました。",
+  "reenable": "通知はいつでも<link>プロフィール設定</link>から再び有効にできます。",
+  "title": "メールの設定",
+  "managing": "<who>{email}</who> の設定を管理しています。サインイン、パスワード、2 段階認証、アカウント削除に関する警告はここには表示されません。これらはサインイン後にプロフィールからのみ変更できます。",
+  "saving": "保存中...",
+  "saved": "保存しました。",
+  "unsubscribeAll": "すべて配信停止",
+  "saveFailed": "変更を保存できませんでした。しばらくしてからもう一度お試しください。",
+  "saveUnreachable": "サーバーに接続できなかったため、変更は保存されていません。接続を確認して、もう一度お試しください。",
+  "allFailed": "配信を停止できませんでした。何も変更されていないので、もう一度お試しください。",
+  "allUnreachable": "サーバーに接続できなかったため、何も変更されていません。接続を確認して、もう一度お試しください。",
+  "groupScanning": "スキャン",
+  "groupIntegrations": "API と連携",
+  "groupAccount": "アカウント",
+  "groupProduct": "製品",
+  "prefs": {
+    "email_scan_complete": {
+      "label": "スキャン完了",
+      "description": "すべてのスキャンについて、結果が出しだい送ります。"
+    },
+    "email_critical_findings": {
+      "label": "重大な検出",
+      "description": "完了したスキャンで、重大と評価された問題が見つかったときに送ります。そのスキャンが「新しい重大または高の検出」アラートも送る場合は、アラートだけが届きます。スケジュール実行では、新しい検出があるときだけ送ります。"
+    },
+    "email_regression_alert": {
+      "label": "新しい重大または高の検出",
+      "description": "前回のスキャンにはなかった重大または高の検出が対象に見つかったとき（対象の初回スキャンを含む）に送ります。"
+    },
+    "email_schedules": {
+      "label": "スケジュールスキャン",
+      "description": "スケジュール実行に設定したスキャンの結果です。"
+    },
+    "email_posture_digest": {
+      "label": "セキュリティ状況のダイジェスト",
+      "description": "スキャンしたすべてのサイトの定期サマリーです。新しい重大・高の検出と、未対応の件数が増えているか減っているかをお知らせします。"
+    },
+    "email_cert_expiry": {
+      "label": "証明書の有効期限",
+      "description": "監視中のサイトの TLS 証明書の期限が近づいています。更新されると警告は止まります。"
+    },
+    "email_api_keys": {
+      "label": "API キーの動き",
+      "description": "キーが作成または失効された、またはお持ちのキーの期限が近づいているときに送ります。キーが API v3 をまだ呼び出している場合は、API v3 の廃止のお知らせも含まれます。"
+    },
+    "email_api_limit_warning": {
+      "label": "API の上限が近いとき",
+      "description": "API の使用量がレート制限または 1 日の上限に近づいています。"
+    },
+    "email_webhooks": {
+      "label": "Webhook の変更",
+      "description": "Webhook が作成、編集、またはオフにされました。"
+    },
+    "email_webhook_failure": {
+      "label": "Webhook の失敗",
+      "description": "いずれかのエンドポイントへの配信が失敗し続けています。"
+    },
+    "email_data_requests": {
+      "label": "データのエクスポート",
+      "description": "エクスポートの準備ができ、ダウンロードできます。"
+    },
+    "email_team_invite": {
+      "label": "チームへの招待",
+      "description": "誰かからチームへの参加に招待されました。"
+    },
+    "email_team_changes": {
+      "label": "チームの変更",
+      "description": "所属するチームへのメンバーの参加や退出、ロールの変更です。"
+    },
+    "email_product_updates": {
+      "label": "製品アップデート",
+      "description": "新機能、改善点、リリースノートです。"
+    },
+    "email_tips_guides": {
+      "label": "ヒントとガイド",
+      "description": "{app} をもっと活用するためのヒントを、ときどきお送りします。"
+    },
+    "email_reminders": {
+      "label": "リマインダー",
+      "description": "最初のスキャンの 1 週間後に、まだサイトを監視していない場合だけ 1 通、しばらく訪れていない場合に 1 通お送りします。"
+    }
+  }
+}

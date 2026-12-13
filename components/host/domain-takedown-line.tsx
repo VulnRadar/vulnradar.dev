@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -8,14 +9,13 @@ import { Button } from "@/components/ui/button";
  * own heading (host-report.html), so it can sit in the notes panel.
  */
 export function DomainTakedownLine() {
+  const t = useTranslations("host");
   return (
     <div className="p-4">
       <h2 className="text-base font-semibold tracking-tight text-foreground">
-        Own this domain?
+        {t("takedownTitle")}
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Verify it to take this report down.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("takedownBody")}</p>
       <Button
         asChild
         variant="outline"
@@ -23,7 +23,7 @@ export function DomainTakedownLine() {
         className="mt-3 max-sm:h-11 max-sm:w-full"
       >
         <Link href="/docs/sharing#domain-owner-controls">
-          How domain verification works
+          {t("takedownLink")}
         </Link>
       </Button>
     </div>

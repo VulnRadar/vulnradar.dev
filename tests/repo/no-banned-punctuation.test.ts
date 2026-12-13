@@ -34,7 +34,6 @@ const WITHOUT_EM_DASH =
   /[\u2013\u00b7]|\\u(?:2013|00b7)|&(?:ndash|middot);|&#(?:8211|183|x2013|xb7);/i;
 
 const DEBT: Record<string, number> = {
-  "app/browser/[id]/page.tsx": 1,
   "app/checks/category/[category]/page.tsx": 1,
   "components/domains/domain-control-panel.tsx": 2,
   "components/history/history-scan-row.tsx": 1,

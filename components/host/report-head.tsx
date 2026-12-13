@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { safeHref } from "@/lib/ui/utils";
@@ -32,6 +33,7 @@ export function ReportHead({
   onBack?: () => void;
   menu: ReactNode;
 }) {
+  const t = useTranslations("host");
   return (
     <div
       data-skeleton-section="head"
@@ -43,7 +45,7 @@ export function ReportHead({
           variant="ghost"
           size="icon"
           onClick={onBack}
-          aria-label="Back"
+          aria-label={t("back")}
           className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
         >
           <ArrowLeft aria-hidden className="h-4 w-4" />
@@ -53,11 +55,11 @@ export function ReportHead({
         <div className="flex min-w-0 items-center gap-2">{heading}</div>
         {sub}
       </div>
-      <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-end">
+      <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:flex-wrap max-sm:justify-end">
         <Button asChild variant="outline" size="sm" className="max-sm:h-11">
           <a href={safeHref(siteUrl)} target="_blank" rel="noopener noreferrer">
             <ExternalLink aria-hidden className="h-4 w-4" />
-            <span>Visit site</span>
+            <span>{t("visitSite")}</span>
           </a>
         </Button>
         <Button

@@ -1,1 +1,22 @@
-{}
+{
+  "badge": "公開スキャン",
+  "title": "公開スキャン",
+  "aboutLabel": "公開スキャンについて",
+  "aboutBody": "一覧のスキャンはすべて、閲覧専用の完全なレポートにリンクしています。スキャンを共有すると、あなたまたはアカウント設定で別の指定をしない限り、既定で一覧に掲載されます。",
+  "subtitle": "ここへの掲載を選んだスキャンを、新しい順に表示します。",
+  "listed": "{count, number} 件を掲載中",
+  "loadFailed": "公開スキャンの一覧を読み込めませんでした。",
+  "emptyTitle": "公開スキャンはまだありません",
+  "emptyDescription": "スキャンを共有して共有ページから公開リストに載せると、ここに最初に並びます。",
+  "colSite": "サイト",
+  "colVerdict": "判定",
+  "colFindings": "検出",
+  "colScannedBy": "実行者",
+  "verdictSafe": "問題なし",
+  "verdictCaution": "注意",
+  "verdictUnsafe": "悪用可能",
+  "findingsCount": "{count, plural, other {# 件の検出}}",
+  "unknownDate": "日付不明",
+  "errorTitle": "公開スキャンの一覧を読み込めませんでした",
+  "errorDescription": "最近の公開スキャンの読み込み中に問題が発生しました。しばらくしてからもう一度お試しください。"
+}

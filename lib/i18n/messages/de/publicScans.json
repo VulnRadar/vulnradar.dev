@@ -1,1 +1,22 @@
-{}
+{
+  "badge": "Öffentliche Scans",
+  "title": "Öffentliche Scans",
+  "aboutLabel": "Über öffentliche Scans",
+  "aboutBody": "Jeder aufgelistete Scan verweist auf den vollständigen schreibgeschützten Bericht. Wer einen Scan teilt, listet ihn standardmäßig auf, sofern du oder deine Kontoeinstellungen nichts anderes festlegen.",
+  "subtitle": "Jeder Scan, den jemand hier auflisten wollte, der neueste zuerst.",
+  "listed": "{count, number} aufgelistet",
+  "loadFailed": "Das Verzeichnis der öffentlichen Scans konnte nicht geladen werden.",
+  "emptyTitle": "Noch keine öffentlichen Scans",
+  "emptyDescription": "Teile einen Scan und liste ihn auf der Seite Geteilt öffentlich auf, um der Erste hier zu sein.",
+  "colSite": "Website",
+  "colVerdict": "Urteil",
+  "colFindings": "Funde",
+  "colScannedBy": "Gescannt von",
+  "verdictSafe": "Sauber",
+  "verdictCaution": "Vorsicht",
+  "verdictUnsafe": "Ausnutzbar",
+  "findingsCount": "{count, plural, one {# Fund} other {# Funde}}",
+  "unknownDate": "Unbekanntes Datum",
+  "errorTitle": "Das Verzeichnis der öffentlichen Scans konnte nicht geladen werden",
+  "errorDescription": "Beim Laden der neuesten öffentlichen Scans ist etwas schiefgelaufen. Versuche es gleich noch einmal."
+}

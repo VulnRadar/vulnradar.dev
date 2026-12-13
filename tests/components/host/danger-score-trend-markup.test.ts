@@ -81,7 +81,7 @@ describe("the chart explains its score", () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("components/host/danger-score-trend.tsx", "utf8");
     expect(src).toMatch(
-      /Risk score over time\s*<\/h2>\s*<ScoreHint hint="dangerTrend" \/>/,
+      /\{t\("trendTitle"\)\}\s*<\/h2>\s*<ScoreHint hint="dangerTrend" \/>/,
     );
   });
 });

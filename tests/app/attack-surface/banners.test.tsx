@@ -17,6 +17,7 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 
 vi.mock("@/components/scanner/header", () => ({ Header: () => null }));
 vi.mock("@/components/scanner/footer", () => ({ AppFooter: () => null }));
@@ -80,7 +81,11 @@ describe("attack surface banners", () => {
             verificationRecordValue: "token",
           });
     });
-    render(<AttackSurfacePage />);
+    render(
+      <Intl>
+        <AttackSurfacePage />
+      </Intl>,
+    );
     await flush();
 
     fireEvent.change(screen.getByLabelText("Domain"), {
@@ -109,7 +114,11 @@ describe("attack surface banners", () => {
         ? json(400, { error: "That is not a domain." })
         : json(200, { domains: [] }),
     );
-    render(<AttackSurfacePage />);
+    render(
+      <Intl>
+        <AttackSurfacePage />
+      </Intl>,
+    );
     await flush();
 
     fireEvent.change(screen.getByLabelText("Domain"), {

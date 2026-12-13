@@ -1,1 +1,22 @@
-{}
+{
+  "badge": "Análisis públicos",
+  "title": "Análisis públicos",
+  "aboutLabel": "Acerca de los análisis públicos",
+  "aboutBody": "Cada análisis de la lista enlaza al informe completo de solo lectura. Compartir un análisis lo incluye en la lista por defecto, salvo que tú o los ajustes de tu cuenta indiquen lo contrario.",
+  "subtitle": "Todos los análisis que alguien decidió listar aquí, del más reciente al más antiguo.",
+  "listed": "{count, number} en la lista",
+  "loadFailed": "No se pudo cargar el directorio de análisis públicos.",
+  "emptyTitle": "Aún no hay análisis públicos",
+  "emptyDescription": "Comparte un análisis y publícalo desde la página Compartidos para ser el primero aquí.",
+  "colSite": "Sitio",
+  "colVerdict": "Veredicto",
+  "colFindings": "Hallazgos",
+  "colScannedBy": "Analizado por",
+  "verdictSafe": "Limpio",
+  "verdictCaution": "Precaución",
+  "verdictUnsafe": "Explotable",
+  "findingsCount": "{count, plural, one {# hallazgo} other {# hallazgos}}",
+  "unknownDate": "Fecha desconocida",
+  "errorTitle": "No se pudo cargar el directorio de análisis públicos",
+  "errorDescription": "Algo salió mal al cargar los análisis públicos recientes. Inténtalo de nuevo en un momento."
+}

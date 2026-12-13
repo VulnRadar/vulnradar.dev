@@ -30,7 +30,6 @@ const BASELINE: Record<string, number> = {
   "app/legal/accessibility/page.tsx": 1,
   "app/legal/page.tsx": 1,
   "components/admin/audit/audit-log.tsx": 1,
-  "components/host/danger-score-trend-utils.ts": 1,
   "components/legal/legal-page-header.tsx": 1,
   "components/profile/tabs/developer/schedule-time-utils.ts": 1,
   "components/profile/tabs/profile-billing-tab.tsx": 2,

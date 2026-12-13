@@ -34,7 +34,7 @@ describe("/host/[hostname] preload", () => {
   it("tells a domain owner how to take the report down", () => {
     expect(page).toContain("<DomainTakedownLine />");
     expect(takedown).toContain('href="/docs/sharing#domain-owner-controls"');
-    expect(takedown).toContain("Verify it to take this report down");
+    expect(takedown).toContain('t("takedownBody")');
   });
 
   it("keeps server code out of the client modules it renders", () => {

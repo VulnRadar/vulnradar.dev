@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
@@ -10,6 +11,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { API } from "@/lib/config/client-constants";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 import {
   SkeletonBlock,
@@ -46,13 +48,6 @@ interface DangerScoreTrendProps {
   scope?: "mine";
 }
 
-const chartConfig = {
-  dangerScore: {
-    label: "Risk score",
-    color: "hsl(var(--primary))",
-  },
-} satisfies ChartConfig;
-
 /**
  * Risk-score history for a host, across up to the last 30 public/completed
  * scans of it (GET /api/v3/host/[hostname]/trend).
@@ -69,7 +64,15 @@ export function DangerScoreTrend({
   points: suppliedPoints,
   scope,
 }: DangerScoreTrendProps) {
-  const noun = scope === "mine" ? "scans of yours" : "public scans";
+  const t = useTranslations("host");
+  const fmt = useFormatters();
+  const mine = scope === "mine";
+  const chartConfig = {
+    dangerScore: {
+      label: t("trendRiskScore"),
+      color: "hsl(var(--primary))",
+    },
+  } satisfies ChartConfig;
   const controlled = suppliedPoints !== undefined;
   const [fetchedPoints, setFetchedPoints] = useState<
     HostScoreTrendPoint[] | null
@@ -105,11 +108,10 @@ export function DangerScoreTrend({
     return (
       <div className="flex flex-col gap-2 border-t border-border/50 pt-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Risk score over time
+          {t("trendTitle")}
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          The score history for this host could not be loaded. That is a problem
-          on our side, not an empty history: reload the page to try again.
+          {t("trendFailed")}
         </p>
       </div>
     );
@@ -122,7 +124,7 @@ export function DangerScoreTrend({
   if (!points) {
     return (
       <div className="flex flex-col gap-3 border-t border-border/50 pt-5">
-        <SkeletonRegion label="Loading risk score history">
+        <SkeletonRegion label={t("trendLoading")}>
           <div className="flex flex-col gap-3">
             <div
               data-skeleton-section="header"
@@ -148,24 +150,29 @@ export function DangerScoreTrend({
     return (
       <div className="flex flex-col gap-2 border-t border-border/50 pt-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Risk score over time
+          {t("trendTitle")}
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {points.length === 1
-            ? `Only one ${scope === "mine" ? "scan of yours" : "public scan"} of this host on record so far.`
-            : `No ${noun} of this host on record yet.`}{" "}
-          {scope === "mine"
-            ? "Scan it again to start charting how its risk score changes over time."
-            : "Scan it again and keep the result public to start charting how its risk score changes over time."}
+            ? mine
+              ? t("trendOnlyOneMine")
+              : t("trendOnlyOnePublic")
+            : mine
+              ? t("trendNoneMine")
+              : t("trendNonePublic")}
         </p>
       </div>
     );
   }
 
   const latest = points[points.length - 1];
-  const delta = computeTrendDelta(points);
+  const computed = computeTrendDelta(points);
+  const delta = computed && computed.direction !== "flat" ? computed : null;
   const strokeColor = tierColorForScore(latest.dangerScore);
-  const data = toChartData(points);
+  const data = toChartData(points, (iso) => fmt.monthDay(iso) ?? "");
+  const change = delta
+    ? (delta.value > 0 ? "+" : "") + fmt.number(delta.value)
+    : "";
 
   return (
     <div className="flex flex-col gap-3 border-t border-border/50 pt-5">
@@ -175,13 +182,15 @@ export function DangerScoreTrend({
       >
         <div className="flex items-center gap-1.5">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Risk score over time
+            {t("trendTitle")}
           </h2>
           <ScoreHint hint="dangerTrend" />
         </div>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          {points.length} {noun} on record
-          {delta && delta.direction !== "flat" && (
+          {mine
+            ? t("trendCountMine", { count: points.length })
+            : t("trendCountPublic", { count: points.length })}
+          {delta && (
             <span
               className={cn(
                 "inline-flex items-center gap-0.5 font-medium",
@@ -195,8 +204,7 @@ export function DangerScoreTrend({
               ) : (
                 <TrendingDown aria-hidden className="h-3 w-3" />
               )}
-              {delta.value > 0 ? "+" : ""}
-              {delta.value} since the oldest scan shown
+              {t("trendDelta", { change })}
             </span>
           )}
         </p>
@@ -219,13 +227,14 @@ export function DangerScoreTrend({
         <div className="sr-only">
           <table>
             <caption>
-              Risk score for each of the last {data.length} {noun}, on a scale
-              of 0 to 10
+              {mine
+                ? t("trendCaptionMine", { count: data.length })
+                : t("trendCaptionPublic", { count: data.length })}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Scan date</th>
-                <th scope="col">Risk score</th>
+                <th scope="col">{t("trendScanDate")}</th>
+                <th scope="col">{t("trendRiskScore")}</th>
               </tr>
             </thead>
             <tbody>

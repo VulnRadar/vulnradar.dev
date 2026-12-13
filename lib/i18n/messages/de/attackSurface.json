@@ -1,1 +1,11 @@
-{}
+{
+  "title": "Angriffsfläche",
+  "aboutLabel": "Über deine Angriffsfläche",
+  "aboutVerify": "Die Verifizierung einer Domain belegt, dass sie dir gehört: Eine verifizierte Apex-Domain deckt alle Subdomains darunter ab und schaltet aktives Probing, Port-Sweeps, authentifizierte Scans und die Subdomain-Erkennung für diese Assets frei.",
+  "aboutSay": "Außerdem bekommst du ein Mitspracherecht bei Scans, die andere ausführen. Öffne bei einer verifizierten Domain Verwalten, um jeden Scan dieser Domain zu sehen, den jemand lesen kann, ihn aus der öffentlichen Ansicht zu nehmen, seine Freigabelinks zu widerrufen oder das Scannen der Domain ganz abzuschalten.",
+  "subtitle": "Die Domains, deren Besitz du nachgewiesen hast.",
+  "offTitle": "Die Domain-Verifizierung ist ausgeschaltet",
+  "offDescription": "Diese Installation läuft mit abgeschalteter Domain-Verifizierung, daher gibt es hier kein Portfolio, dem du etwas hinzufügen könntest. Scans laufen weiterhin gegen jede URL, die du einfügst.",
+  "errorTitle": "Deine Angriffsfläche konnte nicht geladen werden",
+  "errorDescription": "Beim Laden deiner Domains und Hosts ist etwas schiefgelaufen. Es wurde nichts entfernt."
+}

@@ -1,1 +1,22 @@
-{}
+{
+  "badge": "Public Scans",
+  "title": "Public Scans",
+  "aboutLabel": "About public scans",
+  "aboutBody": "Every listed scan links to the full read-only report. Sharing a scan lists it by default, unless you or your account settings say otherwise.",
+  "subtitle": "Every scan someone chose to list here, most recent first.",
+  "listed": "{count, number} listed",
+  "loadFailed": "Could not load the Public Scans directory.",
+  "emptyTitle": "No public scans yet",
+  "emptyDescription": "Share a scan and list it publicly from the Shared page to be the first one here.",
+  "colSite": "Site",
+  "colVerdict": "Verdict",
+  "colFindings": "Findings",
+  "colScannedBy": "Scanned by",
+  "verdictSafe": "Clean",
+  "verdictCaution": "Caution",
+  "verdictUnsafe": "Exploitable",
+  "findingsCount": "{count, plural, one {# finding} other {# findings}}",
+  "unknownDate": "Unknown date",
+  "errorTitle": "Couldn’t load the public scan directory",
+  "errorDescription": "Something went wrong while loading recent public scans. Try again in a moment."
+}

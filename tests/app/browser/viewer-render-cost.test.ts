@@ -87,7 +87,7 @@ describe("SessionCountdown", () => {
   });
 
   it("keeps the extend button's accessible name and limits", () => {
-    expect(src).toContain('aria-label="Extend session by 1 minute"');
+    expect(src).toContain('aria-label={t("extendLabel")}');
     expect(src).toContain("disabled={!canExtend}");
     // The ticking digits are not a live region (see countdown-a11y.test.ts).
     expect(src).not.toContain("aria-live");

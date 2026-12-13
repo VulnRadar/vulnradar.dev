@@ -1,1 +1,11 @@
-{}
+{
+  "title": "Attack surface",
+  "aboutLabel": "About your attack surface",
+  "aboutVerify": "Verifying a domain proves you own it: a verified apex covers every subdomain beneath it and unlocks active probing, port sweeps, authenticated scans, and subdomain discovery across those assets.",
+  "aboutSay": "It also gives you a say over scans other people run. Open Manage on a verified domain to see every scan of it that anyone can read, take those out of public view, revoke their share links, or switch scanning of the domain off entirely.",
+  "subtitle": "The domains you have proven you own.",
+  "offTitle": "Domain verification is turned off",
+  "offDescription": "This deployment runs with domain verification disabled, so there is no portfolio to add to here. Scans still run against any URL you paste.",
+  "errorTitle": "Couldn’t load your attack surface",
+  "errorDescription": "Something went wrong while loading your domains and hosts. Nothing has been removed."
+}

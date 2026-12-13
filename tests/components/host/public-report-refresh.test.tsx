@@ -9,6 +9,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 import { ReportHead } from "@/components/host/report-head";
 import { DomainTakedownLine } from "@/components/host/domain-takedown-line";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
@@ -21,15 +22,17 @@ const HOST = read("app/host/[hostname]/page.tsx");
 describe("ReportHead", () => {
   function head(onBack?: () => void) {
     return render(
-      <ReportHead
-        heading={<h1>docs.example.test</h1>}
-        sub={<p>Shared by Priya</p>}
-        siteUrl="https://docs.example.test"
-        ctaHref="/signup"
-        ctaLabel="Scan a URL"
-        onBack={onBack}
-        menu={<button type="button">menu</button>}
-      />,
+      <Intl>
+        <ReportHead
+          heading={<h1>docs.example.test</h1>}
+          sub={<p>Shared by Priya</p>}
+          siteUrl="https://docs.example.test"
+          ctaHref="/signup"
+          ctaLabel="Scan a URL"
+          onBack={onBack}
+          menu={<button type="button">menu</button>}
+        />
+      </Intl>,
     );
   }
 
@@ -76,7 +79,11 @@ describe("ReportHead", () => {
 
 describe("DomainTakedownLine", () => {
   it("is a panel section: a heading, one sentence and the docs link", () => {
-    render(<DomainTakedownLine />);
+    render(
+      <Intl>
+        <DomainTakedownLine />
+      </Intl>,
+    );
     expect(
       screen.getByRole("heading", { name: "Own this domain?" }),
     ).toBeTruthy();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("attackSurface");
   return (
     <RouteError
       area="AttackSurface"
-      title="Couldn’t load your attack surface"
-      description="Something went wrong while loading your domains and hosts. Nothing has been removed."
+      title={t("errorTitle")}
+      description={t("errorDescription")}
       error={error}
       reset={reset}
     />

@@ -1,1 +1,87 @@
-{}
+{
+  "invalidTitle": "Link de cancelamento inválido.",
+  "invalidBody": "Este link expirou ou não é válido. Entre na sua conta para gerenciar suas preferências de e-mail pelo perfil.",
+  "goToProfile": "Ir para o perfil",
+  "doneTitle": "Inscrição cancelada.",
+  "doneBody": "Você cancelou a inscrição em todos os e-mails opcionais de <who>{email}</who>.",
+  "reenable": "Você pode reativar as notificações quando quiser nas <link>configurações do seu perfil</link>.",
+  "title": "Preferências de e-mail",
+  "managing": "Gerenciando as preferências de <who>{email}</who>. Os avisos de login, senha, verificação em duas etapas e exclusão de conta não aparecem aqui: só podem ser alterados pelo seu perfil, depois de entrar.",
+  "saving": "Salvando...",
+  "saved": "Salvo.",
+  "unsubscribeAll": "Cancelar todos",
+  "saveFailed": "Essa alteração não foi salva. Tente de novo em instantes.",
+  "saveUnreachable": "Não foi possível alcançar o servidor, então essa alteração não foi salva. Verifique sua conexão e tente de novo.",
+  "allFailed": "Não foi possível cancelar sua inscrição. Nada foi alterado, então tente de novo.",
+  "allUnreachable": "Não foi possível alcançar o servidor, então nada foi alterado. Verifique sua conexão e tente de novo.",
+  "groupScanning": "Escaneamento",
+  "groupIntegrations": "API e integrações",
+  "groupAccount": "Conta",
+  "groupProduct": "Produto",
+  "prefs": {
+    "email_scan_complete": {
+      "label": "Escaneamento concluído",
+      "description": "Cada escaneamento, assim que tem um resultado."
+    },
+    "email_critical_findings": {
+      "label": "Achados críticos",
+      "description": "Um escaneamento concluído encontrou algo classificado como crítico. Se esse escaneamento também enviar o alerta de novos achados críticos ou altos, você recebe só o alerta. As execuções agendadas enviam isto apenas para um achado novo."
+    },
+    "email_regression_alert": {
+      "label": "Novos achados críticos ou altos",
+      "description": "Um achado crítico ou alto em um alvo que não o tinha no último escaneamento, incluindo o primeiro escaneamento de um alvo."
+    },
+    "email_schedules": {
+      "label": "Escaneamentos agendados",
+      "description": "Resultados dos escaneamentos que você configurou para rodar em um agendamento."
+    },
+    "email_posture_digest": {
+      "label": "Resumo de postura",
+      "description": "Um resumo periódico de todos os sites que você escaneou: novos achados críticos e altos, e se a contagem de abertos está subindo ou descendo."
+    },
+    "email_cert_expiry": {
+      "label": "Expiração de certificados",
+      "description": "Um certificado TLS de um site que você monitora está perto de expirar. Os avisos param assim que ele é renovado."
+    },
+    "email_api_keys": {
+      "label": "Atividade de chaves de API",
+      "description": "Uma chave foi criada ou revogada, ou uma das suas está perto de expirar. Também o aviso de que a API v3 está sendo descontinuada, quando uma chave sua ainda a chama."
+    },
+    "email_api_limit_warning": {
+      "label": "Perto dos limites da API",
+      "description": "Seu uso da API está perto de um limite de taxa ou da cota diária."
+    },
+    "email_webhooks": {
+      "label": "Alterações em webhooks",
+      "description": "Um webhook foi criado, editado ou desligado."
+    },
+    "email_webhook_failure": {
+      "label": "Falhas de webhooks",
+      "description": "As entregas para um dos seus endpoints continuam falhando."
+    },
+    "email_data_requests": {
+      "label": "Exportações de dados",
+      "description": "Sua exportação está pronta para download."
+    },
+    "email_team_invite": {
+      "label": "Convites de equipe",
+      "description": "Alguém convidou você para entrar na equipe dele."
+    },
+    "email_team_changes": {
+      "label": "Mudanças na equipe",
+      "description": "Pessoas entrando ou saindo de uma equipe da qual você faz parte, e mudanças de função."
+    },
+    "email_product_updates": {
+      "label": "Novidades do produto",
+      "description": "Novos recursos, melhorias e notas de versão."
+    },
+    "email_tips_guides": {
+      "label": "Dicas e guias",
+      "description": "Dicas ocasionais para aproveitar mais o {app}."
+    },
+    "email_reminders": {
+      "label": "Lembretes",
+      "description": "Um lembrete uma semana depois do seu primeiro escaneamento, só se você ainda não monitora nenhum site, e um aviso se você não voltou há um tempo."
+    }
+  }
+}

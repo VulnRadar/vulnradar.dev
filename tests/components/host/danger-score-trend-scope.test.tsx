@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import { API } from "@/lib/config/client-constants";
+import { Intl } from "../../_helpers/intl";
 
 const { DangerScoreTrend } =
   await import("@/components/host/danger-score-trend");
@@ -31,7 +32,11 @@ describe("HOST_TREND", () => {
 describe("DangerScoreTrend scope", () => {
   it("asks for the owner's series and describes it as the owner's scans", async () => {
     answer([{ scanId: 1, scannedAt: "2026-01-01T00:00:00Z", dangerScore: 3 }]);
-    render(<DangerScoreTrend hostname="example.com" scope="mine" />);
+    render(
+      <Intl>
+        <DangerScoreTrend hostname="example.com" scope="mine" />
+      </Intl>,
+    );
     await waitFor(() =>
       expect(screen.getByText(/scan of yours of this host/)).toBeTruthy(),
     );
@@ -43,7 +48,11 @@ describe("DangerScoreTrend scope", () => {
 
   it("keeps the public wording and the public series without a scope", async () => {
     answer([{ scanId: 1, scannedAt: "2026-01-01T00:00:00Z", dangerScore: 3 }]);
-    render(<DangerScoreTrend hostname="example.com" />);
+    render(
+      <Intl>
+        <DangerScoreTrend hostname="example.com" />
+      </Intl>,
+    );
     await waitFor(() =>
       expect(
         screen.getByText(/Only one public scan of this host/),

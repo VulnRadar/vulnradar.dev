@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { CircleAlert } from "lucide-react";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { AppPageShell } from "@/components/shared/app-page-shell";
@@ -49,13 +50,14 @@ function PublicScansTableSkeleton() {
 }
 
 export default function PublicScansPage() {
+  const t = useTranslations("publicScans");
   const { me, isLoading: authLoading } = useAuth();
   const isLoggedIn = !!me?.userId;
   const [scans, setScans] = useState<PublicScan[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [currentPage, setCurrentPage] = useQuerySeededState(
     () => getQueryParamInt("page") ?? 1,
     1,
@@ -73,14 +75,13 @@ export default function PublicScansPage() {
     let cancelled = false;
     async function load() {
       setLoading(true);
-      setError(null);
+      setFailed(false);
       try {
         const res = await fetch(
           `${API.PUBLIC_SCANS}?page=${currentPage}&limit=${PAGE_SIZE}`,
         );
         if (!res.ok) {
-          if (!cancelled)
-            setError("Could not load the Public Scans directory.");
+          if (!cancelled) setFailed(true);
           return;
         }
         const data = await res.json();
@@ -94,7 +95,7 @@ export default function PublicScansPage() {
         // stranding the user. Clamp back to the last valid page.
         if (currentPage > pages) handlePageChange(pages);
       } catch {
-        if (!cancelled) setError("Could not load the Public Scans directory.");
+        if (!cancelled) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -146,21 +147,17 @@ export default function PublicScansPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Public Scans
+              {t("title")}
             </h1>
-            <InfoHint label="About public scans">
-              Every listed scan links to the full read-only report. Sharing a
-              scan lists it by default, unless you or your account settings say
-              otherwise.
-            </InfoHint>
+            <InfoHint label={t("aboutLabel")}>{t("aboutBody")}</InfoHint>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Every scan someone chose to list here, most recent first.
+            {t("subtitle")}
           </p>
         </div>
         {!loading && total > 0 && (
           <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            {total} listed
+            {t("listed", { count: total })}
           </p>
         )}
       </div>
@@ -178,16 +175,16 @@ export default function PublicScansPage() {
 
       {loading && <PublicScansTableSkeleton />}
 
-      {!loading && error && (
+      {!loading && failed && (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <CircleAlert aria-hidden className="h-6 w-6 text-destructive" />
-          <p className="text-sm text-muted-foreground">{error}</p>
+          <p className="text-sm text-muted-foreground">{t("loadFailed")}</p>
         </div>
       )}
 
-      {!loading && !error && scans.length === 0 && <PublicScansEmptyState />}
+      {!loading && !failed && scans.length === 0 && <PublicScansEmptyState />}
 
-      {!loading && !error && scans.length > 0 && (
+      {!loading && !failed && scans.length > 0 && (
         <>
           <PublicScansTable scans={scans} />
           <PaginationControl
@@ -206,7 +203,7 @@ export default function PublicScansPage() {
     </AppPageShell>
   ) : (
     <PublicPageShell
-      badge="Public Scans"
+      badge={t("badge")}
       maxWidth="max-w-6xl"
       padding="py-6 sm:py-8"
     >

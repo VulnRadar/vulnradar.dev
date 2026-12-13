@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("publicScans");
   return (
     <RouteError
       area="PublicScans"
-      title="Couldn’t load the public scan directory"
-      description="Something went wrong while loading recent public scans. Try again in a moment."
+      title={t("errorTitle")}
+      description={t("errorDescription")}
       error={error}
       reset={reset}
       chrome="public"

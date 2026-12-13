@@ -7,6 +7,7 @@
  * at all. Same split as tests/components/admin/features/settings-registry-utils.test.ts.
  */
 import { describe, it, expect } from "vitest";
+import { createFormatters } from "@/lib/i18n/format";
 import {
   tierColorForScore,
   toChartData,
@@ -43,23 +44,33 @@ describe("tierColorForScore", () => {
 });
 
 describe("toChartData", () => {
-  it("maps each point to a formatted date and its danger score", () => {
-    const data = toChartData([
-      point({ scannedAt: "2026-01-05T12:00:00.000Z", dangerScore: 3 }),
-      point({ scannedAt: "2026-02-10T12:00:00.000Z", dangerScore: 7 }),
+  const label = (iso: string) => createFormatters("en").monthDay(iso) ?? "";
+
+  it("maps each point to a label from the caller and its danger score", () => {
+    const data = toChartData(
+      [
+        point({ scannedAt: "2026-01-05T12:00:00.000Z", dangerScore: 3 }),
+        point({ scannedAt: "2026-02-10T12:00:00.000Z", dangerScore: 7 }),
+      ],
+      label,
+    );
+    expect(data).toEqual([
+      { date: "Jan 5", dangerScore: 3 },
+      { date: "Feb 10", dangerScore: 7 },
     ]);
-    expect(data).toHaveLength(2);
-    expect(data[0].dangerScore).toBe(3);
-    expect(data[1].dangerScore).toBe(7);
-    // Locale-formatted date strings are environment-dependent in exact
-    // wording, but both a month name fragment and the day number must
-    // survive the format.
-    expect(data[0].date).toMatch(/5/);
-    expect(data[1].date).toMatch(/10/);
+  });
+
+  it("prints the label in the language the caller formats for", () => {
+    const de = (iso: string) => createFormatters("de").monthDay(iso) ?? "";
+    const [first] = toChartData(
+      [point({ scannedAt: "2026-02-10T12:00:00.000Z" })],
+      de,
+    );
+    expect(first.date).toBe("10. Feb.");
   });
 
   it("returns an empty array for an empty input", () => {
-    expect(toChartData([])).toEqual([]);
+    expect(toChartData([], label)).toEqual([]);
   });
 });
 

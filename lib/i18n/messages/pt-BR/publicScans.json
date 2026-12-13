@@ -1,1 +1,22 @@
-{}
+{
+  "badge": "Escaneamentos públicos",
+  "title": "Escaneamentos públicos",
+  "aboutLabel": "Sobre os escaneamentos públicos",
+  "aboutBody": "Cada escaneamento listado leva ao relatório completo, somente para leitura. Compartilhar um escaneamento o lista por padrão, a menos que você ou as configurações da sua conta digam o contrário.",
+  "subtitle": "Todos os escaneamentos que alguém escolheu listar aqui, do mais recente para o mais antigo.",
+  "listed": "{count, number} listados",
+  "loadFailed": "Não foi possível carregar o diretório de escaneamentos públicos.",
+  "emptyTitle": "Nenhum escaneamento público ainda",
+  "emptyDescription": "Compartilhe um escaneamento e liste-o publicamente na página Compartilhados para ser o primeiro aqui.",
+  "colSite": "Site",
+  "colVerdict": "Veredito",
+  "colFindings": "Achados",
+  "colScannedBy": "Escaneado por",
+  "verdictSafe": "Limpo",
+  "verdictCaution": "Atenção",
+  "verdictUnsafe": "Explorável",
+  "findingsCount": "{count, plural, one {# resultado} other {# resultados}}",
+  "unknownDate": "Data desconhecida",
+  "errorTitle": "Não foi possível carregar o diretório de escaneamentos públicos",
+  "errorDescription": "Algo deu errado ao carregar os escaneamentos públicos recentes. Tente de novo em instantes."
+}

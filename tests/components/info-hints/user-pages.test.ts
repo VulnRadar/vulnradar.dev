@@ -19,11 +19,13 @@ import {
 import { withCatalog } from "../profile/tabs/developer/_catalog-source";
 
 /** A surface's source, with the Developer tab's catalog words put back in the JSX. */
-const sourceOf = (rel: string) =>
+const catalogSourceOf = (rel: string) =>
   withCatalog(fs.readFileSync(path.join(ROOT, rel), "utf8"));
-const findInfoHints = (rel: string) => findInfoHintsInSource(sourceOf(rel));
+const findInfoHints = (rel: string) =>
+  findInfoHintsInSource(catalogSourceOf(rel));
 const textOutsideHints = (rel: string) =>
-  textOutsideHintsInSource(sourceOf(rel));
+  textOutsideHintsInSource(catalogSourceOf(rel));
+import { loadLocale, type Tree } from "../../lib/i18n/_messages";
 
 const ATTACK_SURFACE = "app/attack-surface/page.tsx";
 const DOMAINS_SECTION = "components/profile/tabs/developer/domains-section.tsx";
@@ -53,11 +55,11 @@ function withEnglish(source: string, ns?: string): string {
   );
 }
 
+// A row with no namespace of its own may still be a Developer tab surface.
 function sourceOf(row: Row): string {
-  return withEnglish(
-    fs.readFileSync(path.join(ROOT, row.file), "utf8"),
-    row.ns,
-  );
+  return row.ns
+    ? withEnglish(fs.readFileSync(path.join(ROOT, row.file), "utf8"), row.ns)
+    : catalogSourceOf(row.file);
 }
 
 interface Row {
@@ -75,17 +77,6 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  {
-    id: "UP-01/02",
-    file: ATTACK_SURFACE,
-    label: "About your attack surface",
-    moved: ["Verifying a domain proves you own it", "It also gives you a say"],
-    kept: ["The domains you have proven you own."],
-    inside: [
-      "a verified apex covers every subdomain",
-      "revoke their share links",
-    ],
-  },
   {
     id: "UP-03",
     file: DOMAINS_SECTION,
@@ -145,13 +136,6 @@ const ROWS: Row[] = [
     label: "About repo scanning",
     moved: ["Looks for hardcoded secrets"],
     kept: ["Run a security review on your repo source"],
-  },
-  {
-    id: "UP-10",
-    file: PUBLIC_SCANS,
-    label: "About public scans",
-    moved: ["Every listed scan links to the full read-only report"],
-    kept: ["Every scan someone chose to list here, most recent first."],
   },
   {
     id: "UP-11",
@@ -214,6 +198,86 @@ describe("UP-08 in app/compare/page.tsx", () => {
     expect(source).toContain('t("subtitle")');
     expect(words.subtitle.startsWith("Two scans of one host")).toBe(true);
     expect(words.subtitle).not.toContain("Because finding IDs");
+  });
+});
+
+/**
+ * The two rows whose pages moved to the catalog (wave 8f3). Their words are no
+ * longer in the file, so the file is checked for where each key is read (the
+ * hint's label and children, or outside it) and the English catalog for what
+ * the key says.
+ */
+interface CatalogRow {
+  id: string;
+  file: string;
+  namespace: string;
+  label: string;
+  labelKey: string;
+  /** Keys read inside the hint, and what the English text must still say. */
+  inside: Record<string, string[]>;
+  /** The key of the line that stays visible, and its text. */
+  kept: { key: string; text: string };
+}
+
+const CATALOG_ROWS: CatalogRow[] = [
+  {
+    id: "UP-01/02",
+    file: ATTACK_SURFACE,
+    namespace: "attackSurface",
+    label: "About your attack surface",
+    labelKey: "aboutLabel",
+    inside: {
+      aboutVerify: ["a verified apex covers every subdomain"],
+      aboutSay: ["revoke their share links"],
+    },
+    kept: { key: "subtitle", text: "The domains you have proven you own." },
+  },
+  {
+    id: "UP-10",
+    file: PUBLIC_SCANS,
+    namespace: "publicScans",
+    label: "About public scans",
+    labelKey: "aboutLabel",
+    inside: { aboutBody: ["full read-only report"] },
+    kept: {
+      key: "subtitle",
+      text: "Every scan someone chose to list here, most recent first.",
+    },
+  },
+];
+
+const english = loadLocale("en");
+
+describe.each(CATALOG_ROWS)("$id in $file (translated)", (row) => {
+  const catalog = english[row.namespace] as Tree;
+  const text = (key: string) => flat(String(catalog[key]));
+  const raw = fs.readFileSync(path.join(ROOT, row.file), "utf8");
+  const hint = findInfoHintsInSource(raw)[0];
+
+  it("labels the hint with a translated string that reads as the row says", () => {
+    expect(hint?.hasLabel).toBe(true);
+    expect(hint?.label).toBeNull();
+    expect(text(row.labelKey)).toBe(row.label);
+    expect(fs.readFileSync(path.join(ROOT, row.file), "utf8")).toContain(
+      `t("${row.labelKey}")`,
+    );
+  });
+
+  it("carries the moved text inside the hint and nowhere else", () => {
+    const inside = flat((hint?.childText ?? []).join(" "));
+    const outside = flat(textOutsideHintsInSource(raw));
+    for (const [key, phrases] of Object.entries(row.inside)) {
+      expect(inside, key).toContain(key);
+      expect(outside, key).not.toContain(key);
+      for (const phrase of phrases) expect(text(key)).toContain(phrase);
+    }
+  });
+
+  it("keeps the line that has to stay visible outside the hint", () => {
+    const source = fs.readFileSync(path.join(ROOT, row.file), "utf8");
+    expect(source).toContain(`t("${row.kept.key}")`);
+    expect(flat((hint?.childText ?? []).join(" "))).not.toContain(row.kept.key);
+    expect(text(row.kept.key)).toBe(row.kept.text);
   });
 });
 

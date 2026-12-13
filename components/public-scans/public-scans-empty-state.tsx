@@ -1,12 +1,14 @@
+import { useTranslations } from "next-intl";
 import { Globe } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 
 export function PublicScansEmptyState() {
+  const t = useTranslations("publicScans");
   return (
     <EmptyState
       icon={Globe}
-      title="No public scans yet"
-      description="Share a scan and list it publicly from the Shared page to be the first one here."
+      title={t("emptyTitle")}
+      description={t("emptyDescription")}
     />
   );
 }
