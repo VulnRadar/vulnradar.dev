@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 /**
@@ -35,8 +36,9 @@ const ROW_WIDTHS: [string, string][] = [
  * the two header buttons need no data and are not drawn.
  */
 export function NotificationsPageSkeleton() {
+  const t = useTranslations("notifications");
   return (
-    <SkeletonRegion label="Loading your notifications">
+    <SkeletonRegion label={t("page.loading")}>
       <div
         data-skeleton-section="notifications"
         className="max-w-[860px] divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card"
@@ -51,8 +53,9 @@ export function NotificationsPageSkeleton() {
 
 /** The bell panel's rows on their way: three, the height of real ones. */
 export function BellPanelSkeleton() {
+  const t = useTranslations("notifications");
   return (
-    <SkeletonRegion label="Loading notifications">
+    <SkeletonRegion label={t("bell.loading")}>
       <div data-skeleton-section="rows" className="divide-y divide-border/70">
         {ROW_WIDTHS.slice(0, 3).map((w, i) => (
           <SkeletonNotificationRow key={i} widths={w} />

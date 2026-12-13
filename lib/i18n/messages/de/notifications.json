@@ -1,1 +1,94 @@
-{}
+{
+  "title": "Benachrichtigungen",
+  "unreadLabel": "Ungelesen:",
+  "view": "Ansehen",
+  "tryAgain": "Erneut versuchen",
+  "offline": "Du bist offline, daher konnte nichts geprüft werden",
+  "bell": {
+    "label": "Benachrichtigungen",
+    "labelUnread": "Benachrichtigungen ({count} ungelesen)",
+    "markAllRead": "Alle als gelesen markieren",
+    "loadFailed": "Benachrichtigungen konnten nicht geladen werden",
+    "emptyTitle": "Alles erledigt",
+    "emptyBody": "Scan-Ergebnisse, Team-Einladungen und Kontoänderungen erscheinen hier.",
+    "seeAll": "Alle Benachrichtigungen ansehen",
+    "preferences": "Benachrichtigungseinstellungen",
+    "loading": "Benachrichtigungen werden geladen"
+  },
+  "page": {
+    "summaryLoading": "Deine Benachrichtigungen werden geladen.",
+    "summary": "{count, plural, =0 {Nichts Ungelesenes.} one {# ungelesen.} other {# ungelesen.}} Einladungen, Scan-Warnungen, Ticket-Antworten und Hinweise des Teams landen hier.",
+    "hint": "Einladungen, Scan-Warnungen und Hinweise des Teams landen hier. Ein Klick auf den Link einer Zeile oder „Alle als gelesen markieren“ markiert sie als gelesen; eine gelesene Zeile bleibt in der Liste, bis du die Seite verlässt.",
+    "hintLabel": "Über Benachrichtigungen",
+    "markAllRead": "Alle als gelesen markieren",
+    "preferences": "Einstellungen",
+    "loadFailed": "Deine Benachrichtigungen konnten nicht geladen werden",
+    "loadFailedBody": "Prüfe deine Verbindung. Nichts ist verloren gegangen: Deine Benachrichtigungen liegen weiterhin auf dem Server.",
+    "emptyTitle": "Alles erledigt",
+    "emptyBody": "Scan-Ergebnisse, Team-Einladungen und Kontoänderungen erscheinen hier, sobald sie eintreten. Du legst fest, welche davon dir auch per E-Mail geschickt werden.",
+    "groupUnread": "Ungelesen",
+    "groupEarlier": "Früher",
+    "loadMore": "{count} weitere laden",
+    "shown": "{shown} von {total} angezeigt",
+    "footer": "Mit „Verwerfen“ verschwindet eine Zeile. <link>Lege fest, welche davon dir auch per E-Mail geschickt werden</link>.",
+    "loading": "Deine Benachrichtigungen werden geladen"
+  },
+  "row": {
+    "acceptInvite": "Einladung annehmen",
+    "joining": "Beitritt läuft ...",
+    "decline": "Ablehnen",
+    "dismiss": "{title} verwerfen"
+  },
+  "decline": {
+    "title": "Diese Einladung ablehnen?",
+    "description": "{title}. Die Person, die dich eingeladen hat, kann dich erneut einladen.",
+    "confirm": "Ablehnen"
+  },
+  "kind": {
+    "team": "Team",
+    "support": "Support",
+    "domains": "Domains",
+    "watch": "Überwachung",
+    "account": "Konto",
+    "staff": "Hinweis des Teams",
+    "product": "Produkt"
+  },
+  "joined": {
+    "title": "Du bist dem Team beigetreten",
+    "message": "Du bist jetzt Mitglied. Die Scans, Repos und geteilten Links des Teams findest du unter Teams.",
+    "open": "Team öffnen"
+  },
+  "version": {
+    "title": "{app} v{version} ist erschienen",
+    "message": "Neue Funktionen, Verbesserungen und Fehlerbehebungen sind verfügbar.",
+    "action": "Changelog ansehen"
+  },
+  "toast": {
+    "markReadFailedTitle": "Konnte nicht als gelesen markiert werden",
+    "markReadFailedBody": "Versuche es gleich noch einmal.",
+    "markAllFailedTitle": "Konnten nicht als gelesen markiert werden",
+    "markAllFailedBody": "Es wurde nichts geändert. Versuche es erneut.",
+    "dismissFailedTitle": "Benachrichtigung konnte nicht verworfen werden",
+    "dismissFailedBody": "Versuche es gleich noch einmal.",
+    "joinFailedTitle": "Beitritt zum Team fehlgeschlagen",
+    "joinFailedBody": "Die Einladung konnte nicht angenommen werden. Versuche es erneut oder öffne sie unter Teams."
+  },
+  "error": {
+    "title": "Deine Benachrichtigungen konnten nicht geladen werden",
+    "description": "Beim Laden der Benachrichtigungen ist etwas schiefgegangen. Keine davon wurde geändert oder entfernt."
+  },
+  "teamInvite": {
+    "title": "Team-Einladung: {team}",
+    "message": "Du wurdest eingeladen, {team} beizutreten. Nimm die Einladung unten an oder lehne sie ab."
+  },
+  "supportReply": {
+    "title": "Der Support hat auf dein Ticket geantwortet",
+    "message": "Ticket #{ticketId}: {subject}",
+    "action": "Ticket ansehen"
+  },
+  "domainReverifyFailed": {
+    "title": "Eine verifizierte Domain muss erneut verifiziert werden",
+    "message": "{domain} hat den Verifizierungseintrag von {app} nicht mehr, deshalb sind aktive Scans dafür ausgeschaltet. Veröffentliche den Eintrag erneut und verifiziere die Domain, um sie wieder einzuschalten.",
+    "action": "Erneut verifizieren"
+  }
+}

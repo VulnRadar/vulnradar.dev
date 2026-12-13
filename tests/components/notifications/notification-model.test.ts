@@ -3,6 +3,8 @@
  * into Unread and Earlier, and how "Load more" windows it.
  */
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import { getMessages } from "@/lib/i18n/messages";
 import {
   LOAD_MORE_STEP,
   broadcastItem,
@@ -12,8 +14,16 @@ import {
   windowRows,
   type BroadcastNotification,
   type FeedItem,
+  type Translate,
   type UserNotification,
 } from "@/components/notifications/notification-model";
+
+const messages = await getMessages("en");
+const t = createTranslator({
+  locale: "en",
+  messages,
+  namespace: "notifications",
+}) as unknown as Translate;
 
 const user = (over: Partial<UserNotification> = {}): UserNotification => ({
   id: 1,
@@ -61,6 +71,7 @@ describe("what each source becomes", () => {
         action_url: null,
         action_label: null,
       }),
+      t,
     );
     expect(item.invite).toEqual({ notificationId: 1, inviteId: 9 });
     expect(item.actions).toEqual([]);
@@ -68,7 +79,7 @@ describe("what each source becomes", () => {
   });
 
   it("keeps a ticket reply's link and names its group", () => {
-    const item = userItem(user());
+    const item = userItem(user(), t);
     expect(item.invite).toBeNull();
     expect(item.actions).toEqual([
       { label: "Open ticket", href: "/support?ticket=4", external: false },
@@ -78,7 +89,7 @@ describe("what each source becomes", () => {
   });
 
   it("refuses an unsafe link rather than rendering it", () => {
-    const item = userItem(user({ action_url: "javascript:alert(1)" }));
+    const item = userItem(user({ action_url: "javascript:alert(1)" }), t);
     expect(item.actions[0].href).not.toMatch(/^javascript:/i);
   });
 
@@ -91,6 +102,7 @@ describe("what each source becomes", () => {
         action_url_2: "/changelog",
         is_dismissible: false,
       }),
+      t,
     );
     expect(item.actions.map((a) => a.label)).toEqual(["Details", "View"]);
     expect(item.actions[0].external).toBe(true);
@@ -100,13 +112,13 @@ describe("what each source becomes", () => {
   });
 
   it("points the version notice at the changelog", () => {
-    expect(versionItem().actions[0].href).toBe("/changelog");
+    expect(versionItem(t).actions[0].href).toBe("/changelog");
   });
 });
 
 describe("grouping and windowing", () => {
   const item = (key: string, read: boolean): FeedItem => ({
-    ...userItem(user({ id: Number(key) })),
+    ...userItem(user({ id: Number(key) }), t),
     read,
   });
 
@@ -127,5 +139,69 @@ describe("grouping and windowing", () => {
     expect(shown).toHaveLength(LOAD_MORE_STEP);
     expect(hidden).toBe(4);
     expect(windowRows(rows, rows.length + 10).hidden).toBe(0);
+  });
+});
+
+describe("a notification written with a key", () => {
+  const translatorFor = async (locale: "en" | "de" | "ja") =>
+    createTranslator({
+      locale,
+      messages: await getMessages(locale),
+      namespace: "notifications",
+    }) as unknown as Translate;
+
+  const keyed = (over: Partial<UserNotification> = {}) =>
+    user({
+      title: "Support replied to your ticket",
+      message: "Ticket #482: Scan skipped",
+      message_key: "supportReply",
+      message_params: { ticketId: 482, subject: "Scan skipped" },
+      ...over,
+    });
+
+  it("renders in the reader's language, with the values the creator passed", async () => {
+    const de = userItem(keyed(), await translatorFor("de"));
+    expect(de.title).toBe("Der Support hat auf dein Ticket geantwortet");
+    expect(de.message).toBe("Ticket #482: Scan skipped");
+    expect(de.actions[0].label).toBe("Ticket ansehen");
+    expect(de.kind).toBe("Support");
+    expect(userItem(keyed(), await translatorFor("ja")).title).toBe(
+      "サポートがチケットに返信しました",
+    );
+  });
+
+  it("fills a team invite from the team name alone", async () => {
+    const item = userItem(
+      keyed({
+        type: "team_invite",
+        message_key: "teamInvite",
+        message_params: { team: "Kettle Labs" },
+        related_id: 9,
+      }),
+      await translatorFor("de"),
+    );
+    expect(item.title).toBe("Team-Einladung: Kettle Labs");
+    expect(item.message).toContain("Kettle Labs");
+  });
+
+  it("names the product itself for a domain that lost its record", async () => {
+    const item = userItem(
+      keyed({
+        type: "domain_reverify_failed",
+        message_key: "domainReverifyFailed",
+        message_params: { domain: "example.com" },
+      }),
+      t,
+    );
+    expect(item.message).toMatch(/^example\.com no longer has its VulnRadar /);
+    expect(item.actions[0].label).toBe("Re-verify");
+  });
+
+  it("shows the stored English for a row with no key or a key the catalog lacks", async () => {
+    const de = await translatorFor("de");
+    expect(userItem(user(), de).title).toBe("Reply on your ticket");
+    const unknown = userItem(keyed({ message_key: "gone" }), de);
+    expect(unknown.title).toBe("Support replied to your ticket");
+    expect(unknown.actions[0].label).toBe("Open ticket");
   });
 });

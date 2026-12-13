@@ -30,7 +30,7 @@ describe("entry points", () => {
     );
     const bell = read("components/shared/notification-center.tsx");
     expect(bell).toContain("href={ROUTES.NOTIFICATIONS}");
-    expect(bell).toContain("See all notifications");
+    expect(bell).toContain('t("bell.seeAll")');
     expect(bell).toContain("BottomSheet");
   });
 

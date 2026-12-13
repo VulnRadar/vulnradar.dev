@@ -15,6 +15,7 @@ vi.mock("next-intl", async (importOriginal) =>
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 import {
   APP_VERSION,
   VERSION_COOKIE_NAME,
@@ -111,7 +112,11 @@ afterEach(() => {
 
 describe("the Notifications page", () => {
   it("lists unread rows under Unread, with the count in the summary and the title's hint", async () => {
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     expect(
       await screen.findByText("Priya Nair invited you to Kettle Labs"),
     ).toBeTruthy();
@@ -124,7 +129,11 @@ describe("the Notifications page", () => {
   });
 
   it("offers Accept and Decline on an invite and Open ticket on a reply", async () => {
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     await screen.findByText("Reply on your ticket: Scan skipped");
     expect(screen.getByRole("button", { name: "Accept invite" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Decline" })).toBeTruthy();
@@ -133,7 +142,11 @@ describe("the Notifications page", () => {
   });
 
   it("accepting an invite posts its invite id and turns the row into its result", async () => {
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Accept invite" }),
     );
@@ -145,7 +158,11 @@ describe("the Notifications page", () => {
   });
 
   it("declining asks first, then deletes the invitation and removes the row", async () => {
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
     expect(await screen.findByText("Decline this invitation?")).toBeTruthy();
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
@@ -163,7 +180,11 @@ describe("the Notifications page", () => {
   });
 
   it("Mark all read patches once and moves every row to Earlier", async () => {
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Mark all read" }),
     );
@@ -177,7 +198,11 @@ describe("the Notifications page", () => {
   });
 
   it("dismissing one row patches its id and removes it", async () => {
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Dismiss Reply on your ticket: Scan skipped",
@@ -192,7 +217,11 @@ describe("the Notifications page", () => {
   });
 
   it("links to the preferences that choose what also emails you", async () => {
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     await screen.findByText("Reply on your ticket: Scan skipped");
     const links = screen.getAllByRole("link", {
       name: /Preferences|also email/,
@@ -209,7 +238,11 @@ describe("the Notifications page", () => {
       id: 100 + i,
       title: `Reply number ${i}`,
     }));
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     await screen.findByText("Reply number 0");
     expect(screen.queryByText("Reply number 29")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Load 5 more" }));
@@ -219,14 +252,22 @@ describe("the Notifications page", () => {
 
   it("says All caught up when there is nothing", async () => {
     userRows = [];
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     expect(await screen.findByText("All caught up")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
   });
 
   it("says it could not load, with a retry, when the inbox request fails", async () => {
     userStatus = 500;
-    render(<NotificationsPage />);
+    render(
+      <Intl>
+        <NotificationsPage />
+      </Intl>,
+    );
     expect(
       await screen.findByText("Could not load your notifications"),
     ).toBeTruthy();

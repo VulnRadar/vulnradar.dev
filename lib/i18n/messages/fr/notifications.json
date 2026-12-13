@@ -1,1 +1,94 @@
-{}
+{
+  "title": "Notifications",
+  "unreadLabel": "Non lu :",
+  "view": "Voir",
+  "tryAgain": "Réessayer",
+  "offline": "Vous êtes hors ligne, la vérification n’a donc pas pu se faire",
+  "bell": {
+    "label": "Notifications",
+    "labelUnread": "Notifications ({count} non lues)",
+    "markAllRead": "Tout marquer comme lu",
+    "loadFailed": "Impossible de charger les notifications",
+    "emptyTitle": "Tout est à jour",
+    "emptyBody": "Les résultats d’analyse, les invitations d’équipe et les changements de compte apparaissent ici.",
+    "seeAll": "Voir toutes les notifications",
+    "preferences": "Préférences de notification",
+    "loading": "Chargement des notifications"
+  },
+  "page": {
+    "summaryLoading": "Chargement de vos notifications.",
+    "summary": "{count, plural, =0 {Rien de non lu.} one {# non lue.} other {# non lues.}} Les invitations, les alertes d’analyse, les réponses à vos tickets et les avis de l’équipe arrivent ici.",
+    "hint": "Les invitations, les alertes d’analyse et les avis de l’équipe arrivent ici. Suivre le lien d’une ligne ou choisir Tout marquer comme lu la marque comme lue ; une ligne lue reste dans la liste jusqu’à ce que vous quittiez la page.",
+    "hintLabel": "À propos des notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "preferences": "Préférences",
+    "loadFailed": "Impossible de charger vos notifications",
+    "loadFailedBody": "Vérifiez votre connexion. Rien n’a été perdu : vos notifications sont toujours sur le serveur.",
+    "emptyTitle": "Tout est à jour",
+    "emptyBody": "Les résultats d’analyse, les invitations d’équipe et les changements de compte apparaissent ici dès qu’ils se produisent. Vous choisissez lesquels vous sont aussi envoyés par e-mail.",
+    "groupUnread": "Non lues",
+    "groupEarlier": "Plus tôt",
+    "loadMore": "Charger {count} de plus",
+    "shown": "{shown} sur {total} affichées",
+    "footer": "Ignorer une notification retire sa ligne. <link>Choisissez lesquelles vous sont aussi envoyées par e-mail</link>.",
+    "loading": "Chargement de vos notifications"
+  },
+  "row": {
+    "acceptInvite": "Accepter l’invitation",
+    "joining": "Adhésion en cours...",
+    "decline": "Refuser",
+    "dismiss": "Ignorer {title}"
+  },
+  "decline": {
+    "title": "Refuser cette invitation ?",
+    "description": "{title}. La personne qui vous a invité peut vous réinviter.",
+    "confirm": "Refuser"
+  },
+  "kind": {
+    "team": "Équipe",
+    "support": "Support",
+    "domains": "Domaines",
+    "watch": "Surveillance",
+    "account": "Compte",
+    "staff": "Avis de l’équipe",
+    "product": "Produit"
+  },
+  "joined": {
+    "title": "Vous avez rejoint l’équipe",
+    "message": "Vous en êtes membre. Les analyses, dépôts et liens partagés de l’équipe se trouvent sous Équipes.",
+    "open": "Ouvrir l’équipe"
+  },
+  "version": {
+    "title": "{app} v{version} est disponible",
+    "message": "De nouvelles fonctionnalités, des améliorations et des corrections sont disponibles.",
+    "action": "Voir le journal des modifications"
+  },
+  "toast": {
+    "markReadFailedTitle": "Impossible de la marquer comme lue",
+    "markReadFailedBody": "Réessayez dans un instant.",
+    "markAllFailedTitle": "Impossible de les marquer comme lues",
+    "markAllFailedBody": "Rien n’a été modifié. Réessayez.",
+    "dismissFailedTitle": "Impossible d’ignorer la notification",
+    "dismissFailedBody": "Réessayez dans un instant.",
+    "joinFailedTitle": "Impossible de rejoindre l’équipe",
+    "joinFailedBody": "L’invitation n’a pas pu être acceptée. Réessayez, ou ouvrez-la depuis Équipes."
+  },
+  "error": {
+    "title": "Impossible de charger vos notifications",
+    "description": "Un problème est survenu pendant le chargement des notifications. Aucune n’a été modifiée ni supprimée."
+  },
+  "teamInvite": {
+    "title": "Invitation d’équipe : {team}",
+    "message": "Vous avez été invité à rejoindre {team}. Acceptez ou refusez l’invitation ci-dessous."
+  },
+  "supportReply": {
+    "title": "Le support a répondu à votre ticket",
+    "message": "Ticket n° {ticketId} : {subject}",
+    "action": "Voir le ticket"
+  },
+  "domainReverifyFailed": {
+    "title": "Un domaine vérifié doit être vérifié à nouveau",
+    "message": "{domain} n’a plus son enregistrement de vérification {app}, les analyses actives qui le visent sont donc désactivées. Publiez de nouveau l’enregistrement et vérifiez le domaine pour les réactiver.",
+    "action": "Vérifier à nouveau"
+  }
+}

@@ -1,1 +1,94 @@
-{}
+{
+  "title": "通知",
+  "unreadLabel": "未読:",
+  "view": "表示",
+  "tryAgain": "もう一度試す",
+  "offline": "オフラインのため、確認できませんでした",
+  "bell": {
+    "label": "通知",
+    "labelUnread": "通知(未読 {count} 件)",
+    "markAllRead": "すべて既読にする",
+    "loadFailed": "通知を読み込めませんでした",
+    "emptyTitle": "すべて確認済みです",
+    "emptyBody": "スキャン結果、チームへの招待、アカウントの変更がここに表示されます。",
+    "seeAll": "すべての通知を見る",
+    "preferences": "通知の設定",
+    "loading": "通知を読み込み中"
+  },
+  "page": {
+    "summaryLoading": "通知を読み込み中です。",
+    "summary": "{count, plural, =0 {未読はありません。} other {未読 # 件。}} 招待、スキャンの警告、チケットへの返信、スタッフからのお知らせがここに届きます。",
+    "hint": "招待、スキャンの警告、スタッフからのお知らせがここに届きます。行のリンクを開くか「すべて既読にする」を選ぶと既読になり、既読の行はページを離れるまで一覧に残ります。",
+    "hintLabel": "通知について",
+    "markAllRead": "すべて既読にする",
+    "preferences": "設定",
+    "loadFailed": "通知を読み込めませんでした",
+    "loadFailedBody": "接続を確認してください。何も失われていません。通知はサーバーに残っています。",
+    "emptyTitle": "すべて確認済みです",
+    "emptyBody": "スキャン結果、チームへの招待、アカウントの変更は、発生するとここに表示されます。どれをメールでも受け取るかは設定で選べます。",
+    "groupUnread": "未読",
+    "groupEarlier": "以前",
+    "loadMore": "さらに {count} 件を読み込む",
+    "shown": "{total} 件中 {shown} 件を表示",
+    "footer": "閉じると行が一覧から消えます。<link>どれをメールでも受け取るかを選ぶ</link>。",
+    "loading": "通知を読み込み中"
+  },
+  "row": {
+    "acceptInvite": "招待を承諾",
+    "joining": "参加しています...",
+    "decline": "辞退",
+    "dismiss": "{title} を閉じる"
+  },
+  "decline": {
+    "title": "この招待を辞退しますか?",
+    "description": "{title}。招待した人は、もう一度招待できます。",
+    "confirm": "辞退する"
+  },
+  "kind": {
+    "team": "チーム",
+    "support": "サポート",
+    "domains": "ドメイン",
+    "watch": "監視",
+    "account": "アカウント",
+    "staff": "スタッフからのお知らせ",
+    "product": "製品"
+  },
+  "joined": {
+    "title": "チームに参加しました",
+    "message": "メンバーになりました。チームのスキャン、リポジトリ、共有リンクは「チーム」にあります。",
+    "open": "チームを開く"
+  },
+  "version": {
+    "title": "{app} v{version} をリリースしました",
+    "message": "新機能、改善、バグ修正をご利用いただけます。",
+    "action": "変更履歴を見る"
+  },
+  "toast": {
+    "markReadFailedTitle": "既読にできませんでした",
+    "markReadFailedBody": "しばらくしてからもう一度お試しください。",
+    "markAllFailedTitle": "既読にできませんでした",
+    "markAllFailedBody": "変更はありません。もう一度お試しください。",
+    "dismissFailedTitle": "通知を閉じられませんでした",
+    "dismissFailedBody": "しばらくしてからもう一度お試しください。",
+    "joinFailedTitle": "チームに参加できませんでした",
+    "joinFailedBody": "招待を承諾できませんでした。もう一度試すか、「チーム」から開いてください。"
+  },
+  "error": {
+    "title": "通知を読み込めませんでした",
+    "description": "通知の読み込み中に問題が発生しました。通知は変更も削除もされていません。"
+  },
+  "teamInvite": {
+    "title": "チームへの招待: {team}",
+    "message": "{team} への参加に招待されました。下で承諾するか辞退してください。"
+  },
+  "supportReply": {
+    "title": "サポートがチケットに返信しました",
+    "message": "チケット #{ticketId}: {subject}",
+    "action": "チケットを見る"
+  },
+  "domainReverifyFailed": {
+    "title": "認証済みのドメインを再認証する必要があります",
+    "message": "{domain} に {app} の認証レコードがなくなったため、このドメインに対するアクティブスキャンは無効になっています。レコードをもう一度公開してドメインを認証すると、再び有効になります。",
+    "action": "再認証"
+  }
+}

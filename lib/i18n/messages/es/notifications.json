@@ -1,1 +1,94 @@
-{}
+{
+  "title": "Notificaciones",
+  "unreadLabel": "Sin leer:",
+  "view": "Ver",
+  "tryAgain": "Reintentar",
+  "offline": "Estás sin conexión, así que no se pudo comprobar",
+  "bell": {
+    "label": "Notificaciones",
+    "labelUnread": "Notificaciones ({count} sin leer)",
+    "markAllRead": "Marcar todo como leído",
+    "loadFailed": "No se pudieron cargar las notificaciones",
+    "emptyTitle": "Todo al día",
+    "emptyBody": "Aquí aparecen los resultados de escaneos, las invitaciones de equipo y los cambios de cuenta.",
+    "seeAll": "Ver todas las notificaciones",
+    "preferences": "Preferencias de notificaciones",
+    "loading": "Cargando notificaciones"
+  },
+  "page": {
+    "summaryLoading": "Cargando tus notificaciones.",
+    "summary": "{count, plural, =0 {Nada sin leer.} one {# sin leer.} other {# sin leer.}} Aquí llegan las invitaciones, las alertas de escaneo, las respuestas a tus tickets y los avisos del equipo.",
+    "hint": "Aquí llegan las invitaciones, las alertas de escaneo y los avisos del equipo. Abrir el enlace de una fila o elegir Marcar todo como leído la marca como leída; una fila leída sigue en la lista hasta que salgas de la página.",
+    "hintLabel": "Sobre las notificaciones",
+    "markAllRead": "Marcar todo como leído",
+    "preferences": "Preferencias",
+    "loadFailed": "No se pudieron cargar tus notificaciones",
+    "loadFailedBody": "Revisa tu conexión. No se perdió nada: tus notificaciones siguen en el servidor.",
+    "emptyTitle": "Todo al día",
+    "emptyBody": "Los resultados de escaneos, las invitaciones de equipo y los cambios de cuenta aparecen aquí cuando ocurren. Tú eliges cuáles te llegan también por correo.",
+    "groupUnread": "Sin leer",
+    "groupEarlier": "Anteriores",
+    "loadMore": "Cargar {count} más",
+    "shown": "{shown} de {total} mostradas",
+    "footer": "Descartar quita una fila. <link>Elige cuáles de estas te llegan también por correo</link>.",
+    "loading": "Cargando tus notificaciones"
+  },
+  "row": {
+    "acceptInvite": "Aceptar invitación",
+    "joining": "Uniéndote...",
+    "decline": "Rechazar",
+    "dismiss": "Descartar {title}"
+  },
+  "decline": {
+    "title": "¿Rechazar esta invitación?",
+    "description": "{title}. Quien te invitó puede volver a invitarte.",
+    "confirm": "Rechazar"
+  },
+  "kind": {
+    "team": "Equipo",
+    "support": "Soporte",
+    "domains": "Dominios",
+    "watch": "Vigilancia",
+    "account": "Cuenta",
+    "staff": "Aviso del equipo",
+    "product": "Producto"
+  },
+  "joined": {
+    "title": "Te uniste al equipo",
+    "message": "Ya eres miembro. Los escaneos, repos y enlaces compartidos del equipo están en Equipos.",
+    "open": "Abrir el equipo"
+  },
+  "version": {
+    "title": "{app} v{version} ya está disponible",
+    "message": "Hay nuevas funciones, mejoras y correcciones disponibles.",
+    "action": "Ver el registro de cambios"
+  },
+  "toast": {
+    "markReadFailedTitle": "No se pudo marcar como leída",
+    "markReadFailedBody": "Inténtalo de nuevo en un momento.",
+    "markAllFailedTitle": "No se pudieron marcar como leídas",
+    "markAllFailedBody": "No se cambió nada. Inténtalo de nuevo.",
+    "dismissFailedTitle": "No se pudo descartar la notificación",
+    "dismissFailedBody": "Inténtalo de nuevo en un momento.",
+    "joinFailedTitle": "No se pudo unir al equipo",
+    "joinFailedBody": "No se pudo aceptar la invitación. Inténtalo de nuevo o ábrela desde Equipos."
+  },
+  "error": {
+    "title": "No se pudieron cargar tus notificaciones",
+    "description": "Algo salió mal al cargar las notificaciones. Ninguna se cambió ni se eliminó."
+  },
+  "teamInvite": {
+    "title": "Invitación de equipo: {team}",
+    "message": "Te invitaron a unirte a {team}. Acepta o rechaza la invitación abajo."
+  },
+  "supportReply": {
+    "title": "Soporte respondió a tu ticket",
+    "message": "Ticket #{ticketId}: {subject}",
+    "action": "Ver ticket"
+  },
+  "domainReverifyFailed": {
+    "title": "Un dominio verificado necesita verificarse de nuevo",
+    "message": "{domain} ya no tiene su registro de verificación de {app}, así que los escaneos activos contra él están desactivados. Publica el registro otra vez y verifica el dominio para volver a activarlos.",
+    "action": "Verificar de nuevo"
+  }
+}

@@ -12,6 +12,16 @@ import { APP_NAME, APP_VERSION, ROUTES } from "@/lib/config/client-constants";
  * into a FeedItem once and the two surfaces only ever draw FeedItems.
  */
 
+/**
+ * The `notifications` translator, as far as this file needs it. next-intl's own
+ * type is keyed to the catalog; the keys here are built (a row's stored key
+ * plus ".title"), so the call sites cast to this.
+ */
+export interface Translate {
+  (key: string, values?: Record<string, string | number>): string;
+  has(key: string): boolean;
+}
+
 /** A per-user notification row, as GET /notifications returns it. */
 export interface UserNotification {
   id: number;
@@ -22,6 +32,9 @@ export interface UserNotification {
   action_url: string | null;
   related_type: string | null;
   related_id: number | null;
+  /** A catalog entry in `notifications`; null on a row from before 4.0. */
+  message_key?: string | null;
+  message_params?: Record<string, string | number> | null;
   created_at: string;
 }
 
@@ -60,7 +73,7 @@ export interface FeedItem {
   source: "user" | "broadcast" | "version";
   title: string;
   message: string;
-  /** The group it belongs to, as a word: Team, Support, Watch, Product. */
+  /** The group it belongs to, as a word in the reader's language: Team, Support, Watch, Product. */
   kind: string;
   /** ISO time, when the source has one (staff broadcasts do not). */
   createdAt: string | null;
@@ -74,26 +87,51 @@ export interface FeedItem {
 }
 
 const USER_KIND: Record<string, string> = {
-  team_invite: "Team",
-  support_reply: "Support",
-  domain_reverify_failed: "Domains",
-  cert_expiry: "Watch",
+  team_invite: "team",
+  support_reply: "support",
+  domain_reverify_failed: "domains",
+  cert_expiry: "watch",
 };
 
-export function userItem(n: UserNotification): FeedItem {
+/**
+ * The words of a row. A row written with a key is rendered from the catalog in
+ * the reader's language; one without (written before 4.0), or whose key a later
+ * catalog no longer has, shows the English it was stored with.
+ */
+function userWords(n: UserNotification, t: Translate) {
+  const key = n.message_key;
+  if (!key || !t.has(`${key}.title`) || !t.has(`${key}.message`)) {
+    return {
+      title: n.title,
+      message: n.message,
+      actionLabel: n.action_label || t("view"),
+    };
+  }
+  const values = { app: APP_NAME, ...n.message_params };
+  return {
+    title: t(`${key}.title`, values),
+    message: t(`${key}.message`, values),
+    actionLabel: t.has(`${key}.action`)
+      ? t(`${key}.action`)
+      : n.action_label || t("view"),
+  };
+}
+
+export function userItem(n: UserNotification, t: Translate): FeedItem {
   const href = n.action_url ? safeHref(n.action_url) : null;
+  const words = userWords(n, t);
   return {
     key: `user-${n.id}`,
     source: "user",
-    title: n.title,
-    message: n.message,
-    kind: USER_KIND[n.type] ?? "Account",
+    title: words.title,
+    message: words.message,
+    kind: t(`kind.${USER_KIND[n.type] ?? "account"}`),
     createdAt: n.created_at,
     read: false,
     tone: n.type === "domain_reverify_failed" ? "warning" : "info",
     actions:
       n.type !== "team_invite" && href
-        ? [{ label: n.action_label || "View", href, external: false }]
+        ? [{ label: words.actionLabel, href, external: false }]
         : [],
     invite:
       n.type === "team_invite" && n.related_id
@@ -103,18 +141,21 @@ export function userItem(n: UserNotification): FeedItem {
   };
 }
 
-export function broadcastItem(n: BroadcastNotification): FeedItem {
+export function broadcastItem(
+  n: BroadcastNotification,
+  t: Translate,
+): FeedItem {
   const actions: FeedAction[] = [];
   if (n.action_url) {
     actions.push({
-      label: n.action_label || "View",
+      label: n.action_label || t("view"),
       href: safeHref(n.action_url),
       external: n.action_external,
     });
   }
   if (n.action_url_2) {
     actions.push({
-      label: n.action_label_2 || "View",
+      label: n.action_label_2 || t("view"),
       href: safeHref(n.action_url_2),
       external: n.action_external_2,
     });
@@ -124,7 +165,7 @@ export function broadcastItem(n: BroadcastNotification): FeedItem {
     source: "broadcast",
     title: n.title,
     message: n.message,
-    kind: "Staff notice",
+    kind: t("kind.staff"),
     createdAt: null,
     read: false,
     tone: n.variant,
@@ -134,18 +175,18 @@ export function broadcastItem(n: BroadcastNotification): FeedItem {
   };
 }
 
-export function versionItem(): FeedItem {
+export function versionItem(t: Translate): FeedItem {
   return {
     key: "version",
     source: "version",
-    title: `${APP_NAME} v${APP_VERSION} Released`,
-    message: "New features, improvements, and bug fixes are available.",
-    kind: "Product",
+    title: t("version.title", { app: APP_NAME, version: APP_VERSION }),
+    message: t("version.message"),
+    kind: t("kind.product"),
     createdAt: null,
     read: false,
     tone: "info",
     actions: [
-      { label: "View Changelog", href: ROUTES.CHANGELOG, external: false },
+      { label: t("version.action"), href: ROUTES.CHANGELOG, external: false },
     ],
     invite: null,
     dismissible: true,

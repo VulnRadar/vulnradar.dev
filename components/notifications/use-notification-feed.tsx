@@ -8,17 +8,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/auth-provider";
 import { fetchActiveNotifications } from "@/components/shared/active-notifications";
 import { SignInLink, signInHrefOf } from "@/components/shared/sign-in-link";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  apiDelete,
-  apiGet,
-  apiPatch,
-  apiPost,
-  ApiError,
-} from "@/lib/api/client";
+import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/client";
 import {
   API,
   APP_VERSION,
@@ -37,6 +32,7 @@ import {
   versionItem,
   type BroadcastNotification,
   type FeedItem,
+  type Translate,
   type UserNotification,
 } from "@/components/notifications/notification-model";
 
@@ -73,6 +69,7 @@ export function useNotificationFeed({
 }: FeedOptions = {}) {
   const { me } = useAuth();
   const { toast } = useToast();
+  const t = useTranslations("notifications") as Translate;
   const clientConfig = useClientConfig();
   const userId = me?.userId;
   // Read out once rather than as `me?.role` inside the callbacks: the React
@@ -215,29 +212,28 @@ export function useNotificationFeed({
   const items: FeedItem[] = useMemo(() => {
     const out: FeedItem[] = [];
     for (const n of userRows) {
-      const item = userItem(n);
+      const item = userItem(n, t);
       if (accepted.has(item.key)) {
         out.push({
           ...item,
-          title: "You joined the team",
-          message:
-            "You are a member now. The team's scans, repos and shared links are under Teams.",
-          kind: "Team",
+          title: t("joined.title"),
+          message: t("joined.message"),
+          kind: t("kind.team"),
           actions: [
-            { label: "Open the team", href: ROUTES.TEAMS, external: false },
+            { label: t("joined.open"), href: ROUTES.TEAMS, external: false },
           ],
           invite: null,
         });
       } else out.push(item);
     }
-    if (showVersion) out.push(versionItem());
+    if (showVersion) out.push(versionItem(t));
     for (const n of broadcasts) {
       if (
         pathname !== undefined &&
         !matchesPathPattern(pathname, n.path_pattern)
       )
         continue;
-      const item = broadcastItem(n);
+      const item = broadcastItem(n, t);
       const dismissed = dismissedCookies.has(n.cookie_id);
       // Under a route filter (the bell) a dismissed notice is gone, as it has
       // always been; on the page it is listed again as read.
@@ -256,6 +252,7 @@ export function useNotificationFeed({
     removedKeys,
     pathname,
     dismissedCookies,
+    t,
   ]);
 
   const unreadCount = items.filter((i) => !i.read).length;
@@ -335,10 +332,10 @@ export function useNotificationFeed({
           next.delete(key);
           return next;
         });
-        fail("Could not mark it read", "Try again in a moment.");
+        fail(t("toast.markReadFailedTitle"), t("toast.markReadFailedBody"));
       }
     },
-    [rowOf, addTo, writeLocalRead, announce, fail],
+    [rowOf, addTo, writeLocalRead, announce, fail, t],
   );
 
   const markAllRead = useCallback(async () => {
@@ -348,13 +345,13 @@ export function useNotificationFeed({
     try {
       if (hasUser) await apiPatch(API.NOTIFICATIONS, { markAllRead: true });
     } catch {
-      fail("Could not mark them read", "Nothing was changed. Try again.");
+      fail(t("toast.markAllFailedTitle"), t("toast.markAllFailedBody"));
       return;
     }
     for (const i of unread) if (i.source !== "user") writeLocalRead(i);
     setReadKeys((prev) => new Set([...prev, ...unread.map((i) => i.key)]));
     announce();
-  }, [items, writeLocalRead, announce, fail]);
+  }, [items, writeLocalRead, announce, fail, t]);
 
   /** The X: the row leaves, and is read on the server on its way out. */
   const dismiss = useCallback(
@@ -376,13 +373,13 @@ export function useNotificationFeed({
         announce();
         return true;
       } catch {
-        fail("Could not dismiss the notification", "Try again in a moment.");
+        fail(t("toast.dismissFailedTitle"), t("toast.dismissFailedBody"));
         return false;
       } finally {
         setActingKey(null);
       }
     },
-    [rowOf, writeLocalRead, addTo, announce, fail],
+    [rowOf, writeLocalRead, addTo, announce, fail, t],
   );
 
   // Accept goes by the invite's id, not the emailed link's token: the token is
@@ -402,12 +399,10 @@ export function useNotificationFeed({
       } catch (err) {
         toast({
           variant: "error",
-          title: "Could not join the team",
+          title: t("toast.joinFailedTitle"),
           description: (
             <>
-              {err instanceof ApiError && err.message
-                ? err.message
-                : "The invite could not be accepted. Try again, or open it from Teams."}
+              {t("toast.joinFailedBody")}
               <SignInLink href={signInHrefOf(err)} />
             </>
           ),
@@ -416,7 +411,7 @@ export function useNotificationFeed({
         setActingKey(null);
       }
     },
-    [rowOf, addTo, announce, toast],
+    [rowOf, addTo, announce, toast, t],
   );
 
   /** Throws on failure, so a confirm dialog around it stays open with why. */

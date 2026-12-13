@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("notifications");
   return (
     <RouteError
       area="Notifications"
-      title="Couldn’t load your notifications"
-      description="Something went wrong while loading notifications. None of them were changed or removed."
+      title={t("error.title")}
+      description={t("error.description")}
       error={error}
       reset={reset}
     />

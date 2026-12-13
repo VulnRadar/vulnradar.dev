@@ -1,1 +1,94 @@
-{}
+{
+  "title": "Notifications",
+  "unreadLabel": "Unread:",
+  "view": "View",
+  "tryAgain": "Try again",
+  "offline": "You are offline, so this could not be checked",
+  "bell": {
+    "label": "Notifications",
+    "labelUnread": "Notifications ({count} unread)",
+    "markAllRead": "Mark all read",
+    "loadFailed": "Couldn't load notifications",
+    "emptyTitle": "All caught up",
+    "emptyBody": "Scan results, team invites and account changes show up here.",
+    "seeAll": "See all notifications",
+    "preferences": "Notification preferences",
+    "loading": "Loading notifications"
+  },
+  "page": {
+    "summaryLoading": "Loading your notifications.",
+    "summary": "{count, plural, =0 {Nothing unread.} other {# unread.}} Invites, scan alerts, ticket replies and staff notices land here.",
+    "hint": "Invites, scan alerts and staff notices land here. Following a row's link or choosing Mark all read marks it read; a read row stays listed until you leave the page.",
+    "hintLabel": "About notifications",
+    "markAllRead": "Mark all read",
+    "preferences": "Preferences",
+    "loadFailed": "Could not load your notifications",
+    "loadFailedBody": "Check your connection. Nothing was lost: your notifications are still on the server.",
+    "emptyTitle": "All caught up",
+    "emptyBody": "Scan results, team invites and account changes show up here when they happen. You choose which of them also email you.",
+    "groupUnread": "Unread",
+    "groupEarlier": "Earlier",
+    "loadMore": "Load {count} more",
+    "shown": "{shown} of {total} shown",
+    "footer": "Dismissing removes a row. <link>Choose which of these also email you</link>.",
+    "loading": "Loading your notifications"
+  },
+  "row": {
+    "acceptInvite": "Accept invite",
+    "joining": "Joining...",
+    "decline": "Decline",
+    "dismiss": "Dismiss {title}"
+  },
+  "decline": {
+    "title": "Decline this invitation?",
+    "description": "{title}. The person who invited you can invite you again.",
+    "confirm": "Decline"
+  },
+  "kind": {
+    "team": "Team",
+    "support": "Support",
+    "domains": "Domains",
+    "watch": "Watch",
+    "account": "Account",
+    "staff": "Staff notice",
+    "product": "Product"
+  },
+  "joined": {
+    "title": "You joined the team",
+    "message": "You are a member now. The team's scans, repos and shared links are under Teams.",
+    "open": "Open the team"
+  },
+  "version": {
+    "title": "{app} v{version} Released",
+    "message": "New features, improvements, and bug fixes are available.",
+    "action": "View changelog"
+  },
+  "toast": {
+    "markReadFailedTitle": "Could not mark it read",
+    "markReadFailedBody": "Try again in a moment.",
+    "markAllFailedTitle": "Could not mark them read",
+    "markAllFailedBody": "Nothing was changed. Try again.",
+    "dismissFailedTitle": "Could not dismiss the notification",
+    "dismissFailedBody": "Try again in a moment.",
+    "joinFailedTitle": "Could not join the team",
+    "joinFailedBody": "The invite could not be accepted. Try again, or open it from Teams."
+  },
+  "error": {
+    "title": "Couldn’t load your notifications",
+    "description": "Something went wrong while loading notifications. None of them were changed or removed."
+  },
+  "teamInvite": {
+    "title": "Team invite: {team}",
+    "message": "You were invited to join {team}. Accept or decline below."
+  },
+  "supportReply": {
+    "title": "Support replied to your ticket",
+    "message": "Ticket #{ticketId}: {subject}",
+    "action": "View ticket"
+  },
+  "domainReverifyFailed": {
+    "title": "A verified domain needs re-verification",
+    "message": "{domain} no longer has its {app} verification record, so active scans against it are switched off. Publish the record again and verify the domain to turn them back on.",
+    "action": "Re-verify"
+  }
+}

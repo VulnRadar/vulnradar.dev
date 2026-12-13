@@ -186,6 +186,8 @@ async function recordDowngrade(
       type: "domain_reverify_failed",
       title: "A verified domain needs re-verification",
       message: `${row.domain} no longer has its ${APP_NAME} verification record, so active scans against it are switched off. Publish the record again and verify the domain to turn them back on.`,
+      key: "domainReverifyFailed",
+      params: { domain: row.domain },
       actionLabel: "Re-verify",
       actionUrl: `${APP_URL}${ROUTES.ATTACK_SURFACE}`,
       relatedType: "domain",

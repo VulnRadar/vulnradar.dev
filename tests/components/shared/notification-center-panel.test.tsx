@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 import {
   APP_VERSION,
   VERSION_COOKIE_NAME,
@@ -70,7 +71,11 @@ afterEach(() => {
 describe("the bell panel", () => {
   it("links to the page and to the preferences", async () => {
     stubFetch([REPLY]);
-    render(<NotificationBell />);
+    render(
+      <Intl>
+        <NotificationBell />
+      </Intl>,
+    );
     fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
     const all = await screen.findByRole("link", {
       name: "See all notifications",
@@ -85,7 +90,11 @@ describe("the bell panel", () => {
 
   it("counts what is unread, and the count drops when it is all read", async () => {
     stubFetch([REPLY]);
-    render(<NotificationBell />);
+    render(
+      <Intl>
+        <NotificationBell />
+      </Intl>,
+    );
     expect(
       await screen.findByRole("button", { name: "Notifications (1 unread)" }),
     ).toBeTruthy();
@@ -102,7 +111,11 @@ describe("the bell panel", () => {
 
   it("shows the empty state in one line, with a way to the page", async () => {
     stubFetch([]);
-    render(<NotificationBell />);
+    render(
+      <Intl>
+        <NotificationBell />
+      </Intl>,
+    );
     fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
     expect(await screen.findByText("All caught up")).toBeTruthy();
     expect(
@@ -124,7 +137,11 @@ describe("the bell on a phone", () => {
         }) as unknown as MediaQueryList,
     );
     stubFetch([REPLY]);
-    render(<NotificationBell />);
+    render(
+      <Intl>
+        <NotificationBell />
+      </Intl>,
+    );
     fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
     const dialog = await screen.findByRole("dialog");
     // The sheet's own class set is what makes it a bottom sheet.

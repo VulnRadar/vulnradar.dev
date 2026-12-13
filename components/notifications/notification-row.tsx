@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowRight, ExternalLink, X } from "lucide-react";
 import { MetaLine } from "@/components/shared/meta-line";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import { formatRelativeTime } from "@/lib/ui/relative-time";
+import { useFormatters } from "@/lib/i18n/hooks";
 import type {
   FeedItem,
   FeedTone,
@@ -53,7 +54,9 @@ export function NotificationRow({
   onDismiss: (button: HTMLElement) => void;
   extra?: ReactNode;
 }) {
-  const when = item.createdAt ? formatRelativeTime(item.createdAt) : "";
+  const t = useTranslations("notifications");
+  const fmt = useFormatters();
+  const when = item.createdAt ? (fmt.relativeTime(item.createdAt) ?? "") : "";
   return (
     <div
       data-notif-row={item.key}
@@ -75,7 +78,9 @@ export function NotificationRow({
               : "font-semibold text-foreground",
           )}
         >
-          {item.read ? null : <span className="sr-only">Unread: </span>}
+          {item.read ? null : (
+            <span className="sr-only">{t("unreadLabel")} </span>
+          )}
           {item.title}
         </p>
         {item.message && (
@@ -94,7 +99,7 @@ export function NotificationRow({
                 className={cn(ACTION, focus.ring)}
                 data-primary-action
               >
-                {busy ? "Joining..." : "Accept invite"}
+                {busy ? t("row.joining") : t("row.acceptInvite")}
               </button>
               <button
                 type="button"
@@ -104,7 +109,7 @@ export function NotificationRow({
                 className={cn(ACTION, "text-muted-foreground", focus.ring)}
                 data-primary-action
               >
-                Decline
+                {t("row.decline")}
               </button>
             </>
           )}
@@ -138,7 +143,7 @@ export function NotificationRow({
           type="button"
           disabled={busy}
           data-notif-dismiss=""
-          aria-label={`Dismiss ${item.title}`}
+          aria-label={t("row.dismiss", { title: item.title })}
           onClick={(e) => onDismiss(e.currentTarget)}
           className={cn(
             "-mt-1 flex h-11 w-11 items-center justify-center self-start justify-self-end rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 sm:-mr-1 sm:mt-0 sm:h-7 sm:w-7",

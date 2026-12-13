@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AlertCircle, Bell, Check, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -39,6 +40,7 @@ function GroupLabel({ children }: { children: string }) {
  * preferences that choose what also emails you, and Load more past 25 rows.
  */
 export function NotificationsPage() {
+  const t = useTranslations("notifications");
   const feed = useNotificationFeed();
   const online = useOnline();
   const { confirm, confirmDialog } = useConfirm();
@@ -56,9 +58,9 @@ export function NotificationsPage() {
 
   const decline = (item: FeedItem) =>
     confirm({
-      title: "Decline this invitation?",
-      description: `${item.title}. The person who invited you can invite you again.`,
-      confirmLabel: "Decline",
+      title: t("decline.title"),
+      description: t("decline.description", { title: item.title }),
+      confirmLabel: t("decline.confirm"),
       danger: true,
       onConfirm: () => feed.declineInvite(item.key),
     });
@@ -87,8 +89,8 @@ export function NotificationsPage() {
       <NotificationsHeader
         summary={
           feed.loading
-            ? "Loading your notifications."
-            : `${unread.length === 0 ? "Nothing unread." : `${unread.length} unread.`} Invites, scan alerts, ticket replies and staff notices land here.`
+            ? t("page.summaryLoading")
+            : t("page.summary", { count: unread.length })
         }
       >
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
@@ -102,7 +104,7 @@ export function NotificationsPage() {
               onClick={() => void feed.markAllRead()}
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              Mark all read
+              {t("page.markAllRead")}
             </Button>
           )}
           <Button
@@ -114,7 +116,7 @@ export function NotificationsPage() {
           >
             <Link href={PREFERENCES_HREF}>
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              Preferences
+              {t("page.preferences")}
             </Link>
           </Button>
         </div>
@@ -126,12 +128,8 @@ export function NotificationsPage() {
         <EmptyState
           icon={AlertCircle}
           tone="error"
-          title={
-            online
-              ? "Could not load your notifications"
-              : "You are offline, so this could not be checked"
-          }
-          description="Check your connection. Nothing was lost: your notifications are still on the server."
+          title={online ? t("page.loadFailed") : t("offline")}
+          description={t("page.loadFailedBody")}
           action={
             <Button
               size="sm"
@@ -139,15 +137,15 @@ export function NotificationsPage() {
               className="h-9 px-3"
               onClick={feed.reload}
             >
-              Try again
+              {t("tryAgain")}
             </Button>
           }
         />
       ) : feed.items.length === 0 ? (
         <EmptyState
           icon={Bell}
-          title="All caught up"
-          description="Scan results, team invites and account changes show up here when they happen. You choose which of them also email you."
+          title={t("page.emptyTitle")}
+          description={t("page.emptyBody")}
         />
       ) : (
         <>
@@ -157,16 +155,16 @@ export function NotificationsPage() {
             className="max-w-[860px] overflow-hidden rounded-xl border border-border bg-card"
           >
             {shownUnread.length > 0 && (
-              <section aria-label="Unread">
-                <GroupLabel>Unread</GroupLabel>
+              <section aria-label={t("page.groupUnread")}>
+                <GroupLabel>{t("page.groupUnread")}</GroupLabel>
                 <div className="divide-y divide-border/70">
                   {shownUnread.map(renderRow)}
                 </div>
               </section>
             )}
             {shownEarlier.length > 0 && (
-              <section aria-label="Earlier">
-                <GroupLabel>Earlier</GroupLabel>
+              <section aria-label={t("page.groupEarlier")}>
+                <GroupLabel>{t("page.groupEarlier")}</GroupLabel>
                 <div className="divide-y divide-border/70">
                   {shownEarlier.map(renderRow)}
                 </div>
@@ -182,25 +180,32 @@ export function NotificationsPage() {
                 data-primary-action
                 onClick={() => setLimit((n) => n + LOAD_MORE_STEP)}
               >
-                Load {Math.min(hidden, LOAD_MORE_STEP)} more
+                {t("page.loadMore", {
+                  count: Math.min(hidden, LOAD_MORE_STEP),
+                })}
               </Button>
               <span className="text-xs text-muted-foreground">
-                {shown.length} of {ordered.length} shown
+                {t("page.shown", {
+                  shown: shown.length,
+                  total: ordered.length,
+                })}
               </span>
             </div>
           )}
           <p className="mt-4 text-sm text-muted-foreground">
-            Dismissing removes a row.{" "}
-            <Link
-              href={PREFERENCES_HREF}
-              className={cn(
-                "-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline",
-                focus.ring,
-              )}
-            >
-              Choose which of these also email you
-            </Link>
-            .
+            {t.rich("page.footer", {
+              link: (chunks) => (
+                <Link
+                  href={PREFERENCES_HREF}
+                  className={cn(
+                    "-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline",
+                    focus.ring,
+                  )}
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         </>
       )}

@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 import {
   APP_VERSION,
   VERSION_COOKIE_NAME,
@@ -74,7 +75,11 @@ afterEach(() => {
 });
 
 async function openBell() {
-  render(<NotificationBell />);
+  render(
+    <Intl>
+      <NotificationBell />
+    </Intl>,
+  );
   fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
 }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { Bell, SlidersHorizontal, WifiOff } from "lucide-react";
 import {
@@ -60,6 +61,7 @@ function PanelMessage({
  * Mark all read does.
  */
 export function NotificationBell() {
+  const t = useTranslations("notifications");
   const pathname = usePathname();
   const online = useOnline();
   const phone = useMediaQuery(PHONE_QUERY);
@@ -83,9 +85,9 @@ export function NotificationBell() {
     <button
       type="button"
       aria-label={
-        hydrated
-          ? `Notifications${count > 0 ? ` (${count} unread)` : ""}`
-          : "Notifications"
+        hydrated && count > 0
+          ? t("bell.labelUnread", { count })
+          : t("bell.label")
       }
       // The header's icon buttons are one shape: a circle, which is what the
       // radius ladder gives an icon button, at the 44px touch target below sm.
@@ -126,7 +128,7 @@ export function NotificationBell() {
               focus.ring,
             )}
           >
-            Notifications
+            {t("bell.label")}
           </h2>
         )}
         {count > 0 && !feed.loading && (
@@ -136,7 +138,7 @@ export function NotificationBell() {
             className={PANEL_LINK}
             data-primary-action
           >
-            Mark all read
+            {t("bell.markAllRead")}
           </button>
         )}
       </div>
@@ -149,11 +151,7 @@ export function NotificationBell() {
         // says which one happened rather than guessing.
         <PanelMessage
           icon={online ? Bell : WifiOff}
-          title={
-            online
-              ? "Couldn't load notifications"
-              : "You are offline, so this could not be checked"
-          }
+          title={online ? t("bell.loadFailed") : t("offline")}
         >
           <button
             type="button"
@@ -161,13 +159,13 @@ export function NotificationBell() {
             className={PANEL_LINK}
             data-primary-action
           >
-            Try again
+            {t("tryAgain")}
           </button>
         </PanelMessage>
       ) : feed.items.length === 0 ? (
-        <PanelMessage icon={Bell} title="All caught up">
+        <PanelMessage icon={Bell} title={t("bell.emptyTitle")}>
           <p className="max-w-[16rem] text-xs leading-relaxed text-muted-foreground">
-            Scan results, team invites and account changes show up here.
+            {t("bell.emptyBody")}
           </p>
         </PanelMessage>
       ) : (
@@ -187,9 +185,9 @@ export function NotificationBell() {
               onAccept={() => void feed.acceptInvite(item.key)}
               onDecline={() =>
                 confirm({
-                  title: "Decline this invitation?",
-                  description: `${item.title}. The person who invited you can invite you again.`,
-                  confirmLabel: "Decline",
+                  title: t("decline.title"),
+                  description: t("decline.description", { title: item.title }),
+                  confirmLabel: t("decline.confirm"),
                   danger: true,
                   onConfirm: () => feed.declineInvite(item.key),
                 })
@@ -212,12 +210,12 @@ export function NotificationBell() {
           className={PANEL_LINK}
           data-primary-action
         >
-          See all notifications
+          {t("bell.seeAll")}
         </Link>
         <Link
           href={PREFERENCES_HREF}
           onClick={() => setOpen(false)}
-          aria-label="Notification preferences"
+          aria-label={t("bell.preferences")}
           className={cn(
             "-my-1.5 -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8",
             focus.ring,
@@ -240,7 +238,7 @@ export function NotificationBell() {
         <BottomSheet
           open={open}
           onOpenChange={setOpen}
-          title="Notifications"
+          title={t("bell.label")}
           trigger={trigger}
         >
           {panel}

@@ -1,1 +1,94 @@
-{}
+{
+  "title": "Notificações",
+  "unreadLabel": "Não lida:",
+  "view": "Ver",
+  "tryAgain": "Tentar novamente",
+  "offline": "Você está offline, então não foi possível verificar",
+  "bell": {
+    "label": "Notificações",
+    "labelUnread": "Notificações ({count} não lidas)",
+    "markAllRead": "Marcar tudo como lido",
+    "loadFailed": "Não foi possível carregar as notificações",
+    "emptyTitle": "Tudo em dia",
+    "emptyBody": "Resultados de varreduras, convites de equipe e mudanças na conta aparecem aqui.",
+    "seeAll": "Ver todas as notificações",
+    "preferences": "Preferências de notificação",
+    "loading": "Carregando notificações"
+  },
+  "page": {
+    "summaryLoading": "Carregando suas notificações.",
+    "summary": "{count, plural, =0 {Nada não lido.} one {# não lida.} other {# não lidas.}} Convites, alertas de varredura, respostas de tickets e avisos da equipe chegam aqui.",
+    "hint": "Convites, alertas de varredura e avisos da equipe chegam aqui. Seguir o link de uma linha ou escolher Marcar tudo como lido a marca como lida; uma linha lida continua na lista até você sair da página.",
+    "hintLabel": "Sobre as notificações",
+    "markAllRead": "Marcar tudo como lido",
+    "preferences": "Preferências",
+    "loadFailed": "Não foi possível carregar suas notificações",
+    "loadFailedBody": "Verifique sua conexão. Nada foi perdido: suas notificações continuam no servidor.",
+    "emptyTitle": "Tudo em dia",
+    "emptyBody": "Resultados de varreduras, convites de equipe e mudanças na conta aparecem aqui quando acontecem. Você escolhe quais delas também chegam por e-mail.",
+    "groupUnread": "Não lidas",
+    "groupEarlier": "Anteriores",
+    "loadMore": "Carregar mais {count}",
+    "shown": "{shown} de {total} exibidas",
+    "footer": "Dispensar remove uma linha. <link>Escolha quais delas também chegam por e-mail</link>.",
+    "loading": "Carregando suas notificações"
+  },
+  "row": {
+    "acceptInvite": "Aceitar convite",
+    "joining": "Entrando...",
+    "decline": "Recusar",
+    "dismiss": "Dispensar {title}"
+  },
+  "decline": {
+    "title": "Recusar este convite?",
+    "description": "{title}. Quem convidou você pode convidar de novo.",
+    "confirm": "Recusar"
+  },
+  "kind": {
+    "team": "Equipe",
+    "support": "Suporte",
+    "domains": "Domínios",
+    "watch": "Monitoramento",
+    "account": "Conta",
+    "staff": "Aviso da equipe",
+    "product": "Produto"
+  },
+  "joined": {
+    "title": "Você entrou na equipe",
+    "message": "Agora você é membro. As varreduras, os repositórios e os links compartilhados da equipe estão em Equipes.",
+    "open": "Abrir a equipe"
+  },
+  "version": {
+    "title": "{app} v{version} foi lançada",
+    "message": "Novos recursos, melhorias e correções já estão disponíveis.",
+    "action": "Ver o changelog"
+  },
+  "toast": {
+    "markReadFailedTitle": "Não foi possível marcar como lida",
+    "markReadFailedBody": "Tente de novo em instantes.",
+    "markAllFailedTitle": "Não foi possível marcar como lidas",
+    "markAllFailedBody": "Nada foi alterado. Tente de novo.",
+    "dismissFailedTitle": "Não foi possível dispensar a notificação",
+    "dismissFailedBody": "Tente de novo em instantes.",
+    "joinFailedTitle": "Não foi possível entrar na equipe",
+    "joinFailedBody": "Não foi possível aceitar o convite. Tente de novo ou abra-o em Equipes."
+  },
+  "error": {
+    "title": "Não foi possível carregar suas notificações",
+    "description": "Algo deu errado ao carregar as notificações. Nenhuma foi alterada ou removida."
+  },
+  "teamInvite": {
+    "title": "Convite de equipe: {team}",
+    "message": "Você foi convidado a entrar em {team}. Aceite ou recuse o convite abaixo."
+  },
+  "supportReply": {
+    "title": "O suporte respondeu ao seu ticket",
+    "message": "Ticket nº {ticketId}: {subject}",
+    "action": "Ver ticket"
+  },
+  "domainReverifyFailed": {
+    "title": "Um domínio verificado precisa ser verificado de novo",
+    "message": "{domain} não tem mais o registro de verificação do {app}, então as varreduras ativas contra ele foram desativadas. Publique o registro de novo e verifique o domínio para reativá-las.",
+    "action": "Verificar de novo"
+  }
+}

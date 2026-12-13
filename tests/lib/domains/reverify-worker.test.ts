@@ -322,6 +322,8 @@ describe("runDomainReverifyPass", () => {
         type: "domain_reverify_failed",
         relatedType: "domain",
         relatedId: 2,
+        key: "domainReverifyFailed",
+        params: { domain: "gone.example.com" },
       });
       expect(input.message).toContain("gone.example.com");
       expect(input.actionUrl).toMatch(/\/attack-surface$/);
