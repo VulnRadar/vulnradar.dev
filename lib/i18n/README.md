@@ -214,3 +214,23 @@ In a mail, `(await getSeverityLabeller(locale))(severity)` from `translate.ts`.
 `SEVERITY_TONE[...].label` and `SEVERITY_LABELS` are the English words, for a
 surface that has not been translated yet. A translated surface takes colour and
 weight from `SEVERITY_TONE` and the word from here.
+
+## API errors
+
+An API failure is shown in the reader's language, not in the server's English.
+`lib/ui/api-error-text.ts` maps the error code to `errors.api.<CODE>`, which
+has a sentence for every code in `ERROR_CODES`:
+
+```tsx
+const message = useApiErrorText(error, t("saveFailed")); // in a component
+apiErrorText(tErrors, data, t("saveFailed")); // in a handler, after the fetch
+```
+
+A code with a sentence of its own is worded from the catalog. A code without
+one keeps the server's message, and a body with no message reads as the
+sentence for its status. A 401 that carries `signInHref` says the session
+expired.
+
+The 404 page's title follows the reader's language too (`generateMetadata` in
+`app/not-found.tsx`). A 404 is never indexed, so the rule that a page's head
+stays English does not apply to it.
