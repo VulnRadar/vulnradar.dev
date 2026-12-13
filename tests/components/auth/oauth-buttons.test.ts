@@ -14,6 +14,23 @@ vi.mock("@/lib/hooks/use-oauth-providers", () => ({
   useOAuthProviders: () => ({ github: true }),
 }));
 
+// The component is called as a function here, outside a render, so the hook is
+// replaced by a translator over the real English messages.
+vi.mock("next-intl", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next-intl")>();
+  const { getMessages } = await import("@/lib/i18n/messages");
+  const messages = await getMessages("en");
+  return {
+    ...actual,
+    useTranslations: (namespace: string) =>
+      actual.createTranslator({
+        locale: "en",
+        messages,
+        namespace: namespace as never,
+      }),
+  };
+});
+
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { API } from "@/lib/config/client-constants";
 
@@ -23,7 +40,6 @@ function startHref(redirectTo?: string): string {
   const location = { href: "" };
   vi.stubGlobal("window", { location });
   const tree = OAuthButtons({
-    actionLabel: "Sign in",
     intent: "login",
     redirectTo,
   }) as React.ReactElement<{ children: React.ReactNode[] }>;

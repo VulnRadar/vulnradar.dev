@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Check, Info, X } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { focus, transitions } from "@/lib/ui/animations";
@@ -10,6 +11,10 @@ import {
 } from "@/lib/auth/password-strength";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { useFocusOnMount } from "@/lib/hooks/use-focus-on-mount";
+import {
+  requirementLabel,
+  strengthLabel,
+} from "@/components/auth/password-copy";
 
 /**
  * Shared building blocks for the auth flow. Every screen in the flow is one
@@ -22,6 +27,12 @@ import { useFocusOnMount } from "@/lib/hooks/use-focus-on-mount";
  *  do not draw a replacement, so every interactive element in this flow
  *  opts back in explicitly. */
 export const authFocusRing = focus.ring;
+
+/** A full-width action. Fixed at 44px for a short label, it grows by a line
+ *  instead of overflowing when a translation is longer than the English: the
+ *  Button primitive does not wrap, and German and French run a third over. */
+export const authCtaClass =
+  "h-auto min-h-11 w-full whitespace-normal py-2 text-center";
 
 export const authFieldClass = cn(
   "h-11 border-border/60 bg-background",
@@ -49,6 +60,7 @@ export function AuthSteps({
   total: number;
   className?: string;
 }) {
+  const t = useTranslations("auth");
   return (
     <div
       data-skeleton-section="steps"
@@ -66,7 +78,7 @@ export function AuthSteps({
         ))}
       </div>
       <span className="text-xs text-muted-foreground tabular-nums">
-        Step {current} of {total}
+        {t("stepOf", { current, total })}
       </span>
     </div>
   );
@@ -246,7 +258,13 @@ export function PasswordStrengthMeter({
 }: {
   password: string;
   level: number;
-  label: string;
+  /**
+   * An English strength word, from a surface that is English on purpose (the
+   * staff invite). Left out, the word and the requirement list are written
+   * in the reader's language from `level` and each requirement's id.
+   */
+  label?: string;
+  /** The advice line, as the caller wants it shown (password-copy.ts). */
   hint?: string;
   id: string;
   context?: PasswordRequirementContext;
@@ -256,6 +274,7 @@ export function PasswordStrengthMeter({
    *  claim a check that isn't actually running. */
   omitIds?: string[];
 }) {
+  const t = useTranslations("auth");
   const requirements = useMemo(
     () => checkPasswordRequirements(password, context ?? {}),
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -284,7 +303,12 @@ export function PasswordStrengthMeter({
           ))}
         </div>
         <p id={id} className="text-xs text-muted-foreground">
-          Strength: <span className="font-medium text-foreground">{label}</span>
+          {t.rich("strength", {
+            label: label ?? strengthLabel(level, t),
+            value: (chunks) => (
+              <span className="font-medium text-foreground">{chunks}</span>
+            ),
+          })}
           {hint ? <span className="block mt-1">{hint}</span> : null}
         </p>
       </div>
@@ -312,7 +336,7 @@ export function PasswordStrengthMeter({
                 aria-hidden="true"
               />
             )}
-            {r.label}
+            {label === undefined ? requirementLabel(r, t) : r.label}
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,10 +14,13 @@ import {
   passwordRequirementsMet,
 } from "@/lib/auth/password-strength";
 import { cn } from "@/lib/ui/utils";
+import { failureText } from "@/components/auth/auth-api-error";
+import { passwordHint } from "@/components/auth/password-copy";
 import { transitions } from "@/lib/ui/animations";
 import {
   AuthAlert,
   authFieldClass,
+  authCtaClass,
   authFocusRing,
   authPillClass,
   PasswordStrengthMeter,
@@ -38,6 +42,7 @@ export function ResetPasswordForm({
   token,
   onSuccess,
 }: ResetPasswordFormProps) {
+  const t = useTranslations("auth");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -48,7 +53,10 @@ export function ResetPasswordForm({
   const strength = analysis.strength;
   const weakHint =
     password && analysis.score < 3
-      ? analysis.feedback.warnings[0] || analysis.feedback.suggestions[0]
+      ? passwordHint(
+          analysis.feedback.warnings[0] || analysis.feedback.suggestions[0],
+          t,
+        )
       : undefined;
   const requirements = checkPasswordRequirements(password);
   const requirementsMet = passwordRequirementsMet(requirements);
@@ -58,13 +66,11 @@ export function ResetPasswordForm({
     e.preventDefault();
     setError("");
     if (password !== confirm) {
-      setError("The two passwords are different. Retype the second one.");
+      setError(t("passwordsDiffer"));
       return;
     }
     if (!requirementsMet) {
-      setError(
-        "That password does not meet every requirement below yet. Check the list under the password field.",
-      );
+      setError(t("requirementsUnmet"));
       return;
     }
     setLoading(true);
@@ -74,16 +80,15 @@ export function ResetPasswordForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),
       });
-      const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "That password could not be set.");
+        // A 400 is a password the server refused or a link that has run out:
+        // the form cannot tell which, so the message names both.
+        setError(failureText(t, res.status, "resetRejected"));
         return;
       }
       onSuccess();
     } catch {
-      setError(
-        "Could not reach the server. Check your connection, then retry.",
-      );
+      setError(t("errOffline"));
     } finally {
       setLoading(false);
     }
@@ -97,14 +102,14 @@ export function ResetPasswordForm({
       noValidate
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="password">New password</Label>
+        <Label htmlFor="password">{t("resetNewLabel")}</Label>
         <div className="relative">
           <Input
             id="password"
             name="password"
             type={showPass ? "text" : "password"}
             autoComplete="new-password"
-            placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
+            placeholder={t("reqLength", { count: PASSWORD_MIN_LENGTH })}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -123,7 +128,6 @@ export function ResetPasswordForm({
             id="password-strength"
             password={password}
             level={strength.level}
-            label={strength.label}
             hint={weakHint}
             omitIds={RESET_OMIT_REQUIREMENT_IDS}
           />
@@ -131,13 +135,13 @@ export function ResetPasswordForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="confirm">Retype new password</Label>
+        <Label htmlFor="confirm">{t("resetConfirmLabel")}</Label>
         <Input
           id="confirm"
           name="confirm"
           type={showPass ? "text" : "password"}
           autoComplete="new-password"
-          placeholder="The same password again"
+          placeholder={t("retypePlaceholder")}
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           required
@@ -155,12 +159,12 @@ export function ResetPasswordForm({
           {confirm.length === 0 ? null : confirmMatches ? (
             <>
               <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-              Both passwords match.
+              {t("confirmMatch")}
             </>
           ) : (
             <>
               <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-              Not the same yet.
+              {t("confirmMismatch")}
             </>
           )}
         </p>
@@ -177,7 +181,7 @@ export function ResetPasswordForm({
                 authFocusRing,
               )}
             >
-              Request a fresh reset link
+              {t("resetFreshLink")}
             </Link>
           }
         >
@@ -195,15 +199,15 @@ export function ResetPasswordForm({
           password !== confirm ||
           !requirementsMet
         }
-        className={cn("h-11 w-full mt-1", authFocusRing)}
+        className={cn(authCtaClass, "mt-1", authFocusRing)}
       >
         {loading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Saving the new password
+            {t("resetSaving")}
           </>
         ) : (
-          "Save new password"
+          t("resetSave")
         )}
       </Button>
 
@@ -211,7 +215,7 @@ export function ResetPasswordForm({
           Same bordered-pill exit as forgot-password, the step before it. */}
       <Link href="/login" className={cn(authPillClass, "mt-1")}>
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        Back to sign in
+        {t("backToSignIn")}
       </Link>
     </form>
   );

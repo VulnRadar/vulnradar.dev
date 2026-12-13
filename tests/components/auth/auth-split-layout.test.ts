@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "./_intl";
 
 vi.mock("@/components/auth/auth-layout", () => ({
   AuthFooter: () => null,
@@ -18,7 +18,8 @@ vi.mock("@/components/shared/response-readout", () => ({
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
 
 describe("AuthSplitLayout pitch", () => {
-  const html = renderToStaticMarkup(
+  const html = markupIn(
+    "en",
     React.createElement(AuthSplitLayout, null, "form"),
   );
 

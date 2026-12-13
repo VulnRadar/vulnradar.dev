@@ -6,9 +6,9 @@
  * route, and says the same thing whether or not the address has an account.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { submitForm } from "../../_helpers/dom";
+import { markupIn, render } from "./_intl";
 
 let providers: Record<string, boolean> = {};
 vi.mock("@/lib/hooks/use-oauth-providers", () => ({
@@ -93,7 +93,11 @@ describe("GoogleRemovedNotice", () => {
 
     submitForm(field().form!);
 
-    expect(await screen.findByText("Too many reset attempts.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Too many attempts. Wait a few minutes and try again.",
+      ),
+    ).toBeTruthy();
     expect(field().value).toBe("ada@example.com");
   });
 });
@@ -101,9 +105,7 @@ describe("GoogleRemovedNotice", () => {
 describe("the sign-in buttons", () => {
   it("never offer Google, even if an old answer says it is configured", () => {
     providers = { google: true, github: true, discord: true };
-    const html = renderToStaticMarkup(
-      <OAuthButtons actionLabel="Sign in" intent="login" />,
-    );
+    const html = markupIn("en", <OAuthButtons intent="login" />);
     expect(html).not.toMatch(/google/i);
     expect(html).toContain("Sign in with GitHub");
     expect(html).toContain("Sign in with Discord");

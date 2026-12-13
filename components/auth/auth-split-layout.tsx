@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AuthFooter, AuthWordmark } from "@/components/auth/auth-layout";
 import {
   BILLING_ENABLED,
@@ -7,6 +8,7 @@ import {
   BILLING_PLAN_LIMITS,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/client-constants";
+import type { AuthTranslator } from "@/components/auth/auth-api-error";
 import {
   ResponseReadout,
   type ResponseReadoutRow,
@@ -18,54 +20,57 @@ import {
  * specific scan. Quiet on purpose, this rail is selling the account, not
  * the visual.
  */
-const AUTH_READOUT_ROWS: ResponseReadoutRow[] = [
-  { header: "strict-transport-security", state: "pass", detail: "present" },
-  { header: "x-frame-options", state: "pass", detail: "present" },
-  {
-    header: "content-security-policy",
-    state: "fail",
-    detail: "missing",
-    severity: "high",
-  },
-];
+function readoutRows(t: AuthTranslator): ResponseReadoutRow[] {
+  return [
+    {
+      header: "strict-transport-security",
+      state: "pass",
+      detail: t("readoutPresent"),
+    },
+    { header: "x-frame-options", state: "pass", detail: t("readoutPresent") },
+    {
+      header: "content-security-policy",
+      state: "fail",
+      detail: t("readoutMissing"),
+      severity: "high",
+    },
+  ];
+}
 
 // Ordered lead-first: the API-key line is the most concrete of the three, so
 // it carries the rail and the other two run in underneath it as support.
-function accountReasons(): { label: string; body: string }[] {
+function accountReasons(t: AuthTranslator): { label: string; body: string }[] {
+  const schedules = {
+    label: t("reasonSchedulesLabel"),
+    body: t("reasonSchedulesBody"),
+  };
   if (!BILLING_ENABLED) {
     return [
-      {
-        label: "API keys",
-        body: "Same engine over HTTP. Run it from CI and fail the build on a finding ID.",
-      },
-      {
-        label: "History",
-        body: "Every scan is kept and diffable, so you can see what changed since last week rather than re-reading a fresh report.",
-      },
-      {
-        label: "Schedules and webhooks",
-        body: "A regression pages you instead of waiting to be noticed.",
-      },
+      { label: t("reasonApiLabel"), body: t("reasonApiBody") },
+      { label: t("reasonHistoryLabel"), body: t("reasonHistoryBody") },
+      schedules,
     ];
   }
+  // -1 is the unlimited sentinel: it read "-1 scans a day free" and "Scans
+  // kept for -1 days" on the login and signup pages.
+  const freeScans = BILLING_PLAN_LIMITS.free;
+  const freeRetention = BILLING_HISTORY_RETENTION.free;
   return [
     {
-      label: "API keys",
-      body: `Same engine over HTTP, ${BILLING_PLAN_LIMITS.free} scans a day free. Run it from CI and fail the build on a finding ID.`,
-    },
-    {
-      label: "History",
-      // Same -1 = unlimited sentinel guard as the pricing surfaces: this read
-      // "Scans kept for -1 days" on the login and signup pages.
+      label: t("reasonApiLabel"),
       body:
-        BILLING_HISTORY_RETENTION.free === -1
-          ? "Every scan is kept on the free plan, so you can diff today against last week."
-          : `Scans kept for ${BILLING_HISTORY_RETENTION.free} days on the free plan, so you can diff today against last week.`,
+        freeScans === -1
+          ? t("reasonApiBody")
+          : t("reasonApiBodyFree", { count: freeScans }),
     },
     {
-      label: "Schedules and webhooks",
-      body: "A regression pages you instead of waiting to be noticed.",
+      label: t("reasonHistoryLabel"),
+      body:
+        freeRetention === -1
+          ? t("reasonHistoryBodyAll")
+          : t("reasonHistoryBodyDays", { count: freeRetention }),
     },
+    schedules,
   ];
 }
 
@@ -74,7 +79,8 @@ interface AuthSplitLayoutProps {
 }
 
 export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
-  const [lead, ...supporting] = accountReasons();
+  const t = useTranslations("auth");
+  const [lead, ...supporting] = accountReasons(t);
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
@@ -109,12 +115,10 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
                 heading was a marketing line. Every result carries a score
                 and a grade, so this cannot promise there is none. */}
             <p className="text-3xl font-semibold tracking-tight text-balance text-foreground">
-              Paste a URL. Get findings with evidence, not just a score.
+              {t("pitchHeading")}
             </p>
             <p className="mt-3.5 text-sm leading-relaxed text-muted-foreground">
-              {TOTAL_CHECKS_LABEL} checks run in parallel against the live
-              response. Every finding comes back with a stable ID you can
-              reference in a pull request or gate a build on.
+              {t("pitchBody", { checks: TOTAL_CHECKS_LABEL })}
             </p>
 
             {/* Three identical dt-over-dd rows read as a template, so the
@@ -141,7 +145,7 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
                   }
                 >
                   <dt className="inline font-medium text-foreground">
-                    {r.label}.
+                    {t("reasonInline", { label: r.label })}
                   </dt>{" "}
                   <dd className="inline text-muted-foreground">{r.body}</dd>
                 </div>
@@ -153,7 +157,7 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
             <ResponseReadout
               size="sm"
               host="yourdomain.com"
-              rows={AUTH_READOUT_ROWS}
+              rows={readoutRows(t)}
               leadCheckId="csp-missing"
               className="mt-12 max-w-[300px]"
             />

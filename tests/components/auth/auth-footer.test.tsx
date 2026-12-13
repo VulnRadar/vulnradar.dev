@@ -5,11 +5,11 @@
  * full-width rule.
  */
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "./_intl";
 import { AuthFooter } from "@/components/auth/auth-layout";
 import { APP_VERSION } from "@/lib/config/client-constants";
 
-const html = renderToStaticMarkup(<AuthFooter />);
+const html = markupIn("en", <AuthFooter />);
 
 function links(markup: string): [string, string][] {
   return [...markup.matchAll(/<a [^>]*?href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map(

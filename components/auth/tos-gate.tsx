@@ -3,6 +3,7 @@
 import React from "react";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/auth-provider";
 import { LazyMount } from "@/components/shared/lazy-mount";
 import { Button } from "@/components/ui/button";
@@ -23,20 +24,22 @@ const loadTosModal = () =>
 // failed import cannot just leave the surface absent. A reload fetches the
 // current build and asks again.
 function TermsDialogUnavailable() {
+  const t = useTranslations("modals");
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-background/65 backdrop-blur-xl" />
       <div role="alert" className={cn(modalPanel, "grid max-w-sm gap-4 p-5")}>
         <div className="grid gap-1">
           <p className="text-base font-semibold tracking-tight text-foreground">
-            The terms dialog did not load
+            {t("tosUnavailableTitle")}
           </p>
           <p className="text-sm text-muted-foreground">
-            Reload the page to try again. The terms have to be accepted before
-            the app opens.
+            {t("tosUnavailableBody")}
           </p>
         </div>
-        <Button onClick={() => window.location.reload()}>Reload page</Button>
+        <Button onClick={() => window.location.reload()}>
+          {t("tosReload")}
+        </Button>
       </div>
     </div>
   );

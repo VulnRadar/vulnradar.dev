@@ -1,27 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
-import { AuthOutcome, authFocusRing } from "@/components/auth/auth-shell";
+import {
+  AuthOutcome,
+  authFocusRing,
+  authCtaClass,
+} from "@/components/auth/auth-shell";
 
-interface VerifyEmailAlreadyProps {
-  message: string;
-}
-
-export function VerifyEmailAlready({ message }: VerifyEmailAlreadyProps) {
+export function VerifyEmailAlready() {
+  const t = useTranslations("auth");
   return (
     <AuthOutcome
       tone="positive"
-      title="Already verified"
+      title={t("verifyAlreadyTitle")}
       actions={
-        <Button asChild size="lg" className={cn("h-11 w-full", authFocusRing)}>
-          <Link href="/login">Sign in</Link>
+        <Button asChild size="lg" className={cn(authCtaClass, authFocusRing)}>
+          <Link href="/login">{t("signIn")}</Link>
         </Button>
       }
-      footnote="Nothing more to do here. Verification links stop working once they have been used, which is why this one looks inert."
+      footnote={t("verifyAlreadyFoot")}
     >
-      <p>{message}</p>
+      <p>{t("verifyAlreadyBody")}</p>
     </AuthOutcome>
   );
 }

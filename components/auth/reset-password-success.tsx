@@ -1,29 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
-import { AuthOutcome, authFocusRing } from "@/components/auth/auth-shell";
+import {
+  AuthOutcome,
+  authFocusRing,
+  authCtaClass,
+} from "@/components/auth/auth-shell";
 
 export function ResetPasswordSuccess() {
+  const t = useTranslations("auth");
   return (
     <AuthOutcome
       tone="positive"
-      title="Password changed"
+      title={t("resetDoneTitle")}
       actions={
-        <Button asChild size="lg" className={cn("h-11 w-full", authFocusRing)}>
-          <Link href="/login">Sign in with the new password</Link>
+        <Button asChild size="lg" className={cn(authCtaClass, authFocusRing)}>
+          <Link href="/login">{t("resetDoneAction")}</Link>
         </Button>
       }
     >
-      <p>
-        Every session was signed out, so anything still logged in as you on
-        another device needs the new password.
-      </p>
-      <p>
-        Trusted devices were cleared too. If two-factor auth is on, the next
-        sign-in asks for a code even on a machine you had marked as trusted.
-      </p>
+      <p>{t("resetDoneBody")}</p>
+      <p>{t("resetDoneDevices")}</p>
     </AuthOutcome>
   );
 }

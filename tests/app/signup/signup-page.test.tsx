@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "../../components/auth/_intl";
 
 let search = new URLSearchParams();
 
@@ -46,7 +46,7 @@ const { default: SignupPage } = await import("@/app/signup/page");
 
 function attr(name: string, query: string): string {
   search = new URLSearchParams(query);
-  const html = renderToStaticMarkup(React.createElement(SignupPage));
+  const html = markupIn("en", React.createElement(SignupPage));
   const match = html.match(new RegExp(`data-${name}="([^"]*)"`));
   return match ? match[1].replace(/&amp;/g, "&") : "";
 }

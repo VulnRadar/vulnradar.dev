@@ -2,6 +2,7 @@
 
 import React, { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { LoginForm, Login2FAForm } from "@/components/auth";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
 import { AuthHeading, AuthSteps } from "@/components/auth/auth-shell";
@@ -40,6 +41,7 @@ export default function LoginPage() {
 
 function LoginPageContent() {
   const router = useRouter();
+  const t = useTranslations("auth");
   const searchParams = useSearchParams();
   // Both forms router.push this after sign-in. Without the check, a link to
   // /login?redirect=<attacker page> bounces a freshly signed-in victim to a
@@ -101,15 +103,17 @@ function LoginPageContent() {
 
   const title = needs2FA
     ? twoFactorMethod === "email"
-      ? "Check your email for a code"
-      : "Confirm it is you"
-    : "Sign in";
+      ? t("twoFactorEmailTitle")
+      : t("twoFactorAppTitle")
+    : t("loginTitle");
 
   const description = needs2FA
     ? twoFactorMethod === "email"
-      ? `We sent a 6-digit code to ${maskedEmail || "the email on your account"}. It is good for one sign-in.`
-      : "Open your authenticator app and enter the current 6-digit code for this account."
-    : `Your ${APP_NAME} scan history, API keys, and schedules are behind this form.`;
+      ? maskedEmail
+        ? t("twoFactorEmailBody", { email: maskedEmail })
+        : t("twoFactorEmailBodyNoMask")
+      : t("twoFactorAppBody")
+    : t("loginDescription", { app: APP_NAME });
 
   return (
     <AuthSplitLayout>
@@ -148,6 +152,7 @@ function LoginPageContent() {
                 : loginErrorCopy(
                     searchParams.get("error"),
                     searchParams.get("provider"),
+                    t,
                   )
             }
             onRequires2FA={handleRequires2FA}

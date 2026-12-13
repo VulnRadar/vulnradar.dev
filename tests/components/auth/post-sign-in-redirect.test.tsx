@@ -9,7 +9,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { render, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { render } from "./_intl";
 import { submitForm } from "../../_helpers/dom";
 
 const push = vi.hoisted(() => vi.fn());

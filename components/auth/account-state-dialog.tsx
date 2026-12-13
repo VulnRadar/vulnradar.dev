@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Clock, KeyRound, Loader2, Lock, Mail } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -15,7 +16,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { AccountState } from "@/components/auth/auth-error-copy";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { retryIn } from "@/lib/api/retry-in";
 import { ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 
@@ -45,82 +45,86 @@ const ICON_TONE = {
  * who just typed it and catches a typo, which is also why this never takes an
  * address from the server.
  */
-function Email({ value }: { value: string }) {
+function emailTag(chunks: React.ReactNode) {
   return (
-    <strong className="font-medium text-foreground break-all">{value}</strong>
+    <strong className="font-medium text-foreground break-all">{chunks}</strong>
   );
 }
 
-export function accountStateCopy(state: AccountState): StateCopy {
+/** The wait in whole minutes, with 0 standing for "under a minute". */
+function waitMinutes(seconds: number): number {
+  return seconds < 60 ? 0 : Math.ceil(seconds / 60);
+}
+
+/** The translator for the `auth` messages, as useTranslations hands it back. */
+type Rich = ReturnType<typeof useTranslations>;
+
+export function accountStateCopy(state: AccountState, t: Rich): StateCopy {
   switch (state.kind) {
     case "unverified":
       return {
-        title: "Verify your email first",
-        description: (
-          <>
-            We sent a link to <Email value={state.email} /> when you signed up.
-            Open it, then sign in again.
-          </>
-        ),
-        note: "Not in your inbox? Check spam, or send a fresh link. A new link replaces the old one.",
+        title: t("stateUnverifiedTitle"),
+        description: t.rich("stateUnverifiedBody", {
+          email: state.email,
+          strong: emailTag,
+        }),
+        note: t("stateUnverifiedNote"),
         icon: Mail,
         tone: "warning",
         primary: { type: "resend" },
       };
     case "disabled":
       return {
-        title: "This account is disabled",
-        description: state.email ? (
-          <>
-            An admin turned off <Email value={state.email} />. Scans, schedules
-            and API keys stopped working when that happened.
-          </>
-        ) : (
-          "An admin turned this account off. Scans, schedules and API keys stopped working when that happened."
-        ),
-        note: "If you think this is a mistake, write to support and mention the email on the account. We read every one.",
+        title: t("stateDisabledTitle"),
+        description: state.email
+          ? t.rich("stateDisabledBodyEmail", {
+              email: state.email,
+              strong: emailTag,
+            })
+          : t("stateDisabledBody"),
+        note: t("stateDisabledNote"),
         icon: Lock,
         tone: "error",
         primary: {
           type: "link",
           href: ROUTES.CONTACT,
-          label: "Contact support",
+          label: t("stateDisabledAction"),
         },
       };
     case "locked":
       return {
-        title: "Too many attempts",
-        description: (
-          <>
-            We paused sign-in for <Email value={state.email} /> after too many
-            failed attempts.{" "}
-            {state.retryAfterSeconds
-              ? `You can try again in ${retryIn(state.retryAfterSeconds)}.`
-              : "You can try again in a few minutes."}
-          </>
-        ),
-        note: "Resetting your password signs you in sooner: the pause on the account lifts as soon as the new password is saved. If this was not you, reset it anyway.",
+        title: t("stateLockedTitle"),
+        description: state.retryAfterSeconds
+          ? t.rich("stateLockedBodyWait", {
+              email: state.email,
+              minutes: waitMinutes(state.retryAfterSeconds),
+              strong: emailTag,
+            })
+          : t.rich("stateLockedBody", {
+              email: state.email,
+              strong: emailTag,
+            }),
+        note: t("stateLockedNote"),
         icon: Clock,
         tone: "warning",
         primary: {
           type: "link",
           href: "/forgot-password",
-          label: "Reset my password",
+          label: t("stateLockedAction"),
           icon: Mail,
         },
       };
     case "two-factor-required":
       return {
-        title: "Two-factor is required for this account",
-        description:
-          "This account has to sign in with a second factor. Set it up with an authenticator app, then sign in again.",
-        note: "You get backup codes at the end. Keep them somewhere other than your phone.",
+        title: t("stateTwoFactorTitle"),
+        description: t("stateTwoFactorBody"),
+        note: t("stateTwoFactorNote"),
         icon: KeyRound,
         tone: "info",
         primary: {
           type: "link",
           href: `${ROUTES.PROFILE}?tab=security`,
-          label: "Set up two-factor",
+          label: t("stateTwoFactorAction"),
           icon: KeyRound,
         },
       };
@@ -135,8 +139,10 @@ const SHEET_ON_PHONES = cn(
   "max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
 );
 
-// 44px and full width on a phone, the smaller 36px control from sm up.
-const FOOTER_BUTTON = "h-11 w-full gap-2 sm:h-9 sm:w-auto";
+// 44px and full width on a phone, the smaller 36px control from sm up. It
+// grows by a line on a phone rather than overflowing a longer translation.
+const FOOTER_BUTTON =
+  "h-auto min-h-11 w-full gap-2 whitespace-normal py-2 sm:h-9 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:py-0";
 
 interface AccountStateDialogProps {
   state: AccountState | null;
@@ -157,7 +163,8 @@ export function AccountStateDialog({
   resending = false,
   resendError,
 }: AccountStateDialogProps) {
-  const copy = state ? accountStateCopy(state) : null;
+  const t = useTranslations("auth");
+  const copy = state ? accountStateCopy(state, t) : null;
   const Icon = copy?.icon;
 
   return (
@@ -200,7 +207,7 @@ export function AccountStateDialog({
               disabled={resending}
               onClick={onUseDifferentAccount}
             >
-              Use a different account
+              {t("useDifferentAccount")}
             </AlertDialogCancel>
             {copy.primary.type === "resend" ? (
               <AlertDialogAction
@@ -221,7 +228,7 @@ export function AccountStateDialog({
                 ) : (
                   <Mail aria-hidden="true" className="h-4 w-4" />
                 )}
-                {resending ? "Sending" : "Send the link again"}
+                {resending ? t("sending") : t("resendLink")}
               </AlertDialogAction>
             ) : (
               <AlertDialogAction asChild className={FOOTER_BUTTON}>

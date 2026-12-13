@@ -1,54 +1,65 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PASSWORD_RESET_TOKEN_LIFETIME } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
-import { AuthOutcome, authFocusRing } from "@/components/auth/auth-shell";
+import {
+  AuthOutcome,
+  authFocusRing,
+  authCtaClass,
+} from "@/components/auth/auth-shell";
 
 const RESET_MINUTES = Math.round(PASSWORD_RESET_TOKEN_LIFETIME / 60);
-const RESET_WINDOW =
-  RESET_MINUTES >= 60
-    ? `${Math.round(RESET_MINUTES / 60)} hour${RESET_MINUTES >= 120 ? "s" : ""}`
-    : `${RESET_MINUTES} minutes`;
 
 export function ForgotPasswordSuccess({ email }: { email?: string }) {
+  const t = useTranslations("auth");
   return (
     <AuthOutcome
       tone="positive"
-      title="Reset link sent"
+      title={t("forgotSentTitle")}
       actions={
         <>
           <Button
             asChild
             variant="outline"
             size="lg"
-            className={cn("h-11 w-full border-border/60", authFocusRing)}
+            className={cn(authCtaClass, "border-border/60", authFocusRing)}
           >
-            <Link href="/login">Back to sign in</Link>
+            <Link href="/login">{t("backToSignIn")}</Link>
           </Button>
           <Button
             asChild
             variant="ghost"
             size="lg"
-            className={cn("h-11 w-full", authFocusRing)}
+            className={cn(authCtaClass, authFocusRing)}
           >
-            <Link href="/forgot-password">Try a different email</Link>
+            <Link href="/forgot-password">{t("tryDifferentEmail")}</Link>
           </Button>
         </>
       }
-      footnote="Nothing after a few minutes? Check spam. If the address has no account, no email is sent, which is deliberate."
+      footnote={t("forgotSentFoot")}
     >
       <p>
-        If an account exists for{" "}
-        {email ? (
-          <span className="font-medium text-foreground break-all">{email}</span>
-        ) : (
-          "that address"
-        )}
-        , a reset link is on its way.
+        {email
+          ? t.rich("forgotSentBodyEmail", {
+              email,
+              strong: (chunks) => (
+                <span className="font-medium text-foreground break-all">
+                  {chunks}
+                </span>
+              ),
+            })
+          : t("forgotSentBodyNoEmail")}
       </p>
-      <p>The link works once and expires in {RESET_WINDOW}.</p>
+      <p>
+        {RESET_MINUTES >= 60
+          ? t("forgotSentExpiryHours", {
+              count: Math.round(RESET_MINUTES / 60),
+            })
+          : t("forgotSentExpiryMinutes", { count: RESET_MINUTES })}
+      </p>
     </AuthOutcome>
   );
 }

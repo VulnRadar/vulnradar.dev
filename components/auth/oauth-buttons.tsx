@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { FaGithub } from "react-icons/fa";
 import { SiDiscord } from "react-icons/si";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,6 @@ function DiscordIcon() {
 }
 
 interface OAuthButtonsProps {
-  /** "Sign in" on the login page, "Sign up" on the signup page. */
-  actionLabel: string;
   /**
    * Which page this is -- threaded through to the OAuth start route as
    * `?intent=`, signed into the state, and enforced by the callback:
@@ -71,11 +70,8 @@ function ProviderButton({
  * set up, so a self-hosted instance with no OAuth apps
  * registered sees exactly the password form and nothing else.
  */
-export function OAuthButtons({
-  actionLabel,
-  intent,
-  redirectTo,
-}: OAuthButtonsProps) {
+export function OAuthButtons({ intent, redirectTo }: OAuthButtonsProps) {
+  const t = useTranslations("auth");
   const providers = useOAuthProviders();
 
   const configured: ConfiguredProvider[] = [];
@@ -95,6 +91,8 @@ export function OAuthButtons({
       `${API.AUTH.OAUTH_START(provider)}?intent=${intent}`,
       redirectTo,
     );
+  const withProvider = (provider: string) =>
+    t(intent === "login" ? "oauthSignInWith" : "oauthSignUpWith", { provider });
   const start = (id: string) => {
     window.location.href = startUrl(id);
   };
@@ -111,7 +109,7 @@ export function OAuthButtons({
         </span>
         <span className="relative flex justify-center">
           <span className="bg-background px-2.5 text-xs text-muted-foreground">
-            or
+            {t("oauthOr")}
           </span>
         </span>
       </div>
@@ -122,7 +120,7 @@ export function OAuthButtons({
             <ProviderButton
               key={p.id}
               provider={p}
-              label={`${actionLabel} with ${p.name}`}
+              label={withProvider(p.name)}
               showLabel={false}
               onStart={start}
             />
@@ -131,7 +129,7 @@ export function OAuthButtons({
       ) : (
         <ProviderButton
           provider={configured[0]}
-          label={`${actionLabel} with ${configured[0].name}`}
+          label={withProvider(configured[0].name)}
           showLabel
           onStart={start}
         />

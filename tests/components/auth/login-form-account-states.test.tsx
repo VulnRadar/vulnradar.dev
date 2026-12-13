@@ -7,7 +7,8 @@
  * so it is a dialog. "Check your email" style confirmations stay on the page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { render } from "./_intl";
 import { submitForm } from "../../_helpers/dom";
 
 vi.mock("next/navigation", () => ({
@@ -75,7 +76,8 @@ describe("field errors stay inline", () => {
   it("a malformed address sits at the email field, no dialog", async () => {
     reply(400, { error: "Please enter a valid email address" });
     await submitWith("not-an-email");
-    await screen.findByText("Please enter a valid email address");
+    // The words are the catalog's, never the server's English.
+    await screen.findByText("Enter a valid email address.");
     const field = screen.getByLabelText("Email");
     expect(field.getAttribute("aria-describedby")).toBe("email-error");
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -85,9 +87,9 @@ describe("field errors stay inline", () => {
     reply(401, { error: "That email and password did not match." });
     await submitWith();
     await screen.findByText("That email and password did not match.");
-    reply(401, { error: "Again." });
+    reply(400, { error: "Again." });
     submitForm(document.querySelector("form") as HTMLFormElement);
-    await screen.findByText("Again.");
+    await screen.findByText("Enter a valid email address.");
     expect(
       screen.queryByText("That email and password did not match."),
     ).toBeNull();
@@ -128,7 +130,9 @@ describe("account states open the dialog", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Send the link again" }),
     );
-    await screen.findByText("Wait a minute.");
+    await screen.findByText(
+      "Too many attempts. Wait a few minutes and try again.",
+    );
     expect(screen.getByRole("alertdialog")).toBeTruthy();
   });
 
@@ -147,7 +151,9 @@ describe("account states open the dialog", () => {
   it("a 403 that is not about the account stays a form alert", async () => {
     reply(403, { error: "HTTPS required. Send this request to https." });
     await submitWith();
-    await screen.findByText(/HTTPS required/);
+    await screen.findByText(
+      "That request was refused. Reload the page and try again.",
+    );
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
@@ -176,14 +182,18 @@ describe("account states open the dialog", () => {
       { "Retry-After": "60" },
     );
     await submitWith();
-    await screen.findByText(/Too many login attempts/);
+    await screen.findByText(
+      "Too many attempts. Wait a few minutes and try again.",
+    );
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("a paused instance is not an account state", async () => {
     reply(503, { error: "Sign-in is paused.", paused: true });
     await submitWith();
-    await screen.findByText("Sign-in is paused.");
+    await screen.findByText(
+      "Sign-in is paused on this instance right now. Try again later.",
+    );
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 

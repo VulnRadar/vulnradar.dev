@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 
@@ -59,8 +60,9 @@ function SecondaryLinks() {
 }
 
 export function LoginFormSkeleton() {
+  const t = useTranslations("auth");
   return (
-    <SkeletonRegion label="Loading the sign-in form" className="gap-0">
+    <SkeletonRegion label={t("loadingLogin")} className="gap-0">
       <Heading />
       <div data-skeleton-section="form" className="flex flex-col gap-4">
         <Field />
@@ -73,8 +75,9 @@ export function LoginFormSkeleton() {
 }
 
 export function SignupFormSkeleton() {
+  const t = useTranslations("auth");
   return (
-    <SkeletonRegion label="Loading the sign-up form" className="gap-0">
+    <SkeletonRegion label={t("loadingSignup")} className="gap-0">
       <Steps />
       <Heading />
       <div data-skeleton-section="form" className="flex flex-col gap-4">
@@ -90,8 +93,9 @@ export function SignupFormSkeleton() {
 }
 
 export function ResetFormSkeleton() {
+  const t = useTranslations("auth");
   return (
-    <SkeletonRegion label="Loading the reset form" className="gap-0">
+    <SkeletonRegion label={t("loadingReset")} className="gap-0">
       <Steps />
       <Heading />
       <div data-skeleton-section="form" className="flex flex-col gap-4">

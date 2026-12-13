@@ -2,7 +2,7 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "./_intl";
 
 /**
  * auth-shell.tsx carried a private useFocusOnMount that focused its heading
@@ -50,7 +50,7 @@ const { default: LoginPage } = await import("@/app/login/page");
 
 function twoFactorStep(): string {
   search = new URLSearchParams("oauth_2fa=pending");
-  return renderToStaticMarkup(React.createElement(LoginPage));
+  return markupIn("en", React.createElement(LoginPage));
 }
 
 describe("auth-shell focus", () => {

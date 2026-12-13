@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "./_intl";
 import { SiDiscord } from "react-icons/si";
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -21,7 +21,8 @@ describe("Discord icon", () => {
   });
 
   it("renders hidden from assistive tech and sized by class", () => {
-    const html = renderToStaticMarkup(
+    const html = markupIn(
+      "en",
       <SiDiscord className="h-4 w-4" aria-hidden="true" />,
     );
     expect(html).toContain('aria-hidden="true"');

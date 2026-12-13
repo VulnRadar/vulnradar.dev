@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus, transitions } from "@/lib/ui/animations";
 
@@ -15,14 +16,16 @@ import { focus, transitions } from "@/lib/ui/animations";
 export function PasswordToggle({
   shown,
   onToggle,
-  label = "password",
+  label,
   disabled,
   sizeClassName = "right-1 h-9 w-9 after:absolute after:-inset-1.5 sm:after:hidden",
   iconClassName = "h-4 w-4",
 }: {
   shown: boolean;
   onToggle: () => void;
-  /** What is being revealed, for the accessible name. */
+  /** What is being revealed, for the accessible name: "key" for an API key.
+   *  Left out it is the password, in the reader's language; a caller that
+   *  names something else supplies the noun in its own language. */
   label?: string;
   disabled?: boolean;
   /**
@@ -33,13 +36,16 @@ export function PasswordToggle({
   sizeClassName?: string;
   iconClassName?: string;
 }) {
+  const t = useTranslations("auth");
   const Icon = shown ? EyeOff : Eye;
+  // One name whether the secret is shown or not: aria-pressed carries that.
+  const name = label ? t("toggleShowNamed", { label }) : t("toggleShow");
   return (
     <button
       type="button"
       onClick={onToggle}
       disabled={disabled}
-      aria-label={`Show ${label}`}
+      aria-label={name}
       aria-pressed={shown}
       className={cn(
         "absolute top-1/2 flex -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",

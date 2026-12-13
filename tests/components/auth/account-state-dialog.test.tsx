@@ -6,8 +6,9 @@
  * primary one on top; from sm up it is the centred dialog.
  */
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { IntlDe, authT, render } from "./_intl";
 import {
   AccountStateDialog,
   accountStateCopy,
@@ -174,9 +175,33 @@ describe("AccountStateDialog", () => {
     expect(
       render(
         <>
-          {accountStateCopy({ kind: "unverified", email: typed }).description}
+          {
+            accountStateCopy(
+              { kind: "unverified", email: typed },
+              authT() as never,
+            ).description
+          }
         </>,
       ).container.textContent,
     ).toContain(typed);
+  });
+
+  it("reads from the catalog: German words, the same address", () => {
+    render(
+      <AccountStateDialog
+        state={{ kind: "locked", email: EMAIL, retryAfterSeconds: 14 * 60 }}
+        onClose={() => {}}
+        onUseDifferentAccount={() => {}}
+      />,
+      { wrapper: IntlDe },
+    );
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Zu viele Versuche",
+    });
+    expect(dialog.textContent).toContain(EMAIL);
+    expect(dialog.textContent).toContain("in 14 Minuten erneut versuchen");
+    expect(
+      screen.getByRole("link", { name: "Mein Passwort zurücksetzen" }),
+    ).toBeTruthy();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   ResetPasswordForm,
   ResetPasswordSuccess,
@@ -13,6 +14,7 @@ import { ResetFormSkeleton } from "@/components/auth/auth-form-skeleton";
 
 function ResetContent() {
   const searchParams = useSearchParams();
+  const t = useTranslations("auth");
   const token = searchParams.get("token");
   const [success, setSuccess] = useState(false);
 
@@ -26,8 +28,8 @@ function ResetContent() {
       ) : (
         <>
           <AuthHeading
-            title="Set a new password"
-            description="Pick something you do not use anywhere else. A passphrase of a few unrelated words beats a short password with symbols in it."
+            title={t("resetTitle")}
+            description={t("resetDescription")}
           />
           <ResetPasswordForm token={token} onSuccess={() => setSuccess(true)} />
         </>

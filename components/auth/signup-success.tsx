@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,9 +11,11 @@ import {
   ROUTES,
 } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
+import { failureText } from "@/components/auth/auth-api-error";
 import {
   AuthAlert,
   AuthOutcome,
+  authCtaClass,
   authFocusRing,
 } from "@/components/auth/auth-shell";
 import { withRedirect } from "@/components/auth/redirect-target";
@@ -25,6 +28,7 @@ interface SignupSuccessProps {
 }
 
 export function SignupSuccess({ email, redirectTo }: SignupSuccessProps) {
+  const t = useTranslations("auth");
   const [resending, setResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendMessage, setResendMessage] = useState("");
@@ -46,22 +50,17 @@ export function SignupSuccess({ email, redirectTo }: SignupSuccessProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const data = await res.json();
       if (res.ok) {
         setResendOk(true);
-        setResendMessage("Sent again. The older link no longer works.");
+        setResendMessage(t("signupResent"));
         setResendCooldown(60);
       } else {
         setResendOk(false);
-        setResendMessage(
-          data.error || "That email could not be sent. Try again in a minute.",
-        );
+        setResendMessage(failureText(t, res.status, "signupResendFailed"));
       }
     } catch {
       setResendOk(false);
-      setResendMessage(
-        "Could not reach the server. Check your connection, then retry.",
-      );
+      setResendMessage(t("errOffline"));
     } finally {
       setResending(false);
     }
@@ -70,7 +69,7 @@ export function SignupSuccess({ email, redirectTo }: SignupSuccessProps) {
   return (
     <AuthOutcome
       tone="positive"
-      title="Check your email"
+      title={t("signupSentTitle")}
       actions={
         <>
           {resendMessage && (
@@ -84,32 +83,32 @@ export function SignupSuccess({ email, redirectTo }: SignupSuccessProps) {
             size="lg"
             onClick={handleResend}
             disabled={resending || resendCooldown > 0}
-            className={cn("h-11 w-full border-border/60", authFocusRing)}
+            className={cn(authCtaClass, "border-border/60", authFocusRing)}
           >
             {resending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Sending
+                {t("sending")}
               </>
             ) : resendCooldown > 0 ? (
-              `Send it again in ${resendCooldown}s`
+              t("signupResendIn", { seconds: resendCooldown })
             ) : (
-              "Send it again"
+              t("signupResend")
             )}
           </Button>
           <Button
             asChild
             variant="ghost"
             size="lg"
-            className={cn("h-11 w-full", authFocusRing)}
+            className={cn(authCtaClass, authFocusRing)}
           >
             <Link href={withRedirect(ROUTES.LOGIN, redirectTo)}>
-              Back to sign in
+              {t("backToSignIn")}
             </Link>
           </Button>
         </>
       }
-      footnote={`Nothing after a few minutes? Check spam, and confirm ${email} is spelled right. You can start over from the sign-up form.`}
+      footnote={t("signupSentFoot", { email })}
     >
       {/* Deliberately non-committal about what is in the email, and it must
           stay that way. POST /api/v3/auth/signup returns a byte-identical 200
@@ -122,11 +121,16 @@ export function SignupSuccess({ email, redirectTo }: SignupSuccessProps) {
           which of the two happened rebuilds in the UI the account-enumeration
           oracle the 409 response was removed to close. */}
       <p>
-        We sent an email to{" "}
-        <span className="font-medium text-foreground break-all">{email}</span>.
-        Open it and follow the link inside.
+        {t.rich("signupSentBody", {
+          email,
+          strong: (chunks) => (
+            <span className="font-medium text-foreground break-all">
+              {chunks}
+            </span>
+          ),
+        })}
       </p>
-      <p>Verification links work once and expire in {VERIFY_HOURS} hours.</p>
+      <p>{t("verificationExpiry", { hours: VERIFY_HOURS })}</p>
     </AuthOutcome>
   );
 }

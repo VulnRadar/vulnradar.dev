@@ -14,7 +14,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "../../components/auth/_intl";
 
 const ORIGIN = "https://vulnradar.example";
 let search = new URLSearchParams();
@@ -54,7 +54,7 @@ const { default: LoginPage } = await import("@/app/login/page");
 
 function redirectFor(query: string): string {
   search = new URLSearchParams(query);
-  const html = renderToStaticMarkup(React.createElement(LoginPage));
+  const html = markupIn("en", React.createElement(LoginPage));
   const match = html.match(/data-redirect="([^"]*)"/);
   if (!match) throw new Error(`no form rendered for ?${query}`);
   return match[1].replace(/&amp;/g, "&");
@@ -112,7 +112,7 @@ describe("/login ?redirect=", () => {
 describe("/login ?error= copy", () => {
   function errorFor(query: string): string {
     search = new URLSearchParams(query);
-    const html = renderToStaticMarkup(React.createElement(LoginPage));
+    const html = markupIn("en", React.createElement(LoginPage));
     const match = html.match(/data-error="([^"]*)"/);
     return match ? match[1] : "";
   }

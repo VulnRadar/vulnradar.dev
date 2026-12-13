@@ -6,14 +6,15 @@ import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "./_intl";
 import ts from "typescript";
 import { PasswordToggle } from "@/components/auth/password-toggle";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
 function button(shown: boolean, label?: string): string {
-  return renderToStaticMarkup(
+  return markupIn(
+    "en",
     React.createElement(PasswordToggle, { shown, onToggle: vi.fn(), label }),
   );
 }

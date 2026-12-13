@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,21 +12,20 @@ import {
   EMAIL_VERIFICATION_TOKEN_LIFETIME,
 } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
+import { failureText } from "@/components/auth/auth-api-error";
 import {
   AuthAlert,
   AuthOutcome,
   AuthOutcomeHeader,
   authFieldClass,
+  authCtaClass,
   authFocusRing,
 } from "@/components/auth/auth-shell";
 
 const VERIFY_HOURS = Math.round(EMAIL_VERIFICATION_TOKEN_LIFETIME / 3600);
 
-interface VerifyEmailExpiredProps {
-  message: string;
-}
-
-export function VerifyEmailExpired({ message }: VerifyEmailExpiredProps) {
+export function VerifyEmailExpired() {
+  const t = useTranslations("auth");
   const [resendEmail, setResendEmail] = useState("");
   const [resending, setResending] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
@@ -45,19 +45,13 @@ export function VerifyEmailExpired({ message }: VerifyEmailExpiredProps) {
         body: JSON.stringify({ email: resendEmail }),
       });
 
-      const data = await res.json();
       if (res.ok) {
         setResendSuccess(true);
       } else {
-        setError(
-          data.error ||
-            "That email could not be sent. Wait a minute and try again.",
-        );
+        setError(failureText(t, res.status, "verifyExpiredFail"));
       }
     } catch {
-      setError(
-        "Could not reach the server. Check your connection, then retry.",
-      );
+      setError(t("errOffline"));
     } finally {
       setResending(false);
     }
@@ -67,26 +61,29 @@ export function VerifyEmailExpired({ message }: VerifyEmailExpiredProps) {
     return (
       <AuthOutcome
         tone="positive"
-        title="New link sent"
+        title={t("verifyResentTitle")}
         actions={
           <Button
             asChild
             variant="outline"
             size="lg"
-            className={cn("h-11 w-full border-border/60", authFocusRing)}
+            className={cn(authCtaClass, "border-border/60", authFocusRing)}
           >
-            <Link href="/login">Back to sign in</Link>
+            <Link href="/login">{t("backToSignIn")}</Link>
           </Button>
         }
-        footnote="Check spam if it has not landed in a couple of minutes."
+        footnote={t("verifyResentFoot")}
       >
         <p>
-          If{" "}
-          <span className="font-medium text-foreground break-all">
-            {resendEmail}
-          </span>{" "}
-          has an unverified account, a fresh link is on its way. It expires in{" "}
-          {VERIFY_HOURS} hours.
+          {t.rich("verifyResentBody", {
+            email: resendEmail,
+            hours: VERIFY_HOURS,
+            strong: (chunks) => (
+              <span className="font-medium text-foreground break-all">
+                {chunks}
+              </span>
+            ),
+          })}
         </p>
       </AuthOutcome>
     );
@@ -99,15 +96,15 @@ export function VerifyEmailExpired({ message }: VerifyEmailExpiredProps) {
           focus stays on the autofocused email field below. */}
       <AuthOutcomeHeader
         tone="negative"
-        title="That link expired"
+        title={t("verifyExpiredTitle")}
         className="mb-7"
       >
-        <p>{message} Enter your email below and we will send a new one.</p>
+        <p>{t("verifyExpiredBody")}</p>
       </AuthOutcomeHeader>
 
       <form onSubmit={handleResend} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="resend-email">Email you signed up with</Label>
+          <Label htmlFor="resend-email">{t("verifyExpiredLabel")}</Label>
           <Input
             id="resend-email"
             name="email"
@@ -131,15 +128,15 @@ export function VerifyEmailExpired({ message }: VerifyEmailExpiredProps) {
           type="submit"
           size="lg"
           disabled={resending || !resendEmail}
-          className={cn("h-11 w-full", authFocusRing)}
+          className={cn(authCtaClass, authFocusRing)}
         >
           {resending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Sending
+              {t("sending")}
             </>
           ) : (
-            "Send a new link"
+            t("verifyExpiredSubmit")
           )}
         </Button>
 
@@ -147,9 +144,9 @@ export function VerifyEmailExpired({ message }: VerifyEmailExpiredProps) {
           asChild
           variant="ghost"
           size="lg"
-          className={cn("h-11 w-full", authFocusRing)}
+          className={cn(authCtaClass, authFocusRing)}
         >
-          <Link href="/login">Back to sign in</Link>
+          <Link href="/login">{t("backToSignIn")}</Link>
         </Button>
       </form>
     </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import {
   APP_NAME,
@@ -50,6 +51,7 @@ export function AuthLayout({ children, width = "narrow" }: AuthLayoutProps) {
 }
 
 export function AuthWordmark({ className }: { className?: string }) {
+  const t = useTranslations("auth");
   return (
     <Link
       href="/"
@@ -63,7 +65,7 @@ export function AuthWordmark({ className }: { className?: string }) {
         width={26}
         height={26}
         className="h-[26px] w-[26px] shrink-0"
-        alt={`${APP_NAME} logo`}
+        alt={t("logoAlt", { app: APP_NAME })}
       />
       <span className="text-lg font-semibold tracking-tight text-foreground">
         {APP_NAME}
@@ -73,12 +75,13 @@ export function AuthWordmark({ className }: { className?: string }) {
 }
 
 const FOOTER_LINKS = [
-  { href: ROUTES.LEGAL_TERMS, label: "Terms" },
-  { href: ROUTES.LEGAL_PRIVACY, label: "Privacy" },
+  { href: ROUTES.LEGAL_TERMS, key: "footerTerms" },
+  { href: ROUTES.LEGAL_PRIVACY, key: "footerPrivacy" },
   // The health endpoint is the only public status surface this repo ships.
-  { href: FROZEN.API_HEALTH, label: "Status" },
-  { href: ROUTES.CONTACT, label: "Contact" },
-  { href: ROUTES.CHANGELOG, label: `v${APP_VERSION}` },
+  { href: FROZEN.API_HEALTH, key: "footerStatus" },
+  { href: ROUTES.CONTACT, key: "footerContact" },
+  // The version reads the same in every language, so it has no key.
+  { href: ROUTES.CHANGELOG, key: null },
 ] as const;
 
 const footerLinkClass = cn(
@@ -93,6 +96,7 @@ const footerLinkClass = cn(
  * one "Locked out? Talk to a human" link, which Contact now covers.
  */
 export function AuthFooter({ className }: { className?: string }) {
+  const t = useTranslations("auth");
   const host = HOSTING_PROVIDER;
   return (
     <footer
@@ -106,27 +110,31 @@ export function AuthFooter({ className }: { className?: string }) {
       )}
     >
       <nav
-        aria-label="Footer"
+        aria-label={t("footerLabel")}
         className="flex flex-wrap items-center justify-center gap-x-5 gap-y-0.5"
       >
         {FOOTER_LINKS.map((l) => (
-          <Link key={l.label} href={l.href} className={footerLinkClass}>
-            {l.label}
+          <Link key={l.href} href={l.href} className={footerLinkClass}>
+            {l.key ? t(l.key) : `v${APP_VERSION}`}
           </Link>
         ))}
       </nav>
       {host && (
         <p className="mt-1.5">
-          Hosted by{" "}
-          <a
-            href={host.url}
-            className={cn(
-              "rounded-sm py-1.5 underline underline-offset-4 decoration-border hover:text-foreground",
-              focus.ring,
-            )}
-          >
-            {host.name}
-          </a>
+          {t.rich("hostedBy", {
+            name: host.name,
+            host: (chunks) => (
+              <a
+                href={host.url}
+                className={cn(
+                  "rounded-sm py-1.5 underline underline-offset-4 decoration-border hover:text-foreground",
+                  focus.ring,
+                )}
+              >
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       )}
     </footer>

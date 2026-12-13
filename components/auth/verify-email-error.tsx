@@ -1,41 +1,54 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
-import { AuthOutcome, authFocusRing } from "@/components/auth/auth-shell";
+import {
+  AuthOutcome,
+  authFocusRing,
+  authCtaClass,
+} from "@/components/auth/auth-shell";
+
+/** Why the link did not verify, as far as this page can tell. */
+export type VerifyEmailErrorReason =
+  "no-token" | "unrecognised" | "address-taken" | "unreachable";
+
+const REASON_KEYS: Record<VerifyEmailErrorReason, string> = {
+  "no-token": "verifyErrNoToken",
+  unrecognised: "verifyErrUnrecognised",
+  "address-taken": "verifyErrTaken",
+  unreachable: "verifyErrUnreachable",
+};
 
 interface VerifyEmailErrorProps {
-  message: string;
+  reason: VerifyEmailErrorReason;
 }
 
-export function VerifyEmailError({ message }: VerifyEmailErrorProps) {
+export function VerifyEmailError({ reason }: VerifyEmailErrorProps) {
+  const t = useTranslations("auth");
   return (
     <AuthOutcome
       tone="negative"
-      title="That link did not verify anything"
+      title={t("verifyErrorTitle")}
       actions={
         <>
-          <Button
-            asChild
-            size="lg"
-            className={cn("h-11 w-full", authFocusRing)}
-          >
-            <Link href="/login">Sign in and send a new link</Link>
+          <Button asChild size="lg" className={cn(authCtaClass, authFocusRing)}>
+            <Link href="/login">{t("verifyErrorAction")}</Link>
           </Button>
           <Button
             asChild
             variant="ghost"
             size="lg"
-            className={cn("h-11 w-full", authFocusRing)}
+            className={cn(authCtaClass, authFocusRing)}
           >
-            <Link href="/signup">Create an account instead</Link>
+            <Link href="/signup">{t("verifyErrorAlt")}</Link>
           </Button>
         </>
       }
-      footnote="Signing in with an unverified account offers to send the link again, so that is the shortest way back."
+      footnote={t("verifyErrorFoot")}
     >
-      <p>{message}</p>
+      <p>{t(REASON_KEYS[reason])}</p>
     </AuthOutcome>
   );
 }

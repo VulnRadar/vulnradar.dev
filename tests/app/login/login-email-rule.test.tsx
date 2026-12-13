@@ -8,7 +8,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { render } from "../../components/auth/_intl";
 import { submitForm } from "../../_helpers/dom";
 
 vi.mock("next/navigation", () => ({

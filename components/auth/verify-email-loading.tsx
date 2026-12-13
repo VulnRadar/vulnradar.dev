@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AUTH_HEADING_CLASS } from "./auth-shell";
 
 /**
@@ -14,6 +15,7 @@ import { AUTH_HEADING_CLASS } from "./auth-shell";
  * and documented; this copy sitting next to it had not.
  */
 export function VerifyEmailLoading() {
+  const t = useTranslations("auth");
   return (
     <div className="border-l-2 border-border pl-4" aria-busy="true">
       <div className="flex items-center gap-2.5">
@@ -21,13 +23,13 @@ export function VerifyEmailLoading() {
           className="h-4 w-4 animate-spin text-muted-foreground shrink-0"
           aria-hidden="true"
         />
-        <h1 className={AUTH_HEADING_CLASS}>Verifying</h1>
+        <h1 className={AUTH_HEADING_CLASS}>{t("verifyLoadingTitle")}</h1>
       </div>
       <p
         className="text-sm text-muted-foreground leading-relaxed mt-2"
         role="status"
       >
-        Checking the token in your link. This takes a second.
+        {t("verifyLoadingBody")}
       </p>
     </div>
   );

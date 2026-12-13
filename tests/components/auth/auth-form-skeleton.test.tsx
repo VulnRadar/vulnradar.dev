@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "./_intl";
 import {
   LoginFormSkeleton,
   ResetFormSkeleton,
@@ -29,7 +29,7 @@ describe("auth form skeletons", () => {
     ["signup", <SignupFormSkeleton key="s" />, ["steps", "heading", "form"]],
     ["reset", <ResetFormSkeleton key="r" />, ["steps", "heading", "form"]],
   ])("%s marks its sections in loaded order", (_name, node, expected) => {
-    expect(sections(renderToStaticMarkup(node))).toEqual(expected);
+    expect(sections(markupIn("en", node))).toEqual(expected);
   });
 
   it("the loaded pieces carry the same names", () => {
@@ -44,7 +44,7 @@ describe("auth form skeletons", () => {
   });
 
   it("announces itself once, by what is loading", () => {
-    const html = renderToStaticMarkup(<LoginFormSkeleton />);
+    const html = markupIn("en", <LoginFormSkeleton />);
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-label="Loading the sign-in form"');
   });
@@ -55,7 +55,7 @@ describe("auth form skeletons", () => {
       <SignupFormSkeleton key="s" />,
       <ResetFormSkeleton key="r" />,
     ]) {
-      const html = renderToStaticMarkup(el);
+      const html = markupIn("en", el);
       expect(html).not.toMatch(/<(header|footer|main)\b|min-h-screen/);
     }
   });

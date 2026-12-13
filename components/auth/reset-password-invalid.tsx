@@ -1,40 +1,39 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
-import { AuthOutcome, authFocusRing } from "@/components/auth/auth-shell";
+import {
+  AuthOutcome,
+  authFocusRing,
+  authCtaClass,
+} from "@/components/auth/auth-shell";
 
 export function ResetPasswordInvalid() {
+  const t = useTranslations("auth");
   return (
     <AuthOutcome
       tone="negative"
-      title="That reset link is missing its token"
+      title={t("resetInvalidTitle")}
       actions={
         <>
-          <Button
-            asChild
-            size="lg"
-            className={cn("h-11 w-full", authFocusRing)}
-          >
-            <Link href="/forgot-password">Request a new link</Link>
+          <Button asChild size="lg" className={cn(authCtaClass, authFocusRing)}>
+            <Link href="/forgot-password">{t("resetInvalidAction")}</Link>
           </Button>
           <Button
             asChild
             variant="ghost"
             size="lg"
-            className={cn("h-11 w-full", authFocusRing)}
+            className={cn(authCtaClass, authFocusRing)}
           >
-            <Link href="/login">Back to sign in</Link>
+            <Link href="/login">{t("backToSignIn")}</Link>
           </Button>
         </>
       }
-      footnote="Reset links are long and some mail clients wrap them across lines. Copying the whole line, or opening the link straight from the email, usually fixes it."
+      footnote={t("resetInvalidFoot")}
     >
-      <p>
-        Nothing here identifies the account, so there is no password to change.
-        Request a new link and open it from the email.
-      </p>
+      <p>{t("resetInvalidBody")}</p>
     </AuthOutcome>
   );
 }

@@ -9,6 +9,7 @@ import {
   VerifyEmailExpired,
   VerifyEmailAlready,
 } from "@/components/auth";
+import type { VerifyEmailErrorReason } from "@/components/auth/verify-email-error";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import {
   readPostVerifyRedirect,
@@ -26,15 +27,15 @@ export default function VerifyEmailClient() {
   const verificationAttempted = useRef(false);
 
   const [status, setStatus] = useState<VerifyStatus>("loading");
-  const [message, setMessage] = useState("");
+  const [errorReason, setErrorReason] =
+    useState<VerifyEmailErrorReason>("unrecognised");
+  const [changedTo, setChangedTo] = useState<string | undefined>();
 
   useEffect(() => {
     if (!token) {
       // oxlint-disable-next-line react/set-state-in-effect -- derives initial UI state from a URL param read once on mount, guarded by verificationAttempted below from ever re-firing
       setStatus("error");
-      setMessage(
-        "The link you followed has no token on it, so there is nothing to check. Some mail clients cut long links in half.",
-      );
+      setErrorReason("no-token");
       return;
     }
 
@@ -54,7 +55,6 @@ export default function VerifyEmailClient() {
 
         if (data.alreadyVerified) {
           setStatus("already-verified");
-          setMessage(data.message);
           return;
         }
 
@@ -64,7 +64,6 @@ export default function VerifyEmailClient() {
         // ever starts sending one.
         if (data.expired) {
           setStatus("expired");
-          setMessage(data.error);
           return;
         }
 
@@ -76,21 +75,21 @@ export default function VerifyEmailClient() {
           // form on VerifyEmailExpired was unreachable dead code: the user was
           // told their link was invalid rather than merely stale, with no way
           // to ask for a new one.
+          // The text is only matched here, never shown: the words on screen
+          // come from the catalog.
           if (/link has expired/i.test(errorText)) {
             setStatus("expired");
-            setMessage(errorText);
             return;
           }
           setStatus("error");
-          setMessage(
-            errorText ||
-              "The token on this link is not one we recognise. It may already have been used.",
-          );
+          setErrorReason(res.status === 409 ? "address-taken" : "unrecognised");
           return;
         }
 
         setStatus("success");
-        setMessage(data.message);
+        if (data.emailChanged && typeof data.user?.email === "string") {
+          setChangedTo(data.user.email);
+        }
 
         // Read now rather than when the timer fires: the cookie is scoped to
         // this page, and anyone who clicked the button has already left it.
@@ -104,9 +103,7 @@ export default function VerifyEmailClient() {
         }, 2000);
       } catch {
         setStatus("error");
-        setMessage(
-          "We could not reach the server to check this link. Try again in a moment.",
-        );
+        setErrorReason("unreachable");
       }
     }
 
@@ -118,13 +115,13 @@ export default function VerifyEmailClient() {
       case "loading":
         return <VerifyEmailLoading />;
       case "success":
-        return <VerifyEmailSuccess message={message} />;
+        return <VerifyEmailSuccess changedTo={changedTo} />;
       case "error":
-        return <VerifyEmailError message={message} />;
+        return <VerifyEmailError reason={errorReason} />;
       case "expired":
-        return <VerifyEmailExpired message={message} />;
+        return <VerifyEmailExpired />;
       case "already-verified":
-        return <VerifyEmailAlready message={message} />;
+        return <VerifyEmailAlready />;
       default:
         return <VerifyEmailLoading />;
     }

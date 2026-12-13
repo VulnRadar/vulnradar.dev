@@ -7,7 +7,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { render } from "./_intl";
 import { submitForm } from "../../_helpers/dom";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -124,21 +125,21 @@ describe("VerifyEmailSuccess button", () => {
     }) as HTMLAnchorElement;
 
   it("goes to the dashboard with nothing stored", () => {
-    render(<VerifyEmailSuccess message="Done." />);
+    render(<VerifyEmailSuccess />);
     expect(button().getAttribute("href")).toBe("/dashboard");
     expect(button().textContent).toBe("Go to the dashboard");
   });
 
   it("goes to the stored path", () => {
     plant(encodeURIComponent("/history?scan=abc"));
-    render(<VerifyEmailSuccess message="Done." />);
+    render(<VerifyEmailSuccess />);
     expect(button().getAttribute("href")).toBe("/history?scan=abc");
     expect(button().textContent).toBe("Continue where you left off");
   });
 
   it("ignores a hostile stored target", () => {
     plant(encodeURIComponent("//evil.example"));
-    render(<VerifyEmailSuccess message="Done." />);
+    render(<VerifyEmailSuccess />);
     expect(button().getAttribute("href")).toBe("/dashboard");
   });
 });

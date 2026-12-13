@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, Loader2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,9 +19,12 @@ import {
   passwordRequirementsMet,
 } from "@/lib/auth/password-strength";
 import { cn } from "@/lib/ui/utils";
+import { failureText } from "@/components/auth/auth-api-error";
+import { passwordHint } from "@/components/auth/password-copy";
 import {
   AuthAlert,
   authFieldClass,
+  authCtaClass,
   authFocusRing,
   authPillClass,
   PasswordStrengthMeter,
@@ -45,6 +49,7 @@ export function SignupForm({
   initialError,
   redirectTo,
 }: SignupFormProps) {
+  const t = useTranslations("auth");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,7 +66,10 @@ export function SignupForm({
   // enough, so say so here rather than after a round trip.
   const weakHint =
     password && analysis.score < 3
-      ? analysis.feedback.warnings[0] || analysis.feedback.suggestions[0]
+      ? passwordHint(
+          analysis.feedback.warnings[0] || analysis.feedback.suggestions[0],
+          t,
+        )
       : undefined;
   const requirements = checkPasswordRequirements(password, passwordContext);
   const requirementsMet = passwordRequirementsMet(requirements);
@@ -73,23 +81,19 @@ export function SignupForm({
     setError("");
 
     if (!name.trim()) {
-      setError(
-        "Add a name. It is what shows on shared reports and team lists.",
-      );
+      setError(t("signupNameRequired"));
       return;
     }
     if (password !== confirmPassword) {
-      setError("The two passwords are different. Retype the second one.");
+      setError(t("passwordsDiffer"));
       return;
     }
     if (!requirementsMet) {
-      setError(
-        "That password does not meet every requirement below yet. Check the list under the password field.",
-      );
+      setError(t("requirementsUnmet"));
       return;
     }
     if (TURNSTILE_ENABLED && !turnstileToken) {
-      setError("Finish the captcha below, then create the account.");
+      setError(t("signupCaptcha"));
       return;
     }
 
@@ -106,10 +110,8 @@ export function SignupForm({
         }),
       });
 
-      const data = await res.json();
-
       if (!res.ok) {
-        setError(data.error || "That account could not be created.");
+        setError(failureText(t, res.status, "signupRejected"));
         setLoading(false);
         return;
       }
@@ -117,9 +119,7 @@ export function SignupForm({
       rememberPostVerifyRedirect(redirectTo);
       onSuccess(email);
     } catch {
-      setError(
-        "Could not reach the server. Check your connection, then retry.",
-      );
+      setError(t("errOffline"));
       setLoading(false);
     }
   }
@@ -132,13 +132,13 @@ export function SignupForm({
       noValidate
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="name">Your name</Label>
+        <Label htmlFor="name">{t("nameLabel")}</Label>
         <Input
           id="name"
           name="name"
           type="text"
           autoComplete="name"
-          placeholder="Ada Lovelace"
+          placeholder={t("namePlaceholder")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -146,12 +146,12 @@ export function SignupForm({
           className={authFieldClass}
         />
         <p id="name-hint" className="text-xs text-muted-foreground">
-          Shown on shared reports and to anyone on your team.
+          {t("nameHint")}
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t("emailLabel")}</Label>
         <Input
           id="email"
           name="email"
@@ -171,19 +171,19 @@ export function SignupForm({
           className={authFieldClass}
         />
         <p id="email-hint" className="text-xs text-muted-foreground">
-          We send one verification link here before the account works.
+          {t("emailHint")}
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{t("passwordLabel")}</Label>
         <div className="relative">
           <Input
             id="password"
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
-            placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
+            placeholder={t("reqLength", { count: PASSWORD_MIN_LENGTH })}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -201,7 +201,6 @@ export function SignupForm({
             id="password-strength"
             password={password}
             level={strength.level}
-            label={strength.label}
             hint={weakHint}
             context={passwordContext}
           />
@@ -209,13 +208,13 @@ export function SignupForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="confirmPassword">Retype password</Label>
+        <Label htmlFor="confirmPassword">{t("retypeLabel")}</Label>
         <Input
           id="confirmPassword"
           name="confirmPassword"
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
-          placeholder="The same password again"
+          placeholder={t("retypePlaceholder")}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
@@ -233,12 +232,12 @@ export function SignupForm({
           {confirmPassword.length === 0 ? null : confirmMatches ? (
             <>
               <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-              Both passwords match.
+              {t("confirmMatch")}
             </>
           ) : (
             <>
               <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-              Not the same yet.
+              {t("confirmMismatch")}
             </>
           )}
         </p>
@@ -259,40 +258,39 @@ export function SignupForm({
           !confirmMatches ||
           (TURNSTILE_ENABLED && !turnstileToken)
         }
-        className={cn("h-11 w-full", authFocusRing)}
+        className={cn(authCtaClass, authFocusRing)}
       >
         {loading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Creating account
+            {t("signupCreating")}
           </>
         ) : (
-          "Create account"
+          t("signupSubmit")
         )}
       </Button>
 
-      <OAuthButtons
-        actionLabel="Sign up"
-        intent="signup"
-        redirectTo={redirectTo}
-      />
+      <OAuthButtons intent="signup" redirectTo={redirectTo} />
 
       <p className="text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link
-          href={withRedirect(ROUTES.LOGIN, redirectTo)}
-          className={cn(
-            "py-1.5 text-primary font-medium rounded hover:underline underline-offset-4",
-            authFocusRing,
-          )}
-        >
-          Sign in
-        </Link>
+        {t.rich("haveAccount", {
+          link: (chunks) => (
+            <Link
+              href={withRedirect(ROUTES.LOGIN, redirectTo)}
+              className={cn(
+                "py-1.5 text-primary font-medium rounded hover:underline underline-offset-4",
+                authFocusRing,
+              )}
+            >
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
 
       <Link href="/" className={authPillClass}>
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        Back to landing
+        {t("backToLanding")}
       </Link>
     </form>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import { cn } from "@/lib/ui/utils";
 import {
   AuthAlert,
   authFieldClass,
+  authCtaClass,
   authFocusRing,
 } from "@/components/auth/auth-shell";
 
@@ -28,6 +30,7 @@ export function GoogleRemovedNotice({
 }: {
   initialEmail?: string;
 }) {
+  const t = useTranslations("auth");
   const [email, setEmail] = useState(initialEmail);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +40,7 @@ export function GoogleRemovedNotice({
     e.preventDefault();
     setLoading(true);
     setError("");
-    const result = await requestResetLink(email);
+    const result = await requestResetLink(email, t);
     setLoading(false);
     if (result.ok) setSent(true);
     else setError(result.error);
@@ -52,18 +55,14 @@ export function GoogleRemovedNotice({
         id="google-removed-heading"
         className="text-base font-semibold tracking-tight text-foreground"
       >
-        Google sign-in was removed
+        {t("googleTitle")}
       </h2>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-        Google sign-in was removed in {APP_NAME} 4.0. Enter the email you used
-        with Google and we will send a link to set a password.
+        {t("googleBody", { app: APP_NAME })}
       </p>
 
       {sent ? (
-        <AuthAlert tone="info">
-          If an account uses that address, the link to set a password is on its
-          way. Your scans and settings are where you left them.
-        </AuthAlert>
+        <AuthAlert tone="info">{t("googleSent")}</AuthAlert>
       ) : (
         <form
           onSubmit={handleSubmit}
@@ -72,7 +71,7 @@ export function GoogleRemovedNotice({
         >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="google-removed-email">
-              Email you used with Google
+              {t("googleEmailLabel")}
             </Label>
             <Input
               id="google-removed-email"
@@ -94,15 +93,15 @@ export function GoogleRemovedNotice({
             type="submit"
             size="lg"
             disabled={loading || !email.trim()}
-            className={cn("h-11 w-full", authFocusRing)}
+            className={cn(authCtaClass, authFocusRing)}
           >
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Sending the link
+                {t("forgotSending")}
               </>
             ) : (
-              "Email me a link to set a password"
+              t("googleSubmit")
             )}
           </Button>
         </form>

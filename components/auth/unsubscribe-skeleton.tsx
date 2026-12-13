@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PREF_GROUPS } from "./unsubscribe-prefs";
 
@@ -15,12 +16,13 @@ import { PREF_GROUPS } from "./unsubscribe-prefs";
  * numbers that nobody would think to update when a preference is added.
  */
 export function UnsubscribePrefsSkeleton() {
+  const t = useTranslations("auth");
   return (
     <div
       className="space-y-8"
       role="status"
       aria-live="polite"
-      aria-label="Loading email preferences"
+      aria-label={t("loadingPrefs")}
     >
       <div className="space-y-6">
         {PREF_GROUPS.map((group) => (
@@ -62,13 +64,14 @@ export function UnsubscribePrefsSkeleton() {
 }
 
 export function UnsubscribeSkeleton() {
+  const t = useTranslations("auth");
   return (
     <div className="space-y-8">
       {/* Real heading, placeholder subtitle: which screen this is was never
           waiting on the token, only whose address it is managing. */}
       <div>
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Email preferences
+          {t("prefsHeading")}
         </h1>
         <Skeleton className="mt-1.5 h-4 w-56" />
       </div>

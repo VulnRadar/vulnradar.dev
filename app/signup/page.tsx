@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { SignupForm } from "@/components/auth/signup-form";
 import { SignupSuccess } from "@/components/auth/signup-success";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
@@ -29,6 +30,7 @@ export default function SignupPage() {
 
 function SignupPageContent() {
   const searchParams = useSearchParams();
+  const t = useTranslations("auth");
   const [successEmail, setSuccessEmail] = useState<string | null>(null);
   const redirectTo = safeRedirect(searchParams.get("redirect"), "");
 
@@ -38,14 +40,15 @@ function SignupPageContent() {
       {!successEmail ? (
         <>
           <AuthHeading
-            title="Create your account"
-            description="Free, no card. You get a verification email, then the scanner, the API, and your history."
+            title={t("signupTitle")}
+            description={t("signupDescription")}
           />
           <SignupForm
             onSuccess={(email) => setSuccessEmail(email)}
             initialError={signupErrorCopy(
               searchParams.get("error"),
               searchParams.get("provider"),
+              t,
             )}
             redirectTo={redirectTo}
           />

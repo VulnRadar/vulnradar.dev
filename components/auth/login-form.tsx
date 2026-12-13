@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +15,7 @@ import { transitions } from "@/lib/ui/animations";
 import {
   AuthAlert,
   authFieldClass,
+  authCtaClass,
   authFocusRing,
   authPillClass,
 } from "@/components/auth/auth-shell";
@@ -21,6 +23,7 @@ import {
   AccountStateDialog,
   type AccountState,
 } from "@/components/auth/account-state-dialog";
+import { failureText } from "@/components/auth/auth-api-error";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { PasswordToggle } from "@/components/auth/password-toggle";
 import { withRedirect } from "@/components/auth/redirect-target";
@@ -42,6 +45,7 @@ export function LoginForm({
   onRequires2FA,
 }: LoginFormProps) {
   const router = useRouter();
+  const t = useTranslations("auth");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -74,7 +78,6 @@ export function LoginForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: target }),
       });
-      const data = await res.json();
       // ApiResponse.success (lib/api/api-utils.ts) is a bare NextResponse.json
       // of the payload: there is no `success` field on the body, so this reads
       // res.ok alone. Testing for one made the 200 branch do nothing at all.
@@ -83,15 +86,10 @@ export function LoginForm({
         setAccountState(null);
         setResentTo(target);
       } else {
-        setResendError(
-          data.error ||
-            "That verification email could not be sent. Wait a minute and try again.",
-        );
+        setResendError(failureText(t, res.status, "resendFailed"));
       }
     } catch {
-      setResendError(
-        "That verification email could not be sent. Check your connection and try again.",
-      );
+      setResendError(t("resendOffline"));
     } finally {
       setResendingVerification(false);
     }
@@ -135,12 +133,12 @@ export function LoginForm({
           // Not every 403 is about the account: the proxy and CSRF checks in
           // middleware answer 403 too, and telling someone their account is
           // disabled because their reverse proxy is misconfigured is wrong.
-          // Those fall through to the form-level alert with the server's text.
+          // Those fall through to the form-level alert.
           setAccountState({ kind: "disabled", email });
         } else if (res.status === 429 && data.accountLocked) {
           // Only the address's own bucket: a password reset lifts it, which
           // the dialog promises. The per-IP limit falls through to the
-          // form-level alert with the server's own wait.
+          // form-level alert.
           const wait = Number(res.headers?.get?.("Retry-After"));
           setAccountState({
             kind: "locked",
@@ -148,16 +146,16 @@ export function LoginForm({
             retryAfterSeconds: wait > 0 ? wait : undefined,
           });
         } else if (res.status === 400) {
-          const message =
-            data.error || "Check the email and password, then try again.";
-          if (/password/i.test(message)) setPasswordError(message);
-          else setEmailError(message);
+          // The route only refuses a body for a missing or malformed field,
+          // so which one it was is read off what was typed.
+          if (!password) setPasswordError(t("errPasswordRequired"));
+          else setEmailError(t("errEmailInvalid"));
         } else if (res.status === 401) {
-          setPasswordError(
-            data.error || "That email and password did not match.",
-          );
+          setPasswordError(t("errMismatch"));
+        } else if (data.paused) {
+          setError(t("codeLoginsPaused"));
         } else {
-          setError(data.error || "That email and password did not match.");
+          setError(failureText(t, res.status, "errRefused"));
         }
         return;
       }
@@ -178,9 +176,7 @@ export function LoginForm({
       router.push(safeRedirect(redirectTo, ROUTES.DASHBOARD));
       router.refresh();
     } catch {
-      setError(
-        "Could not reach the server. Check your connection, then retry.",
-      );
+      setError(t("errOffline"));
       setLoading(false);
     }
   }
@@ -193,7 +189,7 @@ export function LoginForm({
       noValidate
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t("emailLabel")}</Label>
         <Input
           id="email"
           name="email"
@@ -219,7 +215,7 @@ export function LoginForm({
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-3">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("passwordLabel")}</Label>
           <Link
             href="/forgot-password"
             className={cn(
@@ -233,7 +229,7 @@ export function LoginForm({
               authFocusRing,
             )}
           >
-            Forgot password?
+            {t("forgotLink")}
           </Link>
         </div>
         <div className="relative">
@@ -263,9 +259,12 @@ export function LoginForm({
 
       {resentTo && (
         <AuthAlert tone="info">
-          Verification email sent to{" "}
-          <span className="font-medium break-all">{resentTo}</span>. Open the
-          link in it, then sign in.
+          {t.rich("resentTo", {
+            email: resentTo,
+            strong: (chunks) => (
+              <span className="font-medium break-all">{chunks}</span>
+            ),
+          })}
         </AuthAlert>
       )}
 
@@ -273,23 +272,19 @@ export function LoginForm({
         type="submit"
         size="lg"
         disabled={loading}
-        className={cn("h-11 w-full mt-1", authFocusRing)}
+        className={cn(authCtaClass, "mt-1", authFocusRing)}
       >
         {loading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Signing in
+            {t("signingIn")}
           </>
         ) : (
-          "Sign in"
+          t("signIn")
         )}
       </Button>
 
-      <OAuthButtons
-        actionLabel="Sign in"
-        intent="login"
-        redirectTo={redirectTo}
-      />
+      <OAuthButtons intent="login" redirectTo={redirectTo} />
 
       {staffOidcConfigured && (
         <p className="text-center">
@@ -300,27 +295,30 @@ export function LoginForm({
               authFocusRing,
             )}
           >
-            Staff sign-in with SSO
+            {t("staffSso")}
           </a>
         </p>
       )}
 
       <p className="text-sm text-muted-foreground mt-2">
-        No account yet?{" "}
-        <Link
-          href={withRedirect(ROUTES.SIGNUP, redirectTo)}
-          className={cn(
-            "py-1.5 text-primary font-medium rounded hover:underline underline-offset-4",
-            authFocusRing,
-          )}
-        >
-          Create one
-        </Link>
+        {t.rich("noAccount", {
+          link: (chunks) => (
+            <Link
+              href={withRedirect(ROUTES.SIGNUP, redirectTo)}
+              className={cn(
+                "py-1.5 text-primary font-medium rounded hover:underline underline-offset-4",
+                authFocusRing,
+              )}
+            >
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
 
       <Link href="/" className={authPillClass}>
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        Back to landing
+        {t("backToLanding")}
       </Link>
 
       <AccountStateDialog
