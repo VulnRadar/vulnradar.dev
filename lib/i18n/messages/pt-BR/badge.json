@@ -45,6 +45,7 @@
   "scopeFailed": "Não foi possível alterar esta configuração. Nada foi alterado.",
   "scopeOffline": "Não foi possível conectar ao servidor. Nada foi alterado.",
   "snippetCopyLabel": "Copiar o trecho de {label}",
+  "snippetNoun": "trecho de {label}",
   "copy": "Copiar",
   "copied": "Copiado",
   "updatesOnScan": "Atualiza a cada nova varredura desta URL.",

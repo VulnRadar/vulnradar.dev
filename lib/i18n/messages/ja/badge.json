@@ -45,6 +45,7 @@
   "scopeFailed": "この設定を変更できませんでした。何も変更されていません。",
   "scopeOffline": "サーバーに接続できませんでした。何も変更されていません。",
   "snippetCopyLabel": "{label} のスニペットをコピー",
+  "snippetNoun": "{label} のスニペット",
   "copy": "コピー",
   "copied": "コピーしました",
   "updatesOnScan": "この URL を新しくスキャンするたびに更新されます。",

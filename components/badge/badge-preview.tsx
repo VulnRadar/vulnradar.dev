@@ -292,7 +292,7 @@ function SnippetRow({
           </>
         )}
       </Button>
-      <CopiedAnnouncement copied={copied} noun={`${label} snippet`} />
+      <CopiedAnnouncement copied={copied} noun={t("snippetNoun", { label })} />
     </div>
   );
 }

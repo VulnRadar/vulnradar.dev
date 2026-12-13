@@ -133,6 +133,7 @@
   "inviteSentTo": "Convite enviado para {email}",
   "inviteLinkOnce": "Este link funciona uma única vez. Copie-o se preferir enviá-lo por conta própria.",
   "inviteLinkDismiss": "Dispensar o link do convite",
+  "inviteLinkNoun": "link do convite",
   "copy": "Copiar",
   "copied": "Copiado",
   "memberScansHeading": "Varreduras de {name}",

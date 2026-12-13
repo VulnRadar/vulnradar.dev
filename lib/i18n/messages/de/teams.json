@@ -133,6 +133,7 @@
   "inviteSentTo": "Einladung an {email} gesendet",
   "inviteLinkOnce": "Dieser Link funktioniert nur einmal. Kopiere ihn, wenn du ihn lieber selbst sendest.",
   "inviteLinkDismiss": "Einladungslink ausblenden",
+  "inviteLinkNoun": "Einladungslink",
   "copy": "Kopieren",
   "copied": "Kopiert",
   "memberScansHeading": "Scans von {name}",

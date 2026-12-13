@@ -192,7 +192,7 @@ export function TeamInviteLinkCard({
           )}
           {copied ? t("copied") : t("copy")}
         </Button>
-        <CopiedAnnouncement copied={copied} noun="invite link" />
+        <CopiedAnnouncement copied={copied} noun={t("inviteLinkNoun")} />
       </div>
     </div>
   );

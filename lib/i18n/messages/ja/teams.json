@@ -133,6 +133,7 @@
   "inviteSentTo": "{email} に招待を送信しました",
   "inviteLinkOnce": "このリンクは一度だけ使えます。自分で送りたい場合はコピーしてください。",
   "inviteLinkDismiss": "招待リンクを閉じる",
+  "inviteLinkNoun": "招待リンク",
   "copy": "コピー",
   "copied": "コピーしました",
   "memberScansHeading": "{name} さんのスキャン",

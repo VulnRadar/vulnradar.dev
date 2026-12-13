@@ -45,6 +45,7 @@
   "scopeFailed": "No se pudo cambiar este ajuste. No se cambió nada.",
   "scopeOffline": "No se pudo conectar con el servidor. No se cambió nada.",
   "snippetCopyLabel": "Copiar el fragmento de {label}",
+  "snippetNoun": "fragmento de {label}",
   "copy": "Copiar",
   "copied": "Copiado",
   "updatesOnScan": "Se actualiza con cada nuevo escaneo de esta URL.",

@@ -45,6 +45,7 @@
   "scopeFailed": "Could not change this setting. Nothing was changed.",
   "scopeOffline": "Could not reach the server. Nothing was changed.",
   "snippetCopyLabel": "Copy the {label} snippet",
+  "snippetNoun": "{label} snippet",
   "copy": "Copy",
   "copied": "Copied",
   "updatesOnScan": "Updates on every new scan of this URL.",

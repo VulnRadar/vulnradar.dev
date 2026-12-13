@@ -45,6 +45,7 @@
   "scopeFailed": "Impossible de modifier ce paramètre. Rien n’a été modifié.",
   "scopeOffline": "Impossible de joindre le serveur. Rien n’a été modifié.",
   "snippetCopyLabel": "Copier l’extrait {label}",
+  "snippetNoun": "extrait {label}",
   "copy": "Copier",
   "copied": "Copié",
   "updatesOnScan": "Se met à jour à chaque nouvelle analyse de cette URL.",
