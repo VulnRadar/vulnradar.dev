@@ -67,15 +67,15 @@ function spec(
 // said "25 scans a day, one at a time". The `positioning` lines say who the
 // tier is FOR, which is the one thing the numbers cannot say. Keyed by id with
 // a fallback to the catalog copy so an added tier still renders something.
-// The three questions the billing-off page answers (pricing.offFaq).
-const OFF_FAQ_IDS = ["free", "cost", "more"] as const;
-
 const POSITIONED_PLANS = [
   "free",
   "core_supporter",
   "pro_supporter",
   "elite_supporter",
 ];
+
+// The three questions the billing-off page answers (pricing.offFaq).
+const OFF_FAQ_IDS = ["free", "cost", "more"] as const;
 
 // Everything that is identical on all four tiers, stated once here so the
 // comparison table below can be nothing but differences. Rows whose cells were

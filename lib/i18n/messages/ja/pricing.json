@@ -13,7 +13,7 @@
   "unitYear": "/年",
   "free": "無料",
   "offPlanLine": "{price}、{scans}",
-  "scansPerDayUnit": "{count, plural, other {1 日 # 回のスキャン}}",
+  "scansPerDayUnit": "{count, plural, other {1日 # 回のスキャン}}",
   "scansPerDayUnlimited": "1 日あたりのスキャン無制限",
   "offFaqTitle": "料金に関するよくある質問",
   "offFaq": {
@@ -27,7 +27,7 @@
     },
     "more": {
       "q": "有料プランのほうが多くの脆弱性を検出しますか?",
-      "a": "いいえ。ここでの脆弱性診断・管理の料金で購入できるのは処理能力であり、検出範囲ではありません。どのプランでもチェック ID に至るまで同じチェックが実行されます。"
+      "a": "いいえ。ここでの脆弱性診断と管理の料金で購入できるのは処理能力であり、検出範囲ではありません。どのプランでもチェック ID に至るまで同じチェックが実行されます。"
     }
   },
   "positioning": {
@@ -37,7 +37,7 @@
     "elite_supporter": "代理店向け。あるいは、最近誰も数えていないほど多くのサイトを抱える方に。"
   },
   "universalEngine": "どのプランも同じエンジンで動きます。{checks} 件すべてのチェック、すべてのカテゴリ、同じ重大度、同じ検出 ID です。",
-  "universalFeatures": "AI チャットと AI によるスキャン要約、REST API とベアラートークン、PDF・JSON・SARIF・Markdown での書き出し、同じ URL の 2 回の実行の比較、無制限の検証済みドメインは、無料プランでも使えます。",
+  "universalFeatures": "AI チャットと AI によるスキャン要約、REST API とベアラートークン、PDF、JSON、SARIF、Markdown での書き出し、同じ URL の 2 回の実行の比較、無制限の検証済みドメインは、無料プランでも使えます。",
   "universalHistory": "スキャン履歴は 4 つのプランすべてで永久に保存され、GPL-3.0 のもとでプラン上限なしにセルフホストもできます。",
   "universalSelfHost": "GPL-3.0 のもとで、プラン上限なしにセルフホストできます。",
   "universalClose": "支払うと上限は増えますが、検出結果が解放されるわけではありません。",
