@@ -7,13 +7,8 @@
  * rewrite of the victim's display name and avatar.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { IntlDe, render } from "../auth/_intl";
 import { API } from "@/lib/config/client-constants";
 
 const nav = vi.hoisted(() => ({
@@ -64,6 +59,26 @@ afterEach(() => {
 });
 
 describe("DiscordProfileModal", () => {
+  it("reads in German, with the provider's name left alone", async () => {
+    mockFetch.mockResolvedValueOnce(status(STORED));
+
+    render(<DiscordProfileModal />, { wrapper: IntlDe });
+
+    expect(
+      await screen.findByRole("heading", { name: "Discord verbunden" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Wähle, was von Discord übernommen werden soll"),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Auswahl übernehmen" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Vorerst überspringen" }),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Skip for now");
+  });
+
   it("shows the stored name and never the one in the URL", async () => {
     mockFetch.mockResolvedValueOnce(status(STORED));
 

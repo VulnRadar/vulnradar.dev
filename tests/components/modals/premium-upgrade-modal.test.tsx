@@ -9,7 +9,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { IntlDe, modalsT, render } from "../auth/_intl";
 import "../../_helpers/dom";
 import {
   PremiumUpgradeModal,
@@ -109,10 +110,15 @@ describe("the scan-limit wording", () => {
 
   it("builds the sentence from the numbers it is given", () => {
     expect(
-      scanLimitDescription("core_supporter", 100, {
-        name: "Pro Supporter",
-        dailyScans: 150,
-      }),
+      scanLimitDescription(
+        "core_supporter",
+        100,
+        {
+          name: "Pro Supporter",
+          dailyScans: 150,
+        },
+        modalsT() as never,
+      ),
     ).toBe(
       "You have used today's 100 scans. Pro Supporter allows 150 scans a day, or the limit resets at midnight UTC.",
     );
@@ -133,6 +139,54 @@ describe("the scan-limit wording", () => {
         "Upgrade to Pro Supporter or higher to unlock this feature",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("the words come from the catalog", () => {
+  it("reads in German, with the plan name left alone", () => {
+    stubFetch();
+    render(limitModal("pro_supporter"), { wrapper: IntlDe });
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Tageslimit");
+    expect(text).toContain(
+      "Wechsle auf Elite Supporter für mehr Scans pro Tag",
+    );
+    expect(text).toContain("Mitternacht UTC");
+    expect(text).not.toContain("Upgrade to");
+  });
+
+  it("translates a gated feature by its id", () => {
+    stubFetch();
+    render(
+      <PremiumUpgradeModal
+        open
+        onOpenChange={() => {}}
+        feature={PREMIUM_FEATURES.subdomain_discovery}
+        currentPlan="free"
+      />,
+      { wrapper: IntlDe },
+    );
+    expect(screen.getByText("Subdomain-Erkennung")).toBeTruthy();
+    expect(document.body.textContent).toContain("Premium-Funktion");
+  });
+
+  it("falls back to the feature's own English for an id the catalog lacks", () => {
+    stubFetch();
+    render(
+      <PremiumUpgradeModal
+        open
+        onOpenChange={() => {}}
+        feature={{
+          id: "something_new",
+          name: "Something New",
+          description: "A feature added before its words.",
+          requiredPlan: "pro_supporter",
+        }}
+        currentPlan="free"
+      />,
+      { wrapper: IntlDe },
+    );
+    expect(screen.getByText("Something New")).toBeTruthy();
   });
 });
 

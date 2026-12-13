@@ -7,13 +7,8 @@
  * sessionStorage: a link from anywhere else cannot have set it.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { IntlDe, render } from "../auth/_intl";
 import { API } from "@/lib/config/client-constants";
 import {
   GITHUB_LINK_MARKER_MAX_AGE_MS,
@@ -66,6 +61,24 @@ afterEach(() => {
 });
 
 describe("GithubProfileModal", () => {
+  it("reads in German, with the provider's name left alone", async () => {
+    markGithubLinkStarted();
+    mockFetch.mockResolvedValueOnce(status(STORED));
+
+    render(<GithubProfileModal />, { wrapper: IntlDe });
+
+    expect(
+      await screen.findByRole("heading", { name: "GitHub verbunden" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Wähle, was von GitHub übernommen werden soll"),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Auswahl übernehmen" }),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Sync selected");
+  });
+
   it("does nothing on a crafted link: no marker, no request, no dialog", () => {
     render(<GithubProfileModal />);
 

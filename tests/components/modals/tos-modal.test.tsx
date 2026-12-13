@@ -5,7 +5,7 @@
  * has no middle dot.
  */
 import { describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { markupIn } from "../auth/_intl";
 
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock("@/components/providers/auth-provider", () => ({
 import { TosModal } from "@/components/modals/tos-modal";
 
 const render = (props: Partial<Parameters<typeof TosModal>[0]> = {}) =>
-  renderToStaticMarkup(<TosModal onAccept={() => {}} {...props} />);
+  markupIn("en", <TosModal onAccept={() => {}} {...props} />);
 
 describe("TosModal", () => {
   it("shows the change summary as a warning InlineAlert", () => {
@@ -45,5 +45,53 @@ describe("TosModal", () => {
     const html = render({ isUpdate: true });
     expect(html).toContain("terms updated");
     expect(html).not.toMatch(/[\u00b7\u2014\u2013]/);
+  });
+
+  it("reads in German from the catalog, links and bold phrase included", () => {
+    const html = markupIn(
+      "de",
+      <TosModal
+        onAccept={() => {}}
+        isUpdate
+        termsUpdatedAt="2026-03-10T12:00:00Z"
+      />,
+    );
+    for (const german of [
+      "Bedingungen aktualisiert",
+      "Wir haben die Bedingungen aktualisiert",
+      "Aktualisiert am 10. März 2026",
+      "0 von 5 bestätigt",
+      "Nur autorisierte Nutzung",
+      "gehören oder für die ich eine ausdrückliche schriftliche Erlaubnis",
+      "Wenn du fortfährst, stimmst du den",
+    ]) {
+      expect(html).toContain(german);
+    }
+    // The links keep their targets whatever order the sentence puts them in.
+    for (const href of [
+      "/legal/terms",
+      "/legal/privacy",
+      "/legal/acceptable-use",
+      "/legal/disclaimer",
+    ]) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    for (const english of [
+      "terms updated",
+      "Authorized Use Only",
+      "By continuing",
+      "of 5 confirmed",
+    ]) {
+      expect(html).not.toContain(english);
+    }
+  });
+
+  it("names the app in the sentences that mention it, in every language", () => {
+    expect(markupIn("en", <TosModal onAccept={() => {}} />)).toContain(
+      "I am using VulnRadar solely for",
+    );
+    expect(markupIn("de", <TosModal onAccept={() => {}} />)).toContain(
+      "Ich nutze VulnRadar ausschließlich",
+    );
   });
 });

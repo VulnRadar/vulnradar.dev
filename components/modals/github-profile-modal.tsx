@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogBody,
@@ -43,6 +44,7 @@ function withoutOwnedParams(): string {
 export function GithubProfileModal() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useTranslations("modals");
 
   // Mounted on every page, so its query string is reachable from any link. It
   // used to take the name and avatar from there, which made a crafted URL a
@@ -111,8 +113,7 @@ export function GithubProfileModal() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || "Failed to update profile");
+        setError(t("syncFailed"));
         return;
       }
 
@@ -127,7 +128,7 @@ export function GithubProfileModal() {
       clearGithubLinkMarker();
       window.location.replace(withoutOwnedParams());
     } catch {
-      setError("Failed to update profile");
+      setError(t("syncFailed"));
     } finally {
       setLoading(false);
     }
@@ -166,8 +167,10 @@ export function GithubProfileModal() {
               <FaGithub className="h-5 w-5 text-white" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <DialogTitle>GitHub connected</DialogTitle>
-              <DialogDescription>Your account is now linked</DialogDescription>
+              <DialogTitle>
+                {t("syncConnected", { provider: "GitHub" })}
+              </DialogTitle>
+              <DialogDescription>{t("syncLinked")}</DialogDescription>
             </div>
           </div>
         </DialogHeader>
@@ -198,7 +201,7 @@ export function GithubProfileModal() {
               {githubUsername}
             </p>
             <p className="text-sm text-muted-foreground">
-              Select what to sync from GitHub
+              {t("syncSelect", { provider: "GitHub" })}
             </p>
           </div>
 
@@ -217,7 +220,7 @@ export function GithubProfileModal() {
                 <Checkbox
                   checked={syncAvatar}
                   onCheckedChange={(checked) => setSyncAvatar(checked === true)}
-                  aria-label="Sync profile picture from GitHub"
+                  aria-label={t("syncAvatarAria", { provider: "GitHub" })}
                   className="data-[state=checked]:bg-[#24292e] data-[state=checked]:border-[#24292e]"
                 />
                 <ImageIcon
@@ -226,13 +229,13 @@ export function GithubProfileModal() {
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground">
-                    Profile Picture
+                    {t("syncAvatarTitle")}
                   </p>
                   {/* Our own caption, so it wraps rather than clips: this row
                       already spends its width on a checkbox, an icon and an
                       avatar. */}
                   <p className="text-xs text-muted-foreground">
-                    Use GitHub avatar
+                    {t("syncAvatarCaption", { provider: "GitHub" })}
                   </p>
                 </div>
                 <Avatar className="h-8 w-8 shrink-0">
@@ -253,7 +256,7 @@ export function GithubProfileModal() {
               <Checkbox
                 checked={syncName}
                 onCheckedChange={(checked) => setSyncName(checked === true)}
-                aria-label="Sync display name from GitHub"
+                aria-label={t("syncNameAria", { provider: "GitHub" })}
                 className="data-[state=checked]:bg-[#24292e] data-[state=checked]:border-[#24292e]"
               />
               <User
@@ -262,7 +265,7 @@ export function GithubProfileModal() {
               />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">
-                  Display Name
+                  {t("syncNameTitle")}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {githubUsername}
@@ -292,7 +295,7 @@ export function GithubProfileModal() {
             disabled={loading}
             className="text-muted-foreground hover:text-foreground"
           >
-            Skip for now
+            {t("syncSkipForNow")}
           </Button>
           <Button
             onClick={handleSync}
@@ -302,15 +305,15 @@ export function GithubProfileModal() {
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Syncing...
+                {t("syncSyncing")}
               </>
             ) : hasAnySelection ? (
               <>
                 <Check className="h-4 w-4" aria-hidden="true" />
-                Sync selected
+                {t("syncSelected")}
               </>
             ) : (
-              "Skip"
+              t("syncSkip")
             )}
           </Button>
         </DialogFooter>

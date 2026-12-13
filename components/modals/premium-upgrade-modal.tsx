@@ -1,6 +1,7 @@
 "use client";
 
 import { Crown, Zap, Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,14 +23,20 @@ import {
 import { PLANS, type PlanId } from "@/lib/billing/catalog";
 import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 
+/** The translator for the `modals` messages, as useTranslations hands it back. */
+type ModalsT = ReturnType<typeof useTranslations>;
+
 export interface PremiumFeature {
   id: string;
+  /** English, for a feature the catalog has no words for. A known id is read
+   *  from `features.<id>` in the messages instead. */
   name: string;
   description: string;
   requiredPlan: "core_supporter" | "pro_supporter" | "elite_supporter";
 }
 
-// Define all premium features in one place
+// Define all premium features in one place. The words a reader sees are in
+// the `modals` messages under features.<id>; these are the English source.
 export const PREMIUM_FEATURES: Record<string, PremiumFeature> = {
   scan_limit: {
     id: "scan_limit",
@@ -86,30 +93,12 @@ const PLAN_PRICES: Record<string, number> = Object.fromEntries(
 // Cheapest first, the order PLANS is written in.
 const PLAN_ORDER: string[] = PLANS.map((p) => p.id);
 
-// These take the resolved number rather than looking a plan id up in a map
-// built from the catalog copy. This modal quotes what someone gets for paying,
-// and the catalog is only what shipped: enforcement reads the admin-editable
-// BILLING_* settings, so a raised quota used to be charged but not advertised
-// (AUDIT-011#drift-10).
-function formatApiLimit(limit: number): string {
-  if (limit === -1) return "Unlimited API access";
-  return `${limit.toLocaleString()} API requests/day`;
-}
-
-// aiTokensPerWindow is never -1 (see the PlanLimits doc comment in
-// lib/billing/catalog.ts), so this only needs the token count plus the
-// reset cadence. Covers AI finding verification only -- chat and AI scan
-// summaries are free/unmetered on every plan, so they're not listed here.
-function formatAiUsage(tokens: number): string {
-  return `${tokens.toLocaleString()} AI verification tokens / ${AI_USAGE_WINDOW_HOURS}hr`;
-}
-
-// Helper to get retention label
-function getRetentionLabel(planId: string): string {
+// Retention is -1 for unlimited, like every plan quota.
+function getRetentionLabel(planId: string, t: ModalsT): string {
   const retention =
     BILLING_HISTORY_RETENTION[planId as keyof typeof BILLING_HISTORY_RETENTION];
-  if (retention === -1) return "Unlimited scan history";
-  return `${retention}-day scan history`;
+  if (retention === -1) return t("benefitRetentionUnlimited");
+  return t("benefitRetentionDays", { count: retention });
 }
 
 type PaidPlanId = PremiumFeature["requiredPlan"];
@@ -142,20 +131,15 @@ export function scanLimitDescription(
   currentPlan: string,
   dailyScans: number,
   target: { name: string; dailyScans: number } | null,
+  t: ModalsT,
 ): string {
-  if (currentPlan === "free") return PREMIUM_FEATURES.scan_limit.description;
-  const used =
-    dailyScans > 0
-      ? `today's ${dailyScans.toLocaleString()} scans`
-      : "today's scans";
-  if (!target) {
-    return `You have used ${used}. The limit resets at midnight UTC.`;
-  }
-  const raised =
-    target.dailyScans > 0
-      ? `${target.dailyScans.toLocaleString()} scans a day`
-      : "more scans a day";
-  return `You have used ${used}. ${target.name} allows ${raised}, or the limit resets at midnight UTC.`;
+  if (currentPlan === "free") return t("features.scan_limit.description");
+  if (!target) return t("scanLimitUsed", { scans: dailyScans });
+  return t("scanLimitUsedTarget", {
+    scans: dailyScans,
+    plan: target.name,
+    raised: target.dailyScans,
+  });
 }
 
 interface PremiumUpgradeModalProps {
@@ -212,54 +196,71 @@ function PremiumUpgradeBody({
   // "Teams, up to 3 members", "Unlimited webhooks and scheduled scans") that
   // could not track any change at all, in config or catalog.
   const planLimits = usePlanLimits();
+  const t = useTranslations("modals");
 
   const isScanLimit = feature.id === "scan_limit";
   const targetPlan = upgradeTarget(currentPlan, feature.requiredPlan);
   const targetLabel = targetPlan ? PLAN_LABELS[targetPlan] : null;
 
+  const apiLine = (limit: number) =>
+    limit === -1 ? t("benefitApiUnlimited") : t("benefitApi", { count: limit });
+  // AI finding verification only: chat and AI scan summaries are free and
+  // unmetered on every plan, so they are not listed here.
+  const aiLine = (tokens: number) =>
+    t("benefitAi", { tokens, hours: AI_USAGE_WINDOW_HOURS });
+
   const getPlanBenefits = (planId: PaidPlanId): string[] => {
     const limits = planLimits[planId];
-    const retention = getRetentionLabel(planId);
-    const countOf = (n: number, one: string, many: string) =>
-      n === -1
-        ? `Unlimited ${many}`
-        : `${n.toLocaleString()} ${n === 1 ? one : many}`;
+    const retention = getRetentionLabel(planId, t);
+    const scansPerDay = t("benefitScansPerDay", { count: limits.dailyScans });
 
     if (planId === "core_supporter") {
       return [
-        `${limits.dailyScans} scans per day`,
+        scansPerDay,
         retention,
-        countOf(limits.webhooks, "webhook alert", "webhook alerts"),
-        formatAiUsage(limits.aiTokensPerWindow),
-        "Early access features",
+        limits.webhooks === -1
+          ? t("benefitWebhookAlertsUnlimited")
+          : t("benefitWebhookAlerts", { count: limits.webhooks }),
+        aiLine(limits.aiTokensPerWindow),
+        t("benefitEarlyAccess"),
       ];
     } else if (planId === "pro_supporter") {
       return [
-        `${limits.dailyScans} scans per day`,
+        scansPerDay,
         retention,
-        `Teams, up to ${limits.teamMembers} members`,
-        formatApiLimit(limits.apiRequestsPerDay),
-        formatAiUsage(limits.aiTokensPerWindow),
-        "All Core features",
+        t("benefitTeams", { count: limits.teamMembers }),
+        apiLine(limits.apiRequestsPerDay),
+        aiLine(limits.aiTokensPerWindow),
+        t("benefitAllCore"),
       ];
     } else if (planId === "elite_supporter") {
       return [
-        `${limits.dailyScans} scans per day`,
-        formatApiLimit(limits.apiRequestsPerDay),
+        scansPerDay,
+        apiLine(limits.apiRequestsPerDay),
         // Both unlimited is the shipped case and reads better said once.
         limits.webhooks === -1 && limits.scheduledScans === -1
-          ? "Unlimited webhooks and scheduled scans"
-          : `${countOf(limits.webhooks, "webhook", "webhooks")}, ${countOf(
-              limits.scheduledScans,
-              "scheduled scan",
-              "scheduled scans",
-            ).toLowerCase()}`,
-        formatAiUsage(limits.aiTokensPerWindow),
-        "All Pro features",
+          ? t("benefitBothUnlimited")
+          : t("benefitWebhooksScheduled", {
+              webhooks:
+                limits.webhooks === -1
+                  ? t("partWebhooksUnlimited")
+                  : t("partWebhooks", { count: limits.webhooks }),
+              scheduled:
+                limits.scheduledScans === -1
+                  ? t("partScheduledUnlimited")
+                  : t("partScheduled", { count: limits.scheduledScans }),
+            }),
+        aiLine(limits.aiTokensPerWindow),
+        t("benefitAllPro"),
       ];
     }
     return [];
   };
+
+  const knownFeature = t.has(`features.${feature.id}.name`);
+  const featureName = knownFeature
+    ? t(`features.${feature.id}.name`)
+    : feature.name;
 
   const description = isScanLimit
     ? scanLimitDescription(
@@ -271,8 +272,11 @@ function PremiumUpgradeBody({
               dailyScans: planLimits[targetPlan].dailyScans,
             }
           : null,
+        t,
       )
-    : feature.description;
+    : knownFeature
+      ? t(`features.${feature.id}.description`)
+      : feature.description;
 
   return (
     <>
@@ -283,10 +287,10 @@ function PremiumUpgradeBody({
           </div>
           <Badge variant="secondary" className="gap-1">
             <Zap className="h-3 w-3" aria-hidden="true" />
-            {isScanLimit ? "Daily limit" : "Premium Feature"}
+            {isScanLimit ? t("badgeDailyLimit") : t("badgePremium")}
           </Badge>
         </div>
-        <DialogTitle>{feature.name}</DialogTitle>
+        <DialogTitle>{featureName}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
 
@@ -294,12 +298,19 @@ function PremiumUpgradeBody({
         <DialogBody className="space-y-4">
           <div className="rounded-lg border border-border bg-muted/30 p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="font-medium">{targetLabel} plan</span>
+              <span className="font-medium">
+                {t("planName", { plan: targetLabel ?? "" })}
+              </span>
               <div className="text-right">
-                <span className="text-2xl font-bold">
-                  ${PLAN_PRICES[targetPlan]}
-                </span>
-                <span className="text-muted-foreground">/mo</span>
+                {t.rich("pricePerMonth", {
+                  price: PLAN_PRICES[targetPlan],
+                  amount: (chunks) => (
+                    <span className="text-2xl font-bold">{chunks}</span>
+                  ),
+                  unit: (chunks) => (
+                    <span className="text-muted-foreground">{chunks}</span>
+                  ),
+                })}
               </div>
             </div>
             <ul className="space-y-2">
@@ -317,21 +328,21 @@ function PremiumUpgradeBody({
 
           <p className="text-xs text-muted-foreground text-center">
             {isScanLimit
-              ? `Upgrade to ${targetLabel} for more scans a day`
-              : `Upgrade to ${targetLabel} or higher to unlock this feature`}
+              ? t("upgradeForScans", { plan: targetLabel ?? "" })
+              : t("upgradeToUnlock", { plan: targetLabel ?? "" })}
           </p>
         </DialogBody>
       )}
 
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>
-          {targetPlan ? "Maybe later" : "Close"}
+          {targetPlan ? t("maybeLater") : t("close")}
         </Button>
         {targetPlan && (
           <Button asChild>
             <Link href={ROUTES.PRICING}>
               <Crown className="h-4 w-4 mr-2" aria-hidden="true" />
-              Upgrade to {targetLabel}
+              {t("upgradeTo", { plan: targetLabel ?? "" })}
             </Link>
           </Button>
         )}

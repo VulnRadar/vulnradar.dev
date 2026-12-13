@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import {
   Dialog,
@@ -35,6 +36,7 @@ export function ImageCropDialog({
   onCrop,
   saving,
 }: ImageCropDialogProps) {
+  const t = useTranslations("modals");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -247,11 +249,8 @@ export function ImageCropDialog({
           is the banded shell rather than one padded box. */}
       <DialogContent variant="shell" size="sm">
         <DialogHeader>
-          <DialogTitle>Edit Profile Picture</DialogTitle>
-          <DialogDescription>
-            Drag or use the arrow keys to reposition, and the slider to zoom.
-            Your picture will be cropped to a circle.
-          </DialogDescription>
+          <DialogTitle>{t("cropTitle")}</DialogTitle>
+          <DialogDescription>{t("cropDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogBody className="flex flex-col items-center gap-4">
@@ -265,7 +264,7 @@ export function ImageCropDialog({
             // the control that positions the crop, and a focusable element
             // announced as an image says nothing about being operable.
             role="group"
-            aria-label="Photo position. Use the arrow keys to move the photo, holding Shift to move further."
+            aria-label={t("cropPosition")}
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             tabIndex={0}
             // a11y (SC 1.4.10): the crop circle was a hard 280px square
@@ -312,7 +311,7 @@ export function ImageCropDialog({
               step={0.05}
               onValueChange={([v]) => setZoom(v)}
               className="flex-1"
-              aria-label="Zoom"
+              aria-label={t("cropZoom")}
             />
             <ZoomIn
               className="h-4 w-4 text-muted-foreground shrink-0"
@@ -323,7 +322,7 @@ export function ImageCropDialog({
               size="icon"
               className="h-11 w-11 sm:h-8 sm:w-8 shrink-0"
               onClick={handleReset}
-              aria-label="Reset zoom and position"
+              aria-label={t("cropReset")}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
@@ -337,7 +336,7 @@ export function ImageCropDialog({
             disabled={saving}
             className="bg-transparent"
           >
-            Cancel
+            {t("cropCancel")}
           </Button>
           <Button onClick={handleCropAndSave} disabled={!imageLoaded || saving}>
             {saving ? (
@@ -346,10 +345,10 @@ export function ImageCropDialog({
                   className="mr-2 h-4 w-4 animate-spin"
                   aria-hidden="true"
                 />
-                Saving...
+                {t("cropSaving")}
               </>
             ) : (
-              "Save"
+              t("cropSave")
             )}
           </Button>
         </DialogFooter>

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Check, ShieldCheck, Loader2 } from "lucide-react";
 import { APP_NAME, API } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { useModalA11y } from "@/lib/hooks/use-modal-a11y";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
@@ -25,123 +27,56 @@ interface TosModalProps {
 // 24px and the matching negative margin keeps the sentence on its own lines.
 const LEGAL_LINK = `-my-1.5 inline-flex items-center gap-1 rounded-sm py-1.5 text-primary underline decoration-primary/40 underline-offset-2 transition-colors hover:text-primary/80 hover:decoration-primary ${focus.ring}`;
 
+// The wording of each row is a message with tags in it, so the links and the
+// bold phrase land where the sentence needs them in every language.
 const CHECKBOXES = [
-  {
-    key: "terms" as const,
-    title: "Legal Agreements",
-    label: (
-      <>
-        I have read and agree to the{" "}
-        <a
-          href="/legal/terms"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={LEGAL_LINK}
-        >
-          Terms of Service{" "}
-          <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-        </a>
-        ,{" "}
-        <a
-          href="/legal/privacy"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={LEGAL_LINK}
-        >
-          Privacy Policy{" "}
-          <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-        </a>
-        ,{" "}
-        <a
-          href="/legal/acceptable-use"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={LEGAL_LINK}
-        >
-          Acceptable Use Policy{" "}
-          <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-        </a>
-        , and{" "}
-        <a
-          href="/legal/disclaimer"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={LEGAL_LINK}
-        >
-          Disclaimer <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-        </a>
-        .
-      </>
-    ),
-  },
+  { key: "terms" as const, title: "tosLegalTitle", label: "tosLegalLabel" },
   {
     key: "authorization" as const,
-    title: "Authorized Use Only",
-    label: (
-      <>
-        I will only scan systems I{" "}
-        <strong className="text-foreground font-semibold">
-          own or have explicit written authorization
-        </strong>{" "}
-        to test. I understand that unauthorized scanning may constitute a
-        criminal offense under applicable law (including the CFAA).
-      </>
-    ),
+    title: "tosAuthTitle",
+    label: "tosAuthLabel",
   },
   {
     key: "research" as const,
-    title: "Legitimate Purpose",
-    label: (
-      <>
-        I am using {APP_NAME} solely for{" "}
-        <strong className="text-foreground font-semibold">
-          legitimate security research, testing, or educational purposes
-        </strong>
-        . I will not use it for any malicious, harmful, or unauthorized
-        activity.
-      </>
-    ),
+    title: "tosPurposeTitle",
+    label: "tosPurposeLabel",
   },
   {
     key: "datadeletion" as const,
-    title: "Data Deletion Policy",
-    label: (
-      <>
-        I acknowledge that {APP_NAME}{" "}
-        <strong className="text-foreground font-semibold">
-          may delete my account data, scan history, or any other information at
-          any time and for any reason
-        </strong>
-        , including policy violations, security concerns, or routine
-        maintenance. {APP_NAME} is not liable for any data loss resulting from
-        deletion.
-      </>
-    ),
+    title: "tosDeleteTitle",
+    label: "tosDeleteLabel",
   },
   {
     key: "liability" as const,
-    title: "Assumption of Liability & Jurisdiction",
-    label: (
-      <>
-        I acknowledge that {APP_NAME} and its operators bear{" "}
-        <strong className="text-foreground font-semibold">
-          no liability for misuse, damages, or legal consequences
-        </strong>
-        . I accept full personal responsibility and agree that disputes will be
-        governed by Missouri law with binding arbitration.
-      </>
-    ),
+    title: "tosLiabilityTitle",
+    label: "tosLiabilityLabel",
   },
 ];
 
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+function legalLink(href: string) {
+  return function LegalLink(chunks: React.ReactNode) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={LEGAL_LINK}
+      >
+        {chunks} <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+      </a>
+    );
+  };
 }
+
+const LABEL_TAGS = {
+  terms: legalLink("/legal/terms"),
+  privacy: legalLink("/legal/privacy"),
+  aup: legalLink("/legal/acceptable-use"),
+  disclaimer: legalLink("/legal/disclaimer"),
+  strong: (chunks: React.ReactNode) => (
+    <strong className="text-foreground font-semibold">{chunks}</strong>
+  ),
+};
 
 export function TosModal({
   onAccept,
@@ -149,6 +84,9 @@ export function TosModal({
   termsUpdatedAt,
   termsChangeSummary,
 }: TosModalProps) {
+  const t = useTranslations("modals");
+  const fmt = useFormatters();
+  const updatedOn = fmt.date(termsUpdatedAt ?? null);
   const [accepting, setAccepting] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -161,8 +99,8 @@ export function TosModal({
   });
 
   useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 16);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setMounted(true), 16);
+    return () => clearTimeout(timer);
   }, []);
 
   // Accepting the terms is mandatory, so this modal deliberately has no close
@@ -194,14 +132,9 @@ export function TosModal({
       // This modal blocks every logged-in user until they get through it
       // (no close button, no backdrop dismissal) -- a failure here must
       // never leave them stuck with zero feedback and no way forward.
-      const data = await res.json().catch(() => null);
-      setAcceptError(
-        data?.error || "Couldn't save your acceptance. Please try again.",
-      );
+      setAcceptError(t("tosSaveFailed"));
     } catch {
-      setAcceptError(
-        "Couldn't reach the server. Check your connection and try again.",
-      );
+      setAcceptError(t("tosOffline"));
     } finally {
       setAccepting(false);
     }
@@ -278,14 +211,17 @@ export function TosModal({
                   isUpdate ? "text-[hsl(var(--warning))]" : "text-primary/70",
                 )}
               >
-                {isUpdate ? "terms updated" : "terms of service"}
+                {isUpdate ? t("tosEyebrowUpdated") : t("tosEyebrow")}
               </span>
               {/* Five discrete ticks, one per checkbox below -- not an
                   abstract percentage, exactly what's left to confirm. */}
               <div
                 className="flex items-center gap-1"
                 role="img"
-                aria-label={`${checkedCount} of 5 confirmed`}
+                aria-label={t("tosConfirmed", {
+                  count: checkedCount,
+                  total: CHECKBOXES.length,
+                })}
               >
                 {CHECKBOXES.map(({ key }) => (
                   <span
@@ -303,14 +239,14 @@ export function TosModal({
               {...titleProps}
               className="text-base font-semibold tracking-tight text-foreground mt-2"
             >
-              {isUpdate ? "We updated the terms" : "Before you start scanning"}
+              {isUpdate ? t("tosTitleUpdated") : t("tosTitle")}
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
               {isUpdate
-                ? termsUpdatedAt
-                  ? `Updated ${formatDate(termsUpdatedAt)}`
-                  : "Please review and accept the updated terms"
-                : "Five things to confirm. Takes about 20 seconds."}
+                ? updatedOn
+                  ? t("tosUpdatedOn", { date: updatedOn })
+                  : t("tosReview")
+                : t("tosIntro", { count: CHECKBOXES.length })}
             </p>
 
             {/* Update callout - the only genuinely new information here,
@@ -321,7 +257,7 @@ export function TosModal({
             {isUpdate && termsChangeSummary && (
               <InlineAlert
                 tone="warning"
-                title="What changed"
+                title={t("tosWhatChanged")}
                 live="off"
                 className="mt-4"
               >
@@ -417,11 +353,11 @@ export function TosModal({
                               : "text-muted-foreground",
                         )}
                       >
-                        {title}
+                        {t(title)}
                       </p>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      {label}
+                      {t.rich(label, { ...LABEL_TAGS, app: APP_NAME })}
                     </p>
                   </div>
                 </label>
@@ -443,7 +379,7 @@ export function TosModal({
             <Button
               onClick={handleAccept}
               disabled={!allChecked || accepting}
-              className="w-full h-10 text-sm font-semibold"
+              className="h-auto min-h-10 w-full whitespace-normal py-2 text-sm font-semibold"
             >
               {accepting ? (
                 <span className="flex items-center gap-2">
@@ -451,33 +387,37 @@ export function TosModal({
                     className="h-4 w-4 animate-spin"
                     aria-hidden="true"
                   />
-                  Processing
+                  {t("tosProcessing")}
                 </span>
               ) : allChecked ? (
                 <span className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  {isUpdate ? "Accept updated terms" : "I agree and continue"}
+                  {isUpdate ? t("tosAcceptUpdated") : t("tosAccept")}
                 </span>
               ) : (
-                `${checkedCount} of 5 confirmed`
+                t("tosConfirmed", {
+                  count: checkedCount,
+                  total: CHECKBOXES.length,
+                })
               )}
             </Button>
 
-            <div className="flex items-center justify-center gap-1">
-              <p className="text-xs text-muted-foreground">
-                By continuing, you agree to
-              </p>
-              {/* The Terms of Service, which is what "full terms" promises. It
-                  pointed at the disclaimer page. */}
-              <a
-                href="/legal/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`-my-1.5 rounded-sm py-1.5 text-xs text-primary hover:text-primary/80 underline underline-offset-2 transition-colors ${focus.ring}`}
-              >
-                full terms
-              </a>
-            </div>
+            {/* The Terms of Service, which is what "full terms" promises. It
+                pointed at the disclaimer page. */}
+            <p className="text-center text-xs text-muted-foreground">
+              {t.rich("tosByContinuing", {
+                link: (chunks) => (
+                  <a
+                    href="/legal/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`-my-1.5 rounded-sm py-1.5 text-xs text-primary hover:text-primary/80 underline underline-offset-2 transition-colors ${focus.ring}`}
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
           </div>
         </div>
       </div>
