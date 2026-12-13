@@ -86,6 +86,16 @@ function makeIsReferenced(sources: Source[]) {
     const full = `${namespace}.${inner}`;
     return sources.some((source) => {
       if (source.literals.has(full)) return true;
+      // A template that spells the namespace itself (`emailDigest.bulkScan.${key}`),
+      // as a mail builder does with a translator opened on the whole catalog.
+      if (
+        [...source.prefixes].some(
+          (prefix) =>
+            prefix.startsWith(`${namespace}.`) && full.startsWith(prefix),
+        )
+      ) {
+        return true;
+      }
       // A nested namespace (useTranslations("scan.refusal")) reads the rest
       // of the key ("staffBlocklist") on its own.
       for (const opened of source.namespaces) {
