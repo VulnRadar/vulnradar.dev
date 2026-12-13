@@ -3,12 +3,20 @@
  * The demo error screen said "The scan did not finish" for a limit, a typo and
  * a dead network alike, and its only button said "Run scan again" while it
  * only went back to the form. It now branches on the response's status and
- * code, never on the sentence.
+ * code, never on the sentence, and words every case itself: the server's
+ * sentence is English and never reaches the screen.
  */
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as renderBare,
+  screen,
+} from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 import "../../_helpers/dom";
+
+const render = (ui: React.ReactElement) => renderBare(<Intl>{ui}</Intl>);
 
 let signedIn = false;
 vi.mock("@/components/providers/auth-provider", () => ({
@@ -27,7 +35,6 @@ describe("DemoError", () => {
     const onRetry = vi.fn();
     render(
       <DemoError
-        error="Demo limit reached (5 scans per 12 hours). Try again in ~3 hours."
         statusCode={429}
         code="RATE_LIMITED"
         remaining={0}
@@ -37,7 +44,7 @@ describe("DemoError", () => {
     expect(
       screen.getByRole("heading", { name: "Demo limit reached" }),
     ).toBeTruthy();
-    expect(screen.getByText(/Try again in ~3 hours/)).toBeTruthy();
+    expect(screen.getByText(/used its demo scans/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(
       screen
@@ -48,14 +55,7 @@ describe("DemoError", () => {
 
   it("sends a signed-in visitor to the dashboard instead of signup", () => {
     signedIn = true;
-    render(
-      <DemoError
-        error="Limit."
-        statusCode={429}
-        remaining={0}
-        onRetry={vi.fn()}
-      />,
-    );
+    render(<DemoError statusCode={429} remaining={0} onRetry={vi.fn()} />);
     expect(
       screen
         .getByRole("link", { name: "Go to Dashboard" })
@@ -68,7 +68,6 @@ describe("DemoError", () => {
     const onRetry = vi.fn();
     render(
       <DemoError
-        error="example.com has had too many demo scans in the last hour."
         statusCode={429}
         code="TARGET_RATE_LIMIT"
         remaining={null}
@@ -88,9 +87,7 @@ describe("DemoError", () => {
   it("tells a 400 to check the address and labels the button for it", () => {
     signedIn = false;
     const onRetry = vi.fn();
-    render(
-      <DemoError error="Invalid URL." statusCode={400} onRetry={onRetry} />,
-    );
+    render(<DemoError statusCode={400} onRetry={onRetry} />);
     expect(
       screen.getByRole("heading", { name: "Check the address" }),
     ).toBeTruthy();
@@ -100,13 +97,7 @@ describe("DemoError", () => {
 
   it("says the scanner could not be reached when no answer came", () => {
     signedIn = false;
-    render(
-      <DemoError
-        error="Check your connection and try again."
-        statusCode={null}
-        onRetry={vi.fn()}
-      />,
-    );
+    render(<DemoError statusCode={null} onRetry={vi.fn()} />);
     expect(
       screen.getByRole("heading", { name: "Could not reach the scanner" }),
     ).toBeTruthy();
@@ -118,14 +109,7 @@ describe("DemoError", () => {
 
   it("keys the refused-target screen on the code, not on the sentence", () => {
     signedIn = false;
-    render(
-      <DemoError
-        error="Some other wording entirely."
-        statusCode={403}
-        code="BLOCKED"
-        onRetry={vi.fn()}
-      />,
-    );
+    render(<DemoError statusCode={403} code="BLOCKED" onRetry={vi.fn()} />);
     expect(
       screen.getByRole("heading", { name: "That target is off limits" }),
     ).toBeTruthy();
@@ -133,13 +117,7 @@ describe("DemoError", () => {
 
   it("does not mistake the old sentence for a refusal without the code", () => {
     signedIn = false;
-    render(
-      <DemoError
-        error="This target cannot be scanned."
-        statusCode={500}
-        onRetry={vi.fn()}
-      />,
-    );
+    render(<DemoError statusCode={500} onRetry={vi.fn()} />);
     expect(
       screen.getByRole("heading", { name: "The scan did not finish" }),
     ).toBeTruthy();

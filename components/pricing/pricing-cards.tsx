@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { ROUTES } from "@/lib/config/client-constants";
 import Link from "next/link";
 import { PRICING_RAIL_SECTION } from "./pricing-sections";
 import { PlanSwitcher } from "./plan-switcher";
+import { formatUsd } from "./format-usd";
 
 /** One row of the spec block. Every plan carries the SAME labels in the SAME
  *  order, which is the whole point: the reader compares across a row instead
@@ -13,6 +16,9 @@ import { PlanSwitcher } from "./plan-switcher";
 export interface PlanSpec {
   label: string;
   value: string;
+  /** Which highlight the value takes. The words differ per language, so the
+   *  tone is carried here rather than recovered by comparing the text. */
+  tone?: "unlimited" | "none";
 }
 
 export interface Plan {
@@ -78,6 +84,9 @@ export function PricingCards({
   selectedPlanId,
   onSelectPlan,
 }: PricingCardsProps) {
+  const t = useTranslations("pricing");
+  const fmt = useFormatters();
+  const isYearly = billing === "yearly";
   const getPrice = (basePrice: number) => {
     if (basePrice === 0) return 0;
     return billing === "yearly" ? Math.round(basePrice * 0.8 * 12) : basePrice;
@@ -102,13 +111,13 @@ export function PricingCards({
       aria-labelledby="pricing-plans-heading"
     >
       <h2 id="pricing-plans-heading" className="sr-only">
-        Plans
+        {t("plansHeading")}
       </h2>
       {/* Phones see one plan at a time. All four stay in the markup (so the
           prices are in the HTML for everyone and everything), and the three
           that are not picked are display:none below sm. */}
       <PlanSwitcher
-        label="Plan shown"
+        label={t("planShown")}
         plans={plans}
         value={selectedPlanId}
         onChange={onSelectPlan}
@@ -176,7 +185,7 @@ export function PricingCards({
                   </h3>
                   {plan.popular && (
                     <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                      Most picked
+                      {t("mostPicked")}
                     </span>
                   )}
                 </div>
@@ -184,22 +193,24 @@ export function PricingCards({
                 <div className="lg:pb-4">
                   <p className="flex items-baseline gap-1">
                     <span className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">
-                      ${price}
+                      {formatUsd(fmt, price)}
                     </span>
                     {plan.price > 0 && (
                       <span className="text-sm text-muted-foreground">
-                        /{billing === "yearly" ? "yr" : "mo"}
+                        {t(billing === "yearly" ? "unitYear" : "unitMonth")}
                       </span>
                     )}
                   </p>
                   {plan.price === 0 && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Free forever
+                      {t("freeForever")}
                     </p>
                   )}
-                  {plan.price > 0 && billing === "yearly" && (
+                  {plan.price > 0 && isYearly && (
                     <p className="mt-1 text-xs font-medium tabular-nums text-primary">
-                      ${Math.round(price / 12)}/mo billed annually
+                      {t("billedAnnually", {
+                        price: formatUsd(fmt, Math.round(price / 12)),
+                      })}
                     </p>
                   )}
                 </div>
@@ -222,13 +233,13 @@ export function PricingCards({
                       )}
                       disabled
                     >
-                      {isGifted ? "Gifted Plan" : "Current Plan"}
+                      {isGifted ? t("giftedPlan") : t("currentPlan")}
                     </Button>
                   ) : isStaff &&
                     plan.price > 0 &&
                     (planRank.get(plan.id) ?? 0) < proSupporterRank ? (
                     <Button variant="outline" className="w-full h-10" disabled>
-                      Included in staff access
+                      {t("includedStaff")}
                     </Button>
                   ) : plan.price === 0 ? (
                     <Button
@@ -239,7 +250,7 @@ export function PricingCards({
                       <Link
                         href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}
                       >
-                        {isLoggedIn ? "Go to Scanner" : "Start Free"}
+                        {isLoggedIn ? t("goToScanner") : t("startFree")}
                       </Link>
                     </Button>
                   ) : isLoggedIn ? (
@@ -253,9 +264,11 @@ export function PricingCards({
                       >
                         {isIntervalSwitch
                           ? billing === "yearly"
-                            ? "Switch to yearly billing"
-                            : "Switch to monthly billing"
-                          : `${isDowngrade ? "Downgrade to" : "Upgrade to"} ${plan.name}`}
+                            ? t("switchYearly")
+                            : t("switchMonthly")
+                          : t(isDowngrade ? "downgradeTo" : "upgradeTo", {
+                              plan: plan.name,
+                            })}
                       </Link>
                     </Button>
                   ) : (
@@ -267,9 +280,7 @@ export function PricingCards({
                       {/* "Get Started" named no action and was title case on a
                           sentence-case page. This button goes to /signup, not
                           to checkout, so say what actually happens. */}
-                      <Link href={ROUTES.SIGNUP}>
-                        Start free, upgrade later
-                      </Link>
+                      <Link href={ROUTES.SIGNUP}>{t("startFreeLater")}</Link>
                     </Button>
                   )}
                 </div>
@@ -293,9 +304,9 @@ export function PricingCards({
                       <dd
                         className={cn(
                           "shrink-0 font-medium tabular-nums",
-                          spec.value === "Unlimited"
+                          spec.tone === "unlimited"
                             ? "text-primary"
-                            : spec.value === "None"
+                            : spec.tone === "none"
                               ? "font-normal text-muted-foreground"
                               : "text-foreground",
                         )}
@@ -318,7 +329,7 @@ export function PricingCards({
             are about detection. */}
         <div className="grid gap-2 border-t border-border/60 bg-muted/30 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:gap-6 sm:px-6">
           <h3 className="text-sm font-semibold text-foreground sm:pt-0.5">
-            On every plan, free included
+            {t("everyPlanTitle")}
           </h3>
           <p className="max-w-3xl text-sm leading-relaxed text-foreground/90">
             {universal}
@@ -327,15 +338,12 @@ export function PricingCards({
       </div>
 
       <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <p className="text-sm text-muted-foreground">
-          Prices are in USD. Cancel whenever you like: access runs to the end of
-          the period you already paid for.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("usdNote")}</p>
         <a
           href="#compare"
           className="-my-1 rounded-sm py-1 text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Every limit, line by line
+          {t("lineByLineLink")}
         </a>
       </div>
     </section>

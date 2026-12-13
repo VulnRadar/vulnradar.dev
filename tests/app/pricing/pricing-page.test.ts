@@ -58,7 +58,7 @@ describe("pricing page", () => {
       "<Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>",
     );
     expect(source).toContain(
-      '{isLoggedIn ? "Go to Scanner" : "Create an account"}',
+      '{isLoggedIn ? t("goToScanner") : t("createAccount")}',
     );
   });
 });

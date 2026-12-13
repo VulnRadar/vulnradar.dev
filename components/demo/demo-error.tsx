@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ROUTES, SUPPORT_EMAIL } from "@/lib/config/client-constants";
@@ -9,7 +10,8 @@ import { EmailLink } from "@/components/shared/email-link";
 import { useAuth } from "@/components/providers/auth-provider";
 
 interface DemoErrorProps {
-  error: string;
+  /** The reason a target is refused, which an admin wrote (the block rule's
+   *  own note). It is data, not an API sentence, so it is shown as it is. */
   details?: string;
   /** The HTTP status of the answer, or null when none arrived. */
   statusCode: number | null;
@@ -25,41 +27,21 @@ export function retriesScan(statusCode: number | null): boolean {
   return statusCode === null || statusCode >= 500;
 }
 
-function copyFor(statusCode: number | null, isBlocked: boolean, code?: string) {
-  if (isBlocked) {
-    return {
-      title: "That target is off limits",
-      button: "Back to the form",
-    };
-  }
-  if (statusCode === 429 && code === "TARGET_RATE_LIMIT") {
-    return {
-      title: "This site has had too many demo scans",
-      button: "Back to the form",
-    };
-  }
-  if (statusCode === 429) {
-    return {
-      title: "Demo limit reached",
-      button: "Back to the form",
-    };
-  }
-  if (statusCode === 400) {
-    return {
-      title: "Check the address",
-      button: "Edit the address",
-    };
-  }
-  if (statusCode === null) {
-    return {
-      title: "Could not reach the scanner",
-      button: "Try again",
-    };
-  }
-  return {
-    title: "The scan did not finish",
-    button: retriesScan(statusCode) ? "Try again" : "Back to the form",
-  };
+type Case = "blocked" | "site" | "limit" | "address" | "unreachable" | "failed";
+
+/** Which message the answer maps to. Keyed on the status and the code, never
+ *  on the server's sentence, so the words are always the reader's language. */
+function caseFor(
+  statusCode: number | null,
+  isBlocked: boolean,
+  code?: string,
+): Case {
+  if (isBlocked) return "blocked";
+  if (statusCode === 429 && code === "TARGET_RATE_LIMIT") return "site";
+  if (statusCode === 429) return "limit";
+  if (statusCode === 400) return "address";
+  if (statusCode === null) return "unreachable";
+  return "failed";
 }
 
 /**
@@ -70,16 +52,17 @@ function copyFor(statusCode: number | null, isBlocked: boolean, code?: string) {
  * failed scan does not look like a different page.
  */
 export function DemoError({
-  error,
   details,
   statusCode,
   code,
   remaining,
   onRetry,
 }: DemoErrorProps) {
+  const t = useTranslations("demo");
   const { me } = useAuth();
   const isBlocked = code === "BLOCKED";
-  const copy = copyFor(statusCode, isBlocked, code);
+  const which = caseFor(statusCode, isBlocked, code);
+  const goesBack = which === "blocked" || which === "site" || which === "limit";
   // Spent on this connection: going back to the form cannot get a scan the
   // limiter will not give, so the way forward is an account. A per-site limit
   // is other visitors' doing and a different address still works.
@@ -91,9 +74,9 @@ export function DemoError({
     <div>
       <InlineAlert tone={tone} className="text-foreground">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          {copy.title}
+          {t(`err.${which}.title`)}
         </h2>
-        <p className="mt-0.5 text-muted-foreground">{error}</p>
+        <p className="mt-0.5 text-muted-foreground">{t(`err.${which}.body`)}</p>
         {details && <p className="mt-1.5 text-muted-foreground">{details}</p>}
       </InlineAlert>
 
@@ -107,7 +90,7 @@ export function DemoError({
               data-primary-action
             >
               <Link href={me?.userId ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
-                {me?.userId ? "Go to Dashboard" : "Create a free account"}
+                {me?.userId ? t("goDashboard") : t("createAccount")}
               </Link>
             </Button>
             {!me?.userId && (
@@ -117,7 +100,7 @@ export function DemoError({
                 variant="outline"
                 className="h-11 w-full px-6 sm:w-auto"
               >
-                <Link href={ROUTES.LOGIN}>Sign in</Link>
+                <Link href={ROUTES.LOGIN}>{t("signIn")}</Link>
               </Button>
             )}
           </>
@@ -131,22 +114,28 @@ export function DemoError({
             {retriesScan(statusCode) && (
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             )}
-            {copy.button}
+            {which === "address"
+              ? t("btnEdit")
+              : goesBack || !retriesScan(statusCode)
+                ? t("btnBack")
+                : t("btnRetry")}
           </Button>
         )}
       </div>
 
       {isBlocked && (
         <p className="mt-4 text-sm text-muted-foreground">
-          If you think this target should be allowed, mail{" "}
-          <EmailLink
-            address={SUPPORT_EMAIL}
-            reveal
-            className="text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            our support team
-          </EmailLink>
-          .
+          {t.rich("blockedHelp", {
+            link: (chunks) => (
+              <EmailLink
+                address={SUPPORT_EMAIL}
+                reveal
+                className="text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {chunks}
+              </EmailLink>
+            ),
+          })}
         </p>
       )}
     </div>

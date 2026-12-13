@@ -1,1 +1,83 @@
-{}
+{
+  "disabledTitle": "El modo demo está desactivado",
+  "disabledBody": "Este despliegue funciona con la demo desactivada, así que aquí no hay análisis sin cuenta. Crea una cuenta gratuita y analiza desde el panel.",
+  "createAccount": "Crear una cuenta gratuita",
+  "goDashboard": "Ir al panel",
+  "signIn": "Iniciar sesión",
+  "seeLimits": "Ver los límites",
+  "runAgain": "Analizar de nuevo",
+  "scanHost": "Analizar {host} desde tu panel",
+  "keepResult": "Crea una cuenta gratuita para conservar este resultado y recibir un correo cuando {host} cambie.",
+  "keepResultRich": "Crea una cuenta gratuita para conservar este resultado y recibir un correo cuando <mono>{host}</mono> cambie.",
+  "heroTitle": "Apúntalo primero hacia nosotros.",
+  "heroLede": "Esto ejecuta el analizador real contra el propio despliegue de {app} y te muestra el informe completo, incluido todo lo que suspendemos. Nada está pregenerado y nada se filtra para que quedemos mejor.",
+  "run": "Analizar",
+  "starting": "Iniciando",
+  "ownUrlLabel": "La dirección de tu sitio web",
+  "ownUrlPlaceholder": "o analiza el tuyo: example.com",
+  "scanIt": "Analizarlo",
+  "scansLeft": "Quedan {remaining} de {limit} análisis de demostración en esta conexión.",
+  "target": "Objetivo",
+  "checks": "Comprobaciones",
+  "checksValue": "El conjunto completo, {checks}, igual que en un análisis con sesión iniciada",
+  "account": "Cuenta",
+  "accountFree": "No hace falta. {limit} ejecuciones por conexión; después, una cuenta gratuita tiene {free} análisis al día sin tarjeta.",
+  "accountSignup": "No hace falta. {limit} ejecuciones por conexión; después, regístrate para seguir.",
+  "seconds": "{seconds} s",
+  "runningChecks": "Ejecutando {checks} comprobaciones",
+  "progress": "Progreso del análisis",
+  "step": {
+    "connect": "Resolviendo el host y abriendo la conexión",
+    "headers": "Leyendo las cabeceras de respuesta y los flags de las cookies",
+    "tls": "Completando el handshake TLS y recorriendo la cadena de certificados",
+    "dns": "Resolviendo los registros DNS, SPF, DMARC y CAA",
+    "secrets": "Analizando el HTML y el JavaScript enlazado en busca de secretos expuestos"
+  },
+  "cancel": "Cancelar",
+  "scanningNote": "Los módulos se ejecutan en paralelo, así que normalmente termina en un par de segundos. Un resolvedor DNS lento o una cadena de certificados larga pueden alargarlo.",
+  "err": {
+    "blocked": {
+      "title": "Ese objetivo está vetado",
+      "body": "La demo no analizará esta dirección."
+    },
+    "site": {
+      "title": "Este sitio ha recibido demasiados análisis de demostración",
+      "body": "Otros visitantes han analizado este sitio muchas veces últimamente. Prueba con otra dirección o vuelve más tarde."
+    },
+    "limit": {
+      "title": "Límite de la demo alcanzado",
+      "body": "Esta conexión ha agotado sus análisis de demostración por ahora. Inténtalo más tarde o crea una cuenta gratuita para seguir analizando."
+    },
+    "address": {
+      "title": "Revisa la dirección",
+      "body": "Eso no parece una dirección web que el analizador pueda abrir. Revísala e inténtalo de nuevo."
+    },
+    "unreachable": {
+      "title": "No se pudo contactar con el analizador",
+      "body": "Revisa tu conexión e inténtalo de nuevo."
+    },
+    "failed": {
+      "title": "El análisis no terminó",
+      "body": "El analizador no pudo terminar este. Puede que el sitio no sea accesible o que el analizador esté pasando un mal momento."
+    }
+  },
+  "btnBack": "Volver al formulario",
+  "btnEdit": "Editar la dirección",
+  "btnRetry": "Intentar de nuevo",
+  "blockedHelp": "Si crees que este objetivo debería estar permitido, escribe a <link>nuestro equipo de soporte</link>.",
+  "whyTitle": "Por qué te dejamos analizarnos",
+  "whyP1": "Una herramienta de seguridad que no ejecuta sus propias comprobaciones sobre sí misma te pide mucha fe. Por eso el objetivo de la demo es este despliegue, en vivo, con el mismo conjunto de comprobaciones y las mismas reglas de gravedad que cualquier otra URL.",
+  "whyP2": "A veces encuentra cosas. Cuando ocurre, están en el informe que vas a ver, no suprimidas en silencio. Los hallazgos sobre nuestra propia infraestructura se registran como incidencias en <link>el repositorio público</link>, como todo lo demás.",
+  "whyQuote": "Si {app} dice que aquí falta una cabecera, de verdad falta. Puedes comprobar la respuesta tú mismo.",
+  "keepTitle": "Conserva este informe",
+  "keepBody": "La demo no guarda lo que analiza. Crea una cuenta gratuita, vuelve a analizar este sitio desde tu panel y esa ejecución, y todas las siguientes, se guardan en tu historial para que puedas compararlas.",
+  "keepBodyFree": "La demo no guarda lo que analiza. Crea una cuenta gratuita, vuelve a analizar este sitio desde tu panel y esa ejecución, y todas las siguientes, se guardan en tu historial para que puedas compararlas. El plan gratuito incluye {free} análisis al día, sin tarjeta.",
+  "keepLeft": "Análisis de demostración restantes: {remaining} de {limit}",
+  "scanComplete": "Análisis completado",
+  "resultClean": "Esta ejecución no devolvió nada. El informe completo está debajo, tal como lo produjo el analizador.",
+  "resultIssues": "El analizador devolvió {count, plural, one {# problema} other {# problemas}} más lo que anotó como información. Todo lo que encontró está debajo, sin filtrar.",
+  "ctaOwnTitle": "Ahora apúntalo a algo tuyo",
+  "ctaTryTitle": "Ese era nuestro sitio. Prueba el tuyo.",
+  "ctaOwnBody": "El panel analiza cualquier URL que controles, guarda el historial y entrega los mismos resultados a la API.",
+  "ctaAnonBody": "Una cuenta te da tus propias URLs, un historial guardado que puedes comparar más adelante y un token de API para CI."
+}

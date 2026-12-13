@@ -22,8 +22,9 @@ import { BILLING_HISTORY_RETENTION } from "@/lib/config/client-constants";
 import { SEO_TWITTER_HANDLE, SOCIAL_LINKS } from "@/lib/config/constants";
 import {
   EVERY_PLAN_KEEPS_HISTORY,
-  WHAT_PAYING_BUYS,
+  WHAT_PAYING_BUYS_KEY,
 } from "@/components/pricing/what-paying-buys";
+import { flatten, loadLocale } from "../i18n/_messages";
 import { BULK_URLS_FREE, BULK_URLS_TOP } from "@/components/landing/plan-facts";
 import { CHEAPEST_PAID } from "@/lib/seo/alternatives";
 
@@ -45,6 +46,18 @@ function copyOnly(source: string): string {
     .join("\n");
 }
 
+/** The pricing sentences, as the English catalog words them. */
+const englishPricing = flatten(
+  loadLocale("en").pricing as Parameters<typeof flatten>[0],
+);
+
+/** Variants that are only shown while a plan really does limit history. */
+const LIMITED_HISTORY_ONLY = new Set([
+  "buysCapacityHistory",
+  "faq.trial.aDays",
+  "faq.downgrade.aDays",
+]);
+
 describe("retention claims", () => {
   it("agrees with the retention config on every plan", () => {
     const unlimited = PLANS.every(
@@ -58,21 +71,28 @@ describe("retention claims", () => {
 
   it("never sells a longer history while every plan keeps it forever", () => {
     if (!EVERY_PLAN_KEEPS_HISTORY) return;
-    expect(WHAT_PAYING_BUYS.toLowerCase()).not.toContain("history");
-    expect(WHAT_PAYING_BUYS.toLowerCase()).not.toContain("retention");
+    const buys = englishPricing.get(WHAT_PAYING_BUYS_KEY)!.toLowerCase();
+    expect(buys).not.toContain("history");
+    expect(buys).not.toContain("retention");
   });
 
   it("leaves no copy on the pricing surface promising it anyway", () => {
     if (!EVERY_PLAN_KEEPS_HISTORY) return;
     // All three said it at once, in the hero, in the billing-off explainer, and
-    // in the pricing-model FAQ that app/pricing/layout.tsx publishes as FAQPage
-    // JSON-LD. Fixing one and leaving the siblings is how it survived the first
-    // time.
+    // in the pricing-model FAQ. Fixing one and leaving the siblings is how it
+    // survived the first time. The pricing words live in the catalog now, so
+    // that is where they are read; the landing page and its catalog are read as files.
+    for (const [key, value] of englishPricing) {
+      if (LIMITED_HISTORY_ONLY.has(key)) continue;
+      const copy = value.toLowerCase();
+      expect(copy, `pricing.${key} promises a longer history`).not.toContain(
+        "longer history",
+      );
+      expect(copy, `pricing.${key} sells history retention`).not.toContain(
+        "history retention",
+      );
+    }
     for (const file of [
-      "components/pricing/pricing-hero.tsx",
-      "components/pricing/pricing-faq.tsx",
-      "app/pricing/page.tsx",
-      "app/pricing/pricing-model-faq.ts",
       "app/landing/page.tsx",
       "lib/i18n/messages/en/landing.json",
     ]) {

@@ -1,1 +1,83 @@
-{}
+{
+  "disabledTitle": "Demo mode is turned off",
+  "disabledBody": "This deployment runs with the demo disabled, so there is no no-account scan to run here. Create a free account and scan from the dashboard instead.",
+  "createAccount": "Create a free account",
+  "goDashboard": "Go to Dashboard",
+  "signIn": "Sign in",
+  "seeLimits": "See the limits",
+  "runAgain": "Run scan again",
+  "scanHost": "Scan {host} from your dashboard",
+  "keepResult": "Create a free account to keep this result and get an email when {host} changes.",
+  "keepResultRich": "Create a free account to keep this result and get an email when <mono>{host}</mono> changes.",
+  "heroTitle": "Point it at us first.",
+  "heroLede": "This runs the real scanner against {app}'s own deployment and shows you the whole report, including whatever we fail. Nothing is pre-rendered and nothing is filtered out to make us look better.",
+  "run": "Run scan",
+  "starting": "Starting",
+  "ownUrlLabel": "Your website address",
+  "ownUrlPlaceholder": "or scan your own: example.com",
+  "scanIt": "Scan it",
+  "scansLeft": "{remaining} of {limit} demo scans left on this connection.",
+  "target": "Target",
+  "checks": "Checks",
+  "checksValue": "The full set, {checks}, same as a signed-in scan",
+  "account": "Account",
+  "accountFree": "Not required. {limit} runs per connection, then a free account gets {free} scans a day with no card.",
+  "accountSignup": "Not required. {limit} runs per connection, then sign up to keep going.",
+  "seconds": "{seconds} s",
+  "runningChecks": "Running {checks} checks",
+  "progress": "Scan progress",
+  "step": {
+    "connect": "Resolving the host and opening the connection",
+    "headers": "Reading response headers and cookie flags",
+    "tls": "Completing the TLS handshake and walking the certificate chain",
+    "dns": "Resolving DNS, SPF, DMARC, and CAA records",
+    "secrets": "Parsing the HTML and linked JavaScript for exposed secrets"
+  },
+  "cancel": "Cancel",
+  "scanningNote": "Modules run in parallel, so this is usually over in a couple of seconds. A slow DNS resolver or a long certificate chain can stretch it out.",
+  "err": {
+    "blocked": {
+      "title": "That target is off limits",
+      "body": "The demo will not scan this address."
+    },
+    "site": {
+      "title": "This site has had too many demo scans",
+      "body": "Other visitors have scanned this site a lot recently. Try a different address, or come back later."
+    },
+    "limit": {
+      "title": "Demo limit reached",
+      "body": "This connection has used its demo scans for now. Try again later, or create a free account to keep scanning."
+    },
+    "address": {
+      "title": "Check the address",
+      "body": "That does not look like a website address the scanner can open. Check it and try again."
+    },
+    "unreachable": {
+      "title": "Could not reach the scanner",
+      "body": "Check your connection and try again."
+    },
+    "failed": {
+      "title": "The scan did not finish",
+      "body": "The scanner could not finish this one. The site may be unreachable, or the scanner may be having a bad moment."
+    }
+  },
+  "btnBack": "Back to the form",
+  "btnEdit": "Edit the address",
+  "btnRetry": "Try again",
+  "blockedHelp": "If you think this target should be allowed, mail <link>our support team</link>.",
+  "whyTitle": "Why we let you scan us",
+  "whyP1": "A security tool that will not run its own checks on itself is asking you to take a lot on faith. So the demo target is this deployment, live, with the same check set and the same severity rules any other URL gets.",
+  "whyP2": "Sometimes it finds things. When it does, they are in the report you are about to see, not quietly suppressed. Findings on our own infrastructure get filed as issues in <link>the public repo</link> like everything else.",
+  "whyQuote": "If {app} says a header is missing here, it is genuinely missing. You can check the response yourself.",
+  "keepTitle": "Keep this report",
+  "keepBody": "The demo does not store what it scans. Create a free account, scan this site again from your dashboard, and that run and every one after it is kept in your history so you can compare them.",
+  "keepBodyFree": "The demo does not store what it scans. Create a free account, scan this site again from your dashboard, and that run and every one after it is kept in your history so you can compare them. Free is {free} scans a day, no card.",
+  "keepLeft": "Demo scans left: {remaining} of {limit}",
+  "scanComplete": "Scan complete",
+  "resultClean": "Nothing came back on this run. The whole report is below, exactly as the scanner produced it.",
+  "resultIssues": "The scanner returned {count, plural, one {# issue} other {# issues}} plus whatever it noted for information. Everything it found is below, unfiltered.",
+  "ctaOwnTitle": "Now point it at something you own",
+  "ctaTryTitle": "That was our site. Try yours.",
+  "ctaOwnBody": "The dashboard scans any URL you control, keeps the history, and hands the same results to the API.",
+  "ctaAnonBody": "An account gets you your own URLs, saved history you can diff against later, and an API token for CI."
+}

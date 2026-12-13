@@ -1,1 +1,173 @@
-{}
+{
+  "donate": {
+    "title": "Apoya a {app}",
+    "body": "{app} es GPL-3.0 y gratis de autoalojar. Las donaciones pagan el alojamiento de la instancia pública y el tiempo que se dedica a sacar falsos positivos del motor de detección.",
+    "redirecting": "Redirigiendo a Stripe",
+    "continue": "Continuar a Stripe",
+    "fallback": "¿No avanza? Usa el botón de arriba. El pago lo gestiona por completo Stripe."
+  },
+  "security": {
+    "kicker": "Seguridad: divulgación responsable",
+    "title": "Informar de un problema de seguridad",
+    "intro": "{app} es un analizador de seguridad, así que exigimos a nuestro propio código el mismo nivel. Si has encontrado una vulnerabilidad, queremos saberlo antes que nadie. Esta página es el único lugar que te dice cómo contactarnos, qué consideramos dentro del alcance y qué puedes esperar una vez que pulses enviar.",
+    "toc": {
+      "report": "Cómo informar de una vulnerabilidad",
+      "include": "Qué incluir en el informe",
+      "expect": "Qué ocurre después",
+      "inScope": "Dentro del alcance",
+      "outOfScope": "Fuera del alcance",
+      "safeHarbor": "Puerto seguro",
+      "disclosure": "Divulgación coordinada"
+    },
+    "callout": {
+      "title": "Escríbenos por correo, no abras una incidencia pública",
+      "send": "Envía tu informe a <mail>nuestro equipo de seguridad</mail>. Empieza el asunto con <code>[SECURITY]</code> para que llegue directamente a quienes pueden actuar.",
+      "noPublic": "Por favor, no abras una incidencia pública en GitHub, no lo publiques en una discusión ni lo sueltes en Discord. Un informe público avisa a los atacantes mientras el agujero sigue abierto. El correo lo mantiene entre nosotros hasta que haya una corrección.",
+      "pgp": "Todavía no publicamos una clave PGP. Si un informe tiene que ir cifrado, dilo en un primer correo en texto plano (sin secretos) y montaremos un canal."
+    },
+    "report": {
+      "p1": "Escribe a <mail>nuestro equipo de seguridad</mail> con suficiente detalle para que podamos reproducir el problema. Si prefieres no enviar un correo, el <contact>formulario de contacto</contact> también nos llega, pero va al buzón general de soporte y no a esta dirección, y no admite adjuntos. El correo es más rápido y permite enviar una prueba de concepto.",
+      "p2": "Un informe por problema es más fácil de seguir para ambos. Si encontraste varios problemas no relacionados, envíalos por separado para que cada uno tenga su propio hilo y su propia corrección."
+    },
+    "include": {
+      "lead": "Cuanto más de esto incluyas, más rápido podremos confirmarlo y corregirlo:",
+      "what": "Qué es la vulnerabilidad y qué podría hacer realmente un atacante con ella.",
+      "steps": "Instrucciones paso a paso para reproducirla, o una prueba de concepto breve.",
+      "affected": "La URL, el endpoint o el componente afectado, y la versión o el SHA del commit si lo conoces.",
+      "env": "Si estás probando el servicio alojado o un despliegue autoalojado.",
+      "credit": "El nombre o alias con el que quieres que te citemos, si quieres reconocimiento."
+    },
+    "expect": {
+      "lead": "No estás gritando al vacío. Este es el calendario que nos exigimos cuando llega un informe válido:",
+      "ack": "Confirmamos la recepción de tu informe",
+      "ackTime": "En {count, plural, one {# hora} other {# horas}}",
+      "assess": "Enviamos una evaluación inicial",
+      "assessTime": "En 5 días laborables",
+      "fix": "Publicamos una corrección",
+      "fixTime": "Depende de la gravedad",
+      "disclose": "Coordinamos la divulgación pública",
+      "discloseTime": "Contigo, normalmente alrededor de 90 días",
+      "outro": "Si un informe resulta ser un duplicado o estar fuera del alcance, también te lo diremos, en lugar de dejarte con la duda."
+    },
+    "inScope": {
+      "lead": "Cosas sobre las que queremos recibir informes:",
+      "auth": "Autenticación, autorización y gestión de sesiones.",
+      "injection": "Inyección de cualquier tipo: XSS, inyección SQL, SSRF, inyección de comandos.",
+      "disclosure": "Divulgación de información: datos personales de otros usuarios, claves de API o resultados de análisis.",
+      "rate": "Elusión de límites de frecuencia y de cuotas.",
+      "billing": "Errores de facturación y de la integración con Stripe.",
+      "scanner": "Corrección del analizador: una comprobación que no detecta una vulnerabilidad real.",
+      "selfHost": "Seguridad del despliegue autoalojado: Docker, secretos, variables de entorno."
+    },
+    "outOfScope": {
+      "lead": "Informes que lo más probable es que cerremos sin corrección:",
+      "dos": "Denegación de servicio mediante solicitudes de análisis grandes o costosas. Las limitamos a propósito.",
+      "thirdParty": "Problemas en servicios de terceros que no controlamos, como el propio Stripe.",
+      "raw": "Salida bruta de un analizador sin impacto demostrado.",
+      "theoretical": "Hallazgos teóricos sin una ruta de ataque concreta.",
+      "selfHosted": "Despliegues autoalojados que se saltan nuestra guía de endurecimiento.",
+      "headers": "Cabeceras de seguridad ausentes en páginas que no contienen datos sensibles."
+    },
+    "safeHarbor": {
+      "p1": "Si haces un esfuerzo de buena fe por seguir esta política, trataremos tu investigación como autorizada. No emprenderemos acciones legales contra ti ni se lo pediremos a un tercero, y no te denunciaremos a las autoridades por las pruebas en sí.",
+      "lead2": "Buena fe significa, en concreto:",
+      "own": "Prueba solo con tu propia cuenta y tus propios objetivos, nunca con datos de otro usuario.",
+      "stop": "Detente en cuanto hayas confirmado una vulnerabilidad, no sigas hurgando en datos reales.",
+      "noDegrade": "No ejecutes ataques que degraden el servicio para otros, como carga sostenida o spam.",
+      "window": "Danos un plazo razonable para corregir el problema antes de contárselo a nadie más.",
+      "bounty": "Esto no es un programa de recompensas por errores. Damos crédito a los investigadores que lo quieran, pero no hay recompensa en dinero."
+    },
+    "disclosure": {
+      "p1": "Divulgamos públicamente los problemas corregidos y nos gustaría que formaras parte de ello. Intentamos acordar contigo una fecha de divulgación cuando sale la corrección, normalmente unos 90 días después del informe, antes si la corrección es pequeña y más tarde si necesita un despliegue cuidadoso.",
+      "p2": "La versión legible por máquinas de esta política está en <wellknown>/.well-known/security.txt</wellknown>, y la política completa por escrito está en <securitymd>SECURITY.md</securitymd> en el repositorio, donde también encontrarás cómo verificar una versión firmada."
+    },
+    "footer": "{app} es de código abierto. Lee el código, registra errores que no sean de seguridad o abre un pull request en <github>GitHub</github>. Para cualquier cosa que no sea un problema de seguridad, usa la <contact>página de contacto</contact>."
+  },
+  "tools": {
+    "crumbHome": "Inicio",
+    "crumbTools": "Herramientas",
+    "crumbApi": "Analizador de API",
+    "crumbLink": "Verificador de enlaces",
+    "index": {
+      "title": "Herramientas de seguridad gratuitas",
+      "lede": "Vistas específicas y de un solo propósito del analizador de {app}. Cada una ejecuta el mismo motor de detección sobre la URL que pegues, sin registro y sin nada que instalar.",
+      "apiName": "Analizador de API",
+      "apiTagline": "Analiza un endpoint de API en línea",
+      "apiBody": "Apúntalo a la URL de una API y revisa la política CORS, las cabeceras de límite de frecuencia, la introspección de GraphQL y la documentación OpenAPI expuesta. Sin agente, sin colección de Postman que importar.",
+      "linkName": "Verificador de enlaces y redirecciones",
+      "linkTagline": "Mira adónde lleva realmente un enlace",
+      "linkBody": "Sigue la cadena de redirecciones de una URL y revisa sus cabeceras de seguridad, TLS y reputación, incluidos los enlaces detrás de Cloudflare. Útil antes de pulsar algo que te han enviado.",
+      "more": "¿Buscas la visión completa? <link>Explora todas las comprobaciones que ejecuta {app}</link>.",
+      "ctaHeading": "Ejecuta el analizador completo",
+      "ctaBody": "Estas herramientas son porciones de un solo motor. Ejecuta el análisis completo para obtener todas las categorías a la vez, con gravedad, evidencia y una corrección para cada hallazgo."
+    },
+    "api": {
+      "title": "Analizador de API en línea",
+      "lede": "Pega la URL de una API y {app} la revisa como la sondearía un atacante desde fuera: CORS, límites de frecuencia, introspección de GraphQL y cualquier documento OpenAPI que hayas dejado accesible. Sin agente que instalar, solo pega una URL.",
+      "cors": "Política CORS: orígenes reflejados, comodín con credenciales, confianza en el origen null.",
+      "rate": "Cabeceras de límite de frecuencia: si la API anuncia algún tipo de limitación.",
+      "graphql": "Introspección de GraphQL accesible en producción.",
+      "openapi": "Documentos OpenAPI / Swagger expuestos que describen todas las rutas.",
+      "checksHeading": "Las {count} comprobaciones que más importan en una API",
+      "checksLead": "Elegidas de varias categorías, porque los hallazgos de CORS y Swagger no están todos en API. Cada una tiene su propia guía de corrección. <link>Ver las {count} comprobaciones de API</link>.",
+      "faqHeading": "Analizar una API, resuelto",
+      "faq": {
+        "install": {
+          "q": "¿Puedo analizar una API sin instalar nada?",
+          "a": "Sí. Pega la URL de la API, o llama a la API REST, y las comprobaciones se ejecutan desde nuestros servidores contra esa URL. No hay agente, proxy ni colección de Postman que importar."
+        },
+        "kinds": {
+          "q": "¿Qué tipos de problemas de API encuentra?",
+          "a": "Errores en la política CORS, cabeceras de límite de frecuencia ausentes, introspección de GraphQL dejada activa y documentos OpenAPI o Swagger expuestos que le dan a un atacante un mapa de todas las rutas."
+        },
+        "graphql": {
+          "q": "¿Funciona con GraphQL y REST?",
+          "a": "Con ambos. Revisa los endpoints REST en busca de problemas de cabeceras y CORS, y busca específicamente que la introspección de GraphQL sea accesible en producción."
+        }
+      },
+      "ctaHeading": "Analiza tu API ahora",
+      "ctaBody": "{app} ejecuta el conjunto completo de comprobaciones de API contra una URL en segundos y luego muestra la evidencia exacta y la corrección de cada hallazgo. Nivel gratuito, sin tarjeta."
+    },
+    "link": {
+      "title": "Comprueba adónde lleva realmente un enlace",
+      "lede": "Pega una URL y {app} la sigue de principio a fin: la cadena de redirecciones, las cabeceras de seguridad, el TLS y la reputación del lugar donde acaba, incluidos los enlaces detrás de Cloudflare. Es la comprobación que conviene hacer antes de pulsar algo que te han enviado.",
+      "hops": "{count, plural, one {# salto} other {# saltos}}",
+      "moved": "movido permanentemente",
+      "found": "encontrado",
+      "land": "aquí es donde llegas",
+      "atDestination": "En el destino",
+      "traceCert": "certificado emitido",
+      "traceMissing": "ausente",
+      "traceAgo": "{count, plural, one {hace # día} other {hace # días}}",
+      "traceNoListing": "sin listado",
+      "caption": "Una traza ilustrativa sobre dominios de ejemplo reservados. Una real nombra los saltos reales de tu enlace, y cada línea del destino es un hallazgo con el mismo ID, gravedad y corrección que obtendrías en un análisis completo.",
+      "whatHeading": "Qué examina",
+      "chainTitle": "La cadena de redirecciones",
+      "chainBody": "Cada salto que da una URL y el destino al que llega por fin, para que un enlace acortado u ocultado no pueda esconder adónde va.",
+      "headersTitle": "Las cabeceras de seguridad",
+      "headersBody": "HSTS, CSP, X-Frame-Options y el resto, exactamente como los devuelve el origen (y cualquier capa de Cloudflare delante).",
+      "tlsTitle": "El TLS y el certificado",
+      "tlsBody": "Si la conexión está realmente cifrada, si el certificado es válido y está vigente, y si la página no mezcla recursos HTTP en una carga HTTPS.",
+      "reputationTitle": "La reputación del destino",
+      "reputationBody": "El host final se comprueba con Google Web Risk en busca de listados conocidos de malware, phishing y software no deseado.",
+      "headerDetail": "¿Quieres el detalle de las cabeceras por separado? <headers>Explora las comprobaciones de cabeceras de seguridad</headers> o <hosts>las de redirecciones y hosts</hosts>.",
+      "faqHeading": "Comprobar un enlace, resuelto",
+      "faq": {
+        "cloudflare": {
+          "q": "¿Funciona con enlaces detrás de Cloudflare?",
+          "a": "Sí. {app} solicita la URL igual que un navegador, así que un sitio detrás de Cloudflare se comprueba con normalidad: ves la cadena de redirecciones, las cabeceras de seguridad que devuelven Cloudflare y el origen, y la reputación del destino final."
+        },
+        "shortened": {
+          "q": "¿Puedo ver adónde lleva un enlace acortado o con redirección?",
+          "a": "Sí. El análisis sigue la cadena de redirecciones e informa de la URL final, para que veas dónde acaba realmente un enlace antes de pulsarlo."
+        },
+        "free": {
+          "q": "¿Es realmente gratis?",
+          "a": "El nivel gratuito no necesita tarjeta. {app} también es de código abierto bajo GPL-3.0, así que puedes autoalojarlo y comprobar enlaces por completo en tu propia infraestructura."
+        }
+      },
+      "ctaHeading": "Comprueba un enlace ahora",
+      "ctaBody": "Pega cualquier URL y {app} la sigue hasta su destino y puntúa lo que encuentra. Nivel gratuito, sin registro y sin agente que instalar."
+    }
+  }
+}

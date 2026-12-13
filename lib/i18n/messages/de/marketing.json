@@ -1,1 +1,173 @@
-{}
+{
+  "donate": {
+    "title": "{app} unterstützen",
+    "body": "{app} steht unter GPL-3.0 und ist kostenlos selbst zu betreiben. Spenden bezahlen das Hosting der öffentlichen Instanz und die Zeit, die darauf geht, Fehlalarme aus der Erkennungs-Engine zu jagen.",
+    "redirecting": "Weiterleitung zu Stripe",
+    "continue": "Weiter zu Stripe",
+    "fallback": "Passiert nichts? Nutze den Button oben. Die Zahlung wird vollständig von Stripe abgewickelt."
+  },
+  "security": {
+    "kicker": "Sicherheit: verantwortungsvolle Offenlegung",
+    "title": "Ein Sicherheitsproblem melden",
+    "intro": "{app} ist ein Sicherheitsscanner, also messen wir unseren eigenen Code am selben Maßstab. Wenn du eine Schwachstelle gefunden hast, wollen wir das vor allen anderen erfahren. Diese Seite ist die eine Stelle, die dir sagt, wie du uns erreichst, was wir als relevant ansehen und was dich nach dem Absenden erwartet.",
+    "toc": {
+      "report": "Eine Schwachstelle melden",
+      "include": "Was in den Bericht gehört",
+      "expect": "Was danach passiert",
+      "inScope": "Im Geltungsbereich",
+      "outOfScope": "Außerhalb des Geltungsbereichs",
+      "safeHarbor": "Safe Harbor",
+      "disclosure": "Koordinierte Offenlegung"
+    },
+    "callout": {
+      "title": "Schreib uns eine E-Mail, eröffne kein öffentliches Issue",
+      "send": "Schick deinen Bericht an <mail>unser Sicherheitsteam</mail>. Beginne die Betreffzeile mit <code>[SECURITY]</code>, damit er direkt bei den Leuten landet, die handeln können.",
+      "noPublic": "Bitte eröffne kein öffentliches GitHub-Issue, poste es nicht in einer Diskussion und wirf es nicht in Discord. Ein öffentlicher Bericht warnt Angreifer, solange die Lücke offen ist. Per E-Mail bleibt es unter uns, bis es einen Fix gibt.",
+      "pgp": "Wir veröffentlichen noch keinen PGP-Schlüssel. Muss ein Bericht verschlüsselt sein, sag das in einer ersten Klartext-Mail (ohne Geheimnisse darin), dann richten wir einen Kanal ein."
+    },
+    "report": {
+      "p1": "Schreib <mail>unserem Sicherheitsteam</mail> mit genug Details, damit wir das Problem nachstellen können. Wenn du lieber keine E-Mail schreiben willst, erreicht uns auch das <contact>Kontaktformular</contact>, es landet aber im allgemeinen Support-Postfach statt bei dieser Adresse und kann keinen Anhang tragen. Per E-Mail geht es schneller, und du kannst einen Proof of Concept mitschicken.",
+      "p2": "Ein Bericht pro Problem lässt sich für uns beide leichter nachverfolgen. Wenn du mehrere voneinander unabhängige Probleme gefunden hast, schick sie getrennt, damit jedes seinen eigenen Faden und seinen eigenen Fix bekommt."
+    },
+    "include": {
+      "lead": "Je mehr davon du angibst, desto schneller können wir es bestätigen und beheben:",
+      "what": "Was die Schwachstelle ist und was ein Angreifer damit tatsächlich anrichten könnte.",
+      "steps": "Eine Schritt-für-Schritt-Anleitung zum Nachstellen oder ein kurzer Proof of Concept.",
+      "affected": "Die betroffene URL, der Endpunkt oder die Komponente, dazu die Version oder der Commit-SHA, falls bekannt.",
+      "env": "Ob du den gehosteten Dienst oder eine selbst betriebene Installation testest.",
+      "credit": "Der Name oder das Pseudonym, mit dem wir dich nennen sollen, falls du überhaupt genannt werden möchtest."
+    },
+    "expect": {
+      "lead": "Du rufst nicht ins Leere. Das ist der Zeitplan, an den wir uns halten, sobald ein gültiger Bericht eingeht:",
+      "ack": "Wir bestätigen den Eingang deines Berichts",
+      "ackTime": "Innerhalb von {count, plural, one {# Stunde} other {# Stunden}}",
+      "assess": "Wir senden eine erste Einschätzung",
+      "assessTime": "Innerhalb von 5 Werktagen",
+      "fix": "Wir liefern einen Fix",
+      "fixTime": "Hängt vom Schweregrad ab",
+      "disclose": "Wir stimmen die öffentliche Offenlegung ab",
+      "discloseTime": "Mit dir, in der Regel nach etwa 90 Tagen",
+      "outro": "Stellt sich ein Bericht als Duplikat oder außerhalb des Geltungsbereichs heraus, sagen wir dir das ebenfalls, statt dich im Ungewissen zu lassen."
+    },
+    "inScope": {
+      "lead": "Dinge, zu denen wir sehr gern Berichte bekommen:",
+      "auth": "Authentifizierung, Autorisierung und Sitzungsverwaltung.",
+      "injection": "Injection jeder Art: XSS, SQL-Injection, SSRF, Command Injection.",
+      "disclosure": "Informationsoffenlegung: personenbezogene Daten anderer Nutzer, API-Schlüssel oder Scan-Ergebnisse.",
+      "rate": "Umgehung von Rate-Limits und Kontingenten.",
+      "billing": "Fehler bei der Abrechnung und der Stripe-Integration.",
+      "scanner": "Korrektheit des Scanners: eine Prüfung, die eine echte Schwachstelle übersieht.",
+      "selfHost": "Sicherheit der selbst betriebenen Installation: Docker, Secrets, Umgebungsvariablen."
+    },
+    "outOfScope": {
+      "lead": "Berichte, die wir höchstwahrscheinlich ohne Fix schließen:",
+      "dos": "Denial of Service durch große oder aufwendige Scan-Anfragen. Wir begrenzen die absichtlich.",
+      "thirdParty": "Probleme in Diensten Dritter, die wir nicht kontrollieren, wie Stripe selbst.",
+      "raw": "Rohe Scanner-Ausgabe ohne nachgewiesene Auswirkung.",
+      "theoretical": "Theoretische Funde ohne konkreten Angriffsweg.",
+      "selfHosted": "Selbst betriebene Installationen, die unseren Härtungsleitfaden auslassen.",
+      "headers": "Fehlende Sicherheits-Header auf Seiten ohne sensible Daten."
+    },
+    "safeHarbor": {
+      "p1": "Wenn du dich nach bestem Wissen und Gewissen an diese Richtlinie hältst, behandeln wir deine Recherche als autorisiert. Wir werden rechtlich nicht gegen dich vorgehen, auch nicht über Dritte, und wir zeigen dich für die Tests selbst nicht bei den Behörden an.",
+      "lead2": "Guter Glaube heißt konkret:",
+      "own": "Teste nur mit deinem eigenen Konto und deinen eigenen Zielen, nie mit den Daten anderer Nutzer.",
+      "stop": "Hör auf, sobald du eine Schwachstelle bestätigt hast, und wühle nicht weiter in echten Daten.",
+      "noDegrade": "Führe keine Angriffe durch, die den Dienst für andere beeinträchtigen, etwa dauerhafte Last oder Spam.",
+      "window": "Gib uns einen angemessenen Zeitraum, das Problem zu beheben, bevor du es jemand anderem erzählst.",
+      "bounty": "Das ist kein bezahltes Bug-Bounty-Programm. Wir nennen Forschende, die das möchten, aber es gibt keine Geldprämie."
+    },
+    "disclosure": {
+      "p1": "Wir legen behobene Probleme öffentlich offen und möchten, dass du daran beteiligt bist. Wir stimmen mit dir einen Offenlegungstermin ab, sobald ein Fix draußen ist, meist etwa 90 Tage nach dem Bericht, früher bei einem kleinen Fix und später bei allem, was einen sorgfältigen Rollout braucht.",
+      "p2": "Die maschinenlesbare Fassung dieser Richtlinie liegt unter <wellknown>/.well-known/security.txt</wellknown>, und die vollständige schriftliche Richtlinie steht in <securitymd>SECURITY.md</securitymd> im Repository, wo du auch erfährst, wie du ein signiertes Release prüfst."
+    },
+    "footer": "{app} ist Open Source. Lies den Code, melde Fehler ohne Sicherheitsbezug oder öffne einen Pull Request auf <github>GitHub</github>. Für alles, was kein Sicherheitsproblem ist, nutze die <contact>Kontaktseite</contact>."
+  },
+  "tools": {
+    "crumbHome": "Startseite",
+    "crumbTools": "Tools",
+    "crumbApi": "API-Scanner",
+    "crumbLink": "Link-Prüfer",
+    "index": {
+      "title": "Kostenlose Sicherheits-Tools",
+      "lede": "Fokussierte Ansichten des {app}-Scanners mit jeweils einem Zweck. Jede führt dieselbe Erkennungs-Engine gegen eine URL aus, die du einfügst, ohne Registrierung und ohne Installation.",
+      "apiName": "API-Scanner",
+      "apiTagline": "Einen API-Endpunkt online scannen",
+      "apiBody": "Richte es auf eine API-URL und prüfe die CORS-Richtlinie, Rate-Limit-Header, GraphQL-Introspection und offenliegende OpenAPI-Dokumente. Kein Agent, keine Postman-Collection zum Importieren.",
+      "linkName": "Link- und Weiterleitungs-Prüfer",
+      "linkTagline": "Sieh, wohin ein Link wirklich führt",
+      "linkBody": "Verfolge die Weiterleitungskette einer URL und prüfe ihre Sicherheits-Header, TLS und Reputation, auch bei Links hinter Cloudflare. Nützlich, bevor du auf etwas klickst, das man dir geschickt hat.",
+      "more": "Du willst das ganze Bild? <link>Stöbere in allen Prüfungen, die {app} ausführt</link>.",
+      "ctaHeading": "Den vollständigen Scanner starten",
+      "ctaBody": "Diese Tools sind Ausschnitte einer einzigen Engine. Starte den vollständigen Scan, um alle Kategorien auf einmal zu bekommen, mit Schweregrad, Beleg und einem Fix für jeden Fund."
+    },
+    "api": {
+      "title": "API-Scanner, online",
+      "lede": "Füge eine API-URL ein, und {app} prüft sie so, wie ein Angreifer sie von außen abtasten würde: CORS, Rate-Limiting, GraphQL-Introspection und jedes OpenAPI-Dokument, das du erreichbar gelassen hast. Kein Agent zum Installieren, einfach eine URL einfügen.",
+      "cors": "CORS-Richtlinie: gespiegelte Origins, Wildcard mit Credentials, Vertrauen in die Null-Origin.",
+      "rate": "Rate-Limit-Header: ob die API überhaupt eine Drosselung ausweist.",
+      "graphql": "GraphQL-Introspection in der Produktion erreichbar.",
+      "openapi": "Offenliegende OpenAPI-/Swagger-Dokumente, die jede Route beschreiben.",
+      "checksHeading": "Die {count} Prüfungen, die bei einer API am wichtigsten sind",
+      "checksLead": "Aus mehreren Kategorien ausgewählt, weil CORS- und Swagger-Funde nicht alle unter API abgelegt sind. Jede hat ihre eigene Anleitung zur Behebung. <link>Alle {count} API-Prüfungen ansehen</link>.",
+      "faqHeading": "API scannen, beantwortet",
+      "faq": {
+        "install": {
+          "q": "Kann ich eine API scannen, ohne etwas zu installieren?",
+          "a": "Ja. Füge die API-URL ein oder rufe die REST-API auf, und die Prüfungen laufen von unseren Servern aus gegen diese URL. Es gibt keinen Agenten, keinen Proxy und keine Postman-Collection zum Importieren."
+        },
+        "kinds": {
+          "q": "Welche Arten von API-Problemen findet er?",
+          "a": "Fehler in der CORS-Richtlinie, fehlende Rate-Limit-Header, aktiv gelassene GraphQL-Introspection und offenliegende OpenAPI- oder Swagger-Dokumente, die einem Angreifer eine Karte aller Routen liefern."
+        },
+        "graphql": {
+          "q": "Funktioniert es mit GraphQL und REST?",
+          "a": "Beides. Er prüft REST-Endpunkte auf Header- und CORS-Probleme und sucht gezielt danach, ob die GraphQL-Introspection in der Produktion erreichbar ist."
+        }
+      },
+      "ctaHeading": "Scanne jetzt deine API",
+      "ctaBody": "{app} führt den vollständigen Satz an API-Prüfungen in Sekunden gegen eine URL aus und zeigt dann den genauen Beleg und den Fix für jeden Fund. Kostenloser Tarif, keine Karte."
+    },
+    "link": {
+      "title": "Prüfe, wohin ein Link wirklich führt",
+      "lede": "Füge eine URL ein, und {app} verfolgt sie von Anfang bis Ende: die Weiterleitungskette, die Sicherheits-Header, das TLS und die Reputation des Ziels, auch bei Links hinter Cloudflare. Das ist die Prüfung, die du machen solltest, bevor du auf etwas klickst, das man dir geschickt hat.",
+      "hops": "{count, plural, one {# Hop} other {# Hops}}",
+      "moved": "dauerhaft verschoben",
+      "found": "gefunden",
+      "land": "hier landest du",
+      "atDestination": "Am Ziel",
+      "traceCert": "Zertifikat ausgestellt",
+      "traceMissing": "fehlt",
+      "traceAgo": "{count, plural, one {vor # Tag} other {vor # Tagen}}",
+      "traceNoListing": "kein Eintrag",
+      "caption": "Eine anschauliche Ablaufspur auf reservierten Beispiel-Domains. Eine echte nennt die tatsächlichen Hops deines Links, und jede Zeile am Ziel ist ein Fund mit derselben ID, demselben Schweregrad und demselben Fix wie bei einem vollständigen Scan.",
+      "whatHeading": "Was es prüft",
+      "chainTitle": "Die Weiterleitungskette",
+      "chainBody": "Jeder Hop einer URL und das Ziel, bei dem sie am Ende landet, damit ein verkürzter oder getarnter Link nicht verbergen kann, wohin er führt.",
+      "headersTitle": "Die Sicherheits-Header",
+      "headersBody": "HSTS, CSP, X-Frame-Options und der Rest, genau so, wie der Ursprungsserver (und jede davor liegende Cloudflare-Schicht) sie zurückgibt.",
+      "tlsTitle": "TLS und Zertifikat",
+      "tlsBody": "Ob die Verbindung wirklich verschlüsselt ist, das Zertifikat gültig und aktuell ist und die Seite keine HTTP-Ressourcen in einen HTTPS-Aufruf mischt.",
+      "reputationTitle": "Die Reputation des Ziels",
+      "reputationBody": "Der Ziel-Host wird bei Google Web Risk auf bekannte Einträge für Malware, Phishing und unerwünschte Software geprüft.",
+      "headerDetail": "Du willst die Header-Details einzeln? <headers>Stöbere in den Prüfungen zu Sicherheits-Headern</headers> oder <hosts>in denen zu Weiterleitungen und Hosts</hosts>.",
+      "faqHeading": "Einen Link prüfen, beantwortet",
+      "faq": {
+        "cloudflare": {
+          "q": "Funktioniert das bei Links hinter Cloudflare?",
+          "a": "Ja. {app} ruft die URL genauso ab wie ein Browser, daher wird eine Website hinter Cloudflare ganz normal geprüft: Du siehst die Weiterleitungskette, die Sicherheits-Header von Cloudflare und vom Ursprungsserver und die Reputation des Endziels."
+        },
+        "shortened": {
+          "q": "Kann ich sehen, wo ein verkürzter oder weiterleitender Link landet?",
+          "a": "Ja. Der Scan verfolgt die Weiterleitungskette und meldet die End-URL, sodass du siehst, wo ein Link tatsächlich landet, bevor du ihn anklickst."
+        },
+        "free": {
+          "q": "Ist es wirklich kostenlos?",
+          "a": "Der kostenlose Tarif braucht keine Karte. {app} ist außerdem Open Source unter GPL-3.0, du kannst es also selbst betreiben und Links komplett auf deiner eigenen Infrastruktur prüfen."
+        }
+      },
+      "ctaHeading": "Prüfe jetzt einen Link",
+      "ctaBody": "Füge eine beliebige URL ein, und {app} verfolgt sie bis zum Ziel und bewertet, was es findet. Kostenloser Tarif, keine Registrierung, kein Agent zum Installieren."
+    }
+  }
+}

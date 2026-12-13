@@ -9,8 +9,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as renderBare,
+  screen,
+} from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 import "../../_helpers/dom";
+
+const render = (ui: React.ReactElement) => renderBare(<Intl>{ui}</Intl>);
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -78,6 +85,8 @@ describe("/demo error states", () => {
       screen.getByRole("heading", { name: "That target is off limits" }),
     ).toBeTruthy();
     expect(screen.getByText("Restricted for compliance reasons.")).toBeTruthy();
+    // The envelope's own sentence is English: it is never printed.
+    expect(screen.queryByText("This target cannot be scanned.")).toBeNull();
   });
 
   it("keeps a per-site limit apart from a spent connection", async () => {

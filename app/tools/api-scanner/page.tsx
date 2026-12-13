@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { pageMetadata } from "@/lib/seo/metadata";
 import {
   BreadcrumbStructuredData,
@@ -35,41 +36,31 @@ export const metadata: Metadata = pageMetadata({
   ],
 });
 
-const FAQ = [
-  {
-    question: "Can I scan an API without installing anything?",
-    // "runs the checks from the browser" said the opposite of what the product
-    // does, and what it does is the selling point: the request leaves our
-    // servers, so what comes back is what an unauthenticated stranger sees.
-    answer: `Yes. Paste the API URL, or call the REST API, and the checks run from our servers against that URL. There is no agent, proxy, or Postman collection to import.`,
-  },
-  {
-    question: "What kinds of API issues does it find?",
-    answer:
-      "CORS policy mistakes, missing rate-limit headers, GraphQL introspection left enabled, and exposed OpenAPI or Swagger documents that hand an attacker a map of every route.",
-  },
-  {
-    question: "Does it work on GraphQL and REST?",
-    answer:
-      "Both. It checks REST endpoints for header and CORS issues and specifically looks for GraphQL introspection being reachable in production.",
-  },
-];
-
-const HIGHLIGHTS = [
-  "CORS policy: reflected origins, wildcard with credentials, null origin trust.",
-  "Rate-limit headers: whether the API advertises any throttling at all.",
-  "GraphQL introspection reachable in production.",
-  "Exposed OpenAPI / Swagger documents describing every route.",
-];
+const FAQ_IDS = ["install", "kinds", "graphql"] as const;
+const HIGHLIGHTS = ["cors", "rate", "graphql", "openapi"] as const;
 
 export default async function ApiScannerPage() {
   const nonce = (await headers()).get("x-nonce") ?? "";
+  const t = await getTranslations("marketing.tools");
+  // Structured data stays English, like the page's head.
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Tools", path: "/tools" },
     { name: "API Scanner", path: "/tools/api-scanner" },
   ];
+  const visibleBreadcrumb = [
+    { name: t("crumbHome"), path: "/" },
+    { name: t("crumbTools"), path: "/tools" },
+    { name: t("crumbApi"), path: "/tools/api-scanner" },
+  ];
   const featured = getFeaturedApiChecks();
+  const faq = FAQ_IDS.map((id) => ({
+    question: t(`api.faq.${id}.q`),
+    // The first answer was "runs the checks from the browser" once, which said
+    // the opposite of what the product does: the request leaves our servers,
+    // so what comes back is what an unauthenticated stranger sees.
+    answer: t(`api.faq.${id}.a`),
+  }));
 
   return (
     <SeoPageShell>
@@ -77,31 +68,28 @@ export default async function ApiScannerPage() {
       <SoftwareStructuredData nonce={nonce} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <Breadcrumbs items={breadcrumb} />
+        <Breadcrumbs items={visibleBreadcrumb} />
 
         <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-8 lg:gap-12 items-start">
           <header>
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance">
-              API scanner, online
+              {t("api.title")}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-              Paste an API URL and {APP_NAME} checks it the way an attacker
-              would probe it from the outside: CORS, rate limiting, GraphQL
-              introspection, and any OpenAPI document you left reachable. No
-              agent to install, just paste a URL.
+              {t("api.lede", { app: APP_NAME })}
             </p>
           </header>
 
           <ul className="rounded-xl border border-border bg-card p-5 space-y-2.5">
-            {HIGHLIGHTS.map((h, i) => (
+            {HIGHLIGHTS.map((id) => (
               <li
-                key={i}
+                key={id}
                 className="text-sm text-foreground/90 leading-relaxed flex gap-2.5"
               >
                 <span className="text-primary" aria-hidden="true">
                   &bull;
                 </span>
-                {h}
+                {t(`api.${id}`)}
               </li>
             ))}
           </ul>
@@ -112,23 +100,25 @@ export default async function ApiScannerPage() {
             id="checks"
             className="text-lg font-semibold tracking-tight text-foreground mb-2"
           >
-            The {featured.length} checks that matter most on an API
+            {t("api.checksHeading", { count: featured.length })}
           </h2>
           <p className="text-sm text-muted-foreground mb-4">
-            Picked across categories, because CORS and Swagger findings are not
-            all filed under API. Each one has its own fix guide.{" "}
-            <Link
-              href="/checks/category/api"
-              // Inline box: the padding grows the tappable area without
-              // moving a line of the sentence.
-              className={cn(
-                "rounded-sm py-1.5 text-primary hover:underline",
-                focus.ring,
-              )}
-            >
-              See all {API_CHECKS.length} API checks
-            </Link>
-            .
+            {t.rich("api.checksLead", {
+              count: API_CHECKS.length,
+              link: (chunks) => (
+                <Link
+                  href="/checks/category/api"
+                  // Inline box: the padding grows the tappable area without
+                  // moving a line of the sentence.
+                  className={cn(
+                    "rounded-sm py-1.5 text-primary hover:underline",
+                    focus.ring,
+                  )}
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
           <ul className="divide-y divide-border/50 border-y border-border/50">
             {featured.map((c) => (
@@ -159,12 +149,12 @@ export default async function ApiScannerPage() {
           </ul>
         </section>
 
-        <SeoFaq items={FAQ} heading="Scanning an API, answered" />
+        <SeoFaq items={faq} heading={t("api.faqHeading")} />
       </div>
 
       <ScanCta
-        heading="Scan your API now"
-        body={`${APP_NAME} runs the full API check set against a URL in seconds, then shows the exact evidence and fix for every finding. Free tier, no card.`}
+        heading={t("api.ctaHeading")}
+        body={t("api.ctaBody", { app: APP_NAME })}
       />
     </SeoPageShell>
   );

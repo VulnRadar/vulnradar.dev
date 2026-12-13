@@ -1,1 +1,83 @@
-{}
+{
+  "disabledTitle": "O modo demo está desativado",
+  "disabledBody": "Esta instalação roda com a demo desativada, então não há escaneamento sem conta aqui. Crie uma conta grátis e escaneie pelo painel.",
+  "createAccount": "Criar uma conta grátis",
+  "goDashboard": "Ir para o painel",
+  "signIn": "Entrar",
+  "seeLimits": "Ver os limites",
+  "runAgain": "Escanear de novo",
+  "scanHost": "Escanear {host} pelo seu painel",
+  "keepResult": "Crie uma conta grátis para guardar este resultado e receber um e-mail quando {host} mudar.",
+  "keepResultRich": "Crie uma conta grátis para guardar este resultado e receber um e-mail quando <mono>{host}</mono> mudar.",
+  "heroTitle": "Aponte primeiro para nós.",
+  "heroLede": "Isto executa o scanner de verdade contra a própria instalação do {app} e mostra o relatório inteiro, inclusive tudo em que falhamos. Nada é pré-renderizado e nada é filtrado para nos deixar bem na foto.",
+  "run": "Escanear",
+  "starting": "Iniciando",
+  "ownUrlLabel": "O endereço do seu site",
+  "ownUrlPlaceholder": "ou escaneie o seu: example.com",
+  "scanIt": "Escanear",
+  "scansLeft": "Restam {remaining} de {limit} escaneamentos de demonstração nesta conexão.",
+  "target": "Alvo",
+  "checks": "Verificações",
+  "checksValue": "O conjunto completo, {checks}, igual ao de um escaneamento com login",
+  "account": "Conta",
+  "accountFree": "Não é necessária. {limit} execuções por conexão; depois, uma conta grátis tem {free} escaneamentos por dia, sem cartão.",
+  "accountSignup": "Não é necessária. {limit} execuções por conexão; depois, cadastre-se para continuar.",
+  "seconds": "{seconds} s",
+  "runningChecks": "Executando {checks} verificações",
+  "progress": "Progresso do escaneamento",
+  "step": {
+    "connect": "Resolvendo o host e abrindo a conexão",
+    "headers": "Lendo os cabeçalhos de resposta e as flags dos cookies",
+    "tls": "Concluindo o handshake TLS e percorrendo a cadeia de certificados",
+    "dns": "Resolvendo os registros DNS, SPF, DMARC e CAA",
+    "secrets": "Analisando o HTML e o JavaScript vinculado em busca de segredos expostos"
+  },
+  "cancel": "Cancelar",
+  "scanningNote": "Os módulos rodam em paralelo, então isso costuma terminar em alguns segundos. Um resolvedor DNS lento ou uma cadeia de certificados longa pode demorar mais.",
+  "err": {
+    "blocked": {
+      "title": "Esse alvo está bloqueado",
+      "body": "A demo não vai escanear este endereço."
+    },
+    "site": {
+      "title": "Este site recebeu escaneamentos de demonstração demais",
+      "body": "Outros visitantes escanearam este site muitas vezes recentemente. Tente outro endereço ou volte mais tarde."
+    },
+    "limit": {
+      "title": "Limite da demo atingido",
+      "body": "Esta conexão usou todos os escaneamentos de demonstração por enquanto. Tente de novo mais tarde ou crie uma conta grátis para continuar escaneando."
+    },
+    "address": {
+      "title": "Confira o endereço",
+      "body": "Isso não parece um endereço de site que o scanner consiga abrir. Confira e tente de novo."
+    },
+    "unreachable": {
+      "title": "Não foi possível alcançar o scanner",
+      "body": "Verifique sua conexão e tente de novo."
+    },
+    "failed": {
+      "title": "O escaneamento não terminou",
+      "body": "O scanner não conseguiu terminar este. O site pode estar inacessível, ou o scanner pode estar com problemas no momento."
+    }
+  },
+  "btnBack": "Voltar ao formulário",
+  "btnEdit": "Editar o endereço",
+  "btnRetry": "Tentar de novo",
+  "blockedHelp": "Se você acha que este alvo deveria ser permitido, escreva para <link>nossa equipe de suporte</link>.",
+  "whyTitle": "Por que deixamos você nos escanear",
+  "whyP1": "Uma ferramenta de segurança que não roda as próprias verificações em si mesma pede muita fé. Por isso o alvo da demo é esta instalação, ao vivo, com o mesmo conjunto de verificações e as mesmas regras de gravidade de qualquer outra URL.",
+  "whyP2": "Às vezes ele encontra coisas. Quando isso acontece, elas estão no relatório que você vai ver, não suprimidas em silêncio. Os resultados da nossa própria infraestrutura são abertos como issues no <link>repositório público</link>, como todo o resto.",
+  "whyQuote": "Se o {app} diz que um cabeçalho está faltando aqui, ele está mesmo faltando. Você mesmo pode conferir a resposta.",
+  "keepTitle": "Guarde este relatório",
+  "keepBody": "A demo não guarda o que escaneia. Crie uma conta grátis e escaneie este site de novo pelo seu painel: essa execução e todas as seguintes ficam no seu histórico para você comparar.",
+  "keepBodyFree": "A demo não guarda o que escaneia. Crie uma conta grátis e escaneie este site de novo pelo seu painel: essa execução e todas as seguintes ficam no seu histórico para você comparar. O plano grátis tem {free} escaneamentos por dia, sem cartão.",
+  "keepLeft": "Escaneamentos de demonstração restantes: {remaining} de {limit}",
+  "scanComplete": "Escaneamento concluído",
+  "resultClean": "Nada apareceu nesta execução. O relatório completo está abaixo, exatamente como o scanner o produziu.",
+  "resultIssues": "O scanner retornou {count, plural, one {# problema} other {# problemas}}, além do que anotou apenas como informação. Tudo o que ele encontrou está abaixo, sem filtro.",
+  "ctaOwnTitle": "Agora aponte para algo seu",
+  "ctaTryTitle": "Esse era o nosso site. Experimente o seu.",
+  "ctaOwnBody": "O painel escaneia qualquer URL que você controla, guarda o histórico e entrega os mesmos resultados para a API.",
+  "ctaAnonBody": "Uma conta dá a você suas próprias URLs, um histórico salvo para comparar depois e um token de API para CI."
+}

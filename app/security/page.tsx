@@ -1,8 +1,8 @@
+import { getTranslations } from "next-intl/server";
 import { APP_NAME, ROUTES, SEO_GITHUB_URL } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
-import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import {
@@ -13,36 +13,66 @@ import {
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
 
+// Section ids are the anchors and stay put; the label is security.toc.<key>.
 const SECTIONS = [
-  { id: "report", label: "Reporting a vulnerability" },
-  { id: "include", label: "What to put in the report" },
-  { id: "expect", label: "What happens next" },
-  { id: "in-scope", label: "In scope" },
-  { id: "out-of-scope", label: "Out of scope" },
-  { id: "safe-harbor", label: "Safe harbor" },
-  { id: "disclosure", label: "Coordinated disclosure" },
-];
+  { id: "report", key: "report" },
+  { id: "include", key: "include" },
+  { id: "expect", key: "expect" },
+  { id: "in-scope", key: "inScope" },
+  { id: "out-of-scope", key: "outOfScope" },
+  { id: "safe-harbor", key: "safeHarbor" },
+  { id: "disclosure", key: "disclosure" },
+] as const;
 
-// The response times we actually commit to. The acknowledgement window is the
-// same constant the contact form and the confirmation email read, so the three
-// cannot disagree; the rest follow SECURITY.md. Rendered as a plain
-// two-column list, not a row of identical status cards.
-const RESPONSE_PHASES: { label: string; time: string }[] = [
-  {
-    label: "We acknowledge your report",
-    time: `Within ${pluralize(SECURITY_ACK_HOURS, "hour")}`,
-  },
-  { label: "We send an initial assessment", time: "Within 5 business days" },
-  { label: "We ship a fix", time: "Depends on severity" },
-  {
-    label: "We coordinate public disclosure",
-    time: "With you, typically around 90 days",
-  },
-];
+const INCLUDE_ITEMS = ["what", "steps", "affected", "env", "credit"] as const;
+const IN_SCOPE_ITEMS = [
+  "auth",
+  "injection",
+  "disclosure",
+  "rate",
+  "billing",
+  "scanner",
+  "selfHost",
+] as const;
+const OUT_OF_SCOPE_ITEMS = [
+  "dos",
+  "thirdParty",
+  "raw",
+  "theoretical",
+  "selfHosted",
+  "headers",
+] as const;
+const SAFE_HARBOR_ITEMS = ["own", "stop", "noDegrade", "window"] as const;
 
 export default async function SecurityPage() {
   const securityEmail = await getSetting("SECURITY_EMAIL");
   const reportSubject = "%5BSECURITY%5D%20";
+  const t = await getTranslations("marketing.security");
+
+  // The response times we actually commit to. The acknowledgement window is
+  // the same constant the contact form and the confirmation email read, so the
+  // three cannot disagree; the rest follow SECURITY.md. Rendered as a plain
+  // two-column list, not a row of identical status cards.
+  const responsePhases = [
+    {
+      label: t("expect.ack"),
+      time: t("expect.ackTime", { count: SECURITY_ACK_HOURS }),
+    },
+    { label: t("expect.assess"), time: t("expect.assessTime") },
+    { label: t("expect.fix"), time: t("expect.fixTime") },
+    { label: t("expect.disclose"), time: t("expect.discloseTime") },
+  ];
+  const toc = SECTIONS.map(({ id, key }) => ({ id, label: t(`toc.${key}`) }));
+  const mail = (chunks: React.ReactNode, className = inlineLinkClass) => (
+    <EmailLink
+      address={securityEmail}
+      subject={reportSubject}
+      reveal
+      className={className}
+    >
+      {chunks}
+    </EmailLink>
+  );
 
   return (
     <PublicPageShell maxWidth="max-w-4xl" padding="py-8 sm:py-10">
@@ -56,107 +86,61 @@ export default async function SecurityPage() {
               raw --primary at 70%, which does not clear AA at 11px in the
               light theme. */}
           <p className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-            Security: responsible disclosure
+            {t("kicker")}
           </p>
           {/* Tier A page H1, the scale every marketing, docs, SEO and legal
               page uses (app/pricing/page.tsx is the reference). In-app working
               pages use the smaller Tier B scale instead. font-bold appears in
               no heading in this product; this one used to. */}
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance text-foreground">
-            Report a security issue
+            {t("title")}
           </h1>
           <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
-            {APP_NAME} is a security scanner, so we hold our own code to the
-            same bar. If you have found a vulnerability, we want to hear about
-            it before anyone else does. This page is the one place that tells
-            you how to reach us, what we treat as in scope, and what you can
-            expect once you hit send.
+            {t("intro", { app: APP_NAME })}
           </p>
         </header>
 
         {/* Primary action, given the most weight on the page: the address to
             email and the one thing not to do (file a public issue). */}
-        <LegalCallout
-          variant="info"
-          title="Email us, do not open a public issue"
-        >
+        <LegalCallout variant="info" title={t("callout.title")}>
           <p>
-            Send your report to{" "}
-            <EmailLink
-              address={securityEmail}
-              subject={reportSubject}
-              reveal
-              className={cn(inlineLinkClass, "font-medium")}
-            >
-              our security team
-            </EmailLink>
-            . Start the subject line with{" "}
-            <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">
-              [SECURITY]
-            </code>{" "}
-            so it routes straight to the people who can act on it.
+            {t.rich("callout.send", {
+              mail: (chunks) =>
+                mail(chunks, cn(inlineLinkClass, "font-medium")),
+              code: (chunks) => (
+                <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">
+                  {chunks}
+                </code>
+              ),
+            })}
           </p>
-          <p className="mt-3">
-            Please do not open a public GitHub issue, post it in a discussion,
-            or drop it in Discord. A public report tips off attackers while the
-            hole is still open. Email keeps it between us until there is a fix.
-          </p>
-          <p className="mt-3 text-xs text-foreground/70">
-            We do not publish a PGP key yet. If a report has to be encrypted,
-            say so in a first plaintext email (no secrets in that one) and we
-            will set up a channel.
-          </p>
+          <p className="mt-3">{t("callout.noPublic")}</p>
+          <p className="mt-3 text-xs text-foreground/70">{t("callout.pgp")}</p>
         </LegalCallout>
 
-        <LegalToc items={SECTIONS} />
+        <LegalToc items={toc} />
 
-        <LegalSection id="report" title="Reporting a vulnerability">
+        <LegalSection id="report" title={t("toc.report")}>
           <p>
-            Email{" "}
-            <EmailLink
-              address={securityEmail}
-              subject={reportSubject}
-              reveal
-              className={inlineLinkClass}
-            >
-              our security team
-            </EmailLink>{" "}
-            with enough detail for us to reproduce the problem. If you would
-            rather not email, the{" "}
-            <InlineLink href={ROUTES.CONTACT}>contact form</InlineLink> reaches
-            us too, but it delivers to the general support mailbox rather than
-            this address, and it cannot carry an attachment. Email is faster and
-            lets you send a proof of concept.
+            {t.rich("report.p1", {
+              mail: (chunks) => mail(chunks),
+              contact: (chunks) => (
+                <InlineLink href={ROUTES.CONTACT}>{chunks}</InlineLink>
+              ),
+            })}
           </p>
-          <p>
-            One report per issue is easier for both of us to track. If you found
-            several unrelated problems, send them separately so each gets its
-            own thread and its own fix.
-          </p>
+          <p>{t("report.p2")}</p>
         </LegalSection>
 
-        <LegalSection id="include" title="What to put in the report">
-          <p>
-            The more of this you include, the faster we can confirm and fix it:
-          </p>
-          <LegalList
-            items={[
-              "What the vulnerability is and what an attacker could actually do with it.",
-              "Step-by-step instructions to reproduce it, or a short proof-of-concept.",
-              "The affected URL, endpoint, or component, plus the version or commit SHA if you know it.",
-              "Whether you are testing the hosted service or a self-hosted deployment.",
-              "The name or handle you want credited, if you want credit at all.",
-            ]}
-          />
+        <LegalSection id="include" title={t("toc.include")}>
+          <p>{t("include.lead")}</p>
+          <LegalList items={INCLUDE_ITEMS.map((id) => t(`include.${id}`))} />
         </LegalSection>
 
-        <LegalSection id="expect" title="What happens next">
-          <p>
-            You are not shouting into a void. Here is the timeline we hold
-            ourselves to once a valid report lands:
-          </p>
+        <LegalSection id="expect" title={t("toc.expect")}>
+          <p>{t("expect.lead")}</p>
           <dl className="max-w-prose divide-y divide-border/50 overflow-hidden rounded-lg border border-border/50">
-            {RESPONSE_PHASES.map((phase) => (
+            {responsePhases.map((phase) => (
               <div
                 key={phase.label}
                 className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
@@ -170,105 +154,73 @@ export default async function SecurityPage() {
               </div>
             ))}
           </dl>
-          <p>
-            If a report turns out to be a duplicate or out of scope, we will
-            tell you that too, rather than leaving you guessing.
-          </p>
+          <p>{t("expect.outro")}</p>
         </LegalSection>
 
         {/* In / out of scope, side by side on wide screens so the contrast
             reads at a glance instead of as two more stacked lists. */}
         <div className="grid gap-8 md:grid-cols-2">
-          <LegalSection id="in-scope" title="In scope">
-            <p>Things we very much want reports about:</p>
-            <LegalList
-              items={[
-                "Authentication, authorization, and session handling.",
-                "Injection of any kind: XSS, SQL injection, SSRF, command injection.",
-                "Information disclosure: other users' PII, API keys, or scan results.",
-                "Rate-limit and quota bypasses.",
-                "Billing and Stripe integration bugs.",
-                "Scanner correctness: a check that misses a real vulnerability.",
-                "Self-hosted deployment security: Docker, secrets, environment variables.",
-              ]}
-            />
+          <LegalSection id="in-scope" title={t("toc.inScope")}>
+            <p>{t("inScope.lead")}</p>
+            <LegalList items={IN_SCOPE_ITEMS.map((id) => t(`inScope.${id}`))} />
           </LegalSection>
 
-          <LegalSection id="out-of-scope" title="Out of scope">
-            <p>Reports we will most likely close without a fix:</p>
+          <LegalSection id="out-of-scope" title={t("toc.outOfScope")}>
+            <p>{t("outOfScope.lead")}</p>
             <LegalList
-              items={[
-                "Denial of service through large or expensive scan requests. We rate-limit those on purpose.",
-                "Issues in third-party services we do not control, such as Stripe itself.",
-                "Raw scanner output with no demonstrated impact.",
-                "Theoretical findings with no concrete attack path.",
-                "Self-hosted deployments that skip our hardening guide.",
-                "Missing security headers on pages that carry no sensitive data.",
-              ]}
+              items={OUT_OF_SCOPE_ITEMS.map((id) => t(`outOfScope.${id}`))}
             />
           </LegalSection>
         </div>
 
-        <LegalSection id="safe-harbor" title="Safe harbor">
-          <p>
-            If you make a good-faith effort to follow this policy, we will treat
-            your research as authorized. We will not pursue legal action against
-            you or ask a third party to, and we will not report you to law
-            enforcement for the testing itself.
-          </p>
-          <p>Good faith means, concretely:</p>
+        <LegalSection id="safe-harbor" title={t("toc.safeHarbor")}>
+          <p>{t("safeHarbor.p1")}</p>
+          <p>{t("safeHarbor.lead2")}</p>
           <LegalList
-            items={[
-              "Test only against your own account and your own targets, never another user's data.",
-              "Stop as soon as you have confirmed a vulnerability, do not go digging further into real data.",
-              "Do not run attacks that degrade the service for others, such as sustained load or spam.",
-              "Give us a reasonable window to fix the issue before you tell anyone else.",
-            ]}
+            items={SAFE_HARBOR_ITEMS.map((id) => t(`safeHarbor.${id}`))}
           />
-          <p>
-            This is not a paid bug bounty. We credit researchers who want it,
-            but there is no cash reward.
-          </p>
+          <p>{t("safeHarbor.bounty")}</p>
         </LegalSection>
 
-        <LegalSection id="disclosure" title="Coordinated disclosure">
+        <LegalSection id="disclosure" title={t("toc.disclosure")}>
+          <p>{t("disclosure.p1")}</p>
           <p>
-            We disclose fixed issues publicly, and we would like you to be part
-            of that. We aim to coordinate a disclosure date with you once a fix
-            is out, usually around 90 days after the report, sooner for a small
-            fix and longer for anything that needs a careful rollout.
-          </p>
-          <p>
-            The machine-readable version of this policy lives at{" "}
-            <InlineLink href="/.well-known/security.txt">
-              /.well-known/security.txt
-            </InlineLink>
-            , and the full written policy is in{" "}
-            <InlineLink
-              href={`${SEO_GITHUB_URL}/blob/main/SECURITY.md`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              SECURITY.md
-            </InlineLink>{" "}
-            in the repo, where you will also find how to verify a signed
-            release.
+            {t.rich("disclosure.p2", {
+              wellknown: (chunks) => (
+                <InlineLink href="/.well-known/security.txt">
+                  {chunks}
+                </InlineLink>
+              ),
+              securitymd: (chunks) => (
+                <InlineLink
+                  href={`${SEO_GITHUB_URL}/blob/main/SECURITY.md`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {chunks}
+                </InlineLink>
+              ),
+            })}
           </p>
         </LegalSection>
 
         <div className="max-w-prose border-t border-border/50 pt-6">
           <p className="text-xs text-muted-foreground">
-            {APP_NAME} is open source. Read the code, file non-security bugs, or
-            open a pull request on{" "}
-            <InlineLink
-              href={SEO_GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub
-            </InlineLink>
-            . For anything that is not a security issue, use the{" "}
-            <InlineLink href={ROUTES.CONTACT}>contact page</InlineLink>.
+            {t.rich("footer", {
+              app: APP_NAME,
+              github: (chunks) => (
+                <InlineLink
+                  href={SEO_GITHUB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {chunks}
+                </InlineLink>
+              ),
+              contact: (chunks) => (
+                <InlineLink href={ROUTES.CONTACT}>{chunks}</InlineLink>
+              ),
+            })}
           </p>
         </div>
       </article>

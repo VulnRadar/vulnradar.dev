@@ -1,1 +1,159 @@
-{}
+{
+  "offTitle": "Aqui não há nada para pagar",
+  "offBody": "A cobrança está desligada nesta instalação do {app}. Toda conta recebe o conjunto completo de verificações, a API completa e nenhum limite diário de escaneamentos.",
+  "offSwitch": "Se você mesmo hospeda isso, a chave é <code>CONFIG_BILLING_ENABLED</code> na configuração da instalação.",
+  "goToScanner": "Ir para o scanner",
+  "createAccount": "Criar uma conta",
+  "offPricedTitle": "Como o {app} é cobrado",
+  "offPricedBody": "Como referência, o serviço hospedado do {app} é cobrado por volume de escaneamentos, não por alvo. O preço da avaliação de vulnerabilidades continua simples: um plano gratuito e planos pagos que compram {buys}. O mesmo mecanismo de detecção roda em todos os planos.",
+  "buysCapacity": "mais escaneamentos por dia, mais execuções simultâneas e limites maiores de API e de equipe",
+  "buysCapacityHistory": "mais escaneamentos por dia e um histórico de escaneamentos mais longo",
+  "perMonth": "{price}/mês",
+  "unitMonth": "/mês",
+  "unitYear": "/ano",
+  "free": "Grátis",
+  "offPlanLine": "{price}, {scans}",
+  "scansPerDayUnit": "{count, plural, one {# escaneamento/dia} other {# escaneamentos/dia}}",
+  "scansPerDayUnlimited": "escaneamentos ilimitados por dia",
+  "offFaqTitle": "Perguntas sobre preços",
+  "offFaq": {
+    "free": {
+      "q": "O {app} é mesmo grátis?",
+      "a": "Sim. É código aberto sob GPL-3.0, e uma instância hospedada por você, como esta, não tem nenhum limite de plano. No serviço hospedado também há um plano gratuito que não pede cartão."
+    },
+    "cost": {
+      "q": "Quanto custa a avaliação de vulnerabilidades hospedada do {app}?",
+      "a": "O serviço hospedado é cobrado por volume de escaneamentos, não por alvo: um plano gratuito e planos pagos que só compram {buys}. O mecanismo de detecção é idêntico em todos os planos."
+    },
+    "more": {
+      "q": "Os planos pagos detectam mais vulnerabilidades?",
+      "a": "Não. O preço da avaliação e do gerenciamento de vulnerabilidades aqui compra capacidade, não cobertura. Todos os planos executam as mesmas verificações, até os IDs de verificação."
+    }
+  },
+  "positioning": {
+    "free": "O bastante para vigiar tudo o que você publica.",
+    "core_supporter": "Para mais de um site. Também é o que paga a hospedagem.",
+    "pro_supporter": "O bastante para barrar um pipeline, com uma equipe lendo os resultados.",
+    "elite_supporter": "Para uma agência, ou para o portfólio que ninguém conta há tempos."
+  },
+  "universalEngine": "Todos os planos usam o mesmo mecanismo: as {checks} verificações, todas as categorias, as mesmas gravidades e os mesmos IDs de resultado.",
+  "universalFeatures": "O chat com IA e os resumos de escaneamento com IA, a API REST e os tokens bearer, a exportação em PDF, JSON, SARIF e Markdown, a comparação de duas execuções de uma URL e os domínios verificados ilimitados também estão no plano gratuito.",
+  "universalHistory": "O histórico de escaneamentos é mantido para sempre nos quatro planos, e tudo pode ser hospedado por você sob GPL-3.0, sem nenhum limite de plano.",
+  "universalSelfHost": "Tudo pode ser hospedado por você sob GPL-3.0, sem nenhum limite de plano.",
+  "universalClose": "Pagar aumenta as cotas, não libera resultados.",
+  "specScans": "Escaneamentos por dia",
+  "specRunning": "Em paralelo",
+  "specApi": "Requisições de API por dia",
+  "specTeam": "Membros da equipe",
+  "specBadge": "Selo de perfil",
+  "unlimited": "Ilimitado",
+  "none": "Nenhum",
+  "plansHeading": "Planos",
+  "planShown": "Plano exibido",
+  "mostPicked": "O mais escolhido",
+  "freeForever": "Grátis para sempre",
+  "billedAnnually": "{price}/mês cobrado anualmente",
+  "currentPlan": "Plano atual",
+  "giftedPlan": "Plano presenteado",
+  "includedStaff": "Incluído no acesso da equipe",
+  "startFree": "Começar grátis",
+  "upgradeTo": "Fazer upgrade para {plan}",
+  "downgradeTo": "Fazer downgrade para {plan}",
+  "switchYearly": "Mudar para cobrança anual",
+  "switchMonthly": "Mudar para cobrança mensal",
+  "startFreeLater": "Comece grátis, faça upgrade depois",
+  "everyPlanTitle": "Em todos os planos, inclusive o grátis",
+  "usdNote": "Os preços são em USD. Cancele quando quiser: o acesso vai até o fim do período que você já pagou.",
+  "lineByLineLink": "Cada limite, linha por linha",
+  "heroTitle": "Grátis até o plano gratuito acabar.",
+  "heroBody": "Todos os planos usam o mesmo mecanismo de detecção com as mesmas verificações. Pague só quando quiser {buys}. Nada fica reservado atrás de um plano.",
+  "billingPeriod": "Período de cobrança",
+  "monthly": "Mensal",
+  "yearly": "Anual",
+  "lineByLine": "Linha por linha",
+  "aboutLimits": "Sobre estes limites",
+  "limitsHint": "Estes são os limites que esta instalação aplica, lidos das mesmas configurações que a API verifica. A sua página de cobrança é sempre a referência do que a sua conta recebe.",
+  "limitsLead": "Cada limite que muda entre os planos, e nada que não mude.",
+  "planCompared": "Plano comparado",
+  "limitsCompared": "Comparação dos limites dos planos",
+  "colLimit": "Limite",
+  "included": "Incluído",
+  "notIncluded": "Não incluído",
+  "cellIncluded": "{label}: incluído",
+  "cellNotIncluded": "{label}: não incluído",
+  "aiWindow": "{count, number} / {hours} h",
+  "freeReview": "1 revisão grátis / {hours} h",
+  "days": "{count, plural, one {# dia} other {# dias}}",
+  "secScanning": "Escaneamento",
+  "secAi": "IA",
+  "secBrowser": "Navegador ao vivo",
+  "secApi": "API e integrações",
+  "secTeam": "Equipe",
+  "rowScansPerDay": "Escaneamentos por dia",
+  "rowRunning": "Escaneamentos em paralelo",
+  "rowBulk": "URLs por requisição em lote",
+  "rowCrawl": "Páginas por rastreamento",
+  "rowScheduled": "Escaneamentos agendados",
+  "rowHistory": "Histórico de escaneamentos mantido",
+  "rowAiVerify": "Verificação de resultados com IA",
+  "rowGithubReview": "Revisão de código do GitHub com IA",
+  "rowBrowserMinutes": "Minutos de navegador ao vivo por mês",
+  "rowBrowserPriority": "Fila prioritária para sessões de navegador ao vivo",
+  "rowApiRequests": "Requisições de API por dia",
+  "rowApiKeys": "Chaves de API",
+  "rowWebhooks": "Endpoints de webhook",
+  "rowTeams": "Equipes que você pode criar",
+  "rowTeamMembers": "Membros por equipe",
+  "faqTitle": "Antes de colocar um cartão",
+  "faqCount": "São {count}. Toque em uma para abri-la.",
+  "faq": {
+    "cancel": {
+      "q": "Posso cancelar quando quiser?",
+      "a": "Sim, pelo seu perfil, sem precisar escrever e-mail. Seu plano continua ativo até o fim do período que você já pagou e depois volta para o grátis."
+    },
+    "trial": {
+      "q": "Há período de teste nos planos pagos?",
+      "a": "Não, porque o plano grátis é o teste. {scans} escaneamentos por dia com histórico ilimitado, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite.",
+      "aDays": "Não, porque o plano grátis é o teste. {scans} escaneamentos por dia com {days} dias de histórico, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite."
+    },
+    "switching": {
+      "q": "O que acontece se eu trocar de plano no meio do mês?",
+      "a": "A mudança vale imediatamente e o Stripe calcula a diferença proporcional. O upgrade aumenta seu limite diário na hora, e não só na próxima renovação."
+    },
+    "detectMore": {
+      "q": "Os planos pagos detectam mais do que o grátis?",
+      "a": "Não. O mecanismo de detecção é idêntico em todos os planos, até os IDs de verificação. Pagar aumenta as cotas diárias de escaneamento, não libera resultados."
+    },
+    "concurrency": {
+      "q": "Por que existe um limite de escaneamentos simultâneos?",
+      "a": "O {app} roda como um único processo de servidor, não como uma frota de workers, então todo escaneamento em andamento agora divide esse processo com os de todo mundo. Sua cota diária é quantos escaneamentos você pode fazer em um dia; este limite é quantos podem rodar ao mesmo tempo. Coloque um na fila e ele começa assim que uma vaga abrir, normalmente em segundos."
+    },
+    "browserMinutes": {
+      "q": "Como funciona o limite de minutos do navegador ao vivo?",
+      "a": "As sessões de navegador ao vivo rodam em um serviço real de terceiros, cobrado por uso, então têm um limite separado dos escaneamentos comuns: uma franquia mensal de minutos por plano, mais um teto por conta de quantas sessões podem ficar abertas ao mesmo tempo. Se você atingir o teto de simultaneidade, sua requisição entra na fila automaticamente (os planos pagos têm prioridade) em vez de falhar. Se os minutos do mês acabarem, você pode comprar mais em Perfil > Cobrança ou esperar a renovação do mês seguinte."
+    },
+    "refunds": {
+      "q": "Vocês fazem reembolsos?",
+      "a": "Todas as compras são definitivas. O plano grátis existe para você descobrir se a ferramenta serve antes de qualquer dinheiro trocar de mãos."
+    },
+    "payment": {
+      "q": "Quais formas de pagamento funcionam?",
+      "a": "Todos os principais cartões, via Stripe. Os dados do cartão vão direto para o Stripe e nunca são guardados em nossos servidores."
+    },
+    "downgrade": {
+      "q": "O que acontece com meu histórico de escaneamentos se eu fizer downgrade?",
+      "a": "Nada. Todos os planos mantêm o histórico de escaneamentos para sempre por padrão; o downgrade não o reduz.",
+      "aDays": "Escaneamentos fora da sua nova janela de retenção deixam de ser listados. No plano grátis, isso significa tudo o que tem mais de {days} dias."
+    },
+    "selfHost": {
+      "q": "Posso simplesmente hospedar por conta própria?",
+      "a": "Sim. É GPL-3.0, o mecanismo de detecção está no mesmo repositório e uma instância hospedada por você não tem nenhum limite de plano."
+    }
+  },
+  "ctaTitle": "Cole uma URL. Receba um relatório. Decida depois.",
+  "ctaBody": "{free} escaneamentos por dia no plano grátis, sem cartão, sem agente para instalar.",
+  "ctaBodyPaid": "{free} escaneamentos por dia no plano grátis, sem cartão, sem agente para instalar. O {plan} começa em {price} por mês quando você precisar de mais.",
+  "ctaStart": "Comece a escanear grátis",
+  "ctaDocs": "Leia a documentação",
+  "loading": "Carregando os preços"
+}

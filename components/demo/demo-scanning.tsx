@@ -2,16 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { TOTAL_CHECKS_LABEL } from "@/lib/config/client-constants";
 
-const STEPS = [
-  "Resolving the host and opening the connection",
-  "Reading response headers and cookie flags",
-  "Completing the TLS handshake and walking the certificate chain",
-  "Resolving DNS, SPF, DMARC, and CAA records",
-  "Parsing the HTML and linked JavaScript for exposed secrets",
-];
+const STEPS = ["connect", "headers", "tls", "dns", "secrets"] as const;
 
 /**
  * The scan in progress, in the place the "Run scan" button was. The scan is
@@ -29,6 +24,7 @@ export function DemoScanning({
   /** Stops waiting for the answer and goes back to the form. */
   onCancel: () => void;
 }) {
+  const t = useTranslations("demo");
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -42,7 +38,7 @@ export function DemoScanning({
         <div className="flex items-baseline justify-between gap-3">
           <b className="min-w-0 break-all font-mono text-sm">{target}</b>
           <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
-            {seconds} s
+            {t("seconds", { seconds })}
           </span>
         </div>
         <p
@@ -50,11 +46,11 @@ export function DemoScanning({
           className="mt-2.5 flex items-center gap-2 text-sm text-primary"
         >
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Running {TOTAL_CHECKS_LABEL} checks
+          {t("runningChecks", { checks: TOTAL_CHECKS_LABEL })}
         </p>
         <div
           role="progressbar"
-          aria-label="Scan progress"
+          aria-label={t("progress")}
           className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
         >
           <span className="block h-full w-2/5 motion-safe:animate-pulse rounded-full bg-primary" />
@@ -69,19 +65,17 @@ export function DemoScanning({
                 aria-hidden="true"
                 className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60"
               />
-              {step}
+              {t(`step.${step}`)}
             </li>
           ))}
         </ul>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={onCancel}>
-          Cancel
+          {t("cancel")}
         </Button>
         <span className="text-[13px] text-muted-foreground">
-          Modules run in parallel, so this is usually over in a couple of
-          seconds. A slow DNS resolver or a long certificate chain can stretch
-          it out.
+          {t("scanningNote")}
         </span>
       </div>
     </div>

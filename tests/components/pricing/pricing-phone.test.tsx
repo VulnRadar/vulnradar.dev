@@ -15,12 +15,35 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PricingCards, type Plan } from "@/components/pricing/pricing-cards";
 import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PlanSwitcher } from "@/components/pricing/plan-switcher";
-import { PRICING_FAQ, PricingFaq } from "@/components/pricing/pricing-faq";
+import { PRICING_FAQ_IDS, PricingFaq } from "@/components/pricing/pricing-faq";
 import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 import { PLANS } from "@/lib/billing/catalog";
+import { Intl } from "../../_helpers/intl";
+import { loadLocale } from "../../lib/i18n/_messages";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
+
+type Pricing = {
+  currentPlan: string;
+  giftedPlan: string;
+  includedStaff: string;
+  startFree: string;
+  goToScanner: string;
+  startFreeLater: string;
+  switchYearly: string;
+  freeForever: string;
+  billedAnnually: string;
+  monthly: string;
+  yearly: string;
+  ctaTitle: string;
+  faq: Record<string, { q: string }>;
+};
+const pricing = loadLocale("en").pricing as unknown as Pricing;
+
+/** What React writes into markup for a catalog sentence. */
+const escaped = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/'/g, "&#x27;");
 
 const planName = (p: { name: string }) => p.name.replace(" Supporter", "");
 
@@ -34,7 +57,12 @@ function plainText(fragment: string): string {
 
 function renderFeatures(selectedPlanId: string): string {
   return renderToStaticMarkup(
-    <PricingFeatures selectedPlanId={selectedPlanId} onSelectPlan={() => {}} />,
+    <Intl>
+      <PricingFeatures
+        selectedPlanId={selectedPlanId}
+        onSelectPlan={() => {}}
+      />
+    </Intl>,
   );
 }
 
@@ -158,17 +186,19 @@ describe("the plan rail on a phone", () => {
 
   function rail(selectedPlanId: string): string {
     return renderToStaticMarkup(
-      <PricingCards
-        plans={plans}
-        billing="monthly"
-        currentPlan="free"
-        isGifted={false}
-        isLoggedIn={false}
-        isStaff={false}
-        universal="Same engine on every plan."
-        selectedPlanId={selectedPlanId}
-        onSelectPlan={() => {}}
-      />,
+      <Intl>
+        <PricingCards
+          plans={plans}
+          billing="monthly"
+          currentPlan="free"
+          isGifted={false}
+          isLoggedIn={false}
+          isStaff={false}
+          universal="Same engine on every plan."
+          selectedPlanId={selectedPlanId}
+          onSelectPlan={() => {}}
+        />
+      </Intl>,
     );
   }
 
@@ -220,35 +250,44 @@ describe("the page wiring", () => {
 
 describe("the pricing keep-list", () => {
   it("keeps the billing toggle, the every-plan line, the FAQ and the closing CTA", () => {
+    // The words live in the catalog now; the components must still read each
+    // of them, and the discount badge is a number, not a sentence.
     const hero = read("components/pricing/pricing-hero.tsx");
-    expect(hero).toContain("Monthly");
-    expect(hero).toContain("Yearly");
+    for (const key of ["monthly", "yearly"]) expect(hero).toContain(`"${key}"`);
     expect(hero).toContain("-20%");
+    expect(pricing.monthly).toBe("Monthly");
+    expect(pricing.yearly).toBe("Yearly");
 
     const cards = read("components/pricing/pricing-cards.tsx");
-    for (const state of [
-      "Current Plan",
-      "Gifted Plan",
-      "Included in staff access",
-      "Start Free",
-      "Go to Scanner",
-      "Start free, upgrade later",
-      "Switch to yearly billing",
-      "Free forever",
-      "billed annually",
-    ]) {
-      expect(cards, state).toContain(state);
+    for (const key of [
+      "currentPlan",
+      "giftedPlan",
+      "includedStaff",
+      "startFree",
+      "goToScanner",
+      "startFreeLater",
+      "switchYearly",
+      "freeForever",
+      "billedAnnually",
+    ] as const) {
+      expect(cards, key).toContain(`"${key}"`);
+      expect(pricing[key], key).toBeTruthy();
     }
 
     // Every question stays, collapsed, with its answer in the HTML.
-    const faq = renderToStaticMarkup(<PricingFaq />);
-    expect(faq.match(/<details/g)).toHaveLength(PRICING_FAQ.length);
-    for (const item of PRICING_FAQ) {
-      expect(faq).toContain(item.question);
+    const faq = renderToStaticMarkup(
+      <Intl>
+        <PricingFaq />
+      </Intl>,
+    );
+    expect(faq.match(/<details/g)).toHaveLength(PRICING_FAQ_IDS.length);
+    for (const id of PRICING_FAQ_IDS) {
+      expect(faq).toContain(escaped(pricing.faq[id].q));
     }
 
     const cta = read("components/pricing/pricing-cta.tsx");
-    expect(cta).toContain("Paste a URL. Get a report. Decide later.");
+    expect(cta).toContain('"ctaTitle"');
+    expect(pricing.ctaTitle).toBe("Paste a URL. Get a report. Decide later.");
     expect(cta).not.toContain("ArrowRight");
   });
 });

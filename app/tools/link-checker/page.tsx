@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { pageMetadata } from "@/lib/seo/metadata";
 import {
   BreadcrumbStructuredData,
@@ -25,40 +26,12 @@ export const metadata: Metadata = pageMetadata({
   ],
 });
 
-const FAQ = [
-  {
-    question: "Does this work on links behind Cloudflare?",
-    answer: `Yes. ${APP_NAME} requests the URL the same way a browser does, so a site sitting behind Cloudflare is checked normally: you see the redirect chain, the security headers Cloudflare and the origin return, and the reputation of the final destination.`,
-  },
-  {
-    question: "Can I see where a shortened or redirecting link ends up?",
-    answer:
-      "Yes. The scan follows the redirect chain and reports the final URL, so you can see where a link actually lands before you click it.",
-  },
-  {
-    question: "Is it really free?",
-    answer: `The free tier needs no card. ${APP_NAME} is also open source under GPL-3.0, so you can self-host it and check links entirely on your own infrastructure.`,
-  },
-];
+/** A protocol verb, the same in every language. */
+const HTTP_METHOD = "GET";
 
-const LOOKS_AT = [
-  {
-    title: "The redirect chain",
-    body: "Every hop a URL makes and the destination it finally lands on, so a shortened or cloaked link cannot hide where it goes.",
-  },
-  {
-    title: "The security headers",
-    body: "HSTS, CSP, X-Frame-Options, and the rest, exactly as the origin (and any Cloudflare layer in front of it) returns them.",
-  },
-  {
-    title: "The TLS and certificate",
-    body: "Whether the connection is really encrypted, the certificate is valid and current, and the page is not mixing HTTP resources into an HTTPS load.",
-  },
-  {
-    title: "The destination's reputation",
-    body: "The final host is checked against Google Web Risk for known malware, phishing, and unwanted-software listings.",
-  },
-];
+const FAQ_IDS = ["cloudflare", "shortened", "free"] as const;
+
+const LOOKS_AT = ["chain", "headers", "tls", "reputation"] as const;
 
 /**
  * An illustrative trace, not a live one. Every host is under a reserved
@@ -72,26 +45,28 @@ const LOOKS_AT = [
  * of unrelated capabilities.
  */
 const CHAIN: { host: string; status: string; label: string }[] = [
-  { host: "example.com/promo", status: "301", label: "moved permanently" },
+  { host: "example.com/promo", status: "301", label: "moved" },
   { host: "l.example.net/r/aHR0cHM6", status: "302", label: "found" },
   { host: "click.example.org/t/9f2a", status: "302", label: "found" },
-  { host: "secure-login.example.net", status: "200", label: "you land here" },
+  { host: "secure-login.example.net", status: "200", label: "land" },
 ];
 
 /** `severity` null means the check passed, which is coloured with the success
- *  token rather than a severity: the same rule the real report follows. */
+ *  token rather than a severity: the same rule the real report follows.
+ *  `label` is a header or a service name, which stays as it is; `value` is a
+ *  catalog key. */
 const TRACE_FINDINGS: {
   label: string;
-  value: string;
+  value: "traceMissing" | "traceAgo" | "traceNoListing";
   severity: "high" | "medium" | null;
 }[] = [
   {
     label: "strict-transport-security",
-    value: "missing",
+    value: "traceMissing",
     severity: "high",
   },
-  { label: "certificate issued", value: "3 days ago", severity: "medium" },
-  { label: "google web risk", value: "no listing", severity: null },
+  { label: "certificate", value: "traceAgo", severity: "medium" },
+  { label: "google web risk", value: "traceNoListing", severity: null },
 ];
 
 function toneFor(severity: "high" | "medium" | null): string {
@@ -102,11 +77,27 @@ function toneFor(severity: "high" | "medium" | null): string {
 
 export default async function LinkCheckerPage() {
   const nonce = (await headers()).get("x-nonce") ?? "";
+  const t = await getTranslations("marketing.tools");
+  // Structured data stays English, like the page's head.
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Tools", path: "/tools" },
     { name: "Link Checker", path: "/tools/link-checker" },
   ];
+  const visibleBreadcrumb = [
+    { name: t("crumbHome"), path: "/" },
+    { name: t("crumbTools"), path: "/tools" },
+    { name: t("crumbLink"), path: "/tools/link-checker" },
+  ];
+  // The certificate row names itself in words; the others are a header and a
+  // service, which read the same in every language.
+  const traceFindings = TRACE_FINDINGS.map((f) =>
+    f.label === "certificate" ? { ...f, label: t("link.traceCert") } : f,
+  );
+  const faq = FAQ_IDS.map((id) => ({
+    question: t(`link.faq.${id}.q`),
+    answer: t(`link.faq.${id}.a`, { app: APP_NAME }),
+  }));
 
   return (
     <SeoPageShell>
@@ -114,17 +105,14 @@ export default async function LinkCheckerPage() {
       <SoftwareStructuredData nonce={nonce} />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <Breadcrumbs items={breadcrumb} />
+        <Breadcrumbs items={visibleBreadcrumb} />
 
         <header>
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance">
-            Check where a link really goes
+            {t("link.title")}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-            Paste a URL and {APP_NAME} follows it end to end: the redirect
-            chain, the security headers, the TLS, and the reputation of wherever
-            it lands, including links sitting behind Cloudflare. It is the check
-            to run before you click something you were sent.
+            {t("link.lede", { app: APP_NAME })}
           </p>
         </header>
 
@@ -134,12 +122,14 @@ export default async function LinkCheckerPage() {
             className="select-none overflow-hidden rounded-xl border border-border bg-card font-mono text-sm"
           >
             <div className="flex items-baseline gap-2 border-b border-border/60 bg-muted/20 px-4 py-3 sm:px-5">
-              <span className="shrink-0 font-semibold text-primary">GET</span>
+              <span className="shrink-0 font-semibold text-primary">
+                {HTTP_METHOD}
+              </span>
               <span className="min-w-0 flex-1 truncate text-foreground">
                 example.com/promo
               </span>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {CHAIN.length} hops
+                {t("link.hops", { count: CHAIN.length })}
               </span>
             </div>
 
@@ -162,7 +152,7 @@ export default async function LinkCheckerPage() {
                     {hop.status}
                   </span>
                   <span className="hidden shrink-0 text-muted-foreground sm:inline">
-                    {hop.label}
+                    {t(`link.${hop.label}`)}
                   </span>
                 </li>
               ))}
@@ -170,9 +160,9 @@ export default async function LinkCheckerPage() {
 
             <div className="border-t border-border/60 px-4 py-4 sm:px-5">
               <p className="mb-2 text-[11px] uppercase tracking-wider text-muted-foreground">
-                At the destination
+                {t("link.atDestination")}
               </p>
-              {TRACE_FINDINGS.map((f) => (
+              {traceFindings.map((f) => (
                 <p
                   key={f.label}
                   // Wraps rather than clips: these labels are ours
@@ -188,17 +178,14 @@ export default async function LinkCheckerPage() {
                     className="shrink-0 font-medium"
                     style={{ color: toneFor(f.severity) }}
                   >
-                    {f.value}
+                    {t(`link.${f.value}`, { count: 3 })}
                   </span>
                 </p>
               ))}
             </div>
           </div>
           <figcaption className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            An illustrative trace on reserved example domains. A real one names
-            your link&rsquo;s actual hops, and every line at the destination is
-            a finding with the same ID, severity, and fix you would get from a
-            full scan.
+            {t("link.caption")}
           </figcaption>
         </figure>
 
@@ -211,19 +198,19 @@ export default async function LinkCheckerPage() {
             id="what"
             className="text-lg font-semibold tracking-tight text-foreground border-b border-border/50 pb-2"
           >
-            What it looks at
+            {t("link.whatHeading")}
           </h2>
           <dl className="divide-y divide-border/50">
-            {LOOKS_AT.map((item) => (
+            {LOOKS_AT.map((id) => (
               <div
-                key={item.title}
+                key={id}
                 className="grid grid-cols-1 gap-1 py-5 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:gap-8"
               >
                 <dt className="text-sm font-semibold text-foreground sm:pt-0.5">
-                  {item.title}
+                  {t(`link.${id}Title`)}
                 </dt>
                 <dd className="text-sm leading-relaxed text-muted-foreground">
-                  {item.body}
+                  {t(`link.${id}Body`)}
                 </dd>
               </div>
             ))}
@@ -231,37 +218,40 @@ export default async function LinkCheckerPage() {
         </section>
 
         <p className="mt-8 text-sm text-muted-foreground">
-          Want the header detail on its own?{" "}
-          <Link
-            href="/checks/category/headers"
-            // Inline boxes: the padding grows the tappable area without
-            // moving a line of the sentence.
-            className={cn(
-              "rounded-sm py-1.5 text-primary hover:underline",
-              focus.ring,
-            )}
-          >
-            Browse the security header checks
-          </Link>{" "}
-          or{" "}
-          <Link
-            href="/checks/category/host-validation"
-            className={cn(
-              "rounded-sm py-1.5 text-primary hover:underline",
-              focus.ring,
-            )}
-          >
-            the redirect and host checks
-          </Link>
-          .
+          {t.rich("link.headerDetail", {
+            headers: (chunks) => (
+              <Link
+                href="/checks/category/headers"
+                // Inline boxes: the padding grows the tappable area without
+                // moving a line of the sentence.
+                className={cn(
+                  "rounded-sm py-1.5 text-primary hover:underline",
+                  focus.ring,
+                )}
+              >
+                {chunks}
+              </Link>
+            ),
+            hosts: (chunks) => (
+              <Link
+                href="/checks/category/host-validation"
+                className={cn(
+                  "rounded-sm py-1.5 text-primary hover:underline",
+                  focus.ring,
+                )}
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
 
-        <SeoFaq items={FAQ} heading="Checking a link, answered" />
+        <SeoFaq items={faq} heading={t("link.faqHeading")} />
       </div>
 
       <ScanCta
-        heading="Check a link now"
-        body={`Paste any URL and ${APP_NAME} traces it to its destination and grades what it finds. Free tier, no signup, no agent to install.`}
+        heading={t("link.ctaHeading")}
+        body={t("link.ctaBody", { app: APP_NAME })}
       />
     </SeoPageShell>
   );

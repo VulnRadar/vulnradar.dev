@@ -7,8 +7,11 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render as renderBare, screen } from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 import "../../_helpers/dom";
+
+const render = (ui: React.ReactElement) => renderBare(<Intl>{ui}</Intl>);
 
 let signedIn = false;
 vi.mock("@/components/providers/auth-provider", () => ({

@@ -15,8 +15,7 @@ import { PLANS } from "@/lib/billing/catalog";
  * has to read it.
  *
  * A plain .ts module, not a const inside one of the "use client" section
- * components, so the server-rendered FAQ data in app/pricing/pricing-model-faq.ts
- * can import the same string instead of keeping a fourth copy of the claim.
+ * components, so every place that states the claim shares the one answer.
  */
 export const EVERY_PLAN_KEEPS_HISTORY = PLANS.every(
   (plan) =>
@@ -25,7 +24,11 @@ export const EVERY_PLAN_KEEPS_HISTORY = PLANS.every(
     ] === -1,
 );
 
-/** Reads as the object of "paid plans raise ..." / "pay when you want ...". */
-export const WHAT_PAYING_BUYS = EVERY_PLAN_KEEPS_HISTORY
-  ? "more scans a day, more running at once, and higher API and team limits"
-  : "more scans a day and a longer scan history";
+/**
+ * The pricing message that finishes "paid plans raise ..." / "pay when you
+ * want ...", as a noun phrase. The words are in the pricing catalog, one per
+ * language; what stays here is which of the two is true.
+ */
+export const WHAT_PAYING_BUYS_KEY = EVERY_PLAN_KEEPS_HISTORY
+  ? "buysCapacity"
+  : "buysCapacityHistory";

@@ -12,6 +12,22 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 
+const server = vi.hoisted(() => ({ locale: "en" }));
+
+// The page reads its words through getTranslations, which needs a request.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  const { getMessages } = await import("@/lib/i18n/messages");
+  return {
+    getTranslations: async (namespace: string) =>
+      createTranslator({
+        locale: server.locale,
+        messages: await getMessages(server.locale as "en"),
+        namespace: namespace as "result",
+      }),
+  };
+});
+
 vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: async () => "security@example.com",
 }));
@@ -23,6 +39,7 @@ vi.mock("@/components/shared/public-page-shell", () => ({
 
 import SecurityPage from "@/app/security/page";
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
+import { loadLocale } from "../../lib/i18n/_messages";
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const source = readFileSync(path.join(ROOT, "app/security/page.tsx"), "utf8");
@@ -60,5 +77,43 @@ describe("/security", () => {
   it("has no bare rounded and no bare text-primary link left", () => {
     expect(source).not.toMatch(/(?:^|[\s"'`])rounded(?=[\s"'`])/m);
     expect(source).not.toContain('className="text-primary hover:underline"');
+  });
+});
+
+describe("/security in German", () => {
+  const de = loadLocale("de").marketing as unknown as {
+    security: {
+      kicker: string;
+      title: string;
+      toc: Record<string, string>;
+      expect: { ackTime: string };
+    };
+  };
+  const en = loadLocale("en").marketing as unknown as typeof de;
+
+  async function render(): Promise<string> {
+    server.locale = "de";
+    try {
+      return renderToStaticMarkup(await SecurityPage());
+    } finally {
+      server.locale = "en";
+    }
+  }
+
+  it("reads the headline, the kicker and the section names from the catalog", async () => {
+    const html = await render();
+    expect(html).toContain(de.security.title);
+    expect(html).toContain(de.security.kicker);
+    for (const label of Object.values(de.security.toc)) {
+      expect(html, label).toContain(label.replace(/&/g, "&amp;"));
+    }
+    expect(html).not.toContain(en.security.title);
+    expect(html).not.toContain("What happens next");
+  });
+
+  it("pluralises the acknowledgement window for German", async () => {
+    const html = await render();
+    expect(html).toContain(`Innerhalb von ${SECURITY_ACK_HOURS} Stunden`);
+    expect(html).not.toContain("Within");
   });
 });

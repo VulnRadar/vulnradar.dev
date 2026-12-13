@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { PowerOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
@@ -25,6 +26,7 @@ import { readErrorEnvelope } from "@/lib/api/client";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 
 export default function DemoPage() {
+  const t = useTranslations("demo");
   const { featureDemoMode, loaded } = useClientConfig();
 
   // `loaded` here, unlike the landing entry points: this page already renders
@@ -35,11 +37,11 @@ export default function DemoPage() {
       <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
         <EmptyState
           icon={PowerOff}
-          title="Demo mode is turned off"
-          description="This deployment runs with the demo disabled, so there is no no-account scan to run here. Create a free account and scan from the dashboard instead."
+          title={t("disabledTitle")}
+          description={t("disabledBody")}
           action={
             <Button asChild size="lg" shape="pill" className="h-11 px-6">
-              <Link href={ROUTES.SIGNUP}>Create a free account</Link>
+              <Link href={ROUTES.SIGNUP}>{t("createAccount")}</Link>
             </Button>
           }
         />
@@ -73,7 +75,6 @@ function DemoPageContent() {
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
   );
-  const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [errorCode, setErrorCode] = useState<string | undefined>();
@@ -86,7 +87,6 @@ function DemoPageContent() {
   async function handleSelfScan(requestedUrl?: string) {
     setStatus("scanning");
     setResult(null);
-    setError(null);
     setErrorDetails(null);
     setErrorStatus(null);
     setErrorCode(undefined);
@@ -118,12 +118,13 @@ function DemoPageContent() {
       const data = await res.json();
 
       if (!res.ok) {
-        // The v4 envelope: the sentence in error, the reason a target is
-        // refused and the demo budget left on this connection in details.
+        // The v4 envelope. Its sentence is English and is never shown: the
+        // error screen words each case from the status and the code. What is
+        // read from it is the reason a target is refused (written by an admin)
+        // and the demo budget left on this connection.
         const envelope = readErrorEnvelope(data);
         const reason = envelope.details?.reason;
         const remaining = envelope.details?.remaining;
-        setError(envelope.error || "Scan failed");
         setErrorDetails(typeof reason === "string" ? reason : null);
         setErrorStatus(res.status);
         setErrorCode(envelope.code);
@@ -140,7 +141,6 @@ function DemoPageContent() {
       // Cancel aborts the request on purpose and has already put the page
       // back on the form: that is not an error to report.
       if (controller.signal.aborted) return;
-      setError("Check your connection and try again.");
       setStatus("error");
     }
   }
@@ -154,12 +154,17 @@ function DemoPageContent() {
     handleSelfScan(target);
   }, [requestedTarget]);
 
+  // Named here so the JSX below reads as two conditions, not as status words.
+  const showsHero =
+    status === "idle" || status === "scanning" || status === "error";
+  const isDone = status === "done";
+
   return (
     <>
       {/* Idle, scanning and failed share one hero: the title, the Target,
           Checks and Account panel and the "why we let you scan us" band stay
           put, and only what sits under the lede changes. */}
-      {(status === "idle" || status === "scanning" || status === "error") && (
+      {showsHero && (
         <>
           <DemoHero
             scansRemaining={scansRemaining}
@@ -177,7 +182,6 @@ function DemoPageContent() {
                 />
               ) : status === "error" ? (
                 <DemoError
-                  error={error || "An error occurred"}
                   details={errorDetails || undefined}
                   statusCode={errorStatus}
                   code={errorCode}
@@ -196,7 +200,7 @@ function DemoPageContent() {
       )}
 
       {/* Results */}
-      {status === "done" && result && (
+      {isDone && result && (
         <>
           {selectedIssue ? (
             <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">

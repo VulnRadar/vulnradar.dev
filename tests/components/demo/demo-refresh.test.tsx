@@ -7,10 +7,18 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render as renderBare,
+  screen,
+} from "@testing-library/react";
+import { Intl } from "../../_helpers/intl";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import "../../_helpers/dom";
+
+const render = (ui: React.ReactElement) => renderBare(<Intl>{ui}</Intl>);
 
 let signedIn = false;
 vi.mock("@/components/providers/auth-provider", () => ({

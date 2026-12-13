@@ -1,1 +1,83 @@
-{}
+{
+  "disabledTitle": "Der Demo-Modus ist ausgeschaltet",
+  "disabledBody": "Diese Installation läuft mit deaktivierter Demo, daher gibt es hier keinen Scan ohne Konto. Erstelle stattdessen ein kostenloses Konto und scanne über das Dashboard.",
+  "createAccount": "Kostenloses Konto erstellen",
+  "goDashboard": "Zum Dashboard",
+  "signIn": "Anmelden",
+  "seeLimits": "Limits ansehen",
+  "runAgain": "Scan erneut starten",
+  "scanHost": "{host} über dein Dashboard scannen",
+  "keepResult": "Erstelle ein kostenloses Konto, um dieses Ergebnis zu behalten und eine E-Mail zu bekommen, wenn sich {host} ändert.",
+  "keepResultRich": "Erstelle ein kostenloses Konto, um dieses Ergebnis zu behalten und eine E-Mail zu bekommen, wenn sich <mono>{host}</mono> ändert.",
+  "heroTitle": "Richte es zuerst auf uns.",
+  "heroLede": "Das lässt den echten Scanner gegen die eigene {app}-Installation laufen und zeigt dir den ganzen Bericht, auch alles, was bei uns durchfällt. Nichts ist vorab gerendert, und nichts wird herausgefiltert, damit wir besser dastehen.",
+  "run": "Scan starten",
+  "starting": "Wird gestartet",
+  "ownUrlLabel": "Die Adresse deiner Website",
+  "ownUrlPlaceholder": "oder scanne deine eigene: example.com",
+  "scanIt": "Scannen",
+  "scansLeft": "Auf dieser Verbindung sind noch {remaining} von {limit} Demo-Scans übrig.",
+  "target": "Ziel",
+  "checks": "Prüfungen",
+  "checksValue": "Das volle Set, {checks}, wie bei einem Scan mit Konto",
+  "account": "Konto",
+  "accountFree": "Nicht nötig. {limit} Läufe pro Verbindung, danach bekommt ein kostenloses Konto {free} Scans pro Tag ohne Karte.",
+  "accountSignup": "Nicht nötig. {limit} Läufe pro Verbindung, danach registrierst du dich, um weiterzumachen.",
+  "seconds": "{seconds} s",
+  "runningChecks": "{checks} Prüfungen laufen",
+  "progress": "Scan-Fortschritt",
+  "step": {
+    "connect": "Host wird aufgelöst und die Verbindung geöffnet",
+    "headers": "Antwort-Header und Cookie-Flags werden gelesen",
+    "tls": "TLS-Handshake wird abgeschlossen und die Zertifikatskette geprüft",
+    "dns": "DNS-, SPF-, DMARC- und CAA-Einträge werden aufgelöst",
+    "secrets": "HTML und verlinktes JavaScript werden nach offenliegenden Geheimnissen durchsucht"
+  },
+  "cancel": "Abbrechen",
+  "scanningNote": "Die Module laufen parallel, daher ist das meist nach ein paar Sekunden vorbei. Ein langsamer DNS-Resolver oder eine lange Zertifikatskette kann es in die Länge ziehen.",
+  "err": {
+    "blocked": {
+      "title": "Dieses Ziel ist gesperrt",
+      "body": "Die Demo scannt diese Adresse nicht."
+    },
+    "site": {
+      "title": "Diese Website wurde zu oft per Demo gescannt",
+      "body": "Andere Besucher haben diese Website zuletzt oft gescannt. Probiere eine andere Adresse oder komm später wieder."
+    },
+    "limit": {
+      "title": "Demo-Limit erreicht",
+      "body": "Diese Verbindung hat ihre Demo-Scans vorerst aufgebraucht. Versuche es später erneut oder erstelle ein kostenloses Konto, um weiter zu scannen."
+    },
+    "address": {
+      "title": "Adresse prüfen",
+      "body": "Das sieht nicht nach einer Website-Adresse aus, die der Scanner öffnen kann. Prüfe sie und versuche es erneut."
+    },
+    "unreachable": {
+      "title": "Der Scanner ist nicht erreichbar",
+      "body": "Prüfe deine Verbindung und versuche es erneut."
+    },
+    "failed": {
+      "title": "Der Scan wurde nicht abgeschlossen",
+      "body": "Der Scanner konnte diesen Lauf nicht abschließen. Vielleicht ist die Website nicht erreichbar, oder beim Scanner läuft gerade etwas schief."
+    }
+  },
+  "btnBack": "Zurück zum Formular",
+  "btnEdit": "Adresse bearbeiten",
+  "btnRetry": "Erneut versuchen",
+  "blockedHelp": "Wenn du denkst, dass dieses Ziel erlaubt sein sollte, schreib <link>unserem Support-Team</link>.",
+  "whyTitle": "Warum du uns scannen darfst",
+  "whyP1": "Ein Sicherheitstool, das seine eigenen Prüfungen nicht an sich selbst laufen lässt, verlangt viel Vertrauen. Deshalb ist das Ziel der Demo genau diese Installation, live, mit denselben Prüfungen und denselben Schweregrad-Regeln wie bei jeder anderen URL.",
+  "whyP2": "Manchmal findet er etwas. Dann steht es im Bericht, den du gleich siehst, und wird nicht stillschweigend unterdrückt. Funde in unserer eigenen Infrastruktur werden wie alles andere als Issues im <link>öffentlichen Repository</link> angelegt.",
+  "whyQuote": "Wenn {app} sagt, dass hier ein Header fehlt, fehlt er wirklich. Du kannst die Antwort selbst prüfen.",
+  "keepTitle": "Diesen Bericht behalten",
+  "keepBody": "Die Demo speichert nicht, was sie scannt. Erstelle ein kostenloses Konto und scanne diese Website erneut über dein Dashboard, dann wird dieser Lauf und jeder weitere in deinem Verlauf gespeichert, sodass du sie vergleichen kannst.",
+  "keepBodyFree": "Die Demo speichert nicht, was sie scannt. Erstelle ein kostenloses Konto und scanne diese Website erneut über dein Dashboard, dann wird dieser Lauf und jeder weitere in deinem Verlauf gespeichert, sodass du sie vergleichen kannst. Kostenlos sind {free} Scans pro Tag, ohne Karte.",
+  "keepLeft": "Verbleibende Demo-Scans: {remaining} von {limit}",
+  "scanComplete": "Scan abgeschlossen",
+  "resultClean": "Bei diesem Lauf kam nichts zurück. Der ganze Bericht steht unten, genau so, wie der Scanner ihn erzeugt hat.",
+  "resultIssues": "Der Scanner hat {count, plural, one {# Problem} other {# Probleme}} gemeldet, dazu alles, was er zur Information notiert hat. Alles, was er gefunden hat, steht unten, ungefiltert.",
+  "ctaOwnTitle": "Richte es jetzt auf etwas, das dir gehört",
+  "ctaTryTitle": "Das war unsere Website. Probier deine aus.",
+  "ctaOwnBody": "Das Dashboard scannt jede URL, die du kontrollierst, bewahrt den Verlauf auf und gibt dieselben Ergebnisse an die API weiter.",
+  "ctaAnonBody": "Mit einem Konto bekommst du deine eigenen URLs, einen gespeicherten Verlauf, den du später vergleichen kannst, und ein API-Token für CI."
+}

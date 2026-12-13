@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Check, LayoutDashboard, RefreshCw } from "lucide-react";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -30,6 +31,7 @@ export function DemoResultsHeader({
   result,
   onScanAgain,
 }: DemoResultsHeaderProps) {
+  const t = useTranslations("demo");
   const { me } = useAuth();
   const isLoggedIn = !!me?.userId;
 
@@ -51,7 +53,7 @@ export function DemoResultsHeader({
             }`}
           >
             <Check className="h-4 w-4" aria-hidden="true" />
-            Scan complete
+            {t("scanComplete")}
           </p>
 
           <h1 className="break-all font-mono text-xl font-semibold tracking-tight sm:text-3xl">
@@ -60,16 +62,20 @@ export function DemoResultsHeader({
 
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {isPassing
-              ? "Nothing came back on this run. The whole report is below, exactly as the scanner produced it."
-              : `The scanner returned ${issues} ${issues === 1 ? "issue" : "issues"} plus whatever it noted for information. Everything it found is below, unfiltered.`}
+              ? t("resultClean")
+              : t("resultIssues", { count: issues })}
           </p>
 
           {/* What crosses sign-up is the target, so say what the account is
               for in terms of it. */}
           {!isLoggedIn && links && (
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Create a free account to keep this result and get an email when{" "}
-              <span className="break-all font-mono">{links.host}</span> changes.
+              {t.rich("keepResultRich", {
+                mono: (chunks) => (
+                  <span className="break-all font-mono">{chunks}</span>
+                ),
+                host: links.host,
+              })}
             </p>
           )}
         </div>
@@ -81,21 +87,19 @@ export function DemoResultsHeader({
             className="gap-2 sm:w-auto"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Run scan again
+            {t("runAgain")}
           </Button>
           {isLoggedIn ? (
             <Button asChild className="gap-2 max-sm:h-11" data-primary-action>
               <Link href={links?.dashboard ?? ROUTES.DASHBOARD}>
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                {links
-                  ? `Scan ${links.host} from your dashboard`
-                  : "Go to Dashboard"}
+                {links ? t("scanHost", { host: links.host }) : t("goDashboard")}
               </Link>
             </Button>
           ) : (
             <Button asChild className="gap-2 max-sm:h-11" data-primary-action>
               <Link href={links?.signup ?? ROUTES.SIGNUP}>
-                Create a free account
+                {t("createAccount")}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>

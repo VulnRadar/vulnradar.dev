@@ -1,1 +1,173 @@
-{}
+{
+  "donate": {
+    "title": "Support {app}",
+    "body": "{app} is GPL-3.0 and free to self-host. Donations pay for the hosting behind the public instance and the time spent chasing false positives out of the detection engine.",
+    "redirecting": "Redirecting to Stripe",
+    "continue": "Continue to Stripe",
+    "fallback": "Not moving? Use the button above. Payment is handled entirely by Stripe."
+  },
+  "security": {
+    "kicker": "Security: responsible disclosure",
+    "title": "Report a security issue",
+    "intro": "{app} is a security scanner, so we hold our own code to the same bar. If you have found a vulnerability, we want to hear about it before anyone else does. This page is the one place that tells you how to reach us, what we treat as in scope, and what you can expect once you hit send.",
+    "toc": {
+      "report": "Reporting a vulnerability",
+      "include": "What to put in the report",
+      "expect": "What happens next",
+      "inScope": "In scope",
+      "outOfScope": "Out of scope",
+      "safeHarbor": "Safe harbor",
+      "disclosure": "Coordinated disclosure"
+    },
+    "callout": {
+      "title": "Email us, do not open a public issue",
+      "send": "Send your report to <mail>our security team</mail>. Start the subject line with <code>[SECURITY]</code> so it routes straight to the people who can act on it.",
+      "noPublic": "Please do not open a public GitHub issue, post it in a discussion, or drop it in Discord. A public report tips off attackers while the hole is still open. Email keeps it between us until there is a fix.",
+      "pgp": "We do not publish a PGP key yet. If a report has to be encrypted, say so in a first plaintext email (no secrets in that one) and we will set up a channel."
+    },
+    "report": {
+      "p1": "Email <mail>our security team</mail> with enough detail for us to reproduce the problem. If you would rather not email, the <contact>contact form</contact> reaches us too, but it delivers to the general support mailbox rather than this address, and it cannot carry an attachment. Email is faster and lets you send a proof of concept.",
+      "p2": "One report per issue is easier for both of us to track. If you found several unrelated problems, send them separately so each gets its own thread and its own fix."
+    },
+    "include": {
+      "lead": "The more of this you include, the faster we can confirm and fix it:",
+      "what": "What the vulnerability is and what an attacker could actually do with it.",
+      "steps": "Step-by-step instructions to reproduce it, or a short proof-of-concept.",
+      "affected": "The affected URL, endpoint, or component, plus the version or commit SHA if you know it.",
+      "env": "Whether you are testing the hosted service or a self-hosted deployment.",
+      "credit": "The name or handle you want credited, if you want credit at all."
+    },
+    "expect": {
+      "lead": "You are not shouting into a void. Here is the timeline we hold ourselves to once a valid report lands:",
+      "ack": "We acknowledge your report",
+      "ackTime": "Within {count, plural, one {# hour} other {# hours}}",
+      "assess": "We send an initial assessment",
+      "assessTime": "Within 5 business days",
+      "fix": "We ship a fix",
+      "fixTime": "Depends on severity",
+      "disclose": "We coordinate public disclosure",
+      "discloseTime": "With you, typically around 90 days",
+      "outro": "If a report turns out to be a duplicate or out of scope, we will tell you that too, rather than leaving you guessing."
+    },
+    "inScope": {
+      "lead": "Things we very much want reports about:",
+      "auth": "Authentication, authorization, and session handling.",
+      "injection": "Injection of any kind: XSS, SQL injection, SSRF, command injection.",
+      "disclosure": "Information disclosure: other users' PII, API keys, or scan results.",
+      "rate": "Rate-limit and quota bypasses.",
+      "billing": "Billing and Stripe integration bugs.",
+      "scanner": "Scanner correctness: a check that misses a real vulnerability.",
+      "selfHost": "Self-hosted deployment security: Docker, secrets, environment variables."
+    },
+    "outOfScope": {
+      "lead": "Reports we will most likely close without a fix:",
+      "dos": "Denial of service through large or expensive scan requests. We rate-limit those on purpose.",
+      "thirdParty": "Issues in third-party services we do not control, such as Stripe itself.",
+      "raw": "Raw scanner output with no demonstrated impact.",
+      "theoretical": "Theoretical findings with no concrete attack path.",
+      "selfHosted": "Self-hosted deployments that skip our hardening guide.",
+      "headers": "Missing security headers on pages that carry no sensitive data."
+    },
+    "safeHarbor": {
+      "p1": "If you make a good-faith effort to follow this policy, we will treat your research as authorized. We will not pursue legal action against you or ask a third party to, and we will not report you to law enforcement for the testing itself.",
+      "lead2": "Good faith means, concretely:",
+      "own": "Test only against your own account and your own targets, never another user's data.",
+      "stop": "Stop as soon as you have confirmed a vulnerability, do not go digging further into real data.",
+      "noDegrade": "Do not run attacks that degrade the service for others, such as sustained load or spam.",
+      "window": "Give us a reasonable window to fix the issue before you tell anyone else.",
+      "bounty": "This is not a paid bug bounty. We credit researchers who want it, but there is no cash reward."
+    },
+    "disclosure": {
+      "p1": "We disclose fixed issues publicly, and we would like you to be part of that. We aim to coordinate a disclosure date with you once a fix is out, usually around 90 days after the report, sooner for a small fix and longer for anything that needs a careful rollout.",
+      "p2": "The machine-readable version of this policy lives at <wellknown>/.well-known/security.txt</wellknown>, and the full written policy is in <securitymd>SECURITY.md</securitymd> in the repo, where you will also find how to verify a signed release."
+    },
+    "footer": "{app} is open source. Read the code, file non-security bugs, or open a pull request on <github>GitHub</github>. For anything that is not a security issue, use the <contact>contact page</contact>."
+  },
+  "tools": {
+    "crumbHome": "Home",
+    "crumbTools": "Tools",
+    "crumbApi": "API Scanner",
+    "crumbLink": "Link Checker",
+    "index": {
+      "title": "Free security tools",
+      "lede": "Focused, single-purpose views of the {app} scanner. Each one runs the same detection engine against a URL you paste, no signup and nothing to install.",
+      "apiName": "API Scanner",
+      "apiTagline": "Scan an API endpoint online",
+      "apiBody": "Point it at an API URL and check CORS policy, rate-limit headers, GraphQL introspection, and exposed OpenAPI docs. No agent, no Postman collection to import.",
+      "linkName": "Link & Redirect Checker",
+      "linkTagline": "See where a link really goes",
+      "linkBody": "Follow a URL's redirect chain and check its security headers, TLS, and reputation, including links sitting behind Cloudflare. Useful before you click something you were sent.",
+      "more": "Looking for the whole picture? <link>Browse every check {app} runs</link>.",
+      "ctaHeading": "Run the full scanner",
+      "ctaBody": "These tools are slices of one engine. Run the complete scan to get every category at once, with severity, evidence, and a fix for each finding."
+    },
+    "api": {
+      "title": "API scanner, online",
+      "lede": "Paste an API URL and {app} checks it the way an attacker would probe it from the outside: CORS, rate limiting, GraphQL introspection, and any OpenAPI document you left reachable. No agent to install, just paste a URL.",
+      "cors": "CORS policy: reflected origins, wildcard with credentials, null origin trust.",
+      "rate": "Rate-limit headers: whether the API advertises any throttling at all.",
+      "graphql": "GraphQL introspection reachable in production.",
+      "openapi": "Exposed OpenAPI / Swagger documents describing every route.",
+      "checksHeading": "The {count} checks that matter most on an API",
+      "checksLead": "Picked across categories, because CORS and Swagger findings are not all filed under API. Each one has its own fix guide. <link>See all {count} API checks</link>.",
+      "faqHeading": "Scanning an API, answered",
+      "faq": {
+        "install": {
+          "q": "Can I scan an API without installing anything?",
+          "a": "Yes. Paste the API URL, or call the REST API, and the checks run from our servers against that URL. There is no agent, proxy, or Postman collection to import."
+        },
+        "kinds": {
+          "q": "What kinds of API issues does it find?",
+          "a": "CORS policy mistakes, missing rate-limit headers, GraphQL introspection left enabled, and exposed OpenAPI or Swagger documents that hand an attacker a map of every route."
+        },
+        "graphql": {
+          "q": "Does it work on GraphQL and REST?",
+          "a": "Both. It checks REST endpoints for header and CORS issues and specifically looks for GraphQL introspection being reachable in production."
+        }
+      },
+      "ctaHeading": "Scan your API now",
+      "ctaBody": "{app} runs the full API check set against a URL in seconds, then shows the exact evidence and fix for every finding. Free tier, no card."
+    },
+    "link": {
+      "title": "Check where a link really goes",
+      "lede": "Paste a URL and {app} follows it end to end: the redirect chain, the security headers, the TLS, and the reputation of wherever it lands, including links sitting behind Cloudflare. It is the check to run before you click something you were sent.",
+      "hops": "{count, plural, one {# hop} other {# hops}}",
+      "moved": "moved permanently",
+      "found": "found",
+      "land": "you land here",
+      "atDestination": "At the destination",
+      "traceCert": "certificate issued",
+      "traceMissing": "missing",
+      "traceAgo": "{count, plural, one {# day ago} other {# days ago}}",
+      "traceNoListing": "no listing",
+      "caption": "An illustrative trace on reserved example domains. A real one names your link’s actual hops, and every line at the destination is a finding with the same ID, severity, and fix you would get from a full scan.",
+      "whatHeading": "What it looks at",
+      "chainTitle": "The redirect chain",
+      "chainBody": "Every hop a URL makes and the destination it finally lands on, so a shortened or cloaked link cannot hide where it goes.",
+      "headersTitle": "The security headers",
+      "headersBody": "HSTS, CSP, X-Frame-Options, and the rest, exactly as the origin (and any Cloudflare layer in front of it) returns them.",
+      "tlsTitle": "The TLS and certificate",
+      "tlsBody": "Whether the connection is really encrypted, the certificate is valid and current, and the page is not mixing HTTP resources into an HTTPS load.",
+      "reputationTitle": "The destination's reputation",
+      "reputationBody": "The final host is checked against Google Web Risk for known malware, phishing, and unwanted-software listings.",
+      "headerDetail": "Want the header detail on its own? <headers>Browse the security header checks</headers> or <hosts>the redirect and host checks</hosts>.",
+      "faqHeading": "Checking a link, answered",
+      "faq": {
+        "cloudflare": {
+          "q": "Does this work on links behind Cloudflare?",
+          "a": "Yes. {app} requests the URL the same way a browser does, so a site sitting behind Cloudflare is checked normally: you see the redirect chain, the security headers Cloudflare and the origin return, and the reputation of the final destination."
+        },
+        "shortened": {
+          "q": "Can I see where a shortened or redirecting link ends up?",
+          "a": "Yes. The scan follows the redirect chain and reports the final URL, so you can see where a link actually lands before you click it."
+        },
+        "free": {
+          "q": "Is it really free?",
+          "a": "The free tier needs no card. {app} is also open source under GPL-3.0, so you can self-host it and check links entirely on your own infrastructure."
+        }
+      },
+      "ctaHeading": "Check a link now",
+      "ctaBody": "Paste any URL and {app} traces it to its destination and grades what it finds. Free tier, no signup, no agent to install."
+    }
+  }
+}

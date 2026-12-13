@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { PricingFeatures } from "@/components/pricing/pricing-features";
@@ -44,9 +45,10 @@ const SPEC_ROW_COUNT = 5;
  * second copy of the page's width.
  */
 export function PricingSkeleton() {
+  const t = useTranslations("pricing");
   return (
     <PublicPageShell fullBleed>
-      <div role="status" aria-live="polite" aria-label="Loading pricing">
+      <div role="status" aria-live="polite" aria-label={t("loading")}>
         {/* PricingHero: on the page surface with no rule under it, like the
             real one. */}
         <section>

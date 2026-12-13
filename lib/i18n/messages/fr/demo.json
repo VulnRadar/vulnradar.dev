@@ -1,1 +1,83 @@
-{}
+{
+  "disabledTitle": "Le mode démo est désactivé",
+  "disabledBody": "Ce déploiement fonctionne avec la démo désactivée : il n'y a donc pas d'analyse sans compte à lancer ici. Créez un compte gratuit et analysez depuis le tableau de bord.",
+  "createAccount": "Créer un compte gratuit",
+  "goDashboard": "Aller au tableau de bord",
+  "signIn": "Se connecter",
+  "seeLimits": "Voir les limites",
+  "runAgain": "Relancer l'analyse",
+  "scanHost": "Analyser {host} depuis votre tableau de bord",
+  "keepResult": "Créez un compte gratuit pour conserver ce résultat et recevoir un e-mail quand {host} change.",
+  "keepResultRich": "Créez un compte gratuit pour conserver ce résultat et recevoir un e-mail quand <mono>{host}</mono> change.",
+  "heroTitle": "Pointez-le d'abord sur nous.",
+  "heroLede": "Ceci lance le vrai scanner contre le déploiement de {app} lui-même et vous montre le rapport complet, y compris tout ce que nous ratons. Rien n'est pré-calculé et rien n'est filtré pour nous donner meilleure allure.",
+  "run": "Lancer l'analyse",
+  "starting": "Démarrage",
+  "ownUrlLabel": "L'adresse de votre site web",
+  "ownUrlPlaceholder": "ou analysez le vôtre : example.com",
+  "scanIt": "Analyser",
+  "scansLeft": "Il reste {remaining} analyses de démonstration sur {limit} pour cette connexion.",
+  "target": "Cible",
+  "checks": "Vérifications",
+  "checksValue": "L'ensemble complet, {checks}, comme pour une analyse connectée",
+  "account": "Compte",
+  "accountFree": "Pas obligatoire. {limit} lancements par connexion, puis un compte gratuit donne {free} analyses par jour sans carte.",
+  "accountSignup": "Pas obligatoire. {limit} lancements par connexion, puis inscrivez-vous pour continuer.",
+  "seconds": "{seconds} s",
+  "runningChecks": "Exécution de {checks} vérifications",
+  "progress": "Progression de l'analyse",
+  "step": {
+    "connect": "Résolution de l'hôte et ouverture de la connexion",
+    "headers": "Lecture des en-têtes de réponse et des attributs des cookies",
+    "tls": "Finalisation de la négociation TLS et parcours de la chaîne de certificats",
+    "dns": "Résolution des enregistrements DNS, SPF, DMARC et CAA",
+    "secrets": "Analyse du HTML et du JavaScript lié à la recherche de secrets exposés"
+  },
+  "cancel": "Annuler",
+  "scanningNote": "Les modules tournent en parallèle, donc c'est en général terminé en quelques secondes. Un résolveur DNS lent ou une longue chaîne de certificats peut l'allonger.",
+  "err": {
+    "blocked": {
+      "title": "Cette cible est interdite",
+      "body": "La démo n'analysera pas cette adresse."
+    },
+    "site": {
+      "title": "Ce site a reçu trop d'analyses de démonstration",
+      "body": "D'autres visiteurs ont beaucoup analysé ce site récemment. Essayez une autre adresse ou revenez plus tard."
+    },
+    "limit": {
+      "title": "Limite de la démo atteinte",
+      "body": "Cette connexion a épuisé ses analyses de démonstration pour le moment. Réessayez plus tard ou créez un compte gratuit pour continuer."
+    },
+    "address": {
+      "title": "Vérifiez l'adresse",
+      "body": "Cela ne ressemble pas à une adresse de site que le scanner peut ouvrir. Vérifiez-la et réessayez."
+    },
+    "unreachable": {
+      "title": "Impossible de joindre le scanner",
+      "body": "Vérifiez votre connexion et réessayez."
+    },
+    "failed": {
+      "title": "L'analyse ne s'est pas terminée",
+      "body": "Le scanner n'a pas pu terminer celle-ci. Le site est peut-être injoignable, ou le scanner traverse un mauvais moment."
+    }
+  },
+  "btnBack": "Retour au formulaire",
+  "btnEdit": "Modifier l'adresse",
+  "btnRetry": "Réessayer",
+  "blockedHelp": "Si vous pensez que cette cible devrait être autorisée, écrivez à <link>notre équipe d'assistance</link>.",
+  "whyTitle": "Pourquoi nous vous laissons nous analyser",
+  "whyP1": "Un outil de sécurité qui refuse d'exécuter ses propres vérifications sur lui-même vous demande beaucoup de confiance aveugle. La cible de la démo est donc ce déploiement, en direct, avec le même jeu de vérifications et les mêmes règles de gravité que n'importe quelle autre URL.",
+  "whyP2": "Parfois, il trouve des choses. Dans ce cas, elles figurent dans le rapport que vous allez voir, et ne sont pas supprimées discrètement. Les résultats sur notre propre infrastructure sont déposés comme tickets dans <link>le dépôt public</link>, comme le reste.",
+  "whyQuote": "Si {app} dit qu'un en-tête manque ici, il manque vraiment. Vous pouvez vérifier la réponse vous-même.",
+  "keepTitle": "Conserver ce rapport",
+  "keepBody": "La démo ne conserve pas ce qu'elle analyse. Créez un compte gratuit, analysez de nouveau ce site depuis votre tableau de bord, et cette exécution ainsi que toutes les suivantes sont gardées dans votre historique pour que vous puissiez les comparer.",
+  "keepBodyFree": "La démo ne conserve pas ce qu'elle analyse. Créez un compte gratuit, analysez de nouveau ce site depuis votre tableau de bord, et cette exécution ainsi que toutes les suivantes sont gardées dans votre historique pour que vous puissiez les comparer. Le gratuit offre {free} analyses par jour, sans carte.",
+  "keepLeft": "Analyses de démonstration restantes : {remaining} sur {limit}",
+  "scanComplete": "Analyse terminée",
+  "resultClean": "Rien n'est remonté lors de cette exécution. Le rapport complet est ci-dessous, tel que le scanner l'a produit.",
+  "resultIssues": "Le scanner a renvoyé {count, plural, one {# problème} other {# problèmes}}, plus ce qu'il a noté à titre d'information. Tout ce qu'il a trouvé est ci-dessous, sans filtre.",
+  "ctaOwnTitle": "Pointez-le maintenant sur quelque chose qui vous appartient",
+  "ctaTryTitle": "C'était notre site. Essayez le vôtre.",
+  "ctaOwnBody": "Le tableau de bord analyse n'importe quelle URL que vous contrôlez, garde l'historique et donne les mêmes résultats à l'API.",
+  "ctaAnonBody": "Un compte vous donne vos propres URL, un historique conservé à comparer plus tard et un jeton d'API pour la CI."
+}

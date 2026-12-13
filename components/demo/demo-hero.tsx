@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   APP_NAME,
@@ -37,6 +38,7 @@ export function DemoHero({
   panel,
   hideForm,
 }: DemoHeroProps) {
+  const t = useTranslations("demo");
   // Resolved after mount so the server and the first client render agree.
   const [target, setTarget] = useState(FALLBACK_ORIGIN);
   const [ownUrl, setOwnUrl] = useState("");
@@ -57,13 +59,10 @@ export function DemoHero({
                 whether it is waiting, scanning, showing an error or showing
                 the report. */}
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-4 text-balance">
-              Point it at us first.
+              {t("heroTitle")}
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty mb-6 max-w-xl">
-              This runs the real scanner against {APP_NAME}&apos;s own
-              deployment and shows you the whole report, including whatever we
-              fail. Nothing is pre-rendered and nothing is filtered out to make
-              us look better.
+              {t("heroLede", { app: APP_NAME })}
             </p>
 
             {panel ?? (
@@ -75,7 +74,7 @@ export function DemoHero({
                 disabled={isLoading || spent}
               >
                 <Play className="h-4 w-4" aria-hidden="true" />
-                {isLoading ? "Starting" : "Run scan"}
+                {isLoading ? t("starting") : t("run")}
               </Button>
             )}
 
@@ -97,7 +96,7 @@ export function DemoHero({
                 }}
               >
                 <label htmlFor="demo-own-url" className="sr-only">
-                  Your website address
+                  {t("ownUrlLabel")}
                 </label>
                 <input
                   id="demo-own-url"
@@ -106,7 +105,7 @@ export function DemoHero({
                   autoComplete="url"
                   value={ownUrl}
                   onChange={(e) => setOwnUrl(e.target.value)}
-                  placeholder="or scan your own: example.com"
+                  placeholder={t("ownUrlPlaceholder")}
                   disabled={isLoading}
                   /* The field shows focus with its own brighter border, never a
                      ring (CLAUDE.md, Focus). */
@@ -120,15 +119,17 @@ export function DemoHero({
                   data-primary-action
                   disabled={isLoading || spent || !ownUrl.trim()}
                 >
-                  Scan it
+                  {t("scanIt")}
                 </Button>
               </form>
             )}
 
             {scansRemaining !== null && (
               <p className="text-[13.5px] text-muted-foreground mt-4 tabular-nums">
-                {scansRemaining} of {DEMO_SCAN_LIMIT} demo scans left on this
-                connection.
+                {t("scansLeft", {
+                  remaining: scansRemaining,
+                  limit: DEMO_SCAN_LIMIT,
+                })}
               </p>
             )}
           </div>
@@ -136,27 +137,29 @@ export function DemoHero({
           <dl className="overflow-hidden rounded-xl border border-border bg-card divide-y divide-border/70 text-sm">
             <div className="px-5 py-4">
               <dt className="text-[12.5px] text-muted-foreground mb-1.5">
-                Target
+                {t("target")}
               </dt>
               <dd className="font-mono text-foreground break-all">{target}</dd>
             </div>
             <div className="px-5 py-4">
               <dt className="text-[12.5px] text-muted-foreground mb-1.5">
-                Checks
+                {t("checks")}
               </dt>
               <dd className="text-muted-foreground leading-relaxed">
-                The full set, {TOTAL_CHECKS_LABEL}, same as a signed-in scan
+                {t("checksValue", { checks: TOTAL_CHECKS_LABEL })}
               </dd>
             </div>
             <div className="px-5 py-4">
               <dt className="text-[12.5px] text-muted-foreground mb-1.5">
-                Account
+                {t("account")}
               </dt>
               <dd className="text-muted-foreground leading-relaxed">
-                Not required. {DEMO_SCAN_LIMIT} runs per connection, then{" "}
                 {BILLING_ENABLED && BILLING_PLAN_LIMITS.free > 0
-                  ? `a free account gets ${BILLING_PLAN_LIMITS.free} scans a day with no card.`
-                  : "sign up to keep going."}
+                  ? t("accountFree", {
+                      limit: DEMO_SCAN_LIMIT,
+                      free: BILLING_PLAN_LIMITS.free,
+                    })
+                  : t("accountSignup", { limit: DEMO_SCAN_LIMIT })}
               </dd>
             </div>
           </dl>

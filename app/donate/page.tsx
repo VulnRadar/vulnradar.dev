@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Heart } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { APP_NAME } from "@/lib/config/client-constants";
@@ -9,6 +10,7 @@ import { APP_NAME } from "@/lib/config/client-constants";
 const STRIPE_DONATE_URL = "https://buy.stripe.com/eVq5kEciX75B9y3eIG2Ji04";
 
 export default function DonatePage() {
+  const t = useTranslations("marketing.donate");
   useEffect(() => {
     // location.replace, not location.href: href left /donate in the history
     // stack, so pressing Back from Stripe returned here and re-fired the
@@ -30,12 +32,10 @@ export default function DonatePage() {
         />
 
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance text-foreground">
-          Support {APP_NAME}
+          {t("title", { app: APP_NAME })}
         </h1>
         <p className="text-muted-foreground leading-relaxed mb-8">
-          {APP_NAME} is GPL-3.0 and free to self-host. Donations pay for the
-          hosting behind the public instance and the time spent chasing false
-          positives out of the detection engine.
+          {t("body", { app: APP_NAME })}
         </p>
 
         <p
@@ -46,7 +46,7 @@ export default function DonatePage() {
             aria-hidden="true"
             className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin"
           />
-          Redirecting to Stripe
+          {t("redirecting")}
         </p>
 
         {/* Rendered unconditionally. The old version hid this button the moment
@@ -54,14 +54,13 @@ export default function DonatePage() {
             automatic redirect is blocked, this is the only way through, and it
             was replaced by a thank-you for a donation that had not happened. */}
         <Button asChild size="lg" className="h-11 px-6">
-          <a href={STRIPE_DONATE_URL}>Continue to Stripe</a>
+          <a href={STRIPE_DONATE_URL}>{t("continue")}</a>
         </Button>
         {/* Full-strength --muted-foreground: the token is tuned to 5.84:1 in
             light and 5.90:1 in dark, and a /70 variant took 12px text under
             AA in both. */}
         <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
-          Not moving? Use the button above. Payment is handled entirely by
-          Stripe.
+          {t("fallback")}
         </p>
       </div>
     </PublicPageShell>

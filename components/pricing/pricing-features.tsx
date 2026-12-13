@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { Check, Minus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { InfoHint } from "@/components/shared/info-hint";
 import { PlanSwitcher } from "./plan-switcher";
 import { DEFAULT_PHONE_PLAN_ID } from "./pricing-sections";
 import { PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
+import { useFormatters } from "@/lib/i18n/hooks";
+import type { Formatters } from "@/lib/i18n/format";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
 import {
   AI_USAGE_WINDOW_HOURS,
@@ -14,13 +17,25 @@ import {
   GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
 } from "@/lib/config/client-constants";
 
-type CellValue = boolean | string;
+/** A cell is a tick, a dash, or words. `unlimited` rides along with the words
+ *  because the highlight must not depend on what language they are in. */
+type CellValue = boolean | { text: string; unlimited?: boolean };
+
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+interface Words {
+  t: Translate;
+  fmt: Formatters;
+}
 
 /** -1 means unlimited, 0 means the tier does not get the feature at all. */
-function quota(n: number): CellValue {
-  if (n === -1) return "Unlimited";
+function quota(n: number, { t, fmt }: Words): CellValue {
+  if (n === -1) return { text: t("unlimited"), unlimited: true };
   if (n === 0) return false;
-  return n.toLocaleString();
+  return { text: fmt.number(n) ?? String(n) };
 }
 
 /**
@@ -32,8 +47,8 @@ function quota(n: number): CellValue {
  * own included row below). GitHub AI code review resets on this exact
  * same window through its own separate cap (see githubReviewQuota below).
  */
-function aiUsageQuota(n: number): CellValue {
-  return `${n.toLocaleString()} / ${AI_USAGE_WINDOW_HOURS}hr`;
+function aiUsageQuota(n: number, { t }: Words): CellValue {
+  return { text: t("aiWindow", { count: n, hours: AI_USAGE_WINDOW_HOURS }) };
 }
 
 /**
@@ -44,18 +59,22 @@ function aiUsageQuota(n: number): CellValue {
  * was denying a capability Free actually has (AUDIT-011#drift-23). Say what
  * the user gets instead.
  */
-function githubReviewQuota(n: number): CellValue {
+function githubReviewQuota(n: number, { t }: Words): CellValue {
   if (n === 0) {
-    return `1 free review / ${GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS}hr`;
+    return {
+      text: t("freeReview", { hours: GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS }),
+    };
   }
-  return `${n.toLocaleString()} / ${AI_USAGE_WINDOW_HOURS}hr`;
+  return { text: t("aiWindow", { count: n, hours: AI_USAGE_WINDOW_HOURS }) };
 }
 
-function retention(planId: string): CellValue {
+function retention(planId: string, { t }: Words): CellValue {
   const days =
     BILLING_HISTORY_RETENTION[planId as keyof typeof BILLING_HISTORY_RETENTION];
   if (days === undefined) return false;
-  return days === -1 ? "Unlimited" : `${days} days`;
+  return days === -1
+    ? { text: t("unlimited"), unlimited: true }
+    : { text: t("days", { count: days }) };
 }
 
 interface Row {
@@ -79,45 +98,46 @@ interface Section {
  * advertised number from the charged one, on the page where someone decides
  * what to pay (AUDIT-011#drift-10).
  */
-function buildSections(limits: AllPlanLimits): Section[] {
+function buildSections(limits: AllPlanLimits, words: Words): Section[] {
+  const { t } = words;
   const each = (field: keyof AllPlanLimits[keyof AllPlanLimits]) =>
     PLANS.map((p) => limits[p.id][field]);
 
   return [
     {
-      title: "Scanning",
+      title: t("secScanning"),
       rows: [
         {
-          label: "Scans per day",
-          values: each("dailyScans").map(quota),
+          label: t("rowScansPerDay"),
+          values: each("dailyScans").map((n) => quota(n, words)),
         },
         {
-          label: "Scans running at once",
-          values: each("concurrentScans").map(quota),
+          label: t("rowRunning"),
+          values: each("concurrentScans").map((n) => quota(n, words)),
         },
         {
-          label: "URLs per bulk request",
-          values: each("bulkScanUrls").map(quota),
+          label: t("rowBulk"),
+          values: each("bulkScanUrls").map((n) => quota(n, words)),
         },
         {
           // Enforced since crawl shipped, advertised nowhere until now: a user
           // met this cap as a 403 mid-crawl rather than as a plan difference
           // (AUDIT-011#drift-23).
-          label: "Pages per crawl",
-          values: each("crawlPages").map(quota),
+          label: t("rowCrawl"),
+          values: each("crawlPages").map((n) => quota(n, words)),
         },
         {
-          label: "Scheduled scans",
-          values: each("scheduledScans").map(quota),
+          label: t("rowScheduled"),
+          values: each("scheduledScans").map((n) => quota(n, words)),
         },
         {
-          label: "Scan history kept",
-          values: PLANS.map((p) => retention(p.id)),
+          label: t("rowHistory"),
+          values: PLANS.map((p) => retention(p.id, words)),
         },
       ],
     },
     {
-      title: "AI",
+      title: t("secAi"),
       rows: [
         // "AI chat & AI scan summaries" used to sit here as four identical
         // ticks. So did "REST API and bearer tokens" below, and every row of an
@@ -127,52 +147,59 @@ function buildSections(limits: AllPlanLimits): Section[] {
         // differ. They are stated once, in prose, in the strip under the plan
         // rail above (see UNIVERSAL in app/pricing/page.tsx).
         {
-          label: "AI finding verification",
-          values: each("aiTokensPerWindow").map(aiUsageQuota),
+          label: t("rowAiVerify"),
+          values: each("aiTokensPerWindow").map((n) => aiUsageQuota(n, words)),
         },
         {
-          label: "AI GitHub code review",
-          values: each("githubReviewTokensPerWindow").map(githubReviewQuota),
+          label: t("rowGithubReview"),
+          values: each("githubReviewTokensPerWindow").map((n) =>
+            githubReviewQuota(n, words),
+          ),
         },
       ],
     },
     {
-      title: "Live browser",
+      title: t("secBrowser"),
       rows: [
         {
-          label: "Live-browser minutes/month",
-          values: each("browserbaseMinutesPerMonth").map(quota),
+          label: t("rowBrowserMinutes"),
+          values: each("browserbaseMinutesPerMonth").map((n) =>
+            quota(n, words),
+          ),
         },
         {
-          label: "Priority queue for live-browser sessions",
+          label: t("rowBrowserPriority"),
           values: PLANS.map((p) => p.id !== "free"),
         },
       ],
     },
     {
-      title: "API & integrations",
+      title: t("secApi"),
       rows: [
         {
-          label: "API requests per day",
-          values: each("apiRequestsPerDay").map(quota),
+          label: t("rowApiRequests"),
+          values: each("apiRequestsPerDay").map((n) => quota(n, words)),
         },
-        { label: "API keys", values: each("apiKeys").map(quota) },
         {
-          label: "Webhook endpoints",
-          values: each("webhooks").map(quota),
+          label: t("rowApiKeys"),
+          values: each("apiKeys").map((n) => quota(n, words)),
+        },
+        {
+          label: t("rowWebhooks"),
+          values: each("webhooks").map((n) => quota(n, words)),
         },
       ],
     },
     {
-      title: "Team",
+      title: t("secTeam"),
       rows: [
         {
-          label: "Teams you can create",
-          values: each("teams").map(quota),
+          label: t("rowTeams"),
+          values: each("teams").map((n) => quota(n, words)),
         },
         {
-          label: "Team members per team",
-          values: each("teamMembers").map(quota),
+          label: t("rowTeamMembers"),
+          values: each("teamMembers").map((n) => quota(n, words)),
         },
       ],
     },
@@ -180,11 +207,12 @@ function buildSections(limits: AllPlanLimits): Section[] {
 }
 
 function Cell({ value, label }: { value: CellValue; label: string }) {
+  const t = useTranslations("pricing");
   if (typeof value === "boolean") {
     return value ? (
       <>
         <Check className="h-4 w-4 text-primary mx-auto" aria-hidden="true" />
-        <span className="sr-only">{`${label}: included`}</span>
+        <span className="sr-only">{t("cellIncluded", { label })}</span>
       </>
     ) : (
       <>
@@ -192,33 +220,36 @@ function Cell({ value, label }: { value: CellValue; label: string }) {
           className="h-4 w-4 text-muted-foreground/40 mx-auto"
           aria-hidden="true"
         />
-        <span className="sr-only">{`${label}: not included`}</span>
+        <span className="sr-only">{t("cellNotIncluded", { label })}</span>
       </>
     );
   }
   return (
     <span
       className={
-        value === "Unlimited"
+        value.unlimited
           ? "text-sm font-medium text-primary tabular-nums"
           : "text-sm tabular-nums"
       }
     >
-      {value}
+      {value.text}
     </span>
   );
 }
 
 /** The phone's value for one cell: words, since there is no column of ticks to
  *  line a symbol up against. */
-function phoneValue(value: CellValue): { text: string; tone: string } {
-  if (value === true) return { text: "Included", tone: "text-foreground" };
+function phoneValue(
+  value: CellValue,
+  t: Translate,
+): { text: string; tone: string } {
+  if (value === true) return { text: t("included"), tone: "text-foreground" };
   if (value === false) {
-    return { text: "Not included", tone: "text-muted-foreground" };
+    return { text: t("notIncluded"), tone: "text-muted-foreground" };
   }
   return {
-    text: value,
-    tone: value === "Unlimited" ? "text-primary" : "text-foreground",
+    text: value.text,
+    tone: value.unlimited ? "text-primary" : "text-foreground",
   };
 }
 
@@ -244,12 +275,14 @@ export function PricingFeatures({
   selectedPlanId: sharedPlanId,
   onSelectPlan: onSharedSelect,
 }: PricingFeaturesProps) {
+  const t = useTranslations("pricing");
+  const fmt = useFormatters();
   const [ownPlanId, setOwnPlanId] = useState(DEFAULT_PHONE_PLAN_ID);
   const selectedPlanId = sharedPlanId ?? ownPlanId;
   const onSelectPlan = onSharedSelect ?? setOwnPlanId;
   // Resolved from the same admin-editable settings the API enforces against,
   // falling back to the shipped catalog until the fetch lands.
-  const sections = buildSections(usePlanLimits());
+  const sections = buildSections(usePlanLimits(), { t, fmt });
   const planNames = PLANS.map((p) => ({
     id: p.id,
     name: p.name.replace(" Supporter", ""),
@@ -267,16 +300,14 @@ export function PricingFeatures({
               heading's accessible name stays "Line by line". */}
           <div className="flex items-center gap-2 mb-2">
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
-              Line by line
+              {t("lineByLine")}
             </h2>
-            <InfoHint label="About these limits" size="lg" align="start">
-              These are the limits this deployment enforces, read from the same
-              settings the API checks against. Your billing page is always the
-              authority on what your own account gets.
+            <InfoHint label={t("aboutLimits")} size="lg" align="start">
+              {t("limitsHint")}
             </InfoHint>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Every limit that changes between plans, and nothing that does not.
+            {t("limitsLead")}
           </p>
         </div>
 
@@ -285,7 +316,7 @@ export function PricingFeatures({
             plan at a time, picked with the same switcher as the rail, and the
             table below is for sm and up. Every value is in both. */}
         <PlanSwitcher
-          label="Plan compared"
+          label={t("planCompared")}
           plans={planNames}
           value={PLANS[selectedIndex].id}
           onChange={onSelectPlan}
@@ -304,7 +335,10 @@ export function PricingFeatures({
               </h3>
               <dl>
                 {section.rows.map((row) => {
-                  const { text, tone } = phoneValue(row.values[selectedIndex]);
+                  const { text, tone } = phoneValue(
+                    row.values[selectedIndex],
+                    t,
+                  );
                   return (
                     <div
                       key={row.label}
@@ -331,7 +365,7 @@ export function PricingFeatures({
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
           tabIndex={0}
           role="region"
-          aria-label="Plan limits compared"
+          aria-label={t("limitsCompared")}
           className={cn(
             "relative overflow-x-auto rounded-xl border border-border bg-card max-sm:hidden",
             // Inset, so the ring is not clipped by the rounded overflow box.
@@ -339,14 +373,14 @@ export function PricingFeatures({
           )}
         >
           <table className="w-full text-sm min-w-[560px] border-collapse">
-            <caption className="sr-only">Plan limits compared</caption>
+            <caption className="sr-only">{t("limitsCompared")}</caption>
             <thead>
               <tr className={cn("border-b border-border/50", HEAD_TINT)}>
                 <th
                   scope="col"
                   className="text-left px-5 py-3.5 font-medium text-muted-foreground w-[40%]"
                 >
-                  Limit
+                  {t("colLimit")}
                 </th>
                 {planNames.map((p) => (
                   <th
