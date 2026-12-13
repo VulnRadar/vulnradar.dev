@@ -36,6 +36,14 @@ interface Recorded {
 const recorded = vi.hoisted(() => [] as unknown[]);
 const recordedCards = vi.hoisted(() => [] as unknown[]);
 
+// Docs pages embed shared components that read their words from a provider;
+// with none here, the hooks answer from the English catalog the docs quote.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
+
 vi.mock("@/components/docs/docs-table", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/components/docs/docs-table")>();
