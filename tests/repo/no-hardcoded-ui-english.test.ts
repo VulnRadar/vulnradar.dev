@@ -260,8 +260,13 @@ describe("hard-coded English on translated surfaces", () => {
 
   it("finds English where there is some", () => {
     // Guards the walk: a moved folder or a broken parser would count nothing
-    // and the ratchet below would pass for the wrong reason.
-    expect(Object.keys(counts).length).toBeGreaterThan(50);
+    // and the ratchet below would pass for the wrong reason. It is measured on
+    // the admin panel, which stays English on purpose, so the sample does not
+    // shrink as the translated surfaces reach zero.
+    const admin = countByFile(["components/admin"], (src, file) =>
+      countEnglish(src, file),
+    );
+    expect(Object.keys(admin).length).toBeGreaterThan(50);
   });
 
   it("never grows a file past its recorded count", () => {
