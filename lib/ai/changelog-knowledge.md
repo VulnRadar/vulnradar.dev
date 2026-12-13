@@ -507,7 +507,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Languages] **[IMPROVED]** **Translation Files Split per Section**
   Each language's translation file is now split into one file per section of the interface, so several translations can be worked on at once. The words shown to readers are unchanged. A new check fails if any language is missing a string English has.
 - [Globe] **[ADDED]** **Locale-Aware Dates, Numbers and Severity Words**
-  Pages that are translated can now show dates, relative times, numbers and the Critical, High, Medium, Low and Info labels in the reader's own language. Pages move over to them one at a time, so nothing looks different yet.
+  Pages that are translated now show dates, relative times, numbers and the Critical, High, Medium, Low and Info labels in the reader's own language.
 - [Zap] **[PERFORMANCE]** **Lighter Report Pages**
   Pages that show a scan report no longer download the PDF, SARIF, Markdown, CSV and compliance report writers or the share and AI dialogs until you use them. The language menu, the product tour's step text and the docs step lists also stay out of the pages that never need them.
 - [Activity] **[PERFORMANCE]** **Calmer Live Browser Viewer**
@@ -1991,7 +1991,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [BookOpen] **[IMPROVED]** **Key Pages Describe Themselves to Search Engines**
   The demo, pricing, contact, donate, sign up, sign in, docs and changelog pages now publish a page description that names their own address, built from the same title and description as the page head.
 - [Languages] **[IMPROVED]** **llms.txt Says Which Languages Exist**
-  The llms.txt and llms-full.txt files now list the six interface languages and say that the documentation, check guides, pricing and legal text are English only.
+  The llms.txt and llms-full.txt files now list the six interface languages, say which parts of the interface are translated, and say that the documentation, check guides and legal text are English only.
 - [Package] **[CHANGED]** **Package Metadata Points at the Real Repository**
   package.json now names the project repository, homepage and issue tracker, and a repository test fails if any file links to another project's repository.
 - [ScanSearch] **[IMPROVED]** **Site Checks Read What a Crawler Reads**
@@ -2292,6 +2292,76 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The Members count in the admin Teams table now lines up on the right like the other numeric columns.
 - [Smartphone] **[ADMIN]** **Phone admin section picker shows the group**
   On a phone, the admin section picker now reads the group before the open tab, for example People / Users, matching how the desktop sidebar files each tab.
+- [Languages] **[ADDED]** **Findings in your language**
+  Signed-in readers whose language is not English get a control beside a finding's title that shows its title, description, risk, explanation and fix steps in their language, with the original one click away. Each check is translated once and then cached for every reader. Evidence and code are never translated, and the finding stays in English when no translation is available, for example on an instance with no AI provider.
+- [Languages] **[IMPROVED]** **Dialogs, error pages and page tours in your language**
+  Confirm and edit dialogs, alerts, the command palette, the 404, 500 and maintenance screens and every page tour now read in the language you picked, in English, Spanish, French, German, Brazilian Portuguese and Japanese.
+- [Languages] **[IMPROVED]** **API errors say what went wrong in your language**
+  An error that comes back from the API with a known code (a daily limit, a missing scope, a rate limit, an unverified domain) now shows as a sentence in your language on the scan result and in the shared dialogs, with the server's own message kept for anything without a sentence of its own.
+- [Languages] **[IMPROVED]** **Scan results in your language**
+  The scan result, the findings list, finding details, the host panels, the scan actions menu, the share dialog and the live scanning screen now read in English, Spanish, French, German, Brazilian Portuguese and Japanese. Dates, times and counts follow your language, and so do severity words and error messages.
+- [Languages] **[IMPROVED]** **Scan form and dashboard in your language**
+  The scan options, the sign-in section, the crawl page picker, the bulk scan summary, the watched sites panel and the dashboard's failure screens now read in your language, including the check family names, the active probe descriptions and the explanation for each kind of failure.
+- [Volume2] **[ACCESSIBILITY]** **Screen reader names follow your language**
+  Buttons, progress bars and regions on the result and the scanning screen now announce their names in your language instead of in English, and so does the confirmation read out after you copy something.
+- [Languages] **[IMPROVED]** **History, compare and shared reports in your language**
+  The scan history list and detail, the compare page, the shared reports list and the public shared report page are now translated into German, Spanish, French, Japanese and Brazilian Portuguese. Counts, dates and relative times follow your language too.
+- [Languages] **[FIXED]** **History and sharing errors in your language**
+  A refused rescan, a failed tag or a failed share action no longer shows an English sentence from the server. It says what happened in your language, and names the daily scan limit when that is the cause.
+- [Languages] **[IMPROVED]** **Account settings in your language**
+  The account settings page now reads in your chosen language. General, Security, Social, Billing, Notifications, Privacy, Data and AI settings, and their dialogs, are translated into Spanish, French, German, Brazilian Portuguese and Japanese, with dates, times, amounts and plural counts formatted for the language.
+- [Languages] **[FIXED]** **Failed account saves explained in your language**
+  When a password, two-step verification, profile details, AI provider, billing or account deletion change fails or the connection drops, the message is now in your language. A reason the server wrote itself still shows as the server sent it.
+- [Languages] **[IMPROVED]** **Developer tab, Alerts and Schedules in your language**
+  API keys, webhooks and the Slack, Discord and Teams presets, the delivery log, scheduled scans, verified domains and the key confirmations now read in English, Spanish, French, German, Brazilian Portuguese and Japanese. Weekday names, times and dates follow your language too.
+- [Languages] **[FIXED]** **Developer failures say what happened in your language**
+  When creating, changing or removing a webhook, schedule, key or domain fails, the message is now written in your language and says what did not change. It no longer shows the server's English sentence.
+- [Users] **[IMPROVED]** **Teams, repos, badge and domain pages in your language**
+  The Teams page and invite flow, the Repos page and repo scan results, the Badge builder and the domain control page now show in English, Spanish, French, German, Brazilian Portuguese and Japanese, including role names, confirmations and error messages.
+- [FileText] **[CHANGED]** **Repo scan AI review notice rewritten as full sentences**
+  When the AI review of a repo scan did not cover every file, the notice now states each cause as its own sentence, so it reads correctly in every language.
+- [KeyRound] **[ADDED]** **Sign-in, sign-up and password screens in six languages**
+  Sign in, create account, two-factor, forgot and reset password, and email verification now appear in English, Spanish, French, German, Brazilian Portuguese and Japanese, including every error message, the account-locked and unverified dialogs, and the footer.
+- [Languages] **[ADDED]** **Terms, connect and upgrade dialogs translated**
+  The terms of service dialog, the Discord and GitHub profile sync prompts, the avatar cropper and the upgrade modal read in your language, with the legal links and plan benefits phrased per language.
+- [KeyRound] **[CHANGED]** **Sign-in errors no longer show raw server text**
+  Failed sign-in, sign-up, reset and verification requests now show a message chosen by what went wrong, translated, instead of the server's English sentence. An expired two-factor session now says it expired rather than reading as a wrong code.
+- [Smartphone] **[ACCESSIBILITY]** **Longer labels wrap on sign-in screens**
+  Full-width buttons on the sign-in screens and the terms dialog grow by a line instead of overflowing when a German or French label is longer than the English one.
+- [LifeBuoy] **[IMPROVED]** **Contact form and support tickets in six languages**
+  The contact page, the support ticket list, ticket threads, the reply box and the new-ticket and share dialogs now show in your language (English, Spanish, French, German, Brazilian Portuguese and Japanese). Counts, dates and times follow your language too. Ticket messages keep their own translate button.
+- [Bot] **[IMPROVED]** **AI chat panel in your language**
+  The AI chat panel is now translated into Spanish, French, German, Brazilian Portuguese and Japanese: the launcher, header, composer, starter questions, feedback buttons, activity lines and error messages. The assistant's answers already followed your language.
+- [Bot] **[FIXED]** **Chat errors in your language**
+  When a chat request fails, the panel now says what went wrong in your language (signed out, too many questions, account restricted, assistant switched off or unavailable) instead of showing a fixed English sentence from the server.
+- [Globe] **[IMPROVED]** **The home page in your language**
+  The home page now reads in English, Spanish, French, German, Brazilian Portuguese and Japanese. Every section is translated, including the questions and answers, the category table and the sample finding. The example code, check IDs and header names stay as the product prints them.
+- [Globe] **[FIXED]** **Home page layout in longer languages**
+  The home page headline and the check-count column no longer assume English word lengths, so long German and Portuguese words wrap instead of overflowing. The API intro on the home page also had a missing space after the endpoint name, which is fixed.
+- [CreditCard] **[IMPROVED]** **Pricing, security, donate, demo and free tools in your language**
+  The pricing page, the security disclosure page, the donate page, the live demo and the free tools now read in English, Spanish, French, German, Brazilian Portuguese and Japanese. Prices and quotas follow your number format, and page titles and search results still show the English text.
+- [Languages] **[CHANGED]** **Demo errors no longer show the server's English sentence**
+  When a demo scan fails, the screen words the reason itself in your language: a blocked address, a limit reached on your connection or on that site, an address that cannot be read, or no connection.
+- [CreditCard] **[IMPROVED]** **Credits and checkout in your language**
+  The credits page, the AI, GitHub review and live-browser top-ups, plan checkout and the payment confirmation screens now appear in English, Spanish, French, German, Brazilian Portuguese and Japanese, including prices, counts and the allowance reset time. Stripe's card form follows the same language. Plan feature lists and product descriptions on the checkout page are still English.
+- [CreditCard] **[FIXED]** **Checkout failures say what went wrong**
+  When starting a checkout or switching plans fails, the page now shows a specific message in your language and says nothing was charged, instead of an English error from the server.
+- [Globe] **[IMPROVED]** **Host reports, public scans and the live browser viewer in your language**
+  The public host report, the public scans directory, the attack surface page and the live browser viewer are now translated into Spanish, French, German, Brazilian Portuguese and Japanese. Dates, relative times and counts follow your language, and the session countdown announces its warnings to screen readers in it too.
+- [Mail] **[IMPROVED]** **Unsubscribe page translated**
+  The email preferences page opened from the link in our emails now reads in your language, including every preference and its description. A failed save or unsubscribe now shows a translated message instead of an English error.
+- [Smartphone] **[FIXED]** **Host report buttons wrap on a phone**
+  The Visit site and scan buttons at the top of a host report now wrap onto a second line on a narrow screen instead of pushing the menu out of view when the labels are long.
+- [Bell] **[IMPROVED]** **Notifications in your language**
+  The notification bell, the Notifications page and the toasts they show now appear in your account language. Team invites, support replies and domain re-verification notices are written in your language when you open them, whoever triggered them.
+- [Mail] **[IMPROVED]** **Every email in your language**
+  Account, security, scan, billing, team and support emails are now written in the language your account is set to, in English, Spanish, French, German, Brazilian Portuguese or Japanese. The subject, inbox preview, body, severity words and plain-text version all follow it, with dates, amounts and counts formatted for that language. The one-time code email for two-step verification is still in English.
+- [Mail] **[FIXED]** **Notices about a changed or deleted account**
+  When your email address changes, your account is deleted or an administrator edits your account, the notice now uses the language your account had saved before the change.
+- [ShieldCheck] **[SECURITY]** **Duplicate signup notice**
+  The notice sent when someone tries to sign up with an address that already has an account is written in that account's language, not in the language of whoever filled in the form.
+- [Mail] **[IMPROVED]** **Bulk scan summary and API v3 notice in your language**
+  The email sent when a bulk scan finishes and the notices about API v3 retiring now arrive in the language set on your account (English, Spanish, French, German, Brazilian Portuguese or Japanese), with counts, numbers, dates and severity words written the way that language writes them.
 
 ---
 
@@ -4600,6 +4670,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1992
+- **Total changes documented:** 2027
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
