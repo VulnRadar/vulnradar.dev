@@ -242,8 +242,14 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   ["components/shared/command-palette.tsx", "{entry.label}"],
   ["components/shared/tour/tour-callout.tsx", "{tourTitle}"],
   ["components/landing/landing-sample-finding.tsx", "{value}"],
-  ["components/modals/discord-profile-modal.tsx", "Use Discord avatar"],
-  ["components/modals/github-profile-modal.tsx", "Use GitHub avatar"],
+  [
+    "components/modals/discord-profile-modal.tsx",
+    '{t("syncAvatarCaption", { provider: "Discord" })}',
+  ],
+  [
+    "components/modals/github-profile-modal.tsx",
+    '{t("syncAvatarCaption", { provider: "GitHub" })}',
+  ],
   // A check title comes out of the static catalogue, not from a user. Every
   // surface that ranks or lists findings prints one of these, and each was
   // clipping it to a few words on a phone.

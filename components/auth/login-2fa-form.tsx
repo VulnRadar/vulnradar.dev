@@ -95,10 +95,13 @@ export function Login2FAForm({
         const refused = useBackupCode
           ? t("errBackupCode")
           : t("errTotp", { seconds: TOTP_CODE_VALIDITY });
+        // 401 is the pending sign-in itself having run out, not the code.
         setError(
-          res.status === 429 || res.status >= 500
-            ? failureText(t, res.status, "errTotp")
-            : refused,
+          res.status === 401
+            ? t("errSession")
+            : res.status === 429 || res.status >= 500
+              ? failureText(t, res.status, "errTotp")
+              : refused,
         );
         setVerifying(false);
         return;
@@ -125,7 +128,11 @@ export function Login2FAForm({
         headers: { "Content-Type": "application/json" },
       });
       if (!res.ok) {
-        setError(failureText(t, res.status, "errCodeSend"));
+        setError(
+          res.status === 401
+            ? t("errSession")
+            : failureText(t, res.status, "errCodeSend"),
+        );
       } else {
         setTotpCode("");
         setResent(true);

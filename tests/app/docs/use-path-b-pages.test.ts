@@ -266,12 +266,10 @@ describe("/docs/account-security", () => {
     );
     expect(security).toContain("Change password");
     expect(security).toContain("Update password");
-    expect(read("components/auth/forgot-password-form.tsx")).toContain(
-      "Send reset link",
-    );
-    expect(read("components/auth/account-state-dialog.tsx")).toContain(
-      "Send the link again",
-    );
+    // The labels live in the English catalog now, which is what the docs quote.
+    const authCopy = read("lib/i18n/messages/en/auth.json");
+    expect(authCopy).toContain('"Send reset link"');
+    expect(authCopy).toContain('"Send the link again"');
     expect(
       englishSource(read("components/profile/tabs/profile-general-tab.tsx")),
     ).toContain("Edit personal details");
