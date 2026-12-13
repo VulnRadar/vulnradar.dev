@@ -17,7 +17,7 @@
 // different places. Only the super admin can save the row, from the settings
 // page in a browser session; only whoever runs the process can set the
 // environment. The row feeds serverAppUrl(), and through resolveAppUrl() the
-// GitHub, Google and Discord sign-in and connect redirects and staff SSO,
+// GitHub and Discord sign-in and connect redirects and staff SSO,
 // where the provider checks the redirect_uri against the URIs registered with
 // it. A link that carries a secret reads only the environment, through
 // secretLinkAppUrl(): if it followed the row, anyone holding a stolen

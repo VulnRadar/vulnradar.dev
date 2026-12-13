@@ -15,7 +15,7 @@ import {
 import {
   makeCookieStore,
   makeHeaderStore,
-} from "../app/api/v3/auth/_test-harness";
+} from "../app/api/internal/auth/_test-harness";
 
 /**
  * Every route that finds an account by address finds one saved with capitals,
@@ -34,8 +34,8 @@ import {
  * a claim about the query and the data, so it lives here.
  */
 
-process.env.GOOGLE_CLIENT_ID = "google-client-id";
-process.env.GOOGLE_CLIENT_SECRET = "google-client-secret";
+process.env.DISCORD_CLIENT_ID = "discord-client-id";
+process.env.DISCORD_CLIENT_SECRET = "discord-client-secret";
 
 const { store: cookieStore, state: cookieState } = makeCookieStore();
 const { store: headerStore } = makeHeaderStore({ "user-agent": "integration" });
@@ -101,24 +101,23 @@ vi.mock("@/lib/auth/staff-oidc", () => ({
   }),
 }));
 
-// Google's two endpoints, the only network this suite would otherwise reach.
-let googleEmail = "";
-let googleSub = "";
+// Discord's two endpoints, the only network this suite would otherwise reach.
+let providerEmail = "";
+let providerSub = "";
 const fakeFetch = vi.fn(async (input: RequestInfo | URL) => {
   const url = typeof input === "string" ? input : input.toString();
-  if (url === "https://oauth2.googleapis.com/token") {
+  if (url === "https://discord.com/api/oauth2/token") {
     return new Response(JSON.stringify({ access_token: "fake" }), {
       status: 200,
     });
   }
-  if (url === "https://openidconnect.googleapis.com/v1/userinfo") {
+  if (url === "https://discord.com/api/users/@me") {
     return new Response(
       JSON.stringify({
-        sub: googleSub,
-        email: googleEmail,
-        email_verified: true,
-        name: "Legacy Owner",
-        picture: "https://example.test/avatar.png",
+        id: providerSub,
+        email: providerEmail,
+        verified: true,
+        username: "Legacy Owner",
       }),
       { status: 200 },
     );
@@ -129,21 +128,21 @@ const fakeFetch = vi.fn(async (input: RequestInfo | URL) => {
 const { signOAuthState, OAUTH_NONCE_COOKIE } =
   await import("@/lib/auth/oauth-state");
 const { POST: forgotPassword } =
-  await import("@/app/api/v3/auth/forgot-password/route");
+  await import("@/app/api/internal/auth/forgot-password/route");
 const { GET: oauthCallback } =
   await import("@/app/api/v3/auth/oauth/[provider]/callback/route");
 const { GET: staffOidcCallback } =
   await import("@/app/api/v3/auth/staff-oidc/callback/route");
 const { POST: acceptStaffInvite } =
-  await import("@/app/api/v3/auth/staff-invite/[token]/route");
+  await import("@/app/api/internal/auth/staff-invite/[token]/route");
 const { POST: sendTeamInvite } =
-  await import("@/app/api/v3/teams/members/route");
+  await import("@/app/api/internal/teams/members/route");
 const { GET: listInvitations, DELETE: declineInvitation } =
-  await import("@/app/api/v3/teams/invitations/route");
+  await import("@/app/api/internal/teams/invitations/route");
 const { POST: acceptTeamInvite } =
-  await import("@/app/api/v3/teams/accept-invite/route");
+  await import("@/app/api/internal/teams/accept-invite/route");
 const { POST: exportAccountData } =
-  await import("@/app/api/v3/data-request/route");
+  await import("@/app/api/internal/data-request/route");
 
 /** A row as it was stored before every writer lowercased the address. */
 async function createLegacyUser(
@@ -185,16 +184,16 @@ function errorOf(res: Response): string | null {
   return new URL(res.headers.get("location")!).searchParams.get("error");
 }
 
-function googleCallback(intent: "login" | "signup"): Promise<Response> {
+function providerCallback(intent: "login" | "signup"): Promise<Response> {
   const nonce = `nonce-${unique("oauth")}`;
   cookieState.set(OAUTH_NONCE_COOKIE, nonce);
-  const state = signOAuthState("google", { intent, nonce });
+  const state = signOAuthState("discord", { intent, nonce });
   return oauthCallback(
     new Request(
-      `http://localhost/api/v3/auth/oauth/google/callback?code=abc&state=${state}`,
+      `http://localhost/api/v3/auth/oauth/discord/callback?code=abc&state=${state}`,
       { headers: { "user-agent": "integration" } },
     ),
-    { params: Promise.resolve({ provider: "google" }) },
+    { params: Promise.resolve({ provider: "discord" }) },
   );
 }
 
@@ -307,7 +306,7 @@ describeIntegration("every account lookup by address folds case", () => {
     sessionUserId = null;
     cookieState.clear();
     cookieState.set("staff_oidc_nonce", "the-nonce");
-    googleSub = `google-${unique("sub")}`;
+    providerSub = unique("sub").slice(-60);
   });
 
   it("forgot-password issues a reset and mails the address on file", async () => {
@@ -334,26 +333,26 @@ describeIntegration("every account lookup by address folds case", () => {
   });
 
   it("OAuth signs in to the existing account and backfills its identity", async () => {
-    const legacy = await createLegacyUser({ authProvider: "google" });
-    googleEmail = legacy.email.toLowerCase();
+    const legacy = await createLegacyUser({ authProvider: "discord" });
+    providerEmail = legacy.email.toLowerCase();
 
-    const res = await googleCallback("login");
+    const res = await providerCallback("login");
 
     expect(new URL(res.headers.get("location")!).pathname).toBe("/dashboard");
     expect(await sessionsOf(legacy.id)).toBe(1);
     expect(await accountsAt(legacy.email)).toBe(1);
-    const { rows } = await pool.query<{ google_id: string | null }>(
-      "SELECT google_id FROM users WHERE id = $1",
+    const { rows } = await pool.query<{ discord_id: string | null }>(
+      "SELECT discord_id FROM users WHERE id = $1",
       [legacy.id],
     );
-    expect(rows[0].google_id).toBe(googleSub);
+    expect(rows[0].discord_id).toBe(providerSub);
   });
 
   it("OAuth signup reports the account instead of failing on the unique index", async () => {
-    const legacy = await createLegacyUser({ authProvider: "google" });
-    googleEmail = legacy.email.toLowerCase();
+    const legacy = await createLegacyUser({ authProvider: "discord" });
+    providerEmail = legacy.email.toLowerCase();
 
-    const res = await googleCallback("signup");
+    const res = await providerCallback("signup");
 
     expect(errorOf(res)).toBe("oauth_already_exists");
     expect(await sessionsOf(legacy.id)).toBe(0);
@@ -362,16 +361,16 @@ describeIntegration("every account lookup by address folds case", () => {
 
   it("OAuth still will not open a password account or an unverified one", async () => {
     const password = await createLegacyUser();
-    googleEmail = password.email.toLowerCase();
-    expect(errorOf(await googleCallback("login"))).toBe("oauth_email_in_use");
+    providerEmail = password.email.toLowerCase();
+    expect(errorOf(await providerCallback("login"))).toBe("oauth_email_in_use");
     expect(await sessionsOf(password.id)).toBe(0);
 
     const unverified = await createLegacyUser({
-      authProvider: "google",
+      authProvider: "discord",
       verified: false,
     });
-    googleEmail = unverified.email.toLowerCase();
-    expect(errorOf(await googleCallback("login"))).toBe("oauth_email_in_use");
+    providerEmail = unverified.email.toLowerCase();
+    expect(errorOf(await providerCallback("login"))).toBe("oauth_email_in_use");
     expect(await sessionsOf(unverified.id)).toBe(0);
   });
 
@@ -439,13 +438,16 @@ describeIntegration("every account lookup by address folds case", () => {
         [teamId, legacy.email.toLowerCase()],
       ),
     ).toBe(1);
-    expect(
-      await count(
-        `SELECT COUNT(*)::int AS n FROM user_notifications
-          WHERE user_id = $1 AND type = 'team_invite'`,
-        [legacy.id],
-      ),
-    ).toBe(1);
+    // The bell is written after the answer, so it is waited for.
+    await vi.waitFor(async () =>
+      expect(
+        await count(
+          `SELECT COUNT(*)::int AS n FROM user_notifications
+            WHERE user_id = $1 AND type = 'team_invite'`,
+          [legacy.id],
+        ),
+      ).toBe(1),
+    );
   });
 
   it("a team invite does not ring the bell of a row that never verified the address", async () => {

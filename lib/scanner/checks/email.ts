@@ -74,6 +74,7 @@ import { resolveTxtOnce, resolveMxOnce } from "../dns-memo";
 import { safeFetch } from "../safe-fetch";
 import { safeReadBody } from "../read-bounded-body";
 import { SCANNER_UA } from "../user-agent";
+import { registrableDomain } from "../root-domain";
 
 const DNS_TIMEOUT_MS = 4000;
 
@@ -430,11 +431,15 @@ export async function checkDmarcReporting(
 
   // External destinations need an authorization record in the destination's
   // own zone (RFC 7489 section 7.1), or receivers will not send reports.
+  // "External" is decided on the organizational domain, not the scanned host:
+  // a record at _dmarc.mail.example.com reporting to dmarc@example.com is
+  // internal.
   const externalTargets = uris
     .filter((u) => /^mailto:/i.test(u))
     .map((u) => u.slice("mailto:".length).split("@")[1]?.toLowerCase())
     .filter(
-      (d): d is string => !!d && d !== domain && !d.endsWith(`.${domain}`),
+      (d): d is string =>
+        !!d && registrableDomain(d) !== registrableDomain(domain),
     )
     .slice(0, 4);
 
@@ -526,8 +531,13 @@ export async function checkDkimSelectorFlags(
   // 21 ms at 4 KB and 1401 ms at 32 KB, four times the cost for twice the
   // input. Bounding the tag value caps the failed match; a DKIM tag value is
   // a handful of characters.
-  const testing = found.find(({ record }) =>
-    /(?:^|;)\s{0,20}t\s{0,20}=[^;]{0,200}\by\b/i.test(record),
+  // An empty p= is a retired key (RFC 6376 section 3.6.1): t=y on a key that
+  // does not exist tests nothing, so it is the revoked check's business alone.
+  const hasKey = (record: string) => /(?:^|;)\s*p\s*=\s*[^;\s]/i.test(record);
+  const testing = found.find(
+    ({ record }) =>
+      hasKey(record) &&
+      /(?:^|;)\s{0,20}t\s{0,20}=[^;]{0,200}\by\b/i.test(record),
   );
   if (testing) {
     findings.push(
@@ -557,20 +567,23 @@ export async function checkDkimSelectorFlags(
     );
   }
 
+  // A tombstone beside a live selector is a rotation, and the probe list is
+  // ten names out of however many the domain signs with, so a revoked
+  // selector only matters when it is the only key we found.
   const revoked = found.find(({ record }) =>
     /(?:^|;)\s*p\s*=\s*(?:;|$)/i.test(record.trim()),
   );
-  if (revoked) {
+  if (revoked && !found.some(({ record }) => hasKey(record))) {
     findings.push(
       makeEmailVuln(
         "email-dkim-revoked-key",
         url,
         "DKIM Selector Published With an Empty (Revoked) Key",
-        "low",
+        "info",
         `The DKIM record at ${revoked.sel}._domainkey.${domain} has an empty p= tag. RFC 6376 defines an empty public key as revoked, so every signature made with this selector fails verification.`,
         `DKIM record at ${revoked.sel}._domainkey.${domain}: "${revoked.record.slice(0, 160)}"`,
         "Any mail still being signed with this selector fails DKIM verification at every receiver. Under a DMARC policy of quarantine or reject, and with SPF not aligned, that mail is discarded rather than delivered. Because the selector is chosen by the signing system rather than by DNS, this only surfaces as unexplained delivery failures from one particular sending path.",
-        "Revoking a selector by emptying p= is the correct way to retire a key, and a revoked selector left in place is normally harmless. It is worth checking because the two ways to reach this state look identical in DNS: a deliberate retirement, and a signing service that is still using the selector it was told to stop using. Confirm no system is still signing with it, then remove the record.",
+        "Revoking a selector by emptying p= is the correct way to retire a key, and a revoked selector left in place is normally harmless. It is worth checking because the two ways to reach this state look identical in DNS: a deliberate retirement, and a signing service that is still using the selector it was told to stop using. Confirm no system is still signing with it, then remove the record. It matters only if a system still signs with this selector.",
         [
           "Confirm nothing still signs with this selector, then delete the record rather than leaving an empty key published.",
           "If mail is still being signed with it, publish the current public key or repoint the signer at an active selector.",

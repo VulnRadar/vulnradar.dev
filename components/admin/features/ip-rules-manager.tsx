@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  Plus,
+  Trash2,
+  RefreshCw,
+  Network,
+  Globe,
+  Eye,
+  AlertTriangle,
+  PauseCircle,
+  PlayCircle,
+} from "lucide-react";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,20 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Plus,
-  Trash2,
-  RefreshCw,
-  Network,
-  Globe,
-  Eye,
-  AlertTriangle,
-  Ban,
-  ShieldCheck,
-  ListChecks,
-  PauseCircle,
-  PlayCircle,
-} from "lucide-react";
+
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   SaveConfirmationModal,
@@ -39,7 +37,7 @@ import {
   SortableHeader,
   DataTableSkeleton,
   nextSortDirection,
-  StatBar,
+  StatCards,
   AdminPanelHeader,
   StatusPill,
   type SortDirection,
@@ -47,10 +45,16 @@ import {
 } from "@/components/admin/shared";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { cn } from "@/lib/ui/utils";
+import {
+  formatDate,
+  formatDateTime,
+  formatMonthDay,
+} from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import { API } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 
 /**
  * Expiry presets for a new rule. A temporary block is the normal case on this
@@ -91,11 +95,7 @@ function ruleExpiry(expiresAt?: string): {
   const ms = new Date(expiresAt).getTime();
   if (Number.isNaN(ms)) return { state: "none", label: "Never" };
   const remaining = ms - Date.now();
-  const date = new Date(ms).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const date = formatDate(new Date(ms));
   if (remaining <= 0) return { state: "expired", label: "Expired" };
   if (remaining <= EXPIRING_SOON_MS) {
     const hours = Math.max(1, Math.round(remaining / (60 * 60 * 1000)));
@@ -340,10 +340,7 @@ export function IPRulesManager() {
           field: "rule_type",
           label: "Action",
           oldValue: "",
-          newValue:
-            ruleType === "whitelist"
-              ? "Allow (Whitelist)"
-              : "Block (Blacklist)",
+          newValue: ruleType === "whitelist" ? "Allow list" : "Block list",
         },
         ...(description
           ? [
@@ -404,7 +401,7 @@ export function IPRulesManager() {
           onClose={() => setSelectedRule(null)}
           size="md"
           title="Rule Details"
-          description={`${selectedRule.rule_type === "whitelist" ? "Whitelist" : "Blacklist"} ${selectedRule.value_type === "ip" ? "IP" : "URL"}`}
+          description={`${selectedRule.rule_type === "whitelist" ? "Allow list" : "Block list"} ${selectedRule.value_type === "ip" ? "IP" : "URL"}`}
           icon={
             selectedRule.value_type === "url" ? (
               <Globe
@@ -455,8 +452,8 @@ export function IPRulesManager() {
                 )}
               >
                 {selectedRule.rule_type === "whitelist"
-                  ? "Allow (Whitelist)"
-                  : "Block (Blacklist)"}
+                  ? "Allow list"
+                  : "Block list"}
               </Badge>
             </div>
 
@@ -495,10 +492,7 @@ export function IPRulesManager() {
                 </div>
                 <div className="p-2 rounded-lg bg-muted/30 border border-border/50">
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(selectedRule.created_at).toLocaleDateString(
-                      "en-US",
-                      { month: "short", day: "numeric", year: "numeric" },
-                    )}
+                    {formatDate(selectedRule.created_at)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">Created</p>
                 </div>
@@ -571,15 +565,7 @@ export function IPRulesManager() {
                     </p>
                   );
                 }
-                const stamp = new Date(
-                  selectedRule.expires_at as string,
-                ).toLocaleString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                });
+                const stamp = formatDateTime(selectedRule.expires_at as string);
                 if (expiresIn.state === "ok") {
                   return (
                     <p className="text-sm text-foreground tabular-nums">
@@ -622,48 +608,40 @@ export function IPRulesManager() {
         {loading && rules.length === 0 ? (
           <StatBarSkeleton segments={4} />
         ) : (
-          <StatBar
+          <StatCards
             items={[
               {
                 label: "All Rules",
                 value: rules.length,
-                icon: ListChecks,
-                tone: "muted",
                 onClick: () => setTypeFilter("all"),
                 active: typeFilter === "all",
               },
               {
-                label: "Blocked (Blacklist)",
+                label: "Block list",
                 value: blacklistCount,
-                icon: Ban,
-                tone: "destructive",
                 onClick: () => setTypeFilter("blacklist"),
                 active: typeFilter === "blacklist",
               },
               {
-                label: "Allowed (Whitelist)",
+                label: "Allow list",
                 value: whitelistCount,
-                icon: ShieldCheck,
-                tone: "success",
                 onClick: () => setTypeFilter("whitelist"),
                 active: typeFilter === "whitelist",
               },
               {
                 label: "Total Hits",
                 value: totalHits,
-                icon: AlertTriangle,
-                tone: "orange",
               },
             ]}
           />
         )}
 
         {/* Add Rule Card */}
-        <Card className="border-border/50 bg-card/50">
+        <Card>
           <AdminPanelHeader
             icon={Plus}
             title="Add Access Rule"
-            subtitle="Create whitelist or blacklist rules for IP addresses or URLs"
+            subtitle="Give a rule an expiry date, or pause it later"
           />
           <CardContent className="pt-6">
             <form onSubmit={handleFormSubmit} className="space-y-4">
@@ -737,10 +715,10 @@ export function IPRulesManager() {
                     onChange={(e) =>
                       setRuleType(e.target.value as "whitelist" | "blacklist")
                     }
-                    className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
                   >
-                    <option value="whitelist">Whitelist (Allow)</option>
-                    <option value="blacklist">Blacklist (Block)</option>
+                    <option value="whitelist">Allow list</option>
+                    <option value="blacklist">Block list</option>
                   </select>
                 </div>
               </div>
@@ -782,17 +760,24 @@ export function IPRulesManager() {
               </div>
 
               <div>
-                <label
-                  htmlFor={expiryId}
-                  className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
-                >
-                  Expires
-                </label>
+                <div className="mb-2 flex items-center gap-1.5">
+                  <label
+                    htmlFor={expiryId}
+                    className="text-xs font-semibold text-muted-foreground uppercase tracking-wide block"
+                  >
+                    Expires
+                  </label>
+                  <InfoHint label="About rule expiry">
+                    An expired rule stops being enforced on its own. Most blocks
+                    are temporary, so pick a window rather than deleting the
+                    rule by hand later.
+                  </InfoHint>
+                </div>
                 <select
                   id={expiryId}
                   value={expiry}
                   onChange={(e) => setExpiry(e.target.value)}
-                  className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                  className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
                 >
                   {EXPIRY_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -800,11 +785,6 @@ export function IPRulesManager() {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-muted-foreground mt-1.5">
-                  An expired rule stops being enforced on its own. Most blocks
-                  are temporary, so pick a window rather than deleting the rule
-                  by hand later.
-                </p>
               </div>
 
               <Button type="submit" className="w-full" disabled={!newValue}>
@@ -816,11 +796,11 @@ export function IPRulesManager() {
         </Card>
 
         {/* Rules List */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={Globe}
             title="Access Rules"
-            subtitle="Manage whitelist and blacklist rules for IPs and URLs"
+            subtitle="Hit counts show which rules are doing any work"
             status={
               // Hidden on a failed load: "0 active" next to the title would
               // be the same false all-clear the empty state below is careful
@@ -1033,14 +1013,7 @@ export function IPRulesManager() {
                                 </span>
                               </TableCell>
                               <TableCell className="px-4 py-2.5 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                                {new Date(rule.created_at).toLocaleDateString(
-                                  "en-US",
-                                  {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                  },
-                                )}
+                                {formatDate(rule.created_at)}
                               </TableCell>
                               <TableCell className="px-4 py-2.5 whitespace-nowrap">
                                 {expiresIn.state === "expired" ||
@@ -1196,17 +1169,8 @@ export function IPRulesManager() {
                             <span className="tabular-nums">
                               {pluralize(rule.hit_count, "hit")}
                             </span>
-                            <span
-                              className="text-muted-foreground/40"
-                              aria-hidden="true"
-                            >
-                              &middot;
-                            </span>
                             <span className="tabular-nums">
-                              {new Date(rule.created_at).toLocaleDateString(
-                                "en-US",
-                                { month: "short", day: "numeric" },
-                              )}
+                              {formatMonthDay(rule.created_at)}
                             </span>
                             {(expiresIn.state === "expired" ||
                               expiresIn.state === "soon") && (

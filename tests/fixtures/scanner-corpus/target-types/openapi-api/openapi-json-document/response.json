@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"Example\",\"version\":\"1\"},\"paths\":{\"/v1/me\":{\"get\":{\"responses\":{\"200\":{\"description\":\"ok\"}}}}}}"
+}

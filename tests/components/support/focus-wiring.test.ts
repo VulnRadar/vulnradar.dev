@@ -16,14 +16,17 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-const CUSTOMER = read("components/contact/support-tickets.tsx");
+const CUSTOMER = read("components/support/support-tickets.tsx");
 const INBOX = read("components/admin/features/support-inbox.tsx");
 const MESSAGE = read("components/support/translatable-message.tsx");
 
+// The staff inbox opens a thread from component state and takes an options
+// bag; the customer's page opens it by writing ?ticket= to the URL, so its
+// thread effect reloads and the click handler states the focus intent itself.
 describe.each([
-  ["the customer's ticket screen", CUSTOMER],
-  ["the staff inbox", INBOX],
-])("%s", (_name, src) => {
+  ["the customer's ticket screen", CUSTOMER, false],
+  ["the staff inbox", INBOX, true],
+])("%s", (_name, src, takesMoveFocus) => {
   it("records where focus goes, through the shared hook", () => {
     expect(src).toContain("useFocusIntent(rootRef)");
     expect(src).toContain("ref={rootRef}");
@@ -31,8 +34,10 @@ describe.each([
 
   it("lands on the thread heading when a ticket is opened, and only then", () => {
     expect(src).toContain('focusOn("thread-heading")');
-    expect(src).toContain("opts.moveFocus");
-    expect(src).toContain("moveFocus: true");
+    if (takesMoveFocus) {
+      expect(src).toContain("opts.moveFocus");
+      expect(src).toContain("moveFocus: true");
+    }
     // The heading is focusable by script and not a tab stop.
     expect(src).toContain('data-focus-id="thread-heading"');
     expect(src).toContain("tabIndex={-1}");
@@ -50,7 +55,10 @@ describe.each([
     const thread = src.indexOf("{thread ? (");
     const inline = src.indexOf(") : thread ? (");
     const first = thread !== -1 ? thread : inline;
-    const loading = src.indexOf(") : threadLoading ? (");
+    // The customer's page falls through to the skeleton instead.
+    const loading = src.includes(") : threadLoading ? (")
+      ? src.indexOf(") : threadLoading ? (")
+      : src.indexOf("<TicketThreadSkeleton />");
     expect(first).toBeGreaterThan(-1);
     expect(loading).toBeGreaterThan(first);
     expect(src).not.toContain("{threadLoading ? (");
@@ -86,9 +94,7 @@ describe("the customer's ticket screen", () => {
     expect(CUSTOMER).toContain('data-focus-id="new-ticket"');
     expect(CUSTOMER).not.toContain('focusOn("ticket-subject")');
     expect(CUSTOMER).not.toContain('data-focus-id="ticket-subject"');
-    const dialog = CUSTOMER.slice(
-      CUSTOMER.indexOf("export function NewTicketDialog"),
-    );
+    const dialog = read("components/support/new-ticket-dialog.tsx");
     const subject = dialog.slice(dialog.indexOf('id="ticket-subject"'));
     expect(subject.slice(0, 400)).toContain("autoFocus");
   });
@@ -106,11 +112,15 @@ describe("the customer's ticket screen", () => {
   });
 
   it("opens the deep link from an email without taking focus on page load", () => {
-    const deepLink = CUSTOMER.slice(
-      CUSTOMER.indexOf('getQueryParamInt("ticket")'),
+    // The thread follows the URL, so a ?ticket= link loads it through the same
+    // effect as the back button; only a click on a row states a focus intent.
+    const effect = CUSTOMER.slice(
+      CUSTOMER.indexOf("if (me && ticketId !== null)"),
     );
-    expect(deepLink.slice(0, 300)).toContain("void openThread(id)");
-    expect(deepLink.slice(0, 300)).not.toContain("moveFocus");
+    expect(effect.slice(0, 120)).toContain("void loadThread(ticketId)");
+    expect(effect.slice(0, 200)).not.toContain("focusOn");
+    const open = CUSTOMER.slice(CUSTOMER.indexOf("function openTicket"));
+    expect(open.slice(0, 160)).toContain('focusOn("thread-heading")');
   });
 });
 

@@ -1,5 +1,6 @@
 import pool from "@/lib/database/db";
 import { logError } from "@/lib/logging/log";
+import type { ToolAuditEntry } from "@/lib/ai/chat/tool-runtime";
 
 const SESSION_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,6 +68,9 @@ export interface ChatEvent {
     outputTokens?: number;
     totalTokens?: number;
     estimated: boolean;
+    /** Per call: how long, how it ended, how much it returned. Lives in the
+     *  usage JSON so old rows and readers of tool_calls stay as they were. */
+    toolAudit?: ToolAuditEntry[];
   };
   finishReason: string | null;
   toolCalls: string[];

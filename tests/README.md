@@ -63,6 +63,15 @@ public schema. It refuses to run against a database it did not create (it
 looks for its own `vulnradar_integration_fixture` marker table) and against
 one equal to `DATABASE_URL`, but the first line of defence is you.
 
+The live evaluation of the AI assistant is a third, opt-in tier that never runs
+in CI, because it calls a real model and spends tokens. It also has its own
+config, and skips unless a provider endpoint is set. See
+`tests/ai-eval/README.md` for the variables:
+
+```bash
+npx vitest run --config tests/ai-eval/vitest.config.ts
+```
+
 ## Coverage thresholds
 
 `vitest.config.ts` sets per-file thresholds and only lists files that actually

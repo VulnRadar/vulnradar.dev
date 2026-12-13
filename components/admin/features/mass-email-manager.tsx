@@ -1,18 +1,5 @@
 "use client";
 
-import { useState, useEffect, useId, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   Mail,
   Send,
@@ -29,6 +16,20 @@ import {
   MailOpen,
   AlertTriangle,
 } from "lucide-react";
+import { useState, useEffect, useId, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+
 import { cn } from "@/lib/ui/utils";
 import {
   API,
@@ -49,7 +50,7 @@ import {
   AdminPanelHeader,
   EmptyState,
   RowListSkeleton,
-  StatBar,
+  StatCards,
   StatusPill,
   Toast,
   generateEmailPreviewHtml,
@@ -722,13 +723,11 @@ export function MassEmailManager() {
   return (
     <div className="space-y-4">
       {/* Stats */}
-      <StatBar
+      <StatCards
         items={[
           {
             label: "Total Broadcasts",
             value: messages.length,
-            icon: Mail,
-            tone: "primary",
             onClick: () => setHistoryFilter("all"),
             active: historyFilter === "all",
           },
@@ -737,14 +736,12 @@ export function MassEmailManager() {
             value: drafts.length,
             onClick: () => setHistoryFilter("draft"),
             active: historyFilter === "draft",
-            icon: FileEdit,
           },
           {
             label: "Sent",
             value: sent.length,
             onClick: () => setHistoryFilter("sent"),
             active: historyFilter === "sent",
-            icon: CheckCircle2,
           },
           // A "Contributors" segment used to sit here: a new Set(...).size over
           // created_by_name, with no tone, nothing filtering on it and no
@@ -754,7 +751,7 @@ export function MassEmailManager() {
       />
 
       {/* Compose */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Mail}
           title="Compose Broadcast"
@@ -790,7 +787,7 @@ export function MassEmailManager() {
               placeholder={`e.g., Important update from ${APP_NAME}`}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-10 bg-background/50 border-border/40 focus:border-primary/50"
+              className="h-10 bg-background/50 border-border/40 focus:border-foreground/35"
             />
           </div>
 
@@ -806,7 +803,7 @@ export function MassEmailManager() {
               placeholder="Write your email content here... HTML tags are supported."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-36 bg-background/50 border-border/40 focus:border-primary/50 resize-none"
+              className="min-h-36 bg-background/50 border-border/40 focus:border-foreground/35 resize-none"
             />
           </div>
 
@@ -824,7 +821,7 @@ export function MassEmailManager() {
                 onChange={(e) => setSegment(e.target.value)}
                 // rounded-md: a select is a control, and every other one in
                 // the admin panel is drawn on that rung of the radius ladder.
-                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
               >
                 {Object.entries(SEGMENT_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -846,7 +843,7 @@ export function MassEmailManager() {
                 onChange={(e) => setCategory(e.target.value)}
                 // rounded-md: a select is a control, and every other one in
                 // the admin panel is drawn on that rung of the radius ladder.
-                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
               >
                 {CATEGORY_OPTIONS.map(({ value, label }) => (
                   <option key={value} value={value}>
@@ -872,7 +869,7 @@ export function MassEmailManager() {
                   placeholder="user@example.com"
                   value={specificEmail}
                   onChange={(e) => setSpecificEmail(e.target.value)}
-                  className="h-10 bg-background/50 border-border/40 focus:border-primary/50"
+                  className="h-10 bg-background/50 border-border/40 focus:border-foreground/35"
                 />
               </div>
             )}
@@ -1083,7 +1080,7 @@ export function MassEmailManager() {
       </div>
 
       {/* Broadcasts list */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Send}
           title="Broadcasts"

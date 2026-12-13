@@ -13,7 +13,13 @@ import type { RepoFile } from "@/lib/scanner/github-repo-scan";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
+  default: {
+    query: (...args: unknown[]) => mockQuery(...args),
+    connect: async () => ({
+      query: (...args: unknown[]) => mockQuery(...args),
+      release: () => {},
+    }),
+  },
 }));
 
 const mockSafeFetch = vi.fn();

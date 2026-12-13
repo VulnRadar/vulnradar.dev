@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Date: Sat, 31 Oct 2026 20:00:00 GMT
+Server: DirectAdmin Daemon v1.65.5
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache

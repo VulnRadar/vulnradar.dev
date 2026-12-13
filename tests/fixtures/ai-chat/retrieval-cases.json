@@ -1,0 +1,177 @@
+{
+  "_about": "Retrieval regression set for tests/lib/ai/chat/retrieval-eval.test.ts. natural is what a reader types (the inline fallback searches with it); keywords is what a tool-calling model plausibly writes. expectGroups are acceptable pages as ref prefixes (cmd/first heading, two headings for features, legal and checks, a release for the changelog): a case passes at k when one of the first k distinct pages starts with one of them. Written by hand against the compiled knowledge, so a regression harness and not ground truth.",
+  "cases": [
+    {
+      "natural": "how do I self host vulnradar",
+      "keywords": "self-hosting docker compose install",
+      "expectGroups": ["docs/Self-Hosting", "docs/Contributing"]
+    },
+    {
+      "natural": "how do I install this on my own server with docker compose",
+      "keywords": "self-hosting docker compose",
+      "expectGroups": ["docs/Self-Hosting", "docs/Contributing"]
+    },
+    {
+      "natural": "does vulnradar scan github repos",
+      "keywords": "github repository scanning",
+      "expectGroups": [
+        "docs/Scanning a GitHub repo",
+        "features/Product features > Repos"
+      ]
+    },
+    {
+      "natural": "how do I create an api key",
+      "keywords": "create api key bearer token",
+      "expectGroups": [
+        "docs/API Reference",
+        "docs/API quickstart",
+        "docs/Contributing"
+      ]
+    },
+    {
+      "natural": "how do I add a webhook",
+      "keywords": "add webhook slack discord",
+      "expectGroups": ["docs/Webhooks", "docs/Alerts"]
+    },
+    {
+      "natural": "can I get notified on slack or discord",
+      "keywords": "webhook slack discord notification",
+      "expectGroups": ["docs/Webhooks", "docs/Alerts"]
+    },
+    {
+      "natural": "how do I set up scheduled scans",
+      "keywords": "scheduled scans",
+      "expectGroups": ["docs/Scheduled Scans"]
+    },
+    {
+      "natural": "how do I export a pdf report",
+      "keywords": "export report pdf",
+      "expectGroups": ["docs/Reports and exports"]
+    },
+    {
+      "natural": "can I invite teammates to a team",
+      "keywords": "team invite members",
+      "expectGroups": ["docs/Teams", "features/Product features > Teams"]
+    },
+    {
+      "natural": "do you have a browser extension",
+      "keywords": "browser extension",
+      "expectGroups": ["docs/Browser Extension"]
+    },
+    {
+      "natural": "how do i enable two factor authentication",
+      "keywords": "2fa authenticator app sign in",
+      "expectGroups": ["docs/Account and sign-in"]
+    },
+    {
+      "natural": "how do I get a refund",
+      "keywords": "refund billing",
+      "expectGroups": ["docs/Plans and Billing", "legal/Terms of Service"]
+    },
+    {
+      "natural": "what is the rate limit for the api",
+      "keywords": "rate limit api",
+      "expectGroups": ["docs/Rate Limits"]
+    },
+    {
+      "natural": "what is the status badge",
+      "keywords": "status badge",
+      "expectGroups": [
+        "features/Product features > Status badge",
+        "docs/Sharing and public pages"
+      ]
+    },
+    {
+      "natural": "how do I use the github action to gate a pipeline",
+      "keywords": "github action ci gate",
+      "expectGroups": [
+        "docs/Fail a build on findings",
+        "docs/API Reference",
+        "docs/Command-line interface (CLI)"
+      ]
+    },
+    {
+      "natural": "does vulnradar have a cli",
+      "keywords": "cli command line",
+      "expectGroups": ["docs/Command-line interface (CLI)"]
+    },
+    {
+      "natural": "how do I run database backups",
+      "keywords": "backup database restore",
+      "expectGroups": ["docs/Backups, upgrades and rollback"]
+    },
+    {
+      "natural": "what environment variables do I need",
+      "keywords": "environment variables env configuration",
+      "expectGroups": [
+        "docs/Configuration",
+        "docs/Self-Hosting",
+        "docs/Contributing"
+      ]
+    },
+    {
+      "natural": "how do I put it behind nginx or caddy with tls",
+      "keywords": "reverse proxy caddy nginx tls",
+      "expectGroups": ["docs/Going to production"]
+    },
+    {
+      "natural": "how long do you keep my scan history",
+      "keywords": "scan history retention",
+      "expectGroups": ["legal/Privacy Policy"]
+    },
+    {
+      "natural": "what is the acceptable use policy for scanning sites I do not own",
+      "keywords": "acceptable use policy unauthorized scanning",
+      "expectGroups": ["legal/Acceptable Use Policy", "legal/Terms of Service"]
+    },
+    {
+      "natural": "how do I share a scan publicly",
+      "keywords": "share scan public link",
+      "expectGroups": ["docs/Sharing and public pages"]
+    },
+    {
+      "natural": "how do I use ai to verify findings",
+      "keywords": "ai verify findings",
+      "expectGroups": ["docs/AI Features"]
+    },
+    {
+      "natural": "how do I triage a finding as accepted risk",
+      "keywords": "triage accepted risk",
+      "expectGroups": ["docs/Fixing and tracking findings"]
+    },
+    {
+      "natural": "what changed in 3.9.0",
+      "keywords": "3.9.0 release",
+      "expectGroups": ["changelog/v3.9.0"]
+    },
+    {
+      "natural": "what is new in the latest release",
+      "keywords": "latest release changelog",
+      "expectGroups": ["changelog/v4.0.0", "changelog/v3.9.1"]
+    },
+    {
+      "natural": "why is my scan failing",
+      "keywords": "troubleshooting scan failed",
+      "expectGroups": ["docs/Troubleshooting Scans"]
+    },
+    {
+      "natural": "how do I run a scan from the command line in ci",
+      "keywords": "cli ci scan",
+      "expectGroups": [
+        "docs/Command-line interface (CLI)",
+        "docs/Fail a build on findings",
+        "docs/API Reference"
+      ]
+    },
+    {
+      "natural": "who can see my scan results",
+      "keywords": "privacy who can see scan results sharing",
+      "expectGroups": ["legal/Privacy Policy", "docs/Sharing and public pages"]
+    },
+    {
+      "natural": "what is the attack surface page",
+      "keywords": "attack surface",
+      "expectGroups": ["features/Product features > Attack Surface"]
+    }
+  ]
+}

@@ -3,7 +3,15 @@
 import { useState, useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,8 +21,10 @@ import {
   Check,
   Loader2,
   LogOut,
-  ShieldOff,
-  ArrowRight,
+  Lock,
+  Mail,
+  Monitor,
+  Smartphone,
   ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
@@ -39,7 +49,6 @@ import {
 } from "@/components/shared/edit-dialog";
 import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
-import { LeadingIcon } from "@/components/shared/leading-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import {
@@ -47,6 +56,15 @@ import {
   CopiedAnnouncement,
 } from "@/components/shared/copy-feedback";
 import { pluralize } from "@/lib/ui/plural";
+import { Callout } from "@/components/shared/callout";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import {
+  SettingRow,
+  SettingsPanel,
+  SettingsSection,
+} from "@/components/profile/settings-layout";
 
 // The API issues this many backup codes per set. Kept as one named value so
 // the copy and the progress readout cannot drift apart.
@@ -80,54 +98,62 @@ interface TrustedDeviceItem {
   isCurrent: boolean;
 }
 
-/** Section shell: a left-aligned heading with prose, then the content. */
-function Section({
-  title,
-  blurb,
-  aside,
-  children,
-}: {
-  title: string;
-  blurb: string;
-  aside?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+/**
+ * Why to turn two-factor on, for an account that has not. One sentence above
+ * the set-up buttons the section already has: no modal, no banner elsewhere.
+ */
+export function TwoFactorNudge({ enabled }: { enabled: boolean }) {
+  if (enabled) return null;
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            {title}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">{blurb}</p>
-        </div>
-        {aside}
-      </div>
-      {children}
-    </section>
+    <Callout title="Why turn this on">
+      A scanner account holds the map of your weak spots. Two-factor keeps
+      someone with your password out.
+    </Callout>
   );
 }
 
-/** Inline status pill driven by semantic tokens, readable in both themes. */
-function StatusPill({
-  tone,
-  children,
-}: {
-  tone: "on" | "off";
-  children: React.ReactNode;
-}) {
+/** "Active" beside a two-step method that is on. */
+function ActiveTag() {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shrink-0",
-        tone === "on"
-          ? "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/30"
-          : "bg-muted text-muted-foreground border-border",
-      )}
-    >
-      {tone === "on" ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
-      {children}
+    <span className="rounded-md border border-[hsl(var(--success))]/30 bg-[hsl(var(--success))]/10 px-1.5 py-0.5 text-xs font-medium text-[hsl(var(--success))]">
+      Active
     </span>
+  );
+}
+
+/** A phone or a computer, from the device line the session routes return. */
+function DeviceIcon({ device }: { device: string }) {
+  const Icon = /iphone|android|ipad|mobile/i.test(device)
+    ? Smartphone
+    : Monitor;
+  return (
+    <Icon
+      className="h-4 w-4 shrink-0 text-muted-foreground"
+      aria-hidden="true"
+    />
+  );
+}
+
+/** Rows standing in for sessions or devices while they load. */
+function DeviceRowsSkeleton({ label, rows }: { label: string; rows: number }) {
+  return (
+    <SkeletonRegion label={label}>
+      <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div
+            key={i}
+            className="flex items-center gap-3 px-4 py-3.5 sm:px-[18px]"
+          >
+            <SkeletonBlock width={16} height={16} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <SkeletonBlock width="45%" height={20} />
+              <SkeletonBlock width="60%" height={18} />
+            </div>
+            <SkeletonBlock width={84} height={32} />
+          </div>
+        ))}
+      </div>
+    </SkeletonRegion>
   );
 }
 
@@ -1147,7 +1173,8 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
     if (backupCodes.length > 0) backupPanelRef.current?.focus();
   }, [backupCodes.length]);
 
-  // False only for an OAuth-only account (Google/GitHub/Discord sign-up)
+  // False only for an OAuth-only account (GitHub/Discord sign-up, or Google
+  // before 4.0)
   // that has never set a password. It has no "current password" to enter,
   // so every dialog below shows the mailed step-up where that field would be
   // (components/shared/email-step-up.tsx, lib/auth/reauth.ts).
@@ -1225,6 +1252,12 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
     setBackupCodesRemaining(codes.length);
   }
 
+  function closeBackupCodes() {
+    setBackupCodes([]);
+    setCodesCopiedEver(false);
+    setCodesDownloaded(false);
+  }
+
   function downloadBackupCodes() {
     const blob = new Blob(
       [
@@ -1250,127 +1283,14 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
     return () => onUnsavedBackupCodesChange?.(false);
   }, [backupCodes.length, codesSaved, onUnsavedBackupCodesChange]);
 
-  /* ── The freshly issued backup codes take over the whole tab. They are shown
-     once, so nothing else competes with them for attention. ── */
-  if (backupCodes.length > 0) {
-    return (
-      <div
-        ref={backupPanelRef}
-        tabIndex={-1}
-        // a11y (SC 2.4.7): this panel is focused by script the moment backup
-        // codes are revealed, and `outline-hidden` killed the native outline
-        // while the global :focus-visible rule in app/globals.css explicitly
-        // skips [tabindex="-1"], so the keyboard user was moved somewhere
-        // with no indication of where. focus: (not focus-visible:) because
-        // the focus here is programmatic, which the :focus-visible heuristic
-        // does not always honour.
-        className="rounded-xl border border-primary/30 bg-primary/4 p-5 sm:p-6 flex flex-col gap-5 focus:outline-hidden focus:ring-2 focus:ring-inset focus:ring-ring"
-      >
-        <div className="flex items-start gap-3">
-          <LeadingIcon
-            icon={KeyRound}
-            line="lg"
-            size="lg"
-            className="text-primary"
-          />
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              Save these backup codes now
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-              This is the only time they are shown. Each code signs you in once
-              if you lose your authenticator app. Without them, losing your
-              phone means losing your account.
-            </p>
-          </div>
-        </div>
-
-        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-border bg-card p-4 font-mono text-sm">
-          {backupCodes.map((code, i) => (
-            <li
-              key={i}
-              className="flex items-center gap-2 text-foreground select-all"
-            >
-              <span
-                className="text-xs text-muted-foreground tabular-nums w-4 shrink-0"
-                aria-hidden="true"
-              >
-                {i + 1}
-              </span>
-              {/* break-all, not truncate. This is the one screen where a
-                  backup code is ever shown, and a clipped code is a code the
-                  reader cannot write down: the ellipsis hides the loss rather
-                  than reporting it. Breaking is the safe failure. */}
-              <span className="break-all">{code}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Button
-            size="lg"
-            className="h-11 px-6 gap-2"
-            onClick={async () => {
-              if (await copyBackupCodes(backupCodes.join("\n"))) {
-                setCodesCopiedEver(true);
-              }
-            }}
-          >
-            {codeCopyFeedback ? (
-              <Check className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Copy className="h-4 w-4" aria-hidden="true" />
-            )}
-            {codeCopyFeedback ? "Copied to clipboard" : "Copy all codes"}
-          </Button>
-          <CopiedAnnouncement copied={codeCopyFeedback} noun="backup codes" />
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-11 px-6 gap-2"
-            onClick={downloadBackupCodes}
-          >
-            {codesDownloaded ? (
-              <Check className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Download className="h-4 w-4" aria-hidden="true" />
-            )}
-            {codesDownloaded ? "Downloaded" : "Download as .txt"}
-          </Button>
-        </div>
-
-        <div
-          className="text-sm text-muted-foreground"
-          role="status"
-          aria-live="polite"
-        >
-          {codesSaved
-            ? "Stored somewhere safe? You can close this now."
-            : "Copy or download the codes to continue."}
-        </div>
-
-        <div className="border-t border-border/50 pt-4">
-          <Button
-            variant={codesSaved ? "default" : "outline"}
-            onClick={() => {
-              setBackupCodes([]);
-              setCodesCopiedEver(false);
-              setCodesDownloaded(false);
-            }}
-            className="gap-2"
-          >
-            {codesSaved ? "Done, I saved them" : "Skip, I will not save them"}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const lowOnCodes =
+    appActive && backupCodesRemaining !== null && backupCodesRemaining <= 2;
+  const rowButton = "h-8 gap-1.5 max-sm:h-11";
 
   return (
     <div className="flex flex-col gap-8">
       {/* Sign-in summary: one line of prose, not a row of stat cards. */}
-      <p className="text-sm text-muted-foreground leading-relaxed">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         {hasPassword
           ? "Your account is protected by a password"
           : "You sign in through an outside provider, with no password on file"}
@@ -1384,220 +1304,223 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
       </p>
 
       {/* ─────────── Password ─────────── */}
-      <Section
+      <SettingsSection
         title="Password"
-        blurb={
+        description={
           hasPassword
             ? "Used every time you sign in."
             : "Not set. You signed up with an outside provider, so add one if you also want to sign in with a password."
         }
+        skeletonName="password"
       >
-        <Card className="border-border/50 bg-card/50">
-          <CardContent className="flex items-center justify-between gap-4 py-5">
-            <p className="text-sm text-foreground">
-              {hasPassword
-                ? "Your password is set."
-                : "No password on file yet."}
-            </p>
+        <SettingsPanel>
+          <SettingRow
+            title={
+              hasPassword ? "Your password is set." : "No password on file yet."
+            }
+            description={
+              hasPassword
+                ? "Your account is protected by a password."
+                : "You sign in through a linked account."
+            }
+          >
             <Button
               variant="outline"
               size="sm"
-              className="h-8 gap-1.5 shrink-0"
+              className={rowButton}
+              data-qa="change-password"
+              data-primary-action
               onClick={() => setPasswordDialogOpen(true)}
             >
               {hasPassword ? "Change password" : "Set a password"}
             </Button>
-          </CardContent>
-        </Card>
-      </Section>
+          </SettingRow>
+        </SettingsPanel>
+      </SettingsSection>
 
       {/* ─────────── Two-step verification ─────────── */}
-      <Section
+      <SettingsSection
         title="Two-step verification"
-        blurb={
+        description={
           totpEnabled
             ? "A second code is required after your password."
             : "Ask for a second code after the password, so a leaked password is not enough."
         }
-        aside={
-          <StatusPill tone={totpEnabled ? "on" : "off"}>
-            {appActive
-              ? "Authenticator app"
-              : emailActive
-                ? "Email codes"
-                : "Off"}
-          </StatusPill>
+        hint={
+          <InfoHint label="About two-step verification">
+            Ask for a second code after the password, so a leaked password is
+            not enough. Use one method at a time: turn one off before you set up
+            the other.
+          </InfoHint>
         }
+        skeletonName="two-factor"
       >
-        <div className="flex flex-col gap-3">
-          {/* ── Authenticator app ── */}
-          <div
-            className={cn(
-              "rounded-xl border p-4 sm:p-5 flex flex-col gap-4",
-              appActive
-                ? "border-primary/25 bg-primary/4"
-                : "border-border bg-card",
-            )}
+        <TwoFactorNudge enabled={totpEnabled} />
+        {lowOnCodes && (
+          <InlineAlert
+            tone="warning"
+            live="off"
+            title={`${pluralize(backupCodesRemaining ?? 0, "backup code")} left.`}
           >
-            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">
-                  Authenticator app
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  A rotating 6-digit code from Google Authenticator, Authy,
-                  1Password, or similar. Works offline.
-                </p>
-              </div>
-              {appActive ? (
-                <StatusPill tone="on">Active</StatusPill>
-              ) : (
-                (!totpEnabled || emailActive) && (
-                  <Button
-                    size="sm"
-                    className="h-8 gap-1.5 shrink-0"
-                    disabled={emailActive || startingSetup}
-                    onClick={startAuthenticatorSetup}
-                  >
-                    {startingSetup && (
-                      <Loader2
-                        className="h-4 w-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {emailActive
-                      ? "Turn off email codes first"
-                      : "Set up authenticator app"}
-                  </Button>
+            {backupCodesRemaining === 0
+              ? "Generate a new set to keep a way back in."
+              : "Each signs you in once. Generate a new set before you run out, the old ones stop working."}
+          </InlineAlert>
+        )}
+        <SettingsPanel>
+          {/* ── Authenticator app ── */}
+          <SettingRow
+            title={
+              <span className="flex flex-wrap items-center gap-2">
+                <Lock
+                  className="h-4 w-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                Authenticator app
+                {appActive && <ActiveTag />}
+              </span>
+            }
+            description={
+              appActive ? (
+                backupCodesRemaining === null ? (
+                  backupCodesCheckFailed ? (
+                    "Could not check how many backup codes are left. Reload the page to check again."
+                  ) : (
+                    "Checking how many backup codes are left..."
+                  )
+                ) : (
+                  <>
+                    Backup codes: {backupCodesRemaining} of{" "}
+                    {BACKUP_CODE_SET_SIZE} left. Each signs you in once.
+                  </>
                 )
-              )}
-            </div>
-
-            {/* App 2FA active: backup codes + turn off */}
-            {appActive && (
+              ) : (
+                "A rotating 6-digit code from Google Authenticator, Authy, 1Password, or similar. Works offline."
+              )
+            }
+          >
+            {appActive ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground">
-                      Backup codes
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {backupCodesRemaining === null ? (
-                        backupCodesCheckFailed ? (
-                          "Could not check how many are left. Reload the page to check again."
-                        ) : (
-                          "Checking how many are left..."
-                        )
-                      ) : (
-                        <>
-                          {backupCodesRemaining} of {BACKUP_CODE_SET_SIZE} left.
-                          {backupCodesRemaining <= 2 && backupCodesRemaining > 0
-                            ? " Generate a new set soon."
-                            : ""}
-                          {backupCodesRemaining === 0
-                            ? " Generate a new set to keep a way back in."
-                            : ""}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 gap-1.5"
-                    onClick={() => setRegenerateOpen(true)}
-                  >
-                    New codes
-                  </Button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setTurnOffMethod("app")}
-                  className="self-start -my-1.5 py-1.5 text-sm text-muted-foreground hover:text-destructive underline underline-offset-4 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={rowButton}
+                  data-qa="regenerate-codes"
+                  onClick={() => setRegenerateOpen(true)}
                 >
-                  Turn off the authenticator app
-                </button>
+                  Generate new codes
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={cn(
+                    rowButton,
+                    "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive",
+                  )}
+                  onClick={() => setTurnOffMethod("app")}
+                  aria-label="Turn off the authenticator app"
+                >
+                  Turn off
+                </Button>
               </>
+            ) : (
+              (!totpEnabled || emailActive) && (
+                <Button
+                  size="sm"
+                  className={rowButton}
+                  data-qa="setup-totp"
+                  disabled={emailActive || startingSetup}
+                  onClick={startAuthenticatorSetup}
+                >
+                  {startingSetup && (
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {emailActive
+                    ? "Turn off email codes first"
+                    : "Set up authenticator app"}
+                </Button>
+              )
             )}
-          </div>
+          </SettingRow>
 
           {/* ── Email codes ── Not offered on a server that cannot send mail:
               the first sign-in after turning it on would need a code that
               never arrives. Still shown while it is on, so it can be turned
               off. */}
           {(emailConfigured || emailActive) && (
-            <div
-              className={cn(
-                "rounded-xl border p-4 sm:p-5 flex flex-col gap-4",
-                emailActive
-                  ? "border-primary/25 bg-primary/4"
-                  : "border-border bg-card",
-              )}
+            <SettingRow
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  <Mail
+                    className="h-4 w-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Email codes
+                  {emailActive && <ActiveTag />}
+                </span>
+              }
+              description={
+                <>
+                  We send a 6-digit code to {user?.email || "your inbox"} at
+                  every sign-in. Simpler to set up, but only as safe as your
+                  email account.
+                </>
+              }
             >
-              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground">
-                    Email codes
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    We send a 6-digit code to {user?.email || "your inbox"} at
-                    every sign-in. Simpler to set up, but only as safe as your
-                    email account.
-                  </p>
-                </div>
-                {emailActive ? (
-                  <StatusPill tone="on">Active</StatusPill>
-                ) : (
-                  (!totpEnabled || appActive) && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 gap-1.5 shrink-0"
-                      disabled={appActive}
-                      onClick={() => {
-                        if (appActive) return;
-                        setEnableEmailOpen(true);
-                      }}
-                    >
-                      {appActive
-                        ? "Turn off the authenticator app first"
-                        : "Turn on email codes"}
-                    </Button>
-                  )
-                )}
-              </div>
-
-              {emailActive && (
-                <button
-                  type="button"
+              {emailActive ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={cn(
+                    rowButton,
+                    "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive",
+                  )}
                   onClick={() => setTurnOffMethod("email")}
-                  className="self-start -my-1.5 py-1.5 text-sm text-muted-foreground hover:text-destructive underline underline-offset-4 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label="Turn off email codes"
                 >
-                  Turn off email codes
-                </button>
+                  Turn off
+                </Button>
+              ) : (
+                (!totpEnabled || appActive) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className={rowButton}
+                    disabled={appActive}
+                    onClick={() => {
+                      if (appActive) return;
+                      setEnableEmailOpen(true);
+                    }}
+                  >
+                    {appActive
+                      ? "Turn off the authenticator app first"
+                      : "Turn on email codes"}
+                  </Button>
+                )
               )}
-            </div>
+            </SettingRow>
           )}
-        </div>
-      </Section>
+        </SettingsPanel>
+      </SettingsSection>
 
       {/* ─────────── Active sessions ─────────── */}
-      {/* "Sign out everywhere" used to be its own danger-zone panel at the
-          very bottom of this tab, below trusted devices and sign-in alerts.
-          It is a session action, so it belongs on the section that lists
-          sessions: someone who has just spotted a device they do not
-          recognize is looking here, not 600px further down. The destructive
-          outline plus the confirmation dialog still mark it as the drastic
-          option. */}
-      <Section
+      {/* "Sign out everywhere" is a session action, so it sits on the section
+          that lists sessions: someone who has just spotted a device they do
+          not recognize is looking here. The destructive outline plus the
+          confirmation dialog still mark it as the drastic option. */}
+      <SettingsSection
         title="Active sessions"
-        blurb="Every device currently signed in. If you don't recognize one, sign it out. Signing out everywhere ends this session too."
-        aside={
+        description="Every device currently signed in. If you don't recognize one, sign it out. Signing out everywhere ends this session too."
+        skeletonName="sessions"
+        actions={
           <Button
             variant="outline"
             size="sm"
-            className="h-9 gap-1.5 shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="h-9 gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive max-sm:h-11"
+            data-qa="sign-out-everywhere"
             onClick={() => setShowLogoutModal(true)}
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1606,10 +1529,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
         }
       >
         {sessionsLoading ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Loading sessions...
-          </div>
+          <DeviceRowsSkeleton label="Loading sessions" rows={2} />
         ) : sessionsError ? (
           <p className="text-sm text-muted-foreground">{sessionsError}</p>
         ) : sessions.length === 0 ? (
@@ -1617,24 +1537,23 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
             No active sessions found.
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <SettingsPanel>
             {sessions.map((s) => (
-              <li
+              <div
                 key={s.id}
-                className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3"
+                className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-[18px]"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-foreground">
-                      {s.device}
-                    </span>
+                <DeviceIcon device={s.device} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+                    {s.device}
                     {s.isCurrent && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-medium">
+                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                         This device
                       </span>
                     )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground">
                     {/* Prefer the captured IPv4 (more actionable); fall back to
                         the connection IP so a failed or absent capture never
                         leaves this blank. */}
@@ -1646,7 +1565,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                 </div>
                 {!s.isCurrent && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() =>
                       confirm({
@@ -1658,56 +1577,51 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                       })
                     }
                     disabled={revokingSessionId === s.id}
-                    className="text-muted-foreground hover:text-destructive h-8 gap-1.5 shrink-0"
+                    className={rowButton}
                     aria-label={`Sign out the session on ${s.device}`}
                   >
-                    {revokingSessionId === s.id ? (
+                    {revokingSessionId === s.id && (
                       <Loader2
                         className="h-3.5 w-3.5 animate-spin"
                         aria-hidden="true"
                       />
-                    ) : (
-                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                     Sign out
                   </Button>
                 )}
-              </li>
+              </div>
             ))}
-          </ul>
+          </SettingsPanel>
         )}
-      </Section>
+      </SettingsSection>
 
       {/* ─────────── Trusted devices ─────────── */}
       {(devicesLoading || trustedDevices.length > 0) && (
-        <Section
+        <SettingsSection
           title="Trusted devices"
-          blurb="Devices that skip the two-step code because they already proved it once. Remove one to require the code again next time."
+          description="Devices that skip the two-step code because they already proved it once. Remove one to require the code again next time."
+          skeletonName="trusted-devices"
         >
           {devicesLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Loading trusted devices...
-            </div>
+            <DeviceRowsSkeleton label="Loading trusted devices" rows={2} />
           ) : (
-            <ul className="flex flex-col gap-2">
+            <SettingsPanel>
               {trustedDevices.map((d) => (
-                <li
+                <div
                   key={d.id}
-                  className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3"
+                  className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-[18px]"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-foreground">
-                        {d.deviceName || d.device}
-                      </span>
+                  <DeviceIcon device={d.device} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+                      {d.deviceName || d.device}
                       {d.isCurrent && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-medium">
+                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                           This device
                         </span>
                       )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">
                       {d.ipAddress
                         ? `${d.ipAddress}, last used `
                         : "Last used "}
@@ -1715,7 +1629,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     </p>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() =>
                       confirm({
@@ -1727,32 +1641,28 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                       })
                     }
                     disabled={revokingDeviceId === d.id}
-                    className="text-muted-foreground hover:text-destructive h-8 gap-1.5 shrink-0"
+                    className={rowButton}
                     aria-label={`Remove trusted device ${d.deviceName || d.device}`}
                   >
-                    {revokingDeviceId === d.id ? (
+                    {revokingDeviceId === d.id && (
                       <Loader2
                         className="h-3.5 w-3.5 animate-spin"
                         aria-hidden="true"
                       />
-                    ) : (
-                      <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    Remove
+                    Remove device
                   </Button>
-                </li>
+                </div>
               ))}
-            </ul>
+            </SettingsPanel>
           )}
-        </Section>
+        </SettingsSection>
       )}
 
       {/* ─────────── Sign-in alerts ───────────
-          A pointer to another tab, not a setting. It used to be a full
-          Section plus a Card, which gave a signpost the same visual weight
-          as password and 2FA and added a fifth identical bordered box to the
-          stack. One line of prose with an inline link says the same thing. */}
-      <p className="text-sm text-muted-foreground leading-relaxed border-t border-border/50 pt-6">
+          A pointer to another tab, not a setting. One line of prose with an
+          inline link says it without the weight of another panel. */}
+      <p className="text-sm leading-relaxed text-muted-foreground">
         Emails about new sign-ins, password changes and revoked sessions are set
         up on the{" "}
         <a
@@ -1763,7 +1673,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
               onTabChange("notifications");
             }
           }}
-          className="inline-flex items-center gap-0.5 font-medium text-primary underline underline-offset-2 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-0.5 rounded-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           Notifications tab
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1771,6 +1681,127 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
         .
       </p>
 
+      {/* The freshly issued backup codes, shown once (profile-security-codes
+          .html). Escape and the backdrop do nothing until they are copied or
+          downloaded: closing is the last time anyone can see them, so it is
+          one of the two footer buttons, on purpose. */}
+      <Dialog
+        open={backupCodes.length > 0}
+        onOpenChange={(open) => {
+          if (!open && codesSaved) closeBackupCodes();
+        }}
+      >
+        <DialogContent
+          variant="shell"
+          size="sm"
+          onEscapeKeyDown={(e) => {
+            if (!codesSaved) e.preventDefault();
+          }}
+          onInteractOutside={(e) => {
+            if (!codesSaved) e.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
+              Save these backup codes now
+            </DialogTitle>
+            <DialogDescription>
+              This is the only time they are shown. Each code signs you in once
+              if you lose your authenticator app. Without them, losing your
+              phone means losing your account.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="flex flex-col gap-3">
+            <div ref={backupPanelRef} tabIndex={-1} className="outline-hidden">
+              <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-1.5 rounded-lg border border-border bg-background p-4 font-mono text-sm">
+                {backupCodes.map((code, i) => (
+                  <li
+                    key={i}
+                    className="flex min-w-0 items-center gap-2 text-foreground select-all"
+                  >
+                    <span
+                      className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      {i + 1}
+                    </span>
+                    {/* break-all, not truncate. This is the one screen where a
+                        backup code is ever shown, and a clipped code is a code
+                        the reader cannot write down. Breaking is the safe
+                        failure, and it keeps a long code from widening the
+                        dialog (ledger 6k14). */}
+                    <span className="min-w-0 break-all">{code}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                variant="outline"
+                data-primary-action
+                className="h-11 w-full gap-2 sm:h-9 sm:flex-1"
+                onClick={async () => {
+                  if (await copyBackupCodes(backupCodes.join("\n"))) {
+                    setCodesCopiedEver(true);
+                  }
+                }}
+              >
+                {codeCopyFeedback ? (
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                )}
+                {codeCopyFeedback ? "Copied to clipboard" : "Copy all codes"}
+              </Button>
+              <CopiedAnnouncement
+                copied={codeCopyFeedback}
+                noun="backup codes"
+              />
+              <Button
+                variant="outline"
+                data-primary-action
+                className="h-11 w-full gap-2 sm:h-9 sm:flex-1"
+                onClick={downloadBackupCodes}
+              >
+                {codesDownloaded ? (
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                {codesDownloaded ? "Downloaded" : "Download as .txt"}
+              </Button>
+            </div>
+            <p
+              className="text-sm text-muted-foreground"
+              role="status"
+              aria-live="polite"
+            >
+              {codesSaved
+                ? "Stored somewhere safe? You can close this now."
+                : "Copy or download the codes to continue."}
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            {codesSaved ? null : (
+              <Button
+                variant="ghost"
+                data-primary-action
+                onClick={closeBackupCodes}
+              >
+                Skip, I will not save them
+              </Button>
+            )}
+            <Button
+              data-primary-action
+              disabled={!codesSaved}
+              onClick={closeBackupCodes}
+            >
+              Done, I saved them
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {passwordDialogOpen && (
         <PasswordDialog
           hasPassword={hasPassword}

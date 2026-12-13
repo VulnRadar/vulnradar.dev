@@ -104,9 +104,10 @@ describeIntegration("scanner queue reads", () => {
     const sample = await readFailureSample();
 
     expect(sample).toHaveLength(FAILED_SAMPLE_LIMIT);
-    const firstOther = sample.findIndex(
-      (r) => !isEngineFailure(r.failure_kind),
-    );
+    // The database is shared between suites, so 25 or more engine failures
+    // from other suites can fill the whole sample: then there is no other row.
+    const found = sample.findIndex((r) => !isEngineFailure(r.failure_kind));
+    const firstOther = found === -1 ? sample.length : found;
     expect(firstOther).toBeGreaterThan(0);
     // Every engine row comes before every other row.
     expect(

@@ -12,11 +12,16 @@
  * refactor would permanently delete a self-hoster's database backups or
  * uploaded avatars on their next update, and broke no test.
  *
+ * The signature cases are the fail-open ones: a release with its .cert asset
+ * deleted installed as "skipped", the checksum came from a sums file nothing
+ * had verified, and a host without cosign installed whatever it downloaded.
+ *
  * Everything with a side effect is mocked at the module boundary: GitHub, the
  * filesystem, subprocess execution, and the copy/prune primitives. The real
  * job-store runs, so step/status transitions are asserted against real state.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { APP_VERSION } from "@/lib/config/constants";
 
 const mockResolveRelease = vi.fn();
 const mockDownloadReleaseAsset = vi.fn();
@@ -32,8 +37,11 @@ vi.mock("@/lib/updater/checksum", () => ({
 }));
 
 const mockVerifyCosign = vi.fn();
-vi.mock("@/lib/updater/cosign", () => ({
+const mockCosignAvailable = vi.fn();
+vi.mock("@/lib/updater/cosign", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/updater/cosign")>()),
   verifyCosignSignature: (...a: unknown[]) => mockVerifyCosign(...a),
+  isCosignAvailable: () => mockCosignAvailable(),
 }));
 
 const mockRunCommand = vi.fn();
@@ -54,20 +62,23 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: async () => ({ UPDATER_NPM_CI_TIMEOUT_MS: 60_000 }),
 }));
 
+const audit = vi.hoisted(() => ({ emitAuditEvent: vi.fn() }));
+vi.mock("@/lib/audit/record", () => audit);
+
+const mockReadFile = vi.fn();
+const mockWriteFile = vi.fn();
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   return {
     ...actual,
     promises: {
       mkdtemp: vi.fn(async () => "/tmp/vulnradar-update-test"),
-      writeFile: vi.fn(async () => undefined),
+      writeFile: (...a: unknown[]) => mockWriteFile(...a),
       mkdir: vi.fn(async () => undefined),
       readdir: vi.fn(async () => [
         { name: "vulnradar-v9.9.9", isDirectory: () => true },
       ]),
-      readFile: vi.fn(async () =>
-        JSON.stringify({ scripts: { start: "next start" } }),
-      ),
+      readFile: (...a: unknown[]) => mockReadFile(...a),
       rm: vi.fn(async () => undefined),
     },
   };
@@ -77,25 +88,44 @@ const { runUpdateJob } = await import("@/lib/updater/apply");
 const { createJob, getJob, __resetForTests } =
   await import("@/lib/updater/job-store");
 
-function release() {
+const ALL_ASSETS = (tag: string) => [
+  `vulnradar-${tag}.tar.gz`,
+  `vulnradar-${tag}.tar.gz.cert`,
+  "sha256sums.txt",
+  "sha256sums.txt.cert",
+];
+
+function release(tag = "v9.9.9", names = ALL_ASSETS(tag)) {
   return {
-    tagName: "v9.9.9",
-    assets: [
-      { name: "vulnradar-v9.9.9.tar.gz", size: 123 },
-      { name: "sha256sums.txt", size: 64 },
-      { name: "vulnradar-v9.9.9.tar.gz.cert", size: 32 },
-    ],
+    tagName: tag,
+    assets: names.map((name) => ({ name, size: 64 })),
   };
+}
+
+/** Which tree a path read by the job belongs to. */
+function treeOf(file: string): "release" | "previous" | "install" {
+  const posix = file.split("\\").join("/");
+  if (posix.includes("/vulnradar-update-test/release/")) return "release";
+  if (posix.includes("/vulnradar-update-test/previous/")) return "previous";
+  return "install";
 }
 
 /** The happy path, with every gate passing. Individual tests override one. */
 function installHappyPath() {
-  mockResolveRelease.mockResolvedValue(release());
+  // The target, and then the running version, fetched to compare against.
+  mockResolveRelease.mockImplementation(async (v: string) =>
+    v === APP_VERSION ? release(`v${APP_VERSION}`) : release(),
+  );
   mockDownloadReleaseAsset.mockResolvedValue(Buffer.from("payload"));
   mockVerifyChecksum.mockReturnValue({ ok: true, actual: "abc123" });
-  mockVerifyCosign.mockResolvedValue({ attempted: true, ok: true });
+  mockCosignAvailable.mockResolvedValue(true);
+  mockVerifyCosign.mockResolvedValue({ ok: true });
   mockCommandAvailable.mockResolvedValue(true);
   mockRunCommand.mockResolvedValue({ code: 0, timedOut: false });
+  mockReadFile.mockResolvedValue(
+    JSON.stringify({ scripts: { start: "node server.mjs" } }),
+  );
+  mockWriteFile.mockResolvedValue(undefined);
   mockCopyTreeOverlay.mockResolvedValue({
     filesCopied: 10,
     dirsCreated: 2,
@@ -105,9 +135,155 @@ function installHappyPath() {
 }
 
 beforeEach(() => {
+  vi.stubEnv("VULNRADAR_UPDATER_ALLOW_UNSIGNED", "");
   __resetForTests();
   vi.clearAllMocks();
   installHappyPath();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+/** Nothing was extracted, copied, pruned, installed or migrated. */
+function expectNothingInstalled() {
+  expect(mockRunCommand).not.toHaveBeenCalled();
+  expect(mockCopyTreeOverlay).not.toHaveBeenCalled();
+  expect(mockPruneExtraneous).not.toHaveBeenCalled();
+}
+
+describe("runUpdateJob: signatures fail closed", () => {
+  it("fails before extract when the tarball's .cert is missing", async () => {
+    mockResolveRelease.mockResolvedValue(
+      release("v9.9.9", ["vulnradar-v9.9.9.tar.gz", "sha256sums.txt"]),
+    );
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.error).toContain("vulnradar-v9.9.9.tar.gz.cert");
+    expect(finished.steps.some((s) => s.name === "extract")).toBe(false);
+    expect(mockDownloadReleaseAsset).not.toHaveBeenCalled();
+    expectNothingInstalled();
+  });
+
+  it("fails when sha256sums.txt.cert is missing, even with the tarball's .cert there", async () => {
+    mockResolveRelease.mockResolvedValue(
+      release(
+        "v9.9.9",
+        ALL_ASSETS("v9.9.9").filter((n) => n !== "sha256sums.txt.cert"),
+      ),
+    );
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.error).toContain("sha256sums.txt.cert");
+    expectNothingInstalled();
+  });
+
+  it("verifies the sums bundle first, and a bad one fails before any hash is trusted", async () => {
+    mockVerifyCosign.mockImplementation(
+      async ({ bundlePath }: { bundlePath: string }) =>
+        bundlePath.endsWith("sha256sums.txt.cert")
+          ? { ok: false, error: "none of the expected identities matched" }
+          : { ok: true },
+    );
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(mockVerifyCosign).toHaveBeenCalledTimes(1);
+    const first = mockVerifyCosign.mock.calls[0][0] as {
+      bundlePath: string;
+      blobPath: string;
+    };
+    expect(first.bundlePath).toMatch(/sha256sums\.txt\.cert$/);
+    expect(first.blobPath).toMatch(/sha256sums\.txt$/);
+    expect(mockVerifyChecksum).not.toHaveBeenCalled();
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.cosignVerified).toBe("failed");
+    expect(finished.steps.find((s) => s.name === "signature")?.status).toBe(
+      "failed",
+    );
+    expectNothingInstalled();
+  });
+
+  it("aborts on a bad tarball signature without copying or pruning", async () => {
+    mockVerifyCosign.mockImplementation(
+      async ({ bundlePath }: { bundlePath: string }) =>
+        bundlePath.endsWith(".tar.gz.cert")
+          ? { ok: false, error: "signature does not match" }
+          : { ok: true },
+    );
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.error).toContain("signature");
+    expect(mockVerifyChecksum).not.toHaveBeenCalled();
+    expectNothingInstalled();
+  });
+
+  it("refuses to install anything when cosign is missing and unsigned updates are not allowed", async () => {
+    mockCosignAvailable.mockResolvedValue(false);
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.error).toContain("VULNRADAR_UPDATER_ALLOW_UNSIGNED");
+    expect(mockDownloadReleaseAsset).not.toHaveBeenCalled();
+    expect(mockVerifyCosign).not.toHaveBeenCalled();
+    expectNothingInstalled();
+  });
+
+  it("proceeds without cosign only on the explicit setting, and records the update as unsigned", async () => {
+    mockCosignAvailable.mockResolvedValue(false);
+    vi.stubEnv("VULNRADAR_UPDATER_ALLOW_UNSIGNED", "true");
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("completed");
+    expect(finished.cosignVerified).toBe("unsigned");
+    const signature = finished.steps.find((s) => s.name === "signature")!;
+    expect(signature.status).toBe("skipped");
+    expect(signature.detail).toMatch(/^Unsigned/);
+    expect(finished.log.some((l) => l.startsWith("WARNING: UNSIGNED"))).toBe(
+      true,
+    );
+    expect(mockVerifyCosign).not.toHaveBeenCalled();
+  });
+
+  it("records a signed update as verified, both bundles of both releases checked", async () => {
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("completed");
+    expect(finished.cosignVerified).toBe("verified");
+    // The target, then the running release: sums bundle, then tarball bundle.
+    const bundles = mockVerifyCosign.mock.calls.map((c) =>
+      (c[0] as { bundlePath: string }).bundlePath.split(/[\\/]/).pop(),
+    );
+    expect(bundles).toEqual([
+      "sha256sums.txt.cert",
+      "vulnradar-v9.9.9.tar.gz.cert",
+      "sha256sums.txt.cert",
+      `vulnradar-v${APP_VERSION}.tar.gz.cert`,
+    ]);
+  });
 });
 
 describe("runUpdateJob: verification gates run before anything is written", () => {
@@ -120,44 +296,10 @@ describe("runUpdateJob: verification gates run before anything is written", () =
 
     await runUpdateJob(job.id, "v9.9.9");
 
-    expect(mockCopyTreeOverlay).not.toHaveBeenCalled();
-    expect(mockPruneExtraneous).not.toHaveBeenCalled();
-    expect(mockRunCommand).not.toHaveBeenCalled();
+    expectNothingInstalled();
     const finished = getJob(job.id)!;
     expect(finished.status).toBe("failed");
     expect(finished.error).toContain("sha256 mismatch");
-  });
-
-  it("aborts on a cosign signature mismatch without copying or pruning", async () => {
-    mockVerifyCosign.mockResolvedValue({
-      attempted: true,
-      ok: false,
-      error: "signature does not match",
-    });
-    const job = createJob("v9.9.9", 1)!;
-
-    await runUpdateJob(job.id, "v9.9.9");
-
-    expect(mockCopyTreeOverlay).not.toHaveBeenCalled();
-    expect(mockPruneExtraneous).not.toHaveBeenCalled();
-    const finished = getJob(job.id)!;
-    expect(finished.status).toBe("failed");
-    expect(finished.error).toContain("signature");
-  });
-
-  it("continues when cosign itself is unavailable (soft gate), but records it as skipped", async () => {
-    // A missing cosign binary must not block a self-hoster's update; a real
-    // signature MISMATCH (above) still aborts.
-    mockVerifyCosign.mockResolvedValue({
-      attempted: false,
-      error: "cosign not installed",
-    });
-    const job = createJob("v9.9.9", 1)!;
-
-    await runUpdateJob(job.id, "v9.9.9");
-
-    expect(mockCopyTreeOverlay).toHaveBeenCalled();
-    expect(getJob(job.id)!.cosignVerified).toBe("skipped");
   });
 
   it("aborts when the release has no tarball asset", async () => {
@@ -174,14 +316,7 @@ describe("runUpdateJob: verification gates run before anything is written", () =
   });
 
   it("refuses to install a release older than the running version", async () => {
-    mockResolveRelease.mockResolvedValue({
-      ...release(),
-      tagName: "v0.0.1",
-      assets: [
-        { name: "vulnradar-v0.0.1.tar.gz", size: 123 },
-        { name: "sha256sums.txt", size: 64 },
-      ],
-    });
+    mockResolveRelease.mockResolvedValue(release("v0.0.1"));
     const job = createJob("latest", 1)!;
 
     await runUpdateJob(job.id, "latest");
@@ -201,6 +336,22 @@ describe("runUpdateJob: verification gates run before anything is written", () =
     expect(getJob(job.id)!.status).toBe("failed");
     expect(getJob(job.id)!.error).toContain("v9.9.9");
   });
+
+  it("stops before copying when the running version's release cannot be found", async () => {
+    // Without it nothing says which files are the operator's own.
+    mockResolveRelease.mockImplementation(async (v: string) =>
+      v === APP_VERSION ? null : release(),
+    );
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.error).toContain(`v${APP_VERSION}`);
+    expect(mockCopyTreeOverlay).not.toHaveBeenCalled();
+    expect(mockPruneExtraneous).not.toHaveBeenCalled();
+  });
 });
 
 describe("runUpdateJob: the destructive prune is driven with the intended lists", () => {
@@ -216,6 +367,7 @@ describe("runUpdateJob: the destructive prune is driven with the intended lists"
     ".cache",
     "logs",
     "uploads",
+    "public/local",
   ];
   const STRIP_PREFIXES = [
     "tests",
@@ -243,7 +395,7 @@ describe("runUpdateJob: the destructive prune is driven with the intended lists"
     "STYLE.md",
   ];
 
-  it("passes exactly the protected and strip lists to pruneExtraneous", async () => {
+  it("passes exactly the protected and strip lists to pruneExtraneous, and the previous release", async () => {
     const job = createJob("v9.9.9", 1)!;
     await runUpdateJob(job.id, "v9.9.9");
 
@@ -252,10 +404,13 @@ describe("runUpdateJob: the destructive prune is driven with the intended lists"
       protectedNames: string[];
       protectedPrefixes: string[];
       stripPrefixes: string[];
+      previousRoot: string;
     };
     expect(opts.protectedNames).toEqual(PROTECTED_NAMES);
     expect(opts.protectedPrefixes).toEqual(PROTECTED_PREFIXES);
     expect(opts.stripPrefixes).toEqual(STRIP_PREFIXES);
+    expect(treeOf(`${opts.previousRoot}/x`)).toBe("previous");
+    expect(treeOf(`${mockPruneExtraneous.mock.calls[0][0]}/x`)).toBe("release");
   });
 
   it("excludes every protected AND strip path from the overlay copy too", async () => {
@@ -290,20 +445,124 @@ describe("runUpdateJob: the destructive prune is driven with the intended lists"
   });
 });
 
+describe("runUpdateJob: the operator's config-values.ts", () => {
+  const CONFIG = "lib/config/config-values.ts";
+  const lines = (...l: string[]) => l.join("\n") + "\n";
+
+  function configFiles(files: Record<string, string>) {
+    mockReadFile.mockImplementation(async (file: string) => {
+      const posix = file.split("\\").join("/");
+      if (posix.endsWith(CONFIG)) return files[treeOf(posix)];
+      return JSON.stringify({ scripts: { start: "node server.mjs" } });
+    });
+  }
+
+  it("carries the operator's edit into the release's copy and backs the old one up", async () => {
+    configFiles({
+      previous: lines('NAME = "VulnRadar"', "x", "y", 'VERSION = "4.0.0"'),
+      install: lines('NAME = "Acme Scan"', "x", "y", 'VERSION = "4.0.0"'),
+      release: lines('NAME = "VulnRadar"', "x", "y", 'VERSION = "9.9.9"'),
+    });
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(getJob(job.id)!.status).toBe("completed");
+    const overrides = (
+      mockCopyTreeOverlay.mock.calls[0][2] as {
+        overrides: Map<string, string>;
+      }
+    ).overrides;
+    expect(overrides.get(CONFIG)).toBe(
+      lines('NAME = "Acme Scan"', "x", "y", 'VERSION = "9.9.9"'),
+    );
+    const backup = mockWriteFile.mock.calls.find(([p]) =>
+      String(p).split("\\").join("/").includes("/backups/updater/"),
+    );
+    expect(backup?.[1]).toBe(
+      lines('NAME = "Acme Scan"', "x", "y", 'VERSION = "4.0.0"'),
+    );
+    expect(String(backup?.[0])).toMatch(/\.bak$/);
+  });
+
+  it("stops before copying when the edit and the release change the same line", async () => {
+    configFiles({
+      previous: lines('VERSION = "4.0.0"'),
+      install: lines('VERSION = "4.0.0-acme"'),
+      release: lines('VERSION = "9.9.9"'),
+    });
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.error).toContain(CONFIG);
+    expect(finished.error).toContain("backups/updater/");
+    expect(mockCopyTreeOverlay).not.toHaveBeenCalled();
+    expect(mockPruneExtraneous).not.toHaveBeenCalled();
+    // Not "copy": the UI warns about half-copied files when copy fails.
+    expect(finished.steps.find((s) => s.name === "copy")).toBeUndefined();
+  });
+
+  it("installs the release's copy untouched when the operator never edited it", async () => {
+    configFiles({
+      previous: lines('VERSION = "4.0.0"'),
+      install: lines('VERSION = "4.0.0"'),
+      release: lines('VERSION = "9.9.9"'),
+    });
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const overrides = (
+      mockCopyTreeOverlay.mock.calls[0][2] as {
+        overrides: Map<string, string>;
+      }
+    ).overrides;
+    expect(overrides.size).toBe(0);
+  });
+});
+
 describe("runUpdateJob: install and migrate", () => {
   it("runs npm ci then the migration, and completes", async () => {
     const job = createJob("v9.9.9", 1)!;
     await runUpdateJob(job.id, "v9.9.9");
 
-    const commands = mockRunCommand.mock.calls.map(
-      ([cmd, args]) => `${cmd} ${(args as string[]).join(" ")}`,
-    );
-    expect(commands).toContain("npm ci");
-    expect(commands).toContain("npm run db:migrate -- --yes");
+    const commands = mockRunCommand.mock.calls
+      .map(([cmd, args]) => `${cmd} ${(args as string[]).join(" ")}`)
+      .filter((c) => c.startsWith("npm"));
+    expect(commands).toEqual([
+      "npm ci --include=dev",
+      "npm run db:migrate -- --yes",
+    ]);
     // Deliberately no build: the module comment explains the admin builds and
     // restarts themselves afterward.
-    expect(commands.some((c) => c.includes("run build"))).toBe(false);
     expect(getJob(job.id)!.status).toBe("completed");
+  });
+
+  it("installs devDependencies under NODE_ENV=production, because the build needs them, and migrates as production", async () => {
+    // npm omits devDependencies when NODE_ENV is production, which is what a
+    // running server has, and then `npm run build` has no TypeScript.
+    vi.stubEnv("NODE_ENV", "production");
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const ci = mockRunCommand.mock.calls.find(
+      ([cmd, args]) => cmd === "npm" && (args as string[])[0] === "ci",
+    )!;
+    expect(ci[1]).toContain("--include=dev");
+    const migrate = mockRunCommand.mock.calls.find(([, args]) =>
+      (args as string[]).includes("db:migrate"),
+    )!;
+    const migrateEnv = (migrate[2] as { env?: NodeJS.ProcessEnv }).env;
+    expect(migrateEnv?.NODE_ENV ?? process.env.NODE_ENV).toBe("production");
+    expect(
+      getJob(job.id)!.log.some((l) =>
+        /dev dependencies .*build needs them/i.test(l),
+      ),
+    ).toBe(true);
   });
 
   it("fails the job when npm ci exits non-zero, before the migration runs", async () => {
@@ -363,5 +622,111 @@ describe("runUpdateJob: install and migrate", () => {
     const copyStep = finished.steps.find((s) => s.name === "copy");
     expect(copyStep?.status).toBe("failed");
     expect(copyStep?.detail).toContain("ENOSPC");
+  });
+});
+
+describe("runUpdateJob: the 3.9.x start script under a release that runs server.mjs", () => {
+  function startScripts(old: string, next: string) {
+    let copied = false;
+    mockCopyTreeOverlay.mockImplementation(async () => {
+      copied = true;
+      return { filesCopied: 1, dirsCreated: 0, skipped: [] };
+    });
+    mockReadFile.mockImplementation(async (file: string) => {
+      if (!String(file).endsWith("package.json")) return "same\n";
+      return JSON.stringify({ scripts: { start: copied ? next : old } });
+    });
+  }
+
+  function writtenStart(): string | undefined {
+    const call = mockWriteFile.mock.calls.find(([p]) =>
+      String(p).endsWith("package.json"),
+    );
+    return call ? JSON.parse(String(call[1])).scripts.start : undefined;
+  }
+
+  it("turns `next start -p 8080` into `node server.mjs -p 8080`", async () => {
+    startScripts("next start -p 8080", "node server.mjs");
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(writtenStart()).toBe("node server.mjs -p 8080");
+  });
+
+  it("leaves a plain `next start` as a plain `node server.mjs`", async () => {
+    startScripts("next start", "node server.mjs");
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(writtenStart()).toBeUndefined();
+    expect(getJob(job.id)!.status).toBe("completed");
+  });
+});
+
+/**
+ * An update's outcome as an audit row (F4). The job store keeps it in memory
+ * for twenty jobs and until the restart the update itself asks for, and an
+ * update replaces code on the host.
+ */
+describe("runUpdateJob: the audit log", () => {
+  beforeEach(async () => {
+    // A row an earlier test's update queued is not one of these.
+    await vi.dynamicImportSettled();
+    audit.emitAuditEvent.mockClear();
+  });
+
+  const emitted = async () => {
+    await vi.dynamicImportSettled();
+    return audit.emitAuditEvent.mock.calls.map(
+      (call) => (call as unknown as [{ event: string; metadata: object }])[0],
+    );
+  };
+
+  it("records a completed update with both versions", async () => {
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(await emitted()).toEqual([
+      expect.objectContaining({
+        event: "updater.completed",
+        targetRef: job.id,
+        metadata: { jobId: job.id, from: APP_VERSION, to: "9.9.9" },
+      }),
+    ]);
+  });
+
+  it("records a failed update with the step it stopped at", async () => {
+    mockVerifyChecksum.mockReturnValue({ ok: false, error: "mismatch" });
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(await emitted()).toEqual([
+      expect.objectContaining({
+        event: "updater.failed",
+        metadata: { jobId: job.id, step: "checksum", error: "mismatch" },
+      }),
+    ]);
+  });
+
+  it("records an unsigned install as a skipped signature, once, and still completes", async () => {
+    mockCosignAvailable.mockResolvedValue(false);
+    vi.stubEnv("VULNRADAR_UPDATER_ALLOW_UNSIGNED", "true");
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const rows = await emitted();
+    expect(rows.map((row) => row.event)).toEqual([
+      "updater.signature_skipped",
+      "updater.completed",
+    ]);
+    expect(rows[0]).toMatchObject({
+      targetRef: job.id,
+      metadata: { jobId: job.id, tag: "v9.9.9" },
+    });
   });
 });

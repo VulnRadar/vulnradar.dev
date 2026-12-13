@@ -1640,22 +1640,7 @@ const fixtures: DetectorFixtures = {
     },
   ],
 
-  // ── Mixed content / Forms ───────────────────────────────────────────
-
-  "mixed-content": [
-    {
-      description: "https page with http:// scripts",
-      url: "https://example.com/",
-      body: '<html><body><script src="http://cdn.example.com/lib.js"></script></body></html>',
-      expect: "fire",
-    },
-    {
-      description: "https page with all https://",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://cdn.example.com/lib.js"></script></body></html>',
-      expect: "skip",
-    },
-  ],
+  // ── Forms ───────────────────────────────────────────────────────────
 
   "form-action-http": [
     {
@@ -1741,221 +1726,6 @@ const fixtures: DetectorFixtures = {
       url: "https://example.com/",
       body: '<meta property="og:image" content="https://cdn.example.com/a.png">',
       expect: "skip",
-    },
-  ],
-
-  // ── SRI ───────────────────────────────────────────────────────────────
-
-  "sri-missing": [
-    {
-      description:
-        "another site's script without integrity attribute fires and names the URL",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://cdn.other-site.net/lib.js"></script></body></html>',
-      expect: "fire",
-      evidenceIncludes: "https://cdn.other-site.net/lib.js",
-    },
-    {
-      description: "external script with integrity attribute — no fire",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://cdn.other-site.net/lib.js" integrity="sha384-abc"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "a pinned library CDN script without integrity still fires",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script></body></html>',
-      expect: "fire",
-      evidenceIncludes: "lodash@4.17.21",
-    },
-    {
-      description:
-        "the page's own assets written as absolute URLs are not someone else's (default port included)",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://example.com:443/lib/javascript.php/1/require.min.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "a script on the www host of the page's own site",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://www.example.com/a.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "a first-party cdn subdomain of the page's own site",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://cdn.example.com/lib.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "a protocol-relative URL on the page's own host",
-      url: "https://example.com/",
-      body: '<html><body><script src="//example.com/a.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description:
-        "a protocol-relative URL on another site is seen, not skipped",
-      url: "https://example.com/",
-      body: '<html><body><script src="//cdn.other-site.net/a.js"></script></body></html>',
-      expect: "fire",
-      evidenceIncludes: "https://cdn.other-site.net/a.js",
-    },
-    {
-      description: "Google Maps is mutable by design, exempt",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://maps.googleapis.com/maps/api/js?key=k"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "data-src is a lazy-load attribute, not the script's src",
-      url: "https://example.com/",
-      body: '<html><body><script data-src="https://cdn.other-site.net/a.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description:
-        "Google Tag Manager script — exempt, GTM is served mutable/unversioned by design",
-      url: "https://example.com/",
-      body: '<html><body><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description:
-        "Stripe.js — exempt, Stripe's own docs require this exact tag",
-      url: "https://example.com/checkout",
-      body: '<html><body><script src="https://js.stripe.com/v3/"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      // ref: AUDIT-010#scanner-11 — bare googletagmanager.com/google-analytics.com,
-      // Google Ads (googlesyndication.com), PayPal SDK, Facebook Pixel, Segment,
-      // Hotjar, and LinkedIn Insight all serve mutable, unversioned scripts by
-      // design and are documented as SRI-incompatible by their vendors.
-      description: "Google Analytics (bare host) — exempt, dynamically served",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://google-analytics.com/analytics.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "Google Tag Manager (bare host) — exempt",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://googletagmanager.com/gtm.js?id=GTM-XXXXXXX"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "Google Ads (googlesyndication.com) — exempt",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://googlesyndication.com/pagead/js/adsbygoogle.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "PayPal SDK (www.paypalobjects.com) — exempt",
-      url: "https://example.com/checkout",
-      body: '<html><body><script src="https://www.paypalobjects.com/api/checkout.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "Facebook Pixel (connect.facebook.net) — exempt",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://connect.facebook.net/en_US/fbevents.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "Segment (cdn.segment.com) — exempt",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://cdn.segment.com/analytics.js/v1/abc/analytics.min.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "Hotjar (static.hotjar.com) — exempt",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://static.hotjar.com/c/hotjar-123.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "LinkedIn Insight Tag (snap.licdn.com) — exempt",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://snap.licdn.com/li.lms-analytics/insight.min.js"></script></body></html>',
-      expect: "skip",
-    },
-    {
-      // A genuine positive stays a positive: an ordinary self-hosted CDN
-      // script is not on any exempt list and must still fire.
-      description:
-        "unrelated third-party CDN script (not on the exempt list) still fires",
-      url: "https://example.com/",
-      body: '<html><body><script src="https://cdn.some-random-vendor.com/widget.js"></script></body></html>',
-      expect: "fire",
-      evidenceIncludes: "external script",
-    },
-  ],
-
-  "sri-stylesheet-missing": [
-    {
-      description:
-        "another site's stylesheet without integrity attribute fires and names the URL",
-      url: "https://example.com/",
-      body: '<html><head><link rel="stylesheet" href="https://cdn.other-site.net/style.css"></head></html>',
-      expect: "fire",
-      evidenceIncludes: "https://cdn.other-site.net/style.css",
-    },
-    {
-      description: "stylesheet with an integrity attribute",
-      url: "https://example.com/",
-      body: '<html><head><link rel="stylesheet" href="https://cdn.other-site.net/style.css" integrity="sha384-abc"></head></html>',
-      expect: "skip",
-    },
-    {
-      description:
-        "the page's own stylesheet as an absolute URL with a default port (Moodle)",
-      url: "https://example.com/",
-      body: '<html><head><link rel="stylesheet" href="https://example.com:443/theme/styles.php/boost/1/all"></head></html>',
-      expect: "skip",
-    },
-    {
-      description: "a first-party cdn subdomain's stylesheet",
-      url: "https://example.com/",
-      body: '<html><head><link rel="stylesheet" href="https://cdn.example.com/style.css"></head></html>',
-      expect: "skip",
-    },
-    {
-      description: "rel list that includes stylesheet, in either order",
-      url: "https://example.com/",
-      body: '<html><head><link href="https://cdn.other-site.net/a.css" rel="alternate stylesheet"></head></html>',
-      expect: "fire",
-      evidenceIncludes: "a.css",
-    },
-    {
-      description: "a preload link is not a stylesheet",
-      url: "https://example.com/",
-      body: '<html><head><link rel="preload" as="style" href="https://cdn.other-site.net/a.css"></head></html>',
-      expect: "skip",
-    },
-    {
-      description:
-        "Google Fonts stylesheet — exempt, served per-User-Agent with no stable hash",
-      url: "https://example.com/",
-      body: '<html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto"></head></html>',
-      expect: "skip",
-    },
-    {
-      // ref: AUDIT-010#scanner-12 — Typekit/Adobe Fonts is the same
-      // UA-negotiated-CSS class of CDN as Google Fonts.
-      description:
-        "Typekit/Adobe Fonts stylesheet (use.typekit.net) — exempt, same UA-negotiated-CSS problem as Google Fonts",
-      url: "https://example.com/",
-      body: '<html><head><link rel="stylesheet" href="https://use.typekit.net/abc123.css"></head></html>',
-      expect: "skip",
-    },
-    {
-      // A genuine positive stays a positive.
-      description:
-        "unrelated third-party stylesheet CDN (not exempt) still fires",
-      url: "https://example.com/",
-      body: '<html><head><link rel="stylesheet" href="https://cdn.some-random-vendor.com/theme.css"></head></html>',
-      expect: "fire",
-      evidenceIncludes: "stylesheet",
     },
   ],
 
@@ -2125,29 +1895,6 @@ const fixtures: DetectorFixtures = {
     },
   ],
 
-  "image-protocol-relative": [
-    {
-      description: "img src is a plain protocol-relative URL",
-      url: "https://example.com/",
-      body: '<html><body><img src="//cdn.example.com/logo.png" alt="Logo"></body></html>',
-      expect: "fire",
-      evidenceIncludes: "//cdn.example.com/logo.png",
-    },
-    {
-      description:
-        "lazy-loaded img whose real src is a base64 placeholder and whose data-src (never rendered as src) happens to be protocol-relative does not fire",
-      url: "https://example.com/",
-      body: '<html><body><img class="lazy" data-src="//cdn.example.com/lazy.jpg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBTAA7"></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "img src uses https:// explicitly",
-      url: "https://example.com/",
-      body: '<html><body><img src="https://cdn.example.com/logo.png"></body></html>',
-      expect: "skip",
-    },
-  ],
-
   "meta-redirect-no-url": [
     {
       description: "meta refresh with empty content (broken redirect)",
@@ -2202,42 +1949,6 @@ const fixtures: DetectorFixtures = {
         "an unrelated data-content attribute before the real content attribute does not fire",
       url: "https://example.com/",
       body: '<html><head><meta http-equiv="refresh" data-content="" content="5"></head></html>',
-      expect: "skip",
-    },
-  ],
-
-  // Retired (D1): the id is an inert stub until the retirement pass removes
-  // it, and page-anchor-target-blank-no-noopener is the one anchor check.
-  "target-blank-no-noopener": [
-    {
-      description: "same-origin target=_blank without rel no longer reports",
-      url: "https://example.com/",
-      body: '<html><body><a href="https://example.com/" target="_blank">x</a></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "cross-origin plain target=_blank no longer reports",
-      url: "https://example.com/",
-      body: '<html><body><a href="https://other.example/x" target="_blank">x</a></body></html>',
-      expect: "skip",
-    },
-    {
-      description:
-        "rel=opener, the case the page check owns, is not reported here",
-      url: "https://example.com/",
-      body: '<html><body><a href="https://other.example/x" target="_blank" rel="opener">x</a></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "target=_blank with rel=noopener",
-      url: "https://example.com/",
-      body: '<html><body><a href="https://example.com/" target="_blank" rel="noopener">x</a></body></html>',
-      expect: "skip",
-    },
-    {
-      description: "target=_blank with rel=noreferrer (implies noopener)",
-      url: "https://example.com/",
-      body: '<html><body><a href="https://example.com/" target="_blank" rel="noreferrer">x</a></body></html>',
       expect: "skip",
     },
   ],
@@ -2327,42 +2038,6 @@ const fixtures: DetectorFixtures = {
       headers: {
         "reporting-endpoints": 'default="https://reports.example.com/collect"',
       },
-      expect: "skip",
-    },
-  ],
-
-  // ── CORS cache-key correctness ───────────────────────────────────────
-
-  "cors-reflected-origin-no-vary": [
-    {
-      description: "ACAO reflects a specific origin with no Vary: Origin",
-      url: "https://api.example.com/",
-      headers: { "access-control-allow-origin": "https://app.example.com" },
-      expect: "fire",
-      evidenceIncludes: "Vary",
-    },
-    {
-      description: "ACAO reflects origin AND Vary: Origin is set correctly",
-      url: "https://api.example.com/",
-      headers: {
-        "access-control-allow-origin": "https://app.example.com",
-        vary: "Origin",
-      },
-      expect: "skip",
-    },
-    {
-      description: "ACAO reflects origin but Cache-Control: no-store applies",
-      url: "https://api.example.com/",
-      headers: {
-        "access-control-allow-origin": "https://app.example.com",
-        "cache-control": "no-store",
-      },
-      expect: "skip",
-    },
-    {
-      description: "wildcard ACAO is not a reflection",
-      url: "https://api.example.com/",
-      headers: { "access-control-allow-origin": "*" },
       expect: "skip",
     },
   ],
@@ -2464,35 +2139,6 @@ describe("count wording", () => {
   const url = "https://example.com/";
   const frame = (n: number) =>
     '<iframe src="https://widget.chat-example.com/embed"></iframe>'.repeat(n);
-
-  it("keeps the retired target-blank check silent whatever the page holds", () => {
-    const run = detectors["target-blank-no-noopener"];
-    const links = '<a href="https://example.org/" target="_blank">x</a>'.repeat(
-      3,
-    );
-    expect(run(url, new Headers(), links)).toBeNull();
-    expect(run(url, new Headers(), "")).toBeNull();
-  });
-
-  it("names how many resources lack integrity and lists the first three", () => {
-    const run = detectors["sri-missing"];
-    const scripts = [1, 2, 3, 4]
-      .map((i) => `<script src="https://cdn.other-site.net/${i}.js"></script>`)
-      .join("");
-    const evidence = run(url, new Headers(), scripts) ?? "";
-    expect(evidence).toContain("4 external scripts without integrity");
-    expect(evidence).toContain("https://cdn.other-site.net/3.js");
-    expect(evidence).not.toContain("https://cdn.other-site.net/4.js");
-    expect(evidence).toContain("and 1 more");
-  });
-
-  it("counts a script repeated in the page once", () => {
-    const run = detectors["sri-missing"];
-    const tag = '<script src="https://cdn.other-site.net/a.js"></script>';
-    expect(run(url, new Headers(), tag + tag)).toContain(
-      "1 external script without integrity",
-    );
-  });
 
   it("agrees with one iframe and with several", () => {
     const run = detectors["iframe-third-party-without-sandbox"];

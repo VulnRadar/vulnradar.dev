@@ -44,14 +44,14 @@ export function ThirdPartyLookupsPanel({ url }: { url: string }) {
   })).filter((g) => g.services.length > 0);
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/50">
+    <div className="overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls={panelId}
         className={cn(
-          "flex w-full items-center gap-2.5 rounded-xl p-4 text-left sm:p-5",
+          "flex w-full items-center gap-2.5 px-4 py-3 text-left",
           "transition-colors hover:bg-muted/30",
           focus.ring,
         )}
@@ -80,7 +80,7 @@ export function ThirdPartyLookupsPanel({ url }: { url: string }) {
       </button>
 
       {expanded && (
-        <div id={panelId} className="border-t border-border/50 p-4 sm:p-5">
+        <div id={panelId} className="border-t border-border/50 p-4">
           <div className="space-y-6">
             {grouped.map((group) => (
               <section key={group.id}>
@@ -90,7 +90,7 @@ export function ThirdPartyLookupsPanel({ url }: { url: string }) {
                 <p className="mt-1 text-xs text-muted-foreground/80">
                   {group.blurb}
                 </p>
-                <ul className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
+                <ul className="mt-3 grid grid-cols-1 gap-2 @lg:grid-cols-2">
                   {group.services.map((service) => (
                     <LookupLink key={service.id} service={service} />
                   ))}
@@ -131,10 +131,7 @@ function LookupLink({ service }: { service: ResolvedLookup }) {
           <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             {service.name}
             {service.visitsTarget && (
-              <span
-                title="This service fetches the target itself"
-                className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-              >
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
                 visits
               </span>
             )}

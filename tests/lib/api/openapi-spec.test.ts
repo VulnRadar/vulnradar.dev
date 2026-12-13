@@ -1,13 +1,42 @@
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
+import { resolveApiPath } from "@/lib/api/route-registry";
+import {
+  REPO_ROOT,
+  listApiRouteFiles,
+  routeFile,
+  spaceFloors,
+} from "../../_helpers/api-routes";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- spec is an untyped
    OpenAPI document; the test walks it structurally. */
 
 describe("buildOpenApiSpec", () => {
-  const spec = buildOpenApiSpec("https://example.com") as any;
+  it("describes v4 unless asked for v3", () => {
+    const byDefault = buildOpenApiSpec("https://example.com") as any;
+    expect(byDefault).toEqual(buildOpenApiSpec("https://example.com", "v4"));
+    expect(byDefault.servers[0].url).toBe("/api/v4");
+    expect(byDefault.paths["/scan"].post.operationId).toBe("scan.create");
+    expect(buildOpenApiSpec("https://example.com", "v3")).not.toEqual(
+      byDefault,
+    );
+  });
+});
+
+describe("the v3 builder", () => {
+  const spec = buildOpenApiSpec("https://example.com", "v3") as any;
+
+  it("describes a finding's confidence keys as the v4 document does", () => {
+    const v4 = buildOpenApiSpec("https://example.com", "v4") as any;
+    const finding = spec.components.schemas.Finding.properties;
+    for (const key of ["confidence", "confidenceFactors", "aiChecks"]) {
+      expect(finding[key], key).toEqual(
+        v4.components.schemas.Finding.properties[key],
+      );
+    }
+  });
 
   it("is a valid-shaped OpenAPI 3.1 document with our own server", () => {
     expect(spec.openapi).toBe("3.1.0");
@@ -67,24 +96,22 @@ describe("buildOpenApiSpec", () => {
   // ref: AUDIT-014#apidoc-15
   it("documents exactly the methods each listed route actually exports", () => {
     const METHODS = ["get", "post", "put", "patch", "delete"] as const;
-    const root = process.cwd();
     const mismatches: string[] = [];
 
     for (const [specPath, item] of Object.entries(
       spec.paths as Record<string, any>,
     )) {
-      // OpenAPI templating ({id}) maps onto Next's dynamic segments ([id]).
-      const routeFile = join(
-        root,
-        "app/api/v3",
-        specPath.replace(/\{(\w+)\}/g, "[$1]"),
-        "route.ts",
+      // OpenAPI templating ({id}) maps onto Next's dynamic segments ([id]),
+      // and the v3 tail onto wherever that route's file lives now.
+      const file = join(
+        REPO_ROOT,
+        routeFile(specPath.slice(1).replace(/\{(\w+)\}/g, "[$1]")),
       );
-      if (!existsSync(routeFile)) {
-        mismatches.push(`${specPath}: no route file at ${routeFile}`);
+      if (!existsSync(file)) {
+        mismatches.push(`${specPath}: no route file at ${file}`);
         continue;
       }
-      const source = readFileSync(routeFile, "utf8");
+      const source = readFileSync(file, "utf8");
       // Both export styles are in use here: `export async function GET` and
       // `export const GET = withErrorHandling(...)`.
       const exported = METHODS.filter((m) =>
@@ -106,108 +133,50 @@ describe("buildOpenApiSpec", () => {
     expect(mismatches).toEqual([]);
   });
 
-  // The check above compares the spec against the ROUTES it already names, so
-  // it is silent about a route the spec omits entirely. That is how the two
-  // hand-maintained descriptions of this API drifted: /docs/api gained cards
-  // for scan/authenticated, verify-batch, history/{id}/summary, crawl/discover,
-  // discover/progress, reputation and browser/sessions while the spec never
-  // did, and the docs playground reads the SPEC, so those endpoints were
-  // documented in prose and unreachable from the tool built to call them.
-  // ref: AUDIT-015#api-03
-  const DOCS_PAGE = join(process.cwd(), "app/docs/api/page.tsx");
-
-  /** Every { method, path } pair in the docs page's `endpoints` array. */
-  function docsEndpoints(): { method: string; path: string }[] {
-    const source = readFileSync(DOCS_PAGE, "utf8");
-    const out: { method: string; path: string }[] = [];
-    const re =
-      /method:\s*"(GET|POST|PUT|PATCH|DELETE)",\s*\n\s*path:\s*"([^"]+)"/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(source)) !== null) {
-      out.push({ method: m[1].toLowerCase(), path: m[2] });
-    }
-    return out;
-  }
-
-  it("finds the endpoint cards on the docs page (guards the parser below)", () => {
-    expect(docsEndpoints().length).toBeGreaterThan(30);
-  });
-
-  it("documents in the spec every v3 endpoint the docs page has a card for", () => {
-    // /api/version is deliberately outside the /api/v3 base URL (it has to be
-    // version-independent), so it cannot be a path in a spec whose server is
-    // /api/v3. It is the only legitimate exemption.
-    const EXEMPT = new Set(["/api/version (not under /api/v3)"]);
-    const missing: string[] = [];
-
-    for (const { method, path } of docsEndpoints()) {
-      if (EXEMPT.has(path)) continue;
-      // Cards write query strings into the path for readability
-      // ("/domains?id={id}"); the spec models those as parameters.
-      const specPath = path.split("?")[0];
-      const item = (spec.paths as Record<string, any>)[specPath];
-      if (!item?.[method]) {
-        missing.push(`${method.toUpperCase()} ${specPath}`);
-      }
-    }
-
-    expect(missing).toEqual([]);
-  });
-
   // The other direction, for the endpoints that matter most: anything an API
   // KEY can reach is by definition part of the integrator surface, so it has to
   // be in the machine-readable description. A route that authenticates a Bearer
   // key and is absent from the spec is an endpoint no generated client knows
-  // exists. ref: AUDIT-015#api-03
-  it("documents every non-admin route an API key can authenticate against", () => {
-    const root = join(process.cwd(), "app/api/v3");
-    // GET /auth/me accepts a key so the browser extension can identify the
-    // account behind one, but it is an identity read rather than part of the
-    // scan surface and the spec is deliberately a subset.
-    const EXEMPT = new Set(["/auth/me"]);
+  // exists. Since 4.0.0 that description is the v4 document, and a key reaches
+  // nothing outside /api/v4. GET /auth/me used to be exempt as an identity
+  // read; the v4 document lists it. ref: AUDIT-015#api-03
+  it("documents in the v4 document every route an API key can authenticate against", () => {
+    const v4 = buildOpenApiSpec("https://example.com", "v4") as any;
+    const shape = (template: string) => template.replace(/:\w+|\{\w+\}/g, "*");
+    const documented = new Set(Object.keys(v4.paths).map(shape));
 
-    const routeFiles: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name === "admin") continue;
-          walk(full);
-        } else if (entry.name === "route.ts") {
-          routeFiles.push(full);
-        }
-      }
-    };
-    walk(root);
+    const SPACES = ["v3", "v4", "internal", "root"] as const;
+    const routes = listApiRouteFiles({ spaces: SPACES });
+    const floors = spaceFloors();
+    for (const space of ["v3", "v4", "internal"] as const) {
+      expect(
+        routes.filter((route) => route.space === space).length,
+        space,
+      ).toBeGreaterThanOrEqual(floors[space]);
+    }
 
     const missing: string[] = [];
     let keyRoutes = 0;
-    for (const file of routeFiles) {
-      // Comments stripped first. This was a bare substring test against the
-      // raw file, so a route that merely NAMED validateApiKey in a comment
-      // counted as authenticating with one, and the fix was to reword the
-      // prose. Two auth routes explaining why they revoke API keys tripped it
-      // that way. What the test means is a call, so it looks for one.
-      // Comments stripped first. This was a bare substring test against the
-      // raw file, so a route that merely NAMED validateApiKey in a comment
-      // counted as authenticating with one, and the only way to pass was to
-      // reword the prose. Two auth routes explaining why they now revoke API
-      // keys tripped it exactly that way. What the test means is a call, so
-      // it looks for a call.
-      const source = readFileSync(file, "utf8")
+    for (const route of routes) {
+      // Comments stripped first, so a route that merely names validateApiKey
+      // in prose does not count as authenticating with one. The history and
+      // auth/me helpers authenticate the key for the routes that call them.
+      const source = readFileSync(route.abs, "utf8")
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/^\s*\/\/.*$/gm, "");
-      if (!/\b(?:validateApiKey|authenticateApiKey)\s*\(/.test(source))
+      if (
+        !/\b(?:validateApiKey|authenticateApiKey|authenticateHistoryCaller|meForApiKey)\s*\(/.test(
+          source,
+        )
+      )
         continue;
       keyRoutes++;
-      const specPath = file
-        .slice(root.length)
-        .replace(/\\/g, "/")
-        .replace(/\/route\.ts$/, "")
-        .replace(/\[(\w+)\]/g, "{$1}");
-      if (EXEMPT.has(specPath)) continue;
-      if (!(spec.paths as Record<string, any>)[specPath]) {
-        missing.push(specPath);
+      if (route.space !== "v4") {
+        missing.push(`${route.file}: takes an API key outside /api/v4`);
+      } else if (
+        !documented.has(shape(route.template.slice("/api/v4".length)))
+      ) {
+        missing.push(route.file);
       }
     }
 
@@ -216,6 +185,7 @@ describe("buildOpenApiSpec", () => {
     // most needs to be immune to.
     expect(keyRoutes).toBeGreaterThan(10);
     expect(missing).toEqual([]);
+    expect(v4.paths["/auth/me"]?.get?.operationId).toBe("auth.me");
   });
 
   it("declares the bearer API-key security scheme", () => {
@@ -253,5 +223,40 @@ describe("buildOpenApiSpec", () => {
       for (const seg of path) node = node?.[seg];
       expect(node, `broken $ref: ${ref}`).toBeTruthy();
     }
+  });
+});
+
+// /api/v3/openapi.json now serves the snapshot of this builder's document, so
+// the paths a v3 client generated from it must keep reaching a route file
+// after the move, through the alias or permalink middleware resolves.
+describe("the frozen v3 document", () => {
+  const snapshot = JSON.parse(
+    readFileSync(join(REPO_ROOT, "lib/api/openapi-v3.snapshot.json"), "utf8"),
+  ) as { paths: Record<string, unknown> };
+
+  it("is served from a permalink, which is never retired", () => {
+    expect(resolveApiPath("/api/v3/openapi.json", false).kind).toBe(
+      "permalink",
+    );
+  });
+
+  it("resolves every path to an existing route file", () => {
+    const unresolved: string[] = [];
+    for (const path of Object.keys(snapshot.paths)) {
+      const raw = `/api/v3${path.replace(/\{(\w+)\}/g, ":$1")}`;
+      const resolved = resolveApiPath(raw, true);
+      const target =
+        resolved.kind === "alias"
+          ? resolved.to
+          : resolved.kind === "permalink"
+            ? resolved.link.template
+            : null;
+      const file = target && `app${target.replace(/:(\w+)/g, "[$1]")}/route.ts`;
+      if (!file || !existsSync(join(REPO_ROOT, file))) {
+        unresolved.push(`${path} -> ${resolved.kind} ${file ?? ""}`);
+      }
+    }
+    expect(Object.keys(snapshot.paths).length).toBeGreaterThan(30);
+    expect(unresolved).toEqual([]);
   });
 });

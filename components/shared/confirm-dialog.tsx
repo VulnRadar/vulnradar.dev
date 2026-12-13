@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,6 +14,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { cn } from "@/lib/ui/utils";
+
+/**
+ * Footer buttons are 36px with 13.5px text from sm up (every dialog, owner
+ * ledger 6k45). Phones keep the footer's own full-width 44px.
+ */
+export const DIALOG_FOOTER_BUTTON = "sm:h-9 sm:px-3.5 sm:text-[13.5px]";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -51,6 +57,10 @@ export interface ConfirmDialogProps {
  * none of that is maintained here. `busy` is optional: pass it when the caller
  * already tracks the pending flag (most do, to disable a row), otherwise the
  * dialog tracks it around `onConfirm` itself.
+ *
+ * Two variants and no more: the confirm button is the brand blue, or solid red
+ * with `danger`. After a failed attempt it reads "Try again" and the message
+ * sits above the footer; the dialog never closes on a failure.
  */
 export function ConfirmDialog({
   open,
@@ -68,6 +78,10 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const [internalBusy, setInternalBusy] = useState(false);
   const isBusy = busy ?? internalBusy;
+  // A failure turns the button into Try again, unless the caller is holding
+  // it shut until something else happens first (a new code, a typed name):
+  // a disabled "Try again" would promise what it cannot do.
+  const retryable = !!error && !isBusy && !confirmDisabled;
 
   async function handleConfirm(e: React.MouseEvent<HTMLButtonElement>) {
     // Radix closes the dialog on an action click by default. Prevented so the
@@ -88,6 +102,7 @@ export function ConfirmDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
+        // Escape and the scrim wait for the action; Cancel below does not.
         if (!next && !isBusy) onCancel();
       }}
     >
@@ -97,30 +112,24 @@ export function ConfirmDialog({
           rather than pinned under a divider. */}
       <AlertDialogContent>
         <AlertDialogHeader>
-          <div className="flex items-start gap-3">
-            <div
-              className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-                danger ? "bg-destructive/10" : "bg-primary/10",
-              )}
-            >
-              {danger ? (
-                <AlertTriangle
-                  aria-hidden="true"
-                  className="h-5 w-5 text-destructive"
-                />
-              ) : (
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="h-5 w-5 text-primary"
-                />
-              )}
-            </div>
-            <div className="min-w-0">
-              <AlertDialogTitle>{title}</AlertDialogTitle>
-              <AlertDialogDescription>{description}</AlertDialogDescription>
-            </div>
+          {/* No icon tile: the red button already says this one is
+              destructive, and the title says what goes. */}
+          <div className="flex items-start justify-between gap-3">
+            <AlertDialogTitle className="min-w-0 text-balance">
+              {title}
+            </AlertDialogTitle>
+            {!isBusy && (
+              <button
+                type="button"
+                onClick={onCancel}
+                aria-label="Close"
+                className="-mr-2 -mt-1.5 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-sm:size-11"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            )}
           </div>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
 
         {/* Left as two bare children rather than wrapped in an AlertDialogBody:
@@ -132,12 +141,25 @@ export function ConfirmDialog({
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isBusy}>{cancelLabel}</AlertDialogCancel>
+          {/* Cancel stays live while the action runs. Closing the dialog does
+              not stop a request already sent, but it must not trap anyone in a
+              dialog whose server never answers, so it calls onCancel itself
+              (the Radix path above ignores a close while busy). */}
+          <AlertDialogCancel
+            onClick={() => {
+              if (isBusy) onCancel();
+            }}
+            className={DIALOG_FOOTER_BUTTON}
+          >
+            {cancelLabel}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={isBusy || confirmDisabled}
+            data-primary-action
             className={cn(
               "gap-2",
+              DIALOG_FOOTER_BUTTON,
               danger &&
                 "bg-destructive text-destructive-foreground hover:bg-destructive/90",
             )}
@@ -145,7 +167,7 @@ export function ConfirmDialog({
             {isBusy && (
               <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             )}
-            {confirmLabel}
+            {retryable ? "Try again" : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

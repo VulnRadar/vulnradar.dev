@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   X,
@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, safeHref } from "@/lib/ui/utils";
+import {
+  LAUNCHER_BOTTOM_VAR,
+  toastViewportMetrics as metrics,
+} from "@/lib/ui/overlay-offsets";
 import { STAFF_ROLES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
 import { matchesPathPattern } from "@/lib/notifications/match-path";
@@ -75,6 +79,96 @@ function dismissNotification(
   setCookie(`dismissed_${cookieId}`, "1", durationHours);
 }
 
+/** How long a toast stays up when nothing is holding it. */
+const TOAST_MS = 6000;
+/** A toast carrying an action link gets time to be read, reached and used. */
+const TOAST_WITH_ACTION_MS = 20000;
+
+export function toastDuration(
+  n: Pick<Notification, "action_url" | "action_url_2">,
+): number {
+  return n.action_url || n.action_url_2 ? TOAST_WITH_ACTION_MS : TOAST_MS;
+}
+
+export interface ToastTimer {
+  /** Hold the countdown. It stays held until every reason has resumed. */
+  pause: (reason: string) => void;
+  resume: (reason: string) => void;
+  stop: () => void;
+}
+
+/**
+ * The toast's one timer, kept out of React so a re-render cannot restart it.
+ *
+ * The expiry callback sits in a box the caller owns, read when the timer
+ * fires: the parent can hand a new function every render and the countdown
+ * neither notices nor restarts. Pausing keeps the time already spent, so a
+ * toast hovered at 2 s of 6 resumes with 4 s, not 6.
+ */
+export function startToastTimer(
+  durationMs: number,
+  onExpire: { current: () => void },
+): ToastTimer {
+  let remaining = durationMs;
+  let startedAt = Date.now();
+  let done = false;
+  const held = new Set<string>();
+  const fire = () => {
+    done = true;
+    onExpire.current();
+  };
+  let timer = setTimeout(fire, remaining);
+  return {
+    pause(reason) {
+      if (done) return;
+      if (held.size === 0) {
+        clearTimeout(timer);
+        remaining -= Date.now() - startedAt;
+      }
+      held.add(reason);
+    },
+    resume(reason) {
+      if (done || !held.delete(reason) || held.size > 0) return;
+      startedAt = Date.now();
+      timer = setTimeout(fire, Math.max(0, remaining));
+    },
+    stop() {
+      done = true;
+      clearTimeout(timer);
+    },
+  };
+}
+
+/**
+ * A non-dismissible toast is a notice the admin wants kept: it gets no timer.
+ * The close button is still there, so it is never stuck on screen.
+ */
+export function scheduleToastExpiry(
+  n: Pick<Notification, "is_dismissible" | "action_url" | "action_url_2">,
+  onExpire: { current: () => void },
+): ToastTimer | null {
+  return n.is_dismissible ? startToastTimer(toastDuration(n), onExpire) : null;
+}
+
+/**
+ * The two ways a toast goes away. Running out of time only hides it for this
+ * page view; recording a dismissal for 30 days is something a person does, by
+ * pressing the X. Recording it on expiry meant anyone who looked away for six
+ * seconds never saw the notice again.
+ */
+export function toastClosers(
+  n: Pick<Notification, "cookie_id" | "dismiss_duration_hours">,
+  finish: () => void,
+) {
+  return {
+    expire: finish,
+    close: () => {
+      dismissNotification(n.cookie_id, n.dismiss_duration_hours);
+      finish();
+    },
+  };
+}
+
 // Design tokens matching site aesthetic - uses CSS variables for theme consistency
 const variantConfig = {
   info: {
@@ -83,6 +177,7 @@ const variantConfig = {
     iconBg: "bg-primary/15",
     iconColor: "text-primary",
     progressBar: "bg-primary",
+    rail: "before:bg-primary",
     icon: Info,
   },
   success: {
@@ -91,6 +186,7 @@ const variantConfig = {
     iconBg: "bg-[hsl(var(--success))]/15",
     iconColor: "text-[hsl(var(--success))]",
     progressBar: "bg-[hsl(var(--success))]",
+    rail: "before:bg-[hsl(var(--success))]",
     icon: CheckCircle2,
   },
   warning: {
@@ -99,6 +195,7 @@ const variantConfig = {
     iconBg: "bg-[hsl(var(--warning))]/15",
     iconColor: "text-[hsl(var(--warning))]",
     progressBar: "bg-[hsl(var(--warning))]",
+    rail: "before:bg-[hsl(var(--warning))]",
     icon: AlertTriangle,
   },
   error: {
@@ -107,6 +204,7 @@ const variantConfig = {
     iconBg: "bg-destructive/15",
     iconColor: "text-destructive",
     progressBar: "bg-destructive",
+    rail: "before:bg-destructive",
     icon: AlertCircle,
   },
 };
@@ -187,61 +285,19 @@ export function SiteBanner({ notification }: { notification: Notification }) {
           </div>
 
           {(notification.action_url || notification.action_url_2) && (
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-              {notification.action_url && (
-                <Button
-                  size="sm"
-                  asChild
-                  className={cn(
-                    "h-8 px-3 text-xs font-semibold",
-                    config.iconColor,
-                    config.bg,
-                    "border",
-                    config.border,
-                    "hover:opacity-90",
-                  )}
-                >
-                  <a
-                    href={safeHref(notification.action_url)}
-                    target={notification.action_external ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="flex items-center gap-1.5"
-                  >
-                    {notification.action_label || "Learn more"}
-                    {notification.action_external && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                </Button>
-              )}
-              {notification.action_url_2 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  asChild
-                  className="h-8 px-3 text-xs font-semibold"
-                >
-                  <a
-                    href={safeHref(notification.action_url_2)}
-                    target={notification.action_external_2 ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external_2
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="flex items-center gap-1.5"
-                  >
-                    {notification.action_label_2 || "Learn more"}
-                    {notification.action_external_2 && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                </Button>
-              )}
+            <div className="flex flex-wrap items-center gap-x-4 sm:shrink-0">
+              <SiteNoticeLink
+                url={notification.action_url}
+                label={notification.action_label}
+                external={notification.action_external}
+                className={cn("-my-1.5 py-1.5 font-semibold", config.iconColor)}
+              />
+              <SiteNoticeLink
+                url={notification.action_url_2}
+                label={notification.action_label_2}
+                external={notification.action_external_2}
+                className="-my-1.5 py-1.5"
+              />
             </div>
           )}
         </div>
@@ -384,149 +440,161 @@ export function SiteToast({
     isNotificationDismissed(notification.cookie_id),
   );
   const [exiting, setExiting] = useState(false);
-  const [progress, setProgress] = useState(100);
   const config = variantConfig[notification.variant];
   const Icon = config.icon;
 
-  const handleDismiss = useCallback(() => {
+  const finish = useCallback(() => {
     setExiting(true);
     setTimeout(() => {
-      dismissNotification(
-        notification.cookie_id,
-        notification.dismiss_duration_hours,
-      );
       setDismissed(true);
       onDismiss();
     }, 150);
-  }, [notification.cookie_id, notification.dismiss_duration_hours, onDismiss]);
+  }, [onDismiss]);
+  const closers = toastClosers(notification, finish);
 
-  // Auto-dismiss with progress bar.
-  //
-  // Not gated on is_dismissible, which it used to be. That flag decides
-  // whether closing writes a cookie that keeps the notice away on later
-  // visits; it was never meant to decide whether a toast in the corner of the
-  // screen ever goes away. Gated, a non-dismissible toast had no timer AND no
-  // close button, so it was permanent furniture on every page for the rest of
-  // the session. It reappears on the next visit either way, which is what the
-  // flag is for.
+  // The timer depends on the notification alone. What it calls sits in a box
+  // refreshed after each render, so a parent re-render (which hands this
+  // component a new onDismiss every time) never restarts the countdown.
+  const expireRef = useRef(closers.expire);
   useEffect(() => {
-    const duration = 6000;
-    const interval = 50;
-    const decrement = (interval / duration) * 100;
-
-    const progressTimer = setInterval(() => {
-      setProgress((prev) => Math.max(0, prev - decrement));
-    }, interval);
-
-    const dismissTimer = setTimeout(handleDismiss, duration);
-
-    return () => {
-      clearInterval(progressTimer);
-      clearTimeout(dismissTimer);
-    };
-  }, [notification.is_dismissible, handleDismiss]);
+    expireRef.current = closers.expire;
+  });
+  const timerRef = useRef<ToastTimer | null>(null);
+  const { id, is_dismissible, action_url, action_url_2 } = notification;
+  useEffect(() => {
+    const timer = scheduleToastExpiry(
+      { is_dismissible, action_url, action_url_2 },
+      expireRef,
+    );
+    timerRef.current = timer;
+    return () => timer?.stop();
+    // Keyed by the id on purpose: a different id is a different toast, and
+    // nothing else may restart the countdown.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   if (dismissed) return null;
 
   return (
     <div
       className={cn(
-        "pointer-events-auto w-full max-w-[calc(100vw-2rem)] sm:max-w-sm rounded-lg border border-border bg-card shadow-lg overflow-hidden transition-all duration-150",
+        // The same card the in-app toasts use: a rail in the variant's colour,
+        // the icon, the words, a close control and a hairline that shows the
+        // time left (components/ui/toast.tsx). It is one card, not a second
+        // look for "the other toast".
+        "toast-card pointer-events-auto relative grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 overflow-hidden rounded-lg border border-border bg-card py-3 pl-4 pr-3 shadow-lg transition-all duration-150 before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-[3px] before:rounded-r-sm",
+        config.rail,
         exiting
           ? "opacity-0 translate-x-4 scale-95"
           : "opacity-100 translate-x-0 scale-100",
       )}
+      onMouseEnter={() => timerRef.current?.pause("hover")}
+      onMouseLeave={() => timerRef.current?.resume("hover")}
+      onFocus={() => timerRef.current?.pause("focus")}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          timerRef.current?.resume("focus");
+        }
+      }}
     >
-      {/* Progress bar */}
-      {notification.is_dismissible && (
-        <div className="h-0.5 bg-muted">
+      <Icon
+        aria-hidden="true"
+        className={cn("mt-px size-5", config.iconColor)}
+      />
+      <div className="min-w-0">
+        {notification.title && (
+          <p className="text-sm font-semibold leading-snug text-foreground">
+            {notification.title}
+          </p>
+        )}
+        <p
+          className={cn(
+            "text-sm leading-snug text-muted-foreground whitespace-pre-wrap wrap-break-word",
+            notification.title && "mt-0.5",
+          )}
+        >
+          {notification.message}
+        </p>
+        {(notification.action_url || notification.action_url_2) && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-4">
+            <SiteNoticeLink
+              url={notification.action_url}
+              label={notification.action_label}
+              external={notification.action_external}
+              className="-my-1 py-1"
+            />
+            <SiteNoticeLink
+              url={notification.action_url_2}
+              label={notification.action_label_2}
+              external={notification.action_external_2}
+              className="-my-1 py-1"
+            />
+          </div>
+        )}
+      </div>
+      {/* Always rendered, for the same reason: a reader must be able to clear
+          something covering the corner of the page they are on. */}
+      <button
+        type="button"
+        onClick={closers.close}
+        // a11y (SC 2.5.8): 28px on desktop, 36px on a phone, over the 24px
+        // floor, with the icon kept at 16px.
+        className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-sm:size-9"
+        aria-label="Dismiss toast"
+      >
+        <X aria-hidden="true" className="size-4" />
+      </button>
+      {/* Time left: drawn by CSS and paused by the same hover and focus that
+          pause the timer (.toast-countdown in app/globals.css). Only a toast
+          that closes itself has one. */}
+      {is_dismissible && (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5"
+          aria-hidden="true"
+        >
           <div
-            className={cn(
-              "h-full transition-all duration-100 ease-linear",
-              config.progressBar,
-            )}
-            style={{ width: `${progress}%` }}
+            className={cn("h-full toast-countdown", config.progressBar)}
+            style={
+              {
+                "--toast-ms": `${toastDuration(notification)}ms`,
+              } as React.CSSProperties
+            }
           />
         </div>
       )}
-
-      <div className="p-3">
-        <div className="flex items-start gap-2.5">
-          <div
-            className={cn("shrink-0 p-1.5 rounded-md mt-0.5", config.iconBg)}
-          >
-            <Icon className={cn("h-4 w-4", config.iconColor)} />
-          </div>
-          <div className="flex-1 min-w-0">
-            {notification.title && (
-              <p className="text-sm font-medium text-foreground">
-                {notification.title}
-              </p>
-            )}
-            <p
-              className={cn(
-                "text-sm text-muted-foreground leading-snug whitespace-pre-wrap wrap-break-word",
-                notification.title && "mt-0.5",
-              )}
-            >
-              {notification.message}
-            </p>
-            {(notification.action_url || notification.action_url_2) && (
-              <div className="flex items-center gap-3 mt-1.5">
-                {notification.action_url && (
-                  <a
-                    href={safeHref(notification.action_url)}
-                    target={notification.action_external ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-2"
-                  >
-                    {notification.action_label || "Learn more"}
-                    {notification.action_external && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                )}
-                {notification.action_url_2 && (
-                  <a
-                    href={safeHref(notification.action_url_2)}
-                    target={notification.action_external_2 ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external_2
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-2"
-                  >
-                    {notification.action_label_2 || "Learn more"}
-                    {notification.action_external_2 && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-          {/* Always rendered, for the same reason: a reader must be able to
-              clear something covering the corner of the page they are on. */}
-          {
-            <button
-              onClick={handleDismiss}
-              // a11y (SC 2.5.8): p-1 around a 14px icon is a 22x22 target.
-              // The modal's close button above uses a 16px icon and lands
-              // exactly on 24; this one did not, so it gets an explicit box.
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              aria-label="Dismiss toast"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          }
-        </div>
-      </div>
     </div>
+  );
+}
+
+/**
+ * One of a notice's two action links, as a text link. The staff text and the
+ * link target are the admin's; `safeHref` is what keeps a javascript: URL out.
+ */
+function SiteNoticeLink({
+  url,
+  label,
+  external,
+  className,
+}: {
+  url?: string | null;
+  label?: string | null;
+  external?: boolean;
+  className?: string;
+}) {
+  if (!url) return null;
+  return (
+    <a
+      href={safeHref(url)}
+      target={external ? "_blank" : "_self"}
+      rel={external ? "noopener noreferrer" : undefined}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary underline-offset-2 hover:underline",
+        className,
+      )}
+    >
+      {label || "Learn more"}
+      {external && <ExternalLink aria-hidden="true" className="size-3" />}
+    </a>
   );
 }
 
@@ -549,7 +617,13 @@ export function SiteNotifications({
   );
   const banners = onThisPage.filter((n) => n.type === "banner");
   const modals = onThisPage.filter((n) => n.type === "modal");
-  const toasts = onThisPage.filter((n) => n.type === "toast");
+  // A toast that timed out wrote no dismissal cookie, so without this set it
+  // would be seeded straight back into the empty queue. It lasts for this page
+  // view and returns on the next load, which is the point of not recording it.
+  const [goneToasts, setGoneToasts] = useState<ReadonlySet<number>>(new Set());
+  const toasts = onThisPage.filter(
+    (n) => n.type === "toast" && !goneToasts.has(n.id),
+  );
 
   // The scanner app header (components/scanner/header.tsx) is
   // `position: fixed`, so it always paints at viewport top regardless of
@@ -613,9 +687,13 @@ export function SiteNotifications({
     }
   }, [toasts, toastQueue.length]);
 
-  const removeToast = useCallback((id: number) => {
-    setToastQueue((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+  const removeToast = useCallback(
+    (id: number) => {
+      setGoneToasts((prev) => new Set(prev).add(id));
+      setToastQueue((prev) => prev.filter((t) => t.id !== id));
+    },
+    [setGoneToasts],
+  );
 
   return (
     <>
@@ -664,7 +742,19 @@ export function SiteNotifications({
       <div
         aria-live="polite"
         aria-relevant="additions"
-        className="fixed bottom-[calc(1rem+var(--vr-cookie-h,0px))] right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none transition-[bottom] duration-300"
+        // Placed from lib/ui/overlay-offsets.ts, the same numbers the in-app
+        // toasts use: above the tab bar on a phone, above the Ask AI
+        // launcher wherever it is now on desktop, and above the cookie bar in
+        // both (--vr-cookie-h).
+        style={
+          {
+            "--vr-toast-bottom-desktop": `calc(var(${LAUNCHER_BOTTOM_VAR}, calc(${metrics.launcherInset}px + var(--vr-cookie-h, 0px))) + ${metrics.launcherClearance}px)`,
+            "--vr-toast-right": `${metrics.right}px`,
+            "--vr-toast-side": `${metrics.side}px`,
+            "--vr-toast-width": `${metrics.width}px`,
+          } as React.CSSProperties
+        }
+        className="pointer-events-none fixed z-50 flex max-h-[60dvh] flex-col gap-2 inset-x-(--vr-toast-side) max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)+0.75rem+env(safe-area-inset-bottom,0px)+var(--vr-cookie-h,0px))] sm:inset-x-auto sm:right-(--vr-toast-right) sm:bottom-(--vr-toast-bottom-desktop) sm:w-(--vr-toast-width) transition-[bottom] duration-300"
       >
         {toastQueue.slice(0, 3).map((notification) => (
           <SiteToast

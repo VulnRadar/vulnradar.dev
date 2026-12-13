@@ -15,6 +15,8 @@
 
 import type { Category, Severity, Vulnerability } from "./types";
 import { generateId, type EvidenceFn } from "./_helpers";
+import { methodForLegacyType } from "./confidence";
+import { resolveEvidence } from "./evidence-class";
 
 // ── Category metadata files (one JSON per Category) ─────────────────────────
 // Static imports so Next can bundle them at build time. Each file exports
@@ -279,20 +281,26 @@ for (const def of legacyCheckDefs) {
 // Synthetic definitions for checks written against the newer `PageCheck`
 // interface (lib/scanner/checks/page-checks/**) so category counts and
 // /finding-types lookups include them without a second bookkeeping path.
-const pageCheckDefs: CheckDef[] = pageChecks.map((pc) => ({
-  id: pc.id,
-  type: pc.method,
-  title: pc.title,
-  category: pc.category,
-  severity: pc.severity,
-  description: pc.description,
-  evidence: pc.description,
-  riskImpact: pc.riskImpact,
-  explanation: pc.explanation,
-  fixSteps: pc.fixSteps,
-  codeExamples: pc.codeExamples,
-  references: pc.references ?? [],
-}));
+// A checks-data entry filed under a PageCheck's own id is that check's
+// write-up for its /checks page (the page reads checks-data only), so the
+// legacy entry stands and the synthetic one is skipped.
+const legacyIds = new Set(legacyCheckDefs.map((d) => d.id));
+const pageCheckDefs: CheckDef[] = pageChecks
+  .filter((pc) => !legacyIds.has(pc.id))
+  .map((pc) => ({
+    id: pc.id,
+    type: pc.method,
+    title: pc.title,
+    category: pc.category,
+    severity: pc.severity,
+    description: pc.description,
+    evidence: pc.description,
+    riskImpact: pc.riskImpact,
+    explanation: pc.explanation,
+    fixSteps: pc.fixSteps,
+    codeExamples: pc.codeExamples,
+    references: pc.references ?? [],
+  }));
 
 export const allCheckDefs: CheckDef[] = [...legacyCheckDefs, ...pageCheckDefs];
 
@@ -302,38 +310,6 @@ for (const def of allCheckDefs) {
 }
 
 // ── Build executable CheckFn list (def + detector) ─────────────────────────
-
-const CONFIDENCE_OVERRIDES: Record<string, number> = {
-  "sql-error-in-page": 65,
-  "hardcoded-ip-addresses": 60,
-};
-
-function confidenceForType(type: string): number {
-  switch (type) {
-    case "header-missing":
-    case "header-present":
-      return 97;
-    case "header":
-      return 93;
-    case "header-value":
-      return 90;
-    // A live follow-up fetch that directly confirms the condition (e.g.
-    // sourcemap-sourcescontent-exposed actually downloading and parsing the
-    // referenced .map file) is stronger evidence than any passive
-    // pattern-match on the page already fetched -- it isn't a guess about
-    // what's probably true, it's a direct observation.
-    case "network-probe":
-      return 96;
-    case "combined":
-      return 85;
-    case "url-check":
-      return 82;
-    case "body-pattern":
-      return 70;
-    default:
-      return 55;
-  }
-}
 
 function detectionMethodForType(type: string): string {
   switch (type) {
@@ -371,8 +347,15 @@ export function buildVulnerabilityFromEvidence(
   url: string,
   evidence: string,
 ): Vulnerability {
-  const confidence =
-    CONFIDENCE_OVERRIDES[def.id] ?? confidenceForType(def.type);
+  // The same table a PageCheck reads (METHOD_CONFIDENCE plus the per-check
+  // calibration), so a body-pattern match means one number whichever kind of
+  // check found it. This file used to keep its own, which disagreed.
+  const { confidence } = resolveEvidence(
+    def.id,
+    methodForLegacyType(def.type),
+    undefined,
+    { evidence },
+  );
   const detectionMethod = detectionMethodForType(def.type);
   return {
     id: generateId(def.id, url),

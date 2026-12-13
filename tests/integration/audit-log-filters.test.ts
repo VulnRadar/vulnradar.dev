@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import pool from "@/lib/database/db";
 import { fetchAuditPage, parseAuditFilters } from "@/lib/admin/audit-query";
+import { readAuditStats } from "@/lib/audit/query";
 import { auditActionsIn } from "@/lib/admin/audit-actions";
 import { describeIntegration, createUser, unique } from "./_db";
 
@@ -142,7 +143,8 @@ describeIntegration("audit log filters", () => {
   it("counts the stat tiles over the whole log with COUNT FILTER", async () => {
     const admin = await createUser({ role: "admin" });
     const target = await createUser();
-    const before = (await page("")).stats;
+    // Straight from the table: the page's tiles are cached for 30 seconds.
+    const before = await readAuditStats();
 
     await seed(admin.id, target.id, "set_role", "in the last day", 2);
     await seed(
@@ -154,7 +156,7 @@ describeIntegration("audit log filters", () => {
     );
     await seed(admin.id, target.id, "set_role", "outside the week", 24 * 10);
 
-    const after = (await page("")).stats;
+    const after = await readAuditStats();
     // Other suites write rows too, so the assertion is on the delta.
     expect(after.last24h - before.last24h).toBe(1);
     expect(after.last7d - before.last7d).toBe(2);

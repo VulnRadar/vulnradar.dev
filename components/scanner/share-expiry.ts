@@ -5,7 +5,7 @@
  * asserting has to live outside the component file.
  */
 
-/** Matches ALLOWED_EXPIRY_DAYS in app/api/v3/history/[id]/share/route.ts.
+/** Matches ALLOWED_EXPIRY_DAYS in app/api/internal/history/[id]/share/route.ts.
  *  The route rejects anything else, so the modal offers presets rather than a
  *  date picker: these are the only values the API will take, and they are the
  *  ones people actually want. `null` means the link never expires.

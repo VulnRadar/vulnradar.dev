@@ -61,6 +61,19 @@ describeIntegration("scheduled-scan claim", () => {
     expect(second.map((r) => r.id)).not.toContain(id);
   });
 
+  it("hands the worker the watch flag a schedule was stored with", async () => {
+    const watched = await insertDueSchedule();
+    await pool.query(`UPDATE scheduled_scans SET watch = true WHERE id = $1`, [
+      watched,
+    ]);
+    const plain = await insertDueSchedule();
+
+    const claimed = await claimDueSchedules(10, 15);
+
+    expect(claimed.find((r) => r.id === watched)?.watch).toBe(true);
+    expect(claimed.find((r) => r.id === plain)?.watch).toBe(false);
+  });
+
   it("writes a lease of the length it was given, not a hardcoded one", async () => {
     const id = await insertDueSchedule();
 

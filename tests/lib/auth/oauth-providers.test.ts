@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
+  OAUTH_PROVIDER_IDS,
   isOAuthProviderId,
   isOAuthProviderConfigured,
   getOAuthClientId,
@@ -7,8 +8,6 @@ import {
 } from "@/lib/auth/oauth-providers";
 
 const ENV_KEYS = [
-  "GOOGLE_CLIENT_ID",
-  "GOOGLE_CLIENT_SECRET",
   "GITHUB_CLIENT_ID",
   "GITHUB_CLIENT_SECRET",
   "DISCORD_CLIENT_ID",
@@ -33,10 +32,14 @@ afterEach(() => {
 });
 
 describe("isOAuthProviderId", () => {
-  it("accepts the three known providers", () => {
-    expect(isOAuthProviderId("google")).toBe(true);
+  it("accepts the two known providers", () => {
     expect(isOAuthProviderId("github")).toBe(true);
     expect(isOAuthProviderId("discord")).toBe(true);
+  });
+
+  it("no longer knows Google, which 4.0 removed", () => {
+    expect(OAUTH_PROVIDER_IDS).toEqual(["github", "discord"]);
+    expect(isOAuthProviderId("google")).toBe(false);
   });
 
   it("rejects anything else", () => {
@@ -48,30 +51,29 @@ describe("isOAuthProviderId", () => {
 
 describe("isOAuthProviderConfigured", () => {
   it("is false when neither env var is set", () => {
-    expect(isOAuthProviderConfigured("google")).toBe(false);
+    expect(isOAuthProviderConfigured("github")).toBe(false);
   });
 
   it("is false when only the client id is set", () => {
-    process.env.GOOGLE_CLIENT_ID = "abc";
-    expect(isOAuthProviderConfigured("google")).toBe(false);
+    process.env.GITHUB_CLIENT_ID = "abc";
+    expect(isOAuthProviderConfigured("github")).toBe(false);
   });
 
   it("is false when only the client secret is set", () => {
-    process.env.GOOGLE_CLIENT_SECRET = "abc";
-    expect(isOAuthProviderConfigured("google")).toBe(false);
+    process.env.GITHUB_CLIENT_SECRET = "abc";
+    expect(isOAuthProviderConfigured("github")).toBe(false);
   });
 
   it("is true once both the client id and secret are set", () => {
-    process.env.GOOGLE_CLIENT_ID = "abc";
-    process.env.GOOGLE_CLIENT_SECRET = "def";
-    expect(isOAuthProviderConfigured("google")).toBe(true);
+    process.env.GITHUB_CLIENT_ID = "abc";
+    process.env.GITHUB_CLIENT_SECRET = "def";
+    expect(isOAuthProviderConfigured("github")).toBe(true);
   });
 
   it("checks each provider independently", () => {
     process.env.GITHUB_CLIENT_ID = "abc";
     process.env.GITHUB_CLIENT_SECRET = "def";
     expect(isOAuthProviderConfigured("github")).toBe(true);
-    expect(isOAuthProviderConfigured("google")).toBe(false);
     expect(isOAuthProviderConfigured("discord")).toBe(false);
   });
 });
@@ -85,7 +87,7 @@ describe("getOAuthClientId / getOAuthClientSecret", () => {
   });
 
   it("returns undefined when unset", () => {
-    expect(getOAuthClientId("google")).toBeUndefined();
-    expect(getOAuthClientSecret("google")).toBeUndefined();
+    expect(getOAuthClientId("github")).toBeUndefined();
+    expect(getOAuthClientSecret("github")).toBeUndefined();
   });
 });

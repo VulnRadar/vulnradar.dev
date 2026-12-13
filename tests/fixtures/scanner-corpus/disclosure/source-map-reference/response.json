@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/assets/app.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript"
+  },
+  "body": "(()=>{\"use strict\";console.log(\"app\")})();\n//# sourceMappingURL=app.js.map\n"
+}

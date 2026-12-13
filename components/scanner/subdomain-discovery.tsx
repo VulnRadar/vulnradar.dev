@@ -119,6 +119,107 @@ const MAX_LIVE_PERCENT = 96;
  */
 const LOADING_UI_DELAY_MS = 800;
 
+/**
+ * The card a host with no discovery result yet shows, in every state of the
+ * first run. The Discover button stays mounted through loading and errors:
+ * this used to swap for a loading card and back, so the keyboard user who
+ * pressed it lost the element holding focus and a screen reader heard nothing
+ * at all. State changes land in one live region under it, which is mounted
+ * whether or not it has anything to say, since a region inserted together with
+ * its first text is not reliably announced.
+ */
+export function DiscoverCard({
+  loading,
+  showProgressUi,
+  progress,
+  progressMessage,
+  error,
+  onDiscover,
+}: {
+  loading: boolean;
+  /** The loading detail stays out of sight for the first moments so a fast or
+   *  cached discovery never flashes a near-zero bar; the status text is there
+   *  for assistive tech either way. */
+  showProgressUi: boolean;
+  progress: number;
+  progressMessage: string;
+  error: string | null;
+  onDiscover: () => void;
+}) {
+  return (
+    <div className="p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <LeadingIcon icon={Globe} className="text-muted-foreground" />
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              Subdomain discovery
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Find related subdomains using CT logs, passive DNS, and common
+              prefix brute-force
+            </p>
+          </div>
+        </div>
+        {/* aria-disabled rather than disabled: a button that disables itself
+            while it has focus drops it, and the press that started the run
+            would leave the keyboard with nowhere to be. */}
+        <Button
+          onClick={onDiscover}
+          aria-disabled={loading}
+          size="sm"
+          variant="outline"
+          className="gap-2 bg-transparent shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        >
+          {loading ? (
+            <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Search aria-hidden className="h-3.5 w-3.5" />
+          )}
+          Discover subdomains
+        </Button>
+      </div>
+      <div aria-live="polite" aria-busy={loading}>
+        {loading && (
+          <div role="status" className={cn(showProgressUi && "mt-4")}>
+            <p
+              className={cn(
+                showProgressUi
+                  ? "text-sm font-medium text-foreground"
+                  : "sr-only",
+              )}
+            >
+              Discovering subdomains
+            </p>
+            {showProgressUi && (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {progressMessage}
+                </p>
+                <div className="mt-3 w-full max-w-xs">
+                  <Progress
+                    value={progress}
+                    aria-label="Subdomain discovery progress"
+                    className="h-2"
+                  />
+                  <p className="mt-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {progress}% complete
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function SubdomainDiscovery({
   url,
   onScanSubdomain,
@@ -156,6 +257,13 @@ export function SubdomainDiscovery({
   // Gates the loading card itself (see LOADING_UI_DELAY_MS above), separate
   // from `loading`, which still tracks whether a request is in flight.
   const [showProgressUi, setShowProgressUi] = useState(false);
+  // What a screen reader is told when a run ends. Rendered in a live region
+  // that outlives the swap from the Discover card to the result card.
+  const [announcement, setAnnouncement] = useState("");
+  // The result card's heading button, where focus goes when a run that was
+  // started from the Discover button finishes: that button is gone by then.
+  const resultToggleRef = useRef<HTMLButtonElement>(null);
+  const focusResult = useRef(false);
   const progressInterval = useRef<NodeJS.Timeout | null>(null);
   const loadingUiTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -167,6 +275,13 @@ export function SubdomainDiscovery({
       userPlan,
       PREMIUM_FEATURES.subdomain_discovery.requiredPlan,
     );
+
+  useEffect(() => {
+    if (focusResult.current && manualResult) {
+      focusResult.current = false;
+      resultToggleRef.current?.focus();
+    }
+  }, [manualResult]);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -186,13 +301,13 @@ export function SubdomainDiscovery({
    * and stays the source of truth for the final result -- this only reads
    * a live snapshot of how far it has actually gotten.
    */
-  function startProgressPolling(requestId: string) {
+  function startProgressPolling(progressToken: string) {
     setProgress(0);
     setProgressMessage(DISCOVERY_STAGE_LABEL.queued);
 
     progressInterval.current = setInterval(async () => {
       try {
-        const res = await fetch(API.SCAN_DISCOVER_PROGRESS(requestId));
+        const res = await fetch(API.SCAN_DISCOVER_PROGRESS(progressToken));
         if (!res.ok) return;
         const data = await res.json();
         const pct = Math.min(
@@ -221,7 +336,7 @@ export function SubdomainDiscovery({
     // Anonymous/shared viewers have no UI path that calls this (no button
     // rendered below), but this is the actual line that would spend
     // rate-limit budget and hit a 401 -- guard it directly too.
-    if (readOnly) return;
+    if (readOnly || loading) return;
 
     // Check if user has premium access for refresh
     if (forceRefresh && !canRefreshDNS) {
@@ -229,13 +344,15 @@ export function SubdomainDiscovery({
       return;
     }
 
-    const requestId = crypto.randomUUID();
+    // v4 names the id a caller polls progress with progressToken; requestId
+    // is the correlation id of every v4 response.
+    const progressToken = crypto.randomUUID();
     if (forceRefresh) {
       setRefreshing(true);
     } else {
       setLoading(true);
       setShowProgressUi(false);
-      startProgressPolling(requestId);
+      startProgressPolling(progressToken);
       loadingUiTimer.current = setTimeout(
         () => setShowProgressUi(true),
         LOADING_UI_DELAY_MS,
@@ -246,7 +363,7 @@ export function SubdomainDiscovery({
       const res = await fetch(API.SCAN_DISCOVER, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, forceRefresh, requestId }),
+        body: JSON.stringify({ url, forceRefresh, progressToken }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -258,8 +375,12 @@ export function SubdomainDiscovery({
           setError(data.error || "Discovery failed");
         }
       } else {
+        if (!forceRefresh) focusResult.current = true;
         setManualResult(data);
         setExpanded(true);
+        setAnnouncement(
+          `Subdomain discovery finished: ${data.total} found, ${data.reachable} reachable.`,
+        );
       }
     } catch {
       setError("Failed to discover subdomains");
@@ -274,86 +395,44 @@ export function SubdomainDiscovery({
     }
   }
 
-  if (!effectiveResult && !loading) {
+  const liveAnnouncement = (
+    <p role="status" aria-live="polite" className="sr-only">
+      {announcement}
+    </p>
+  );
+
+  if (!effectiveResult) {
     // No cached data for this host: the shared page renders nothing at
     // all rather than an empty state or a button anonymous viewers can't
     // use anyway.
     if (readOnly) return null;
     return (
       <>
+        {liveAnnouncement}
         <PremiumUpgradeModal
           open={showUpgradeModal}
           onOpenChange={setShowUpgradeModal}
           feature={PREMIUM_FEATURES.subdomain_discovery}
           currentPlan={userPlan}
         />
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <LeadingIcon icon={Globe} className="text-muted-foreground" />
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  Subdomain discovery
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Find related subdomains using CT logs, passive DNS, and common
-                  prefix brute-force
-                </p>
-              </div>
-            </div>
-            <Button
-              onClick={() => handleDiscover(false)}
-              disabled={loading}
-              size="sm"
-              variant="outline"
-              className="gap-2 bg-transparent shrink-0"
-            >
-              <Search aria-hidden className="h-3.5 w-3.5" />
-              Discover subdomains
-            </Button>
-          </div>
-          {error && <p className="text-sm text-destructive mt-3">{error}</p>}
-        </div>
+        <DiscoverCard
+          loading={loading}
+          showProgressUi={showProgressUi}
+          progress={progress}
+          progressMessage={progressMessage}
+          error={error}
+          onDiscover={() => handleDiscover(false)}
+        />
       </>
     );
   }
-
-  if (loading) {
-    // Still under LOADING_UI_DELAY_MS: hold off rendering anything so a
-    // fast (or cached) discovery never flashes a near-zero progress bar.
-    // If it's still running once the timer fires, showProgressUi flips
-    // true and this renders the real bar below.
-    if (!showProgressUi) return null;
-    return (
-      <div className="rounded-xl border border-border bg-card p-6">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 aria-hidden className="h-5 w-5 animate-spin text-primary" />
-          <div className="text-center">
-            <p className="text-sm font-medium text-foreground">
-              Discovering subdomains
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {progressMessage}
-            </p>
-          </div>
-          <div className="w-full max-w-xs">
-            <Progress value={progress} className="h-2" />
-            <p className="text-[10px] font-mono tabular-nums text-muted-foreground text-center mt-1.5">
-              {progress}% complete
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!effectiveResult) return null;
 
   const reachable = effectiveResult.subdomains.filter((s) => s.reachable);
   const unreachable = effectiveResult.subdomains.filter((s) => !s.reachable);
 
   return (
     <>
+      {liveAnnouncement}
       <PremiumUpgradeModal
         open={showUpgradeModal}
         onOpenChange={setShowUpgradeModal}
@@ -362,13 +441,14 @@ export function SubdomainDiscovery({
       />
       <div
         className={cn(
-          "rounded-xl border border-border bg-card overflow-hidden",
+          "overflow-hidden",
           // Skipped the loading card (fast/cached path): fade the result
           // in instead of a hard cut so it still reads as deliberate.
           !showProgressUi && "animate-fade-in",
         )}
       >
         <button
+          ref={resultToggleRef}
           type="button"
           onClick={() => setExpanded(!expanded)}
           // a11y (SC 4.1.2): every sibling result panel (response headers,
@@ -464,7 +544,7 @@ export function SubdomainDiscovery({
                     ) : (
                       <Crown aria-hidden className="h-3.5 w-3.5" />
                     )}
-                    <span className="hidden sm:inline">
+                    <span className="hidden @xl:inline">
                       {canRefreshDNS ? "Refresh now" : "Pro"}
                     </span>
                   </button>
@@ -475,7 +555,7 @@ export function SubdomainDiscovery({
             {/* Source breakdown */}
             {effectiveResult.sources && (
               <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-border">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
                   Sources:
                 </span>
                 {Object.entries(effectiveResult.sources).map(
@@ -483,7 +563,7 @@ export function SubdomainDiscovery({
                     <span
                       key={source}
                       className={cn(
-                        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium border",
+                        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium border",
                         SOURCE_BADGE,
                       )}
                     >
@@ -498,7 +578,7 @@ export function SubdomainDiscovery({
             {/* Reachable subdomains */}
             {reachable.length > 0 && (
               <div className="px-4 py-3 border-b border-border">
-                <p className="text-[10px] font-medium text-[hsl(var(--success))] uppercase tracking-wider mb-2">
+                <p className="text-[11px] font-medium text-[hsl(var(--success))] uppercase tracking-wider mb-2">
                   Reachable
                 </p>
                 <div className="flex flex-col gap-1">
@@ -555,7 +635,7 @@ function SubdomainRow({
       />
       <span
         title={sub.subdomain}
-        className="text-[10px] sm:text-xs font-mono text-foreground truncate max-w-[140px] sm:max-w-none"
+        className="min-w-0 break-all text-[11px] sm:truncate sm:text-xs font-mono text-foreground"
       >
         {sub.subdomain}
       </span>
@@ -565,7 +645,7 @@ function SubdomainRow({
           <span
             key={source}
             className={cn(
-              "hidden sm:inline-flex px-1 py-px rounded-md text-[11px] font-medium border",
+              "hidden @xl:inline-flex px-1 py-px rounded-md text-[11px] font-medium border",
               SOURCE_BADGE,
             )}
           >
@@ -577,7 +657,7 @@ function SubdomainRow({
       {sub.statusCode && (
         <span
           className={cn(
-            "text-[10px] font-mono",
+            "text-[11px] font-mono",
             STATUS_TEXT[statusBucket(sub.statusCode)],
           )}
         >
@@ -600,7 +680,7 @@ function SubdomainRow({
         variant="ghost"
         size="sm"
         onClick={handleScanClick}
-        className="h-9 px-2 text-[10px] gap-1 shrink-0 sm:h-6"
+        className="h-9 px-2 text-[11px] gap-1 shrink-0 sm:h-6"
       >
         <Radar className="h-3 w-3" />
         Scan
@@ -628,7 +708,7 @@ function UnreachableSection({
         // file already uses px-4 py-3. py-1.5 plus an after: hit area widens
         // the target without moving the text, the same trick
         // components/scanner/inline-auth-form.tsx uses for its icon button.
-        className="relative text-[10px] font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors flex items-center gap-1 py-1.5 after:absolute after:-inset-x-2 after:-inset-y-1 after:content-['']"
+        className="relative text-[11px] font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors flex items-center gap-1 py-1.5 after:absolute after:-inset-x-2 after:-inset-y-1 after:content-['']"
       >
         {show ? (
           <ChevronDown className="h-3 w-3" />
@@ -645,7 +725,7 @@ function UnreachableSection({
               className="flex items-center gap-2 px-2 py-1 rounded-md"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
-              <span className="text-[10px] sm:text-[11px] font-mono text-muted-foreground truncate max-w-[160px] sm:max-w-none">
+              <span className="min-w-0 break-all text-[11px] font-mono text-muted-foreground sm:truncate">
                 {sub.subdomain}
               </span>
               <div className="flex items-center gap-1 shrink-0">
@@ -653,7 +733,7 @@ function UnreachableSection({
                   <span
                     key={source}
                     className={cn(
-                      "hidden sm:inline-flex px-1 py-px rounded-md text-[11px] font-medium border opacity-60",
+                      "hidden @xl:inline-flex px-1 py-px rounded-md text-[11px] font-medium border opacity-60",
                       SOURCE_BADGE,
                     )}
                   >

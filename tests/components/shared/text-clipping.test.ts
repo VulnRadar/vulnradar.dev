@@ -67,7 +67,7 @@ describe("text clipping", () => {
      * call taken together.
      *
      * A cn() call composes several literals into ONE class attribute, so its
-     * pieces have to be judged as one. components/shared/stat-strip.tsx put
+     * pieces have to be judged as one. the old stat strip put
      * `truncate` in one argument and the leading in another, a dozen lines
      * apart, and shipped a 24px line box around 28px of glyphs on every stat
      * in the product straight past the literal-by-literal check.

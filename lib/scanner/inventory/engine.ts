@@ -90,19 +90,17 @@ function plainRegExp(re: RegExp): RegExp {
 
 function compileRule(rule: Rule): Rule {
   const next = { ...rule } as Record<string, unknown>;
-  for (const key of ["match", "valueMatch"] as const) {
-    const value = next[key];
+  // Every pattern, whichever field holds it (match, valueMatch, or a cookie or
+  // attribute name). Reading rule.name into plainRegExp instead made CodeQL
+  // take every product name in a table for a pattern.
+  for (const [key, value] of Object.entries(next)) {
     if (value instanceof RegExp) next[key] = plainRegExp(value);
   }
   if (rule.in === "header" || rule.in === "meta") {
     next.name = rule.name.toLowerCase();
   }
-  if (rule.in === "cookie" && rule.name instanceof RegExp) {
-    next.name = plainRegExp(rule.name);
-  }
   if (rule.in === "attr") {
     if (typeof rule.name === "string") next.name = rule.name.toLowerCase();
-    else next.name = plainRegExp(rule.name);
     if (rule.tag) next.tag = rule.tag.toLowerCase();
   }
   return next as unknown as Rule;

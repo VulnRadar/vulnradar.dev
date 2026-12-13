@@ -12,6 +12,8 @@ import {
   modalCompact,
   modalMotion,
   modalPanel,
+  modalPhoneSheet,
+  modalPhoneSheetHandle,
   modalPositioner,
   modalScrim,
   modalSize,
@@ -69,6 +71,8 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<
   variant?: ModalTier;
   /** Width rung. Overridden by an explicit max-w in `className`. */
   size?: ModalSize;
+  /** Below 640px the dialog is a bottom sheet, matching BottomSheet. */
+  phoneSheet?: boolean;
 }
 
 const DialogContent = React.forwardRef<
@@ -81,6 +85,7 @@ const DialogContent = React.forwardRef<
       children,
       variant = "compact",
       size = "md",
+      phoneSheet = false,
       onOpenAutoFocus,
       onCloseAutoFocus,
       ...props
@@ -102,6 +107,7 @@ const DialogContent = React.forwardRef<
               modalMotion.panel,
               modalTier[variant],
               modalSize[size],
+              phoneSheet && modalPhoneSheet,
               className,
             )}
             onOpenAutoFocus={composeAutoFocus(onOpenAutoFocus, (e) => {
@@ -131,6 +137,9 @@ const DialogContent = React.forwardRef<
             onCloseAutoFocus={focus.onCloseAutoFocus}
             {...props}
           >
+            {phoneSheet && (
+              <div aria-hidden className={modalPhoneSheetHandle} />
+            )}
             <DialogTierContext.Provider value={variant}>
               {children}
             </DialogTierContext.Provider>
@@ -193,6 +202,16 @@ const DialogBody = ({
 };
 DialogBody.displayName = "DialogBody";
 
+/**
+ * On a phone a footer's actions stack full width, 44px tall, primary on top
+ * (the footer is flex-col-reverse and the primary action comes last in the
+ * markup), so neither can end up half off-screen or under a thumb-sized gap.
+ * From sm up the footer is the usual right-aligned row. Applied here and in
+ * AlertDialogFooter, so EditDialog, useConfirm and every dialog get it.
+ */
+export const modalFooterPhone =
+  "max-sm:[&>a]:min-h-11 max-sm:[&>a]:w-full max-sm:[&>button]:min-h-11 max-sm:[&>button]:w-full";
+
 const DialogFooter = ({
   className,
   ...props
@@ -202,6 +221,7 @@ const DialogFooter = ({
     <div
       className={cn(
         tier === "shell" ? modalBand.footer : modalCompact.footer,
+        modalFooterPhone,
         className,
       )}
       {...props}

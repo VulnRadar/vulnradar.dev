@@ -1,4 +1,4 @@
-import { Crown, Shield, Eye, User, Settings, Wrench } from "lucide-react";
+import { Award, Eye, User, Settings, Zap, type LucideIcon } from "lucide-react";
 import { TEAM_ROLES } from "@/lib/config/constants";
 
 export interface Team {
@@ -49,16 +49,20 @@ export interface TeamInvitation {
 
 export interface MemberScan {
   id: number;
+  /** The id /history keeps in its address bar; id is the sequential key. */
+  public_id?: string | null;
   url: string;
   scanned_at: string;
   findings_count: number;
 }
 
-export const ROLE_ICONS: Record<string, typeof Crown> = {
-  owner: Crown,
-  admin: Shield,
+// The roles legend's icons. Admin has none on purpose: its old shield is the
+// decorative shield the owner banned (ledger 6k18), and the role pills carry no
+// icon at all now, so the colour of the pill is what marks privilege.
+export const ROLE_ICONS: Partial<Record<string, LucideIcon>> = {
+  owner: Award,
   manager: Settings,
-  operator: Wrench,
+  operator: Zap,
   member: User,
   viewer: Eye,
 };
@@ -67,7 +71,7 @@ export const ROLE_ICONS: Record<string, typeof Crown> = {
 // orange-500 while every other row used theme tokens, so those two badges did
 // not follow the theme at all and sat in the low-contrast band in light mode.
 // The two privileged roles keep the accent because privilege is what the colour
-// is for; the rest are told apart by ROLE_ICONS on a neutral badge.
+// is for; the rest share one neutral badge and are told apart by the word.
 export const ROLE_COLORS: Record<string, string> = {
   owner:
     "bg-[hsl(var(--warning)/0.12)] text-[hsl(var(--warning))] border-[hsl(var(--warning)/0.3)]",

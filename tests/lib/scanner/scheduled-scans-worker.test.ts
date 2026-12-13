@@ -11,7 +11,12 @@
  * schedule-timing.ts's computeNextRunAt/jitter and this module's own
  * claim/reschedule/batching logic.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
 
 const mockPoolQuery = vi.fn();
 const mockClientQuery = vi.fn();
@@ -20,9 +25,26 @@ const mockConnect = vi.fn(async () => ({
   query: mockClientQuery,
   release: mockRelease,
 }));
+/**
+ * Two statements get their own stand-ins so the dozens of cases that drive
+ * mockPoolQuery with a mockImplementation do not each have to answer them:
+ * the owner lookup (account still enabled, verified address, still on the
+ * schedule's team) and the outcome write, which returns the two streaks the
+ * worker decides its emails on. Both default to the ordinary case: an enabled
+ * owner on the team, and a write whose streaks are the first of their kind.
+ */
+const mockOwnerQuery = vi.fn();
+const mockOutcomeWrite = vi.fn();
 vi.mock("@/lib/database/db", () => ({
   default: {
-    query: (...args: unknown[]) => mockPoolQuery(...args),
+    query: (...args: unknown[]) => {
+      const sql = String(args[0]);
+      if (sql.includes("AS in_team")) return mockOwnerQuery(...args);
+      if (sql.includes("RETURNING consecutive_failures, skipped_streak")) {
+        return mockOutcomeWrite(...args);
+      }
+      return mockPoolQuery(...args);
+    },
     connect: () => mockConnect(),
   },
 }));
@@ -64,9 +86,16 @@ vi.mock("@/lib/scanner/scan-jobs", () => ({
 }));
 
 const mockUserMeetsScheduleFrequency = vi.fn();
+const mockGetUserPlanLimits = vi.fn();
 vi.mock("@/lib/billing/plan-limits", () => ({
   userMeetsScheduleFrequency: (...args: unknown[]) =>
     mockUserMeetsScheduleFrequency(...args),
+  getUserPlanLimits: (...args: unknown[]) => mockGetUserPlanLimits(...args),
+}));
+
+const mockExecuteCrawlScan = vi.fn();
+vi.mock("@/lib/scanner/execute-crawl-scan", () => ({
+  executeCrawlScan: (...args: unknown[]) => mockExecuteCrawlScan(...args),
 }));
 
 const mockSendNotificationEmail = vi.fn();
@@ -177,8 +206,13 @@ vi.mock("@/lib/rate-limiting/concurrent-scans", () => ({
     (mockReserveConcurrentScanSlot as any)(...args),
 }));
 
-const { claimDueSchedules, processSchedule, runInBatches, runDueSchedules } =
-  await import("@/lib/scanner/scheduled-scans-worker");
+const {
+  claimDueSchedules,
+  processSchedule,
+  runInBatches,
+  runDueSchedules,
+  schedulePeriodicScheduledScans,
+} = await import("@/lib/scanner/scheduled-scans-worker");
 const { CONFIG_SCHEDULE_WORKER_CLAIM_BUFFER_MINUTES } =
   await import("@/lib/config/config-values");
 
@@ -197,6 +231,7 @@ function makeSchedule(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 beforeEach(() => {
+  mockEmitAuditEvent.mockReset();
   mockPoolQuery.mockReset();
   mockClientQuery.mockReset();
   mockRelease.mockReset();
@@ -209,6 +244,25 @@ beforeEach(() => {
   mockFinalizeScanFailure.mockResolvedValue(true);
   mockUserMeetsScheduleFrequency.mockReset();
   mockUserMeetsScheduleFrequency.mockResolvedValue(true);
+  mockGetUserPlanLimits.mockReset();
+  mockGetUserPlanLimits.mockResolvedValue(null);
+  mockExecuteCrawlScan.mockReset();
+  mockExecuteCrawlScan.mockResolvedValue(undefined);
+  mockOwnerQuery.mockReset();
+  mockOwnerQuery.mockResolvedValue({
+    rows: [{ email: "owner@example.com", in_team: true }],
+  });
+  mockOutcomeWrite.mockReset();
+  mockOutcomeWrite.mockImplementation(
+    async (_sql: string, params: unknown[]) => ({
+      rows: [
+        {
+          consecutive_failures: params[4] === "increment" ? 1 : 0,
+          skipped_streak: params[5] === "increment" ? 1 : 0,
+        },
+      ],
+    }),
+  );
   mockSendNotificationEmail.mockReset();
   mockSendNotificationEmail.mockResolvedValue(undefined);
   mockScheduleDisabledEmail.mockClear();
@@ -345,8 +399,7 @@ describe("processSchedule", () => {
       return { rows: [], rowCount: 1 };
     });
 
-    const now = new Date("2026-08-12T10:00:00.000Z");
-    const result = await processSchedule(schedule, now);
+    const result = await processSchedule(schedule);
 
     expect(result).toEqual({ id: 7, outcome: "scanned" });
 
@@ -371,11 +424,9 @@ describe("processSchedule", () => {
       }),
     );
 
-    const rescheduleCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("last_run_at = NOW()"),
-    );
-    expect(rescheduleCall).toBeDefined();
-    expect(rescheduleCall![1][1]).toBe(7);
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({ id: 7, ranScan: true }),
+    ]);
   });
 
   // A run starts with nobody watching and no per-run choice, so it must not
@@ -529,7 +580,7 @@ describe("processSchedule", () => {
       return { rows: [], rowCount: 1 };
     });
 
-    await processSchedule(schedule, new Date("2026-08-12T10:00:00.000Z"));
+    await processSchedule(schedule);
 
     expect(mockScheduledScanCompleteEmail).toHaveBeenCalledWith(
       "Daily",
@@ -544,6 +595,42 @@ describe("processSchedule", () => {
         userEmail: "owner@example.com",
         type: "schedules",
       }),
+    );
+  });
+
+  it("sends no report email for a watched site, and still runs the scan with the alert path open", async () => {
+    const schedule = makeSchedule({ id: 26, frequency: "weekly", watch: true });
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history")) {
+        return { rows: [{ id: 556 }], rowCount: 1 };
+      }
+      if (sql.includes("SELECT summary, duration, status")) {
+        return {
+          rows: [
+            {
+              summary: JSON.stringify({ critical: 1, total: 1 }),
+              duration: 900,
+              status: "completed",
+            },
+          ],
+        };
+      }
+      if (sql.includes("SELECT email FROM users")) {
+        return { rows: [{ email: "owner@example.com" }] };
+      }
+      return { rows: [], rowCount: 1 };
+    });
+
+    await processSchedule(schedule);
+
+    expect(mockScheduledScanCompleteEmail).not.toHaveBeenCalled();
+    expect(mockSendNotificationEmail).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "schedules" }),
+    );
+    // The new-serious-finding alert and the certificate warning are sent by the
+    // scan itself, which a watch never silences beyond the routine email.
+    expect(mockExecuteScan).toHaveBeenCalledWith(
+      expect.objectContaining({ silenceRoutineEmail: true }),
     );
   });
 
@@ -571,17 +658,15 @@ describe("processSchedule", () => {
           ],
         };
       }
-      if (sql.includes("consecutive_failures = consecutive_failures + 1")) {
-        return { rows: [{ consecutive_failures: 1 }], rowCount: 1 };
-      }
-      if (sql.includes("SELECT email FROM users")) {
-        return { rows: [{ email: "owner@example.com" }] };
-      }
       return { rows: [], rowCount: 1 };
     });
 
-    await processSchedule(schedule, new Date("2026-08-12T10:00:00.000Z"));
+    await processSchedule(schedule);
 
+    expect(outcomeWrites()[0]).toMatchObject({
+      outcome: "failed",
+      failures: "increment",
+    });
     expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
     const [label, url, reason] = mockScheduledScanFailedEmail.mock
       .calls[0] as unknown as string[];
@@ -592,6 +677,13 @@ describe("processSchedule", () => {
     expect(mockSendNotificationEmail).toHaveBeenCalledWith(
       expect.objectContaining({ type: "schedules" }),
     );
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "schedule.run_failed",
+      targetUserId: 42,
+      targetRef: 21,
+      metadata: { scheduleId: 21, failureKind: "scan_failed", streak: 1 },
+    });
   });
 
   it("stays quiet on the second and later failures in a row", async () => {
@@ -611,17 +703,18 @@ describe("processSchedule", () => {
           ],
         };
       }
-      if (sql.includes("consecutive_failures = consecutive_failures + 1")) {
-        return { rows: [{ consecutive_failures: 7 }], rowCount: 1 };
-      }
       return { rows: [], rowCount: 1 };
     });
+    mockOutcomeWrite.mockResolvedValue({
+      rows: [{ consecutive_failures: 7, skipped_streak: 0 }],
+    });
 
-    await processSchedule(schedule, new Date("2026-08-12T10:00:00.000Z"));
+    await processSchedule(schedule);
 
     // A schedule against a host that is down must send one email, not one per
     // run for as long as it stays down.
     expect(mockScheduledScanFailedEmail).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
 
   it("treats a run whose page could not be fetched as a failure", async () => {
@@ -649,28 +742,28 @@ describe("processSchedule", () => {
           ],
         };
       }
-      if (sql.includes("consecutive_failures = consecutive_failures + 1")) {
-        return { rows: [{ consecutive_failures: 1 }], rowCount: 1 };
-      }
-      if (sql.includes("SELECT email FROM users")) {
-        return { rows: [{ email: "owner@example.com" }] };
-      }
       return { rows: [], rowCount: 1 };
     });
 
-    await processSchedule(schedule, new Date("2026-08-12T10:00:00.000Z"));
+    await processSchedule(schedule);
 
     expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
     expect(
       (mockScheduledScanFailedEmail.mock.calls[0] as unknown as string[])[2],
     ).toBe("The site did not answer.");
-    // Not "completed", and the streak is not reset by it.
+    // Not "completed", and the streak goes up rather than being reset.
     expect(mockScheduledScanCompleteEmail).not.toHaveBeenCalled();
-    expect(
-      mockPoolQuery.mock.calls.some((call) =>
-        String(call[0]).includes("SET consecutive_failures = 0"),
-      ),
-    ).toBe(false);
+    expect(outcomeWrites()[0]).toMatchObject({
+      outcome: "failed",
+      failures: "increment",
+      reason: "The site did not answer.",
+    });
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "schedule.run_failed",
+        metadata: expect.objectContaining({ failureKind: "page_unreachable" }),
+      }),
+    );
   });
 
   it("tags the run as a scheduled scan", async () => {
@@ -680,7 +773,7 @@ describe("processSchedule", () => {
         return { rows: [{ id: 560 }], rowCount: 1 };
       return { rows: [], rowCount: 1 };
     });
-    await processSchedule(schedule, new Date("2026-08-12T10:00:00.000Z"));
+    await processSchedule(schedule);
     expect(mockExecuteScan).toHaveBeenCalledWith(
       expect.objectContaining({ source: "scheduled" }),
     );
@@ -709,16 +802,14 @@ describe("processSchedule", () => {
       return { rows: [], rowCount: 1 };
     });
 
-    await processSchedule(schedule, new Date("2026-08-12T10:00:00.000Z"));
+    await processSchedule(schedule);
 
-    const reset = mockPoolQuery.mock.calls.find((call) =>
-      String(call[0]).includes("SET consecutive_failures = 0"),
-    );
-    expect(reset).toBeDefined();
-    expect(reset![1]).toEqual([23]);
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({ id: 23, failures: "reset" }),
+    ]);
   });
 
-  it("does not send the schedule-complete email when the run never reached 'completed' (e.g. watchdog timeout)", async () => {
+  it("sends the failure email, not the schedule-complete one, when the run never reached 'completed' (e.g. watchdog timeout)", async () => {
     const schedule = makeSchedule({ id: 21 });
     const insertCall = { rows: [{ id: 556 }], rowCount: 1 };
     mockPoolQuery.mockImplementation(async (sql: string) => {
@@ -732,9 +823,7 @@ describe("processSchedule", () => {
     await processSchedule(schedule);
 
     expect(mockScheduledScanCompleteEmail).not.toHaveBeenCalled();
-    expect(mockSendNotificationEmail).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: "schedules" }),
-    );
+    expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
   });
 
   it("deactivates and emails the owner when the target now fails the safety check, without ever calling executeScan", async () => {
@@ -743,13 +832,6 @@ describe("processSchedule", () => {
       safe: false,
       reason: "Private IP address blocked",
     });
-    mockPoolQuery.mockImplementation(async (sql: string) => {
-      if (sql.includes("SELECT email FROM users")) {
-        return { rows: [{ email: "owner@example.com" }] };
-      }
-      return { rows: [], rowCount: 1 };
-    });
-
     const result = await processSchedule(schedule);
 
     expect(result).toEqual({
@@ -763,7 +845,7 @@ describe("processSchedule", () => {
       String(sql).includes("SET active = false"),
     );
     expect(deactivateCall).toBeDefined();
-    expect(deactivateCall![1]).toEqual([8]);
+    expect(deactivateCall![1]).toEqual([8, "Private IP address blocked"]);
 
     expect(mockScheduleDisabledEmail).toHaveBeenCalledWith(
       "http://169.254.169.254/",
@@ -778,20 +860,37 @@ describe("processSchedule", () => {
     );
   });
 
-  it("does not deactivate on an unsafe target it cannot notify about (no user row) -- still logs and skips", async () => {
+  it("records the deactivation as a system event against the owner", async () => {
+    const schedule = makeSchedule({ id: 8, url: "http://169.254.169.254/" });
+    mockValidateScanTarget.mockResolvedValueOnce({
+      safe: false,
+      reason: "Private IP address blocked",
+    });
+    await processSchedule(schedule);
+
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "schedule.deactivated",
+      targetUserId: 42,
+      targetRef: 8,
+      metadata: { scheduleId: 8, reason: "Private IP address blocked" },
+    });
+  });
+
+  it("still deactivates an unsafe target whose owner has no verified address to tell", async () => {
     const schedule = makeSchedule({ id: 9 });
     mockValidateScanTarget.mockResolvedValueOnce({
       safe: false,
       reason: "blocked",
     });
-    mockPoolQuery.mockImplementation(async (sql: string) => {
-      if (sql.includes("SELECT email FROM users")) return { rows: [] };
-      return { rows: [], rowCount: 1 };
+    mockOwnerQuery.mockResolvedValue({
+      rows: [{ email: null, in_team: true }],
     });
 
     const result = await processSchedule(schedule);
 
     expect(result.outcome).toBe("blocked");
+    expect(deactivations()).toHaveLength(1);
     expect(mockSendNotificationEmail).not.toHaveBeenCalled();
   });
 
@@ -801,7 +900,7 @@ describe("processSchedule", () => {
 
     const result = await processSchedule(schedule);
 
-    expect(result).toEqual({ id: 12, outcome: "plan_gated" });
+    expect(result).toMatchObject({ id: 12, outcome: "plan_gated" });
     expect(mockExecuteScan).not.toHaveBeenCalled();
     expect(mockUserMeetsScheduleFrequency).toHaveBeenCalledWith(
       42,
@@ -810,14 +909,10 @@ describe("processSchedule", () => {
 
     // Rescheduled (next_run_at written) but NOT deactivated and NOT
     // stamped as a completed run (no last_run_at).
-    const deactivateCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET active = false"),
-    );
-    expect(deactivateCall).toBeUndefined();
-    const rescheduleCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET next_run_at = $1 WHERE id = $2"),
-    );
-    expect(rescheduleCall).toBeDefined();
+    expect(deactivations()).toHaveLength(0);
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({ outcome: "plan_gated", ranScan: false }),
+    ]);
   });
 
   // AUDIT-014#abuse-04: scheduled runs were entirely unmetered. They neither
@@ -829,7 +924,7 @@ describe("processSchedule", () => {
   it("charges the daily scan quota before running, like every manual scan path", async () => {
     const schedule = makeSchedule({ id: 30, user_id: 77 });
 
-    const result = await processSchedule(schedule, new Date());
+    const result = await processSchedule(schedule);
 
     expect(result).toEqual({ id: 30, outcome: "scanned" });
     expect(mockCanMakeRequest).toHaveBeenCalledWith(77);
@@ -837,7 +932,7 @@ describe("processSchedule", () => {
     expect(mockExecuteScan).toHaveBeenCalled();
   });
 
-  // The quota is now CHECKED before the slot reservation and CHARGED after it,
+  // The quota is CHECKED before the slot reservation and CHARGED inside it,
   // the ordering POST /api/v3/scan uses. Charging first (what this worker did)
   // burned a scan from the day's allowance for a run that the capacity gate
   // then refused, with no refund path.
@@ -860,7 +955,7 @@ describe("processSchedule", () => {
       return { recorded: true, count: 1 };
     });
 
-    await processSchedule(makeSchedule({ id: 33 }), new Date());
+    await processSchedule(makeSchedule({ id: 33 }));
 
     expect(order).toEqual(["reserve", "charge"]);
   });
@@ -869,9 +964,9 @@ describe("processSchedule", () => {
     const schedule = makeSchedule({ id: 31, user_id: 78 });
     mockCanMakeRequest.mockResolvedValue({ allowed: false, limit: 100 });
 
-    const result = await processSchedule(schedule, new Date());
+    const result = await processSchedule(schedule);
 
-    expect(result).toEqual({ id: 31, outcome: "quota_gated" });
+    expect(result).toMatchObject({ id: 31, outcome: "quota_gated" });
     expect(mockExecuteScan).not.toHaveBeenCalled();
     // Nothing was inserted and nothing was charged: an over-quota schedule
     // must not leave a 'pending' row holding a concurrency slot.
@@ -880,14 +975,10 @@ describe("processSchedule", () => {
 
     // Being over quota is temporary, so the schedule stays active and simply
     // runs again next cadence -- the same treatment the plan gate gets.
-    const deactivateCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET active = false"),
-    );
-    expect(deactivateCall).toBeUndefined();
-    const rescheduleCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET next_run_at = $1 WHERE id = $2"),
-    );
-    expect(rescheduleCall).toBeDefined();
+    expect(deactivations()).toHaveLength(0);
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({ outcome: "quota_gated" }),
+    ]);
   });
 
   // The worker inserted its 'pending' row with a bare pool.query and never
@@ -904,7 +995,7 @@ describe("processSchedule", () => {
       return { rows: [], rowCount: 1 };
     });
 
-    const result = await processSchedule(schedule, new Date());
+    const result = await processSchedule(schedule);
 
     expect(result).toEqual({ id: 40, outcome: "scanned" });
     expect(mockReserveConcurrentScanSlot).toHaveBeenCalledTimes(1);
@@ -932,7 +1023,7 @@ describe("processSchedule", () => {
       },
     });
 
-    const result = await processSchedule(schedule, new Date());
+    const result = await processSchedule(schedule);
 
     expect(result).toEqual({
       id: 41,
@@ -941,17 +1032,13 @@ describe("processSchedule", () => {
     });
     expect(mockExecuteScan).not.toHaveBeenCalled();
     // Being at capacity is transient, exactly like the plan and quota gates:
-    // reschedule at the normal cadence, never deactivate. And the quota is
-    // not charged for a scan that did not run.
+    // retried shortly, never deactivated. And the quota is not charged for a
+    // scan that did not run.
     expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
-    const deactivateCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET active = false"),
-    );
-    expect(deactivateCall).toBeUndefined();
-    const rescheduleCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET next_run_at = $1 WHERE id = $2"),
-    );
-    expect(rescheduleCall).toBeDefined();
+    expect(deactivations()).toHaveLength(0);
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({ outcome: "concurrency_gated" }),
+    ]);
   });
 
   it("defers a run whose target is over the per-target limit, without scanning, charging or deactivating", async () => {
@@ -962,7 +1049,7 @@ describe("processSchedule", () => {
       rootDomain: "example.com",
     });
 
-    const result = await processSchedule(schedule, new Date());
+    const result = await processSchedule(schedule);
 
     expect(result.id).toBe(33);
     expect(result.outcome).toBe("target_gated");
@@ -974,16 +1061,10 @@ describe("processSchedule", () => {
     expect(mockExecuteScan).not.toHaveBeenCalled();
     expect(mockReserveConcurrentScanSlot).not.toHaveBeenCalled();
     expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
-    expect(
-      mockPoolQuery.mock.calls.find(([sql]) =>
-        String(sql).includes("SET active = false"),
-      ),
-    ).toBeUndefined();
-    expect(
-      mockPoolQuery.mock.calls.find(([sql]) =>
-        String(sql).includes("SET next_run_at = $1 WHERE id = $2"),
-      ),
-    ).toBeDefined();
+    expect(deactivations()).toHaveLength(0);
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({ outcome: "target_gated" }),
+    ]);
   });
 
   it("lets a verified owner's schedule run past the per-target limit", async () => {
@@ -995,14 +1076,14 @@ describe("processSchedule", () => {
     });
     mockIsUrlOwnedByUser.mockResolvedValue(true);
 
-    const result = await processSchedule(schedule, new Date());
+    const result = await processSchedule(schedule);
 
     expect(result.outcome).toBe("scanned");
     expect(mockExecuteScan).toHaveBeenCalled();
   });
 
   it("does not ask about ownership when the target is under its limit", async () => {
-    await processSchedule(makeSchedule({ id: 35 }), new Date());
+    await processSchedule(makeSchedule({ id: 35 }));
 
     expect(mockCheckTargetScanLimit).toHaveBeenCalled();
     expect(mockIsUrlOwnedByUser).not.toHaveBeenCalled();
@@ -1012,16 +1093,44 @@ describe("processSchedule", () => {
     const schedule = makeSchedule({ id: 32 });
     mockCheckAccessRules.mockResolvedValue({
       allowed: false,
-      reason: "Target is on the blocklist",
-    });
+      reason: "Abuse report #4411 from J. Doe",
+      refusal: "BLOCKED_BY_ADMIN",
+    } as { allowed: boolean; reason?: string });
 
-    const result = await processSchedule(schedule, new Date());
+    const result = await processSchedule(schedule);
 
+    // The owner is told which kind of rule, never the admin's own reason:
+    // the detail is what their email and watch card say.
     expect(result).toEqual({
       id: 32,
       outcome: "blocked",
-      detail: "Target is on the blocklist",
+      detail:
+        "An admin of this server has blocked scans of this site. If you think that is a mistake, contact support.",
     });
+    expect(JSON.stringify(mockPoolQuery.mock.calls)).not.toContain(
+      "Abuse report",
+    );
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
+  });
+
+  it("fails the run but keeps the schedule on when the access rules cannot be read", async () => {
+    const schedule = makeSchedule({ id: 33 });
+    mockCheckAccessRules.mockResolvedValue({
+      allowed: false,
+      reason: "Access rules temporarily unavailable",
+      refusal: "RULES_UNAVAILABLE",
+    } as { allowed: boolean; reason?: string });
+
+    const result = await processSchedule(schedule);
+
+    expect(result).toEqual({
+      id: 33,
+      outcome: "error",
+      detail:
+        "Scanning is paused because the scanner cannot check its rules right now. Try again in a minute.",
+    });
+    expect(deactivations()).toHaveLength(0);
     expect(mockExecuteScan).not.toHaveBeenCalled();
     expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
   });
@@ -1041,15 +1150,16 @@ describe("processSchedule", () => {
     expect(result.detail).toContain("connection terminated");
     expect(mockExecuteScan).not.toHaveBeenCalled();
 
-    // Rescheduled at the normal cadence (not deactivated) after the failure.
-    const deactivateCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET active = false"),
-    );
-    expect(deactivateCall).toBeUndefined();
-    const rescheduleCall = mockPoolQuery.mock.calls.find(([sql]) =>
-      String(sql).includes("SET next_run_at = $1 WHERE id = $2"),
-    );
-    expect(rescheduleCall).toBeDefined();
+    // Rescheduled at the normal cadence (not deactivated) after the failure,
+    // and neither streak moves: this was our failure, not the site's.
+    expect(deactivations()).toHaveLength(0);
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({
+        outcome: "failed",
+        failures: "keep",
+        skips: "keep",
+      }),
+    ]);
   });
 
   it("never throws when executeScan itself throws", async () => {
@@ -1088,7 +1198,9 @@ describe("processSchedule", () => {
     );
   });
 
-  it("fails the row when the quota charge throws after the row already exists", async () => {
+  // The charge runs inside the reservation now, so a throw there rolls the
+  // row back with the transaction: there is nothing left pending to close.
+  it("runs nothing when the quota charge throws inside the reservation", async () => {
     const schedule = makeSchedule({ id: 16 });
     mockPoolQuery.mockImplementation(async (sql: string) => {
       if (sql.includes("INSERT INTO scan_history")) {
@@ -1104,10 +1216,7 @@ describe("processSchedule", () => {
 
     expect(result.outcome).toBe("error");
     expect(mockExecuteScan).not.toHaveBeenCalled();
-    expect(mockFinalizeScanFailure).toHaveBeenCalledWith(
-      910,
-      expect.any(String),
-    );
+    expect(mockFinalizeScanFailure).not.toHaveBeenCalled();
   });
 
   it("has no row to fail when the failure happened before one was created", async () => {
@@ -1522,5 +1631,570 @@ describe("runDueSchedules (end to end: claim + bounded-concurrency processing)",
     // batch guarantees a missed one.
     expect(stats.processed).toBe(3);
     expect(stats.scanned).toBe(3);
+  });
+});
+
+/** The outcome writes the worker made, decoded from their parameters. */
+function outcomeWrites() {
+  return mockOutcomeWrite.mock.calls.map(([sql, params]) => ({
+    sql: String(sql),
+    id: params[0] as number,
+    nextRunAt: new Date(params[1] as string),
+    outcome: params[2] as string,
+    reason: params[3] as string | null,
+    failures: params[4] as string,
+    skips: params[5] as string,
+    ranScan: params[6] as boolean,
+  }));
+}
+
+/** The next_run_at the worker last wrote, whichever statement wrote it. */
+function writtenNextRunAt(): Date | undefined {
+  const write = outcomeWrites().at(-1);
+  if (write) return write.nextRunAt;
+  const legacy = mockPoolQuery.mock.calls
+    .filter(([sql]) => /SET next_run_at = \$1/.test(String(sql)))
+    .at(-1);
+  return legacy ? new Date(legacy[1][0] as string) : undefined;
+}
+
+function deactivations() {
+  return mockPoolQuery.mock.calls.filter(([sql]) =>
+    String(sql).includes("SET active = false"),
+  );
+}
+
+function completedRow(overrides: Record<string, unknown> = {}) {
+  return {
+    rows: [
+      {
+        summary: JSON.stringify({ total: 0 }),
+        duration: 900,
+        status: "completed",
+        error_message: null,
+        failure_kind: null,
+        page_unreachable: null,
+        ...overrides,
+      },
+    ],
+  };
+}
+
+describe("schedulePeriodicScheduledScans (bug-scan-12: no overlapping passes)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("does not start a pass while the previous one is still running", async () => {
+    vi.useFakeTimers();
+    const releases: Array<() => void> = [];
+    mockExecuteScan.mockImplementation(
+      () => new Promise<void>((resolve) => releases.push(resolve)),
+    );
+    mockGetSetting.mockImplementation(async (key: string) => {
+      if (key === "FEATURE_SCHEDULED_SCANS") return true;
+      if (key === "SCAN_TIMEOUT_SECONDS") return 300;
+      return 5;
+    });
+    mockClientQuery.mockImplementation(async (sql: string) =>
+      sql.includes("FOR UPDATE SKIP LOCKED")
+        ? { rows: [makeSchedule({ id: 600 })] }
+        : { rows: [] },
+    );
+
+    const timer = schedulePeriodicScheduledScans(1000);
+    try {
+      // Three intervals with the first pass's scan still hanging.
+      await vi.advanceTimersByTimeAsync(3500);
+      const claims = mockClientQuery.mock.calls.filter(([sql]) =>
+        String(sql).includes("FOR UPDATE SKIP LOCKED"),
+      );
+      expect(claims).toHaveLength(1);
+    } finally {
+      for (const release of releases) release();
+      await vi.advanceTimersByTimeAsync(0);
+      clearInterval(timer);
+    }
+  });
+});
+
+describe("rescheduling (bug-scan-11, bug-scan-16)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("retries a capacity-gated run within minutes instead of skipping its whole cadence", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-12T10:00:00.000Z"));
+    mockReserveConcurrentScanSlot.mockResolvedValue({
+      ok: false as const,
+      check: { allowed: false, current: 2, limit: 2, message: "at capacity" },
+    });
+
+    const result = await processSchedule(
+      makeSchedule({ id: 610, frequency: "daily", preferred_hour_utc: 12 }),
+    );
+
+    expect(result.outcome).toBe("concurrency_gated");
+    const next = writtenNextRunAt()!;
+    const minutesOut = (next.getTime() - Date.now()) / 60_000;
+    expect(minutesOut).toBeGreaterThan(0);
+    expect(minutesOut).toBeLessThanOrEqual(5);
+    // A retry is not a skipped occurrence yet, so no email.
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("stops retrying after a bounded number of attempts and skips to the next slot", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-12T10:00:00.000Z"));
+    mockReserveConcurrentScanSlot.mockResolvedValue({
+      ok: false as const,
+      check: { allowed: false, current: 2, limit: 2, message: "at capacity" },
+    });
+    const schedule = makeSchedule({
+      id: 611,
+      frequency: "daily",
+      preferred_hour_utc: 12,
+    });
+
+    const nexts: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      await processSchedule(schedule);
+      nexts.push(writtenNextRunAt()!.getTime() - Date.now());
+    }
+
+    const retries = nexts.filter((ms) => ms <= 5 * 60_000);
+    expect(retries.length).toBeGreaterThan(0);
+    expect(retries.length).toBeLessThan(10);
+    // The attempt that gives up is a skipped occurrence: recorded and emailed.
+    const final = outcomeWrites().find((w) => w.skips === "increment");
+    expect(final?.outcome).toBe("concurrency_gated");
+    expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("schedules an hourly run that finished 70 minutes late after the time it finished", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-12T10:05:00.000Z"));
+    mockExecuteScan.mockImplementation(async () => {
+      vi.setSystemTime(new Date("2026-08-12T11:15:00.000Z"));
+    });
+
+    await processSchedule(makeSchedule({ id: 612, frequency: "hourly" }));
+
+    expect(writtenNextRunAt()!.getTime()).toBeGreaterThan(Date.now());
+  });
+});
+
+describe("failure handling (bug-messaging-2, bug-scan-14, bug-messaging-13)", () => {
+  it("treats a name that does not resolve as a failed run, not as an unsafe target", async () => {
+    mockValidateScanTarget.mockResolvedValue({
+      safe: false,
+      code: "unreachable",
+      reason: "DNS resolution failed: cannot verify target is safe to scan.",
+    });
+
+    const result = await processSchedule(makeSchedule({ id: 620 }));
+
+    expect(result.outcome).toBe("unreachable");
+    expect(deactivations()).toHaveLength(0);
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    const [write] = outcomeWrites();
+    expect(write).toMatchObject({
+      id: 620,
+      outcome: "failed",
+      failures: "increment",
+    });
+    expect(write.nextRunAt.getTime()).toBeGreaterThan(Date.now());
+    expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
+    expect(mockScheduleDisabledEmail).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "schedule.run_failed",
+        metadata: expect.objectContaining({
+          failureKind: "target_unreachable",
+        }),
+      }),
+    );
+  });
+
+  it("still deactivates a target that is blocked outright", async () => {
+    mockValidateScanTarget.mockResolvedValue({
+      safe: false,
+      code: "blocked",
+      reason: "Private IP address blocked",
+    });
+
+    const result = await processSchedule(makeSchedule({ id: 621 }));
+
+    expect(result.outcome).toBe("blocked");
+    const [deactivate] = deactivations();
+    expect(String(deactivate[0])).toContain("last_outcome = 'blocked'");
+    expect(deactivate[1]).toEqual([621, "Private IP address blocked"]);
+  });
+
+  it.each(["cancelled", "admin_cancelled"])(
+    "leaves the failure streak alone and sends nothing for a %s run",
+    async (kind) => {
+      mockPoolQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes("INSERT INTO scan_history"))
+          return { rows: [{ id: 700 }], rowCount: 1 };
+        if (sql.includes("SELECT summary, duration, status")) {
+          return completedRow({
+            status: "failed",
+            failure_kind: kind,
+            error_message: "Scan cancelled",
+          });
+        }
+        return { rows: [], rowCount: 1 };
+      });
+
+      await processSchedule(makeSchedule({ id: 622 }));
+
+      expect(mockScheduledScanFailedEmail).not.toHaveBeenCalled();
+      expect(mockScheduledScanCompleteEmail).not.toHaveBeenCalled();
+      const [write] = outcomeWrites();
+      expect(write.failures).toBe("keep");
+      expect(write.ranScan).toBe(true);
+    },
+  );
+
+  it("clears the failure streak before the success email, so a mail error cannot leave it stuck", async () => {
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 701 }], rowCount: 1 };
+      if (sql.includes("SELECT summary, duration, status"))
+        return completedRow();
+      return { rows: [], rowCount: 1 };
+    });
+    const order: string[] = [];
+    mockOutcomeWrite.mockImplementation(async () => {
+      order.push("record");
+      return { rows: [{ consecutive_failures: 0, skipped_streak: 0 }] };
+    });
+    mockSendNotificationEmail.mockImplementation(async () => {
+      order.push("email");
+      throw new Error("SMTP down");
+    });
+
+    const result = await processSchedule(makeSchedule({ id: 623 }));
+
+    expect(result.outcome).toBe("scanned");
+    expect(order).toEqual(["record", "email"]);
+    expect(outcomeWrites()[0]).toMatchObject({
+      outcome: "scanned",
+      failures: "reset",
+      skips: "reset",
+      ranScan: true,
+    });
+  });
+});
+
+describe("recorded outcomes and skip emails (ux-flows-5, bug-messaging-16)", () => {
+  it("records a plan-gated run and emails its owner on the first skip", async () => {
+    mockUserMeetsScheduleFrequency.mockResolvedValue(false);
+
+    await processSchedule(makeSchedule({ id: 630, frequency: "hourly" }));
+
+    const [write] = outcomeWrites();
+    expect(write).toMatchObject({
+      outcome: "plan_gated",
+      skips: "increment",
+      ranScan: false,
+    });
+    expect(write.reason).toMatch(/Hourly/);
+    expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
+    expect(mockSendNotificationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "schedules" }),
+    );
+  });
+
+  it("stays quiet on the second skip in a row", async () => {
+    mockUserMeetsScheduleFrequency.mockResolvedValue(false);
+    mockOutcomeWrite.mockResolvedValue({
+      rows: [{ consecutive_failures: 0, skipped_streak: 2 }],
+    });
+
+    await processSchedule(makeSchedule({ id: 631, frequency: "hourly" }));
+
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("records a quota-gated and a target-gated run with their reasons", async () => {
+    mockCanMakeRequest.mockResolvedValueOnce({ allowed: false, limit: 5 });
+    await processSchedule(makeSchedule({ id: 632 }));
+    mockCheckTargetScanLimit.mockResolvedValueOnce({
+      allowed: false,
+      retryAfterSeconds: 60,
+      rootDomain: "example.com",
+    });
+    await processSchedule(makeSchedule({ id: 633 }));
+
+    const writes = outcomeWrites();
+    expect(writes.map((w) => w.outcome)).toEqual([
+      "quota_gated",
+      "target_gated",
+    ]);
+    expect(writes[1].reason).toMatch(/example\.com/);
+  });
+
+  it("records a completed run as scanned and stamps last_run_at", async () => {
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 702 }], rowCount: 1 };
+      if (sql.includes("SELECT summary, duration, status"))
+        return completedRow();
+      return { rows: [], rowCount: 1 };
+    });
+
+    await processSchedule(makeSchedule({ id: 634 }));
+
+    expect(outcomeWrites()).toEqual([
+      expect.objectContaining({
+        id: 634,
+        outcome: "scanned",
+        reason: null,
+        ranScan: true,
+      }),
+    ]);
+  });
+});
+
+describe("owner checks (bug-messaging-9, sec-authz-3, bug-messaging-3)", () => {
+  it("claims only schedules whose owner is not disabled", async () => {
+    mockClientQuery.mockResolvedValue({ rows: [] });
+
+    await claimDueSchedules();
+
+    const claim = mockClientQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("FOR UPDATE SKIP LOCKED"),
+    );
+    expect(String(claim![0])).toMatch(/disabled_at IS NULL/);
+  });
+
+  it("does not scan for an owner disabled between the claim and the run", async () => {
+    mockOwnerQuery.mockResolvedValue({ rows: [] });
+
+    const result = await processSchedule(makeSchedule({ id: 640 }));
+
+    expect(result.outcome).toBe("owner_disabled");
+    expect(mockValidateScanTarget).not.toHaveBeenCalled();
+    expect(mockReserveConcurrentScanSlot).not.toHaveBeenCalled();
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("shares the run with the schedule's team only while the owner is still on it", async () => {
+    mockOwnerQuery.mockResolvedValue({
+      rows: [{ email: "owner@example.com", in_team: false }],
+    });
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 703 }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    });
+
+    await processSchedule(makeSchedule({ id: 641, team_id: 8 }));
+
+    const insert = mockPoolQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    );
+    expect(insert![1].at(-1)).toBeNull();
+    const ownerCall = mockOwnerQuery.mock.calls[0];
+    expect(String(ownerCall[0])).toMatch(/team_members/);
+    expect(ownerCall[1]).toEqual([42, 8]);
+  });
+
+  it("reads the owner's address only when it is verified", async () => {
+    await processSchedule(makeSchedule({ id: 642 }));
+
+    expect(String(mockOwnerQuery.mock.calls[0][0])).toMatch(
+      /email_verified_at IS NOT NULL/,
+    );
+  });
+
+  it("sends nothing when the owner has no verified address", async () => {
+    mockOwnerQuery.mockResolvedValue({
+      rows: [{ email: null, in_team: true }],
+    });
+    mockUserMeetsScheduleFrequency.mockResolvedValue(false);
+
+    await processSchedule(makeSchedule({ id: 643 }));
+
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("quota charge and scan settings (sec-money-10, ux-flows-1, ux-flows-10)", () => {
+  it("charges the daily quota inside the slot reservation", async () => {
+    const order: string[] = [];
+    mockReserveConcurrentScanSlot.mockImplementation(
+      async (
+        _userId: number,
+        insertRow: (client: { query: typeof mockPoolQuery }) => Promise<number>,
+      ) => {
+        const scanId = await insertRow({ query: mockPoolQuery });
+        order.push("committed");
+        return { ok: true as const, scanId };
+      },
+    );
+    mockIncrementDailyCountCapped.mockImplementation(async () => {
+      order.push("charge");
+      return { recorded: true, count: 1 };
+    });
+
+    await processSchedule(makeSchedule({ id: 650 }));
+
+    expect(order).toEqual(["charge", "committed"]);
+  });
+
+  it("closes the row and runs nothing when the capped charge is refused", async () => {
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 704 }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    });
+    mockIncrementDailyCountCapped.mockResolvedValue({
+      recorded: false,
+      count: 100,
+    });
+
+    const result = await processSchedule(makeSchedule({ id: 651 }));
+
+    expect(result.outcome).toBe("quota_gated");
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockFinalizeScanFailure).toHaveBeenCalledWith(
+      704,
+      expect.any(String),
+      "quota_refused",
+    );
+    expect(outcomeWrites()[0].outcome).toBe("quota_gated");
+  });
+
+  it("runs a deep schedule through the crawl executor with the plan's page cap", async () => {
+    mockGetUserPlanLimits.mockResolvedValue({ crawlPages: 25 });
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 705 }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    });
+
+    const result = await processSchedule(
+      makeSchedule({ id: 652, mode: "deep", is_public: false }),
+    );
+
+    expect(result.outcome).toBe("scanned");
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockExecuteCrawlScan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scanId: 705,
+        normalizedMainUrl: "https://example.com",
+        mainOrigin: "https://example.com",
+        crawlPageLimit: 25,
+        isPublic: false,
+        authedUserId: 42,
+        // The worker sends its own schedule email; without this every deep
+        // run also mailed the manual "scan complete" one.
+        silenceRoutineEmail: true,
+      }),
+    );
+    // The crawl charges each page it scans, so nothing is charged up front.
+    expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
+  });
+
+  it("inserts is_public false for a private schedule", async () => {
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 706 }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    });
+
+    await processSchedule(makeSchedule({ id: 653, is_public: false }));
+
+    const insert = mockPoolQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    );
+    expect(insert![1].at(-2)).toBe(false);
+  });
+
+  it("passes the stored scanners, port scan and screenshot to the scan", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+
+    await processSchedule(
+      makeSchedule({
+        id: 654,
+        scanners: ["headers", "ssl"],
+        port_scan: true,
+        capture_screenshot: true,
+      }),
+    );
+
+    expect(mockExecuteScan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        selectedScanners: ["headers", "ssl"],
+        portScan: true,
+        captureScreenshot: true,
+      }),
+    );
+  });
+
+  it("does not port scan a domain the owner no longer has verified", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(false);
+
+    const result = await processSchedule(
+      makeSchedule({ id: 655, port_scan: true }),
+    );
+
+    expect(result.outcome).toBe("blocked");
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockReserveConcurrentScanSlot).not.toHaveBeenCalled();
+  });
+});
+
+describe("logging (code-health-4)", () => {
+  it("logs a failed run with the error itself, so the stack survives", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("scan blew up");
+    mockExecuteScan.mockRejectedValueOnce(boom);
+
+    await processSchedule(makeSchedule({ id: 660 }));
+
+    expect(spy.mock.calls.some((args) => args.includes(boom))).toBe(true);
+    spy.mockRestore();
+  });
+});
+
+describe("pass tally", () => {
+  it("counts an unreachable target with the runs and a disabled owner with the blocked, never as errors", async () => {
+    mockGetSetting.mockResolvedValue(5);
+    mockClientQuery.mockImplementation(async (sql: string) =>
+      sql.includes("FOR UPDATE SKIP LOCKED")
+        ? {
+            rows: [
+              makeSchedule({ id: 670, url: "https://down.example.com" }),
+              makeSchedule({ id: 671, user_id: 7 }),
+            ],
+          }
+        : { rows: [] },
+    );
+    mockValidateScanTarget.mockResolvedValue({
+      safe: false,
+      code: "unreachable",
+      reason: "DNS resolution failed: cannot verify target is safe to scan.",
+    });
+    mockOwnerQuery.mockImplementation(
+      async (_sql: string, params: unknown[]) =>
+        params[0] === 7
+          ? { rows: [] }
+          : { rows: [{ email: "owner@example.com", in_team: true }] },
+    );
+
+    const stats = await runDueSchedules();
+
+    expect(stats).toMatchObject({
+      processed: 2,
+      scanned: 1,
+      blocked: 1,
+      errors: 0,
+    });
   });
 });

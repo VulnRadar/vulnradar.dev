@@ -290,9 +290,8 @@ export default defineConfig({
           branches: 75,
         },
         "lib/scanner/safety-rating.ts": {
-          // 94.56% / 95.19% / 92.3% / 92.72% actual. The uncovered lines are
-          // the pre-existing invalid-regex catch fallbacks in
-          // compilePatterns/matchesAny, which no real pattern ever triggers.
+          // The tier now comes from lib/scanner/finding-tier.ts, so this file
+          // is thresholds and arithmetic only. The floor is kept as it was.
           lines: 92,
           statements: 93,
           functions: 90,
@@ -503,7 +502,7 @@ export default defineConfig({
           functions: 95,
           branches: 95,
         },
-        "app/api/v3/admin/updater/apply/route.ts": {
+        "app/api/internal/admin/updater/apply/route.ts": {
           // 42.85 / 44.18 / 33.33 / 28.57 actual. The suite covers the
           // re-auth gate only (stepUp for an account with no password, 403
           // for a missing or wrong one); the job start and the GET poll are
@@ -513,7 +512,7 @@ export default defineConfig({
           functions: 30,
           branches: 25,
         },
-        "app/api/v3/assets/route.ts": {
+        "app/api/internal/assets/route.ts": {
           // 97.87 / 98 / 100 / 68.75 actual. The uncovered branch is
           // the RETENTION_SETTING_KEYS[userPlan] ?? fallback-to-free arm for
           // an unrecognized plan string, which every test uses a valid plan
@@ -855,6 +854,12 @@ export default defineConfig({
           functions: 95,
           branches: 95,
         },
+        "lib/scanner/csrf-names.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 95,
+          branches: 95,
+        },
         "lib/scanner/platform-hosts.ts": {
           lines: 95,
           statements: 95,
@@ -866,6 +871,68 @@ export default defineConfig({
           statements: 95,
           functions: 100,
           branches: 92,
+        },
+        // The audit log's one filter parser, its reads and its CSV escaping:
+        // the export and both list routes share them, so a regression here
+        // reaches every audit surface at once.
+        "lib/audit/filters.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        "lib/audit/query.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 85,
+        },
+        "lib/audit/csv.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        // Text a scanned site wrote, cleaned before the assistant reads it,
+        // and the per-reply lookup budget.
+        "lib/ai/chat/untrusted.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 85,
+        },
+        "lib/ai/chat/tool-runtime.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 90,
+        },
+        // The v4 operation table and the v3-to-v4 difference table: data the
+        // wrapper, the registry guard and the migration docs all read.
+        "lib/api/v4/operations.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        "lib/api/migration.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        // Each subscription's revenue deltas, under the advisory lock.
+        "lib/billing/subscription-ledger.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 70,
+          branches: 90,
+        },
+        "lib/admin/revenue/reconcile.ts": {
+          lines: 95,
+          statements: 90,
+          functions: 80,
+          branches: 80,
         },
       },
     },

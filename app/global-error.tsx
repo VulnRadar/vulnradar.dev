@@ -90,13 +90,42 @@ const CSS = `
 .vr-ge-digest-label{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem;color:var(--ge-muted,${PALETTE.darkMuted})}
 .vr-ge-digest-value{margin:0;padding:0.625rem 0.75rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem;word-break:break-all}
 .vr-ge-actions{display:flex;gap:0.75rem;width:100%}
-.vr-ge-btn{flex:1;padding:0.625rem 1rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.5rem;text-decoration:none;font-family:inherit}
+@media (max-width:640px){.vr-ge-actions{flex-direction:column}}
+.vr-ge-btn{flex:1;min-width:0;min-height:2.75rem;padding:0.625rem 1rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.5rem;text-decoration:none;font-family:inherit}
 .vr-ge-btn-primary{border:none;background:${BRAND.primary};color:${BRAND.onPrimary}}
 .vr-ge-btn-secondary{border:1px solid var(--ge-border,${PALETTE.darkBorder});background:transparent;color:var(--ge-text,${PALETTE.darkText})}
 .vr-ge-copy{border:none;background:transparent;cursor:pointer;font-family:inherit;font-size:0.75rem;color:var(--ge-muted,${PALETTE.darkMuted})}
+.vr-ge-help{margin:0;max-width:24rem;text-align:center;font-size:0.75rem;line-height:1.6;color:var(--ge-muted,${PALETTE.darkMuted})}
 .vr-ge-links{display:flex;gap:1.5rem;font-size:0.75rem;align-items:center}
 .vr-ge-links a{display:block;margin:-0.375rem 0;padding:0.375rem 0;color:${PALETTE.link};text-decoration:none}
 `;
+
+// Inline SVG, not ThemedLogo: this boundary cannot assume the app's assets or
+// CSS loaded. Used by the wordmark and by the home button.
+function RadarMark({ size }: { size: number }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <g
+        fill="none"
+        stroke={BRAND.primaryLight}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
+        <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35" />
+        <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67" />
+        <circle cx="12" cy="12" r="2" fill={BRAND.primaryLight} stroke="none" />
+      </g>
+    </svg>
+  );
+}
 
 export default function GlobalError({
   error,
@@ -132,32 +161,7 @@ export default function GlobalError({
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="vr-ge-inner">
           <div className="vr-ge-mark">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <g
-                fill="none"
-                stroke={BRAND.primaryLight}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
-                <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35" />
-                <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67" />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="2"
-                  fill={BRAND.primaryLight}
-                  stroke="none"
-                />
-              </g>
-            </svg>
+            <RadarMark size={28} />
             <span className="vr-ge-wordmark">{APP_NAME}</span>
           </div>
 
@@ -173,7 +177,7 @@ export default function GlobalError({
             {error.digest && (
               <div className="vr-ge-digest">
                 <div className="vr-ge-digest-head">
-                  <span className="vr-ge-digest-label">error.digest</span>
+                  <span className="vr-ge-digest-label">Error ID</span>
                   <button
                     type="button"
                     onClick={copyDigest}
@@ -200,9 +204,17 @@ export default function GlobalError({
                 a signed-out visitor sent to the dashboard just bounces to the
                 login screen. Same reasoning as app/not-found.tsx. */}
             <a href={ROUTES.HOME} className="vr-ge-btn vr-ge-btn-secondary">
-              Go to the home page
+              <RadarMark size={16} />
+              Go to {APP_NAME}
             </a>
           </div>
+
+          {error.digest && (
+            <p className="vr-ge-help">
+              Still broken after a retry? Send us the Error ID above and what
+              you were doing. Support can look this ID up in the error log.
+            </p>
+          )}
 
           <div className="vr-ge-links">
             <a href={ROUTES.CONTACT}>Contact</a>

@@ -10,25 +10,27 @@ const flat = (file: string) => readFileSync(file, "utf8").replace(/\s+/g, " ");
 const callout = flat("components/docs/docs-public-by-default.tsx");
 
 describe("the public-by-default callout", () => {
-  it.each([
-    "app/docs/page.tsx",
-    "app/docs/sharing/page.tsx",
-    "app/docs/account-security/page.tsx",
-  ])("is on %s", (page) => {
-    expect(flat(page)).toContain("<DocsPublicByDefault />");
-  });
+  it.each(["app/docs/page.tsx", "app/docs/sharing/page.tsx"])(
+    "is on %s",
+    (page) => {
+      expect(flat(page)).toContain("<DocsPublicByDefault />");
+    },
+  );
 
-  it("sits directly under the home page's first-scan steps", () => {
+  it("sits under the home page's Use panel, before the Build block", () => {
     const home = flat("app/docs/page.tsx");
-    const start = home.indexOf('id="quick-start"');
-    const end = home.indexOf('id="documentation"');
-    expect(home.slice(start, end)).toContain("<DocsPublicByDefault />");
+    const use = home.indexOf('aria-labelledby="use-heading"');
+    const callout = home.indexOf("<DocsPublicByDefault />");
+    const build = home.indexOf('aria-labelledby="build-heading"');
+    expect(use).toBeGreaterThan(-1);
+    expect(callout).toBeGreaterThan(use);
+    expect(build).toBeGreaterThan(callout);
   });
 
-  it("opens the Who can see what section on sharing", () => {
+  it("opens the Who can see your scan results section on sharing", () => {
     const sharing = flat("app/docs/sharing/page.tsx");
     expect(sharing).toMatch(
-      /id="who-can-see" title="Who can see what"> <DocsPublicByDefault \/>/,
+      /id="who-can-see" title="Who can see your scan results"> <DocsPublicByDefault \/>/,
     );
   });
 

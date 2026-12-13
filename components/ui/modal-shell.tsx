@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/ui/utils";
@@ -45,6 +46,21 @@ interface ModalShellProps {
 }
 
 /**
+ * Whether a click on the scrim means "close". Only when the press began on the
+ * scrim as well as ending there: a drag that starts in the panel (selecting
+ * text in a field, say) and is released over the scrim makes the browser fire
+ * the click on their common ancestor, the scrim, and closing then threw away
+ * whatever the person had typed.
+ */
+export function scrimShouldClose(
+  pressedOn: EventTarget | null,
+  clickedOn: EventTarget | null,
+  scrim: EventTarget,
+): boolean {
+  return pressedOn === scrim && clickedOn === scrim;
+}
+
+/**
  * The three-band modal for surfaces that are not Radix dialogs.
  *
  * Seven `<div className="fixed inset-0">` overlays lived in the admin area,
@@ -80,17 +96,39 @@ export function ModalShell({
     hasDescription: description !== undefined,
   });
 
-  if (!open) return null;
+  const pressedOn = React.useRef<EventTarget | null>(null);
 
-  return (
+  // Not rendered on the server: a modal is only ever open after an interaction,
+  // and the portal below needs a document to attach to.
+  if (!open || typeof document === "undefined") return null;
+
+  // Rendered through a portal so the scrim is a direct child of <body>. Inline,
+  // it sat inside the page's own wrapper, and useInertBackground (which inerts
+  // every body child that does not contain the panel) therefore skipped the
+  // whole app: the page behind stayed focusable and readable by a screen
+  // reader. pointer-events-auto because Radix sets pointer-events: none on
+  // <body> while one of its modal dialogs is open.
+  return createPortal(
     // Presentational: the scrim is a convenience for pointer users, and the one
     // action it offers (close) is also on the keyboard-reachable button below
     // and on Escape, which useModalA11y binds. That is why it has no key
     // handler of its own, and role="presentation" says so.
     <div
       role="presentation"
-      className={cn(modalScrim, modalPositioner, "animate-in fade-in-0")}
-      onClick={onClose}
+      className={cn(
+        modalScrim,
+        modalPositioner,
+        "pointer-events-auto animate-in fade-in-0",
+      )}
+      onPointerDown={(e) => {
+        pressedOn.current = e.target;
+      }}
+      onClick={(e) => {
+        if (scrimShouldClose(pressedOn.current, e.target, e.currentTarget)) {
+          onClose();
+        }
+        pressedOn.current = null;
+      }}
     >
       {/* Entrance only. This shell is not Radix: `if (!open) return null`
           above unmounts it on the same tick, so there is no element left
@@ -148,6 +186,7 @@ export function ModalShell({
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

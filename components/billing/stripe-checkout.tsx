@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import {
-  Elements,
-  PaymentElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
+import { Elements, PaymentElement } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { Loader2 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -17,6 +12,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { createSubscription, confirmSubscription } from "@/app/actions/stripe";
 import { getPlanById } from "@/lib/billing/catalog";
 import { CHECKOUT_CONFIRM_BACKOFF_MS } from "./checkout-confirm";
+import { CHECKOUT_ERRORS, usePaymentSubmit } from "./use-payment-submit";
 import {
   CheckoutStatus,
   PaymentFormSkeleton,
@@ -164,38 +160,15 @@ function CheckoutForm({
   productId: string;
   onSuccess?: () => void;
 }) {
-  const stripe = useStripe();
-  const elements = useElements();
   const { isStaff } = useAuth();
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { ready, isProcessing, error, fail, begin, validateCard, confirm } =
+    usePaymentSubmit();
   const { status, resolvedPlan, run, markVerified } =
     useConfirmSubscription(onSuccess);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stripe || !elements) return;
-
-    setIsProcessing(true);
-    setError(null);
-
-    // Returns false (and renders the message) when the card details are not
-    // valid, so callers can bail out.
-    const validateCard = async () => {
-      const { error: submitError } = await elements.submit();
-      if (submitError) {
-        // Stripe almost always gives a specific message here; this fallback is
-        // for the rare case it does not, and it still has to name the failure
-        // and the fix rather than say "try again".
-        setError(
-          submitError.message ??
-            "Your card details did not validate. Check the card number, expiry date and CVC, then submit again. Nothing has been charged.",
-        );
-        setIsProcessing(false);
-        return false;
-      }
-      return true;
-    };
+    if (!begin()) return;
 
     // Validate the card BEFORE anything exists on Stripe's side, the way
     // credit-checkout.tsx does: creating the subscription first meant every
@@ -212,8 +185,7 @@ function CheckoutForm({
     try {
       subscription = await createSubscription(productId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start checkout");
-      setIsProcessing(false);
+      fail(err instanceof Error ? err.message : CHECKOUT_ERRORS.startFailed);
       return;
     }
 
@@ -224,8 +196,7 @@ function CheckoutForm({
     }
 
     if (subscription.kind === "upgrade_unpaid") {
-      setError(UPGRADE_UNPAID_MESSAGE);
-      setIsProcessing(false);
+      fail(UPGRADE_UNPAID_MESSAGE);
       return;
     }
 
@@ -242,42 +213,12 @@ function CheckoutForm({
     // staff account that turned out to be making a real payment validates now.
     if (isStaff && !(await validateCard())) return;
 
-    const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      clientSecret: subscription.clientSecret,
-      confirmParams: {
-        // ?kind= tells /checkout/success what it is confirming. Without it the
-        // page assumed a subscription for every flow, so a redirect-method
-        // credit top-up polled for a plan change that was never going to
-        // happen and then warned that a successful payment had failed.
-        return_url: `${window.location.origin}/checkout/success?kind=subscription`,
-      },
-      redirect: "if_required",
-    });
-
-    if (confirmError) {
-      setError(
-        confirmError.message ??
-          "Stripe could not take the payment and did not say why. Nothing has been charged. Submit again, or use a different card.",
-      );
-      setIsProcessing(false);
-      return;
-    }
-
-    if (
-      paymentIntent?.status === "succeeded" ||
-      paymentIntent?.status === "processing"
-    ) {
-      await run(subscription.subscriptionId);
-    } else {
-      // Reached when the intent comes back in any other state (requires_action
-      // that the browser could not complete, canceled, still requiring a
-      // payment method). Nothing is captured in any of them.
-      setError(
-        "Your bank did not complete the payment, so nothing has been charged and your plan has not changed. Submit again, or use a different card.",
-      );
-      setIsProcessing(false);
-    }
+    const paid = await confirm(
+      subscription.clientSecret,
+      "subscription",
+      "Your bank did not complete the payment, so nothing has been charged and your plan has not changed. Submit again, or use a different card.",
+    );
+    if (paid) await run(subscription.subscriptionId);
   };
 
   if (status === "verified") return <VerifiedStatus plan={resolvedPlan!} />;
@@ -296,7 +237,7 @@ function CheckoutForm({
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <Button
         type="submit"
-        disabled={!stripe || !elements || isProcessing}
+        disabled={!ready || isProcessing}
         className="w-full h-11 gap-2"
         size="lg"
       >

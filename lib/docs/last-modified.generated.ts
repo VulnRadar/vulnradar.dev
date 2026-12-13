@@ -1,6 +1,44 @@
 /**
- * Last edit of each docs page, keyed by NavItem.source, as an ISO date. Empty
- * until the generator first runs; a page with no entry shows no date, because
- * a build date dressed as an edit date would be wrong.
+ * Last edit of each docs page, keyed by NavItem.source, as an ISO date. Written
+ * by scripts/docs/last-modified.mjs; a page with no entry shows no date,
+ * because a build date dressed as an edit date would be wrong.
  */
-export const DOCS_LAST_MODIFIED: Record<string, string> = {};
+export const DOCS_LAST_MODIFIED: Record<string, string> = {
+  "app/docs/page.tsx": "2026-12-09T14:11:11-06:00",
+  "app/docs/quickstart/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/results/page.tsx": "2026-12-08T08:39:54-06:00",
+  "app/docs/scanning/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/triage/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/scheduled-scans/page.tsx": "2026-12-09T14:12:07-06:00",
+  "app/docs/alerts/page.tsx": "2026-12-09T14:11:40-06:00",
+  "app/docs/teams/page.tsx": "2026-12-09T14:12:07-06:00",
+  "app/docs/sharing/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/reports/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/github/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/ai/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/extension/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/account-security/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/api/quickstart/page.tsx": "2026-12-08T02:47:51-06:00",
+  "app/docs/ci/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/webhooks/page.tsx": "2026-12-09T14:12:07-06:00",
+  "app/docs/cli/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/api/playground/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/sdk/page.tsx": "2026-12-08T02:38:24-06:00",
+  "app/docs/api/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/api/errors/page.tsx": "2026-12-06T00:44:50-06:00",
+  "app/docs/api/versioning/page.tsx": "2026-12-08T17:48:07-06:00",
+  "app/docs/api/migrate-v4/page.tsx": "2026-12-08T17:48:07-06:00",
+  "app/docs/self-hosting/page.tsx": "2026-12-08T07:13:56-06:00",
+  "app/docs/self-hosting/production/page.tsx": "2026-12-08T05:58:39-06:00",
+  "app/docs/self-hosting/upgrades/page.tsx": "2026-12-08T05:58:39-06:00",
+  "app/docs/config/page.tsx": "2026-12-09T14:11:34-06:00",
+  "app/docs/administration/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/contributing/page.tsx": "2026-12-09T14:11:29-06:00",
+  "app/docs/architecture/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/checks/page.tsx": "2026-12-08T06:10:52-06:00",
+  "app/docs/rate-limits/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/billing/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/troubleshooting/page.tsx": "2026-12-09T14:10:32-06:00",
+  "app/docs/glossary/page.tsx": "2026-12-06T13:25:03-06:00",
+  "app/docs/support/page.tsx": "2026-12-06T13:25:03-06:00",
+};

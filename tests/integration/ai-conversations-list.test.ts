@@ -24,7 +24,7 @@ vi.mock("@/lib/auth/authorization", async (importOriginal) => {
   };
 });
 
-const { GET } = await import("@/app/api/v3/ai/conversations/route");
+const { GET } = await import("@/app/api/internal/ai/conversations/route");
 
 const tag = unique("aichat").replace(/[^a-z0-9]/gi, "");
 const created: number[] = [];
@@ -143,5 +143,45 @@ describeIntegration("AI Chats list", () => {
     const mine = ids(await list("&errored=1"));
     expect(mine).toContain(recent.id);
     expect(mine).not.toContain(old.id);
+  });
+
+  it("splits signed-in from guest across the whole table", async () => {
+    const user = await createUser();
+    const signedIn = await conversation(user.id);
+    const guest = await conversation(null);
+
+    const mine = async (identity: string) =>
+      ids(await list(`&identity=${identity}`));
+    expect(await mine("signed-in")).toContain(signedIn.id);
+    expect(await mine("signed-in")).not.toContain(guest.id);
+    expect(await mine("guest")).toContain(guest.id);
+    expect(await mine("guest")).not.toContain(signedIn.id);
+  });
+
+  it("sorts by message count before the page is cut", async () => {
+    await conversation(null);
+    const big = await conversation(null);
+    await pool.query(
+      `UPDATE ai_conversations
+          SET messages = '[{"role":"user","content":"a"},{"role":"assistant","content":"b"},{"role":"user","content":"c"}]'::jsonb
+        WHERE id = $1`,
+      [big.id],
+    );
+
+    // One row per page: the longest has to be on page one for desc and an
+    // empty one for asc, which a sort of the loaded page cannot do.
+    const first = async (dir: string) => {
+      const res = await GET(
+        new NextRequest(
+          `http://localhost/api/v3/ai/conversations?limit=1&sort=messages&dir=${dir}`,
+        ),
+      );
+      const body = (await res.json()) as {
+        conversations: Array<{ messageCount: number }>;
+      };
+      return body.conversations[0].messageCount;
+    };
+    expect(await first("desc")).toBeGreaterThanOrEqual(3);
+    expect(await first("asc")).toBe(0);
   });
 });

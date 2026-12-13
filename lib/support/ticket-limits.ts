@@ -1,23 +1,11 @@
 import pool from "@/lib/database/db";
-import { OPEN_TICKET_STATUSES } from "./ticket-constants";
+import {
+  CLOSED_TICKET_SLOT_HOURS,
+  MAX_OPEN_TICKETS_PER_USER,
+  OPEN_TICKET_STATUSES,
+} from "./ticket-constants";
 
-/**
- * How many tickets one account may have in flight before a new one is refused.
- *
- * The cap used to count open tickets only, which made it a speed bump rather
- * than a limit: open a ticket, close it yourself, open another, and the count
- * never moved. Each pass sent two emails and ran a language-detection call
- * (plus a translation call when the text was not in the default language) on
- * the operator's own AI key, with nothing between the loop and the inbox.
- */
-export const MAX_OPEN_TICKETS_PER_USER = 20;
-
-/**
- * Closing a ticket does not free its slot straight away. A resolved or closed
- * ticket keeps counting for this long after it was last touched, so the loop
- * above is bounded by this window instead of by how fast somebody can click.
- */
-export const CLOSED_TICKET_SLOT_HOURS = 24;
+export { CLOSED_TICKET_SLOT_HOURS, MAX_OPEN_TICKETS_PER_USER };
 
 /**
  * Tickets that count toward the cap: everything still open, plus anything

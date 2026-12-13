@@ -1,0 +1,2 @@
+d9031ade1fcd1c655821bd15d41043bcacfbd95e6ad902b61d297949d7a144ca  vulnradar-v3.9.4.sbom.cdx.json
+ef83427e1d6e607ee9e283ff6d5e21599e4599982de1099a42e33fbb8aefa953  vulnradar-v3.9.4.tar.gz

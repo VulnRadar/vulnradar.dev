@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  crawlInfoFromV4,
   hasUnreadPages,
   readOtherPages,
   unreachablePages,
@@ -111,5 +112,49 @@ describe("readOtherPages", () => {
     // A clean page that WAS read is a result. Only unread pages are removed.
     const clean = { url: "https://example.test/about", findings_count: 0 };
     expect(readOtherPages([root, clean], {})).toEqual([clean]);
+  });
+});
+
+describe("crawlInfoFromV4", () => {
+  const page = {
+    url: "https://example.test/",
+    findings: [],
+    findingsCount: 2,
+    summary: { high: 2, total: 2 },
+    duration: 900,
+  };
+
+  it("maps findingsCount to the stored spelling the panel reads, once", () => {
+    const info = crawlInfoFromV4({
+      pagesDiscovered: 5,
+      pagesScanned: 1,
+      pagesSkipped: 4,
+      pages: [page],
+    });
+
+    expect(info.pages[0]).toEqual({
+      url: page.url,
+      findings: [],
+      findings_count: 2,
+      summary: page.summary,
+      duration: 900,
+    });
+    expect(info.pages[0]).not.toHaveProperty("findingsCount");
+    expect(info).toMatchObject({ pagesDiscovered: 5, pagesSkipped: 4 });
+  });
+
+  it("keeps the pages the crawl could not read", () => {
+    const unreachable = [
+      { url: "https://example.test/x", reason: "timed out" },
+    ];
+    const info = crawlInfoFromV4({
+      pagesDiscovered: 2,
+      pagesScanned: 1,
+      pagesUnreachable: unreachable,
+      pages: [page],
+    });
+
+    expect(unreachablePages(info)).toEqual(unreachable);
+    expect(hasUnreadPages(info)).toBe(true);
   });
 });

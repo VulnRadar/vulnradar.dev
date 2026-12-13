@@ -35,6 +35,7 @@ describe("paymentFailedEmail: the first failed renewal", () => {
     amountCents: 1000,
     currency: "usd",
     nextAttempt: "November 15, 2026",
+    secondFailureCancels: true,
   });
 
   it("says the payment failed, when it will be retried, and what happens if that fails too", () => {
@@ -57,6 +58,29 @@ describe("paymentFailedEmail: the first failed renewal", () => {
     });
     expect(undated.text).toMatch(/retry/i);
     expect(undated.html).toMatch(/retry/i);
+  });
+
+  it("says a second failure cancels the plan in both parts when told so", () => {
+    expect(email.html).toMatch(/if the retry fails too/i);
+  });
+
+  it("keeps the retry wording and drops the cancellation when the rule does not apply", () => {
+    // A staff account, a gift holder or an invoice that is not a renewal: the
+    // two-strike rule never cancels those, so the email must not promise it.
+    for (const nextAttempt of ["November 15, 2026", null]) {
+      const exempt = paymentFailedEmail({
+        planName: "Pro Supporter",
+        amountCents: 1000,
+        currency: "usd",
+        nextAttempt,
+      });
+      for (const part of allParts(exempt)) {
+        expect(part).not.toMatch(/if the retry fails too/i);
+        expect(part).not.toContain("free plan");
+      }
+      expect(exempt.text).toMatch(/retry/i);
+      expect(exempt.html).toMatch(/retry the card/i);
+    }
   });
 });
 

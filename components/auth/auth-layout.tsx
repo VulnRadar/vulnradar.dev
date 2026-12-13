@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { ThemedLogo } from "@/components/shared/themed-logo";
-import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
+import {
+  APP_NAME,
+  APP_VERSION,
+  HOSTING_PROVIDER,
+  ROUTES,
+} from "@/lib/config/client-constants";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { cn } from "@/lib/ui/utils";
 import { focus, transitions } from "@/lib/ui/animations";
 
@@ -48,7 +54,7 @@ export function AuthWordmark({ className }: { className?: string }) {
     <Link
       href="/"
       className={cn(
-        "inline-flex items-center gap-2.5 group w-fit rounded-md",
+        "inline-flex min-h-6 items-center gap-2.5 group w-fit rounded-md",
         focus.ring,
         className,
       )}
@@ -66,7 +72,28 @@ export function AuthWordmark({ className }: { className?: string }) {
   );
 }
 
+const FOOTER_LINKS = [
+  { href: ROUTES.LEGAL_TERMS, label: "Terms" },
+  { href: ROUTES.LEGAL_PRIVACY, label: "Privacy" },
+  // The health endpoint is the only public status surface this repo ships.
+  { href: FROZEN.API_HEALTH, label: "Status" },
+  { href: ROUTES.CONTACT, label: "Contact" },
+  { href: ROUTES.CHANGELOG, label: `v${APP_VERSION}` },
+] as const;
+
+const footerLinkClass = cn(
+  "block rounded-sm py-1.5 hover:text-foreground",
+  transitions.colors,
+  focus.ring,
+);
+
+/**
+ * The quiet footer under every sign-in style page: centred, no full-width rule,
+ * so it reads as the end of the form rather than as site chrome. It used to be
+ * one "Locked out? Talk to a human" link, which Contact now covers.
+ */
 export function AuthFooter({ className }: { className?: string }) {
+  const host = HOSTING_PROVIDER;
   return (
     <footer
       className={cn(
@@ -74,23 +101,34 @@ export function AuthFooter({ className }: { className?: string }) {
         // only clears AA at full strength: at /70 it measured 3.1:1 in the
         // light theme and 4.27:1 in dark, and this footer holds the only way
         // out for someone who cannot sign in.
-        "shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
+        "shrink-0 text-center text-xs text-muted-foreground",
         className,
       )}
     >
-      <Link
-        href={ROUTES.CONTACT}
-        className={cn(
-          // The only way out of this page for someone who cannot sign in, and
-          // it was 16px tall. Standalone link, so WCAG 2.2's 24px minimum
-          // applies; the negative margin keeps the footer's height.
-          "-my-1.5 rounded py-1.5 hover:text-foreground",
-          transitions.colors,
-          focus.ring,
-        )}
+      <nav
+        aria-label="Footer"
+        className="flex flex-wrap items-center justify-center gap-x-5 gap-y-0.5"
       >
-        Locked out? Talk to a human
-      </Link>
+        {FOOTER_LINKS.map((l) => (
+          <Link key={l.label} href={l.href} className={footerLinkClass}>
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+      {host && (
+        <p className="mt-1.5">
+          Hosted by{" "}
+          <a
+            href={host.url}
+            className={cn(
+              "rounded-sm py-1.5 underline underline-offset-4 decoration-border hover:text-foreground",
+              focus.ring,
+            )}
+          >
+            {host.name}
+          </a>
+        </p>
+      )}
     </footer>
   );
 }

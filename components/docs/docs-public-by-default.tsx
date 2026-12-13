@@ -1,10 +1,10 @@
 import { DocsCallout } from "./docs-callout";
-import { InlineCode } from "./docs-code-block";
+import { InlineCode } from "./docs-inline-code";
 
 /**
  * The privacy default a reader most needs before a first scan, said once so the
- * three pages that carry it (the docs home, /docs/sharing and
- * /docs/account-security) cannot drift apart. The switch names are the ones on
+ * pages that carry it (the docs home, /docs/quickstart and /docs/sharing)
+ * cannot drift apart. The switch names are the ones on
  * the screen, and tests/app/docs/privacy-default-callout.test.ts reads them from
  * the profile tab and the scan form's messages.
  */

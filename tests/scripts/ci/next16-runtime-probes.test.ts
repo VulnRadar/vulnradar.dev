@@ -5,17 +5,22 @@ import { NextRequest } from "next/server";
 import { createFrontServer } from "@/server.mjs";
 import {
   GUARDED_PATHS,
-  NEXT_THEMES_CALL,
+  LOCALES,
+  SLUG_ROUTES,
   UNGUARDED_PATHS,
+  cacheProblems,
   checkGuardAnswer,
   checkPageScripts,
   cspNonce,
   headerValues,
   isGuardAnswer,
+  madeUpPaths,
   nextUrls,
+  probeIsrDisk,
   request,
   staticAssets,
 } from "../../../scripts/ci/next16-runtime-probes.mjs";
+import { LOCALES as APP_LOCALES } from "@/lib/i18n/config";
 
 /**
  * The Self-host job's runtime probes (scripts/ci/next16-runtime-probes.mjs).
@@ -29,7 +34,9 @@ import {
 
 const NONCE = "bm9uY2UtZm9yLXRlc3Rz";
 const CSP = `default-src 'self'; script-src 'self' 'nonce-${NONCE}' 'strict-dynamic'`;
-const THEME_SCRIPT = `<script>((e,t)=>{})${NEXT_THEMES_CALL}`;
+// The tail of the theme script next-themes renders for app/layout.tsx's props.
+const THEME_CALL =
+  '((e,t)=>{})("class","theme","system",null,["light","dark"],null,true,true)</script>';
 
 function page(...scripts: string[]): string {
   return `<!DOCTYPE html><html><head>${scripts.join("")}</head><body></body></html>`;
@@ -37,6 +44,7 @@ function page(...scripts: string[]): string {
 
 const nonced = (body = "") => `<script nonce="${NONCE}">${body}</script>`;
 const external = `<script src="/_next/static/chunks/main.js" async="" nonce="${NONCE}"></script>`;
+const THEME_SCRIPT = `<script nonce="${NONCE}">${THEME_CALL}`;
 
 describe("the nonce check", () => {
   it("reads the nonce out of the CSP header", () => {
@@ -45,14 +53,14 @@ describe("the nonce check", () => {
     expect(cspNonce(undefined)).toBeNull();
   });
 
-  it("passes a page whose scripts all carry the header nonce, plus the theme script", () => {
+  it("passes a page whose scripts all carry the header nonce, the theme script included", () => {
     const result = checkPageScripts(
       page(nonced("self.__next_f=[]"), external, THEME_SCRIPT),
       CSP,
     );
     expect(result).toEqual({
       ok: true,
-      message: "3 scripts, all but 1 next-themes script carry the header nonce",
+      message: "3 scripts, all carry the header nonce",
     });
   });
 
@@ -69,14 +77,25 @@ describe("the nonce check", () => {
     expect(checkPageScripts(html, CSP).ok).toBe(true);
   });
 
-  it("fails a bare script that is not the theme script", () => {
+  it("fails a bare script", () => {
     const result = checkPageScripts(
       page(nonced(), THEME_SCRIPT, "<script>alert(1)</script>"),
       CSP,
     );
     expect(result).toEqual({
       ok: false,
-      message: "2 bare script tags, 1 of them the next-themes script",
+      message: "1 scripts carry no nonce: <script>",
+    });
+  });
+
+  it("fails the theme script without its nonce, which CSP blocks", () => {
+    const result = checkPageScripts(
+      page(nonced(), `<script>${THEME_CALL}`),
+      CSP,
+    );
+    expect(result).toEqual({
+      ok: false,
+      message: "1 scripts carry no nonce: <script>",
     });
   });
 
@@ -85,7 +104,7 @@ describe("the nonce check", () => {
       checkPageScripts(page(nonced(), "<SCRIPT>alert(1)</SCRIPT>"), CSP),
     ).toEqual({
       ok: false,
-      message: "1 bare script tags, 0 of them the next-themes script",
+      message: "1 scripts carry no nonce: <SCRIPT>",
     });
     const unnonced = checkPageScripts(
       page(nonced(), '<Script SRC="/_next/static/chunks/x.js"></Script>'),
@@ -137,14 +156,6 @@ describe("the nonce check", () => {
       ok: false,
       message: "no script tags to check",
     });
-  });
-
-  it("allows the theme script once, not twice", () => {
-    const result = checkPageScripts(
-      page(nonced(), THEME_SCRIPT, THEME_SCRIPT),
-      CSP,
-    );
-    expect(result.ok).toBe(false);
   });
 });
 
@@ -204,6 +215,17 @@ describe("the probe transport", () => {
   it("says the request arrived over TLS", async () => {
     await request(base, { path: "/landing" });
     expect(seen.at(-1)?.headers["x-forwarded-proto"]).toBe("https");
+  });
+
+  it("leaves that out when a caller asks for plain HTTP, as a health probe does", async () => {
+    await request(base, {
+      path: "/api/v3/health",
+      headers: { "X-Forwarded-Proto": undefined } as unknown as Record<
+        string,
+        string
+      >,
+    });
+    expect(seen.at(-1)?.headers).not.toHaveProperty("x-forwarded-proto");
   });
 
   it("sends the declared Content-Length, not the body's", async () => {
@@ -329,5 +351,151 @@ describe("the path guard probe, against the real front server", () => {
       ),
     };
     expect(checkGuardAnswer(cached, reference).ok).toBe(false);
+  });
+});
+
+describe("the made-up slug probes", () => {
+  const answer = (rawHeaders: string[]) => ({
+    status: 404,
+    headers: {},
+    rawHeaders,
+    body: "",
+  });
+
+  it("speaks every language the app does", () => {
+    expect(LOCALES).toEqual([...APP_LOCALES]);
+  });
+
+  it("covers every route in every language within the first eighteen paths", () => {
+    const paths = madeUpPaths(18, "t");
+    const routeOf = (path: string) =>
+      SLUG_ROUTES.filter((r: string) => path.startsWith(r)).at(-1);
+    const pairs = new Set(
+      paths.map(
+        (p: { path: string; locale: string }) =>
+          `${routeOf(p.path)} ${p.locale}`,
+      ),
+    );
+    expect(pairs.size).toBe(SLUG_ROUTES.length * LOCALES.length);
+    expect(paths[0].path).toBe("/checks/made-up-t-0");
+    expect(paths[1].path).toBe("/checks/category/made-up-t-1");
+  });
+
+  it("passes an answer nothing may store", () => {
+    expect(
+      cacheProblems(
+        answer([
+          "Cache-Control",
+          "private, no-cache, no-store, max-age=0, must-revalidate",
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
+  it("fails an answer a cache may keep, or that Next's cache handled", () => {
+    expect(
+      cacheProblems(answer(["Cache-Control", "s-maxage=31536000"])),
+    ).toEqual([
+      'cache-control "s-maxage=31536000" lacks no-store',
+      'cache-control "s-maxage=31536000" has s-maxage',
+    ]);
+    expect(
+      cacheProblems(
+        answer(["Cache-Control", "no-store", "x-nextjs-cache", "HIT"]),
+      ),
+    ).toEqual(['x-nextjs-cache ["HIT"]']);
+    expect(cacheProblems(answer([]))).toEqual([
+      'cache-control "" lacks no-store',
+    ]);
+  });
+
+  it("requests 300 slugs in every language, then reads the disk and fails on any file written", async () => {
+    const calls: string[][] = [];
+    const lines: [boolean, string][] = [];
+    const cookies: string[] = [];
+    const run = (args: string[]) => {
+      calls.push(args);
+      return args.includes("find")
+        ? "/app/.next/server/app/checks/x.html\n"
+        : "";
+    };
+    const server = http.createServer((req, res) => {
+      cookies.push(String(req.headers.cookie));
+      res.end();
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      await probeIsrDisk(
+        base,
+        (ok: boolean, line: string) => lines.push([ok, line]),
+        "vr-smoke",
+        run,
+      );
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    expect(calls).toEqual([
+      ["exec", "vr-smoke", "touch", "/tmp/isr-marker"],
+      [
+        "exec",
+        "vr-smoke",
+        "find",
+        "/app/.next/server",
+        "-newer",
+        "/tmp/isr-marker",
+        "-type",
+        "f",
+      ],
+    ]);
+    expect(cookies).toHaveLength(300);
+    expect(new Set(cookies)).toEqual(
+      new Set(LOCALES.map((l: string) => `vr_locale=${l}`)),
+    );
+    expect(lines).toEqual([
+      [
+        false,
+        "isr-disk: 300 made-up slugs wrote files under .next/server: /app/.next/server/app/checks/x.html",
+      ],
+    ]);
+  });
+
+  it("passes when nothing was written", async () => {
+    const lines: [boolean, string][] = [];
+    const server = http.createServer((_req, res) => res.end());
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      await probeIsrDisk(
+        base,
+        (ok: boolean, line: string) => lines.push([ok, line]),
+        "vr-smoke",
+        () => "",
+      );
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    expect(lines).toEqual([
+      [true, "isr-disk: 300 made-up slugs wrote nothing under .next/server"],
+    ]);
+  });
+
+  it("fails rather than skips when it is not told the container", async () => {
+    const lines: [boolean, string][] = [];
+    await probeIsrDisk(
+      "http://127.0.0.1:9",
+      (ok: boolean, line: string) => lines.push([ok, line]),
+      undefined,
+      () => {
+        throw new Error("must not run docker");
+      },
+    );
+    expect(lines).toEqual([
+      [false, "isr-disk: no --container given, so the disk was not read"],
+    ]);
   });
 });

@@ -1,0 +1,13 @@
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Cache-Control: no-cache
+Content-Length: 15019
+Content-Type: text/html; charset=utf-8
+Cross-Origin-Resource-Policy: same-origin
+Etag: "263960/1793414660/15019"
+Last-Modified: Sat, 31 Oct 2026 02:44:20 GMT
+Vary: Origin
+Vary: Accept-Encoding
+X-Content-Type-Options: nosniff
+X-Frame-Options: sameorigin
+Date: Sat, 31 Oct 2026 20:39:28 GMT

@@ -1,0 +1,71 @@
+{
+  "withKey": {
+    "status": 200,
+    "body": {
+      "scanId": 4512,
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "running",
+      "quota": {
+        "scans": {
+          "limit": 150,
+          "used": 12,
+          "remaining": 138,
+          "resetsAt": "2026-11-21T00:00:00.000Z"
+        },
+        "requests": {
+          "limit": 5000,
+          "used": 40,
+          "remaining": 4960,
+          "resetsAt": "2026-11-21T06:12:00.000Z"
+        }
+      }
+    }
+  },
+  "withSession": {
+    "status": 200,
+    "body": {
+      "scanId": 4513,
+      "publicId": "c0ffee00c0ffee00c0ffee00c0ffee00",
+      "status": "running",
+      "quota": {
+        "scans": {
+          "limit": 500,
+          "used": 3,
+          "remaining": 497,
+          "resetsAt": "2026-11-21T00:00:00.000Z"
+        },
+        "requests": null
+      }
+    }
+  },
+  "unlimitedKey": {
+    "status": 200,
+    "body": {
+      "scanId": 4514,
+      "publicId": "deadbeefdeadbeefdeadbeefdeadbeef",
+      "status": "running",
+      "quota": {
+        "scans": {
+          "limit": 500,
+          "used": 3,
+          "remaining": 497,
+          "resetsAt": "2026-11-21T00:00:00.000Z"
+        },
+        "requests": {
+          "limit": 999999,
+          "used": 40,
+          "remaining": 999959,
+          "resetsAt": "2026-11-21T06:12:00.000Z"
+        }
+      }
+    }
+  },
+  "quotaUnreadable": {
+    "status": 200,
+    "body": {
+      "scanId": 4515,
+      "publicId": "feedfacefeedfacefeedfacefeedface",
+      "status": "running"
+    }
+  }
+}

@@ -291,12 +291,12 @@ export default [
     //
     // The internal and v4 globs are listed before any file lives there, so
     // the auth, account and admin routes keep the rule on the day the Move
-    // puts them under their new paths. The Move prunes the v3 ones.
+    // puts them under their new paths. The two v3 globs left cover the
+    // permalinks that stay there: the sign-in callbacks and unsubscribe.
     files: [
       "lib/auth/**/*.ts",
       "app/api/v3/auth/**/*.ts",
       "app/api/v3/account/**/*.ts",
-      "app/api/v3/admin/**/*.ts",
       "app/api/internal/auth/**/*.ts",
       "app/api/internal/account/**/*.ts",
       "app/api/internal/admin/**/*.ts",

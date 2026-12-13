@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { pageMetadata, clampText } from "@/lib/seo/metadata";
@@ -14,11 +13,10 @@ import {
   BreadcrumbStructuredData,
   TechArticleStructuredData,
 } from "@/components/seo/structured-data";
-import { CodeBlock, InlineCode } from "@/components/docs";
+import { CodeBlock, InlineCode } from "@/components/docs/docs-code-block";
 import {
   SeoPageShell,
   SeverityPill,
-  Breadcrumbs,
   ScanCta,
   SeoFaq,
   ContributeCheckCta,
@@ -36,10 +34,17 @@ import {
   type CheckEmission,
 } from "@/lib/scanner/check-emission";
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
-import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
+import { SEVERITY_LABELS } from "@/lib/config/client-constants";
+import { cweRef, owaspRef } from "@/lib/scanner/finding-display";
+import { cn } from "@/lib/ui/utils";
+import { focus } from "@/lib/ui/animations";
+import { pageDate } from "@/lib/seo/page-dates";
 
 // The root layout reads headers() for its CSP nonce, so the whole app already
-// renders per-request. generateStaticParams still declares the valid id space;
+// renders per-request. This page itself reads no request state: its JSON-LD
+// blocks are application/ld+json, which the browser never executes, so CSP
+// does not apply to them and they need no nonce (the layout's Organization
+// block has never carried one). generateStaticParams still declares the valid id space;
 // dynamicParams stays true so an unknown id 404s cleanly instead of erroring.
 export const dynamicParams = true;
 
@@ -142,6 +147,36 @@ function cweUrl(cwe: string): string | null {
   return num ? `${CWE_BASE}${num}.html` : null;
 }
 
+// One recipe for every chip in the header: the control rung of the radius
+// ladder, one size, 28px tall so a link chip clears the 24px target floor.
+const CHIP =
+  "inline-flex min-h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground";
+const CHIP_HOVER =
+  "transition-colors hover:border-primary/40 hover:text-foreground";
+
+function StandardChip({
+  label,
+  url,
+  title,
+}: {
+  label: string;
+  url: string | null;
+  title: string;
+}) {
+  if (!url) return <span className={CHIP}>{label}</span>;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      title={title}
+      className={cn(CHIP, CHIP_HOVER, focus.ring)}
+    >
+      {label}
+    </a>
+  );
+}
+
 export default async function CheckPage({
   params,
 }: {
@@ -151,7 +186,6 @@ export default async function CheckPage({
   const check = getCheckById(id);
   if (!check) notFound();
 
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const label = getCategoryLabel(check.category);
   const categoryPath = `/checks/category/${check.category}`;
   const emission = getCheckEmission(check.id);
@@ -164,12 +198,18 @@ export default async function CheckPage({
   // below prints it with a readable label.
   const references = check.references.filter((ref) => ref !== mitreUrl);
 
+  // Search engines get the whole trail, people get the part that is not the
+  // page they are already reading: the H1 names the check, so the visible
+  // trail stops at its category.
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Checks", path: "/checks" },
     { name: label, path: categoryPath },
     { name: check.title, path: checkPath(check.id) },
   ];
+  const visibleTrail = breadcrumb.slice(0, -1);
+  const owasp = check.owasp ? owaspRef(check.owasp) : null;
+  const cwe = check.cwe ? cweRef(check.cwe) : null;
 
   return (
     <SeoPageShell>
@@ -178,33 +218,75 @@ export default async function CheckPage({
         description={clampText(check.description, 300)}
         path={checkPath(check.id)}
         // The date the sitemap publishes for this page, so the two agree.
-        dateModified={CHECK_CATEGORY_LAST_MODIFIED[check.category]}
-        nonce={nonce}
+        dateModified={pageDate(check.id)}
       />
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <Breadcrumbs items={breadcrumb} />
+        <nav aria-label="Breadcrumb" className="mb-6">
+          <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            {visibleTrail.map((item, i) => {
+              const last = i === visibleTrail.length - 1;
+              return (
+                // Phones keep only the parent, as a back link with a chevron.
+                <li
+                  key={item.path}
+                  className={cn(
+                    "items-center gap-1.5",
+                    last ? "flex" : "hidden sm:flex",
+                  )}
+                >
+                  <Link
+                    href={item.path}
+                    className={cn(
+                      "-my-1.5 block rounded-sm py-1.5 transition-colors hover:text-foreground",
+                      focus.ring,
+                    )}
+                  >
+                    {last && (
+                      <span aria-hidden="true" className="sm:hidden">
+                        {"‹ "}
+                      </span>
+                    )}
+                    {item.name}
+                  </Link>
+                  {!last && <span aria-hidden="true">/</span>}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
 
-        <div className="flex flex-wrap items-center gap-2 mb-4">
-          <SeverityPill severity={check.severity} />
+        <div className="flex flex-wrap items-center gap-1.5 mb-4">
+          <span className={cn(CHIP, "text-foreground")}>
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full"
+              style={{
+                backgroundColor: `hsl(var(--severity-${check.severity}))`,
+              }}
+            />
+            {SEVERITY_LABELS[check.severity]}
+          </span>
           <Link
             href={categoryPath}
-            // min-h-6: py-0.5 on text-xs came to 22px, under WCAG 2.2's 24px
-            // minimum for the way into the whole category.
-            className="inline-flex min-h-6 items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(CHIP, CHIP_HOVER, focus.ring)}
           >
             {label}
           </Link>
           {check.owasp && (
-            <span className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-mono text-muted-foreground">
-              OWASP {check.owasp}
-            </span>
+            <StandardChip
+              label={`OWASP ${owasp?.label ?? check.owasp}`}
+              url={owasp?.url ?? null}
+              title={owasp?.name ?? "OWASP Top 10"}
+            />
           )}
           {check.cwe && (
-            <span className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-mono text-muted-foreground">
-              {check.cwe}
-            </span>
+            <StandardChip
+              label={cwe?.label ?? check.cwe}
+              url={cwe?.url ?? null}
+              title="Common Weakness Enumeration"
+            />
           )}
         </div>
 

@@ -19,7 +19,7 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 const PREVIEW = read("components/badge/badge-preview.tsx");
 const PAGE = read("app/badge/page.tsx");
-const ROUTE = read("app/api/v3/badge/site/route.ts");
+const ROUTE = read("app/api/internal/badge/site/route.ts");
 
 describe("a badge can be turned off from the badge page", () => {
   it("calls the endpoint that exists, with the parameter it wants", () => {

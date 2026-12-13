@@ -20,6 +20,8 @@
  * parameter numbers are interpolated.
  */
 
+import { escapeLikePattern } from "@/lib/utils/escape";
+
 export interface HistoryFilterInput {
   userId: number;
   /** Days of history the caller's plan keeps. <= 0 means unlimited. */
@@ -49,18 +51,6 @@ export interface HistoryFilter {
   filterWhere: string;
   /** Whether `where` differs from `baseWhere`. */
   filtering: boolean;
-}
-
-/**
- * Escape the LIKE metacharacters so the search is a literal substring.
- *
- * Without this a "_" typed into the search box matches any single character
- * and a bare "%" matches every row the caller owns, which turns a search into
- * a full listing. Paired with `ESCAPE '\'` in the clause below, and the same
- * one-liner the admin user, team, error-log and email-log searches use.
- */
-export function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
 }
 
 export function buildHistoryFilter({

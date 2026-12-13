@@ -419,7 +419,7 @@
        down. Same hue and saturation, lightness lowered to clear AA: 4.56:1 on
        --background, 5.15:1 on --card. Dark mode needs no such split, where
        --primary already measures 7.65:1 as text. */
-    --primary-text: 213 94% 42%;
+    --primary-text: 213 94% 38%;
     --secondary: 213 20% 87%;
     --secondary-foreground: 220 15% 15%;
     --muted: 213 18% 85%;
@@ -485,14 +485,20 @@
        needs 46% here and 53% in the dark block, which is a visibly heavier
        line on every secondary button in the product for a hover-only state. */
     --input: 213 16% 48%;
-    /* a11y: --ring used to be byte-identical to --primary, and the only focus
-       style in the app is an INSET ring, so keyboard focus on any primary
-       button was a 1.00:1 ring drawn on its own fill: invisible on Sign in,
-       Sign up and Start scan. A darker blue keeps the brand hue while
-       clearing 3:1 against both the page (5.97:1) and the primary fill
-       (3.00:1), so the indicator is visible wherever it lands. */
-    --ring: 213 90% 35%;
-    --chart-1: 190 90% 42%;
+    /* Focus ring: a neutral, not the brand blue. The blue drew a box round
+       every text field on click and clashed with frames that already show
+       focus; keyboard users still get a 2px ring on buttons, links, tabs and
+       switches, and text entry shows focus by its border instead (see the
+       focus block in @layer base). Measured against 220 12% 30%: 7.07:1 on
+       --background, 8.00:1 on --card, 6.26:1 on --muted, 5.63:1 on --accent
+       (SC 1.4.11 needs 3:1). Fills it would vanish on (primary, destructive,
+       switch, checkbox) are re-pointed below. */
+    --ring: 220 12% 30%;
+    /* No --chart-1. It was 190deg, the cyan of the old brand and the only
+       hue in that band left in the system; it started the ramp, so the next
+       chart to reach for "the first series colour" shipped cyan. The ramp now
+       starts at 2 and tests/components/shared/severity-contrast.test.ts holds
+       every --chart-* out of 170 to 200. */
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
@@ -605,10 +611,18 @@
        the text on it comes from this darkened value. That needs the `text:`
        entries in SEVERITY_TONE (components/scanner/severity-badge.tsx) to move
        to the new token, so it is a coordinated change, not a colour edit. */
+    /* THIRD PASS (ux-a11y-12). The values below were measured as text on the
+       badge's own tint over --background, --card AND --muted, which is where
+       a badge actually sits: the tint darkens its ground, so medium and low
+       fell to 4.0:1 on the page and 3.6:1 on --muted. Medium and low drop to
+       22% and 33%, and the badge tints are /10 (critical, high) and /8
+       (medium, low) in severity-badge.tsx. tests/components/shared/
+       severity-contrast.test.ts holds every severity to 4.5:1 on all three
+       surfaces in both themes. */
     --severity-critical: 0 84% 33%;
     --severity-high: 25 95% 28%;
-    --severity-medium: 45 93% 26%;
-    --severity-low: 210 90% 39%;
+    --severity-medium: 45 93% 22%;
+    --severity-low: 210 90% 33%;
     --severity-info: 220 10% 41%;
 
     /* Surface layers */
@@ -625,10 +639,13 @@
        surface token silently drops it under. 24% measures 5.38:1 on
        --background, 6.08:1 on --card and 4.76:1 on --muted, so it now clears
        the surface --warning and the severity tokens beside it do not.
-       --warning stays at 28% (4.74:1) and is the next one to watch. */
+       --warning was at 28% (4.74:1 on --background) and was the one to
+       watch: as text on its own 8% tint, which is how InlineAlert and the
+       watch cards paint it, it measured 4.27:1 and the icon 4.28:1. 24%
+       clears 4.5:1 on that tint over every surface. */
     --success: 142 71% 24%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 28%;
+    --warning: 38 92% 24%;
     --warning-foreground: 0 0% 100%;
   }
 
@@ -679,8 +696,10 @@
        heavier than the other. The hover-on---accent residual documented in
        the light block applies here too (2.56:1 inside, 4.11:1 outside). */
     --input: 224 12% 48%;
-    --ring: 213 94% 68%;
-    --chart-1: 190 90% 50%;
+    /* Neutral focus ring, the foreground (210 20% 95%) at about 58%:
+       6.67:1 on --background, 6.30:1 on --card, 5.14:1 on --muted, 4.14:1 on
+       --accent. */
+    --ring: 210 10% 60%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
@@ -711,10 +730,15 @@
     --tile-contrast-border: 224 11% 28%;
     --tile-contrast-surface: 224 13% 20%;
 
-    --severity-critical: 0 84% 60%;
+    /* Critical and high sat at 70% and 53% with the same relative luminance
+       (0.323 vs 0.327), so on the dark theme they read as one lightness. The
+       light theme fixed this in its second pass; here critical goes up to
+       80% (the lighter, pinker end) and high stays put, 1.4:1 apart, with
+       both still over 4.5:1 on all three surfaces. */
+    --severity-critical: 0 84% 80%;
     --severity-high: 25 95% 53%;
     --severity-medium: 45 93% 47%;
-    --severity-low: 210 90% 56%;
+    --severity-low: 210 90% 61%;
     --severity-info: 215 15% 55%;
 
     /* Surface layers */
@@ -950,8 +974,49 @@
      already show which one is highlighted via focus:bg-accent (see
      dropdown-menu.tsx / select.tsx), so the extra ring was always
      redundant, not load-bearing for accessibility. */
-  :focus-visible:not([tabindex="-1"]):not([data-radix-collection-item]) {
+  :focus-visible:not([tabindex="-1"]):not([data-radix-collection-item]):not(
+      :is(
+        textarea,
+        select,
+        [contenteditable]:not([contenteditable="false"]),
+        input:not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="range"],
+          [type="file"],
+          [type="button"],
+          [type="submit"],
+          [type="reset"],
+          [type="image"],
+          [type="color"]
+        )
+      )
+    ) {
     @apply outline-hidden ring-2 ring-ring ring-inset;
+  }
+
+  /* Text entry draws no ring and no outline, ever. A field matches
+     :focus-visible on every focus including a mouse click, so the ring above
+     put a box round whatever the owner clicked, inside dialogs and frames that
+     already showed focus. Focus is shown by the field's own border
+     (focus-visible:border-foreground/35 on Input, Textarea and SelectTrigger,
+     focus-within:border-foreground/35 on a frame that IS the field) and by the
+     caret. A bare field with no border of its own sits inside such a frame. */
+  textarea:focus-visible,
+  select:focus-visible,
+  [contenteditable]:not([contenteditable="false"]):focus-visible,
+  input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"],
+      [type="image"],
+      [type="color"]
+    ):focus-visible {
+    @apply outline-hidden;
   }
 
   /* a11y: an INSET ring is drawn on the element's own fill, so on a
@@ -1157,6 +1222,13 @@
 [data-radix-collection-item][data-highlighted] {
   background-color: hsl(220 10% 88% / 0.95);
   color: hsl(220 15% 10%);
+  /* a11y (SC 1.4.11): the fill alone is 1.17:1 over --popover in the light
+     theme and 1.59:1 in the dark one, and the global focus ring skips every
+     [data-radix-collection-item], so a keyboard user could not see which row
+     was active. Raising the fill to 3:1 would paint a heavy slab on every
+     menu; an inset 2px ring in --ring is 3:1 or better over --popover in both
+     themes and cannot bleed past the panel edge. */
+  box-shadow: inset 0 0 0 2px hsl(var(--ring));
 }
 .dark [data-radix-menu-content] [role="menuitem"][data-highlighted],
 .dark [data-radix-menu-content] [role="menuitemcheckbox"][data-highlighted],
@@ -1199,21 +1271,43 @@
   color: hsl(var(--primary-text) / 0.6);
 }
 
-/* ONE CORNER, ONE THING AT A TIME
-   ---------------------------------------------------------------------------
-   Everything fixed to the bottom of the page lifts by --vr-cookie-h so the
-   cookie notice never covers it. That is right for a save bar, which sits in
-   the flow of what someone is doing, and wrong for the support launcher: a
-   56px circle that has no place of its own simply moves up the page and lands
-   on whatever is there. At 390px on the landing page that is the corner of
-   "Try the demo".
+/* The notice is in the server HTML (it is the page's first paint, not a
+   post-hydration mount), so a visitor who already dismissed it would see it
+   flash. The head script in app/layout.tsx stamps this attribute from
+   localStorage before first paint; the component removes the element itself
+   once it has hydrated. */
+:root[data-vr-cookie-dismissed] .vr-cookie-notice {
+  display: none;
+}
 
-   While the notice is up, at phone width, the launcher stands down. The notice
-   is a one-time question that wants answering, the launcher is always
-   available afterwards, and nothing is lost by not stacking them. Above 640px
-   the circle sits in a corner the content does not reach, so it stays. */
-@media (width < 40rem) {
-  :root[data-cookie-notice="open"] .vr-chat-launcher {
-    display: none;
+/* Without JavaScript the head script never stamps data-vr-js, and the notice
+   could not be dismissed, so it would cover the bottom of every page for good.
+   Before it was server-rendered it never appeared without JavaScript either. */
+:root:not([data-vr-js]) .vr-cookie-notice {
+  display: none;
+}
+
+/* Site toast countdown bar. A scaleX animation instead of a state value
+   ticked every 50ms: the compositor draws it and React is not re-rendered for
+   it. The duration comes in as --toast-ms so the bar and the timer in
+   components/shared/site-notifications.tsx read one number. Hover or focus
+   anywhere in the toast pauses the bar here, exactly as the timer is paused in
+   script, so the two cannot drift apart. */
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
   }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.toast-countdown {
+  transform-origin: left;
+  animation: toast-countdown var(--toast-ms, 6000ms) linear forwards;
+}
+
+.toast-card:hover .toast-countdown,
+.toast-card:focus-within .toast-countdown {
+  animation-play-state: paused;
 }

@@ -19,6 +19,7 @@ import {
 } from "@/components/admin/shared";
 import { formatDay } from "@/components/admin/utils";
 import { useConfirm } from "@/components/shared/use-confirm";
+import { InfoHint } from "@/components/shared/info-hint";
 import {
   describeRuleMatch,
   describeRuleThreshold,
@@ -78,11 +79,18 @@ export function PromotedRulesPanel({
   return (
     <>
       {/* Promoted rules */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={ListChecks}
           title="Promoted rules"
-          subtitle="Rules saved from an AI tag. Each one tags every new scan whose findings match, for every user. Removing a rule stops that; scans that already have the tag keep it."
+          subtitle="Rules saved from an AI tag."
+          hint={
+            <InfoHint label="About promoted rules">
+              Each one tags every new scan whose findings match, for every user.
+              Removing a rule stops that; scans that already have the tag keep
+              it.
+            </InfoHint>
+          }
         />
         <div>
           {loading ? (

@@ -323,8 +323,8 @@ const AUTO_TAG_RULES: readonly AutoTagRule[] = [
   {
     // CWE-1022 "Use of Web Link to Untrusted Target with window.opener
     // Access" (reverse tabnabbing) -- 4 checks (code2/content1/headers1),
-    // high1/medium2/low1. Medium+ excludes the single low check (headers/
-    // target-blank-no-noopener).
+    // high1/medium2/low1. Medium+ excludes the single low check
+    // (page-anchor-target-blank-no-noopener).
     tag: "Tabnabbing Risk",
     cwes: ["CWE-1022"],
     minSeverity: "medium",
@@ -515,8 +515,9 @@ const AUTO_TAG_RULES: readonly AutoTagRule[] = [
   {
     // CWE-353 "Missing Support for Integrity Check" (Subresource
     // Integrity) -- 4 checks (client-side1/headers2/supply-chain1),
-    // medium3/low1. Medium+ excludes the plain "sri-missing" low check,
-    // keeping the stylesheet/third-party-script/CDN-script instances.
+    // medium3/low1. Medium+ excludes the low stylesheet and unpinned-script
+    // findings, keeping a pinned library CDN script (page-script-missing-sri
+    // at medium) and the remaining supply-chain checks.
     tag: "Missing Subresource Integrity",
     cwes: ["CWE-353"],
     minSeverity: "medium",

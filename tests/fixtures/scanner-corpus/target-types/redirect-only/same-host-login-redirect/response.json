@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html",
+    "set-cookie": "csrf=abc; Secure"
+  },
+  "bodyFile": "body.html"
+}

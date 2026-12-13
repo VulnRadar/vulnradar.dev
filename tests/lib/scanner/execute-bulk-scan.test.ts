@@ -20,7 +20,36 @@ vi.mock("@/lib/scanner/scan-jobs", () => ({
     mockFinalizeScanFailure(...args),
 }));
 
+const mockQuery = vi.fn();
+vi.mock("@/lib/database/db", () => ({
+  default: { query: (...args: unknown[]) => mockQuery(...args) },
+}));
+
+const mockSendNotificationEmail = vi.fn();
+vi.mock("@/lib/notifications/notifications", () => ({
+  sendNotificationEmail: (...args: unknown[]) =>
+    mockSendNotificationEmail(...args),
+}));
+
+const mockReleaseBulkWaiting = vi.fn();
+vi.mock("@/lib/rate-limiting/concurrent-scans", () => ({
+  releaseBulkWaiting: (...args: unknown[]) => mockReleaseBulkWaiting(...args),
+}));
+
 const { runBulkBatch } = await import("@/lib/scanner/execute-bulk-scan");
+
+const SUMMARY = { critical: 1, high: 0, medium: 2, low: 0, info: 0, total: 3 };
+
+/** Answers the summary's two reads: the batch's rows, then the owner's email. */
+function answerSummaryQueries(
+  rows: { scanId: number; url: string; status: string; summary: unknown }[],
+) {
+  mockQuery.mockImplementation(async (sql: string) =>
+    sql.includes("FROM users")
+      ? { rows: [{ email: "owner@example.com" }] }
+      : { rows },
+  );
+}
 
 function queuedScan(scanId: number, url: string) {
   return {
@@ -38,6 +67,11 @@ beforeEach(() => {
   mockExecuteScan.mockResolvedValue(undefined);
   mockFinalizeScanFailure.mockReset();
   mockFinalizeScanFailure.mockResolvedValue(true);
+  mockQuery.mockReset();
+  mockQuery.mockResolvedValue({ rows: [] });
+  mockSendNotificationEmail.mockReset();
+  mockSendNotificationEmail.mockResolvedValue(true);
+  mockReleaseBulkWaiting.mockReset();
 });
 
 describe("runBulkBatch", () => {
@@ -86,6 +120,7 @@ describe("runBulkBatch", () => {
       selectedScanners: null,
       authedUserId: 42,
       categoriesTotal: 5,
+      silenceRoutineEmail: true,
     });
   });
 
@@ -240,5 +275,133 @@ describe("runBulkBatch", () => {
     ).resolves.toBeUndefined();
 
     expect(mockFinalizeScanFailure).toHaveBeenCalledWith(1, expect.any(String));
+  });
+
+  it("silences the per-URL routine email on every scan of the batch", async () => {
+    await runBulkBatch({
+      scans: [
+        queuedScan(1, "https://one.example.com/"),
+        queuedScan(2, "https://two.example.com/"),
+      ],
+      authedUserId: 42,
+      timeoutSeconds: 1800,
+    });
+
+    for (const [params] of mockExecuteScan.mock.calls) {
+      expect(params.silenceRoutineEmail).toBe(true);
+    }
+  });
+
+  it("releases each row from the limiter's waiting set as its turn comes, and the rest at the end", async () => {
+    const releasedBeforeRun: number[][] = [];
+    mockExecuteScan.mockImplementation(async () => {
+      releasedBeforeRun.push(
+        mockReleaseBulkWaiting.mock.calls.map((c) => c[0][0]),
+      );
+    });
+
+    await runBulkBatch({
+      scans: [
+        queuedScan(1, "https://one.example.com/"),
+        queuedScan(2, "https://two.example.com/"),
+      ],
+      authedUserId: 42,
+      timeoutSeconds: 1800,
+    });
+
+    // Row 2 is still waiting while row 1 runs.
+    expect(releasedBeforeRun).toEqual([[1], [1, 2]]);
+    expect(mockReleaseBulkWaiting).toHaveBeenLastCalledWith([1, 2]);
+  });
+
+  it("releases rows that never ran when the batch deadline passes", async () => {
+    await runBulkBatch({
+      scans: [queuedScan(1, "https://one.example.com/")],
+      authedUserId: 42,
+      timeoutSeconds: 0,
+    });
+
+    expect(mockReleaseBulkWaiting).toHaveBeenCalledWith([1]);
+  });
+});
+
+describe("runBulkBatch summary email", () => {
+  it("sends one summary for the batch, after every row is settled", async () => {
+    answerSummaryQueries([
+      {
+        scanId: 1,
+        url: "https://one.example.com/",
+        status: "completed",
+        summary: SUMMARY,
+      },
+      {
+        scanId: 2,
+        url: "https://two.example.com/",
+        status: "failed",
+        summary: {},
+      },
+    ]);
+
+    await runBulkBatch({
+      scans: [
+        queuedScan(1, "https://one.example.com/"),
+        queuedScan(2, "https://two.example.com/"),
+      ],
+      authedUserId: 42,
+      timeoutSeconds: 1800,
+    });
+
+    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
+    const [arg] = mockSendNotificationEmail.mock.calls[0];
+    expect(arg).toMatchObject({
+      userId: 42,
+      userEmail: "owner@example.com",
+      type: "scan_complete",
+    });
+    expect(arg.emailContent.template).toBe("bulkScanComplete");
+    expect(arg.emailContent.text).toContain("1 of 2 URLs scanned");
+    expect(arg.emailContent.text).toContain(
+      "https://one.example.com/ (3 findings)",
+    );
+    expect(arg.emailContent.text).toContain(
+      "https://two.example.com/ (did not finish)",
+    );
+  });
+
+  it("sends nothing when no URL completed", async () => {
+    answerSummaryQueries([
+      {
+        scanId: 1,
+        url: "https://one.example.com/",
+        status: "failed",
+        summary: {},
+      },
+    ]);
+
+    await runBulkBatch({
+      scans: [queuedScan(1, "https://one.example.com/")],
+      authedUserId: 42,
+      timeoutSeconds: 1800,
+    });
+
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("never rejects when the summary cannot be built or sent", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    mockQuery.mockRejectedValue(new Error("db down"));
+
+    await expect(
+      runBulkBatch({
+        scans: [queuedScan(1, "https://one.example.com/")],
+        authedUserId: 42,
+        timeoutSeconds: 1800,
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+    consoleErrorSpy.mockRestore();
   });
 });

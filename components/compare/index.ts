@@ -1,8 +1,9 @@
 export { CompareHostPicker } from "./compare-host-picker";
 export { CompareHostScanPicker } from "./compare-host-scan-picker";
-export { CompareHeader } from "./compare-header";
-export { CompareSummaryStats } from "./compare-summary-stats";
+export { CompareVerdict } from "./compare-verdict";
+export { CompareSeverityTable } from "./compare-severity-table";
 export { CompareFindingsList } from "./compare-findings-list";
-export { CompareActionsMenu } from "./compare-actions-menu";
+export { CompareRail } from "./compare-rail";
+export { CompareActionsMenu, useCompareActions } from "./compare-actions-menu";
 export { UrlDisplay } from "./compare-url-display";
 export * from "./compare-types";

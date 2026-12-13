@@ -1,4 +1,4 @@
-import { PLANS, getFreePlan } from "@/lib/billing/plans";
+import { PLANS, getFreePlan } from "@/lib/billing/catalog";
 
 /**
  * Plan numbers the landing page quotes, read from the billing catalog the API

@@ -19,18 +19,21 @@ export function SharesTable({
   onTogglePubliclyListed,
 }: SharesTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      {/* Table header - hidden on mobile */}
-      {/* Expires is its own column. It used to be a second line inside
-          "Shared", which put the one setting people come here to change
-          under a header naming a different fact. */}
-      <div className="hidden sm:grid grid-cols-[1fr_110px_100px_110px_120px_80px] gap-4 border-b border-border bg-muted/30 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <div>Target</div>
-        <div>Status</div>
-        <div>Findings</div>
-        <div>Shared</div>
-        <div>Expires</div>
-        <div className="text-right">Actions</div>
+    <div
+      data-skeleton-section="table"
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
+      {/* Column heads, from sm up. Same tracks as SharesRow: the grade tile
+          column has no head, and Verdict and Scanned drop out between sm and
+          lg (the verdict moves under the report), so the report column keeps room at 640px
+          (tests/components/shared/list-table-breakpoints.test.ts). */}
+      <div className="hidden grid-cols-[36px_minmax(0,1fr)_130px_76px] gap-3 border-b border-border px-4 py-2 text-xs text-muted-foreground sm:grid lg:grid-cols-[36px_minmax(0,1fr)_190px_110px_150px_76px]">
+        <span aria-hidden />
+        <span>Report</span>
+        <span className="hidden lg:block">Verdict</span>
+        <span className="hidden lg:block">Scanned</span>
+        <span>Expires</span>
+        <span className="sr-only">Actions</span>
       </div>
 
       <div className="divide-y divide-border">

@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A window.__ENV__ sample highlighted one span per line with CSS-variable colours (var(--shiki-token-string)), as Shiki's css-variables theme writes it: the colour names sit inside the braces, and none of it is the page's own state.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

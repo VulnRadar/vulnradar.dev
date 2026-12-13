@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardening a PHP server</title>
+</head>
+<body>
+<main>
+<article><h1>Hardening a PHP server</h1>
+<p>Delete any file that calls phpinfo() before you go live. It prints the PHP Version, every loaded module and the whole environment, including DB passwords set as environment variables.</p>
+<pre><code class="language-php">&lt;?php phpinfo(); ?&gt;</code></pre>
+<p>Set <code>expose_php = Off</code> and <code>display_errors = Off</code> in php.ini.</p></article>
+</main>
+</body>
+</html>

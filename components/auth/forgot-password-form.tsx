@@ -19,6 +19,44 @@ interface ForgotPasswordFormProps {
   onSuccess: (email: string) => void;
 }
 
+export type ResetLinkResult =
+  { ok: true; email: string } | { ok: false; error: string };
+
+/**
+ * Ask for a reset link. The one place the forgot-password request and its two
+ * failure messages are written: the forgot-password page and the Google-removed
+ * notice on /login both send it.
+ */
+export async function requestResetLink(
+  email: string,
+): Promise<ResetLinkResult> {
+  const normalized = email.trim().toLowerCase();
+  try {
+    const res = await fetch(API.AUTH.FORGOT_PASSWORD, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: normalized }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      // Without a fallback an empty body left the form silent and looking
+      // broken.
+      return {
+        ok: false,
+        error:
+          data.error ||
+          "That request was refused. Wait a minute and send it again.",
+      };
+    }
+    return { ok: true, email: normalized };
+  } catch {
+    return {
+      ok: false,
+      error: "Could not reach the server. Check your connection, then retry.",
+    };
+  }
+}
+
 export function ForgotPasswordForm({ onSuccess }: ForgotPasswordFormProps) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -28,31 +66,10 @@ export function ForgotPasswordForm({ onSuccess }: ForgotPasswordFormProps) {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const normalized = email.trim().toLowerCase();
-    try {
-      const res = await fetch(API.AUTH.FORGOT_PASSWORD, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: normalized }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        // Without a fallback an empty body left the form silent and looking
-        // broken.
-        setError(
-          data.error ||
-            "That request was refused. Wait a minute and send it again.",
-        );
-        return;
-      }
-      onSuccess(normalized);
-    } catch {
-      setError(
-        "Could not reach the server. Check your connection, then retry.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    const result = await requestResetLink(email);
+    setLoading(false);
+    if (result.ok) onSuccess(result.email);
+    else setError(result.error);
   }
 
   return (

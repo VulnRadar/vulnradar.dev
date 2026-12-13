@@ -64,22 +64,20 @@ describe("runSyncChecks", () => {
   });
 
   it("deduplicates findings that describe the same underlying issue", () => {
-    // A page with an SRI-missing third-party script triggers both the
-    // legacy sri-missing family and the new page-script-missing-sri check.
+    // A script loaded over http:// on an https page triggers both the
+    // page-mixed-content-active check and supply-chain-http-script-on-https.
     // They share a dedupe group, so the caller should see one finding, not
     // several restating the same thing.
     const headers = new Headers({ "content-type": "text/html" });
-    const body = `<html><body><script src="https://cdn.other.com/a.js"></script></body></html>`;
+    const body = `<html><body><script src="http://cdn.other.com/a.js"></script></body></html>`;
     const result = runSyncChecks("https://example.com/", headers, body);
-    const sriFindings = result.findings.filter(
+    const mixedFindings = result.findings.filter(
       (f) =>
-        f.id.startsWith("sri-missing--") ||
-        f.id.startsWith("page-script-missing-sri--") ||
-        f.id.startsWith("third-party-script-no-sri--") ||
-        f.id.startsWith("supply-chain-sri-external-script--"),
+        f.id.startsWith("page-mixed-content-active--") ||
+        f.id.startsWith("supply-chain-http-script-on-https--"),
     );
-    expect(sriFindings.length).toBe(1);
-    expect(sriFindings[0].alsoReportedBy?.length).toBeGreaterThan(0);
+    expect(mixedFindings.length).toBe(1);
+    expect(mixedFindings[0].alsoReportedBy?.length).toBeGreaterThan(0);
   });
 
   it("filters to the requested categories only", () => {
@@ -517,18 +515,8 @@ describe("runSyncChecks reports a root cause once", () => {
       html,
     );
     const ids = findings.map((f) => f.id.split("--")[0]);
-    const stylesheet = ids.filter(
-      (id) =>
-        id === "sri-stylesheet-missing" || id === "page-stylesheet-missing-sri",
-    );
-    const script = ids.filter((id) =>
-      [
-        "sri-missing",
-        "third-party-script-no-sri",
-        "supply-chain-sri-external-script",
-        "page-script-missing-sri",
-      ].includes(id),
-    );
+    const stylesheet = ids.filter((id) => id === "page-stylesheet-missing-sri");
+    const script = ids.filter((id) => id === "page-script-missing-sri");
     expect(stylesheet).toHaveLength(1);
     expect(script).toHaveLength(1);
   });
@@ -558,7 +546,7 @@ describe("runSyncChecks reports a root cause once", () => {
         "page-password-field-autocomplete-wrong",
       ]),
     ).toBe(1);
-    expect(count(["open-redirect", "page-open-redirect-param-shape"])).toBe(1);
+    expect(count(["page-open-redirect-param-shape"])).toBe(1);
   });
 });
 

@@ -21,3 +21,10 @@ export const PRICING_HERO_SECTION =
 
 export const PRICING_RAIL_SECTION =
   "max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16";
+
+/**
+ * The plan a phone shows before anyone picks one: the popular tier, which the
+ * rail tints. Stated here for the same reason as the two measures above: the
+ * page, the line-by-line list and the skeleton all need the same answer.
+ */
+export const DEFAULT_PHONE_PLAN_ID = "pro_supporter";

@@ -10,7 +10,7 @@ import { describeIntegration, createUser, unique } from "./_db";
  * waiting on the row lock. A faked pool says nothing about that: it answers
  * both disconnects with whatever the test scripted.
  *
- * Google's route and Discord's each count the other as the remaining identity,
+ * The GitHub route and Discord's each count the other as the remaining identity,
  * so two concurrent disconnects on an account with only those two can each pass
  * a SELECT-based check and leave it with nothing.
  */
@@ -26,22 +26,22 @@ vi.mock("@/lib/notifications/notifications", () => ({
 }));
 
 const { DELETE: disconnectDiscord } =
-  await import("@/app/api/v3/account/discord/route");
+  await import("@/app/api/internal/account/discord/route");
 const { DELETE: disconnectOauth } =
-  await import("@/app/api/v3/account/oauth/[provider]/route");
+  await import("@/app/api/internal/account/oauth/[provider]/route");
 
 const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
 
-/** An OAuth-only account with Google and Discord and nothing else. */
-async function seedGoogleAndDiscord(opts: { password?: boolean } = {}) {
+/** An OAuth-only account with GitHub and Discord and nothing else. */
+async function seedGitHubAndDiscord(opts: { password?: boolean } = {}) {
   const user = await createUser();
   const discordId = unique("d").slice(-60);
-  const googleId = unique("g").slice(-60);
+  const githubId = unique("g").slice(-60);
   await pool.query(
-    `UPDATE users SET discord_id = $1, google_id = $2,
+    `UPDATE users SET discord_id = $1, github_id = $2,
        password_hash = CASE WHEN $3::boolean THEN password_hash ELSE NULL END
      WHERE id = $4`,
-    [discordId, googleId, opts.password ?? false, user.id],
+    [discordId, githubId, opts.password ?? false, user.id],
   );
   await pool.query(
     `INSERT INTO discord_connections (user_id, discord_id, discord_username, access_token, refresh_token)
@@ -53,11 +53,11 @@ async function seedGoogleAndDiscord(opts: { password?: boolean } = {}) {
 
 async function identities(userId: number) {
   const { rows } = await pool.query<{
-    google_id: string | null;
+    github_id: string | null;
     discord_id: string | null;
     connections: number;
   }>(
-    `SELECT google_id, discord_id,
+    `SELECT github_id, discord_id,
        (SELECT COUNT(*)::int FROM discord_connections WHERE user_id = u.id) AS connections
      FROM users u WHERE id = $1`,
     [userId],
@@ -65,9 +65,9 @@ async function identities(userId: number) {
   return rows[0];
 }
 
-const googleContext = { params: Promise.resolve({ provider: "google" }) };
-const googleRequest = new Request(
-  "http://localhost/api/v3/account/oauth/google",
+const githubContext = { params: Promise.resolve({ provider: "github" }) };
+const githubRequest = new Request(
+  "http://localhost/api/v3/account/oauth/github",
   { method: "DELETE" },
 );
 
@@ -100,7 +100,7 @@ describeIntegration("disconnecting Discord", () => {
   });
 
   it("clears both the identity and the row when another way in remains", async () => {
-    const user = await seedGoogleAndDiscord();
+    const user = await seedGitHubAndDiscord();
     mockGetSession.mockResolvedValue({ userId: user.id, email: user.email });
 
     const res = await disconnectDiscord();
@@ -108,23 +108,23 @@ describeIntegration("disconnecting Discord", () => {
     expect(res.status).toBe(200);
     const after = await identities(user.id);
     expect(after.discord_id).toBeNull();
-    expect(after.google_id).not.toBeNull();
+    expect(after.github_id).not.toBeNull();
     expect(after.connections).toBe(0);
   });
 
-  it("concurrent Google and Discord disconnects leave at least one identity", async () => {
+  it("concurrent GitHub and Discord disconnects leave at least one identity", async () => {
     for (let round = 0; round < 10; round++) {
-      const user = await seedGoogleAndDiscord();
+      const user = await seedGitHubAndDiscord();
       mockGetSession.mockResolvedValue({ userId: user.id, email: user.email });
 
-      const [discord, google] = await Promise.all([
+      const [discord, github] = await Promise.all([
         disconnectDiscord(),
-        disconnectOauth(googleRequest, googleContext),
+        disconnectOauth(githubRequest, githubContext),
       ]);
 
       const after = await identities(user.id);
-      expect(Boolean(after.discord_id) || Boolean(after.google_id)).toBe(true);
-      expect([discord.status, google.status].sort()).toEqual([200, 400]);
+      expect(Boolean(after.discord_id) || Boolean(after.github_id)).toBe(true);
+      expect([discord.status, github.status].sort()).toEqual([200, 400]);
       // The row and the identity move together: a refused Discord disconnect
       // keeps its row, a successful one removes it.
       expect(after.connections).toBe(after.discord_id ? 1 : 0);

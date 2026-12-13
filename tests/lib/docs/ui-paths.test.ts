@@ -8,24 +8,28 @@ import { UI_PATHS, type UiPathKey } from "@/lib/docs/ui-paths";
  * Every label in the table has to be what the app really draws, so a renamed
  * tab fails here instead of leaving the docs pointing at a tab that is gone.
  * The sub-tab labels live in components/profile/tabs; the top-level ones are
- * the tab strip in app/profile/page.tsx and the header's translation file.
+ * the section list in components/profile/profile-sections.ts and the header's
+ * translation file.
  */
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
-const profilePage = read("app/profile/page.tsx");
+const profileSections = read("components/profile/profile-sections.ts");
 const developerTab = read("components/profile/tabs/profile-developer-tab.tsx");
+const apiKeysSection = read(
+  "components/profile/tabs/developer/api-keys-section.tsx",
+);
 const socialTab = read("components/profile/tabs/profile-social-tab.tsx");
 const nav = JSON.parse(read("lib/i18n/messages/en/nav.json")) as Record<
   string,
   string
 >;
 
-/** `{ id: "general" as ProfileTab, label: "General" }` in the profile tab strip. */
+/** `id: "general", label: "General"` in the profile section list. */
 function profileTabLabel(id: string): string | undefined {
-  return profilePage.match(
-    new RegExp(`id: "${id}" as ProfileTab,\\s*label: "([^"]+)"`),
+  return profileSections.match(
+    new RegExp(`id: "${id}",\\s*label: "([^"]+)"`),
   )?.[1];
 }
 
@@ -35,6 +39,7 @@ const PROFILE_TABS: [UiPathKey, string, string][] = [
   ["profile.social", "social", "Social"],
   ["profile.notifications", "notifications", "Notifications"],
   ["profile.privacy", "privacy", "Privacy"],
+  ["profile.data", "data", "Data"],
   ["profile.ai", "ai", "AI"],
   ["profile.billing", "billing", "Billing"],
 ];
@@ -48,24 +53,43 @@ describe("profile tabs", () => {
 });
 
 describe("developer sub-tabs", () => {
-  it.each([
-    ["profile.developer.apiKeys", "api-keys", "API Keys"],
-    ["profile.developer.webhooks", "webhooks", "Webhooks"],
-    ["profile.developer.schedules", "schedules", "Scheduled Scans"],
-  ] as [UiPathKey, string, string][])("%s", (key, dtab, label) => {
-    expect(UI_PATHS[key].segments).toEqual(["Profile", "Developer", label]);
+  it("names API keys the way the Developer tab heads them", () => {
+    expect(UI_PATHS["profile.developer.apiKeys"].segments).toEqual([
+      "Profile",
+      "Developer",
+      "API keys",
+    ]);
     expect(profileTabLabel("developer")).toBe("Developer");
-    expect(developerTab).toMatch(
-      new RegExp(`id: "${dtab}",\\s*label: "${label}"`),
+    expect(apiKeysSection).toMatch(/<h2[^>]*>\s*API keys\s*<\/h2>/);
+    expect(UI_PATHS["profile.developer.apiKeys"].href).toBe(
+      "/profile?tab=developer",
     );
-    expect(UI_PATHS[key].href).toBe(`/profile?tab=developer&dtab=${dtab}`);
   });
+
+  it.each([
+    ["profile.developer.webhooks", "alerts", "/alerts", "ROUTES.ALERTS"],
+    [
+      "profile.developer.schedules",
+      "schedules",
+      "/schedules",
+      "ROUTES.SCHEDULES",
+    ],
+  ] as [UiPathKey, string, string, string][])(
+    "sends %s to the page it moved to",
+    (key, navKey, href, route) => {
+      expect(UI_PATHS[key].segments).toEqual([nav[navKey]]);
+      expect(UI_PATHS[key].href).toBe(href);
+      // The Developer tab still links there, so the old place points on.
+      expect(developerTab).toContain(`href: ${route}`);
+    },
+  );
 
   it("sends domains to the page they moved to", () => {
     expect(UI_PATHS["profile.developer.domains"].segments).toEqual([
       "Attack Surface",
     ]);
-    expect(developerTab).toContain("Go to Attack Surface");
+    expect(apiKeysSection).toContain("Domain verification moved to");
+    expect(apiKeysSection).toContain("ROUTES.ATTACK_SURFACE");
     expect(UI_PATHS["profile.developer.domains"].href).toBe("/attack-surface");
   });
 
@@ -110,6 +134,7 @@ describe("the table", () => {
         "profile.social",
         "profile.notifications",
         "profile.privacy",
+        "profile.data",
         "profile.developer.apiKeys",
         "profile.developer.webhooks",
         "profile.developer.schedules",

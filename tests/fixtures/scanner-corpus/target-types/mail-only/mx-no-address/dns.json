@@ -1,0 +1,10 @@
+{
+  "a": [],
+  "aaaa": [],
+  "mx": [
+    {
+      "priority": 10,
+      "exchange": "mx1.mailhost.test"
+    }
+  ]
+}

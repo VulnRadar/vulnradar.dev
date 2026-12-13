@@ -51,6 +51,11 @@ export interface StaffSecondFactorResult {
   error?: string;
   /** From the 403's body, when the server refused the second factor. */
   secondFactor?: unknown;
+  /**
+   * From the 403's body, for an account with no password: its mailed
+   * step-up is missing or has run out.
+   */
+  stepUp?: boolean;
 }
 
 /** The factor the signed-in account will be asked for, from /auth/me. */
@@ -126,8 +131,9 @@ export function StaffSecondFactorDialog({
   const [totpCode, setTotpCode] = React.useState("");
   const [firstStepUpDone, setFirstStepUpDone] = React.useState(false);
   const [emailFactorDone, setEmailFactorDone] = React.useState(false);
-  // Remounts the mailed second factor, back at "Email me a code".
+  // Remount the mailed steps, back at "Email me a code".
   const [emailFactorRound, setEmailFactorRound] = React.useState(0);
+  const [firstStepUpRound, setFirstStepUpRound] = React.useState(0);
   const [named, setNamed] = React.useState<SecondFactorKind | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -182,6 +188,11 @@ export function StaffSecondFactorDialog({
       if (next === "email") {
         setEmailFactorDone(false);
         setEmailFactorRound((round) => round + 1);
+      }
+      // The same for the first factor of an account with no password.
+      if (result.stepUp === true) {
+        setFirstStepUpDone(false);
+        setFirstStepUpRound((round) => round + 1);
       }
       // A refusal that leaves nothing to type is shown once, in place of the
       // form, not again underneath it.
@@ -260,6 +271,7 @@ export function StaffSecondFactorDialog({
                 </div>
               ) : (
                 <EmailStepUp
+                  key={firstStepUpRound}
                   idPrefix={`${idPrefix}-step-up`}
                   emailConfigured={emailConfigured}
                   onReady={() => setFirstStepUpDone(true)}

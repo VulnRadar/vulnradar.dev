@@ -30,7 +30,7 @@ import * as http from "http";
 import * as tls from "tls";
 import { generateId, type EvidenceFn as DetectFn } from "../_helpers";
 import type { Vulnerability, Severity } from "../types";
-import { validateScanTarget } from "../safe-fetch";
+import { safeFetch, validateScanTarget } from "../safe-fetch";
 import { readTlsHandshake } from "../tls-handshake";
 import { SCANNER_UA } from "../user-agent";
 
@@ -65,148 +65,202 @@ function makeTlsVuln(
 
 // ── HTTP → HTTPS redirect verification ──────────────────────────────────
 
+interface PlainHop {
+  status: number;
+  location?: string;
+}
+
 /**
- * For an http:// target, opens a raw HTTP connection (Node's http module
- * never auto-follows redirects, unlike safeFetch's internal redirect loop,
- * which always resolves the fully-followed terminal response and loses
- * the first hop) and inspects ONLY the first response.
- *
- * Distinguishes "correctly upgrades to HTTPS" (a 3xx whose Location is
- * https://) from "serves content directly on :80" (a 2xx) or "redirects,
- * but not to HTTPS" (a 3xx to another http:// URL). A connection refused /
- * timed out on :80 is not flagged — no listener on :80 at all is the best
- * case, not a downgrade risk.
- *
- * Read-only: a single GET, response body discarded unread, no follow-up
- * request. SSRF-guarded the same way safeFetch is: validateScanTarget
- * resolves and validates the hostname, and the request is sent to the
- * resolved IP with the real hostname preserved in the Host header.
+ * One plain-HTTP GET, resolved with the status and Location of the first
+ * response only. Node's http module never follows a redirect, unlike
+ * safeFetch's loop, which resolves the fully-followed terminal response and
+ * loses the hops. The body is discarded unread. Resolves null for a refused
+ * or timed-out connection: no listener on :80 is the best case, not a
+ * downgrade risk.
  */
-export function checkHttpUpgradeToHttps(url: string): Promise<Vulnerability[]> {
+function requestPlainHop(
+  target: URL,
+  requestHost: string,
+): Promise<PlainHop | null> {
   return new Promise((resolve) => {
-    if (!url.startsWith("http://")) {
-      resolve([]);
-      return;
-    }
-
-    let parsed: URL;
+    const port = target.port ? Number(target.port) : 80;
+    const hostHeader = target.port
+      ? `${target.hostname}:${target.port}`
+      : target.hostname;
+    let settled = false;
+    const finish = (hop: PlainHop | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(hop);
+    };
+    let req: http.ClientRequest;
     try {
-      parsed = new URL(url);
+      req = http.request(
+        {
+          host: requestHost,
+          port,
+          path: `${target.pathname}${target.search}`,
+          method: "GET",
+          headers: { Host: hostHeader, "User-Agent": SCANNER_UA },
+          timeout: 5000,
+        },
+        (res) => {
+          res.resume();
+          finish({
+            status: res.statusCode ?? 0,
+            location: res.headers.location,
+          });
+        },
+      );
     } catch {
-      resolve([]);
+      finish(null);
       return;
     }
-
-    void (async () => {
-      let safety: Awaited<ReturnType<typeof validateScanTarget>>;
-      try {
-        safety = await validateScanTarget(url);
-      } catch {
-        resolve([]);
-        return;
-      }
-      if (!safety.safe) {
-        resolve([]);
-        return;
-      }
-
-      const hostname = parsed.hostname;
-      const port = parsed.port ? Number(parsed.port) : 80;
-      const requestHost = safety.resolvedIp ?? hostname;
-      const hostHeader = parsed.port ? `${hostname}:${parsed.port}` : hostname;
-      const path = `${parsed.pathname}${parsed.search}`;
-
-      let settled = false;
-      const finish = (findings: Vulnerability[]) => {
-        if (settled) return;
-        settled = true;
-        resolve(findings);
-      };
-
-      let req: http.ClientRequest;
-      try {
-        req = http.request(
-          {
-            host: requestHost,
-            port,
-            path,
-            method: "GET",
-            headers: { Host: hostHeader, "User-Agent": SCANNER_UA },
-            timeout: 5000,
-          },
-          (res) => {
-            res.resume(); // discard the body -- only status/Location matter
-            const status = res.statusCode ?? 0;
-            const location = res.headers.location;
-
-            if (status >= 300 && status < 400 && location) {
-              let redirectsToHttps = false;
-              try {
-                redirectsToHttps = new URL(location, url).protocol === "https:";
-              } catch {
-                redirectsToHttps = false;
-              }
-              if (redirectsToHttps) {
-                finish([]);
-                return;
-              }
-              finish([
-                makeTlsVuln(
-                  "tls-http-no-https-upgrade",
-                  url,
-                  "Plain HTTP Does Not Redirect to HTTPS",
-                  "medium",
-                  "The plain-HTTP endpoint returns a redirect, but the redirect target is not HTTPS, so a client that only ever speaks HTTP is never moved onto an encrypted connection.",
-                  `First hop: HTTP ${status} redirect to ${location} (not https://), with redirect-following disabled so only this first hop was inspected.`,
-                  "A user, bookmark, or link that reaches this site over http:// stays on http:// through the redirect, remaining exposed to on-path tampering and credential/session interception for at least that hop.",
-                  "A correctly configured site's :80 listener should do nothing except redirect every request straight to the https:// equivalent of the same URL.",
-                  [
-                    "Change the :80 listener to issue a 301 redirect to the https:// version of the same path.",
-                    "Do not serve any application content on plain HTTP.",
-                  ],
-                  75,
-                ),
-              ]);
-              return;
-            }
-
-            if (status >= 200 && status < 300) {
-              finish([
-                makeTlsVuln(
-                  "tls-http-no-https-upgrade",
-                  url,
-                  "Plain HTTP Serves Content Without Upgrading to HTTPS",
-                  "medium",
-                  "The server answered a plain HTTP request on :80 with a normal response instead of redirecting to HTTPS.",
-                  `First hop: HTTP ${status} with content served directly on :80; no redirect to https:// was issued (redirect-following was disabled, so this is the server's real first response, not a followed chain).`,
-                  "Every request over plain HTTP is transmitted, and answered, in cleartext. Anyone on the network path between the client and this server can read or modify the traffic, and there is no server-side mechanism moving users onto an encrypted connection.",
-                  "A correctly configured site's :80 listener should do nothing except redirect every request straight to the https:// equivalent of the same URL; it should never itself return application content.",
-                  [
-                    "Configure the :80 listener to issue a 301 redirect to https://, with no other content served on that port.",
-                    "Enable HSTS on the HTTPS listener once the redirect is in place so returning clients skip the plaintext hop entirely.",
-                  ],
-                  80,
-                ),
-              ]);
-              return;
-            }
-
-            finish([]);
-          },
-        );
-      } catch {
-        resolve([]);
-        return;
-      }
-
-      req.on("error", () => finish([]));
-      req.on("timeout", () => {
-        req.destroy();
-        finish([]);
-      });
-      req.end();
-    })();
+    req.on("error", () => finish(null));
+    req.on("timeout", () => {
+      req.destroy();
+      finish(null);
+    });
+    req.end();
   });
+}
+
+/**
+ * An HTTPS response that carries HSTS for a year or more means a returning
+ * browser never sends the plaintext request this check complains about, so
+ * the finding drops a band. Only the host's own answer counts: a response
+ * that ended on a different host says nothing about this one.
+ */
+async function httpsPinsHostForAYear(hostname: string): Promise<boolean> {
+  try {
+    const res = await safeFetch(`https://${hostname}/`, {
+      headers: { "User-Agent": SCANNER_UA },
+      signal: AbortSignal.timeout(5000),
+    });
+    void res.body?.cancel().catch(() => {});
+    if (res.url && new URL(res.url).hostname !== hostname) return false;
+    const maxAge = /(?:^|;)\s*max-age\s*=\s*"?(\d+)/i.exec(
+      res.headers.get("strict-transport-security") ?? "",
+    );
+    return !!maxAge && Number(maxAge[1]) >= 31_536_000;
+  } catch {
+    return false;
+  }
+}
+
+const withoutWww = (host: string) => host.toLowerCase().replace(/^www\./, "");
+
+// Enough for http://example.com -> http://www.example.com -> https://...
+const MAX_PLAIN_HOPS = 4;
+
+/**
+ * For an http:// target, walks the plain-HTTP redirect chain one hop at a
+ * time (never auto-following) until it reaches https:// or something that
+ * is not a redirect. A hop that stays on plain HTTP but moves between the
+ * apex and www is followed, because that is the ordinary shape of a correct
+ * setup; any other plain-HTTP destination ends the walk as a finding.
+ *
+ * Distinguishes "correctly upgrades to HTTPS" from "serves content on :80"
+ * (a 2xx) and "redirects, but never to HTTPS". A connection refused or timed
+ * out on :80 is not flagged.
+ *
+ * Read-only: a GET per hop, bodies discarded. Every hop is SSRF-guarded the
+ * way safeFetch is: validateScanTarget resolves and validates the hostname,
+ * and the request goes to the resolved IP with the real name in Host.
+ */
+export async function checkHttpUpgradeToHttps(
+  url: string,
+): Promise<Vulnerability[]> {
+  if (!url.startsWith("http://")) return [];
+  let current: URL;
+  try {
+    current = new URL(url);
+  } catch {
+    return [];
+  }
+  const hostname = current.hostname;
+  const trail: string[] = [];
+
+  for (let hop = 0; ; hop++) {
+    let safety: Awaited<ReturnType<typeof validateScanTarget>>;
+    try {
+      safety = await validateScanTarget(current.href);
+    } catch {
+      return [];
+    }
+    if (!safety.safe) return [];
+
+    const res = await requestPlainHop(
+      current,
+      safety.resolvedIp ?? current.hostname,
+    );
+    if (!res) return [];
+
+    const viaChain =
+      trail.length > 0
+        ? ` after following ${trail.length} plain-HTTP redirect${trail.length === 1 ? "" : "s"} (${trail.join(" -> ")})`
+        : "";
+
+    if (res.status >= 300 && res.status < 400 && res.location) {
+      let next: URL | null = null;
+      try {
+        next = new URL(res.location, current);
+      } catch {
+        next = null;
+      }
+      if (next?.protocol === "https:") return [];
+      if (
+        next?.protocol === "http:" &&
+        hop < MAX_PLAIN_HOPS &&
+        withoutWww(next.hostname) === withoutWww(hostname)
+      ) {
+        trail.push(next.href);
+        current = next;
+        continue;
+      }
+      const low = await httpsPinsHostForAYear(hostname);
+      return [
+        makeTlsVuln(
+          "tls-http-no-https-upgrade",
+          url,
+          "Plain HTTP Does Not Redirect to HTTPS",
+          low ? "low" : "medium",
+          "The plain-HTTP endpoint returns a redirect, but the redirect target is not HTTPS, so a client that only ever speaks HTTP is never moved onto an encrypted connection.",
+          `HTTP ${res.status} redirect to ${res.location} (not https://)${viaChain}, with redirect-following disabled so each hop was inspected on its own.${low ? " The HTTPS site sends HSTS for at least a year, so a returning browser skips this hop." : ""}`,
+          "A user, bookmark, or link that reaches this site over http:// stays on http:// through the redirect, remaining exposed to on-path tampering and credential/session interception for at least that hop.",
+          "A correctly configured site's :80 listener should do nothing except redirect every request straight to the https:// equivalent of the same URL.",
+          [
+            "Change the :80 listener to issue a 301 redirect to the https:// version of the same path.",
+            "Do not serve any application content on plain HTTP.",
+          ],
+          75,
+        ),
+      ];
+    }
+
+    if (res.status >= 200 && res.status < 300) {
+      const low = await httpsPinsHostForAYear(hostname);
+      return [
+        makeTlsVuln(
+          "tls-http-no-https-upgrade",
+          url,
+          "Plain HTTP Serves Content Without Upgrading to HTTPS",
+          low ? "low" : "medium",
+          "The server answered a plain HTTP request on :80 with a normal response instead of redirecting to HTTPS.",
+          `HTTP ${res.status} with content served directly on :80${viaChain}; no redirect to https:// was issued (redirect-following was disabled, so this is the server's real response, not a followed chain).${low ? " The HTTPS site sends HSTS for at least a year, so a returning browser skips this request." : ""}`,
+          "Every request over plain HTTP is transmitted, and answered, in cleartext. Anyone on the network path between the client and this server can read or modify the traffic, and there is no server-side mechanism moving users onto an encrypted connection.",
+          "A correctly configured site's :80 listener should do nothing except redirect every request straight to the https:// equivalent of the same URL; it should never itself return application content.",
+          [
+            "Configure the :80 listener to issue a 301 redirect to https://, with no other content served on that port.",
+            "Enable HSTS on the HTTPS listener once the redirect is in place so returning clients skip the plaintext hop entirely.",
+          ],
+          80,
+        ),
+      ];
+    }
+
+    return [];
+  }
 }
 
 // ── Certificate chain completeness ──────────────────────────────────────

@@ -93,7 +93,11 @@ export function AiChoiceModal({
         size="sm"
         panelProps={TOUR_PANEL}
         footer={
-          <Button className="h-10" onClick={onViewNow}>
+          <Button
+            className="h-10 max-sm:h-11 max-sm:w-full"
+            data-primary-action
+            onClick={onViewNow}
+          >
             View results
           </Button>
         }
@@ -150,7 +154,11 @@ export function AiChoiceModal({
         size="sm"
         panelProps={TOUR_PANEL}
         footer={
-          <Button className="h-10" onClick={onViewNow}>
+          <Button
+            className="h-10 max-sm:h-11 max-sm:w-full"
+            data-primary-action
+            onClick={onViewNow}
+          >
             View results
           </Button>
         }
@@ -196,9 +204,7 @@ export function AiChoiceModal({
     },
     {} as Record<Severity, number>,
   );
-  const present = SEVERITY_ORDER.filter(
-    (s) => counts[s] > 0 && s !== "info" && s !== "low",
-  );
+  const present = SEVERITY_ORDER.filter((s) => counts[s] > 0);
 
   return (
     <ModalShell
@@ -217,12 +223,16 @@ export function AiChoiceModal({
         <>
           <Button
             variant="ghost"
-            className="h-10 text-muted-foreground hover:text-foreground"
+            className="h-10 text-muted-foreground hover:text-foreground sm:mr-auto max-sm:h-11 max-sm:w-full"
             onClick={onViewNow}
           >
             Skip, show the raw findings
           </Button>
-          <Button className="h-10 gap-2" onClick={onDeepScan}>
+          <Button
+            className="h-10 gap-2 max-sm:h-11 max-sm:w-full"
+            data-primary-action
+            onClick={onDeepScan}
+          >
             <BotMessageSquare aria-hidden className="h-4 w-4" />
             Verify with AI
           </Button>
@@ -230,13 +240,17 @@ export function AiChoiceModal({
       }
     >
       {present.length > 0 && (
-        <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <p className="mb-4 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px]">
           {present.map((sev) => (
-            <span
-              key={sev}
-              className={cn("tabular-nums", SEVERITY_TONE[sev].text)}
-            >
-              {counts[sev]} {SEVERITY_TONE[sev].label.toLowerCase()}
+            <span key={sev} className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className={cn("size-2 rounded-full", SEVERITY_TONE[sev].solid)}
+              />
+              <b className="font-semibold tabular-nums">{counts[sev]}</b>
+              <span className="text-muted-foreground">
+                {SEVERITY_TONE[sev].label.toLowerCase()}
+              </span>
             </span>
           ))}
         </p>

@@ -43,7 +43,7 @@ describe("4.0.0 sign-in destination", () => {
     const about = (release?.changes ?? []).filter(
       (c) =>
         /destination|page you were heading to/i.test(c.desc) &&
-        /Google, GitHub (and|or) Discord/.test(c.desc),
+        /GitHub (and|or) Discord/.test(c.desc),
     );
     expect(about.map((c) => c.label)).toEqual([
       "Your Destination Survives Sign-Up and Provider Sign-In",
@@ -114,5 +114,54 @@ describe("4.0.0 wave 3b entries", () => {
     expect(desc("False Positives Stay Dismissed on Every Rescan")).toContain(
       "every later single-page or signed-in scan of the same site",
     );
+  });
+});
+
+describe("4.0.0 exact-version CVE lookup", () => {
+  it("is stated by one entry, not two", () => {
+    const entries = (release?.changes ?? []).filter((c) =>
+      /Drupal 10/.test(c.desc),
+    );
+    expect(entries.map((c) => c.label)).toEqual([
+      "Fewer False CVE Matches From Software Versions",
+    ]);
+  });
+});
+
+describe("4.0.0 super admin bootstrap row", () => {
+  // The row is a system event, so owner decision D4 keeps it for the critical
+  // window and never archives it. The old row was a staff action and was.
+  it("says it is kept for the critical window and not archived", () => {
+    const text = desc("Super Admin Bootstrap Shown as a System Action");
+    expect(text).toContain("365 days");
+    expect(text).toContain("not archived");
+  });
+});
+
+describe("4.0.0 boot audit rows", () => {
+  // recordBoot reads the previous version from the newest boot.started row, so
+  // an upgrade from a database that has none writes no version change.
+  it("scopes the version change to the previous recorded start", () => {
+    const text = desc("Boots, Backups and Updates in the Audit Log");
+    expect(text).toContain("since the previous recorded start");
+    expect(text).not.toContain("and any version change");
+  });
+});
+
+describe("4.0.0 API playground entries", () => {
+  // The playground defaults to the v4 document, which has no session-only
+  // operations, so the earlier entry cannot promise them.
+  it("does not promise session operations the v4 document does not have", () => {
+    const text = desc("API Playground Fixes");
+    expect(text).not.toMatch(/session/i);
+    expect(text).toContain("public operations are sent without a key");
+  });
+});
+
+describe("4.0.0 certificate end date", () => {
+  it("lists the v3 shape change as an api change, not inside the product bullet", () => {
+    const entry = release?.changes.find((c) => c.desc.includes("tlsNotAfter"));
+    expect(entry?.category).toBe("api");
+    expect(desc("Certificate Expiry Warnings")).not.toContain("tlsNotAfter");
   });
 });

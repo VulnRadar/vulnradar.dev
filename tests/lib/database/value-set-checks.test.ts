@@ -52,6 +52,17 @@ describe("VALUE_SET_CHECKS agree with the TypeScript unions they restate", () =>
     expect(valuesFor("team_invites_role_check").sort()).toEqual(expected);
   });
 
+  it("admin_audit_log's actor kinds and severities match lib/audit/events.ts", async () => {
+    const { AUDIT_ACTOR_KINDS, AUDIT_SEVERITIES } =
+      await import("@/lib/audit/events");
+    expect(valuesFor("admin_audit_log_actor_kind_check").sort()).toEqual(
+      [...AUDIT_ACTOR_KINDS].sort(),
+    );
+    expect(valuesFor("admin_audit_log_severity_check").sort()).toEqual(
+      [...AUDIT_SEVERITIES].sort(),
+    );
+  });
+
   it("every entry is a well-formed IN list on a named table", () => {
     for (const chk of VALUE_SET_CHECKS as Array<{
       table: string;

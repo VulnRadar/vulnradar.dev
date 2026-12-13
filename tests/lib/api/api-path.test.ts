@@ -14,9 +14,9 @@ describe("apiPath", () => {
     );
   });
 
-  it("is /api/v3 until the advertised version flips", () => {
-    expect(CONFIG_API_VERSION).toBe("v3");
-    expect(apiPath("/scan")).toBe("/api/v3/scan");
+  it("is /api/v4, the version this release advertises", () => {
+    expect(CONFIG_API_VERSION).toBe("v4");
+    expect(apiPath("/scan")).toBe("/api/v4/scan");
   });
 
   it("adds a missing leading slash and leaves the base for an empty path", () => {

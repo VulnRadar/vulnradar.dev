@@ -1,0 +1,290 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import ts from "typescript";
+import { ROOT, countByFile, ratchet } from "./_source-files";
+
+/**
+ * Translated surfaces do not grow new hard-coded English.
+ *
+ * 4.0.0 translates the interface into six languages, so a literal "Save
+ * changes" in JSX is a sentence that reads in English inside a Japanese page.
+ * This counts, per file, the user-facing English a component writes itself:
+ * JSX text with two or more letters, the title, placeholder, aria-label, alt
+ * and label attributes, and the title and description of toast(...) calls.
+ * Words that arrive through t() or getTranslations() are calls, not literals,
+ * so they never count.
+ *
+ * tests/repo/no-hardcoded-ui-english.baseline.json records today's count per
+ * file. A file whose count rises fails. A file whose count fell is printed and
+ * does not fail, so the wave 8f3 clusters that translate a surface never edit
+ * the baseline; i18n-coverage-lock (wave 8g) sets it to zero. To rewrite it:
+ *
+ *   UPDATE_I18N_BASELINE=1 npx vitest run tests/repo/no-hardcoded-ui-english.test.ts
+ *
+ * Not counted on purpose (see lib/i18n/README.md, "What stays English in 4.0"):
+ * the admin and staff pages, /docs, the /checks pages, /alternatives, the
+ * changelog entries, the dev pages and the root error boundary (it cannot
+ * assume the providers loaded).
+ */
+const BASELINE_FILE = path.join(
+  ROOT,
+  "tests/repo/no-hardcoded-ui-english.baseline.json",
+);
+
+const EXCLUDED = [
+  "app/admin/",
+  "components/admin/",
+  "app/staff-invite/",
+  "app/dev/",
+  "app/docs/",
+  "components/docs/",
+  "app/checks/",
+  "app/alternatives/",
+  "app/changelog/",
+  "components/changelog/",
+  "app/global-error.tsx",
+];
+
+const ATTRIBUTES = new Set([
+  "title",
+  "placeholder",
+  "aria-label",
+  "alt",
+  "label",
+]);
+const TOAST_FIELDS = new Set(["title", "description"]);
+const TOAST_METHODS = new Set([
+  "success",
+  "error",
+  "info",
+  "warning",
+  "message",
+  "loading",
+]);
+/** Text inside these is code, not prose. */
+const CODE_TAGS = new Set(["code", "pre", "kbd", "samp", "style", "script"]);
+
+/** Names, plans, formats and protocols that read the same in every language. */
+const NAMES =
+  /\b(?:VulnRadar|GitHub|GitLab|Google|Discord|Stripe|Slack|Jira|Linear|Browserbase|Cloudflare|Chrome|Firefox|Docker|npm|Next\.js|PostgreSQL|OAuth|OWASP|SARIF|JSON|CSV|PDF|HTML|API|CLI|URL|SSL|TLS|DNS|CVE|CWE|HTTP|HTTPS|TOTP|2FA|SSO|Pro|Free|Business|Enterprise)\b/g;
+
+/** A value a reader would have to translate: two letters in a row, once names and placeholders are gone. */
+function isProse(value: string): boolean {
+  const text = value.replace(NAMES, " ").trim();
+  if (!/\p{L}{2}/u.test(text)) return false;
+  if (/^(?:https?:\/\/|\/|\.\/|mailto:|#)\S*$/.test(text)) return false;
+  // One token with a separator inside is an id, a path or a class list.
+  if (!/\s/.test(text) && /[_./:=@-]/.test(text) && /[a-z0-9]/.test(text)) {
+    return /^[A-Z][a-z]+(?:[-'][a-z]+)*[.!?]?$/.test(text) && text.length > 3;
+  }
+  return true;
+}
+
+/** String pieces a value can print: through ?:, ||, ??, &&, +, parens and template heads. */
+function literals(node: ts.Expression | undefined): string[] {
+  if (!node) return [];
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return [node.text];
+  }
+  if (ts.isTemplateExpression(node)) {
+    return [
+      node.head.text,
+      ...node.templateSpans.map((span) => span.literal.text),
+    ];
+  }
+  if (ts.isParenthesizedExpression(node)) return literals(node.expression);
+  if (ts.isAsExpression(node) || ts.isNonNullExpression(node)) {
+    return literals(node.expression);
+  }
+  if (ts.isConditionalExpression(node)) {
+    return [...literals(node.whenTrue), ...literals(node.whenFalse)];
+  }
+  if (ts.isBinaryExpression(node)) {
+    return [...literals(node.left), ...literals(node.right)];
+  }
+  return [];
+}
+
+function tagName(node: ts.Node): string | undefined {
+  const element = ts.isJsxElement(node) ? node.openingElement : node;
+  return ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)
+    ? element.tagName.getText()
+    : undefined;
+}
+
+function insideCode(node: ts.Node): boolean {
+  for (let up = node.parent; up; up = up.parent) {
+    const name = ts.isJsxElement(up) ? tagName(up) : undefined;
+    if (name && CODE_TAGS.has(name)) return true;
+  }
+  return false;
+}
+
+function isToastCall(call: ts.CallExpression): boolean {
+  const callee = call.expression;
+  if (ts.isIdentifier(callee)) return callee.text === "toast";
+  return (
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isIdentifier(callee.expression) &&
+    callee.expression.text === "toast" &&
+    TOAST_METHODS.has(callee.name.text)
+  );
+}
+
+/** How many user-facing English strings a source file writes itself. */
+export function countEnglish(source: string, fileName = "x.tsx"): number {
+  const sf = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  let count = 0;
+  const add = (values: string[]) => {
+    count += values.filter(isProse).length;
+  };
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxText(node)) {
+      if (!insideCode(node)) add([node.text.replace(/&\w+;/g, " ")]);
+    } else if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent)) {
+      if (!insideCode(node)) add(literals(node.expression));
+    } else if (ts.isJsxAttribute(node)) {
+      if (ATTRIBUTES.has(node.name.getText()) && node.initializer) {
+        add(
+          ts.isStringLiteral(node.initializer)
+            ? [node.initializer.text]
+            : ts.isJsxExpression(node.initializer)
+              ? literals(node.initializer.expression)
+              : [],
+        );
+      }
+    } else if (ts.isCallExpression(node) && isToastCall(node)) {
+      const [first, options] = node.arguments;
+      if (first && ts.isObjectLiteralExpression(first)) {
+        for (const property of first.properties) {
+          if (
+            ts.isPropertyAssignment(property) &&
+            TOAST_FIELDS.has(property.name.getText())
+          ) {
+            add(literals(property.initializer));
+          }
+        }
+      } else {
+        add(literals(first));
+        if (options && ts.isObjectLiteralExpression(options)) {
+          for (const property of options.properties) {
+            if (
+              ts.isPropertyAssignment(property) &&
+              property.name.getText() === "description"
+            ) {
+              add(literals(property.initializer));
+            }
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return count;
+}
+
+describe("countEnglish", () => {
+  it("counts JSX text, the four attributes and toast copy", () => {
+    expect(countEnglish(`const a = <p>Save changes</p>;`)).toBe(1);
+    expect(
+      countEnglish(`const a = <input placeholder="Search scans" />;`),
+    ).toBe(1);
+    expect(
+      countEnglish(`const a = <button aria-label="Close" title="Close it" />;`),
+    ).toBe(2);
+    expect(countEnglish(`const a = <img alt="A chart" />;`)).toBe(1);
+    expect(
+      countEnglish(`const a = <X label={ok ? "Yes please" : "No thanks"} />;`),
+    ).toBe(2);
+    expect(countEnglish(`const a = <p>{cond && "Nothing here"}</p>;`)).toBe(1);
+    expect(
+      countEnglish(`toast({ title: "Saved", description: "All done." });`),
+    ).toBe(2);
+    expect(countEnglish(`toast.error("Could not save");`)).toBe(1);
+    expect(countEnglish("toast.success(`Removed ${name}`);")).toBe(1);
+  });
+
+  it("does not count words that come through t()", () => {
+    expect(countEnglish(`const a = <p>{t("saveChanges")}</p>;`)).toBe(0);
+    expect(countEnglish(`const a = <input placeholder={t("search")} />;`)).toBe(
+      0,
+    );
+    expect(countEnglish(`toast({ title: t("saved") });`)).toBe(0);
+  });
+
+  it("does not count code, URLs, ids, names, symbols or other attributes", () => {
+    expect(countEnglish(`const a = <code>npm run build</code>;`)).toBe(0);
+    expect(countEnglish(`const a = <pre>{"GET /api/v4/scans"}</pre>;`)).toBe(0);
+    expect(
+      countEnglish(`const a = <a href="/pricing" className="px-2 text-sm" />;`),
+    ).toBe(0);
+    expect(countEnglish(`const a = <img alt="" />;`)).toBe(0);
+    expect(countEnglish(`const a = <img alt="VulnRadar" />;`)).toBe(0);
+    expect(countEnglish(`const a = <X title="https://example.com/a" />;`)).toBe(
+      0,
+    );
+    expect(countEnglish(`const a = <span>{count}</span>;`)).toBe(0);
+    expect(countEnglish(`const a = <span>&middot;</span>;`)).toBe(0);
+    expect(countEnglish(`const a = <span>/</span>;`)).toBe(0);
+    expect(countEnglish(`const a = <X data-id="scan_row" />;`)).toBe(0);
+    expect(countEnglish(`const a = <GitHub /> ; toast.dismiss("x");`)).toBe(0);
+  });
+});
+
+describe("hard-coded English on translated surfaces", () => {
+  const counts = countByFile(["app", "components"], (src, file) =>
+    EXCLUDED.some((prefix) => file.startsWith(prefix))
+      ? 0
+      : countEnglish(src, file),
+  );
+
+  if (process.env.UPDATE_I18N_BASELINE === "1") {
+    writeFileSync(
+      BASELINE_FILE,
+      `${JSON.stringify(Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1))), null, 2)}\n`,
+    );
+  }
+  const baseline = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as Record<
+    string,
+    number
+  >;
+  const { over, stale } = ratchet(counts, baseline);
+
+  it("finds English where there is some", () => {
+    // Guards the walk: a moved folder or a broken parser would count nothing
+    // and the ratchet below would pass for the wrong reason.
+    expect(Object.keys(counts).length).toBeGreaterThan(50);
+  });
+
+  it("never grows a file past its recorded count", () => {
+    expect(
+      over,
+      "move the words into lib/i18n/messages/<locale>/<namespace>.json and read them with t()",
+    ).toEqual([]);
+  });
+
+  it("lists the files that now have less (informational: never fails)", () => {
+    if (stale.length > 0) {
+      console.info(
+        `${stale.length} files have less hard-coded English than the baseline records:\n  ${stale.join("\n  ")}`,
+      );
+    }
+    expect(Array.isArray(stale)).toBe(true);
+  });
+
+  it("keeps excluded surfaces out of the baseline", () => {
+    expect(
+      Object.keys(baseline).filter((file) =>
+        EXCLUDED.some((prefix) => file.startsWith(prefix)),
+      ),
+    ).toEqual([]);
+  });
+});

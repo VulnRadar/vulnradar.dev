@@ -69,7 +69,6 @@ export type Resolved =
       route?: V4Route;
       documentedSessionOnly: boolean;
     }
-  | { kind: "legacy-v3"; path: string }
   | { kind: "unsupported-version"; version: string }
   | { kind: "other-api"; path: string };
 
@@ -179,9 +178,10 @@ export const V4_ROUTES: readonly V4Route[] = [
 ];
 
 /**
- * The 12 URLs that never move: each is registered or stored outside this
+ * The 13 URLs that never move: each is registered or stored outside this
  * codebase (OAuth consoles, Stripe, mail already sent, load balancers, nginx on
- * the IPv4-only host, image URLs in the database and on other people's pages).
+ * the IPv4-only host, image URLs in the database and on other people's pages,
+ * clients already installed).
  * Each stays a file at its own URL; none gets an alias row.
  */
 export const PERMALINKS: readonly Permalink[] = [
@@ -205,6 +205,9 @@ export const PERMALINKS: readonly Permalink[] = [
   { template: "/api/v3/openapi.json" },
   { template: "/api/version", csrfExempt: true, maintenance: true },
   { template: "/api/security-txt", csrfExempt: true, maintenance: true },
+  // New in 4.0.0 and fixed from the start: installed clients call it before
+  // they know which API version to use.
+  { template: "/api/health" },
 ];
 
 /**
@@ -252,7 +255,7 @@ export const INTERNAL_ANONYMOUS: readonly { template: string; why: string }[] =
     },
     {
       template: "/auth/oauth/:provider",
-      why: "Starts a sign-in with Google, GitHub or Discord. Linking one to a signed-in account is a POST carrying the current password.",
+      why: "Starts a sign-in with GitHub or Discord. Linking one to a signed-in account is a POST carrying the current password.",
     },
     {
       template: "/auth/discord",
@@ -343,228 +346,6 @@ export const DOCUMENTED_SESSION_ONLY: readonly string[] = [
   "/webhooks/:id/deliveries",
   "/webhooks/:id/rotate-secret",
 ];
-
-/**
- * Migration ratchet. Every /api/v3 route file that is not a permalink, as it
- * was before the move. A path in this list is decided by the 3.9.1 rules
- * (LEGACY_PUBLIC_API, a Bearer pass-through, the Bearer CSRF waiver) because
- * its file has not moved yet and a rewrite would 404. Each batch of moves
- * deletes its tails here; the list is empty when the last batch lands, and the
- * "legacy-v3" kind goes with it.
- */
-export const LEGACY_V3_TAILS: readonly string[] = [
-  "/account/ai-config",
-  "/account/delete",
-  "/account/discord",
-  "/account/github",
-  "/account/github/connect",
-  "/account/github/repos",
-  "/account/language",
-  "/account/notifications",
-  "/account/oauth/:provider",
-  "/account/posture-digest",
-  "/account/privacy",
-  "/account/share-privacy",
-  "/admin",
-  "/admin/activity",
-  "/admin/audit-log/export",
-  "/admin/backup",
-  "/admin/billing-overview",
-  "/admin/blocked-data",
-  "/admin/cleanup",
-  "/admin/contact-submissions",
-  "/admin/content",
-  "/admin/email-logs",
-  "/admin/engine-feedback/ai-tag-candidates",
-  "/admin/engine-feedback/checks",
-  "/admin/engine-feedback/checks/verdicts",
-  "/admin/engine-feedback/promoted-tags",
-  "/admin/engine-feedback/tags",
-  "/admin/error-logs",
-  "/admin/features",
-  "/admin/health",
-  "/admin/notifications",
-  "/admin/notifications/:id",
-  "/admin/queue-status",
-  "/admin/queue-status/cancel",
-  "/admin/scans/:id",
-  "/admin/staff-invites",
-  "/admin/support-tickets",
-  "/admin/teams",
-  "/admin/teams/:id",
-  "/admin/updater/apply",
-  "/admin/updater/status",
-  "/ai/chat",
-  "/ai/conversations",
-  "/ai/feedback",
-  "/ai/info",
-  "/assets",
-  "/auth/2fa/backup-codes",
-  "/auth/2fa/disable",
-  "/auth/2fa/email-send",
-  "/auth/2fa/email-setup",
-  "/auth/2fa/setup",
-  "/auth/2fa/verify",
-  "/auth/accept-tos",
-  "/auth/discord",
-  "/auth/forgot-password",
-  "/auth/impersonation-stop",
-  "/auth/login",
-  "/auth/logout",
-  "/auth/me",
-  "/auth/oauth/:provider",
-  "/auth/oauth/info",
-  "/auth/onboarding",
-  "/auth/resend-verification",
-  "/auth/reset-password",
-  "/auth/sessions",
-  "/auth/sessions/:id",
-  "/auth/sessions/ipv4",
-  "/auth/signup",
-  "/auth/staff-invite/:token",
-  "/auth/staff-oidc",
-  "/auth/staff-oidc/info",
-  "/auth/trusted-devices",
-  "/auth/trusted-devices/:id",
-  "/auth/update",
-  "/auth/verify-email",
-  "/badge/scans",
-  "/badge/site",
-  "/billing",
-  "/billing/plan-limits",
-  "/billing/subscription/cancel",
-  "/billing/subscription/reactivate",
-  "/billing/verify",
-  "/billing/verify/send",
-  "/browser/sessions",
-  "/browser/sessions/logs",
-  "/checkout/verify-subscription",
-  "/compare",
-  "/config/client",
-  "/contact",
-  "/dashboard",
-  "/data-request",
-  "/demo-scan",
-  "/domains",
-  "/domains/:id",
-  "/domains/:id/block",
-  "/domains/:id/scans",
-  "/domains/:id/verify",
-  "/finding-types",
-  "/history",
-  "/history/:id",
-  "/history/:id/delete",
-  "/history/:id/dns",
-  "/history/:id/ports",
-  "/history/:id/report",
-  "/history/:id/screenshot",
-  "/history/:id/share",
-  "/history/:id/share/publicly-listed",
-  "/history/:id/summary",
-  "/host/:hostname",
-  "/host/:hostname/trend",
-  "/keys",
-  "/keys/:id/reset-binding",
-  "/keys/:id/revoke",
-  "/keys/:id/rotate",
-  "/notifications",
-  "/notifications/active",
-  "/public-scans",
-  "/scan",
-  "/scan/authenticated",
-  "/scan/bulk",
-  "/scan/crawl",
-  "/scan/crawl/discover",
-  "/scan/discover",
-  "/scan/discover/progress/:requestId",
-  "/scan/feedback",
-  "/scan/github",
-  "/scan/github-issue",
-  "/scan/github/history",
-  "/scan/import-spec",
-  "/scan/remediation",
-  "/scan/remediation/bulk",
-  "/scan/reputation",
-  "/scan/screenshot/:id",
-  "/scan/status/:id",
-  "/scan/tags",
-  "/scan/verify",
-  "/scan/verify-batch",
-  "/schedules",
-  "/shared/:token",
-  "/shared/:token/screenshot",
-  "/shares",
-  "/stripe/setup-products",
-  "/stripe/setup-webhook",
-  "/support-tickets",
-  "/support-tickets/:id",
-  "/support-tickets/:id/shares",
-  "/support-tickets/:id/translate",
-  "/teams",
-  "/teams/accept-invite",
-  "/teams/avatar/:teamId",
-  "/teams/invitations",
-  "/teams/member-scans",
-  "/teams/members",
-  "/teams/teammates",
-  "/webhooks",
-  "/webhooks/:id",
-  "/webhooks/:id/deliveries",
-  "/webhooks/:id/rotate-secret",
-];
-
-/**
- * The API entries PUBLIC_PATHS carried in 3.9.1, for the paths still decided
- * by the old rules. This is the only copy: lib/config/public-paths.ts holds
- * pages and nothing else. tests/repo/public-surface-diff.test.ts compares it
- * with a frozen copy of the 3.9.1 list, which differs in two recorded entries
- * (landing-contact is deleted, account/language was made public after 3.9.1).
- * Each is a prefix: isLegacyPublicApi() is the `startsWith` the middleware
- * applied to the whole list, including the over-broad ones ("/api/v3/badge"
- * also covers badge/scans) that the exact INTERNAL_ANONYMOUS list
- * deliberately does not carry forward.
- */
-export const LEGACY_PUBLIC_API: readonly string[] = [
-  "/api/v3/auth/login",
-  "/api/v3/auth/signup",
-  "/api/v3/auth/forgot-password",
-  "/api/v3/auth/reset-password",
-  "/api/v3/auth/accept-tos",
-  "/api/v3/auth/2fa/verify",
-  "/api/v3/auth/verify-email",
-  "/api/v3/auth/resend-verification",
-  "/api/v3/auth/discord",
-  "/api/v3/auth/discord/callback",
-  "/api/v3/auth/oauth",
-  "/api/v3/auth/staff-oidc",
-  "/api/v3/auth/2fa/email-send",
-  "/api/v3/health",
-  "/api/version",
-  "/api/security-txt",
-  "/api/v3/whoami-ip",
-  "/api/v3/account/language",
-  "/api/v3/openapi.json",
-  "/api/v3/billing/plan-limits",
-  "/api/v3/config/client",
-  "/api/v3/webhooks/stripe",
-  "/api/v3/stripe/setup-webhook",
-  "/api/v3/stripe/setup-products",
-  "/api/v3/shared",
-  "/api/v3/public-scans",
-  "/api/v3/demo-scan",
-  "/api/v3/contact",
-  "/api/v3/badge",
-  "/api/v3/avatar",
-  "/api/v3/finding-types",
-  "/api/v3/ai/info",
-  "/api/v3/account/unsubscribe",
-  "/api/v3/auth/staff-invite",
-  "/api/v3/host",
-];
-
-export function isLegacyPublicApi(pathname: string): boolean {
-  return LEGACY_PUBLIC_API.some((entry) => pathname.startsWith(entry));
-}
 
 /** The one tail served by two handlers, split on whether a Bearer header came. */
 const BEARER_SPLIT_TAIL = "/auth/me";
@@ -668,7 +449,8 @@ function matchPermalink(path: string): Permalink | null {
  *      row's `except` segments, so /api/v3/badge/scans is not the badge token
  *   3. /api/v4: unsupported while "v4" is not in `supportedVersions`
  *   4. /api/internal
- *   5. /api/v3: legacy while the file has not moved, otherwise an alias
+ *   5. /api/v3: an alias, to /api/v4 for a public operation (auth/me only
+ *      with a Bearer) and to /api/internal for everything else
  *   6. any other /api/v<digits>: unsupported
  *   7. anything else under /api
  *
@@ -710,8 +492,6 @@ export function resolveApiPath(
   }
 
   if (head === "v3") {
-    if (matchesAny(LEGACY_V3_TAILS, tail)) return { kind: "legacy-v3", path };
-
     const route = matchV4(tail);
     if (route && (tail !== BEARER_SPLIT_TAIL || bearer)) {
       return {

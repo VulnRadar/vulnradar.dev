@@ -31,10 +31,6 @@ export interface ProfileUser {
   discordAvatarUrl?: string | null;
   /** False only for an OAuth-only account that never set a password. */
   hasPassword?: boolean;
-  googleId?: string | null;
-  googleEmail?: string | null;
-  googleName?: string | null;
-  googleAvatarUrl?: string | null;
   githubId?: string | null;
   githubEmail?: string | null;
   githubName?: string | null;
@@ -235,7 +231,8 @@ export type ProfileTab =
   | "developer"
   | "notifications"
   | "privacy"
-  | "ai";
+  | "ai"
+  | "data";
 
 /**
  * Edits held for the profile page's save bar. The name, the email and the
@@ -256,6 +253,24 @@ export interface PendingChanges {
   digestEmailEnabled?: boolean;
 }
 
+/**
+ * How many fields the save bar is holding. The Posture Digest switch writes
+ * two columns (users.digest_email_enabled and
+ * notification_preferences.email_posture_digest, see the Notifications tab),
+ * so the mirror is not counted or one switch read as two changes.
+ */
+export function countPendingChanges(pending: PendingChanges): number {
+  const notifications = Object.keys(pending.notifications ?? {}).filter(
+    (key) => key !== "email_posture_digest",
+  ).length;
+  return (
+    notifications +
+    (pending.scansPrivateByDefault !== undefined ? 1 : 0) +
+    (pending.sharePubliclyListedByDefault !== undefined ? 1 : 0) +
+    (pending.digestEmailEnabled !== undefined ? 1 : 0)
+  );
+}
+
 // Common props for all profile tab components
 export interface ProfileTabProps {
   user: ProfileUser | null;
@@ -271,8 +286,6 @@ export interface ProfileTabProps {
   saveKey?: number; // Incremented after successful save to update original values in child components
   // Pre-loaded data from parent to avoid loading delays
   preloadedApiKeys?: ApiKey[];
-  preloadedWebhooks?: WebhookItem[];
-  preloadedSchedules?: ScheduleItem[];
   preloadedNotifPrefs?: NotificationPrefs | null;
   preloadedBillingInfo?: BillingInfo | null;
   preloadedDataReqInfo?: DataRequestInfo | null;
@@ -285,8 +298,6 @@ export interface ProfileTabProps {
    *  PUT /api/v3/account/posture-digest. */
   preloadedDigestEmailEnabled?: boolean | null;
   setApiKeys?: React.Dispatch<React.SetStateAction<ApiKey[]>>;
-  setWebhooks?: React.Dispatch<React.SetStateAction<WebhookItem[]>>;
-  setSchedules?: React.Dispatch<React.SetStateAction<ScheduleItem[]>>;
   setNotifPrefs?: React.Dispatch<
     React.SetStateAction<NotificationPrefs | null>
   >;

@@ -90,7 +90,12 @@ export function ResetPasswordForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      data-skeleton-section="form"
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="password">New password</Label>
         <div className="relative">
@@ -167,7 +172,7 @@ export function ResetPasswordForm({
             <Link
               href="/forgot-password"
               className={cn(
-                "inline-block rounded text-sm font-medium text-foreground hover:text-primary",
+                "-my-1.5 inline-block rounded py-1.5 text-sm font-medium text-foreground hover:text-primary",
                 transitions.colors,
                 authFocusRing,
               )}

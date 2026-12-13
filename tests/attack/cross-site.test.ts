@@ -24,14 +24,19 @@
  */
 import { describe, it, expect } from "vitest";
 import { mutatingHandlers, type MutatingHandler } from "../_helpers/api-routes";
-import { matchV4, resolveApiPath } from "@/lib/api/route-registry";
+import { PREFIX, resolveApiPath } from "@/lib/api/route-registry";
+import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 import { AUTH_SESSION_COOKIE_NAME } from "@/lib/config/constants";
 
 const BASE = process.env.VULNRADAR_ATTACK_URL?.replace(/\/+$/, "");
 
-/** A path the router serves for a route template. */
+/**
+ * A path the router serves for a route template. While v4 is not switched
+ * on, a file under app/api/v4 is reachable only through its v3 alias, so
+ * that is the URL attacked.
+ */
 function concretePath(template: string): string {
-  return template
+  const path = template
     .split("/")
     .map((segment) => {
       if (segment.startsWith(":"))
@@ -40,23 +45,22 @@ function concretePath(template: string): string {
       return segment;
     })
     .join("/");
+  return !CONFIG_API_SUPPORTED_VERSIONS.includes("v4") &&
+    path.startsWith(`${PREFIX.V4}/`)
+    ? `${PREFIX.V3}${path.slice(PREFIX.V4.length)}`
+    : path;
 }
 
-/**
- * Whether the registry, the source of truth middleware reads, exempts a path
- * from the Origin check. A v3 file that has not moved yet answers for the
- * operation it will become.
- */
+/** Whether the registry, the source of truth middleware reads, exempts a path from the Origin check. */
 function registryCsrfExempt(path: string): boolean {
-  const resolved = resolveApiPath(path, false, []);
+  const resolved = resolveApiPath(path, false, CONFIG_API_SUPPORTED_VERSIONS);
   switch (resolved.kind) {
     case "permalink":
       return resolved.link.csrfExempt === true;
     case "v4":
-    case "alias":
       return resolved.route?.csrfExempt === true;
-    case "legacy-v3":
-      return matchV4(path.slice("/api/v3".length))?.csrfExempt === true;
+    case "alias":
+      return resolved.target === "v4" && resolved.route?.csrfExempt === true;
     default:
       return false;
   }
@@ -64,14 +68,13 @@ function registryCsrfExempt(path: string): boolean {
 
 /**
  * Whether a Bearer key belongs to the space a path resolves to, which is what
- * lets it stand in for the Origin header: v4, its v3 aliases and legacy v3,
- * as middleware's acceptsBearer() decides. Anywhere else a key waives nothing.
+ * lets it stand in for the Origin header: v4 and its v3 aliases, as
+ * middleware's acceptsBearer() decides. Anywhere else a key waives nothing.
  */
 function registryAcceptsBearer(path: string): boolean {
-  const resolved = resolveApiPath(path, true, []);
+  const resolved = resolveApiPath(path, true, CONFIG_API_SUPPORTED_VERSIONS);
   return (
     resolved.kind === "v4" ||
-    resolved.kind === "legacy-v3" ||
     (resolved.kind === "alias" && resolved.target === "v4")
   );
 }
@@ -162,8 +165,8 @@ describe("the walk", () => {
     // unsubscribe link carries its own token, the demo scan is anonymous.
     expect(exempt.map(label).sort()).toEqual([
       "POST /api/v3/account/unsubscribe",
-      "POST /api/v3/demo-scan",
       "POST /api/v3/webhooks/stripe",
+      "POST /api/v4/demo-scan",
     ]);
   });
 });

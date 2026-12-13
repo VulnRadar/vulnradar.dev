@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A wildcard origin with no credentials on a public static asset is what fonts and CDNs are supposed to send.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

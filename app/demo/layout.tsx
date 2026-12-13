@@ -2,12 +2,18 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DemoShell } from "@/components/demo/demo-shell";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { SoftwareStructuredData } from "@/components/seo/structured-data";
+import {
+  SoftwareStructuredData,
+  WebPageStructuredData,
+} from "@/components/seo/structured-data";
+
+const TITLE = "Live Demo: Scan Any URL Without an Account";
+const DESCRIPTION =
+  "Run a real scan of any public URL without signing up. Same detection engine as the full scanner, with the response evidence and a fix for every finding.";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Live Demo: Scan Any URL Without an Account",
-  description:
-    "Run a real scan of any public URL without signing up. Same detection engine as the full scanner, with the response evidence and a fix for every finding.",
+  title: TITLE,
+  description: DESCRIPTION,
   path: "/demo",
   keywords: [
     "free website security scan",
@@ -24,6 +30,12 @@ export default async function DemoLayout({
   const nonce = (await headers()).get("x-nonce") ?? "";
   return (
     <>
+      <WebPageStructuredData
+        path="/demo"
+        name={TITLE}
+        description={DESCRIPTION}
+        nonce={nonce}
+      />
       <SoftwareStructuredData nonce={nonce} />
       <DemoShell>{children}</DemoShell>
     </>

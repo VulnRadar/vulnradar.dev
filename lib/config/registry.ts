@@ -47,6 +47,7 @@ import {
   CONFIG_SEO_OG_IMAGE,
   CONFIG_SEO_OG_IMAGE_WIDTH,
   CONFIG_SEO_OG_IMAGE_HEIGHT,
+  CONFIG_SEO_OG_IMAGE_ALT,
   CONFIG_SEO_TWITTER_HANDLE,
   CONFIG_SEO_GITHUB_URL,
   CONFIG_SEO_GOOGLE_VERIFICATION,
@@ -229,6 +230,7 @@ import {
   CONFIG_CLEANUP_REVOKED_API_KEYS_RETENTION_DAYS,
   CONFIG_CLEANUP_DATA_REQUESTS_RETENTION_DAYS,
   CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS,
+  CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS,
   CONFIG_CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS,
   CONFIG_CLEANUP_SECURITY_ALERTS_RETENTION_DAYS,
   CONFIG_CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS,
@@ -335,7 +337,11 @@ import {
  * rebuild picks up the source constant, never the saved row. A build-tier
  * entry is a *reference* record of a compiled value: the running app uses
  * the compiled default (or, for keys with `env`, that build-time override)
- * until someone edits lib/config/config-values.ts and rebuilds. The admin
+ * until someone edits lib/config/config-values.ts and rebuilds. The one
+ * exception is an `env` that is a server-only name rather than NEXT_PUBLIC_*:
+ * it is read on each request with no rebuild (today only the two
+ * search-engine verification tokens, SEO_GOOGLE_VERIFICATION and
+ * SEO_BING_VERIFICATION). The admin
  * settings page shows these read-only, naming CONFIG_<KEY> and `env`, and
  * the admin API refuses to save one (see isWritableSetting). APP_URL is the
  * one exception: serverAppUrl() in lib/config/server-app-url.ts reads the
@@ -410,13 +416,22 @@ export interface SettingDefinition {
 }
 
 /**
- * Help text for one social-account entry. Nine of them say the same three
+ * Help text for one social-account entry. Most of them say the same three
  * things (what it does, where it appears, and that empty means off), so they
  * are built rather than pasted; only the platform name and the example URL
  * differ.
  */
 function socialHelp(platform: string, example: string): string {
   return `Your ${platform} account, shown as an icon link in the footer and on the landing page and listed in the site's structured data as an account of this organisation. Leave empty to hide it. Must be an absolute https URL, such as ${example}.`;
+}
+
+/**
+ * socialHelp for the two platforms whose shipped account is unconfirmed as
+ * VulnRadar's (see SocialLink.identity in client-constants.ts): the shipped
+ * URL is a link only, any other URL is published in the structured data.
+ */
+function unconfirmedSocialHelp(platform: string, example: string): string {
+  return `Your ${platform} account, shown as an icon link in the footer and on the landing page. The shipped VulnRadar account shows as a link only; any other URL is also listed in the site's structured data as an account of this organisation. Leave empty to hide it. Must be an absolute https URL, such as ${example}.`;
 }
 
 /**
@@ -480,7 +495,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_PAUSE_LOGINS,
     group: "Operations",
     label: "Pause new logins",
-    help: "Stops non-staff accounts starting a new session: password login, the second-factor step, and the Google, GitHub and Discord sign-in callbacks. Staff accounts are exempt, so you can always get back in. Sessions that already exist are NOT revoked and keep working: a pause is meant to be reversible, and signing everyone out is a separate, destructive act. Revoke sessions from the user panel if that is what you actually want.",
+    help: "Stops non-staff accounts starting a new session: password login, the second-factor step, and the GitHub and Discord sign-in callbacks. Staff accounts are exempt, so you can always get back in. Sessions that already exist are NOT revoked and keep working: a pause is meant to be reversible, and signing everyone out is a separate, destructive act. Revoke sessions from the user panel if that is what you actually want.",
   },
   PAUSE_LOGINS_MESSAGE: {
     tier: "runtime",
@@ -557,7 +572,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_APP_URL,
     group: "General",
     label: "Public application URL",
-    help: "Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub, Google and Discord sign-in and connect redirects and by staff SSO, and by nothing else. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else reads NEXT_PUBLIC_APP_URL as it was at build time (or the compiled CONFIG_APP_URL), so set that env var and rebuild to change it.",
+    help: "Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects and by staff SSO, and by nothing else. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else reads NEXT_PUBLIC_APP_URL as it was at build time (or the compiled CONFIG_APP_URL), so set that env var and rebuild to change it.",
     superAdminOnly: true,
   },
   APP_REPO: {
@@ -639,7 +654,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SOCIAL_TIKTOK_URL,
     group: "Social",
     label: "TikTok profile URL",
-    help: socialHelp("TikTok", "https://www.tiktok.com/@handle"),
+    help: unconfirmedSocialHelp("TikTok", "https://www.tiktok.com/@handle"),
     env: "NEXT_PUBLIC_SOCIAL_TIKTOK_URL",
     max: 200,
   },
@@ -649,7 +664,10 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SOCIAL_INSTAGRAM_URL,
     group: "Social",
     label: "Instagram profile URL",
-    help: socialHelp("Instagram", "https://www.instagram.com/handle/"),
+    help: unconfirmedSocialHelp(
+      "Instagram",
+      "https://www.instagram.com/handle/",
+    ),
     env: "NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL",
     max: 200,
   },
@@ -852,6 +870,16 @@ export const SETTINGS_REGISTRY = {
     min: 200,
     max: 4096,
   },
+  SEO_OG_IMAGE_ALT: {
+    tier: "build",
+    type: "string",
+    default: CONFIG_SEO_OG_IMAGE_ALT,
+    group: "SEO",
+    label: "Social card alt text",
+    help: "One plain sentence saying what the social card image shows, for people who cannot see it. Keep it under 420 characters.",
+    min: 1,
+    max: 420,
+  },
   SEO_TWITTER_HANDLE: {
     tier: "build",
     type: "string",
@@ -876,8 +904,8 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SEO_GOOGLE_VERIFICATION,
     group: "SEO",
     label: "Google verification token",
-    help: "Search Console ownership token. Leave empty to skip the meta tag.",
-    env: "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION",
+    help: "Search Console ownership token. Leave empty to skip the meta tag. GOOGLE_SITE_VERIFICATION on the running server is read on each request, so it needs no rebuild; NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION still works when set at build time.",
+    env: "GOOGLE_SITE_VERIFICATION",
     max: 128,
   },
   SEO_BING_VERIFICATION: {
@@ -886,8 +914,8 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SEO_BING_VERIFICATION,
     group: "SEO",
     label: "Bing verification token",
-    help: "Bing Webmaster ownership token. Leave empty to skip the meta tag.",
-    env: "NEXT_PUBLIC_BING_SITE_VERIFICATION",
+    help: "Bing Webmaster ownership token. Leave empty to skip the meta tag. BING_SITE_VERIFICATION on the running server is read on each request, so it needs no rebuild; NEXT_PUBLIC_BING_SITE_VERIFICATION still works when set at build time.",
+    env: "BING_SITE_VERIFICATION",
     max: 128,
   },
   SEO_LOCALE: {
@@ -905,8 +933,8 @@ export const SETTINGS_REGISTRY = {
     type: "string",
     default: CONFIG_SEO_LANGUAGE,
     group: "SEO",
-    label: "HTML language",
-    help: 'Value of the lang attribute on the html element, for example "en".',
+    label: "Content language",
+    help: "The language the site's content is written in, for example \"en\". It is published as inLanguage and availableLanguage in the structured data. The lang attribute of the html element is separate and follows each reader's language.",
     min: 2,
     max: 16,
   },
@@ -995,7 +1023,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_FEATURE_EMAIL_NOTIFICATIONS,
     group: "Features",
     label: "Email notifications",
-    help: "Transactional mail other than authentication. Security mail is always sent.",
+    help: "Switches off optional notification mail: scan results, scheduled scans, API key and usage notices, webhook alerts, team and product mail. Security mail is always sent: sign-in, password, two-factor, session and account changes. Each user's own notification preferences still apply on top of this.",
   },
   FEATURE_DOMAIN_VERIFICATION: {
     tier: "runtime",
@@ -1047,7 +1075,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SCHEDULED_BACKUP_ENABLED,
     group: "Features",
     label: "Scheduled database backups",
-    help: "Take an automatic pg_dump backup on a fixed interval, independent of migrations and the admin-triggered manual backup. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.",
+    help: "Take an automatic pg_dump backup whenever the newest one in BACKUP_DIR is older than the backup interval, independent of migrations and the admin-triggered manual backup. It looks shortly after the app starts and every few minutes after, so a deployment that restarts often still gets backups. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.",
   },
 
   // BILLING
@@ -1702,7 +1730,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_RATE_LIMIT_LOGIN_ATTEMPTS,
     group: "Rate Limits",
     label: "Login attempts per window",
-    help: "Failed logins allowed from one IP before it is locked out for the rest of the window.",
+    help: "Login attempts allowed from one IP before it is locked out for the rest of the window. The lock on a single address is derived from this and its window: a larger allowance over a longer window, shared across every IP and counted for any address typed, registered or not, so two attempts cannot tell whether an account exists.",
     min: 1,
     max: 100,
   },
@@ -1992,7 +2020,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_RATE_LIMIT_ADMIN_REAUTH_ATTEMPTS,
     group: "Rate Limits",
     label: "Admin re-auth attempts per window",
-    help: "Password attempts allowed at the admin panel's re-auth gate before it locks out for the rest of the window.",
+    help: "Wrong passwords allowed at the admin panel's re-auth gate before it locks out for the rest of the window. Only a wrong password counts, and only on actions that ask for one: edits that need no password (a note, a badge, a name) do not spend it.",
     min: 1,
     max: 100,
   },
@@ -3287,7 +3315,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_BADGE_CACHE_MAX_AGE_SECONDS,
     group: "Advanced",
     label: "Badge cache max age (seconds)",
-    help: "How long a CDN or browser caches the embeddable SVG scan-status badge and its JSON stats before re-fetching. Shorten for fresher badges on a frequently-rescanned target, lengthen to cut load on a high-traffic README badge.",
+    help: "How long a CDN or browser caches the embeddable SVG scan-status badge before re-fetching. The badge route caps it at 300 seconds, so a badge edit or a new scan shows within five minutes; set it lower for fresher badges on a frequently rescanned target.",
     min: 0,
     max: 604800,
   },
@@ -3297,7 +3325,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_ADMIN_ALERT_WEBHOOK_URL,
     group: "Advanced",
     label: "Admin alert webhook URL",
-    help: "Receives a signed POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). Points at any endpoint that accepts an incoming webhook: Slack, Discord, PagerDuty, a SIEM. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.",
+    help: "Receives a POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). A Slack webhook URL gets a plain text message, a Discord one gets a message that cannot mention anyone, and any other endpoint (PagerDuty, a SIEM, your own receiver) gets the event as JSON. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.",
     max: 2048,
     secret: true,
   },
@@ -3307,7 +3335,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_ADMIN_ALERT_WEBHOOK_SECRET,
     group: "Advanced",
     label: "Admin alert webhook secret",
-    help: "Optional. When set, each alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so the receiver can verify it actually came from this app.",
+    help: "Optional. When set, each JSON alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so a receiver you built can verify it actually came from this app. Slack and Discord alerts are not signed: those two authenticate by the secret inside their URL.",
     max: 256,
     secret: true,
   },
@@ -3433,7 +3461,17 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS,
     group: "Advanced",
     label: "Admin audit log retention (days)",
-    help: "How long admin audit trail rows are kept before cleanup purges them.",
+    help: "How long staff actions in the audit log are kept before cleanup archives and removes them. System, user and integration events flagged warning or critical are kept this long too, then removed without an archive.",
+    min: 1,
+    max: 3650,
+  },
+  CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS,
+    group: "Advanced",
+    label: "Routine system event retention (days)",
+    help: "How long routine (info) system, user and integration events in the audit log are kept before cleanup removes them. They are never archived.",
     min: 1,
     max: 3650,
   },
@@ -3483,7 +3521,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_CLEANUP_SCAN_FINDING_FEEDBACK_RETENTION_DAYS,
     group: "Advanced",
     label: "Scan finding feedback retention (days)",
-    help: "How long engine accuracy-feedback rows are kept before cleanup purges them. Raise this on lower scan volume so enough feedback accumulates before rows are purged.",
+    help: "How long engine accuracy-feedback rows are kept before cleanup purges them. Two kinds never age out: a user's false-positive verdict, because it is the instruction that keeps that finding hidden, and a row the AI verifier wrote. Both are removed with the account. Raise this on lower scan volume so enough feedback accumulates before the rest is purged.",
     min: 1,
     max: 3650,
   },
@@ -3546,7 +3584,7 @@ export const SETTINGS_REGISTRY = {
  */
 export const NEVER_CONFIGURABLE = {
   AI_BOT_NAME:
-    "The assistant introduces itself by this name in its own welcome message, in the aria-label of every control in the chat panel, and in the product tour's copy about it. All three are client components that read the build-time constant, so a runtime edit would rename it in a settings row and nowhere the reader can see. Edit it in config-values.ts and rebuild.",
+    "The assistant introduces itself by this name in its own welcome message, and in the aria-label of every control in the chat panel. Both are client components that read the build-time constant, so a runtime edit would rename it in a settings row and nowhere the reader can see. Edit it in config-values.ts and rebuild.",
   APP_VERSION:
     "Describes the running code. Editing it makes the app lie about itself.",
   EXTENSION_REPO:
@@ -3572,11 +3610,11 @@ export const NEVER_CONFIGURABLE = {
   API_KEY_PREFIX:
     "Issued keys carry the old prefix. Changing it invalidates every existing key lookup.",
   API_VERSION:
-    "The version this server advertises: every public entry of the API route map, every documentation sample and every default base URL is built from it at module load, and Next inlines those paths into the client bundle at build time. A runtime edit would change what the server says and leave every already-loaded page calling the old paths. It moves no directory: a value naming a version whose routes do not exist advertises URLs that return 404.",
+    "The version this server advertises: every documentation sample, every default base URL and each public entry of the API route map that no longer calls its v3 alias is built from it at module load, and Next inlines those paths into the client bundle at build time. A runtime edit would change what the server says and leave every already-loaded page calling the old paths. It moves no directory: a value naming a version whose routes do not exist advertises URLs that return 404.",
   API_CURRENT_VERSION:
     "An alias of API_VERSION with the same meaning, kept because the documentation and the client constants read this name.",
   API_SUPPORTED_VERSIONS:
-    "The versions the router answers. A version is listed only once its routes exist and its contract is complete, so an edit cannot make an unfinished one reachable early: the router refuses an unlisted version with a 404 that names it. Middleware reads the list at the edge, where a runtime edit would not reach it.",
+    "The versions the router answers: v4, and v3 through its aliases for as long as this instance keeps answering it, which without API_V3_SUNSET_ENFORCE is always. A version is listed only once its routes exist and its contract is complete, so an edit cannot make an unfinished one reachable early: the router refuses an unlisted version with a 404 that names it. Middleware reads the list at the edge, where a runtime edit would not reach it.",
   API_INTERNAL_PREFIX:
     "Where the web app's own routes live. Middleware, the route registry and the API route map all spell it, and the route files sit in a directory of that name, so changing it is a directory move and not a setting.",
   API_V3_DEPRECATED_AT:
@@ -3642,7 +3680,7 @@ export const NEVER_CONFIGURABLE = {
   DISCORD_OAUTH_STATE_TTL_SECONDS:
     "Anti-replay window on the signed Discord-connect OAuth state token; widening it at runtime weakens CSRF/replay protection on a login flow.",
   OAUTH_STATE_TTL_SECONDS:
-    "Anti-replay window on the signed Google/GitHub/Discord sign-in OAuth state token; same reasoning as DISCORD_OAUTH_STATE_TTL_SECONDS.",
+    "Anti-replay window on the signed GitHub/Discord sign-in OAuth state token; same reasoning as DISCORD_OAUTH_STATE_TTL_SECONDS.",
   OAUTH_STATE_CLOCK_SKEW_SECONDS:
     "Maximum forward clock skew accepted on an OAuth state token before it's treated as forged; widening it at runtime weakens the same anti-forgery check.",
   TOTP_VERIFY_WINDOW:
@@ -3653,7 +3691,7 @@ export const NEVER_CONFIGURABLE = {
     "Read directly from the shipped constant in lib/notifications/posture-digest.ts, so a runtime admin edit would not move the digest window.",
   BROADCAST_RESEND_COOLDOWN_MINUTES:
     "A safety interlock, not a preference: it is the only thing stopping a second click from mailing the entire user base the same announcement again, and it is enforced inside the claiming UPDATE so two concurrent clicks cannot both win. An admin control for it would be a control for switching it off, on the same screen as the button it protects. Change it in config-values.ts and rebuild.",
-  // The seven below were runtime-tier entries in SETTINGS_REGISTRY, which
+  // The five below were runtime-tier entries in SETTINGS_REGISTRY, which
   // promises effect within the resolver's 30 second TTL. None of them had a
   // getSetting reader, so each was an admin control that saved successfully
   // and changed nothing. Listed here, in the same form as the entries above,
@@ -3667,10 +3705,6 @@ export const NEVER_CONFIGURABLE = {
     "Read directly from the shipped constant by every route that clamps a page size (admin content, email logs, error logs, public scans), so a runtime admin edit would not raise or lower any of their caps.",
   MAX_EMAIL_LENGTH:
     "Reached only through the DATABASE limits object in lib/config/constants.ts, never through the resolver, and it must stay at or below the email column's own 255 character width regardless.",
-  SITE_NOTIFICATION_DEFAULT_DISMISS_DAYS:
-    "components/shared/site-notifications.tsx hardcodes the 30 day fallback in the browser, where no server-side resolver runs, so a runtime admin edit would not change how long a dismissed banner stays dismissed.",
-  BILLING_HISTORY_PAGE_SIZE:
-    "Nothing reads it: there is no invoice/payment history route to page through yet, so the setting describes behaviour that does not exist.",
   ENTERPRISE_EMAIL:
     "Nothing renders it. The address is exported from lib/config/constants.ts and reaches no page, template or email, so editing it here changed nothing anywhere.",
   SCAN_SCREENSHOT_VIEWPORT_WIDTH:

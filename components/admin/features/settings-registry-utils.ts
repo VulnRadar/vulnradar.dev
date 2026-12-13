@@ -168,15 +168,21 @@ export function isMultilineSetting(key: string): boolean {
  * Where a compiled value actually comes from, for the read-only row that
  * replaces an input nothing would read. Every build-tier entry's default is
  * the CONFIG_ constant of the same name (registry.test.ts holds the registry
- * to that), and `env` is the build-time override when there is one.
+ * to that), and `env` is the build-time override when there is one. The
+ * exception is a server-only name (no NEXT_PUBLIC_ prefix, today only the two
+ * search-engine verification tokens): the server reads it on each request, so
+ * `envAtBuild` is false and no rebuild is involved.
  */
 export function compiledSourceFor(key: SettingKey): {
   constant: string;
   env: string | null;
+  envAtBuild: boolean;
 } {
+  const env = (SETTINGS_REGISTRY[key] as SettingDefinition).env ?? null;
   return {
     constant: `CONFIG_${key}`,
-    env: (SETTINGS_REGISTRY[key] as SettingDefinition).env ?? null,
+    env,
+    envAtBuild: env !== null && env.startsWith("NEXT_PUBLIC_"),
   };
 }
 
@@ -202,6 +208,26 @@ export function settingMatchesQuery(key: SettingKey, query: string): boolean {
 // ---------------------------------------------------------------------
 // Layout blocks: plan matrix, rate-limit pairs, single fields
 // ---------------------------------------------------------------------
+
+/** Help up to this long prints under the label; longer help sits behind an InfoHint. */
+export const SETTING_HELP_INLINE_MAX = 110;
+export type HelpPlacement = "inline" | "hint";
+
+/**
+ * Where a row's help goes. Operations holds the incident switches, whose help
+ * an operator reads mid-incident, and a switch's help says what turning it off
+ * does (the same consequence `isDestructiveToggle` confirms), so both stay
+ * printed at any length. Everything else describes what a number or string
+ * means, and a reader who skips it can still set the value.
+ */
+export function settingHelpPlacement(def: {
+  group: string;
+  type: string;
+  help: string;
+}): HelpPlacement {
+  if (def.group === "Operations" || def.type === "bool") return "inline";
+  return def.help.length <= SETTING_HELP_INLINE_MAX ? "inline" : "hint";
+}
 
 /** Registry key token for each plan, in the order plans are sold. */
 export const PLAN_KEY_TOKENS = [

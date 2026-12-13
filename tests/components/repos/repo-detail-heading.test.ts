@@ -53,12 +53,13 @@ describe("repo detail headings", () => {
   });
 
   it("keeps the demoted name looking like the title", () => {
-    const [paragraph, heading] = [
-      src.match(/<p\s+title=\{repo\.fullName\}\s+className="([^"]+)"/),
-      src.match(/<h1\s+title=\{repo\.fullName\}\s+className="([^"]+)"/),
-    ];
-    expect(paragraph).not.toBeNull();
-    expect(heading).not.toBeNull();
-    expect(paragraph![1]).toBe(heading![1]);
+    // Both read the one titleClass, so the paragraph cannot drift from the h1.
+    expect(src).toMatch(
+      /<p title=\{repo\.fullName\} className=\{titleClass\}>/,
+    );
+    expect(src).toMatch(
+      /<h1 title=\{repo\.fullName\} className=\{titleClass\}>/,
+    );
+    expect(src).toMatch(/const titleClass =\s*"[^"]*font-mono[^"]*"/);
   });
 });

@@ -1,0 +1,5 @@
+{
+  "kind": "true-case",
+  "type": "rest-api",
+  "note": "An API root that answers 404 with RFC 9457 problem details is still an API."
+}

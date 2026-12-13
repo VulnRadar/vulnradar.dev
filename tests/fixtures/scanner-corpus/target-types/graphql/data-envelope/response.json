@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/graphql/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/graphql-response+json"
+  },
+  "body": "{\"data\":{\"__typename\":\"Query\"}}"
+}

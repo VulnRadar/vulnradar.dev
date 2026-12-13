@@ -17,7 +17,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { PLANS, getPaidPlans, getFreePlan } from "@/lib/billing/plans";
+import { PLANS, getPaidPlans, getFreePlan } from "@/lib/billing/catalog";
 import { BILLING_HISTORY_RETENTION } from "@/lib/config/client-constants";
 import { SEO_TWITTER_HANDLE, SOCIAL_LINKS } from "@/lib/config/constants";
 import {
@@ -214,9 +214,11 @@ describe("signup description", () => {
       ...(await original<typeof import("@/lib/config/constants")>()),
       BILLING_PLAN_LIMITS: { free },
     }));
-    const { metadata } = await import("@/app/signup/layout");
+    vi.doMock("next/headers", () => ({ headers: async () => new Headers() }));
+    const { generateMetadata } = await import("@/app/signup/layout");
     vi.doUnmock("@/lib/config/constants");
-    return String(metadata.description);
+    vi.doUnmock("next/headers");
+    return String((await generateMetadata()).description);
   }
 
   it("states the configured number", async () => {

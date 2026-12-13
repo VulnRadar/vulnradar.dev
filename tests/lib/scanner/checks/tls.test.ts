@@ -31,11 +31,12 @@ vi.mock("@/lib/scanner/safe-fetch", async (importOriginal) => {
   return {
     ...actual,
     validateScanTarget: vi.fn(),
+    safeFetch: vi.fn(),
   };
 });
 
 import * as tls from "tls";
-import { validateScanTarget } from "@/lib/scanner/safe-fetch";
+import { safeFetch, validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { SCANNER_UA, SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 import {
   checkHttpUpgradeToHttps,
@@ -48,10 +49,14 @@ import {
 
 const tlsMock = vi.mocked(tls);
 const validateScanTargetMock = vi.mocked(validateScanTarget);
+const safeFetchMock = vi.mocked(safeFetch);
 
 beforeEach(() => {
   tlsMock.connect.mockReset();
   validateScanTargetMock.mockReset();
+  // No HTTPS answer unless a test gives one: the finding keeps its medium.
+  safeFetchMock.mockReset();
+  safeFetchMock.mockRejectedValue(new Error("no https in this test"));
   validateScanTargetMock.mockResolvedValue({
     safe: true,
     resolvedIp: "127.0.0.1",
@@ -153,6 +158,178 @@ describe("checkHttpUpgradeToHttps", () => {
     } finally {
       await close(server);
     }
+  });
+
+  describe("redirect chains", () => {
+    type Answer = (port: number) => { status: number; location?: string };
+
+    /** One local port plays apex and www, told apart by the Host header. */
+    async function serveChain(answers: Record<string, Answer>) {
+      const seen: string[] = [];
+      let port = 0;
+      const started = await listen((req, res) => {
+        const host = String(req.headers.host).split(":")[0];
+        seen.push(host);
+        const a = answers[host]?.(port) ?? { status: 404 };
+        res.writeHead(a.status, a.location ? { Location: a.location } : {});
+        res.end();
+      });
+      port = started.port;
+      return { ...started, seen };
+    }
+
+    it("follows http://example.com -> http://www.example.com -> https:// and finds nothing", async () => {
+      const { server, port, seen } = await serveChain({
+        "example.com": (p) => ({
+          status: 301,
+          location: `http://www.example.com:${p}/`,
+        }),
+        "www.example.com": () => ({
+          status: 301,
+          location: "https://www.example.com/",
+        }),
+      });
+      try {
+        expect(
+          await checkHttpUpgradeToHttps(`http://example.com:${port}/`),
+        ).toEqual([]);
+        expect(seen).toEqual(["example.com", "www.example.com"]);
+      } finally {
+        await close(server);
+      }
+    });
+
+    it("reports a chain that ends on a 200 over plain http, naming the hop it followed", async () => {
+      const { server, port } = await serveChain({
+        "example.com": (p) => ({
+          status: 301,
+          location: `http://www.example.com:${p}/`,
+        }),
+        "www.example.com": () => ({ status: 200 }),
+      });
+      try {
+        const findings = await checkHttpUpgradeToHttps(
+          `http://example.com:${port}/`,
+        );
+        expect(findings).toHaveLength(1);
+        expect(findings[0].title).toMatch(/without upgrading/i);
+        expect(findings[0].evidence).toContain("after following 1 plain-HTTP");
+      } finally {
+        await close(server);
+      }
+    });
+
+    it("does not follow a plain-http redirect to a different site", async () => {
+      const { server, port, seen } = await serveChain({
+        "example.com": (p) => ({
+          status: 302,
+          location: `http://other.test:${p}/`,
+        }),
+      });
+      try {
+        const findings = await checkHttpUpgradeToHttps(
+          `http://example.com:${port}/`,
+        );
+        expect(findings).toHaveLength(1);
+        expect(findings[0].title).toMatch(/does not redirect to https/i);
+        expect(seen).toEqual(["example.com"]);
+      } finally {
+        await close(server);
+      }
+    });
+
+    it("stops after a few hops when plain-http redirects never reach https", async () => {
+      const { server, port, seen } = await serveChain({
+        "example.com": (p) => ({
+          status: 302,
+          location: `http://www.example.com:${p}/`,
+        }),
+        "www.example.com": (p) => ({
+          status: 302,
+          location: `http://example.com:${p}/`,
+        }),
+      });
+      try {
+        const findings = await checkHttpUpgradeToHttps(
+          `http://example.com:${port}/`,
+        );
+        expect(findings).toHaveLength(1);
+        expect(seen).toHaveLength(5);
+      } finally {
+        await close(server);
+      }
+    });
+
+    it("validates every hop against the SSRF guard, and stops when one is refused", async () => {
+      const { server, port, seen } = await serveChain({
+        "example.com": (p) => ({
+          status: 301,
+          location: `http://www.example.com:${p}/`,
+        }),
+      });
+      validateScanTargetMock
+        .mockResolvedValueOnce({ safe: true, resolvedIp: "127.0.0.1" })
+        .mockResolvedValueOnce({ safe: false, reason: "blocked" });
+      try {
+        expect(
+          await checkHttpUpgradeToHttps(`http://example.com:${port}/`),
+        ).toEqual([]);
+        expect(seen).toEqual(["example.com"]);
+      } finally {
+        await close(server);
+      }
+    });
+  });
+
+  describe("severity when the https site sends HSTS", () => {
+    const withHsts = (value: string | null) =>
+      safeFetchMock.mockResolvedValue(
+        new Response(null, {
+          headers: value ? { "strict-transport-security": value } : {},
+        }),
+      );
+
+    async function serving200() {
+      const { server, port } = await listen((_req, res) => {
+        res.writeHead(200);
+        res.end("hi");
+      });
+      try {
+        return await checkHttpUpgradeToHttps(`http://example.com:${port}/`);
+      } finally {
+        await close(server);
+      }
+    }
+
+    it("drops to low when HSTS max-age is a year or more", async () => {
+      withHsts("max-age=31536000; includeSubDomains; preload");
+      const findings = await serving200();
+      expect(findings[0].severity).toBe("low");
+      expect(findings[0].evidence).toContain("HSTS");
+    });
+
+    it("keeps medium when max-age is under a year", async () => {
+      withHsts("max-age=86400");
+      expect((await serving200())[0].severity).toBe("medium");
+    });
+
+    it("keeps medium when the https site sends no HSTS", async () => {
+      withHsts(null);
+      expect((await serving200())[0].severity).toBe("medium");
+    });
+
+    it("keeps medium when the https request fails", async () => {
+      expect((await serving200())[0].severity).toBe("medium");
+    });
+
+    it("names the scanner in the User-Agent of the https request", async () => {
+      withHsts("max-age=31536000");
+      await serving200();
+      expect(safeFetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = safeFetchMock.mock.calls[0];
+      expect(url).toBe("https://example.com/");
+      expect(new Headers(init?.headers).get("user-agent")).toBe(SCANNER_UA);
+    });
   });
 
   it("names the scanner in the User-Agent of the :80 request", async () => {

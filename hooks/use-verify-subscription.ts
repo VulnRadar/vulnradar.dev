@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS } from "@/lib/billing/catalog";
 import { API } from "@/lib/config/client-constants";
 
 interface VerifySubscriptionOptions {

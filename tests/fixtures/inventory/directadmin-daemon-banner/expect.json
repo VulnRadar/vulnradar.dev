@@ -1,0 +1,14 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test:2222/",
+  "must": [
+    {
+      "name": "DirectAdmin",
+      "minConfidence": 80,
+      "version": "1.65.5",
+      "versionKind": "exact"
+    }
+  ],
+  "mustNot": ["cPanel", "Plesk", "WordPress"]
+}

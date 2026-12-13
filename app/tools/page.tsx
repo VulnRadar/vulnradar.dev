@@ -71,13 +71,13 @@ export default async function ToolsIndexPage() {
               key={tool.href}
               href={tool.href}
               className={cn(
-                "group rounded-lg border border-border/60 bg-card p-5 sm:p-6 hover:border-primary/40 transition-colors",
+                "group rounded-xl border border-border bg-card p-5 sm:p-6 hover:border-primary/40 transition-colors",
                 focus.ring,
               )}
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
                     {tool.name}
                   </h2>
                   {/* text-primary, not text-primary/80: globals.css routes

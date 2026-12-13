@@ -5,9 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  SkeletonRegion,
   AdminPanelHeader,
-  FactPanelSkeleton,
   StatusPill,
   StatusValue,
   type AdminStatusTone,
@@ -35,6 +33,7 @@ import {
 } from "@/components/admin/shared/staff-second-factor-dialog";
 import { useAuth } from "@/components/providers/auth-provider";
 import { API } from "@/lib/config/client-constants";
+import { UpdaterSkeleton } from "@/components/admin/panel-skeletons";
 
 interface UpdaterStatus {
   current: string;
@@ -47,6 +46,9 @@ interface UpdaterStatus {
   supported: boolean;
   unsupportedReason: string | null;
   cosignAvailable: boolean;
+  /** VULNRADAR_UPDATER_ALLOW_UNSIGNED is set: without cosign the update
+   *  installs unsigned instead of refusing. */
+  allowUnsigned?: boolean;
   tarAvailable: boolean;
   activeJobId: string | null;
 }
@@ -66,7 +68,7 @@ interface UpdaterJob {
   steps: UpdaterJobStep[];
   log: string[];
   error: string | null;
-  cosignVerified: "verified" | "skipped" | "failed" | null;
+  cosignVerified: "verified" | "unsigned" | "failed" | null;
   startedAt: string;
   finishedAt: string | null;
 }
@@ -114,8 +116,11 @@ const STEP_LABELS: Record<string, string> = {
   checksum: "Verify checksum",
   signature: "Verify cosign signature",
   extract: "Extract tarball",
+  "previous-release": "Fetch the running release to compare against",
+  "local-edits": "Merge your config edits",
   copy: "Copy files into app directory",
-  "npm-ci": "npm ci",
+  prune: "Remove files the new release dropped",
+  "npm-ci": "npm ci --include=dev",
   "db-migrate": "npm run db:migrate",
 };
 
@@ -260,6 +265,7 @@ export function UpdaterManager() {
         ok: false,
         error: data.error || "Failed to start update.",
         secondFactor: data.secondFactor,
+        stepUp: data.stepUp === true,
       };
     } catch {
       return { ok: false, error: "Failed to start update." };
@@ -270,14 +276,11 @@ export function UpdaterManager() {
     !!job && job.status !== "completed" && job.status !== "failed";
 
   if (loading) {
-    // Same reason as the Backups panel: the old centred spinner in a p-8 box
-    // was a fraction of the height of the loaded card, so the tab resized
-    // under the cursor when the status landed.
-    return (
-      <SkeletonRegion label="Loading updater status">
-        <FactPanelSkeleton facts={4} />
-      </SkeletonRegion>
-    );
+    // The status card as it is when nothing is wrong: header, the four facts
+    // (Running, Latest, cosign, tar), the release notes link and the Update
+    // now button. The job card, the unsupported note and the behind alert only
+    // exist for some installs, so they are not reserved.
+    return <UpdaterSkeleton />;
   }
 
   const behind = status?.status === "behind";
@@ -313,7 +316,7 @@ export function UpdaterManager() {
         </InlineAlert>
       )}
 
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card data-skeleton-section="status" className="overflow-hidden">
         <AdminPanelHeader
           icon={DownloadCloud}
           tone={behind ? "warn" : "info"}
@@ -433,8 +436,20 @@ export function UpdaterManager() {
                   a 28px line box. An icon told "xs" builds a 16px box against
                   that and sits 6px high. */}
               <LeadingIcon icon={AlertTriangle} line="inherit" size="sm" />
-              cosign isn&apos;t installed on this host. The update will still be
-              checksum-verified, but its cosign signature won&apos;t be checked.
+              {status.allowUnsigned ? (
+                <span>
+                  cosign isn&apos;t installed on this host and
+                  VULNRADAR_UPDATER_ALLOW_UNSIGNED is set, so an update installs
+                  without a signature check and is marked unsigned.
+                </span>
+              ) : (
+                <span>
+                  cosign isn&apos;t installed on this host, so an update is
+                  refused before anything is downloaded. Install cosign, or set
+                  VULNRADAR_UPDATER_ALLOW_UNSIGNED=true to accept an unsigned
+                  update.
+                </span>
+              )}
             </p>
           )}
 
@@ -451,6 +466,7 @@ export function UpdaterManager() {
               disabled={
                 !status?.supported ||
                 !status?.tarAvailable ||
+                (!status?.cosignAvailable && !status?.allowUnsigned) ||
                 jobRunning ||
                 status?.status === "unknown" ||
                 status?.status === "up-to-date" ||
@@ -482,7 +498,7 @@ export function UpdaterManager() {
       </Card>
 
       {job && (
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={Terminal}
             tone={jobStatusMeta(job.status).tone}
@@ -520,6 +536,18 @@ export function UpdaterManager() {
               </ul>
             )}
 
+            {job.cosignVerified === "unsigned" && (
+              <InlineAlert
+                tone="warning"
+                title="This update was installed without a signature check"
+              >
+                <p className="mt-1 text-foreground/90">
+                  cosign was not available and VULNRADAR_UPDATER_ALLOW_UNSIGNED
+                  is set, so only a checksum from the same release was compared.
+                  Nothing proves it came from the project.
+                </p>
+              </InlineAlert>
+            )}
             {job.status === "completed" && (
               <InlineAlert tone="success">
                 Update applied. Run{" "}
@@ -545,11 +573,9 @@ export function UpdaterManager() {
                   title="Do not restart the server: this install is half-updated"
                 >
                   <p className="mt-1 text-foreground/90">
-                    Files were already copied onto this app&apos;s directory
-                    before this step failed, so the on-disk source is now a mix
-                    of old and new. Run &quot;Update now&quot; again first
-                    (copying is safe to repeat) so the install actually
-                    finishes, rather than restarting into a half-updated build.
+                    Files were copied before this step failed, so the source on
+                    disk is part old, part new. Run &quot;Update now&quot; again
+                    (copying is safe to repeat) before any restart.
                   </p>
                 </InlineAlert>
               )}

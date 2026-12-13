@@ -1,0 +1,41 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-2g68-c3qc-8985",
+      "aliases": ["CVE-2024-34069", "PYSEC-2026-2043"],
+      "summary": "Werkzeug debugger vulnerable to remote execution when interacting with attacker controlled domain",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-87hc-h4r5-73f7",
+      "aliases": ["CVE-2026-21860", "PYSEC-2026-2044"],
+      "summary": " Werkzeug safe_join() allows Windows special device names with compound extensions",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-hrfv-mqp8-q5rw",
+      "aliases": ["CVE-2023-46136", "PYSEC-2023-221"],
+      "summary": "Werkzeug DoS: High resource usage when parsing multipart/form-data containing a large part with CR/LF character at the beginning",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    }
+  ]
+}

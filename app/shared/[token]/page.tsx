@@ -1,19 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { safeHref } from "@/lib/ui/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CircleAlert,
-  ExternalLink,
-  ScanSearch,
-  Tag,
-  User,
-} from "lucide-react";
+import { ArrowRight, CircleAlert, ScanSearch, Tag, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { IssueDetail } from "@/components/scanner/issue-detail";
@@ -42,6 +33,7 @@ import { CopyableHeading } from "@/components/shared/copyable-heading";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
 import { DomainTakedownLine } from "@/components/host/domain-takedown-line";
+import { ReportHead } from "@/components/host/report-head";
 
 export default function SharedScanPage() {
   const params = useParams();
@@ -68,7 +60,11 @@ export default function SharedScanPage() {
   );
   const [crawlInfo, setCrawlInfo] = useState<CrawlInfo | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Why the report is not on screen. "gone" is the link itself (revoked,
+  // expired, mistyped); "unavailable" is this one load (offline, a 5xx, a
+  // proxy's HTML error page), and the same link may well work a moment later.
+  const [failure, setFailure] = useState<"gone" | "unavailable" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
   );
@@ -91,10 +87,13 @@ export default function SharedScanPage() {
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch(`${API.SHARED}/${encodeURIComponent(token)}`);
+        const res = await fetch(API.SHARED_ITEM(token));
+        if (res.status === 400 || res.status === 404 || res.status === 410) {
+          setFailure("gone");
+          return;
+        }
         if (!res.ok) {
-          const data = await res.json();
-          setError(data.error || "This shared scan could not be found.");
+          setFailure("unavailable");
           return;
         }
         const data = await res.json();
@@ -113,13 +112,20 @@ export default function SharedScanPage() {
           setCrawlInfo(data.crawl);
         }
       } catch {
-        setError("Failed to load shared scan.");
+        // A network failure, or a 200 whose body is not the JSON it should be.
+        setFailure("unavailable");
       } finally {
         setLoading(false);
       }
     }
     load();
-  }, [token]);
+  }, [token, attempt]);
+
+  function retry() {
+    setFailure(null);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  }
 
   return (
     <PublicPageShell
@@ -130,16 +136,19 @@ export default function SharedScanPage() {
       <div className="flex flex-col gap-6">
         {loading && <SharedScanSkeleton />}
 
-        {!loading && error && (
-          <div className="flex flex-col items-center gap-5 py-20 text-center">
+        {!loading && failure === "gone" && (
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-5 py-20 text-center"
+          >
             <CircleAlert aria-hidden className="h-8 w-8 text-destructive" />
             <div className="flex max-w-sm flex-col gap-2">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                This link doesn&rsquo;t work anymore
+                This link no longer works
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {error} The person who shared it may have revoked access, or the
-                link was typed wrong.
+                The person who shared it may have revoked it or let it expire,
+                or the link was copied wrong.
               </p>
             </div>
             <Button asChild className="gap-2">
@@ -147,6 +156,27 @@ export default function SharedScanPage() {
                 Scan your own site with {APP_NAME}
                 <ArrowRight aria-hidden className="h-4 w-4" />
               </Link>
+            </Button>
+          </div>
+        )}
+
+        {!loading && failure === "unavailable" && (
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-5 py-20 text-center"
+          >
+            <CircleAlert aria-hidden className="h-8 w-8 text-destructive" />
+            <div className="flex max-w-sm flex-col gap-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+                We could not load this report
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                The link itself is probably fine. Check your connection, then
+                try again.
+              </p>
+            </div>
+            <Button type="button" onClick={retry}>
+              Try again
             </Button>
           </div>
         )}
@@ -160,26 +190,25 @@ export default function SharedScanPage() {
               />
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="group inline-flex w-fit items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <ArrowLeft aria-hidden className="h-4 w-4" />
-                  Back
-                </button>
-
-                {/* First screen: what this is and who shared it. The verdict
-                    itself (safe/caution/unsafe, severity breakdown) lives in
-                    ScanSummary directly below -- showing it here too was
-                    just the same story told twice. */}
-                <header className="overflow-hidden rounded-xl border border-border bg-card">
-                  <div className="flex flex-col gap-4 p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-xs text-muted-foreground">
-                        A {APP_NAME} security report, shared as a read-only
-                        link. No account needed to view it.
-                      </p>
+                {/* The head: back, the subject and who shared it, and the
+                    actions. The verdict itself (safe/caution/unsafe, severity
+                    breakdown) lives in ScanSummary below, so it is not told
+                    twice here. */}
+                <ReportHead
+                  heading={
+                    <>
+                      <CopyableHeading
+                        value={result.url}
+                        display={result.url.replace(/^https?:\/\//, "")}
+                        noun="URL"
+                      />
+                      {result.authenticated && (
+                        <AuthenticatedBadge className="shrink-0" />
+                      )}
+                    </>
+                  }
+                  sub={
+                    <>
                       {scannedBy && (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {scannedByAvatar ? (
@@ -205,7 +234,7 @@ export default function SharedScanPage() {
                           {scannedByRole !== STAFF_ROLES.USER &&
                             ROLE_BADGE_STYLES[scannedByRole] && (
                               <span
-                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ROLE_BADGE_STYLES[scannedByRole]}`}
+                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${ROLE_BADGE_STYLES[scannedByRole]}`}
                               >
                                 {STAFF_ROLE_LABELS[scannedByRole] ||
                                   scannedByRole}
@@ -214,7 +243,7 @@ export default function SharedScanPage() {
                           {scannedByBadges.slice(0, 2).map((badge) => (
                             <span
                               key={badge.id}
-                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium"
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
                               style={{
                                 backgroundColor: `${badge.color}15`,
                                 borderWidth: 1,
@@ -228,62 +257,25 @@ export default function SharedScanPage() {
                           ))}
                         </div>
                       )}
-                    </div>
-
-                    <DomainTakedownLine />
-
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <CopyableHeading
-                            value={result.url}
-                            display={result.url.replace(/^https?:\/\//, "")}
-                            noun="URL"
-                          />
-                          {result.authenticated && (
-                            <AuthenticatedBadge className="shrink-0" />
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0 gap-1.5 bg-transparent"
-                      >
-                        <a
-                          href={safeHref(result.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink aria-hidden className="h-3.5 w-3.5" />
-                          Visit site
-                        </a>
-                      </Button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
-                      <ScanTags
-                        scanId={token}
-                        tags={tags}
-                        onAdd={() => {}}
-                        onRemove={() => {}}
-                        readOnly
-                        revealOnHover={false}
-                      />
-                      <ScanActionsMenu result={result} isOwner={false} />
-                    </div>
-                  </div>
-                </header>
+                      <p className="text-xs text-muted-foreground">
+                        A {APP_NAME} security report, shared as a read-only
+                        link. No account needed to view it.
+                      </p>
+                    </>
+                  }
+                  siteUrl={result.url}
+                  ctaHref={ROUTES.SIGNUP}
+                  ctaLabel="Scan a URL"
+                  onBack={handleBack}
+                  menu={<ScanActionsMenu result={result} isOwner={false} />}
+                />
 
                 <ScanResultDetail
                   result={result}
                   onSelectIssue={setSelectedIssue}
                   crawlInfo={crawlInfo}
                   screenshotSrc={
-                    result.screenshot
-                      ? `${API.SHARED}/${encodeURIComponent(token)}/screenshot`
-                      : undefined
+                    result.screenshot ? API.SHARED_SCREENSHOT(token) : undefined
                   }
                   subdomain={
                     <SubdomainDiscovery
@@ -293,21 +285,42 @@ export default function SharedScanPage() {
                     />
                   }
                   panelFooter={
-                    scanNotes ? (
-                      <div className="rounded-lg border border-border bg-card p-4">
-                        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Note from the person who shared this
-                        </h2>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
-                          {scanNotes}
-                        </p>
-                      </div>
-                    ) : undefined
+                    <>
+                      {scanNotes && (
+                        <div className="p-4">
+                          <h2 className="text-base font-semibold tracking-tight text-foreground">
+                            Note from the person who shared this
+                          </h2>
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                            {scanNotes}
+                          </p>
+                        </div>
+                      )}
+                      {tags.length > 0 && (
+                        <div className="p-4">
+                          <h2 className="mb-2 text-base font-semibold tracking-tight text-foreground">
+                            Tags
+                          </h2>
+                          <ScanTags
+                            scanId={token}
+                            tags={tags}
+                            onAdd={() => {}}
+                            onRemove={() => {}}
+                            readOnly
+                            revealOnHover={false}
+                          />
+                        </div>
+                      )}
+                      <DomainTakedownLine />
+                    </>
                   }
                 />
 
                 {/* Converts the anonymous visitor: this is the page that sells the product. */}
-                <div className="flex flex-col items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  data-skeleton-section="cta"
+                  className="flex flex-col items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="flex items-start gap-3">
                     <LeadingIcon
                       line="sm"
@@ -329,6 +342,7 @@ export default function SharedScanPage() {
                     asChild
                     size="lg"
                     className="h-11 w-full shrink-0 gap-2 px-6 sm:w-auto"
+                    data-primary-action
                   >
                     <Link href={ROUTES.SIGNUP}>
                       Scan a URL

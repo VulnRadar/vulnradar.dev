@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library marker page</title>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="/vendor/preact.min.js"></script>
+<script src="/vendor/backbone.js"></script>
+<script src="https://unpkg.com/htmx.org@1.9.10"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+<script>window._$HY={events:[],completed:new WeakSet,r:{}};</script>
+</head>
+<body>
+<div id="app" x-data="{ open: false }"><button hx-get="/items" hx-target="#list" hx-swap="innerHTML">Load</button></div>
+<div class="ember-application"><div id="ember123" class="ember-view"></div></div>
+</body>
+</html>

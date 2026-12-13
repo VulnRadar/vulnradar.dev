@@ -1,0 +1,52 @@
+{
+  "description": "F3: MRR movement over the 30 days to 2025-10-31. Snapshots 5000 on 2025-10-01 and 6200 on 2025-10-31; new 1500, expansion 500, contraction 300, churn 500, so nothing is unattributed. The two boundary events fall on the start snapshot's own day and the day after the end, and must not count. Variant F3b: a plan edited by hand moves the end snapshot to 7000 with no event, which leaves 800 unattributed.",
+  "now": "2025-10-31T12:00:00.000Z",
+  "snapshots": [
+    { "date": "2025-10-01", "mrrCents": 5000 },
+    { "date": "2025-10-31", "mrrCents": 6200 }
+  ],
+  "events": [
+    {
+      "kind": "subscription_started",
+      "mrrDeltaCents": 1500,
+      "occurredAt": "2025-10-05T09:00:00.000Z"
+    },
+    {
+      "kind": "subscription_changed",
+      "mrrDeltaCents": 500,
+      "occurredAt": "2025-10-10T09:00:00.000Z"
+    },
+    {
+      "kind": "subscription_changed",
+      "mrrDeltaCents": -300,
+      "occurredAt": "2025-10-15T09:00:00.000Z"
+    },
+    {
+      "kind": "subscription_canceled",
+      "mrrDeltaCents": -500,
+      "occurredAt": "2025-10-20T09:00:00.000Z"
+    }
+  ],
+  "outsideWindow": [
+    {
+      "kind": "subscription_started",
+      "mrrDeltaCents": 999,
+      "occurredAt": "2025-10-01T08:00:00.000Z"
+    },
+    {
+      "kind": "subscription_canceled",
+      "mrrDeltaCents": -999,
+      "occurredAt": "2025-11-01T00:30:00.000Z"
+    }
+  ],
+  "expected": {
+    "startCents": 5000,
+    "newCents": 1500,
+    "expansionCents": 500,
+    "contractionCents": 300,
+    "churnCents": 500,
+    "unattributedCents": 0,
+    "endCents": 6200
+  },
+  "variantB": { "endCents": 7000, "unattributedCents": 800 }
+}

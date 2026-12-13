@@ -43,6 +43,11 @@ import {
   emailCodeBlock,
   MONO_STACK,
 } from "@/lib/email/layout";
+import { htmlToText } from "@/lib/email/html-to-text";
+import { MIGRATION_GUIDE_PATH } from "@/lib/api/deprecation";
+import { PREFIX } from "@/lib/api/route-registry";
+import { formatDate } from "@/lib/ui/format-date";
+import { plural } from "@/lib/ui/plural";
 
 /**
  * The preference column a campaign is gated on.
@@ -551,5 +556,169 @@ export function releaseCampaignValues(release: ReleaseSummary): CampaignValues {
     headline: release.title,
     summary: release.summary ?? "",
     highlights,
+  };
+}
+
+/* ── The API v3 sunset notice ───────────────────────────────────────────── */
+
+/**
+ * Not a campaign, and deliberately not in CAMPAIGN_TEMPLATES: the broadcast
+ * composer would offer it to every account under a marketing preference. It
+ * goes only to people who own an API key, about those keys, under the API key
+ * activity preference, and only when an admin sends it from Admin > API
+ * Versions.
+ *
+ * The four stages are the calendar the 4.0.0 release fixed: one notice on
+ * release day to everyone whose key was used recently, then reminders to the
+ * owners of keys whose last call still went to v3.
+ */
+export const V3_SUNSET_RECENT_DAYS = 90;
+const REMINDER_MONTHS = [2, 4] as const;
+const LAST_REMINDER_DAYS = 30;
+
+/** recent: a key used in the last V3_SUNSET_RECENT_DAYS. v3: a key whose
+ *  last call went to v3. */
+export type V3SunsetAudience = "recent" | "v3";
+
+export const V3_SUNSET_STAGE_IDS = ["t0", "t+2m", "t+4m", "t-30d"] as const;
+export type V3SunsetStageId = (typeof V3_SUNSET_STAGE_IDS)[number];
+
+export interface V3SunsetStage {
+  id: V3SunsetStageId;
+  label: string;
+  /** When on the calendar it is meant to go out. */
+  when: string;
+  audience: V3SunsetAudience;
+}
+
+export const V3_SUNSET_STAGES: readonly V3SunsetStage[] = [
+  {
+    id: "t0",
+    label: "Release notice",
+    when: "On release day",
+    audience: "recent",
+  },
+  {
+    id: "t+2m",
+    label: "First reminder",
+    when: `${REMINDER_MONTHS[0]} months after the release`,
+    audience: "v3",
+  },
+  {
+    id: "t+4m",
+    label: "Second reminder",
+    when: `${REMINDER_MONTHS[1]} months after the release`,
+    audience: "v3",
+  },
+  {
+    id: "t-30d",
+    label: "Last reminder",
+    when: `${LAST_REMINDER_DAYS} days before the sunset`,
+    audience: "v3",
+  },
+];
+
+export function isV3SunsetStageId(value: unknown): value is V3SunsetStageId {
+  return (
+    typeof value === "string" &&
+    (V3_SUNSET_STAGE_IDS as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * The sunset as a calendar day with no time and no zone. The setting is typed
+ * as a date or an ISO timestamp, and the day the operator wrote is the day
+ * the notice should say: converting the instant into any zone moves it a day
+ * for somebody (midnight on the 1st is the 31st west of Greenwich), and the
+ * mail cannot know where its reader is. So the leading YYYY-MM-DD is read as
+ * written and rebuilt as a local date for formatDate. A value that does not
+ * start with one falls back to the parsed instant.
+ */
+export function formatSunsetDate(sunset: string): string {
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(sunset.trim());
+  if (day) {
+    return formatDate(
+      new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])),
+    );
+  }
+  return formatDate(new Date(sunset));
+}
+
+/** One key the notice names, as its owner would recognise it. */
+export interface V3SunsetKey {
+  keyName: string;
+  keyPrefix: string;
+  lastUsedApiVersion: "v3" | "v4" | null;
+  lastUsedClient: string | null;
+}
+
+function sunsetKeyLine(key: V3SunsetKey): string {
+  const label = `${key.keyName} (${key.keyPrefix})`;
+  if (key.lastUsedApiVersion === "v4") return `${label}: already on v4`;
+  if (key.lastUsedApiVersion === null) {
+    return `${label}: no version recorded yet`;
+  }
+  return key.lastUsedClient
+    ? `${label}: last called v3 from ${key.lastUsedClient}`
+    : `${label}: last called v3 from a client that did not name itself`;
+}
+
+/**
+ * The notice for one owner and the keys of theirs that put them in the
+ * audience. `sunset` is the date API v3 stops answering (CONFIG_API_V3_SUNSET);
+ * the caller refuses to send while it is empty.
+ *
+ * Key names and client strings are the owner's and the caller's text, so they
+ * reach the markup only through emailBulletList, which escapes.
+ */
+export function v3SunsetNotice(
+  stageId: V3SunsetStageId,
+  { sunset, keys }: { sunset: string; keys: readonly V3SunsetKey[] },
+): {
+  subject: string;
+  html: string;
+  text: string;
+  preheader: string;
+  template: string;
+} {
+  const date = formatSunsetDate(sunset);
+  const reminder = stageId !== "t0";
+  const last = stageId === "t-30d";
+
+  const subject = last
+    ? `Last reminder: ${APP_NAME} API v3 stops on ${date}`
+    : reminder
+      ? `Reminder: your ${APP_NAME} API key still calls v3, which stops on ${date}`
+      : `${APP_NAME} API v3 is deprecated and stops on ${date}`;
+  const heading = reminder
+    ? "Your API key still calls v3"
+    : "API v3 is being retired";
+  const lead = reminder
+    ? `The last call from the ${plural(keys.length, "key")} below went to API v3, which stops answering on ${date}. After that, a v3 request gets an error instead of a result.`
+    : `API v4 is out. API v3 keeps answering until ${date}, and after that a v3 request gets an error instead of a result.`;
+
+  const html = `
+      ${emailHeading(heading)}
+      ${emailLead(lead)}
+      ${emailPanel(`Your ${plural(keys.length, "key")}`, emailBulletList(keys.map(sunsetKeyLine)))}
+      ${reminder ? "" : emailParagraph("If every key above is already on v4, there is nothing to do.")}
+      ${emailParagraph(
+        "The CLI, the GitHub Action and the browser extension each speak v4 in their latest release, so updating them is the whole change.",
+      )}
+      ${emailParagraph(
+        `A script that calls the API itself moves from ${emailStrong(`${PREFIX.V3}/`)} to ${emailStrong(`${PREFIX.V4}/`)}. Some responses changed shape, and the migration guide lists every one.`,
+      )}
+      ${emailButton(APP_URL + MIGRATION_GUIDE_PATH, "Read the migration guide")}
+      ${emailNote(
+        `You are getting this because you own an API key on ${APP_NAME}. Questions go to ${emailLink(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL)}.`,
+      )}
+    `;
+
+  return {
+    subject,
+    html,
+    text: htmlToText(html),
+    preheader: `API v3 stops on ${date}. The CLI, the GitHub Action and the browser extension each speak v4 in their latest release.`,
+    template: `v3-sunset-notice-${stageId}`,
   };
 }

@@ -1,0 +1,5040 @@
+{
+  "tables": [
+    {
+      "route": "/docs/administration",
+      "caption": "Every admin tab, its group, and what it is for",
+      "headers": [
+        "Tab",
+        "Group",
+        "What it is for"
+      ],
+      "rows": [
+        [
+          "Overview",
+          "Operations",
+          "A worst-first health list: scanner queue, failed scans, background workers, backups, logged errors, failed emails, security alerts, tickets and pending staff invites. Each row links to the tab that owns it."
+        ],
+        [
+          "Scanner Queue",
+          "Operations",
+          "Pending and running scans right now, with completed and failed counts over a recent window, and a flag when the queue is backed up."
+        ],
+        [
+          "Error Logs",
+          "Operations",
+          "Every console.error the app emits, with credentials, API keys, tokens and email addresses scrubbed before storage."
+        ],
+        [
+          "Email Logs",
+          "Operations",
+          "Every outbound email attempt, most recent first, with a redacted preview. The status is the mail server's accept or reject, which is not the same as delivered."
+        ],
+        [
+          "Backups",
+          "Operations",
+          "Runs a database backup on demand and lists the recent local backups. Uses pg_dump when it is installed and a built-in dumper when it is not."
+        ],
+        [
+          "Updater",
+          "Operations",
+          "Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. You build and restart yourself. On the official Docker image and on Vercel it shows why it is unavailable instead of a button."
+        ],
+        [
+          "Users",
+          "People",
+          "The user directory. Search matches name, email and user id, and filters and sorting apply across every account. Open an account for its details and the actions your role allows."
+        ],
+        [
+          "Teams",
+          "People",
+          "Every team on the platform, to view and manage. Needs the permission to view all teams, which only admin and super admin hold."
+        ],
+        [
+          "Staff",
+          "People",
+          "The staff directory, with each member's current activity, and staff invites: send one for an email and a role, see the pending ones, revoke one."
+        ],
+        [
+          "Audit Log",
+          "People",
+          "Every staff action across the platform, filterable. Exporting the whole table as CSV or JSON needs full admin and is itself logged."
+        ],
+        [
+          "Tickets",
+          "Support",
+          "The support inbox: user tickets with their reply thread, and a second view for messages sent through the contact form."
+        ],
+        [
+          "AI Chats",
+          "Support",
+          "Conversations users have had with the AI assistant, for support and moderation. Search and sort apply to the page currently loaded, not the whole table."
+        ],
+        [
+          "Security Alerts",
+          "Trust & Safety",
+          "Alerts raised by suspicious activity: a session or API key used from a new network, repeated failed sign-ins, a sign-in from a new device, a staff invite or staff SSO sign-in refused because the address was never verified. Filter by severity and mark each one resolved."
+        ],
+        [
+          "Access Rules",
+          "Trust & Safety",
+          "Whitelist and blacklist rules for IPs (CIDR ranges work) and URLs, with an optional expiry. They decide what can be scanned. One active whitelist rule switches on allowlist mode."
+        ],
+        [
+          "Blocked Data",
+          "Trust & Safety",
+          "Look up any host or URL and delete the scans stored for it and its subdomains, for data that ended up public and should not have. Also purges the cached public host-reputation row. Admin only."
+        ],
+        [
+          "Hosts & Shares",
+          "Trust & Safety",
+          "The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it."
+        ],
+        [
+          "Broadcast",
+          "Messaging",
+          "Compose and send email to verified accounts: everyone, a plan, all paid users or one address. Saving stores a draft, sending is immediate, and a resend retries the recipients that failed and reaches anyone who joined the audience since."
+        ],
+        [
+          "Notifications",
+          "Messaging",
+          "Site notifications: the banners, modals, toasts and bell notifications users see, with start and end dates. Create and manage them here, and watch for ones about to lapse."
+        ],
+        [
+          "API Versions",
+          "Messaging",
+          "Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. Admin only."
+        ],
+        [
+          "Revenue",
+          "Billing",
+          "Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page."
+        ],
+        [
+          "Settings",
+          "Configuration",
+          "Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab."
+        ],
+        [
+          "Engine Feedback",
+          "Configuration",
+          "False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/administration",
+      "caption": "The four kinds of actor an audit row can name",
+      "headers": [
+        "Actor",
+        "What it means"
+      ],
+      "rows": [
+        [
+          "staff",
+          "A staff member acting through the admin panel."
+        ],
+        [
+          "user",
+          "An account acting on its own things: a team, an API key, a domain."
+        ],
+        [
+          "system",
+          "The app's own workers, schedulers and boot."
+        ],
+        [
+          "integration",
+          "An outside service whose report the app acted on, such as Stripe or an AI provider."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/administration",
+      "caption": "The three severities and how long each is kept",
+      "headers": [
+        "Severity",
+        "What it means"
+      ],
+      "rows": [
+        [
+          "info",
+          "Routine. A system, user or integration event at this level is kept 90 days."
+        ],
+        [
+          "warning",
+          "Something needed attention or was refused. Kept 365 days."
+        ],
+        [
+          "critical",
+          "Something broke or was attacked. Kept 365 days."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/ai",
+      "caption": "AI providers available for bring-your-own-key",
+      "headers": [
+        "Provider",
+        "Models",
+        "Example models"
+      ],
+      "rows": [
+        [
+          "OpenAI",
+          "10",
+          "GPT-5.4, GPT-5.4 mini, GPT-5.4 nano"
+        ],
+        [
+          "Anthropic (Claude)",
+          "5",
+          "Claude Fable 5.1, Claude Opus 5, Claude Opus 4.8"
+        ],
+        [
+          "Google Gemini",
+          "4",
+          "Gemini 3 Pro, Gemini 3 Flash, Gemini 2.5 Pro"
+        ],
+        [
+          "Groq",
+          "2",
+          "Llama 3.3 70B, Llama 3.1 8B (fast)"
+        ],
+        [
+          "Mistral",
+          "3",
+          "Mistral Large, Mistral Small, Codestral"
+        ],
+        [
+          "OpenRouter",
+          "2",
+          "GPT-4o mini (via OpenRouter), Llama 3.3 70B (via OpenRouter)"
+        ],
+        [
+          "Together AI",
+          "1",
+          "Llama 3.3 70B Turbo"
+        ],
+        [
+          "MiniMax",
+          "3",
+          "MiniMax M3, MiniMax M2.7 Speed, MiniMax M2.7"
+        ],
+        [
+          "DeepSeek",
+          "2",
+          "DeepSeek Chat, DeepSeek Reasoner"
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "1",
+          "MiniMax M3 (thinking)"
+        ],
+        [
+          "xAI (Grok)",
+          "3",
+          "Grok 4.6, Grok 4.5, Grok 4.1 Fast"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/ai",
+      "caption": "AI credit tiers",
+      "headers": [
+        "Price",
+        "Tokens",
+        "Tokens per dollar"
+      ],
+      "rows": [
+        [
+          "$10",
+          "1,000,000",
+          "100,000"
+        ],
+        [
+          "$25",
+          "3,000,000",
+          "120,000"
+        ],
+        [
+          "$50",
+          "8,000,000",
+          "160,000"
+        ],
+        [
+          "$100",
+          "20,000,000",
+          "200,000"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/alerts",
+      "caption": "The scan emails, when each one is sent and whether it starts on",
+      "headers": [
+        "Category",
+        "When you get it",
+        "Starts"
+      ],
+      "rows": [
+        [
+          "Scan finished",
+          "Every scan, as soon as it has a result.",
+          "On"
+        ],
+        [
+          "Critical findings",
+          "A finished scan found something rated critical. If that scan also sends the new critical or high findings alert, you only get the alert. Scheduled runs send this only for a new finding.",
+          "On"
+        ],
+        [
+          "New critical or high findings",
+          "A critical or high finding on a target that did not have it on the last scan, including the first scan of a target.",
+          "On"
+        ],
+        [
+          "Scheduled scans",
+          "Results from the scans you set to run on a schedule.",
+          "On"
+        ],
+        [
+          "Certificate expiry",
+          "A TLS certificate on a site you watch is close to expiring. The warnings stop once it is renewed.",
+          "On"
+        ],
+        [
+          "Posture digest",
+          "A periodic summary across every site you have scanned: new critical and high findings, and whether your open count is going up or down.",
+          "Off until you turn it on"
+        ],
+        [
+          "Reminders",
+          "One reminder a week after your first scan, only if you are not watching a site yet, and one note if you have not been back in a while.",
+          "On"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/alerts",
+      "caption": "Alert limits, their values and what happens when you reach one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Webhooks per account",
+          "1 on Free, 1 on Core Supporter, 5 on Pro Supporter, Unlimited on Elite Supporter",
+          "Adding another is refused until you delete one or move to a plan with more."
+        ],
+        [
+          "Answer deadline",
+          "10 seconds",
+          "A timeout, a 408, a 429 or a 5xx is tried once more after 5 seconds. Any other answer is final."
+        ],
+        [
+          "Failed events in a row",
+          "5",
+          "The webhook pauses itself, or at once if the endpoint answers 410 Gone. The first failure of a streak emails you, and a good delivery resets the count. Resume it from its row."
+        ],
+        [
+          "Test sends",
+          "10 per 10 minutes per account, 30 per 60 minutes per destination",
+          "The test is refused for a while. Discord, Slack and Teams count per webhook, since every webhook there shares one domain."
+        ],
+        [
+          "Who can see the address",
+          "Teams",
+          "A webhook can be handed to a team. Members who manage scans see the full address. Others see its host only, because the address is what lets someone post to your channel."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "caption": "Every field of a finding, and when it is present",
+      "headers": [
+        "Field",
+        "Type",
+        "Present",
+        "What it holds"
+      ],
+      "rows": [
+        [
+          "id",
+          "string",
+          "Always",
+          "The check id, two dashes and a short hash of the URL the check ran on: --. Stable for one check on one URL."
+        ],
+        [
+          "title",
+          "string",
+          "Always",
+          "A one-line name for the problem."
+        ],
+        [
+          "severity",
+          "string",
+          "Always",
+          "critical, high, medium, low or info."
+        ],
+        [
+          "category",
+          "string",
+          "Always",
+          "The group of checks that raised it. The list is below."
+        ],
+        [
+          "description",
+          "string",
+          "Always",
+          "What the check looks for and why it matters."
+        ],
+        [
+          "evidence",
+          "string",
+          "Always",
+          "What the scanner saw on this page, as a sentence."
+        ],
+        [
+          "riskImpact",
+          "string",
+          "Always",
+          "What an attacker gains from it."
+        ],
+        [
+          "explanation",
+          "string",
+          "Always",
+          "A plain-language walk through the problem."
+        ],
+        [
+          "fixSteps",
+          "string[]",
+          "Always",
+          "Ordered steps that fix it."
+        ],
+        [
+          "codeExamples",
+          "{ label, language, code }[]",
+          "Always",
+          "Config or code to paste, one entry per stack. May be empty."
+        ],
+        [
+          "references",
+          "string[]",
+          "When the check cites any",
+          "Links to the standard or write-up behind the check."
+        ],
+        [
+          "cwe",
+          "string",
+          "When one CWE fits",
+          "The Common Weakness Enumeration id, such as CWE-319."
+        ],
+        [
+          "owasp",
+          "string",
+          "When one category fits",
+          "The OWASP Top 10 (2021) category, such as A02:2021."
+        ],
+        [
+          "confidence",
+          "number",
+          "When the check rates itself",
+          "0 to 100: how sure the check is that this is a real problem."
+        ],
+        [
+          "detectionMethod",
+          "string",
+          "When the check names one",
+          "How it was found, such as a header presence check."
+        ],
+        [
+          "evidenceExcerpts",
+          "{ label, value, line? }[]",
+          "When the check keeps proof",
+          "Verbatim text from the response, so you can check the finding without running the scan again."
+        ],
+        [
+          "alsoReportedBy",
+          "string[]",
+          "When findings were merged",
+          "Check ids that found the same problem and were folded into this one."
+        ],
+        [
+          "affectedPages",
+          "string[]",
+          "Crawls, when it recurs",
+          "Every page of a crawl this finding appeared on. A crawl reports one finding and lists where."
+        ],
+        [
+          "component",
+          "string",
+          "When one library is the cause",
+          "The software involved, as package@version."
+        ],
+        [
+          "aiVerdict",
+          "string",
+          "After AI verification",
+          "confirmed, possible_fp or uncertain. Written by POST /scan/verify, never by the scan itself."
+        ],
+        [
+          "aiConfidence",
+          "number",
+          "With aiVerdict",
+          "60 to 97: how sure the AI is of its own verdict."
+        ],
+        [
+          "aiReason",
+          "string",
+          "With aiVerdict",
+          "One sentence on why the AI decided as it did."
+        ],
+        [
+          "location",
+          "{ file, line? }",
+          "Repository scans only",
+          "Where in the source the problem is, for a finding that came from code."
+        ],
+        [
+          "cveIds",
+          "string[]",
+          "When the text names a CVE",
+          "CVE ids found in the finding's own text."
+        ],
+        [
+          "epssScore",
+          "number",
+          "When a CVE was looked up",
+          "0 to 1: the modelled chance the CVE is exploited in the next 30 days."
+        ],
+        [
+          "inKev",
+          "boolean",
+          "When the catalogue was reachable",
+          "Whether CISA lists one of the CVEs as exploited in the wild. Absent, not false, when the lookup failed."
+        ],
+        [
+          "cvssVector",
+          "string",
+          "Always on a finished scan",
+          "A representative CVSS 3.1 vector for this kind of finding, not an assessment of your instance."
+        ],
+        [
+          "cvssScore",
+          "number",
+          "Always on a finished scan",
+          "The base score of that vector, 0.0 to 10.0."
+        ],
+        [
+          "suppressed",
+          "boolean",
+          "On your own scan, when you marked it",
+          "True when you marked it a false positive. History reads and reports leave such findings out of the counts."
+        ],
+        [
+          "remediation",
+          "{ status, note?, assignee?, dueAt? }",
+          "On your own scan, when you set one",
+          "Your own tracking for the finding: open, in progress, fixed, accepted risk or won't fix."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "caption": "HTTP status codes the v4 API sends and what each one means",
+      "headers": [
+        "Status",
+        "Meaning",
+        "When you see it"
+      ],
+      "rows": [
+        [
+          "400",
+          "Bad request",
+          "Unreadable JSON, a missing or invalid field (INVALID_REQUEST), or a scan id in the path that is not 32 hex characters (INVALID_ID). details names each problem."
+        ],
+        [
+          "401",
+          "Unauthorized",
+          "A call with no credential is a JSON 401 with the code UNAUTHENTICATED, never a redirect to the login page. The scheme name is case-insensitive, so bearer works as well as Bearer. A key that is unknown, revoked, expired or bound to another address is INVALID_API_KEY: a bound key used from the wrong network is a 401, not a 403. Every 401 carries WWW-Authenticate."
+        ],
+        [
+          "403",
+          "Forbidden",
+          "The key is fine and the call is not allowed: a scope it lacks (SCOPE_MISSING), terms to accept in the app (TERMS_ACCEPTANCE_REQUIRED), a target on the blocklist (BLOCKED), a domain you have not verified (DOMAIN_NOT_VERIFIED), more crawl pages than your plan allows (CRAWL_PAGE_LIMIT), or a request from a browser page that failed the cross-site check (CSRF_REJECTED)."
+        ],
+        [
+          "404",
+          "Not found",
+          "SCAN_NOT_FOUND for a scan that does not exist or is not yours. The two answers are the same on purpose."
+        ],
+        [
+          "409",
+          "Conflict",
+          "Cancelling a scan that already finished (SCAN_NOT_CANCELLABLE), exporting one that has not completed, or an AI provider key that cannot be read."
+        ],
+        [
+          "413",
+          "Payload too large",
+          "The body is bigger than the route accepts (PAYLOAD_TOO_LARGE). Send a smaller one, such as fewer URLs in a bulk request."
+        ],
+        [
+          "422",
+          "Unprocessable",
+          "A login that failed or could not be confirmed (AUTH_FAILED), or a demo scan target that could not be fetched."
+        ],
+        [
+          "429",
+          "Too many requests",
+          "A limit was reached, and code says which. Reads are limited too, not only scans: a spent request budget answers history, status and reputation reads with a 429. Every 429 carries Retry-After, so wait that long. DAILY_LIMIT clears at 00:00 UTC, so retrying it in a loop only adds noise."
+        ],
+        [
+          "500",
+          "Internal error",
+          "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        ],
+        [
+          "502",
+          "Bad gateway",
+          "Something the call depends on failed: the AI provider on a summary, or the page after a successful login on an authenticated scan."
+        ],
+        [
+          "503",
+          "Service unavailable",
+          "SERVICE_PAUSED when an operator paused the service or switched scanning off, and SERVICE_UNAVAILABLE when a dependency is down. Both always carry Retry-After in whole seconds, so wait that long before retrying."
+        ],
+        [
+          "504",
+          "Gateway timeout",
+          "Not sent by the API. A proxy or load balancer in front of it gave up waiting, most often on the slow AI calls (POST /scan/verify and POST /scan/verify-batch). Raise the client timeout, and do not assume the work failed."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/errors",
+      "caption": "Every error code, its HTTP status, whether to retry, where it comes from and what to do",
+      "headers": [
+        "Code",
+        "Status",
+        "Retry",
+        "Raised by",
+        "What it means and what to do"
+      ],
+      "rows": [
+        [
+          "INVALID_REQUEST",
+          "400, 422",
+          "No",
+          "Any route that reads a body or a query",
+          "The body, query or parameters are malformed or fail validation. Validation problems are listed in details. Fix the request. Each problem is listed in details, so read it instead of guessing."
+        ],
+        [
+          "INVALID_ID",
+          "400",
+          "No",
+          "Routes with a scan id in the path",
+          "A path id is not a 32 character hex scan id. Send the 32 character hex id the scan call returned."
+        ],
+        [
+          "UNAUTHENTICATED",
+          "401",
+          "No",
+          "Any route, before it runs",
+          "No credential was sent. Send an Authorization: Bearer header with an API key."
+        ],
+        [
+          "INVALID_API_KEY",
+          "401",
+          "No",
+          "Any route that takes a key",
+          "The API key is unknown, revoked, used from an address it is not bound to, or belongs to a disabled account. These cases share one answer on purpose, so a leaked key gets no validity oracle. Check the key is current, not revoked, and used from the address it is bound to. Make a new one if it was rotated."
+        ],
+        [
+          "UPGRADE_REQUIRED",
+          "402",
+          "No",
+          "Registered; no v4 route returns it yet",
+          "The feature needs a paid plan. The feature needs a paid plan."
+        ],
+        [
+          "BROWSER_QUOTA_EXHAUSTED",
+          "402",
+          "No",
+          "Registered; no v4 route returns it yet",
+          "The browser session quota is used up. The browser session quota is used up."
+        ],
+        [
+          "FORBIDDEN",
+          "403",
+          "No",
+          "Any route",
+          "The caller is not allowed to do this. The account may not do this. Retrying with the same credentials gives the same answer."
+        ],
+        [
+          "SCOPE_MISSING",
+          "403",
+          "No",
+          "Routes that need a scope",
+          "The API key lacks the scope this operation needs. Create a key with the scope the operation names, or add the scope to the key."
+        ],
+        [
+          "TERMS_ACCEPTANCE_REQUIRED",
+          "403",
+          "No",
+          "Any route that takes a key",
+          "The account has not accepted the current terms. Sign in to the web app and accept the current terms once."
+        ],
+        [
+          "CSRF_REJECTED",
+          "403",
+          "No",
+          "Writes made with a session cookie, before the route runs",
+          "The request failed the Origin check that protects state-changing calls. Send the request from the page that owns the session, or use a key. A script calling with a key and no Origin header is not checked."
+        ],
+        [
+          "BLOCKED",
+          "403",
+          "No",
+          "Scan creation",
+          "The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why, and details.reasonCode names the kind of rule: BLOCKED_BY_OWNER, BLOCKED_BY_ADMIN, NOT_ON_ALLOWLIST or RULES_UNAVAILABLE. Do not retry the same target, except after RULES_UNAVAILABLE, which clears on its own. A refused row of a bulk scan carries the same reasonCode beside its code."
+        ],
+        [
+          "DOMAIN_NOT_VERIFIED",
+          "403",
+          "No",
+          "Scans that ask for active probes or a port scan",
+          "The operation needs a domain the account has verified. Verify the domain on the Attack surface page, or drop the option that needs it."
+        ],
+        [
+          "CRAWL_PAGE_LIMIT",
+          "403",
+          "No",
+          "Crawl scans",
+          "The crawl asks for more pages than the plan allows. Ask for fewer pages, or move to a plan that allows more."
+        ],
+        [
+          "NOT_FOUND",
+          "404",
+          "No",
+          "Any unknown path or resource",
+          "No such path or resource. Check the path and the id."
+        ],
+        [
+          "SCAN_NOT_FOUND",
+          "404",
+          "No",
+          "Routes that read, change or cancel one scan",
+          "No scan with this id belongs to the caller. The id is wrong, or the scan belongs to another account. The two look the same on purpose."
+        ],
+        [
+          "NOT_IN_V4",
+          "404",
+          "No",
+          "A path under /api/v4 that v4 does not have",
+          "The path is not part of the v4 API. Dashboard routes are not part of the API. Check the path against the API reference."
+        ],
+        [
+          "UNSUPPORTED_API_VERSION",
+          "404",
+          "No",
+          "A version segment this instance does not serve",
+          "The API version in the path is not served by this instance. Use a version the instance serves. GET /api/version lists them in api.supported."
+        ],
+        [
+          "METHOD_NOT_ALLOWED",
+          "405",
+          "No",
+          "Any route",
+          "The path exists, but not for this HTTP method. The path exists for another HTTP method."
+        ],
+        [
+          "CONFLICT",
+          "409",
+          "No",
+          "Routes that change a resource",
+          "The request conflicts with the current state of the resource. Read the resource again, then send the change against what is there."
+        ],
+        [
+          "SCAN_NOT_CANCELLABLE",
+          "409",
+          "No",
+          "Cancelling a scan",
+          "The scan has already finished, so it cannot be cancelled. The scan already finished. Read its result instead."
+        ],
+        [
+          "API_VERSION_SUNSET",
+          "410",
+          "No",
+          "Retired versions, when the operator turned the switch on",
+          "This API version has been retired on this instance. Move the client to the current version."
+        ],
+        [
+          "PAYLOAD_TOO_LARGE",
+          "413",
+          "No",
+          "Any route that takes a body, before it runs",
+          "The request body is over the size limit. Send a smaller body."
+        ],
+        [
+          "AUTH_FAILED",
+          "422",
+          "No",
+          "Authenticated scans",
+          "The authenticated scan could not log in with the details given. The login did not work with the details given. Test them in a browser, then send corrected ones."
+        ],
+        [
+          "DAILY_LIMIT",
+          "429",
+          "Yes, after Retry-After",
+          "Scan creation: single, crawl, bulk and authenticated",
+          "The plan's daily scan quota is used up. The plan's scans for the day are used. Wait until the reset in details.resetsAt, which is 00:00 UTC, or upgrade."
+        ],
+        [
+          "API_QUOTA_EXCEEDED",
+          "429",
+          "Yes, after Retry-After",
+          "Routes that spend the key's request budget",
+          "The API key's request budget is used up. The key's 24 hour budget is used. Wait for Retry-After, or spread calls across keys."
+        ],
+        [
+          "CONCURRENT_SCAN_LIMIT",
+          "429",
+          "Yes, after Retry-After (10 seconds)",
+          "Scan creation",
+          "Too many scans are already running for this account. Too many of your scans are running. Poll the running ones and start the next when one finishes."
+        ],
+        [
+          "TARGET_RATE_LIMIT",
+          "429",
+          "Yes, after Retry-After",
+          "Scan creation",
+          "This target was scanned too often in a short time. This domain was scanned too often in the last hour, by anyone. Wait, or verify the domain to lift it."
+        ],
+        [
+          "BULK_RATE_LIMIT",
+          "429",
+          "Yes, after Retry-After",
+          "Bulk scan",
+          "Too many bulk submissions in a short time. Too many batches in an hour. Send fewer, larger batches."
+        ],
+        [
+          "RATE_LIMITED",
+          "429",
+          "Yes, after Retry-After",
+          "Routes with a burst limit",
+          "Too many requests in a short time. Slow down and wait for Retry-After."
+        ],
+        [
+          "INTERNAL_ERROR",
+          "500",
+          "Yes, with backoff",
+          "Any route",
+          "Something failed on the server. Retry a few times on a growing delay. If it keeps failing, report the requestId."
+        ],
+        [
+          "SERVICE_PAUSED",
+          "503",
+          "Yes, after Retry-After (300 seconds)",
+          "Scan creation, and every route during maintenance",
+          "The service is paused for maintenance, or scanning is paused by an operator. An operator paused the service. Wait for Retry-After."
+        ],
+        [
+          "SERVICE_UNAVAILABLE",
+          "503",
+          "Yes, with backoff",
+          "Routes that need a dependency that is down",
+          "A dependency is unavailable. Retry later. Retry on a growing delay, and honour Retry-After when it is sent."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/migrate-v4",
+      "caption": "Each operation, its method, and its path in v3 and v4",
+      "headers": [
+        "Operation",
+        "Method",
+        "v3 path",
+        "v4 path"
+      ],
+      "rows": [
+        [
+          "auth.me",
+          "GET",
+          "/api/v3/auth/me",
+          "/api/v4/auth/me"
+        ],
+        [
+          "demoScan.create",
+          "POST",
+          "/api/v3/demo-scan",
+          "/api/v4/demo-scan"
+        ],
+        [
+          "findingTypes.list",
+          "GET",
+          "/api/v3/finding-types",
+          "/api/v4/finding-types"
+        ],
+        [
+          "openapi.get",
+          "GET",
+          "/api/v3/openapi.json",
+          "/api/v4/openapi.json"
+        ],
+        [
+          "history.list",
+          "GET",
+          "/api/v3/history",
+          "/api/v4/history"
+        ],
+        [
+          "history.clear",
+          "DELETE",
+          "/api/v3/history",
+          "/api/v4/history"
+        ],
+        [
+          "history.get",
+          "GET",
+          "/api/v3/history/:id",
+          "/api/v4/history/:id"
+        ],
+        [
+          "history.update",
+          "PATCH",
+          "/api/v3/history/:id",
+          "/api/v4/history/:id"
+        ],
+        [
+          "history.delete",
+          "DELETE",
+          "/api/v3/history/:id",
+          "/api/v4/history/:id"
+        ],
+        [
+          "history.report",
+          "GET",
+          "/api/v3/history/:id/report",
+          "/api/v4/history/:id/report"
+        ],
+        [
+          "history.summarize",
+          "POST",
+          "/api/v3/history/:id/summary",
+          "/api/v4/history/:id/summary"
+        ],
+        [
+          "scan.create",
+          "POST",
+          "/api/v3/scan",
+          "/api/v4/scan"
+        ],
+        [
+          "scan.createAuthenticated",
+          "POST",
+          "/api/v3/scan/authenticated",
+          "/api/v4/scan/authenticated"
+        ],
+        [
+          "scan.createBulk",
+          "POST",
+          "/api/v3/scan/bulk",
+          "/api/v4/scan/bulk"
+        ],
+        [
+          "scan.createCrawl",
+          "POST",
+          "/api/v3/scan/crawl",
+          "/api/v4/scan/crawl"
+        ],
+        [
+          "scan.discoverCrawl",
+          "POST",
+          "/api/v3/scan/crawl/discover",
+          "/api/v4/scan/crawl/discover"
+        ],
+        [
+          "scan.discover",
+          "POST",
+          "/api/v3/scan/discover",
+          "/api/v4/scan/discover"
+        ],
+        [
+          "scan.discoverProgress",
+          "GET",
+          "/api/v3/scan/discover/progress/:requestId",
+          "/api/v4/scan/discover/progress/:requestId"
+        ],
+        [
+          "scan.reputation",
+          "GET",
+          "/api/v3/scan/reputation",
+          "/api/v4/scan/reputation"
+        ],
+        [
+          "scan.status",
+          "GET",
+          "/api/v3/scan/status/:id",
+          "/api/v4/scan/status/:id"
+        ],
+        [
+          "scan.cancel",
+          "DELETE",
+          "/api/v3/scan/status/:id",
+          "/api/v4/scan/status/:id"
+        ],
+        [
+          "scan.verify",
+          "POST",
+          "/api/v3/scan/verify",
+          "/api/v4/scan/verify"
+        ],
+        [
+          "scan.verifyBatch",
+          "POST",
+          "/api/v3/scan/verify-batch",
+          "/api/v4/scan/verify-batch"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/migrate-v4",
+      "caption": "What you see, why, and what to do",
+      "headers": [
+        "What you see",
+        "Why",
+        "What to do"
+      ],
+      "rows": [
+        [
+          "A pinned scan-gate Action, pointed at the v4 base, fails with no scan id in the reply.",
+          "The v4 create answer has id, and an Action built for v3 reads scanId.",
+          "Update the Action to the latest release. Changing only the base URL is not enough."
+        ],
+        [
+          "A client prints the 410 message and stops.",
+          "The instance enforces the Sunset and the client still calls a v3 path.",
+          "Update the first-party client, or move your own code to the v4 path in the table above."
+        ],
+        [
+          "A 400 INVALID_ID on a path you used to call.",
+          "The path carried a numeric scan id. v4 takes only the 32 character hex id.",
+          "Read id from the create answer or the history list, and store that."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/versioning",
+      "caption": "Each API version, its status and how long it is supported",
+      "headers": [
+        "Version",
+        "Status",
+        "Deprecated on",
+        "Support ends"
+      ],
+      "rows": [
+        [
+          "/api/v4",
+          "Current",
+          "Not deprecated",
+          "Supported until a successor exists, then for at least 6 months after that successor launches."
+        ],
+        [
+          "/api/v3",
+          "Deprecated",
+          "Set by the 4.0.0 release",
+          "6 calendar months after it is deprecated."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/versioning",
+      "caption": "The 13 URLs that never move",
+      "headers": [
+        "URL",
+        "What it is for"
+      ],
+      "rows": [
+        [
+          "/api/v3/health",
+          "Liveness and readiness for load balancers and containers."
+        ],
+        [
+          "/api/v3/webhooks/stripe",
+          "The endpoint registered with Stripe."
+        ],
+        [
+          "/api/v3/account/unsubscribe",
+          "The unsubscribe link in mail that has already been delivered."
+        ],
+        [
+          "/api/v3/auth/discord/callback",
+          "The redirect address registered with Discord."
+        ],
+        [
+          "/api/v3/auth/oauth/:provider/callback",
+          "The redirect address registered with each sign-in provider."
+        ],
+        [
+          "/api/v3/auth/staff-oidc/callback",
+          "The redirect address registered with a staff single sign-on provider."
+        ],
+        [
+          "/api/v3/whoami-ip",
+          "The address the server sees you coming from."
+        ],
+        [
+          "/api/v3/avatar/:userId",
+          "Avatar image addresses saved in profiles."
+        ],
+        [
+          "/api/v3/badge/:token",
+          "Badge images embedded in READMEs and pages."
+        ],
+        [
+          "/api/v3/openapi.json",
+          "The description of API v3, kept as a snapshot. The v4 document is a separate address."
+        ],
+        [
+          "/api/version",
+          "The API versions this server answers."
+        ],
+        [
+          "/api/security-txt",
+          "Served at the well-known security.txt address."
+        ],
+        [
+          "/api/health",
+          "The API versions in service, the retirement date of v3 and the current client releases."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/architecture",
+      "caption": "Top-level directories",
+      "headers": [
+        "Directory",
+        "What is in it",
+        "Written up in"
+      ],
+      "rows": [
+        [
+          ".github/",
+          "CI workflows, the scan-gate Action, issue and PR templates, CODEOWNERS and Dependabot.",
+          "/docs/architecture#cicd"
+        ],
+        [
+          "app/",
+          "Next.js App Router: every page, layout and API route.",
+          "/docs/architecture#api"
+        ],
+        [
+          "audits/",
+          "Past audit runs, one folder each, with the findings behind them.",
+          "audits/README.md"
+        ],
+        [
+          "components/",
+          "React components, one folder per product surface. Listed below.",
+          "/docs/architecture#layout-components"
+        ],
+        [
+          "hooks/",
+          "The subscription verification hook. The other shared hooks are in lib/hooks.",
+          "/docs/billing"
+        ],
+        [
+          "lib/",
+          "Everything that is not a component: scanner, auth, billing, database, config. Listed below.",
+          "/docs/architecture#layout-lib"
+        ],
+        [
+          "public/",
+          "Static files served as they are: icons, Open Graph images, extension screenshots.",
+          "/docs/architecture"
+        ],
+        [
+          "scripts/",
+          "Database migrations, repair tools, backups and the knowledge compilers.",
+          "scripts/README.md"
+        ],
+        [
+          "tests/",
+          "Mirrors the source tree, see tests/README.md.",
+          "tests/README.md"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/architecture",
+      "caption": "Directories under lib",
+      "headers": [
+        "Directory",
+        "What is in it",
+        "Written up in"
+      ],
+      "rows": [
+        [
+          "lib/account/",
+          "Per-account state the web app keeps: which tours are done and the getting-started list.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/admin/",
+          "Admin panel data: audit queries, usage reports, staff gates, the alert webhook.",
+          "/docs/administration"
+        ],
+        [
+          "lib/ai/",
+          "The chat, AI verification and summaries, and the generated knowledge files.",
+          "/docs/ai"
+        ],
+        [
+          "lib/api/",
+          "Request helpers: API key auth, parseBody, Validate, ApiResponse.",
+          "/docs/architecture#api"
+        ],
+        [
+          "lib/audit/",
+          "The framework behind the audits folder and scripts/audit.",
+          "audits/README.md"
+        ],
+        [
+          "lib/auth/",
+          "Sessions, two-step verification, password hashing, device trust, staff checks.",
+          "/docs/architecture#auth"
+        ],
+        [
+          "lib/backup/",
+          "Database backup jobs and the scheduled worker.",
+          "/docs/administration"
+        ],
+        [
+          "lib/badge/",
+          "The embeddable badge: its saved options, the SVG renderer and the lookup behind the badge image.",
+          "/docs/sharing"
+        ],
+        [
+          "lib/billing/",
+          "Stripe, the plan catalog, credits and usage.",
+          "/docs/architecture#billing"
+        ],
+        [
+          "lib/brand/",
+          "The brand kit data behind /brand.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/browserbase/",
+          "Browser sessions: the client, the concurrency queue, the log poller.",
+          "/docs/scanning"
+        ],
+        [
+          "lib/changelog/",
+          "The release notes /changelog renders.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/config/",
+          "Every tunable: config-values.ts, the settings registry, env validation.",
+          "/docs/architecture#config"
+        ],
+        [
+          "lib/database/",
+          "The connection pool, query helpers, boot steps and schema files.",
+          "/docs/architecture#database"
+        ],
+        [
+          "lib/discord/",
+          "Discord sign-in and profile helpers.",
+          "/docs/account-security"
+        ],
+        [
+          "lib/docs/",
+          "The docs site's redirects, moved anchors and typed click paths.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/domains/",
+          "Domain ownership checks, scope rules and the re-verify worker.",
+          "/docs/scanning"
+        ],
+        [
+          "lib/email/",
+          "Transactional email: sending, layouts and campaigns.",
+          "/docs/config"
+        ],
+        [
+          "lib/github/",
+          "GitHub OAuth, saved connections and API calls.",
+          "/docs/github"
+        ],
+        [
+          "lib/history/",
+          "Scan history: list filters, rescans and scan ids.",
+          "/docs/triage"
+        ],
+        [
+          "lib/hooks/",
+          "Shared React hooks.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/i18n/",
+          "Locales, the message catalog and the translation guide.",
+          "lib/i18n/README.md"
+        ],
+        [
+          "lib/jobs/",
+          "The one-at-a-time job record that backups and updates share.",
+          "/docs/self-hosting"
+        ],
+        [
+          "lib/logging/",
+          "Logging, path and value redaction, request errors.",
+          "/docs/troubleshooting"
+        ],
+        [
+          "lib/net/",
+          "Small network helpers: host matching and Discord webhook URLs.",
+          "/docs/webhooks"
+        ],
+        [
+          "lib/notifications/",
+          "In-app notifications and the posture digest.",
+          "/docs/account-security"
+        ],
+        [
+          "lib/rate-limiting/",
+          "Rate limit buckets, daily quotas and concurrent-scan slots.",
+          "/docs/rate-limits"
+        ],
+        [
+          "lib/reports/",
+          "SARIF, Markdown, CSV, PDF and compliance reports.",
+          "/docs/reports"
+        ],
+        [
+          "lib/runtime/",
+          "Process-wide state that every bundled copy of a server module shares.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/scanner/",
+          "The detection engine: checks, check data, active probes, protocol scanners.",
+          "/docs/architecture#scanner"
+        ],
+        [
+          "lib/security/",
+          "The security response times the contact mail and pages quote.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/seo/",
+          "Page metadata and the content of the /checks pages.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/server/",
+          "The front server's helpers: who may set X-Forwarded-For, and local plain HTTP.",
+          "/docs/config#proxy"
+        ],
+        [
+          "lib/shared/",
+          "Share links and badges: which scan a token is allowed to publish.",
+          "/docs/sharing"
+        ],
+        [
+          "lib/support/",
+          "Support tickets and contact submissions.",
+          "/docs/administration"
+        ],
+        [
+          "lib/tags/",
+          "Scan tags and the rules that apply them automatically.",
+          "/docs/triage"
+        ],
+        [
+          "lib/teams/",
+          "Team helpers: the plan gate, scan sharing, team audit rows.",
+          "/docs/teams"
+        ],
+        [
+          "lib/tour/",
+          "The page tours: their steps, which page each belongs to, and what the account remembers about them.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/ui/",
+          "Client helpers: animation tokens, dates, plurals, clipboard.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/updater/",
+          "In-app updates: release lookup, checksum and signature checks, apply.",
+          "/docs/self-hosting"
+        ],
+        [
+          "lib/uploads/",
+          "Avatar validation and storage.",
+          "/docs/account-security"
+        ],
+        [
+          "lib/utils/",
+          "Escaping for LIKE patterns and regular expressions.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/webhooks/",
+          "Webhook delivery, signing and scan notifications.",
+          "/docs/webhooks"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/architecture",
+      "caption": "Directories under components",
+      "headers": [
+        "Directory",
+        "What is in it",
+        "Written up in"
+      ],
+      "rows": [
+        [
+          "components/admin/",
+          "The admin panel.",
+          "/docs/administration"
+        ],
+        [
+          "components/ai-chat/",
+          "The floating support chat.",
+          "/docs/ai"
+        ],
+        [
+          "components/assets/",
+          "The /assets list of discovered hosts.",
+          "/docs/scanning"
+        ],
+        [
+          "components/auth/",
+          "Sign-in, sign-up and password reset forms.",
+          "/docs/account-security"
+        ],
+        [
+          "components/badge/",
+          "The badge builder at /badge.",
+          "/docs/sharing"
+        ],
+        [
+          "components/billing/",
+          "Checkout screens and credit purchases.",
+          "/docs/billing"
+        ],
+        [
+          "components/brand/",
+          "The /brand page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/browser/",
+          "Pieces of the live browser session viewer.",
+          "/docs/scanning"
+        ],
+        [
+          "components/changelog/",
+          "The /changelog page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/compare/",
+          "Comparing two scans.",
+          "/docs/sharing"
+        ],
+        [
+          "components/contact/",
+          "The contact form, and the Support Ticket category that opens the new-ticket dialog.",
+          "/docs/troubleshooting"
+        ],
+        [
+          "components/dashboard/",
+          "The dashboard's loading state.",
+          "/docs/scanning"
+        ],
+        [
+          "components/demo/",
+          "The public demo scan.",
+          "/docs/scanning"
+        ],
+        [
+          "components/docs/",
+          "This documentation site: shell, navigation, tables, code blocks.",
+          "/docs/architecture"
+        ],
+        [
+          "components/domains/",
+          "The domain control panel at /domains.",
+          "/docs/scanning"
+        ],
+        [
+          "components/history/",
+          "Scan history lists and detail headers.",
+          "/docs/triage"
+        ],
+        [
+          "components/host/",
+          "The per-host page: danger score trend, takedown line.",
+          "/docs/scanning"
+        ],
+        [
+          "components/landing/",
+          "The marketing landing page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/legal/",
+          "Shared layout for the legal pages.",
+          "/docs/architecture"
+        ],
+        [
+          "components/modals/",
+          "Dialogs used across surfaces: profile cards, image crop, terms.",
+          "/docs/architecture"
+        ],
+        [
+          "components/notifications/",
+          "The /notifications page and the bell's shared feed.",
+          "/docs/account-security#notifications"
+        ],
+        [
+          "components/pricing/",
+          "The /pricing page.",
+          "/docs/billing"
+        ],
+        [
+          "components/profile/",
+          "Profile tabs and their dialogs.",
+          "/docs/account-security"
+        ],
+        [
+          "components/providers/",
+          "The auth and theme React providers.",
+          "/docs/architecture#auth"
+        ],
+        [
+          "components/public-scans/",
+          "The public scans directory.",
+          "/docs/sharing"
+        ],
+        [
+          "components/repos/",
+          "GitHub repository scans at /repos.",
+          "/docs/github"
+        ],
+        [
+          "components/scanner/",
+          "The scan form and the results view.",
+          "/docs/scanning"
+        ],
+        [
+          "components/seo/",
+          "Structured data and the scan call-to-action on SEO pages.",
+          "/docs/architecture"
+        ],
+        [
+          "components/shared/",
+          "Components more than one surface uses: dialogs, alerts, copy feedback, the tour.",
+          "/docs/architecture"
+        ],
+        [
+          "components/shares/",
+          "The /shares list of shared scans.",
+          "/docs/sharing"
+        ],
+        [
+          "components/support/",
+          "The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation.",
+          "/docs/support"
+        ],
+        [
+          "components/teams/",
+          "Team management screens.",
+          "/docs/teams"
+        ],
+        [
+          "components/ui/",
+          "shadcn/ui primitives.",
+          "/docs/architecture"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/architecture",
+      "caption": "URLs that never move, and who holds each",
+      "headers": [
+        "URL",
+        "Who holds it"
+      ],
+      "rows": [
+        [
+          "/api/v3/health",
+          "Load balancers, container health checks and compose files, which probe it every few seconds."
+        ],
+        [
+          "/api/v3/webhooks/stripe",
+          "The webhook endpoint registered in the Stripe dashboard."
+        ],
+        [
+          "/api/v3/account/unsubscribe",
+          "The unsubscribe link in the footer of every email already delivered."
+        ],
+        [
+          "/api/v3/auth/discord/callback",
+          "The redirect URI registered in the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/oauth/:provider/callback",
+          "The redirect URIs registered with Google, GitHub and Discord for sign-in."
+        ],
+        [
+          "/api/v3/auth/staff-oidc/callback",
+          "The redirect URI registered with the staff single sign-on provider."
+        ],
+        [
+          "/api/v3/whoami-ip",
+          "A hostname with only an IPv4 address, which the browser asks for its IPv4."
+        ],
+        [
+          "/api/v3/avatar/:userId",
+          "Avatar URLs saved in the database and in mail already sent."
+        ],
+        [
+          "/api/v3/badge/:token",
+          "Badge images pasted into READMEs and sites we do not control."
+        ],
+        [
+          "/api/v3/openapi.json",
+          "Tools that imported the v3 OpenAPI document by URL."
+        ],
+        [
+          "/api/version",
+          "Clients and monitors that read the running release."
+        ],
+        [
+          "/api/security-txt",
+          "The file next.config.mjs serves at /security.txt and /.well-known/security.txt."
+        ],
+        [
+          "/api/health",
+          "Installed clients, which call it before they know which API version to use."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/billing",
+      "caption": "Every per-plan limit the application enforces",
+      "headers": [
+        "Limit",
+        "Free",
+        "Core Supporter",
+        "Pro Supporter",
+        "Elite Supporter"
+      ],
+      "rows": [
+        [
+          "Scans per day",
+          "25",
+          "100",
+          "150",
+          "500"
+        ],
+        [
+          "Scans running at once",
+          "1",
+          "2",
+          "3",
+          "5"
+        ],
+        [
+          "URLs per bulk scan",
+          "5",
+          "10",
+          "25",
+          "100"
+        ],
+        [
+          "Pages one crawl may scan",
+          "25",
+          "50",
+          "100",
+          "250"
+        ],
+        [
+          "Scheduled scans",
+          "3",
+          "5",
+          "10",
+          "Unlimited"
+        ],
+        [
+          "API keys",
+          "1",
+          "3",
+          "10",
+          "Unlimited"
+        ],
+        [
+          "API requests per day",
+          "25",
+          "100",
+          "5,000",
+          "Unlimited"
+        ],
+        [
+          "Webhooks",
+          "1",
+          "1",
+          "5",
+          "Unlimited"
+        ],
+        [
+          "Teams",
+          "Not included",
+          "Not included",
+          "1",
+          "3"
+        ],
+        [
+          "Members per team",
+          "Not included",
+          "Not included",
+          "3",
+          "10"
+        ],
+        [
+          "AI tokens per window",
+          "80,000",
+          "400,000",
+          "2,000,000",
+          "8,000,000"
+        ],
+        [
+          "Repo-review tokens per window",
+          "One trial review per 24 hours",
+          "200,000",
+          "1,000,000",
+          "5,000,000"
+        ],
+        [
+          "Live-browser minutes per month",
+          "30",
+          "60",
+          "150",
+          "400"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/billing",
+      "caption": "Credit top-up tiers currently sold",
+      "headers": [
+        "Credit",
+        "Tier",
+        "Price"
+      ],
+      "rows": [
+        [
+          "AI credits",
+          "1,000,000 tokens",
+          "$10"
+        ],
+        [
+          "AI credits",
+          "3,000,000 tokens",
+          "$25"
+        ],
+        [
+          "AI credits",
+          "8,000,000 tokens",
+          "$50"
+        ],
+        [
+          "AI credits",
+          "20,000,000 tokens",
+          "$100"
+        ],
+        [
+          "GitHub review credits",
+          "1,000,000 tokens",
+          "$10"
+        ],
+        [
+          "GitHub review credits",
+          "3,000,000 tokens",
+          "$25"
+        ],
+        [
+          "GitHub review credits",
+          "8,000,000 tokens",
+          "$50"
+        ],
+        [
+          "GitHub review credits",
+          "20,000,000 tokens",
+          "$100"
+        ],
+        [
+          "Live-browser minutes",
+          "30 minutes",
+          "$5"
+        ],
+        [
+          "Live-browser minutes",
+          "100 minutes",
+          "$15"
+        ],
+        [
+          "Live-browser minutes",
+          "220 minutes",
+          "$30"
+        ],
+        [
+          "Live-browser minutes",
+          "500 minutes",
+          "$60"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/checks",
+      "caption": "Every check category, the id used in a scan request, what it covers, and how many checks it holds",
+      "headers": [
+        "Category",
+        "Id",
+        "What it covers",
+        "Checks"
+      ],
+      "rows": [
+        [
+          "Headers",
+          "headers",
+          "CSP, HSTS, X-Frame-Options, referrer policy, permissions policy.",
+          "122"
+        ],
+        [
+          "SSL",
+          "ssl",
+          "Certificate chain, signature algorithm, issuer, expiry date.",
+          "14"
+        ],
+        [
+          "TLS",
+          "tls",
+          "Protocol version, cipher suite, ALPN negotiation, OCSP stapling.",
+          "24"
+        ],
+        [
+          "Content",
+          "content",
+          "XSS sinks, reflected parameters, open redirects, mixed content.",
+          "153"
+        ],
+        [
+          "Cookies",
+          "cookies",
+          "Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes.",
+          "28"
+        ],
+        [
+          "Config",
+          "configuration",
+          "Server banner, framework fingerprint, exposed debug endpoints.",
+          "24"
+        ],
+        [
+          "Info disclosure",
+          "information-disclosure",
+          "Source maps, .env files, .git exposure, stack traces in errors.",
+          "55"
+        ],
+        [
+          "DNS",
+          "dns",
+          "DNSSEC, CAA records, dangling CNAMEs, open zone transfers.",
+          "29"
+        ],
+        [
+          "Email",
+          "email",
+          "MX records, SMTP TLS, SPF alignment, spoofing surface area.",
+          "35"
+        ],
+        [
+          "API",
+          "api",
+          "CORS policy, rate-limit headers, GraphQL introspection, OpenAPI.",
+          "64"
+        ],
+        [
+          "Code",
+          "code",
+          "Inline JS patterns, vulnerable library versions, leaked tokens.",
+          "106"
+        ],
+        [
+          "Secrets",
+          "secrets-extended",
+          "AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings.",
+          "62"
+        ],
+        [
+          "AI code",
+          "vibe-code",
+          "Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with.",
+          "36"
+        ],
+        [
+          "Client-side",
+          "client-side",
+          "DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution.",
+          "25"
+        ],
+        [
+          "Supply chain",
+          "supply-chain",
+          "Exposed lock files, dependency manifests, build artifacts, source maps.",
+          "48"
+        ],
+        [
+          "Host validation",
+          "host-validation",
+          "Open redirects, SSRF through the Host header, subdomain takeover markers.",
+          "13"
+        ],
+        [
+          "Reputation",
+          "reputation",
+          "Google Web Risk lookup for known malware, phishing, and unwanted-software listings.",
+          "3"
+        ],
+        [
+          "Active probing",
+          "active-probes",
+          "Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection.",
+          "5"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
+      "headers": [
+        "Constant",
+        "Default",
+        "Toggles"
+      ],
+      "rows": [
+        [
+          "CONFIG_FEATURE_DEMO_MODE",
+          "true",
+          "/demo page and /api/v4/demo-scan"
+        ],
+        [
+          "CONFIG_FEATURE_TEAMS",
+          "true",
+          "Team creation + membership"
+        ],
+        [
+          "CONFIG_FEATURE_API_KEYS",
+          "true",
+          "Bearer-key generation"
+        ],
+        [
+          "CONFIG_FEATURE_WEBHOOKS",
+          "true",
+          "Scan-complete webhooks"
+        ],
+        [
+          "CONFIG_FEATURE_SCHEDULED_SCANS",
+          "true",
+          "Scheduled /api/internal/schedules"
+        ],
+        [
+          "CONFIG_FEATURE_BULK_SCANS",
+          "true",
+          "POST /api/v4/scan/bulk"
+        ],
+        [
+          "CONFIG_FEATURE_PDF_REPORTS",
+          "true",
+          "PDF export of findings"
+        ],
+        [
+          "CONFIG_FEATURE_EMAIL_NOTIFICATIONS",
+          "true",
+          "Email delivery for scan-complete + notifications"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
+      "caption": "NEXT_PUBLIC variables, what each sets and what applies a change",
+      "headers": [
+        "Variable",
+        "What it sets",
+        "Needs"
+      ],
+      "rows": [
+        [
+          "NEXT_PUBLIC_APP_URL",
+          "Your own domain in pages, canonical tags, social cards, sitemap.xml and most email links. OAuth redirects and links that carry a token also read it from the running container, so it belongs in .env either way.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_SUPPORT_EMAIL",
+          "Support address shown in the UI. Compose fills this build arg from SUPPORT_EMAIL in .env.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+          "Turns on the Turnstile widget. The secret key beside it is an ordinary runtime variable.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
+          "Stripe checkout in the browser.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION",
+          "Google verification token. A fallback only: set GOOGLE_SITE_VERIFICATION on the running container instead, which needs no rebuild.",
+          "npm run build. Not a Docker build arg, so under Docker set GOOGLE_SITE_VERIFICATION on the container instead"
+        ],
+        [
+          "NEXT_PUBLIC_BING_SITE_VERIFICATION",
+          "Bing verification token. A fallback only: set BING_SITE_VERIFICATION on the running container instead, which needs no rebuild.",
+          "npm run build. Not a Docker build arg, so under Docker set BING_SITE_VERIFICATION on the container instead"
+        ],
+        [
+          "NEXT_PUBLIC_IPV4_ECHO_URL",
+          "IPv4 capture on dual-stack sign-ins.",
+          "npm run build. Not a Docker build arg, so under Docker add it to the Dockerfile and to build.args in docker-compose.yml first"
+        ],
+        [
+          "NEXT_PUBLIC_DISCORD_INVITE_URL",
+          "Discord invite URL",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_HOSTING_PROVIDER_NAME",
+          "Hosting provider",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_HOSTING_PROVIDER_NAME in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_HOSTING_PROVIDER_URL",
+          "Hosting provider URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_HOSTING_PROVIDER_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_CHROME_WEB_STORE_URL",
+          "Chrome Web Store listing URL",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_FIREFOX_ADDON_URL",
+          "Firefox Add-ons listing URL",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_YOUTUBE_URL",
+          "YouTube channel URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_YOUTUBE_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_TIKTOK_URL",
+          "TikTok profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_TIKTOK_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL",
+          "Instagram profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_INSTAGRAM_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_X_URL",
+          "X (Twitter) profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_X_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_MASTODON_URL",
+          "Mastodon profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_MASTODON_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_BLUESKY_URL",
+          "Bluesky profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_BLUESKY_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_LINKEDIN_URL",
+          "LinkedIn page URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_LINKEDIN_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_REDDIT_URL",
+          "Reddit community URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_REDDIT_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_RSS_URL",
+          "RSS feed URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_RSS_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SEO_TWITTER_HANDLE",
+          "Twitter handle",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_TWITTER_HANDLE in lib/config/config-values.ts, then docker compose build app"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
+      "caption": "The redirect URI each sign-in flow needs registered",
+      "headers": [
+        "Flow",
+        "Register this URI",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "GitHub: sign-in, sign-up, linking, repository connect",
+          "/api/v3/auth/oauth/github/callback",
+          "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state."
+        ],
+        [
+          "Discord sign-in and sign-up",
+          "/api/v3/auth/oauth/discord/callback",
+          "Creates an account on first use."
+        ],
+        [
+          "Discord, Profile, Connections",
+          "/api/v3/auth/discord/callback",
+          "Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow."
+        ],
+        [
+          "Staff SSO (OIDC)",
+          "/api/v3/auth/staff-oidc/callback",
+          "Registered with your own identity provider, not the three above. See Administration, Staff SSO."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
+      "caption": "Context window and max output tokens per AI model, from lib/ai/model-catalog.ts",
+      "headers": [
+        "Provider",
+        "Model",
+        "Context window",
+        "Max output tokens",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "OpenAI",
+          "GPT-5.4",
+          "400,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-5.4 mini",
+          "400,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-5.4 nano",
+          "400,000",
+          "128,000",
+          "Supports extended thinking. API only. Cheapest of the 5.4 line; prefer a larger model for finding verification."
+        ],
+        [
+          "OpenAI",
+          "GPT-5.2",
+          "400,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-5",
+          "400,000",
+          "128,000",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "GPT-5 mini",
+          "400,000",
+          "128,000",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "o3-mini (reasoning)",
+          "200,000",
+          "100,000",
+          "Supports extended thinking. Chat Completions doesn't return this model's reasoning text, only the final answer."
+        ],
+        [
+          "OpenAI",
+          "GPT-4o",
+          "128,000",
+          "16,384",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "GPT-4o mini",
+          "128,000",
+          "16,384",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "GPT-4 Turbo",
+          "128,000",
+          "4,096",
+          "-"
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Fable 5.1",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Opus 5",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking. Elevated safety classifiers may decline requests that look like exploit or malware content, even in a legitimate security-scanning context."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Opus 4.8",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Sonnet 5",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Haiku 4.5",
+          "200,000",
+          "64,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 3 Pro",
+          "1,000,000",
+          "64,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 3 Flash",
+          "1,000,000",
+          "64,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 2.5 Pro",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 2.5 Flash",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Groq",
+          "Llama 3.3 70B",
+          "131,072",
+          "32,768",
+          "-"
+        ],
+        [
+          "Groq",
+          "Llama 3.1 8B (fast)",
+          "131,072",
+          "131,072",
+          "-"
+        ],
+        [
+          "Mistral",
+          "Mistral Large",
+          "128,000",
+          "not verified",
+          "-"
+        ],
+        [
+          "Mistral",
+          "Mistral Small",
+          "128,000",
+          "not verified",
+          "-"
+        ],
+        [
+          "Mistral",
+          "Codestral",
+          "256,000",
+          "not verified",
+          "Tuned for code. Same request shape as the other Mistral models."
+        ],
+        [
+          "OpenRouter",
+          "GPT-4o mini (via OpenRouter)",
+          "128,000",
+          "16,384",
+          "-"
+        ],
+        [
+          "OpenRouter",
+          "Llama 3.3 70B (via OpenRouter)",
+          "131,072",
+          "not verified",
+          "-"
+        ],
+        [
+          "Together AI",
+          "Llama 3.3 70B Turbo",
+          "131,072",
+          "not verified",
+          "-"
+        ],
+        [
+          "MiniMax",
+          "MiniMax M3",
+          "1,000,000",
+          "131,072",
+          "Reasoning only runs on MiniMax's Anthropic-compatible endpoint (the MiniMax (Anthropic API) provider below), which is what its own docs recommend. On this OpenAI-compatible URL the model answers without thinking."
+        ],
+        [
+          "MiniMax",
+          "MiniMax M2.7 Speed",
+          "204,800",
+          "131,072",
+          "VulnRadar's own managed AI runs this model."
+        ],
+        [
+          "MiniMax",
+          "MiniMax M2.7",
+          "204,800",
+          "131,072",
+          "-"
+        ],
+        [
+          "DeepSeek",
+          "DeepSeek Chat",
+          "128,000",
+          "8,000",
+          "-"
+        ],
+        [
+          "DeepSeek",
+          "DeepSeek Reasoner",
+          "64,000",
+          "8,000",
+          "Supports extended thinking. Chain-of-thought reasoning tokens (up to 32K) are separate from this output cap and from the context window."
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "MiniMax M3 (thinking)",
+          "1,000,000",
+          "131,072",
+          "Supports extended thinking. Thinking is off by default on M3 and is requested as {type: adaptive}, which this endpoint supports and the OpenAI-compatible one does not."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.6",
+          "500,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.5",
+          "500,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.1 Fast",
+          "2,000,000",
+          "128,000",
+          "Supports extended thinking. Largest context of the Grok line, and the cheapest. Good for whole-scan summaries."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/github",
+      "caption": "One-time GitHub review credit tiers",
+      "headers": [
+        "Price",
+        "Tokens",
+        "Tokens per dollar"
+      ],
+      "rows": [
+        [
+          "$10",
+          "1,000,000",
+          "100,000"
+        ],
+        [
+          "$25",
+          "3,000,000",
+          "120,000"
+        ],
+        [
+          "$50",
+          "8,000,000",
+          "160,000"
+        ],
+        [
+          "$100",
+          "20,000,000",
+          "200,000"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/rate-limits",
+      "caption": "Each plan's daily scans, per-key request budget, concurrent scans and API key allowance",
+      "headers": [
+        "Plan",
+        "Scans per day (account)",
+        "API requests per day (each key)",
+        "Scans at once",
+        "API keys"
+      ],
+      "rows": [
+        [
+          "Free",
+          "25",
+          "25",
+          "1",
+          "1"
+        ],
+        [
+          "Core",
+          "100",
+          "100",
+          "2",
+          "3"
+        ],
+        [
+          "Pro",
+          "150",
+          "5,000",
+          "3",
+          "10"
+        ],
+        [
+          "Elite",
+          "500",
+          "Unlimited",
+          "5",
+          "Unlimited"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/rate-limits",
+      "caption": "What each call takes from the account's daily scans and from the key's request budget",
+      "headers": [
+        "Call",
+        "Daily scans",
+        "Key requests (Bearer)"
+      ],
+      "rows": [
+        [
+          "POST /api/v4/scan",
+          "1",
+          "1"
+        ],
+        [
+          "POST /api/v4/scan/crawl",
+          "1 per page scanned",
+          "1"
+        ],
+        [
+          "POST /api/v4/scan/authenticated",
+          "1",
+          "1"
+        ],
+        [
+          "POST /api/v4/scan/bulk",
+          "1 per URL",
+          "1 per URL"
+        ],
+        [
+          "GET /api/v4/history, GET, PATCH and DELETE /api/v4/history/{id}, GET /api/v4/history/{id}/report",
+          "0",
+          "1"
+        ],
+        [
+          "GET and DELETE /api/v4/scan/status/{id}",
+          "0",
+          "0"
+        ],
+        [
+          "Discovery, AI verify, AI summary, reputation, finding types",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/rate-limits",
+      "caption": "Every named rate limit, its shipped default, and what it counts against",
+      "headers": [
+        "Action",
+        "Max attempts",
+        "Window (min)",
+        "Keyed on"
+      ],
+      "rows": [
+        [
+          "Sign in",
+          "5",
+          "15",
+          "IP"
+        ],
+        [
+          "Sign up",
+          "3",
+          "60",
+          "IP"
+        ],
+        [
+          "Sign up, per email address",
+          "5",
+          "60",
+          "Email address"
+        ],
+        [
+          "Forgot password, reset password, resend the verification email",
+          "3",
+          "10",
+          "IP"
+        ],
+        [
+          "Forgot password, per email address",
+          "3",
+          "60",
+          "Email address"
+        ],
+        [
+          "Check a two-factor code",
+          "5",
+          "5",
+          "User and IP, and the user alone"
+        ],
+        [
+          "Change a password or email, set up or turn off two-factor, regenerate backup codes, link a sign-in provider, delete the account, create an API key",
+          "5",
+          "15",
+          "User and IP, one bucket per action"
+        ],
+        [
+          "Re-enter the admin password before a sensitive admin change",
+          "10",
+          "15",
+          "User and IP"
+        ],
+        [
+          "Confirm a billing verification code",
+          "5",
+          "5",
+          "User"
+        ],
+        [
+          "Send or accept a team invite",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Add a domain",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Verify a domain",
+          "30",
+          "60",
+          "User"
+        ],
+        [
+          "Open a support ticket",
+          "5",
+          "60",
+          "User"
+        ],
+        [
+          "Close or reopen a support ticket",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Send the contact form (no account needed)",
+          "5",
+          "60",
+          "IP"
+        ],
+        [
+          "Start a browser session",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Add or remove a scan tag",
+          "60",
+          "60",
+          "User"
+        ],
+        [
+          "Start a scan from the web app, crawl, authenticated scan, discover URLs or subdomains, refresh DNS, ports or a screenshot",
+          "100",
+          "60",
+          "User, one bucket per action"
+        ],
+        [
+          "POST /api/v4/scan/bulk",
+          "10",
+          "60",
+          "User"
+        ],
+        [
+          "GET /api/v4/scan/reputation",
+          "600",
+          "60",
+          "User"
+        ],
+        [
+          "POST /api/v4/scan/verify and /api/v4/scan/verify-batch (one shared bucket)",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "POST /api/v4/history/{id}/summary, and translating a support ticket",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "AI chat, its conversations and feedback",
+          "60",
+          "60",
+          "User, or IP when signed out"
+        ],
+        [
+          "GET /api/v4/auth/me with an API key",
+          "60",
+          "1",
+          "API key"
+        ],
+        [
+          "The public directory, a host report and a host trend",
+          "60",
+          "1",
+          "IP"
+        ],
+        [
+          "Export a report, list assets, reply to a support ticket, update a profile",
+          "100",
+          "60",
+          "User, one bucket per action"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/reports",
+      "caption": "Compliance frameworks in the crosswalk and what a mapping to each means",
+      "headers": [
+        "Framework",
+        "References",
+        "What a mapping means"
+      ],
+      "rows": [
+        [
+          "PCI DSS 4.0.1",
+          "Requirement numbers (e.g. 6.2.4, 4.2.1)",
+          "The requirements a finding is relevant to, not an assessed pass or fail."
+        ],
+        [
+          "SOC 2 (Trust Services Criteria)",
+          "2017 Common Criteria, CC series (e.g. CC6.1)",
+          "The Common Criteria a Type II audit would gather evidence against."
+        ],
+        [
+          "ISO/IEC 27001:2022 (Annex A)",
+          "Annex A controls (e.g. A.8.28)",
+          "The finding is in scope for that control, not that the control is implemented or broken."
+        ],
+        [
+          "OWASP ASVS 4.0.3",
+          "Verification chapters V1 to V14 (e.g. V5)",
+          "The verification requirements that cover this class of finding."
+        ],
+        [
+          "HIPAA Security Rule",
+          "45 CFR Part 164 safeguards (e.g. 164.312(e)(1))",
+          "The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards."
+        ],
+        [
+          "GDPR (Art. 32)",
+          "Security-of-processing articles (e.g. 32(1)(a))",
+          "The security obligation a finding touches, not lawful basis or data-subject rights."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "The five severity levels, what each means, and a rule of thumb for when to fix it",
+      "headers": [
+        "Level",
+        "Meaning",
+        "Fix it"
+      ],
+      "rows": [
+        [
+          "Critical",
+          "An attacker can use this now, and the damage is large.",
+          "Before anything else."
+        ],
+        [
+          "High",
+          "A serious weakness, or a likely route to a critical one.",
+          "This week."
+        ],
+        [
+          "Medium",
+          "Real but bounded: it needs a second condition to hurt you.",
+          "In the next round of normal work."
+        ],
+        [
+          "Low",
+          "A small gap or a missing precaution.",
+          "When you are next in that code or config."
+        ],
+        [
+          "Info",
+          "Something worth knowing about the site, not a fault.",
+          "No deadline."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Scans of different shapes and the verdict, score and grade each one produces",
+      "headers": [
+        "Scan",
+        "Verdict",
+        "Score",
+        "Grade"
+      ],
+      "rows": [
+        [
+          "4 medium hardening gaps, nothing else",
+          "Clean",
+          "2",
+          "A"
+        ],
+        [
+          "200 low hardening gaps",
+          "Clean",
+          "2",
+          "A"
+        ],
+        [
+          "5 high hardening gaps",
+          "Caution",
+          "6",
+          "C"
+        ],
+        [
+          "1 high exploitable finding and 4 medium hardening gaps",
+          "Caution",
+          "7",
+          "D"
+        ],
+        [
+          "2 high exploitable findings",
+          "Exploitable",
+          "8",
+          "D"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Each grade, the danger scores it covers, and what it means",
+      "headers": [
+        "Grade",
+        "Score",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          "A+",
+          "0",
+          "No findings above informational."
+        ],
+        [
+          "A",
+          "1 to 2",
+          "Low-severity findings or a few hardening gaps only."
+        ],
+        [
+          "B",
+          "3 to 4",
+          "One or two exploitable medium-severity issues, or many hardening gaps."
+        ],
+        [
+          "C",
+          "5 to 6",
+          "Several exploitable medium-severity issues, or many high hardening gaps."
+        ],
+        [
+          "D",
+          "7 to 8",
+          "Exploitable high-severity issues found."
+        ],
+        [
+          "F",
+          "9 to 10",
+          "A critical exploitable vulnerability the scanner is sure of."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "The four kinds of evidence, where each starts, and one real example of each",
+      "headers": [
+        "Evidence",
+        "Starts at",
+        "What it is",
+        "Example"
+      ],
+      "rows": [
+        [
+          "proof",
+          "97",
+          "The scanner retrieved the problem itself.",
+          "A Git ref served at /.git/HEAD."
+        ],
+        [
+          "observed",
+          "95",
+          "A fact read straight from a response or a record.",
+          "A Content-Security-Policy header that is not there."
+        ],
+        [
+          "inferred",
+          "65",
+          "A pattern that usually means the problem but can match harmless code.",
+          "A script that writes location.hash into the page."
+        ],
+        [
+          "heuristic",
+          "45",
+          "A weak signal, reported so you can look.",
+          "A link parameter named like a redirect target."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "The five sources of a finding's confidence and what each does to the number",
+      "headers": [
+        "Source",
+        "What it does",
+        "Read by the grade"
+      ],
+      "rows": [
+        [
+          "Evidence",
+          "Where the finding starts, from the table above.",
+          "Yes"
+        ],
+        [
+          "History",
+          "What people's verdicts on the check say across sites. A check people keep marking as a false positive is pulled down, never below 30, and one they keep confirming gains 3.",
+          "Yes"
+        ],
+        [
+          "Re-check",
+          "A re-check that saw the finding again adds 3.",
+          "No"
+        ],
+        [
+          "AI",
+          "Verify with AI adds up to 8 when it confirms a finding and takes off up to 23 when it thinks one is a false positive.",
+          "No"
+        ],
+        [
+          "You",
+          "Your own false-positive mark. It does not change the number, because it takes the finding out of the score altogether.",
+          "Not applicable"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "The three confidence labels, their scores, and how much each finding counts toward the danger score",
+      "headers": [
+        "Label",
+        "Score",
+        "Weight in the danger score",
+        "In the verdict"
+      ],
+      "rows": [
+        [
+          "high",
+          "80 and up",
+          "100%",
+          "Counts as what it is."
+        ],
+        [
+          "medium",
+          "60 to 79",
+          "50%",
+          "An exploitable finding counts as hardening."
+        ],
+        [
+          "low",
+          "under 60",
+          "25%",
+          "Does not count."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Each target type, what the scanner saw to decide it, what a sure or chosen type runs, and what it sets aside",
+      "headers": [
+        "Type",
+        "API value",
+        "What it saw",
+        "What runs",
+        "Not applicable"
+      ],
+      "rows": [
+        [
+          "Website",
+          "website",
+          "An HTML page that is none of the kinds below.",
+          "Every category",
+          "None"
+        ],
+        [
+          "Single-page app",
+          "spa",
+          "An HTML page whose body is an empty mount node, or a notice asking for JavaScript, filled in by script bundles.",
+          "Every category",
+          "None"
+        ],
+        [
+          "Static site",
+          "static-site",
+          "An HTML page from a host that only serves files (GitHub Pages, Netlify, Cloudflare Pages and the like), with no cookie and no form posting back.",
+          "Every category",
+          "None"
+        ],
+        [
+          "REST API",
+          "rest-api",
+          "An answer labelled as JSON whose body parses as JSON.",
+          "Every category but Client-side, Supply chain and AI code",
+          "109 browser-only checks"
+        ],
+        [
+          "GraphQL endpoint",
+          "graphql",
+          "A /graphql address that answers with a GraphQL errors or data envelope.",
+          "Every category but Client-side, Supply chain and AI code",
+          "109 browser-only checks"
+        ],
+        [
+          "OpenAPI-described API",
+          "openapi-api",
+          "An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby).",
+          "Every category but Client-side, Supply chain and AI code",
+          "109 browser-only checks"
+        ],
+        [
+          "gRPC-web",
+          "grpc-web",
+          "An application/grpc-web content type, or a grpc-status header on an answer that is not a page.",
+          "Every category but Client-side, Supply chain and AI code",
+          "109 browser-only checks"
+        ],
+        [
+          "Mail only",
+          "mail-only",
+          "Nothing serves HTTP (no A or AAAA record, or the connection is refused), and the name has MX records.",
+          "Only SSL, TLS, DNS, Email and Reputation",
+          "None"
+        ],
+        [
+          "DNS only",
+          "dns-only",
+          "Nothing serves HTTP and the name has no MX record either.",
+          "Only SSL, TLS, DNS, Email and Reputation",
+          "None"
+        ],
+        [
+          "Redirect only",
+          "redirect-only",
+          "The address sends every visitor to another site.",
+          "Every category but Content, Code, Secrets, Client-side, Supply chain and AI code",
+          "None"
+        ],
+        [
+          "Not classified",
+          "unknown",
+          "None of the above: an empty answer, an error, a refusal or a file that is neither a page nor an API answer.",
+          "Every category",
+          "None"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/scanning",
+      "caption": "Each result panel, what it shows, and where its data comes from",
+      "headers": [
+        "Panel",
+        "What it shows",
+        "Where it comes from"
+      ],
+      "rows": [
+        [
+          "Summary",
+          "The rating, risk score, severity counts and engine confidence",
+          "Worked out from this scan's own findings and how many checks completed."
+        ],
+        [
+          "Screenshot",
+          "An image of the page",
+          "A real browser session, only when you asked for one."
+        ],
+        [
+          "Response headers",
+          "The headers the page answered with",
+          "The scan's page fetch."
+        ],
+        [
+          "DNS records",
+          "The records published for the host",
+          "DNS lookups made during the scan."
+        ],
+        [
+          "Ports",
+          "Which services answered, and any version they gave away",
+          "The optional TCP sweep of 145 ports."
+        ],
+        [
+          "Threat intelligence",
+          "What each reputation source said about the host",
+          "Third-party reputation lookups during the scan. A source that could not be reached is shown as unavailable, never as clean."
+        ],
+        [
+          "Software inventory",
+          "Server, framework, CDN, analytics and client libraries, with known CVEs per version",
+          "Fingerprints in the response, matched against OSV.dev and the NVD and enriched with CISA KEV and FIRST.org EPSS."
+        ],
+        [
+          "Subdomains",
+          "Hostnames found under the domain",
+          "A separate discovery run over passive public sources."
+        ],
+        [
+          "Look this up elsewhere",
+          "Links to third-party analysis services",
+          "Nothing is fetched or stored. Each one is a link your own browser follows."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/scheduled-scans",
+      "caption": "Schedule frequency and the minimum plan it needs",
+      "headers": [
+        "Frequency",
+        "Minimum plan",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Hourly",
+          "Elite Supporter",
+          "Fires at the top of every hour, so the time of day has no effect. The heaviest option."
+        ],
+        [
+          "Every 6 hours",
+          "Pro Supporter",
+          "Four runs a day, anchored to your time of day plus the interval."
+        ],
+        [
+          "Daily",
+          "Any plan that can schedule",
+          "Once a day at your time of day."
+        ],
+        [
+          "Weekly",
+          "Any plan that can schedule",
+          "Once a week on your day and time."
+        ],
+        [
+          "Monthly",
+          "Any plan that can schedule",
+          "Once a month on your day (1 to 28) and time. Every month has a 28th, so February never needs a guess."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/scheduled-scans",
+      "caption": "Scheduled scan limits, their values and what happens when you reach one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Schedules you can keep",
+          "3 on Free, 5 on Core Supporter, 10 on Pro Supporter, Unlimited on Elite Supporter",
+          "Adding another is refused. 0 would mean your plan cannot schedule at all, and an admin can retune these numbers."
+        ],
+        [
+          "Cadences",
+          "Hourly and every 6 hours need a higher plan",
+          "The lock and an Upgrade link show in the add form. A run on a plan that dropped below it is deferred, not deleted."
+        ],
+        [
+          "Daily scans",
+          "Shared with your manual scans",
+          "A run over your quota is skipped, and the first skip in a row is emailed."
+        ],
+        [
+          "Day of month",
+          "1 to 28",
+          "A later day is not offered."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/sdk",
+      "caption": "The fields of one row of the finding types response",
+      "headers": [
+        "Field",
+        "Type",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          "id",
+          "string",
+          "The check id, such as hsts-missing. A finding's id is this plus two dashes and a hash."
+        ],
+        [
+          "type",
+          "string",
+          "How it is detected, such as header, content or combined."
+        ],
+        [
+          "title",
+          "string",
+          "A title to show a person."
+        ],
+        [
+          "category",
+          "string",
+          "One of 18 categories: headers, ssl, tls, content, cookies, configuration, information-disclosure, dns, email, api, code, secrets-extended, vibe-code, client-side, supply-chain, host-validation, reputation, active-probes."
+        ],
+        [
+          "severity",
+          "string",
+          "critical, high, medium, low or info."
+        ],
+        [
+          "description",
+          "string",
+          "One sentence on what the check looks for."
+        ],
+        [
+          "emitted",
+          "false, when present",
+          "A write-up entry that no scan reports under its own id. emittedAs lists the ids a scan reports for it."
+        ],
+        [
+          "idPrefix",
+          "string, when present",
+          "Live probes only: every finding of this check has an id that starts with this and two dashes."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/sdk",
+      "caption": "The calls an SDK is built around",
+      "headers": [
+        "Call",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "POST /api/v4/scan",
+          "Start a scan. Answers 202 with an id."
+        ],
+        [
+          "GET /api/v4/scan/status/{id}",
+          "Poll a scan. The finished result is on the completed status. Costs no quota."
+        ],
+        [
+          "POST /api/v4/scan/bulk",
+          "Queue 5/10/25/100 URLs by plan in one request, then poll each id."
+        ],
+        [
+          "POST /api/v4/scan/crawl",
+          "Crawl and scan up to 25/50/100/250 pages by plan."
+        ],
+        [
+          "GET /api/v4/history",
+          "List scans, newest first, paged with limit and offset. Read maxLimit and truncated off the response."
+        ],
+        [
+          "GET /api/v4/history/{id}",
+          "One scan with its findings and response headers."
+        ],
+        [
+          "GET /api/v4/finding-types",
+          "The catalogue of checks. No key needed."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/sharing",
+      "caption": "Sharing limits and what happens when you reach one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Link expiry",
+          "7 days, 30 days, 90 days, Never",
+          "After it the link answers like a revoked one."
+        ],
+        [
+          "Who can publish",
+          "The person who ran the scan",
+          "A teammate can revoke and edit notes, but cannot create, list or publish."
+        ],
+        [
+          "Directory requests",
+          "60 per 1 minute per IP",
+          "429 with a Retry-After header."
+        ],
+        [
+          "Hosts in the public browse",
+          "500",
+          "The list stops there. It is a browse, not an export."
+        ],
+        [
+          "Badge image cache",
+          "5 minutes",
+          "A fresh scan can take that long to show through a CDN."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/support",
+      "caption": "The contact form compared with a support ticket",
+      "headers": [
+        "Detail",
+        "Contact form",
+        "Support ticket"
+      ],
+      "rows": [
+        [
+          "What it is",
+          "One message into the team's inbox.",
+          "A tracked, two-way thread you can come back to."
+        ],
+        [
+          "Account",
+          "None needed.",
+          "You sign in. Every plan can open one, including free."
+        ],
+        [
+          "Use it for",
+          "Bug Report, Feature Request, Security Issue, General Help, Billing Issue, Enterprise, Apply for Staff, Feedback",
+          "Anything where you expect a back and forth: a scan that keeps failing, a billing question, an account problem."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/support",
+      "caption": "Ticket statuses, whose turn each one means, and what you can do",
+      "headers": [
+        "Status",
+        "Whose turn",
+        "What you can do"
+      ],
+      "rows": [
+        [
+          "Open",
+          "The team's. Nobody has replied yet.",
+          "Add to it, or Mark resolved if you no longer need help."
+        ],
+        [
+          "Awaiting staff",
+          "The team's. You or a shared teammate replied last.",
+          "Wait for the reply, or Mark resolved."
+        ],
+        [
+          "Awaiting your reply",
+          "Yours. The team replied last.",
+          "Reply, or Mark resolved."
+        ],
+        [
+          "Resolved",
+          "Nobody's. You or the team marked it done.",
+          "Press Reopen, or reply, and it goes back to the team."
+        ],
+        [
+          "Closed",
+          "Nobody's. It takes no more replies.",
+          "Open a new ticket to continue. Close ticket asks first, because you cannot undo it."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/support",
+      "caption": "Support ticket limits and what happens when you hit one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Tickets in flight per account",
+          "20",
+          "Open ticket is refused until one frees up. A resolved or closed ticket keeps its slot for 24 hours, so opening and closing tickets in a loop cannot get round it."
+        ],
+        [
+          "Subject length",
+          "200 characters",
+          "The field stops accepting text."
+        ],
+        [
+          "Message length",
+          "5000 characters",
+          "The field stops accepting text."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/teams",
+      "caption": "Team ownership and seat limits per plan",
+      "headers": [
+        "Limit",
+        "Free",
+        "Core Supporter",
+        "Pro Supporter",
+        "Elite Supporter"
+      ],
+      "rows": [
+        [
+          "Teams you can own",
+          "Not included",
+          "Not included",
+          "1",
+          "3"
+        ],
+        [
+          "Seats per team",
+          "Not included",
+          "Not included",
+          "3",
+          "10"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/teams",
+      "caption": "Team role capability matrix",
+      "headers": [
+        "Role",
+        "Rename team",
+        "Manage members",
+        "Run/edit team scans",
+        "View reports",
+        "Delete team"
+      ],
+      "rows": [
+        [
+          "owner",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "admin",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        [
+          "manager",
+          "Yes",
+          "Yes",
+          "No",
+          "Yes",
+          "No"
+        ],
+        [
+          "operator",
+          "Yes",
+          "No",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        [
+          "member",
+          "No",
+          "No",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        [
+          "viewer",
+          "No",
+          "No",
+          "No",
+          "Yes",
+          "No"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/triage",
+      "caption": "The five remediation statuses and how each shows in the list",
+      "headers": [
+        "Control label",
+        "In the list"
+      ],
+      "rows": [
+        [
+          "Open",
+          "No badge. Open is the default, so setting a finding back to Open clears everything you saved on it."
+        ],
+        [
+          "In progress",
+          "Brand-coloured badge. Counts as active work, so the row keeps full opacity in the list."
+        ],
+        [
+          "Fixed",
+          "Success-coloured badge. The row dims slightly so still-open findings stand out."
+        ],
+        [
+          "Accepted risk",
+          "Muted badge (shown as Accepted). Dims in the list like Fixed."
+        ],
+        [
+          "Won't fix",
+          "Muted badge. Dims in the list like Fixed."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/troubleshooting",
+      "caption": "Every scan failure message and its usual cause",
+      "headers": [
+        "What you see",
+        "What it usually is"
+      ],
+      "rows": [
+        [
+          "The target's hostname could not be resolved.",
+          "DNS returned nothing for the hostname. Check for a typo, a domain that has not propagated yet, or a host that only resolves inside a private network."
+        ],
+        [
+          "The target did not respond in time.",
+          "The connection opened but the response never arrived inside the timeout. Common on very slow origins and on hosts that silently drop non-browser traffic."
+        ],
+        [
+          "The target refused the connection or closed it early.",
+          "Connection refused or reset. Nothing is listening on that port, or a firewall dropped us. Confirm the URL scheme and port are the ones the site actually serves."
+        ],
+        [
+          "The target's TLS certificate could not be validated.",
+          "Self-signed, expired, wrong hostname, or an incomplete chain. This is a real finding about the site, not a scanner fault: check it in a browser."
+        ],
+        [
+          "The target could not be reached: the hostname did not resolve, or the connection was refused or closed early.",
+          "Seen on older scans. A page that simply will not answer no longer fails a single-URL scan: see below."
+        ],
+        [
+          "The target redirected to a different host, which the scanner does not follow. Scan the address it redirects to instead.",
+          "Seen on older scans. Today a redirect from example.com to app.example.com still completes the scan: the original host's DNS, TLS and reputation checks run, and the result records the host it pointed at."
+        ],
+        [
+          "The target resolves to an address the scanner is not allowed to reach.",
+          "The hostname points at a private or internal address. See the section on targets we refuse to scan."
+        ],
+        [
+          "Cancelled",
+          "You stopped the scan. Nothing was recorded."
+        ],
+        [
+          "Cancelled by an administrator.",
+          "An operator stopped it from the scanner queue, usually because it was stuck. Run it again."
+        ],
+        [
+          "Daily scan limit reached. Upgrade your plan or wait until midnight UTC for the limit to reset.",
+          "Your daily scan allowance ran out before a crawl started or part-way through a batch, and the URLs after that point were turned away. It resets at 00:00 UTC: run the rest then, or upgrade."
+        ],
+        [
+          "API key daily limit reached mid-batch.",
+          "The API key's own daily request limit ran out part-way through a batch, which is separate from the account's scans per day. Run the rest after the reset, or use a key with a higher limit."
+        ],
+        [
+          "The bulk scan batch this URL belonged to stopped before it ran.",
+          "The batch ended early for a reason other than its time limit, so this URL never started. Submit the URLs it did not reach again."
+        ],
+        [
+          "Bulk scan batch exceeded its 1800s time limit before this URL ran.",
+          "A bulk batch works through its URLs one at a time and has a time limit for the whole batch. URLs it had not reached by then never started. Submit them again in a smaller batch."
+        ],
+        [
+          "Scan failed to start.",
+          "The scan was accepted but its job could not be started. Run it again; if it repeats, open a support ticket with the URL and roughly when you ran it."
+        ],
+        [
+          "An unexpected error occurred during the scan.",
+          "The scanner broke while the scan was running, which is not about your site. Retry once; if it repeats on the same URL, open a support ticket."
+        ],
+        [
+          "An unexpected error occurred during the crawl scan.",
+          "The same failure during a crawl. Retry once; if it repeats on the same site, open a support ticket."
+        ],
+        [
+          "The scan ran past its time limit and was stopped.",
+          "The watchdog fired and the scan did not record which limit it hit. See timeouts below."
+        ],
+        [
+          "This scan did not run because a daily scan limit was reached. Nothing was scanned.",
+          "Seen on older scans. The same cause as the daily scan limit rows above."
+        ],
+        [
+          "This scan did not run: the batch it belonged to stopped before reaching it.",
+          "Seen on older scans. The same cause as the bulk batch rows above."
+        ],
+        [
+          "Scan exceeded the 300s time limit.",
+          "The watchdog fired. A crawl reports the same thing as 'Crawl scan exceeded the ...s time limit.' against its own, larger budget. See timeouts below."
+        ],
+        [
+          "The scan could not be completed because of an internal error. Please try again.",
+          "The catch-all. Retry once; if it repeats on the same URL, open a support ticket with the URL and roughly when you ran it, and the error log will have the detail."
+        ]
+      ]
+    }
+  ],
+  "endpoints": [
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan",
+      "title": "Start a scan",
+      "id": "post-scan",
+      "description": "Start a scan of one page in the background. Each page scanned counts against the plan's daily scans. Poll GET /scan/status/{id} with the id it returns.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"example.com\",\n  \"scanners\": [\"headers\", \"ssl\", \"dns\"],\n  \"isPublic\": false\n}",
+      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"pending\",\n  \"quota\": {\n    \"scans\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
+      "successStatus": 202,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "A hostname, full URL or public IPv4. https:// is added when the scheme is left out."
+        },
+        {
+          "name": "scanners",
+          "type": "string[]",
+          "required": false,
+          "description": "Categories of checks to run. Leave it out for all of the defaults. active-probes is opt-in and needs a verified domain."
+        },
+        {
+          "name": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether the result is listed publicly. Leave it out for the account default."
+        },
+        {
+          "name": "captureScreenshot",
+          "type": "boolean",
+          "required": false,
+          "description": "Capture a screenshot of the page with the findings."
+        },
+        {
+          "name": "portScan",
+          "type": "boolean",
+          "required": false,
+          "description": "Also sweep common ports and services. Needs the target's domain to be verified on the account, like active-probes."
+        },
+        {
+          "name": "teamIds",
+          "type": "integer[]",
+          "required": false,
+          "description": "Teams to share the scan with when it is created. You must be a member of each."
+        },
+        {
+          "name": "targetType",
+          "type": "auto | website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only",
+          "required": false,
+          "default": "\"auto\"",
+          "description": "What the target is, when you know better than the scanner. auto lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "The answer is a 202 that comes straight back, with the scan carrying on in the background. The Location header names the status URL to poll, and the finished scan sends its webhook and email when the job ends, not when this call returns.",
+        "url is a bare hostname (https:// is added), a full URL with one of the 15 protocols (http, https, ws, wss, ftp, ftps, ssh, sftp, smtp, smtps, imap, imaps, pop3, pop3s, mongodb), or a public IPv4 address. An address skips the web checks, which need a hostname, and runs DNS, email and the port sweep. localhost and private ranges are refused.",
+        "scanners picks categories (headers, ssl, tls, content, cookies, configuration, information-disclosure, dns, email, api, code, secrets-extended, vibe-code, client-side, supply-chain, host-validation, reputation). Leave it out to run all 17. active-probes is never in that default: name it, or one probe as active-probes:xss.",
+        "portScan and active-probes send real requests at the target, so they need its domain verified on your account. Without that the call is a 403 with DOMAIN_NOT_VERIFIED before anything starts, and no scan is spent.",
+        "Leave isPublic out and the scan follows your account's private-by-default setting. A request from the browser extension is private unless it sends isPublic: true."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/scan/status/{id}",
+      "title": "Get a scan's progress and result",
+      "id": "get-scan-status",
+      "description": "Progress while the scan runs and the full result under result once it has completed. A scan that failed is still a 200, with status failed, errorMessage and failureKind.",
+      "auth": "An API key with scan:read, or a signed-in session",
+      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"completed\",\n  \"currentCategory\": null,\n  \"categoriesCompleted\": 12,\n  \"categoriesTotal\": 12,\n  \"elapsedMs\": 2841,\n  \"outcome\": \"complete\",\n  \"result\": {\n    \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n    \"url\": \"https://example.com\",\n    \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n    \"duration\": 2841,\n    \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n    \"findings\": [\n      {\n        \"id\": \"hsts-missing--v03177\",\n        \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n        \"severity\": \"medium\",\n        \"category\": \"headers\",\n        \"evidence\": \"Header 'Strict-Transport-Security' is not present in the response.\",\n        \"fixSteps\": [\"Add Strict-Transport-Security to every HTTPS response.\"]\n      }\n    ],\n    \"siteGrade\": \"B\",\n    \"outcome\": \"complete\"\n  }\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [
+        "status is pending, running, completed or failed. While it runs, the answer carries progress and partialFindings, a list of { severity, title } for what has been found so far. A completed one carries result, the Scan resource.",
+        "A scan that could not run is still a 200. Its status is failed, errorMessage says why, and failureKind is one of cancelled, admin_cancelled, quota_refused, not_run, interrupted, stale, timeout, target_unreachable, target_timeout, target_tls, target_redirect_offhost, target_blocked, internal. Branch on the kind, not on the sentence.",
+        "outcome says whether the scan looked at what it was asked to: complete, partial (see result.incomplete), blocked or unreachable. Only complete makes a clean result a clean site.",
+        "A scan that runs past its time budget (300 seconds for one page, 900 for a crawl, 1800 for a bulk batch) is failed by the server with timeout, not left running. Polling costs nothing from your daily scans or the key's request budget."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/scan/status/{id}",
+      "title": "Cancel a scan",
+      "id": "delete-scan-status",
+      "description": "Stop a scan that is still pending or running. It stays in history as failed, with failureKind cancelled. Cancelling does not count against the daily scans.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"failed\",\n  \"failureKind\": \"cancelled\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [
+        "Only a scan that is still pending or running can be cancelled. A finished one is a 409 with SCAN_NOT_CANCELLABLE: read its result instead."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 409,
+          "description": "The scan has already finished (SCAN_NOT_CANCELLABLE)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan/authenticated",
+      "title": "Scan a page behind a login",
+      "id": "post-scan-authenticated",
+      "description": "Log in, then scan one page. Unlike POST /scan this waits for the result, so there is nothing to poll. The login details stay in memory for the length of the call and are never written to a table, a log line or an audit record. The scan is private unless isPublic is true.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com/account\",\n  \"auth\": {\n    \"method\": \"form\",\n    \"username\": \"scanner\",\n    \"password\": \"a-throwaway-password\"\n  }\n}",
+      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"url\": \"https://example.com/account\",\n  \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n  \"duration\": 6120,\n  \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n  \"findings\": [\n    {\n        \"id\": \"hsts-missing--v03177\",\n        \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n        \"severity\": \"medium\",\n        \"category\": \"headers\",\n        \"evidence\": \"Header 'Strict-Transport-Security' is not present in the response.\",\n        \"fixSteps\": [\"Add Strict-Transport-Security to every HTTPS response.\"]\n      }\n  ],\n  \"authenticated\": true,\n  \"outcome\": \"complete\",\n  \"persisted\": true\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "scanners",
+          "type": "string[]",
+          "required": false,
+          "description": "Categories of checks to run. Leave it out for all of the defaults. active-probes is opt-in and needs a verified domain."
+        },
+        {
+          "name": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "false unless sent as true, whatever the account default: a page behind a login can show anything."
+        },
+        {
+          "name": "auth",
+          "type": "object",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "Use a throwaway account on a site you own. The login details stay in memory for the length of the call and are never written to a table, a log line or an audit record, but they travel in this request.",
+        "This call waits for the result, so it answers 200 with the finished scan and there is nothing to poll. persisted says whether it was saved; id is null when it was not.",
+        "auth.method is form (username and password), header (a header sent with every same-origin request) or cookie (a list of name and value pairs). Cookies and headers are dropped on any redirect to another origin.",
+        "A login that did not work is a 422 with AUTH_FAILED. A login that worked but left the page unreachable is a 502."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 422,
+          "description": "The login failed or could not be confirmed (AUTH_FAILED)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 502,
+          "description": "The login worked but the page could not be reached afterwards."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan/bulk",
+      "title": "Start a scan of several URLs",
+      "id": "post-scan-bulk",
+      "description": "Queue a one-page scan for each URL, up to the plan's per-request cap. Each URL is one daily scan. Every URL gets a row in results, queued with its scan id or refused with an error code, and submitted counts every entry sent.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"urls\": [\"https://example.com\", \"https://example.org\", \"not a url\"]\n}",
+      "responseExample": "{\n  \"submitted\": 3,\n  \"queued\": 2,\n  \"failed\": 1,\n  \"skipped\": 0,\n  \"results\": [\n    { \"url\": \"https://example.com\", \"success\": true, \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\", \"status\": \"pending\" },\n    { \"url\": \"https://example.org\", \"success\": true, \"id\": \"3b7e5d1a9c2f4e6a8d0b1c3e5f7a9b2d\", \"status\": \"pending\" },\n    { \"url\": \"not a url\", \"success\": false, \"error\": \"Not a URL this scanner can scan.\", \"code\": \"INVALID_REQUEST\" }\n  ]\n}",
+      "successStatus": 202,
+      "bodyParams": [
+        {
+          "name": "urls",
+          "type": "string[]",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "teamIds",
+          "type": "integer[]",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "Every entry gets a row in results, in the order sent: queued with its scan id, or refused with a code. Poll each queued id as you would one from POST /scan. Each URL spends one daily scan.",
+        "Bulk ignores scanners, portScan and captureScreenshot. Use POST /scan per URL for those.",
+        "URLs not started within 1800 seconds fail with failureKind not_run. Their daily scan is already spent.",
+        "One request takes up to 100 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.",
+        "URLs are normalised before they run, so a queued row's url is the canonical address and can differ from the one you sent, while a refused row echoes yours. isPublic and teamIds apply to the whole batch, and skipped counts URLs your remaining daily scans did not cover."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan/crawl",
+      "title": "Start a crawl",
+      "id": "post-scan-crawl",
+      "description": "Scan several pages of one site, up to the plan's crawl page limit: the pages in urls, or the ones the crawler finds. Each page scanned counts against the plan's daily scans. Poll GET /scan/status/{id} with the id it returns.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com\",\n  \"urls\": [\"https://example.com/\", \"https://example.com/pricing\"]\n}",
+      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"pending\",\n  \"quota\": {\n    \"scans\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
+      "successStatus": 202,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "A hostname, full URL or public IPv4. https:// is added when the scheme is left out."
+        },
+        {
+          "name": "scanners",
+          "type": "string[]",
+          "required": false,
+          "description": "Categories of checks to run. Leave it out for all of the defaults. active-probes is opt-in and needs a verified domain."
+        },
+        {
+          "name": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether the result is listed publicly. Leave it out for the account default."
+        },
+        {
+          "name": "captureScreenshot",
+          "type": "boolean",
+          "required": false,
+          "description": "Capture a screenshot of the page with the findings."
+        },
+        {
+          "name": "portScan",
+          "type": "boolean",
+          "required": false,
+          "description": "Also sweep common ports and services. Needs the target's domain to be verified on the account, like active-probes."
+        },
+        {
+          "name": "teamIds",
+          "type": "integer[]",
+          "required": false,
+          "description": "Teams to share the scan with when it is created. You must be a member of each."
+        },
+        {
+          "name": "targetType",
+          "type": "auto | website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only",
+          "required": false,
+          "default": "\"auto\"",
+          "description": "What the target is, when you know better than the scanner. auto lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these."
+        },
+        {
+          "name": "urls",
+          "type": "string[]",
+          "required": false,
+          "description": "The pages to scan, usually picked from POST /scan/crawl/discover. Leave it out to let the crawler choose."
+        },
+        {
+          "name": "auth",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "Leave urls out and the crawler picks the pages. Send the ones you want and it scans only those, up to your plan's crawl page limit; more is a 403 with CRAWL_PAGE_LIMIT. Each page spent is one daily scan.",
+        "The finished scan has a crawl block with a row per page, and a finding seen on several pages is reported once with affectedPages. A crawl is held to 900 seconds.",
+        "Send auth (the same object as on POST /scan/authenticated) to crawl behind a login. A login that failed is a 422."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 422,
+          "description": "auth was sent and the login failed or could not be confirmed (AUTH_FAILED)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan/crawl/discover",
+      "title": "List the pages a crawl would scan",
+      "id": "post-scan-crawl-discover",
+      "description": "The same-host links a crawl would cover, without scanning any of them, so it costs no daily scan. Pass the ones you want to POST /scan/crawl as urls.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com\"\n}",
+      "responseExample": "{\n  \"urls\": [\"https://example.com/\", \"https://example.com/pricing\", \"https://example.com/docs\"]\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "Where to start. http and https only. Discovery stays on this hostname."
+        },
+        {
+          "name": "auth",
+          "type": "object",
+          "required": false,
+          "description": "Log in first, to find the pages behind the login. A form login needs the domain to be verified on the account."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "It lists same-host links without scanning any of them, so it costs no daily scan. Pass the ones you want to POST /scan/crawl as urls. Discovery stays on the hostname you gave and follows http and https only."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 422,
+          "description": "auth was sent and the login failed or could not be confirmed (AUTH_FAILED)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan/discover",
+      "title": "Find subdomains",
+      "id": "post-scan-discover",
+      "description": "Subdomains of a domain from passive sources and a DNS sweep of common names. Answers are cached per domain for 4 hours. The call waits until discovery finishes; send a progressToken to follow it meanwhile.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://www.example.com\",\n  \"progressToken\": \"discover-1\"\n}",
+      "responseExample": "{\n  \"domain\": \"example.com\",\n  \"subdomains\": [\n    { \"host\": \"www.example.com\", \"source\": \"certificate-transparency\", \"reachable\": true },\n    { \"host\": \"staging.example.com\", \"source\": \"dns\", \"reachable\": false }\n  ],\n  \"total\": 2,\n  \"reachable\": 1,\n  \"cached\": false\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "A hostname or URL. Its registrable domain is searched."
+        },
+        {
+          "name": "forceRefresh",
+          "type": "boolean",
+          "required": false,
+          "description": "Search again instead of answering from the cache."
+        },
+        {
+          "name": "progressToken",
+          "type": "string",
+          "required": false,
+          "description": "A token you choose for this call. Poll GET /scan/discover/progress/{progressToken} with it while the call runs; without one there is nothing to poll."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "The input is reduced to its registrable domain, and the results cover the whole root, not the host you typed.",
+        "The call waits until discovery ends. Send a progressToken of your own choosing and poll GET /scan/discover/progress/{progressToken} meanwhile. Answers are cached per domain for 4 hours; forceRefresh searches again."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/scan/discover/progress/{progressToken}",
+      "title": "Follow a subdomain discovery",
+      "id": "get-scan-discover-progress",
+      "description": "The stage a POST /scan/discover with this progressToken has reached. Read-only: the POST's own answer is the result. An unknown token reports queued, so a poll that starts early looks the same as a typo. Progress is kept in memory on the instance that runs the discovery and is dropped soon after it ends.",
+      "auth": "An API key with scan:read, or a signed-in session",
+      "responseExample": "{\n  \"stage\": \"dns_resolution\",\n  \"stageIndex\": 3,\n  \"stagesTotal\": 6\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "progressToken",
+          "type": "string",
+          "required": true,
+          "description": "The progressToken sent with POST /scan/discover. Not a scan id."
+        }
+      ],
+      "queryParams": [],
+      "notes": [
+        "An unknown token answers queued, so a poll that starts early looks the same as a typo. Progress lives in memory on the instance running the discovery and is dropped soon after it ends: the POST's own answer is the result."
+      ],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan/verify",
+      "title": "AI-check a scan's findings",
+      "id": "post-scan-verify",
+      "description": "Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan, or pass findingId to check one finding and leave the rest as they are (an id that is not in the scan answers 404). Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"scanId\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\"\n}",
+      "responseExample": "{\n  \"findings\": [\n    {\n      \"id\": \"hsts-missing--v03177\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"severity\": \"medium\",\n      \"category\": \"headers\",\n      \"aiVerdict\": \"confirmed\",\n      \"aiConfidence\": 91,\n      \"aiReason\": \"The response sets no Strict-Transport-Security header over HTTPS.\"\n    }\n  ],\n  \"ai\": { \"configured\": true, \"verdicts\": 1, \"attempted\": 1 }\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "scanId",
+          "type": "string",
+          "required": true,
+          "description": "A scan id: 32 lowercase hex characters."
+        },
+        {
+          "name": "findingId",
+          "type": "string",
+          "required": false,
+          "description": "Check only this finding of the scan, and leave the others as they are. An id that is not in the scan answers 404."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "ai says whether the AI pass really ran. verdicts: 0 next to attempted: 1 means nothing was judged, not that everything was cleared. rateLimited and budgetExhausted appear when the pass stopped early.",
+        "It uses your AI allowance unless the account has its own provider key, and shares its rate limit with POST /scan/verify-batch. It is slow, so give your client a generous timeout. See AI features."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/scan/verify-batch",
+      "title": "AI-check findings you send",
+      "id": "post-scan-verify-batch",
+      "description": "The same check as POST /scan/verify over findings that need not belong to a stored scan. Nothing is saved: the answer is your findings with the verdicts added. A pass the AI allowance stopped partway is a 200 with ai.budgetExhausted; one it stopped before any verdict is a 429. Long-running, so allow a generous client timeout.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com\",\n  \"findings\": [\n    {\n      \"id\": \"hsts-missing--v03177\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"severity\": \"medium\",\n      \"category\": \"headers\",\n      \"evidence\": \"Header 'Strict-Transport-Security' is not present in the response.\"\n    }\n  ]\n}",
+      "responseExample": "{\n  \"findings\": [\n    {\n      \"id\": \"hsts-missing--v03177\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"severity\": \"medium\",\n      \"category\": \"headers\",\n      \"evidence\": \"Header 'Strict-Transport-Security' is not present in the response.\",\n      \"aiVerdict\": \"confirmed\",\n      \"aiConfidence\": 91,\n      \"aiReason\": \"The response sets no Strict-Transport-Security header over HTTPS.\"\n    }\n  ],\n  \"ai\": { \"configured\": true, \"verdicts\": 1, \"attempted\": 1 }\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "findings",
+          "type": "object[]",
+          "required": true,
+          "description": "The findings to check, up to the deployment's batch cap. Over it is a 400 that names the cap."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "Nothing is saved. Every element of findings must be an object whose id is a non-empty string of at most 200 characters, and whose title, category, severity and evidence are strings when present. Anything else is a 400 that names the first bad element in details.index.",
+        "A pass the AI allowance stopped partway is a 200 with ai.budgetExhausted; one stopped before any verdict is a 429."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/scan/reputation",
+      "title": "Look up a host's reputation",
+      "id": "get-scan-reputation",
+      "description": "Whether the host has been scanned by anyone, and what the latest scan found. Pass url too for an exact-page answer where one exists. A host-level answer never echoes the URL someone else scanned.",
+      "auth": "An API key with scan:read, or a signed-in session",
+      "responseExample": "{\n  \"known\": true,\n  \"host\": \"example.com\",\n  \"dangerScore\": 3.2,\n  \"verdict\": \"caution\",\n  \"severityCounts\": { \"critical\": 0, \"high\": 0, \"medium\": 2, \"low\": 1, \"info\": 4 },\n  \"lastScannedAt\": \"2026-12-08T10:14:03.000Z\",\n  \"scanId\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"matchType\": \"host\",\n  \"scannedUrl\": null\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "host",
+          "type": "string",
+          "required": true,
+          "description": "The hostname to look up."
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": false,
+          "description": "A full URL on that host. A scan of this exact page wins over the host-level answer, and matchType is then exact."
+        }
+      ],
+      "notes": [
+        "A host nobody has scanned answers 200 with known: false and nulls, not a 404. A host-level answer never echoes the URL someone else scanned."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/history",
+      "title": "List scan history",
+      "id": "get-history",
+      "description": "The caller's own past scans, most recent first, a page at a time. Compare offset + scans.length with matched, or read truncated, to know whether there is another page.",
+      "auth": "An API key with scan:read, or a signed-in session",
+      "responseExample": "{\n  \"scans\": [\n    {\n      \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n      \"url\": \"https://example.com\",\n      \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n      \"findingsCount\": 1,\n      \"duration\": 2841,\n      \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"errorMessage\": null,\n      \"incomplete\": false,\n      \"tags\": [{ \"tag\": \"production\", \"source\": \"user\" }],\n      \"targetType\": \"website\"\n    }\n  ],\n  \"total\": 14,\n  \"matched\": 14,\n  \"q\": null,\n  \"tag\": null,\n  \"limit\": 20,\n  \"offset\": 0,\n  \"maxLimit\": 100,\n  \"truncated\": false,\n  \"type\": null\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Rows to return. Clamped to the deployment's largest page, which the answer reports as maxLimit."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": "0",
+          "description": "Rows to skip."
+        },
+        {
+          "name": "q",
+          "type": "string",
+          "required": false,
+          "description": "Only scans whose URL contains this text."
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false,
+          "description": "Only scans carrying this tag."
+        },
+        {
+          "name": "type",
+          "type": "website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only | unknown | unclassified",
+          "required": false,
+          "description": "Only scans of this target type. unclassified is the scans the scanner could not or did not classify: older scans, single-page scans behind a login, raw IP and non-HTTP targets, and ones it could not tell apart. Repository scans are never in it. Any other value is a 400 that lists these."
+        }
+      ],
+      "notes": [
+        "Every key is camelCase. tags is a list of { tag, source }, where the source is auto or user. limit is clamped to maxLimit, the deployment's largest page, and truncated says there is more.",
+        "A row with incomplete: true is a scan that did not check everything, so a zero in findingsCount on it is not a clean result.",
+        "Reading history costs one request from the key's budget, and a spent budget is a 429 with Retry-After, like any other call."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/history/{id}",
+      "title": "Get one scan",
+      "id": "get-history-id",
+      "description": "One past scan with its full result. Owner, or a member of a team it is shared with.",
+      "auth": "An API key with scan:read, or a signed-in session",
+      "responseExample": "{\n    \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n    \"url\": \"https://example.com\",\n    \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n    \"duration\": 2841,\n    \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n    \"findings\": [\n      {\n        \"id\": \"hsts-missing--v03177\",\n        \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n        \"severity\": \"medium\",\n        \"category\": \"headers\",\n        \"evidence\": \"Header 'Strict-Transport-Security' is not present in the response.\",\n        \"fixSteps\": [\"Add Strict-Transport-Security to every HTTPS response.\"]\n      }\n    ],\n    \"siteGrade\": \"B\",\n    \"outcome\": \"complete\",\n    \"tags\": [{ \"tag\": \"production\", \"source\": \"user\" }],\n    \"notes\": \"Fixed in the next deploy.\",\n    \"isPublic\": false,\n    \"teamIds\": []\n  }",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [
+        "It is the Scan resource plus the fields only the history read carries: notes, isPublic and teamIds. The owner, or a member of a team the scan is shared with, can read it.",
+        "A scan's screenshot is a reference (size and capture time), not the image."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "PATCH",
+      "path": "/history/{id}",
+      "title": "Update a scan's notes, visibility or teams",
+      "id": "patch-history-id",
+      "description": "Send only the fields to change: a field left out is kept, and a body with none of them is a 400. Only the owner may change isPublic, and turning it off revokes the share link. teamIds is the complete set of teams to share with, not a list to add.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "requestBody": "{\n  \"notes\": \"Fixed in the next deploy.\",\n  \"isPublic\": false,\n  \"teamIds\": []\n}",
+      "responseExample": "{\n  \"notes\": \"Fixed in the next deploy.\",\n  \"isPublic\": false,\n  \"teamIds\": []\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "notes",
+          "type": "string",
+          "required": false,
+          "description": "Your notes on the scan. Cut at 2000 characters."
+        },
+        {
+          "name": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether the scan has a public share link. false revokes the link. Owner only."
+        },
+        {
+          "name": "teamIds",
+          "type": "integer[]",
+          "required": false,
+          "description": "Every team the scan is shared with. [] unshares it. A team you cannot share into fails the whole request."
+        }
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [
+        "Send only the fields to change. A field left out is kept, and a body with none of them is a 400.",
+        "isPublic: false revokes the share link at once, and teamIds is the complete set of teams, so [] unshares it. Only the owner may change visibility."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/history/{id}",
+      "title": "Delete one scan",
+      "id": "delete-history-id",
+      "description": "Remove one past scan. Owner only. It cannot be undone.",
+      "auth": "An API key with scan:delete, or a signed-in session",
+      "responseExample": "{\n  \"success\": true,\n  \"message\": \"Scan deleted.\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [
+        "Owner only, and it cannot be undone."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/history",
+      "title": "Clear all scan history",
+      "id": "delete-history",
+      "description": "Delete every one of the caller's own past scans, not only the page GET returns. It cannot be undone.",
+      "auth": "An API key with scan:delete, or a signed-in session",
+      "responseExample": "{\n  \"success\": true,\n  \"message\": \"History cleared.\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "It deletes every one of your scans, not only the page GET /history returns, and it cannot be undone."
+      ],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/history/{id}/report",
+      "title": "Export a scan report",
+      "id": "get-history-id-report",
+      "description": "One scan rendered as JSON, SARIF, PDF, Markdown, CSV or a compliance summary. The file is the answer, in the format's own media type.",
+      "auth": "An API key with scan:read, or a signed-in session",
+      "responseExample": "{\n  \"url\": \"https://example.com\",\n  \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n  \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n  \"findings\": [\n    {\n        \"id\": \"hsts-missing--v03177\",\n        \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n        \"severity\": \"medium\",\n        \"category\": \"headers\",\n        \"evidence\": \"Header 'Strict-Transport-Security' is not present in the response.\",\n        \"fixSteps\": [\"Add Strict-Transport-Security to every HTTPS response.\"]\n      }\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [
+        {
+          "name": "format",
+          "type": "json | sarif | pdf | md | markdown | compliance | csv",
+          "required": false,
+          "default": "\"json\"",
+          "description": "markdown is the same as md."
+        },
+        {
+          "name": "includeSuppressed",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Include findings marked a false positive. summary always counts the findings actually returned."
+        },
+        {
+          "name": "applyTriage",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Mark findings closed as accepted risk or won't fix as SARIF suppressions, which GitHub Code Scanning reads as dismissed. Turning it on changes what a CI gate counts."
+        },
+        {
+          "name": "minConfidence",
+          "type": "integer",
+          "required": false,
+          "default": "0",
+          "description": "Leave out findings the scanner is less sure of than this. It reads the confidence the grade uses, which the AI verdict and a re-check never move, so a gate built on it judges what the scan proved. The findings left out are not in findings or summary, and the JSON answer and the SARIF run's properties carry excludedLowConfidence, how many. 0, the default, keeps every finding. Anything that is not a whole number from 0 to 99 is a 400."
+        }
+      ],
+      "notes": [
+        "The answer is the file itself, in the format's own media type. The example is the json format. A scan that has not completed is a 409. See Reports and compliance for what is in each format.",
+        "includeSuppressed brings back findings you marked a false positive, and summary always counts the findings actually returned. applyTriage marks accepted-risk and won't-fix findings as SARIF suppressions, which GitHub code scanning reads as dismissed. It changes what a CI gate counts."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 409,
+          "description": "The scan has not completed (CONFLICT). Export it once it has."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/history/{id}/summary",
+      "title": "Summarise a scan in plain English",
+      "id": "post-history-summary",
+      "description": "An AI summary of a completed scan you own, saved onto the scan. Once one exists a plain call returns it without a new AI call; pass regenerate=true to replace it.",
+      "auth": "An API key with scan:write, or a signed-in session",
+      "responseExample": "{\n  \"success\": true,\n  \"summary\": \"The site is mostly in good shape. One medium finding: it does not send an HSTS header, so a visitor can be moved to plain HTTP on first contact.\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [
+        {
+          "name": "regenerate",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Write a fresh summary over the saved one."
+        }
+      ],
+      "notes": [
+        "It writes the summary onto the scan. Once one exists, a plain call returns it with cached: true and makes no AI call; regenerate=true replaces it.",
+        "A 409 means the account's saved AI provider key cannot be read, and a 502 means the provider returned nothing usable."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 409,
+          "description": "The account's saved AI provider key can no longer be read. Save it again, or switch back to the deployment's AI."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 502,
+          "description": "The AI provider returned nothing usable."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/auth/me",
+      "title": "Identify the API key",
+      "id": "get-auth-me",
+      "description": "Who the key belongs to, the key itself and its scopes, and where the account stands on its daily scans and on the key's request budget. Any valid key may call it, and it does not spend the request budget, so it is the check to run before anything else. The quota figures are cached briefly per key and can lag a moment behind. quota is left out when it could not be read; everything else is still answered. Limited per key: a 429 here is that limit, never a sign the key stopped working.",
+      "auth": "An API key with any scope",
+      "responseExample": "{\n  \"userId\": 42,\n  \"email\": \"dev@localhost\",\n  \"name\": \"Dev\",\n  \"plan\": \"free\",\n  \"role\": \"user\",\n  \"totpEnabled\": false,\n  \"twoFactorMethod\": null,\n  \"avatarUrl\": null,\n  \"scansPrivateByDefault\": true,\n  \"bulkScanUrls\": 5,\n  \"key\": { \"id\": 7, \"name\": \"CI\", \"scopes\": [\"scan:read\", \"scan:write\"] },\n  \"quota\": {\n    \"scans\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "Run it first. It does not spend the key's request budget, so it is the cheap way to check a key and read its scopes. A session cookie alone is a 401.",
+        "null in limit, remaining or bulkScanUrls means unlimited. quota is left out when it could not be read, and the figures can lag a moment behind. This call is limited per key, and a 429 here is that limit, never a sign the key stopped working."
+      ],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/finding-types",
+      "title": "List finding types",
+      "id": "get-finding-types",
+      "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types, which keeps working after API v3 is retired.",
+      "auth": "None. Anyone can call it.",
+      "responseExample": "{\n  \"success\": true,\n  \"count\": 846,\n  \"categories\": {\n    \"headers\": 122,\n    \"ssl\": 14,\n    \"tls\": 24\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "Read count from the answer instead of typing a number. The example is cut to two entries. Entries for live probes carry idPrefix, and a write-up no scan reports under its own id carries emitted: false and emittedAs.",
+        "Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address, which keeps working after v3 is retired."
+      ],
+      "errors": [
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/demo-scan",
+      "title": "Run a demo scan",
+      "id": "post-demo-scan",
+      "description": "A quick anonymous scan of one page, the one the landing page runs. Nothing is stored, and the answer arrives in the response rather than by polling. The budget is small and per visitor: remaining and limit in the answer say how much of it is left.",
+      "auth": "None. Anyone can call it.",
+      "requestBody": "{\n  \"url\": \"https://example.com\"\n}",
+      "responseExample": "{\n  \"url\": \"https://example.com\",\n  \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n  \"duration\": 1930,\n  \"findings\": [\n    {\n        \"id\": \"hsts-missing--v03177\",\n        \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n        \"severity\": \"medium\",\n        \"category\": \"headers\",\n        \"evidence\": \"Header 'Strict-Transport-Security' is not present in the response.\",\n        \"fixSteps\": [\"Add Strict-Transport-Security to every HTTPS response.\"]\n      }\n  ],\n  \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n  \"remaining\": 4,\n  \"limit\": 5\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "An http or https URL."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "The landing page's scan. Nothing is stored and the answer comes in the response, so there is no id to poll. The budget is small and per visitor: remaining and limit say how much is left. A target that could not be fetched is a 422."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 422,
+          "description": "The target could not be fetched."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/openapi.json",
+      "title": "Get this document",
+      "id": "get-openapi.json",
+      "description": "The OpenAPI 3.1 description of API v4, this document. The v3 one stays at /api/v3/openapi.json.",
+      "auth": "None. Anyone can call it.",
+      "responseExample": "{\n  \"openapi\": \"3.1.0\",\n  \"info\": { \"title\": \"VulnRadar API\", \"version\": \"4.0.0\" },\n  \"servers\": [{ \"url\": \"/api/v4\" }],\n  \"paths\": {}\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "The answer is cut short here. It is the document this page is built from, and the one to import into Postman, Insomnia or Bruno."
+      ],
+      "errors": [
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/api/v3/health",
+      "title": "Readiness check",
+      "id": "get-health",
+      "description": "Whether this deployment can serve traffic: the database answers and its schema is ready. 200 when it can and 503 when it cannot, so an orchestrator can act on the status alone. This URL keeps working whatever API version is current.",
+      "auth": "None. Anyone can call it.",
+      "responseExample": "{ \"status\": \"ok\" }",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "200 when the database answers and its schema is ready, 503 when it is not, so an orchestrator can act on the status alone. This address is permanent: it keeps answering whatever API version is current."
+      ],
+      "errors": [
+        {
+          "code": 503,
+          "description": "Not ready (status: degraded or unhealthy)"
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/api/health",
+      "title": "API versions and client releases",
+      "id": "get-api-health",
+      "description": "Which API versions this server speaks, the retirement date of any that is deprecated, and the current and minimum release of each first-party client, for a client deciding whether to warn its user. It never tells a client to switch API version. This URL keeps working whatever API version is current.",
+      "auth": "None. Anyone can call it.",
+      "responseExample": "{\n  \"status\": \"ok\",\n  \"api\": { \"current\": \"v4\", \"supported\": [\"v3\", \"v4\"], \"deprecated\": [] },\n  \"clients\": {\n    \"python-sdk\": {\n      \"minimum\": \"3.0.0b1\",\n      \"latest\": \"3.0.0b1\"\n    },\n    \"cli\": {\n      \"minimum\": \"0.3.0\",\n      \"latest\": \"0.3.0\"\n    },\n    \"extension\": {\n      \"minimum\": \"0.2.5\",\n      \"latest\": \"0.2.5\"\n    }\n  }\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "For a client deciding whether to warn its user: which versions this server speaks, when a deprecated one retires, and the current and minimum release of each first-party client. It never tells a client to switch versions. This address is permanent."
+      ],
+      "errors": [
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        }
+      ]
+    }
+  ]
+}

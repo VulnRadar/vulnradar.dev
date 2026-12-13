@@ -54,4 +54,18 @@ export const REQUIRED_TABLES = [
   // boot step is onError "warn", which is exactly the failure this list is
   // here to surface.
   "contact_submissions",
+  // The billing ledger. The Stripe webhook's ledger writes are best effort,
+  // so without the table every payment, failed renewal and refund is
+  // dropped with nothing but a log line, and the revenue page reads empty.
+  "billing_events",
+  // The send-once ledger. A lifecycle sender mails only after claiming its
+  // row here, so without the table every reminder and certificate warning
+  // fails its claim and nothing is sent.
+  "lifecycle_emails",
+  // Off-site backup destinations. Without it the admin Backup panel and the
+  // upload after every backup fail, and the instance's only copy stays local.
+  "backup_targets",
+  // The cache of check text in the reader's language. Without it a finding
+  // shown in another language is translated again on every view.
+  "finding_translations",
 ] as const;

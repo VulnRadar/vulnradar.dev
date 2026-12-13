@@ -3,7 +3,12 @@ import type { Vulnerability } from "./types";
 /** The part of a finding that getSafetyRating and getDangerScore read. */
 export type RatingFinding = Pick<
   Vulnerability,
-  "title" | "severity" | "aiVerdict" | "aiConfidence"
+  | "id"
+  | "severity"
+  | "aiVerdict"
+  | "aiConfidence"
+  | "confidence"
+  | "confidenceFactors"
 >;
 
 /**
@@ -16,11 +21,15 @@ export type RatingFinding = Pick<
  * Refers to the bare column `findings`, so it works against scan_history and
  * host_reputation alike, in a query where only one table in scope has that
  * column. tests/lib/scanner/rating-findings-sql.test.ts fails if the rating
- * code starts reading a field this leaves out.
+ * code starts reading a field this leaves out. The confidence and its factors
+ * are in it because the grade weighs a finding by how sure the scanner is: a
+ * list without them would grade a site differently from its own result page.
  */
 export const RATING_FINDINGS_SQL = `(SELECT COALESCE(jsonb_agg(jsonb_build_object(
-    'title', e->>'title',
+    'id', e->>'id',
     'severity', e->>'severity',
     'aiVerdict', e->'aiVerdict',
-    'aiConfidence', e->'aiConfidence')), '[]'::jsonb)
+    'aiConfidence', e->'aiConfidence',
+    'confidence', e->'confidence',
+    'confidenceFactors', e->'confidenceFactors')), '[]'::jsonb)
   FROM jsonb_array_elements(COALESCE(findings, '[]'::jsonb)) e)`;

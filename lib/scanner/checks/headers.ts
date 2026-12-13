@@ -16,11 +16,6 @@ import {
 } from "../_helpers";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { startTagAttributes } from "../html/tokenizer";
-import {
-  classifySubresource,
-  integrityGapEvidence,
-  needsIntegrity,
-} from "./_subresource";
 import { STATIC_ASSET_URL_RE } from "./configuration";
 import { cspHasDirective, cspRestrictsContent } from "./_csp-shape";
 import {
@@ -40,32 +35,6 @@ function hostnameOf(url: string): string | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Absolute URLs, without repeats, of the resources among `tags` that someone
- * else serves and that carry no integrity hash. Vendors that change the file
- * on purpose are skipped by the classifier, and a protocol-relative URL
- * resolves against the page instead of going unseen.
- */
-function resourcesLackingIntegrity(
-  tags: string[],
-  attribute: "src" | "href",
-  pageUrl: string,
-): string[] {
-  const found = new Set<string>();
-  for (const tag of tags) {
-    const attrs = startTagAttributes(tag);
-    const ref = attrs[attribute];
-    if (!ref || attrs.integrity?.trim()) continue;
-    if (!needsIntegrity(classifySubresource(ref, pageUrl))) continue;
-    try {
-      found.add(new URL(ref, pageUrl).href);
-    } catch {
-      // classifySubresource parsed the same pair, so this is unreachable.
-    }
-  }
-  return [...found];
 }
 
 /**
@@ -661,7 +630,8 @@ export const detectors: Record<string, DetectFn> = {
 
   "x-runtime-exposed": (_url, headers) => {
     if (!hasHeader(headers, "x-runtime")) return null;
-    return `X-Runtime header exposes request processing time: ${h(headers, "x-runtime")}ms.`;
+    // Rack reports seconds, other stacks milliseconds, so no unit is claimed.
+    return `X-Runtime header exposes request processing time: ${h(headers, "x-runtime")}.`;
   },
 
   "x-backend-server-exposed": (_url, headers) => {
@@ -766,61 +736,11 @@ export const detectors: Record<string, DetectFn> = {
 
   // ── Mixed content + form over HTTP ───────────────────────────────────────
 
-  "mixed-content": (url, _headers, body) => {
-    if (!url.startsWith("https://")) return null;
-    // Only genuine subresource-loading tags trigger a browser mixed-content
-    // warning or carry MITM risk. A plain <a href="http://..."> is regular
-    // navigation, never fetched as a subresource -- it must not count here.
-    // <form action=...> is covered separately by form-action-http.
-    const srcRefs =
-      body.match(
-        /<(?:script|img|iframe|video|audio|source|object|embed)\b[^>]{0,2000}\ssrc=["']http:\/\/(?!localhost)[^"']+["']/gi,
-      ) || [];
-    const stylesheetRefs = (body.match(/<link\b[^>]{0,2000}>/gi) || []).filter(
-      (t) =>
-        /\brel=["']?stylesheet["']?/i.test(t) &&
-        /\shref=["']http:\/\/(?!localhost)[^"']+["']/i.test(t),
-    );
-    const httpRefs = [...srcRefs, ...stylesheetRefs];
-    if (httpRefs.length === 0) return null;
-    const samples = httpRefs.slice(0, 3).map((r) => {
-      const m = r.match(/\s(?:src|href)=["'](http:\/\/[^"']+)["']/i);
-      return m ? m[1] : r.slice(0, 80);
-    });
-    return `Found ${pluralize(httpRefs.length, "HTTP resource")} on HTTPS page:\n${samples.join("\n")}${httpRefs.length > 3 ? `\n...and ${httpRefs.length - 3} more` : ""}`;
-  },
-
   "form-action-http": (url, _headers, body) => {
     if (!url.startsWith("https://")) return null;
     const httpForms = tagsWith(body, "form", /action=["']http:\/\/[^"']+["']/i);
     return httpForms.length > 0
       ? `Found ${pluralize(httpForms.length, "form")} submitting over HTTP.`
-      : null;
-  },
-
-  // ── SRI ──────────────────────────────────────────────────────────────────
-
-  "sri-missing": (url, _headers, body) => {
-    const urls = resourcesLackingIntegrity(
-      tagsWith(body, "script", /[\s/]src\s*=/i),
-      "src",
-      url,
-    );
-    return urls.length > 0
-      ? integrityGapEvidence("external script", urls)
-      : null;
-  },
-
-  "sri-stylesheet-missing": (url, _headers, body) => {
-    const stylesheets = tagsWith(body, "link", /[\s/]href\s*=/i).filter((t) =>
-      (startTagAttributes(t).rel ?? "")
-        .toLowerCase()
-        .split(/\s+/)
-        .includes("stylesheet"),
-    );
-    const urls = resourcesLackingIntegrity(stylesheets, "href", url);
-    return urls.length > 0
-      ? integrityGapEvidence("external stylesheet", urls)
       : null;
   },
 
@@ -1318,23 +1238,6 @@ export const detectors: Record<string, DetectFn> = {
     }
     return null;
   },
-  "image-protocol-relative": (_url, _headers, body) => {
-    if (!body) return null;
-    // Require the "src=" to be preceded by whitespace (a genuine attribute
-    // boundary), not just present anywhere in the tag: the naive
-    // `[^>]+src=` used to also match the trailing "src=" inside a lazy-load
-    // attribute like data-src/data-original-src, so an <img> whose real
-    // src is an HTTPS (or base64 placeholder) image but whose data-src
-    // lazy-load attribute happened to be protocol-relative fired a false
-    // positive on an attribute that was never actually rendered as the src.
-    const m = body.match(
-      /<img\b[^>]{0,2000}\ssrc=["']?(\/\/[^/"'\s>][^"'\s>]*)/i,
-    );
-    if (m) {
-      return `Image uses protocol-relative URL (${m[1]}) which fails on http:// fallback.`;
-    }
-    return null;
-  },
   "open-graph-image-not-https": (_url, _headers, body) => {
     if (!body) return null;
     const m = hasTagWith(
@@ -1393,12 +1296,6 @@ export const detectors: Record<string, DetectFn> = {
     }
     return null;
   },
-  // Retired (D1). A plain target="_blank" is already safe in every current
-  // browser, so page-anchor-target-blank-no-noopener (rel="opener", named
-  // targets) is the one anchor check. This id stays registered and silent
-  // until the retirement pass removes it together with its redirect.
-  "target-blank-no-noopener": () => null,
-
   // ── COOP coverage ────────────────────────────────────────────────────────
 
   "coop-unsafe-none": (_url, headers) => {
@@ -1531,23 +1428,6 @@ export const detectors: Record<string, DetectFn> = {
     const insecure = urls.filter((u) => /^http:\/\//i.test(u));
     if (insecure.length === 0) return null;
     return `Reporting-Endpoints defines a plaintext HTTP endpoint: ${insecure.join(", ")}. Report bodies (violation details, URLs, user agent) travel unencrypted instead of over https://.`;
-  },
-
-  // ── CORS cache-key correctness ──────────────────────────────────────────
-
-  "cors-reflected-origin-no-vary": (_url, headers) => {
-    const acao = h(headers, "access-control-allow-origin");
-    if (!acao) return null;
-    const trimmed = acao.trim();
-    if (trimmed === "*" || trimmed.toLowerCase() === "null") return null;
-    if (!/^https?:\/\//i.test(trimmed)) return null;
-    const cc = (h(headers, "cache-control") || "").toLowerCase();
-    if (cc.includes("no-store") || cc.includes("private")) return null;
-    const varyTokens = (h(headers, "vary") || "")
-      .split(",")
-      .map((t) => t.trim().toLowerCase());
-    if (varyTokens.includes("origin") || varyTokens.includes("*")) return null;
-    return `Access-Control-Allow-Origin reflects '${trimmed}' but the response has no 'Vary: Origin' header, so a shared cache keying on the URL alone could serve this origin-specific CORS response to a different origin.`;
   },
 
   // ── Cache-Control on credential-bearing JSON bodies ─────────────────────

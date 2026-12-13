@@ -34,6 +34,15 @@ export function meHasPassword(
   return me?.hasPassword !== false;
 }
 
+/**
+ * What the gated action answered. `stepUp` is the 403's own flag that the
+ * mailed step-up is missing or has run out (lib/auth/reauth.ts): the dialog
+ * goes back to asking for a code rather than leaving "Confirmed" over it.
+ */
+export type AdminReauthResult = AdminPasswordConfirmResult & {
+  stepUp?: boolean;
+};
+
 export interface AdminReauthDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -50,15 +59,13 @@ export interface AdminReauthDialogProps {
    * server reads the step-up that left behind, so nothing is sent for it.
    * Returning `ok: false` keeps the dialog open with `error` shown.
    */
-  onConfirm: (
-    password: string | undefined,
-  ) => Promise<AdminPasswordConfirmResult>;
+  onConfirm: (password: string | undefined) => Promise<AdminReauthResult>;
 }
 
 /**
  * The re-authentication gate for admin actions, for both kinds of account.
  *
- * An admin created through Google, GitHub or Discord has no password, and
+ * An admin created through GitHub or Discord has no password, and
  * the server now refuses such an account's staff invite or update until it
  * has entered a code from its email (lib/auth/reauth.ts). The password dialog
  * offered it a field it had nothing to type into, so every one of those
@@ -98,13 +105,15 @@ function StepUpConfirmDialog({
   variant = "default",
   onConfirm,
 }: Omit<AdminReauthDialogProps, "hasPassword" | "onConfirm"> & {
-  onConfirm: () => Promise<AdminPasswordConfirmResult>;
+  onConfirm: () => Promise<AdminReauthResult>;
 }) {
   const idPrefix = React.useId();
   // Without it a server that cannot send mail first offered "Email me a code"
   // and only switched to signing in again once the send was refused.
   const { emailConfigured } = useClientConfig();
   const [ready, setReady] = React.useState(false);
+  // Remounts EmailStepUp, back at "Email me a code".
+  const [stepUpRound, setStepUpRound] = React.useState(0);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -128,8 +137,15 @@ function StepUpConfirmDialog({
     setError(null);
     try {
       const result = await onConfirm();
-      if (!result.ok)
+      if (!result.ok) {
+        // The ten minutes ran out, or the code never landed: Confirm would
+        // only send the same request into the same refusal.
+        if (result.stepUp === true) {
+          setReady(false);
+          setStepUpRound((round) => round + 1);
+        }
         setError(result.error || "Something went wrong. Try again.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -166,6 +182,7 @@ function StepUpConfirmDialog({
 
         <AlertDialogBody className="space-y-3">
           <EmailStepUp
+            key={stepUpRound}
             idPrefix={`${idPrefix}-step-up`}
             emailConfigured={emailConfigured}
             onReady={() => setReady(true)}

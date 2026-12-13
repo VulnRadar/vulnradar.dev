@@ -5,8 +5,9 @@ import { ChevronDown, Boxes } from "lucide-react";
 import type {
   SoftwareInventoryEntry,
   SoftwareInventorySummary,
-  SoftwareCategory,
 } from "@/lib/scanner/software-inventory";
+import type { SoftwareCategory } from "@/lib/scanner/inventory/types";
+import { InfoHint } from "@/components/shared/info-hint";
 import { cn } from "@/lib/ui/utils";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import { TechIcon } from "./tech-icon";
@@ -42,7 +43,7 @@ export function SoftwareInventoryPanel({
       : `${itemCount} detected`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -77,7 +78,7 @@ export function SoftwareInventoryPanel({
         >
           {headline}
         </span>
-        <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">
+        <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground @xl:inline">
           {itemCount} component{itemCount === 1 ? "" : "s"}
         </span>
         <ChevronDown
@@ -104,6 +105,23 @@ export function SoftwareInventoryPanel({
                 ? `${vulnerableCount} component(s) run a version with known CVEs`
                 : "no version-to-CVE match on the components checked"}
             </span>
+            <InfoHint
+              label="About this inventory"
+              size="lg"
+              align="end"
+              className="ml-auto"
+            >
+              <span className="block">
+                Fingerprinted from the response headers and page markup this
+                scan already had. Only version-bearing components in a known
+                catalog are correlated to CVEs; a component shown without a CVE
+                verdict was listed but not looked up.
+              </span>
+              <span className="mt-2 block">
+                Confirm each CVE applies to your build: some vendors backport
+                fixes without changing the version string.
+              </span>
+            </InfoHint>
           </div>
 
           <div className="divide-y divide-border/50">
@@ -114,25 +132,39 @@ export function SoftwareInventoryPanel({
               />
             ))}
           </div>
-
-          <p className="border-t border-border px-4 py-2 text-[11px] leading-relaxed text-muted-foreground">
-            Fingerprinted from the response headers and page markup this scan
-            already had. Only version-bearing components in a known catalog are
-            correlated to CVEs; a component shown without a CVE verdict was
-            listed but not looked up. Confirm each CVE applies to your build:
-            some vendors backport fixes without changing the version string.
-          </p>
         </div>
       )}
     </div>
   );
 }
 
-function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
+/**
+ * Detections the engine scored from 60 up to, but not including, 90 are shown
+ * with a "likely" tag; 90 and above are shown plain. These are the engine's
+ * DISPLAY_FLOOR and CERTAIN_CONFIDENCE, copied rather than imported so the
+ * engine does not ride into the client bundle; the label test pins them equal.
+ * Stored rows from before the engine carry no confidence and are never "likely".
+ */
+export const LIKELY_MIN = 60;
+export const LIKELY_BELOW = 90;
+
+export function isLikely(confidence: number | undefined): boolean {
+  return (
+    confidence !== undefined &&
+    confidence >= LIKELY_MIN &&
+    confidence < LIKELY_BELOW
+  );
+}
+
+function InventoryRow({
+  item,
+}: {
+  item: SoftwareInventoryEntry & { confidence?: number };
+}) {
   const vulnerable = item.cveStatus === "vulnerable" && item.cve;
   const sourceLine = `${item.source}${
     vulnerable && item.cve!.cveIds.length > 0
-      ? ` · ${item.cve!.cveIds.slice(0, 6).join(", ")}${
+      ? `: ${item.cve!.cveIds.slice(0, 6).join(", ")}${
           item.cve!.count > item.cve!.cveIds.slice(0, 6).length ? ", ..." : ""
         } (${item.cve!.source})`
       : ""
@@ -159,8 +191,13 @@ function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
             </span>
           )}
           <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {CATEGORY_LABEL[item.category]}
+            {CATEGORY_LABEL[item.category] ?? item.category}
           </span>
+          {isLikely(item.confidence) && (
+            <span className="text-[10px] font-medium text-muted-foreground">
+              likely
+            </span>
+          )}
           {vulnerable && (
             <span
               className={cn(
@@ -170,8 +207,7 @@ function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
                 SEVERITY_TONE[item.cve!.severity].text,
               )}
             >
-              {item.cve!.count} CVE{item.cve!.count === 1 ? "" : "s"}
-              {" · "}
+              {item.cve!.count} CVE{item.cve!.count === 1 ? "" : "s"},{" "}
               {SEVERITY_TONE[item.cve!.severity].label}
             </span>
           )}
@@ -197,7 +233,7 @@ function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
   );
 }
 
-const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
+export const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
   server: "server",
   language: "language",
   runtime: "runtime",
@@ -205,4 +241,7 @@ const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
   cms: "CMS",
   cdn: "CDN",
   library: "library",
+  panel: "panel",
+  ecommerce: "e-commerce",
+  application: "web app",
 };

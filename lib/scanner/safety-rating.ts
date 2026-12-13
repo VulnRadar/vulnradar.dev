@@ -5,7 +5,14 @@ import {
   CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
 } from "@/lib/config/config-values";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
-import type { Vulnerability } from "@/lib/scanner/types";
+import { tierOf, type FindingTier } from "./finding-tier";
+import {
+  CONFIDENCE_GRADE_WEIGHT,
+  confidenceLabel,
+  gradeConfidence,
+  type ConfidenceLabel,
+} from "./confidence";
+import type { ConfidenceFactor } from "./types";
 
 // ════════════════════════════════════════════════════════════════════════════
 // SMART SAFETY RATING ENGINE
@@ -24,203 +31,47 @@ import type { Vulnerability } from "@/lib/scanner/types";
 
 export type SafetyRating = "safe" | "caution" | "unsafe";
 
-interface Finding extends Pick<Vulnerability, "aiVerdict" | "aiConfidence"> {
+// AI verdicts (aiVerdict, aiConfidence) are deliberately not read here. They
+// used to discount a finding the verifier called a likely false positive, and
+// the verifier reads text the scanned site wrote, so a page could talk it
+// into "possible_fp" and launder its own "Safe to visit" badge, its public
+// listing and its host report. Owner decision T2: whatever suppresses,
+// discounts or scores reads a person's verdict only. The AI's verdict stays on
+// the finding as a suggestion.
+interface Finding {
+  /** The finding id (`<checkId>--<hash>`): the tier is read from its check id, never from the title. */
+  id: string;
   severity: string;
-  title: string;
   confidence?: number;
+  confidenceFactors?: ConfidenceFactor[];
 }
 
-// ── AI VERDICT WEIGHTING ───────────────────────────────────────────────────
-//
-// lib/ai/verify-findings.ts re-checks findings against live evidence and
-// attaches aiVerdict/aiConfidence. Without this, a finding the AI already
-// flagged as a likely false positive counts exactly the same as one it
-// actively confirmed, which defeats the point of running verification.
-//
-//  - No verdict (AI never ran, or hasn't finished -- most scans won't have
-//    100% AI coverage): weight 1, i.e. today's behavior, unchanged.
-//  - "confirmed": corroborated against live evidence -- full weight, and a
-//    touch above 1 since it's been actively backed up rather than merely
-//    unexamined.
-//  - "uncertain": the AI could neither confirm nor rule the finding out.
-//    That's meaningfully different from "the AI thinks this is wrong", so
-//    it gets a much smaller discount than possible_fp.
-//  - "possible_fp": the AI actively suspects this is wrong. Scaled by its
-//    own aiConfidence (60-97, see verify-findings.ts) because the model
-//    itself expresses a gradient here -- a possible_fp called at 90+
-//    confidence is a far stronger signal than one it was only 60% sure of.
-// ════════════════════════════════════════════════════════════════════════════
-
-const AI_CONFIDENCE_MIN = 60;
-const AI_CONFIDENCE_MAX = 97;
-const CONFIRMED_WEIGHT = 1.1;
-const UNCERTAIN_WEIGHT = 0.75;
-const POSSIBLE_FP_WEIGHT_AT_MIN_CONFIDENCE = 0.55;
-const POSSIBLE_FP_WEIGHT_AT_MAX_CONFIDENCE = 0.1;
-
-const clamp = (n: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, n));
-
-function aiWeight(f: Pick<Finding, "aiVerdict" | "aiConfidence">): number {
-  switch (f.aiVerdict) {
-    case "confirmed":
-      return CONFIRMED_WEIGHT;
-    case "uncertain":
-      return UNCERTAIN_WEIGHT;
-    case "possible_fp": {
-      const confidence = clamp(
-        f.aiConfidence ?? AI_CONFIDENCE_MIN,
-        AI_CONFIDENCE_MIN,
-        AI_CONFIDENCE_MAX,
-      );
-      const t =
-        (confidence - AI_CONFIDENCE_MIN) /
-        (AI_CONFIDENCE_MAX - AI_CONFIDENCE_MIN);
-      return (
-        POSSIBLE_FP_WEIGHT_AT_MIN_CONFIDENCE -
-        t *
-          (POSSIBLE_FP_WEIGHT_AT_MIN_CONFIDENCE -
-            POSSIBLE_FP_WEIGHT_AT_MAX_CONFIDENCE)
-      );
-    }
-    default:
-      // No verdict at all: AI verification never ran on this finding, or
-      // hasn't finished yet. Absence of a verdict must never be treated as
-      // a signal of wrongness -- neutral, full weight.
-      return 1;
-  }
+// How sure the grade is of a finding (owner decision C3). A high-confidence
+// finding counts in full, a medium one half and a low one a quarter, and the
+// verdict below trusts only high: an exploitable finding the scanner is only
+// fairly sure of counts there as hardening, and a low one not at all. So
+// "unsafe" needs a critical the scanner proved or observed, and a regex that
+// merely looks like an injection cannot make a site unsafe on its own. The
+// AI verdict and a re-check never move gradeConfidence (owner decision T2).
+function labelOf(finding: Finding): ConfidenceLabel {
+  return confidenceLabel(gradeConfidence(finding));
 }
 
-// ── TIER 1: Actively Exploitable Vulnerabilities ──────────────────────────
-const exploitablePatterns = [
-  "SQL Injection",
-  "Command Injection",
-  "XXE Vulnerability",
-  "SSRF Vulnerability",
-  "Path Traversal",
-  "Insecure Deserialization",
-  "DOM-Based XSS",
-  "Prototype Pollution",
-  // Was "Hardcoded API Keys", which never matched any real check title
-  // (the actual check is "Hard-coded secret values in source" — different
-  // wording entirely, so this pattern was dead). A later fix broadened it
-  // to "Hard-?coded (API Keys?|Secrets?)" to actually catch that title, but
-  // overshot: hardcoded-secrets was since split into four severity tiers
-  // (lib/scanner/checks/code.ts) whose titles all read "Hard-coded secret
-  // in source (...)", so the broad pattern also matched
-  // hardcoded-secrets-client-exposed ("... (client-exposed key)", medium —
-  // Discord webhooks, Sentry DSNs, vendor-documented as safe to expose) and
-  // hardcoded-secrets-low-risk ("... (low-risk identifier)", low), pulling
-  // both into the 1.5x "actively exploitable" score multiplier below even
-  // though those two tiers exist specifically because the codebase already
-  // knows they are NOT exploitable. Three harmless client-exposed keys
-  // alone were enough to push a scan from "safe" to "caution". Only the
-  // two genuinely dangerous titles are listed explicitly now — the
-  // parenthetical suffix is what distinguishes the safe tiers, so matching
-  // full title text is required.
-  "Hard-?coded secret values in source",
-  "Hard-?coded secret in source \\(elevated-risk key\\)",
-  // Pre-rename title, unambiguous (no risk-tier qualifier existed yet) --
-  // kept so scan_history rows stored before the tiering split still
-  // classify correctly.
-  "Hardcoded API Keys or Secrets Detected",
-  "Authentication Tokens Exposed",
-  "Credentials in URL",
-  "JWT in URL",
-  "Unencrypted HTTP",
-  "Mixed Content",
-  "CORS Allows Any Origin with Credentials",
-  "Open Redirect",
-];
-
-// ── TIER 2: Hardening Recommendations ─────────────────────────────────────
-const hardeningPatterns = [
-  "Missing HSTS",
-  "Missing Content Security Policy",
-  "Missing X-Frame-Options",
-  "Missing X-Content-Type-Options",
-  "Missing Referrer Policy",
-  "Missing Permissions Policy",
-  "Clickjacking Protection",
-  "Missing Cross-Origin",
-  "Weak CSP",
-  "Weak Crypto",
-  "Cache-Control",
-  "X-XSS-Protection",
-  "DNS Prefetch",
-  "Missing security.txt",
-  "Report-Only",
-  "CSP Contains",
-  "Missing Subresource",
-  "Insecure Form Submission",
-  "Excessive Permissions",
-  "Cookie",
-  "Autocomplete",
-];
-
-// ── TIER 3: Always Informational ──────────────────────────────────────────
-const alwaysInfoPatterns = [
-  "Framework-Required",
-  "Server Technology",
-  "Server Header",
-  "CMS Detected",
-  "Robots.txt",
-  "Source Maps",
-  "HTML Comments",
-  "Inline JavaScript",
-  "Sensitive File",
-  "Outdated JavaScript",
-  "Directory Listing",
-  "Security.txt",
-  "OpenGraph",
-  "Meta Refresh",
-  "Base Tag",
-  "Form Target",
-  "Lazy Loading",
-  "HTML Lang",
-  "Viewport",
-  "document.write",
-  "Preconnect",
-  "Input.*maxlength",
-];
-
-function compilePatterns(patterns: string[]): RegExp[] {
-  return patterns.map((p) => {
-    try {
-      return new RegExp(p, "i");
-    } catch {
-      return null as unknown as RegExp;
-    }
-  });
+/** The bucket a finding counts in for the verdict, or null when it does not count. */
+function verdictTier(finding: Finding): FindingTier | null {
+  const label = labelOf(finding);
+  if (label === "low") return null;
+  const tier = tierOf(finding);
+  return label === "medium" && tier === "exploitable" ? "hardening" : tier;
 }
 
-const exploitableRegexps = compilePatterns(exploitablePatterns);
-const hardeningRegexps = compilePatterns(hardeningPatterns);
-const alwaysInfoRegexps = compilePatterns(alwaysInfoPatterns);
-
-const COMPILED = new Map<string[], RegExp[]>([
-  [exploitablePatterns, exploitableRegexps],
-  [hardeningPatterns, hardeningRegexps],
-  [alwaysInfoPatterns, alwaysInfoRegexps],
-]);
-
-const matchesAny = (title: string, patterns: string[]): boolean => {
-  const regexps = COMPILED.get(patterns);
-  if (regexps) {
-    return regexps.some((re, i) =>
-      re
-        ? re.test(title)
-        : title.toLowerCase().includes(patterns[i].toLowerCase()),
-    );
-  }
-  return patterns.some((p) => {
-    try {
-      return new RegExp(p, "i").test(title);
-    } catch {
-      return title.toLowerCase().includes(p.toLowerCase());
-    }
-  });
-};
+/** The thresholds getSafetyRating compares against, for /docs/results to print. */
+export const SAFETY_THRESHOLDS = {
+  unsafeCriticalExploitWeight: CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
+  unsafeHighExploitWeight: CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
+  cautionMediumExploitWeight: CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT,
+  cautionHighHardeningWeight: CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
+} as const;
 
 export function getSafetyRating(findings: Finding[]): SafetyRating {
   const exploitable: Finding[] = [];
@@ -228,75 +79,48 @@ export function getSafetyRating(findings: Finding[]): SafetyRating {
 
   for (const f of findings) {
     if (f.severity === SEVERITY_LEVELS.INFO) continue;
-    if (matchesAny(f.title, alwaysInfoPatterns)) continue;
-
-    if (matchesAny(f.title, exploitablePatterns)) {
-      exploitable.push(f);
-    } else if (matchesAny(f.title, hardeningPatterns)) {
-      hardening.push(f);
-    } else {
-      if (f.severity === SEVERITY_LEVELS.CRITICAL) {
-        exploitable.push(f);
-      } else if (f.severity === SEVERITY_LEVELS.HIGH) {
-        hardening.push(f);
-      }
-    }
+    const tier = verdictTier(f);
+    if (tier === "exploitable") exploitable.push(f);
+    else if (tier === "hardening") hardening.push(f);
   }
 
-  // Every threshold below is a weighted sum, not a raw count: each finding
-  // contributes aiWeight(f) (1 when it has no AI verdict) instead of a flat
-  // 1. With no AI coverage at all every weight is exactly 1, so every sum
-  // equals the old count and every comparison below fires identically to
-  // before -- this is a pure extension, not a behavior change, for the
-  // common case of partial or missing AI verification.
-  const weightedSum = (arr: Finding[], severity: string): number =>
-    arr
-      .filter((f) => f.severity === severity)
-      .reduce((sum, f) => sum + aiWeight(f), 0);
+  const count = (arr: Finding[], severity: string): number =>
+    arr.filter((f) => f.severity === severity).length;
 
-  // ANY critical exploitable = UNSAFE. Weighted so a single critical finding
-  // the AI has actively flagged as a likely false positive (a possible_fp
-  // verdict at real confidence) can no longer alone dictate the scan's
-  // headline verdict -- while several AI-discounted criticals can still add
-  // up to the same signal as one full-weight one.
+  // ANY critical exploitable = UNSAFE.
   //
   // The four comparison thresholds below are the operator-facing bar of the
   // whole engine and used to be bare literals here (AUDIT-014#magic-07). They
   // now live in lib/config/config-values.ts, which is the documented
   // self-hoster edit point; see the NEVER_CONFIGURABLE entries in
   // lib/config/registry.ts for why they are build-tier rather than
-  // admin-editable. Values are unchanged.
-  const criticalExploitWeight = weightedSum(
-    exploitable,
-    SEVERITY_LEVELS.CRITICAL,
-  );
-  if (criticalExploitWeight >= CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT)
+  // admin-editable.
+  const criticalExploits = count(exploitable, SEVERITY_LEVELS.CRITICAL);
+  if (criticalExploits >= CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT)
     return "unsafe";
 
-  // Multiple HIGH exploitable (2+, weighted) = UNSAFE
-  const highExploitWeight = weightedSum(exploitable, SEVERITY_LEVELS.HIGH);
-  if (highExploitWeight >= CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT)
-    return "unsafe";
+  // Multiple HIGH exploitable (2+) = UNSAFE
+  const highExploits = count(exploitable, SEVERITY_LEVELS.HIGH);
+  if (highExploits >= CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT) return "unsafe";
 
-  // A critical exploitable finding exists but AI verification discounted it
-  // below the "unsafe on its own" bar. Don't let it disappear entirely --
-  // fall back to CAUTION instead of dropping straight to safe.
-  if (criticalExploitWeight > 0) return "caution";
+  // A critical exploitable finding under a raised "unsafe" bar still never
+  // drops straight to safe.
+  if (criticalExploits > 0) return "caution";
 
-  // Single HIGH exploitable (weighted) = CAUTION
-  if (highExploitWeight >= 1) return "caution";
+  // Single HIGH exploitable = CAUTION
+  if (highExploits >= 1) return "caution";
 
-  // Medium exploitable (3+, weighted) = CAUTION
-  const mediumExploitWeight = weightedSum(exploitable, SEVERITY_LEVELS.MEDIUM);
-  if (mediumExploitWeight >= CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT)
+  // Medium exploitable (3+) = CAUTION
+  const mediumExploits = count(exploitable, SEVERITY_LEVELS.MEDIUM);
+  if (mediumExploits >= CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT)
     return "caution";
 
-  // Many high hardening issues (weighted) = CAUTION at most. This is the
-  // threshold to raise on a fleet where a few missing headers are normal.
-  const highHardeningWeight =
-    weightedSum(hardening, SEVERITY_LEVELS.HIGH) +
-    weightedSum(hardening, SEVERITY_LEVELS.CRITICAL);
-  if (highHardeningWeight >= CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT)
+  // Many high hardening issues = CAUTION at most. This is the threshold to
+  // raise on a fleet where a few missing headers are normal.
+  const highHardening =
+    count(hardening, SEVERITY_LEVELS.HIGH) +
+    count(hardening, SEVERITY_LEVELS.CRITICAL);
+  if (highHardening >= CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT)
     return "caution";
 
   return "safe";
@@ -305,12 +129,25 @@ export function getSafetyRating(findings: Finding[]): SafetyRating {
 // ════════════════════════════════════════════════════════════════════════════
 // DANGER SCORE  (0–10)
 //
-// 0  = nothing found
-// 1–2 = info/low findings only
-// 3–4 = hardening gaps (missing best-practice headers)
-// 5–6 = significant hardening gaps or one exploitable medium
-// 7–8 = exploitable high-severity issues
-// 9–10 = critical exploitable vulnerabilities
+// The verdict above picks the band; the findings pick the place inside it.
+// lib/scanner/site-grade.ts reads the letter straight off this number, so each
+// band below is a grade's golden row:
+//
+//   0      A+  nothing above informational
+//   1-2    A   low, informational or unclassified findings, or a few hardening
+//              gaps (their weight rounds to 1 or 2)
+//   3-4    B   one or two exploitable mediums the scanner is sure of (a floor
+//              of 3), or more hardening gaps (weight 3 or 4)
+//   5-6    C   caution without a sure high or critical exploitable finding:
+//              three or more exploitable mediums, or the high-hardening count
+//   7      D   caution with one
+//   8      D   unsafe without a sure critical exploitable finding (two highs)
+//   9-10   F   unsafe with one
+//
+// The old curve added the band's base to the summed weights and then capped,
+// so every caution site scored 7 and every unsafe one 10, C needed exactly
+// five high hardening gaps, and A+ meant "rounds to 0" rather than "nothing
+// found": a low finding graded A+ under "No issues found."
 // ════════════════════════════════════════════════════════════════════════════
 
 const SEVERITY_WEIGHTS: Record<string, number> = {
@@ -318,55 +155,67 @@ const SEVERITY_WEIGHTS: Record<string, number> = {
   high: 2,
   medium: 1,
   low: 0.3,
-  info: 0.05,
 };
 
+// Exploitable: one and a half times its severity. Hardening: 0.6, so two high
+// gaps or four medium ones still round to 2 (A), and a third high gap or a
+// fifth medium one makes it B. Informational and the rest: 5%, never past A.
+const TIER_MULTIPLIER: Record<FindingTier, number> = {
+  exploitable: 1.5,
+  hardening: 0.6,
+  informational: 0.05,
+  other: 0.05,
+};
+
+/** The floor and ceiling of each band, and what moves a site between them. */
+function band(
+  rating: SafetyRating,
+  sure: { medium: boolean; high: boolean; critical: boolean },
+  mediumOrWorse: boolean,
+): [floor: number, cap: number] {
+  if (rating === "unsafe") return sure.critical ? [9, 10] : [8, 8];
+  if (rating === "caution") return sure.high || sure.critical ? [7, 7] : [5, 6];
+  return [sure.medium ? 3 : 1, mediumOrWorse ? 4 : 2];
+}
+
 export function getDangerScore(findings: Finding[]): number {
-  if (findings.length === 0) return 0;
+  const counted = findings.filter((f) => f.severity !== SEVERITY_LEVELS.INFO);
+  if (counted.length === 0) return 0;
 
-  // Anchor the score and its ceiling to the safety tier so a "Safe to Visit"
-  // site can never show 10/10 risk just because it has many hardening gaps.
-  const rating = getSafetyRating(findings);
-  const tierBase: Record<SafetyRating, number> = {
-    safe: 0,
-    caution: 5,
-    unsafe: 8,
-  };
-  const tierCap: Record<SafetyRating, number> = {
-    safe: 4,
-    caution: 7,
-    unsafe: 10,
-  };
-
-  let score = tierBase[rating];
-
-  for (const f of findings) {
-    const sev = f.severity.toLowerCase();
-    const baseWeight = SEVERITY_WEIGHTS[sev] ?? 0.1;
-
-    const isExploitable = matchesAny(f.title, exploitablePatterns);
-    const isHardening =
-      !isExploitable && matchesAny(f.title, hardeningPatterns);
-
-    // Exploitable: full weight. Hardening: 15%. Info/other: 5%.
-    let multiplier: number;
-    if (isExploitable) multiplier = 1.5;
-    else if (isHardening) multiplier = 0.15;
-    else multiplier = 0.05;
-
-    // Scale by how much AI verification trusts this specific finding.
-    // aiWeight is 1 when there's no verdict, so this is a no-op for the
-    // common partial/no-AI-coverage case.
-    score += baseWeight * multiplier * aiWeight(f);
+  // A sure exploitable finding of each severity, and whether anything of
+  // medium severity or worse is an exploitable or hardening finding at all.
+  const sure = { medium: false, high: false, critical: false };
+  let mediumOrWorse = false;
+  let weight = 0;
+  for (const f of counted) {
+    const severity = f.severity.toLowerCase();
+    const tier = tierOf(f);
+    const label = labelOf(f);
+    weight +=
+      (SEVERITY_WEIGHTS[severity] ?? 0.1) *
+      TIER_MULTIPLIER[tier] *
+      CONFIDENCE_GRADE_WEIGHT[label];
+    const serious =
+      severity === SEVERITY_LEVELS.MEDIUM ||
+      severity === SEVERITY_LEVELS.HIGH ||
+      severity === SEVERITY_LEVELS.CRITICAL;
+    if (serious && (tier === "exploitable" || tier === "hardening")) {
+      mediumOrWorse = true;
+    }
+    if (serious && tier === "exploitable" && label === "high") {
+      sure[severity as keyof typeof sure] = true;
+    }
   }
 
-  return Math.min(tierCap[rating], Math.round(score));
+  const [floor, cap] = band(getSafetyRating(findings), sure, mediumOrWorse);
+  return Math.min(cap, Math.max(floor, Math.round(weight)));
 }
 
 // ════════════════════════════════════════════════════════════════════════════
 // ENGINE CONFIDENCE  (0–100 %)
 //
-// Reflects how certain we are that the findings are accurate.
+// Reflects how certain we are that the findings are accurate: the average of
+// the confidence the grade reads, not of the score a finding shows.
 //
 //  - Header-missing/present checks: 97% (binary presence).
 //  - Header value / combined checks: 85-93%.
@@ -399,7 +248,7 @@ export function getEngineConfidence(
   let totalWeight = 0;
   let weightedSum = 0;
   for (const f of findings) {
-    const confidence = f.confidence ?? 85;
+    const confidence = gradeConfidence(f);
     const w = sevWeight[f.severity.toLowerCase()] ?? 1;
     weightedSum += confidence * w;
     totalWeight += w;

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "type": "unknown",
+  "note": "A timeout is not unreachable: the host has an address and may only have been slow.",
+  "url": "https://slow.example.test/"
+}

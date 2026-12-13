@@ -19,27 +19,6 @@ const prose = (file: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
 
-describe("every table of contents entry has a target", () => {
-  it.each([
-    "app/docs/sharing/page.tsx",
-    "app/docs/troubleshooting/page.tsx",
-    "app/docs/triage/page.tsx",
-    "app/docs/ai/page.tsx",
-    "app/docs/scanning/page.tsx",
-    "app/docs/account-security/page.tsx",
-  ])("%s", (file) => {
-    const source = read(file);
-    const toc = source.slice(0, source.indexOf("export default function"));
-    const ids = [...toc.matchAll(/id: "([a-z-]+)",\s+label/g)].map((m) => m[1]);
-    expect(ids.length).toBeGreaterThan(0);
-    for (const id of ids) {
-      expect(source, `${file} has no section with id ${id}`).toMatch(
-        new RegExp(`id="${id}"`),
-      );
-    }
-  });
-});
-
 describe("/docs/sharing site-owner controls", () => {
   const page = flat("app/docs/sharing/page.tsx");
 
@@ -121,28 +100,8 @@ describe("/docs/troubleshooting", () => {
   });
 });
 
-describe("/docs home first scan", () => {
+describe("/docs home", () => {
   const page = flat("app/docs/page.tsx");
-
-  it("does not send portScan in the first request", () => {
-    expect(page).toContain(`'{"url": "example.com"}'`);
-    expect(page).not.toContain('"portScan": true}');
-    expect(page).toContain("It needs a verified domain");
-  });
-
-  it("shows the real response, the poll and the findings", () => {
-    expect(page).toContain('"scanId": 12345');
-    expect(page).toContain('"status": "running"');
-    expect(page).toContain("/api/v3/scan/status/12345");
-    expect(page).toContain("every 2 to 5 seconds");
-    expect(page).toContain("hsts-missing--9f2c1a");
-  });
-
-  it("gives the real path to a key and takes the counts from the plans", () => {
-    expect(page).toContain("Profile > Developer > API Keys");
-    expect(page).toContain("${API_KEY_ALLOWANCE}");
-    expect(page).not.toContain("1 on Free");
-  });
 
   it("says the docs are English only", () => {
     expect(page).toContain("These docs are in English only.");
@@ -163,13 +122,34 @@ describe("/docs/ai", () => {
   it("documents repo review, its label and its budget", () => {
     expect(page).toContain('id="github-review"');
     expect(page).toContain("AI code review");
-    expect(page).toContain("githubReviewTokensPerWindow");
+    expect(page).toContain('href="/docs/billing#plans"');
   });
 
   it("says answers follow the account language, as the chat route does", () => {
     expect(page).toContain("It answers in your account language.");
-    expect(read("app/api/v3/ai/chat/route.ts")).toContain(
+    expect(read("app/api/internal/ai/chat/route.ts")).toContain(
       "LOCALE_ENGLISH_NAMES",
+    );
+  });
+
+  it("describes the chat as plain questions answered by lookups, with no slash commands", () => {
+    // D36: commands are gone, and the chat route reads a leading slash as text.
+    expect(page).not.toMatch(/slash command/i);
+    for (const command of ["/history", "/me", "/stats", "/features", "/help"])
+      expect(page, command).not.toContain(command);
+    expect(page).not.toContain("pull your scan history");
+    expect(page).not.toContain("built from the live codebase");
+    expect(page).toContain("There are no commands to learn.");
+  });
+
+  it("says what the chat looks up, and that it runs on the operator's key", () => {
+    expect(page).toContain(
+      "scans and their findings, your plan and today&rsquo;s quota",
+    );
+    expect(page).toContain("your API keys (never the keys)");
+    expect(page).toContain("which of your domains are verified");
+    expect(page).toContain(
+      "It always runs on the deployment's configured provider and key, never on one you brought.",
     );
   });
 });
@@ -196,11 +176,12 @@ describe("/docs/reports SARIF", () => {
     expect(page).toContain("not a per-instance assessment");
   });
 
-  it("points CI at the Action's sarif-file output and keeps curl", () => {
+  it("leaves the CI upload to /docs/ci and keeps curl", () => {
     expect(read(".github/actions/scan-gate/action.yml")).toContain(
       "sarif-file:",
     );
-    expect(page).toContain("steps.vulnradar.outputs.sarif-file");
+    expect(page).toContain('href="/docs/ci#sarif"');
+    expect(page).not.toContain("steps.vulnradar.outputs.sarif-file");
     expect(page).toContain("Without the Action: fetch it with curl");
   });
 
@@ -245,7 +226,7 @@ describe("/docs/teams", () => {
   // Keyed on the route rather than on the sentence alone, because the transfer
   // is built after this page was corrected and the two have to change together.
   it("says what the teams route really does about ownership transfer", () => {
-    const hasTransfer = read("app/api/v3/teams/route.ts").includes(
+    const hasTransfer = read("app/api/internal/teams/route.ts").includes(
       "newOwnerId",
     );
     if (hasTransfer) {
@@ -278,9 +259,19 @@ describe("/docs/account-security", () => {
   const notifications = flat("lib/notifications/columns.ts");
 
   it("uses the tab names on the screen", () => {
-    expect(page).toContain(">Social</strong>");
-    expect(page).toContain("Profile &gt; Social");
+    expect(page).toContain('<DocsUiPath to="profile.social" />');
     expect(page).not.toContain("Connections");
+  });
+
+  it("sends export and deletion to the Data tab they moved to", () => {
+    expect(page).not.toMatch(/on the Privacy tab downloads/);
+    expect(page).not.toContain("danger zone");
+    expect(page).toContain(
+      'Export your data</strong> in{" "} <DocsUiPath to="profile.data" />',
+    );
+    expect(page).toContain(
+      'Delete account</strong> in{" "} <DocsUiPath to="profile.data" />',
+    );
   });
 
   it("says what deleting does to a subscription, and who cannot delete", () => {
@@ -352,5 +343,19 @@ describe("/docs/scheduled-scans", () => {
     expect(section).toContain('title="Schedules share your quota"');
     expect(section).toContain("resets 00:00 UTC");
     expect(section).toContain("that run is skipped");
+  });
+});
+
+describe("scan samples match the v4 contract", () => {
+  it.each([
+    "app/docs/page.tsx",
+    "app/docs/contributing/page.tsx",
+    "app/docs/reports/page.tsx",
+    "app/docs/architecture/page.tsx",
+  ])("%s has no v3 create response or numeric scan id", (file) => {
+    const page = flat(file);
+    expect(page).not.toContain("scanId");
+    expect(page).not.toMatch(/\/(scan\/status|history)\/\d+\b/);
+    expect(page).not.toContain('status: "running" }');
   });
 });

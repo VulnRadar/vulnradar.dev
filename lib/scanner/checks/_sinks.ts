@@ -13,18 +13,27 @@ function skipSpace(src: string, from: number): number {
  * The offset just past the string literal opening at `start`, or -1 when
  * nothing there is a complete, constant string. A template with `${` is not
  * constant, and a quoted string broken by a raw newline is not a string.
+ *
+ * With `interpolated`, a template's `${...}` is read as part of it, for a
+ * caller that only needs to step over a string, not to know it is constant.
+ * The scan stops at `limit`, so a quote that never closes in a large body
+ * costs at most that much.
  */
-function endOfStringLiteral(src: string, start: number): number {
+export function endOfStringLiteral(
+  src: string,
+  start: number,
+  { interpolated = false, limit = src.length } = {},
+): number {
   const quote = src[start];
   if (quote !== '"' && quote !== "'" && quote !== "`") return -1;
-  for (let i = start + 1; i < src.length; i++) {
+  for (let i = start + 1; i < limit; i++) {
     const c = src[i];
     if (c === "\\") {
       i++;
     } else if (c === quote) {
       return i + 1;
     } else if (quote === "`") {
-      if (c === "$" && src[i + 1] === "{") return -1;
+      if (c === "$" && src[i + 1] === "{" && !interpolated) return -1;
     } else if (c === "\n" || c === "\r") {
       return -1;
     }

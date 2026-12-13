@@ -1,0 +1,20 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/shop/",
+  "must": [
+    {
+      "name": "WooCommerce",
+      "minConfidence": 95,
+      "version": "8.5.2",
+      "versionKind": "exact"
+    },
+    {
+      "name": "WordPress",
+      "minConfidence": 95,
+      "version": "6.4.3",
+      "versionKind": "exact"
+    }
+  ],
+  "mustNot": ["Drupal", "Magento"]
+}

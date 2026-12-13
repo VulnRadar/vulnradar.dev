@@ -1,7 +1,6 @@
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ROUTES, BILLING_PLAN_LIMITS } from "@/lib/config/client-constants";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS } from "@/lib/billing/catalog";
 import Link from "next/link";
 
 interface PricingCtaProps {
@@ -17,7 +16,7 @@ export function PricingCta({ isLoggedIn }: PricingCtaProps) {
     // wash, which is not a step on the tile ladder and so did not re-pitch the
     // way tile-contrast does between the themes.
     <section className="tile-contrast">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-8 items-center">
           <div>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
@@ -35,7 +34,6 @@ export function PricingCta({ isLoggedIn }: PricingCtaProps) {
             <Button asChild size="lg" shape="pill" className="h-11 px-6 gap-2">
               <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
                 {isLoggedIn ? "Go to Scanner" : "Start scanning free"}
-                <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
             <Button

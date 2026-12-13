@@ -22,10 +22,7 @@
       }
     ],
     "_idx": 1,
-    "references": [
-      "https://datatracker.ietf.org/doc/html/rfc7489#section-6.2",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
-    ],
+    "references": ["https://datatracker.ietf.org/doc/html/rfc7489#section-6.2"],
     "cwe": "CWE-290",
     "owasp": "A07:2021",
     "emittedAs": ["async-dmarc-missing-aggregate-report-address-rua-"]
@@ -58,10 +55,7 @@
       }
     ],
     "_idx": 2,
-    "references": [
-      "https://datatracker.ietf.org/doc/html/rfc8461",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
-    ],
+    "references": ["https://datatracker.ietf.org/doc/html/rfc8461"],
     "cwe": "CWE-319",
     "owasp": "A02:2021",
     "emittedAs": ["async-mta-sts-record-missing"]
@@ -87,10 +81,7 @@
       }
     ],
     "_idx": 3,
-    "references": [
-      "https://datatracker.ietf.org/doc/html/rfc8460",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
-    ],
+    "references": ["https://datatracker.ietf.org/doc/html/rfc8460"],
     "cwe": "CWE-319",
     "owasp": "A02:2021",
     "emittedAs": ["async-tls-rpt-record-missing-rua-reporting-uri"]
@@ -204,10 +195,7 @@
       }
     ],
     "_idx": 7,
-    "references": [
-      "https://datatracker.ietf.org/doc/html/rfc7489#section-6.3",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
-    ],
+    "references": ["https://datatracker.ietf.org/doc/html/rfc7489#section-6.3"],
     "cwe": "CWE-290",
     "owasp": "A07:2021",
     "emittedAs": ["async-dmarc-policy-set-to-none"]
@@ -316,10 +304,7 @@
         "code": "example.com. IN TXT \"v=spf1 include:_spf.google.com include:sendgrid.net ip4:203.0.113.10 -all\""
       }
     ],
-    "references": [
-      "https://datatracker.ietf.org/doc/html/rfc7208",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
-    ],
+    "references": ["https://datatracker.ietf.org/doc/html/rfc7208"],
     "cwe": "CWE-290",
     "owasp": "A07:2021",
     "_idx": 12,
@@ -352,10 +337,7 @@
         "code": "_dmarc.example.com. IN TXT \"v=DMARC1; p=reject; pct=100; rua=mailto:dmarc@example.com; ruf=mailto:dmarc-forensic@example.com; adkim=s; aspf=s\""
       }
     ],
-    "references": [
-      "https://datatracker.ietf.org/doc/html/rfc7489",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
-    ],
+    "references": ["https://datatracker.ietf.org/doc/html/rfc7489"],
     "cwe": "CWE-290",
     "owasp": "A07:2021",
     "_idx": 13,
@@ -388,10 +370,7 @@
         "code": "# Generate 2048-bit RSA DKIM key\nopendkim-genkey -b 2048 -d example.com -s mail -t\n# Publishes: mail._domainkey.example.com"
       }
     ],
-    "references": [
-      "https://datatracker.ietf.org/doc/html/rfc6376",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
-    ],
+    "references": ["https://datatracker.ietf.org/doc/html/rfc6376"],
     "cwe": "CWE-290",
     "owasp": "A07:2021",
     "_idx": 14,
@@ -509,8 +488,7 @@
     ],
     "_idx": 18,
     "references": [
-      "https://datatracker.ietf.org/doc/html/rfc7208#section-4.6.4",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html"
+      "https://datatracker.ietf.org/doc/html/rfc7208#section-4.6.4"
     ],
     "cwe": "CWE-290",
     "owasp": "A07:2021",
@@ -899,7 +877,7 @@
     "type": "network-probe",
     "title": "DKIM selector published with an empty (revoked) key",
     "category": "email",
-    "severity": "low",
+    "severity": "info",
     "description": "A DKIM selector record has an empty p= tag, which RFC 6376 defines as a revoked key. Every signature made with that selector therefore fails verification.",
     "evidence": "A DKIM selector for {{url}}'s domain publishes an empty p= tag.",
     "riskImpact": "Any mail still signed with this selector fails DKIM verification at every receiver. Under a DMARC policy of quarantine or reject, with SPF not aligned, that mail is discarded rather than delivered. Because the selector is chosen by the signing system rather than by DNS, the symptom is unexplained delivery failure from one particular sending path.",

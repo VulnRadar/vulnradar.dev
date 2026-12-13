@@ -95,6 +95,8 @@ function installQueryMock(
       url_encrypted?: string | null;
       type: string;
       secret: string | null;
+      events?: string[] | null;
+      min_severity?: string | null;
     }[];
     previousFindings?: unknown[] | null;
     userEmail?: string | null;
@@ -116,7 +118,11 @@ function installQueryMock(
     }
     // The previous-scan lookup the alert and the stored diff share
     // (lib/scanner/previous-scan.ts).
-    if (sql.includes("SELECT id, url, findings FROM scan_history")) {
+    if (
+      sql.includes(
+        "SELECT id, url, findings, scanned_at, result_meta FROM scan_history",
+      )
+    ) {
       return previousFindings === null
         ? { rows: [] }
         : { rows: [{ id: 1, findings: JSON.stringify(previousFindings) }] };
@@ -453,6 +459,26 @@ describe("notifyScanComplete: Discord's compatibility endpoints", () => {
     expect(Array.isArray(bodies.get(`${lookalike}/`)?.embeds)).toBe(true);
   });
 
+  it("sends a teams row the Adaptive Card, not the generic envelope", async () => {
+    installQueryMock({
+      webhooks: [
+        {
+          id: 1,
+          url: "https://prod-27.westus.logic.azure.com/workflows/a/triggers/manual/paths/invoke",
+          type: "teams",
+          secret: null,
+        },
+      ],
+    });
+    await notifyScanComplete(baseParams());
+    const body = JSON.parse(mockDeliverWebhook.mock.calls[0][2] as string);
+    expect(body.type).toBe("message");
+    expect(body.attachments[0].contentType).toBe(
+      "application/vnd.microsoft.card.adaptive",
+    );
+    expect(body).not.toHaveProperty("event");
+  });
+
   it("gives the Slack regression alert the same text fallback", () => {
     const body = JSON.parse(
       buildScanRegressedBody(
@@ -600,6 +626,148 @@ describe("notifyScanComplete: scan.regressed", () => {
       title: "Critical issue",
       severity: "critical",
       category: "configuration",
+    });
+  });
+});
+
+describe("notifyScanComplete: each webhook's events and severity floor", () => {
+  const urlsDeliveredTo = () =>
+    mockDeliverWebhook.mock.calls.map(
+      (c) => (c[0] as { url: string }).url + " " + c[1],
+    );
+
+  const both = {
+    id: 1,
+    url: "https://hook.example/all",
+    type: "generic",
+    secret: null,
+  };
+  const regressionsOnly = {
+    id: 2,
+    url: "https://hook.example/regressions",
+    type: "generic",
+    secret: null,
+    events: [SCAN_REGRESSED_EVENT],
+  };
+
+  it("delivers a scan without a regression to the webhook that wants every scan only", async () => {
+    installQueryMock({
+      webhooks: [both, regressionsOnly],
+      previousFindings: [finding()],
+    });
+
+    await notifyScanComplete(
+      baseParams({ summary: SUMMARY, findings: [finding()] }),
+    );
+
+    expect(urlsDeliveredTo()).toEqual([
+      `https://hook.example/all ${SCAN_COMPLETED_EVENT}`,
+    ]);
+  });
+
+  it("delivers a scan with a new critical finding to both", async () => {
+    installQueryMock({
+      webhooks: [both, regressionsOnly],
+      previousFindings: [],
+    });
+
+    await notifyScanComplete(
+      baseParams({ summary: SUMMARY, findings: [finding()] }),
+    );
+
+    expect(urlsDeliveredTo().sort()).toEqual(
+      [
+        `https://hook.example/all ${SCAN_COMPLETED_EVENT}`,
+        `https://hook.example/all ${SCAN_REGRESSED_EVENT}`,
+        `https://hook.example/regressions ${SCAN_REGRESSED_EVENT}`,
+      ].sort(),
+    );
+  });
+
+  it("sends a webhook that wants only completed scans no regression event", async () => {
+    installQueryMock({
+      webhooks: [{ ...both, events: [SCAN_COMPLETED_EVENT] }],
+      previousFindings: [],
+    });
+
+    await notifyScanComplete(
+      baseParams({ summary: SUMMARY, findings: [finding()] }),
+    );
+
+    expect(mockDeliverWebhook.mock.calls.map((c) => c[1])).toEqual([
+      SCAN_COMPLETED_EVENT,
+    ]);
+  });
+
+  it("treats a row from before events existed as wanting both", async () => {
+    installQueryMock({
+      webhooks: [{ ...both, events: null }],
+      previousFindings: [],
+    });
+
+    await notifyScanComplete(
+      baseParams({ summary: SUMMARY, findings: [finding()] }),
+    );
+
+    expect(mockDeliverWebhook.mock.calls.map((c) => c[1])).toEqual([
+      SCAN_COMPLETED_EVENT,
+      SCAN_REGRESSED_EVENT,
+    ]);
+  });
+
+  it("asks the database for the two columns", async () => {
+    await notifyScanComplete(baseParams());
+    const sql = mockQuery.mock.calls
+      .map(([s]) => String(s))
+      .find((s) => s.includes("FROM webhooks"));
+    expect(sql).toContain("w.events");
+    expect(sql).toContain("w.min_severity");
+  });
+
+  describe("min_severity", () => {
+    it("holds back scan.completed for a scan with nothing at or above the floor", async () => {
+      installQueryMock({
+        webhooks: [{ ...both, min_severity: "high" }],
+      });
+
+      await notifyScanComplete(
+        baseParams({
+          summary: { ...EMPTY_SUMMARY, medium: 3, total: 3 },
+          findings: [],
+        }),
+      );
+
+      expect(mockDeliverWebhook).not.toHaveBeenCalled();
+    });
+
+    it("lets scan.completed through when something meets the floor", async () => {
+      installQueryMock({
+        webhooks: [{ ...both, min_severity: "high" }],
+      });
+
+      await notifyScanComplete(
+        baseParams({ summary: { ...EMPTY_SUMMARY, high: 1, total: 1 } }),
+      );
+
+      expect(mockDeliverWebhook).toHaveBeenCalledTimes(1);
+    });
+
+    it("holds back scan.regressed when the new findings are all below the floor", async () => {
+      installQueryMock({
+        webhooks: [
+          { ...both, events: [SCAN_REGRESSED_EVENT], min_severity: "critical" },
+        ],
+        previousFindings: [],
+      });
+
+      await notifyScanComplete(
+        baseParams({
+          summary: { ...EMPTY_SUMMARY, high: 1, total: 1 },
+          findings: [finding({ severity: "high" })],
+        }),
+      );
+
+      expect(mockDeliverWebhook).not.toHaveBeenCalled();
     });
   });
 });

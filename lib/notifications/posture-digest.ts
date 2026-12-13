@@ -52,6 +52,7 @@ import { HUMAN_FEEDBACK_SQL } from "@/lib/scanner/feedback-source";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { sendNotificationEmail } from "./notifications";
 import { postureDigestEmail, type PostureDigestData } from "@/lib/email/email";
+import { normalizeLocale } from "@/lib/i18n/recipient-locale";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 
 function isCriticalOrHigh(f: Vulnerability): boolean {
@@ -201,6 +202,8 @@ export interface DueDigestUser {
   id: number;
   email: string;
   last_digest_sent_at: Date | null;
+  /** The account's saved language; the digest is written for its reader. */
+  locale: string | null;
 }
 
 /** Opted-in, non-disabled users with a confirmed address whose digest is due:
@@ -212,7 +215,7 @@ export async function getDueDigestUsers(
   windowDays: number = CONFIG_POSTURE_DIGEST_WINDOW_DAYS,
 ): Promise<DueDigestUser[]> {
   const result = await pool.query<DueDigestUser>(
-    `SELECT id, email, last_digest_sent_at
+    `SELECT id, email, last_digest_sent_at, locale
      FROM users
      WHERE digest_email_enabled = true
        AND disabled_at IS NULL
@@ -297,11 +300,18 @@ export async function sendWeeklyDigests(): Promise<SendWeeklyDigestsStats> {
       }
 
       if (digest) {
+        // The recipient's language from the row already in hand, so the
+        // digest costs no lookup per user. sendNotificationEmail spreads this
+        // into sendEmail, which is where the shell reads it.
+        const emailContent = {
+          ...postureDigestEmail(digest),
+          locale: normalizeLocale(user.locale),
+        };
         await sendNotificationEmail({
           userId: user.id,
           userEmail: user.email,
           type: "posture_digest",
-          emailContent: postureDigestEmail(digest),
+          emailContent,
         });
         stats.sent++;
       } else {

@@ -26,6 +26,11 @@ export const CONFIG_APP_SLUG = "vulnradar";
  * the two above it, so it belongs here rather than in a component.
  */
 export const CONFIG_AI_BOT_NAME = "Vera";
+
+// Release-owned from here down. The in-app updater merges an operator's edits
+// above with the release's edits below line by line, and two changed lines
+// that touch are one conflict, so a renamed assistant must not sit directly
+// on the version line every release bumps.
 export const CONFIG_APP_VERSION = "4.0.0";
 // The minimum database schema version this app requires.
 // App 3.0.0 requires schema v3.0.0 (ai_conversations + email unsubscribe).
@@ -205,9 +210,10 @@ export const CONFIG_APP_REPO = "VulnRadar/vulnradar.dev";
 export const CONFIG_EXTENSION_REPO = "VulnRadar/vulnradar-extension";
 export const CONFIG_CLI_REPO = "VulnRadar/vulnradar-cli";
 // The three values below are VulnRadar's OWN community and store listings,
-// not empty placeholders. That matters because components/seo/structured-
-// data.tsx puts all three into the JSON-LD Organization node's `sameAs`
-// array, and sameAs is an assertion of identity, not a link: a fork that
+// not empty placeholders. That matters because the structured data
+// (components/seo/structured-data.tsx) publishes whichever of them it uses as
+// VulnRadar's own, and a published profile URL is an assertion of identity,
+// not a link: a fork that
 // ships these unchanged tells Google and every answer engine that its
 // organisation and VulnRadar's are the same entity, and points its own
 // users at someone else's Discord and someone else's extension listing.
@@ -237,6 +243,16 @@ export const CONFIG_FIREFOX_ADDON_URL =
 // unchanged tells Google and every answer engine that its organisation and
 // VulnRadar's are the same entity, and sends its own visitors to someone
 // else's channel.
+//
+// One exception: the shipped TikTok and Instagram URLs are not published in
+// `sameAs`. Both profiles name vulnradar.dev, but nobody confirmed on
+// 2026-11-21 that VulnRadar controls them, and only an account confirmed to be
+// VulnRadar's may assert identity. They still render as footer and landing
+// links. A deployment that sets its own does publish it, through
+// NEXT_PUBLIC_SOCIAL_TIKTOK_URL or NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL or, on
+// Docker, by editing the constant below: any URL other than the shipped one
+// is published. Once the owner confirms an account, setting that platform's
+// `identity` back to true in lib/config/client-constants.ts is the whole change.
 //
 // Each platform is independently optional and empty is a first-class value:
 // an empty string is the whole "off" switch, dropping that platform from the
@@ -291,7 +307,7 @@ export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
 // until they do), so a privacy-only edit moves this date and leaves the terms
 // date alone.
-export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-06";
+export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-12";
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.
@@ -370,6 +386,11 @@ export const CONFIG_SEO_KEYWORDS = [
 export const CONFIG_SEO_OG_IMAGE = `/og-image.png?v=${OG_IMAGE_HASH}`;
 export const CONFIG_SEO_OG_IMAGE_WIDTH = 1200;
 export const CONFIG_SEO_OG_IMAGE_HEIGHT = 630;
+// What the card draws, as one plain sentence for the image's alt text. The
+// findings are the ones public/og-image.svg shows as text, and
+// tests/lib/config/config-values.test.ts fails when the picture and this
+// sentence stop agreeing, so edit both together.
+export const CONFIG_SEO_OG_IMAGE_ALT = `${CONFIG_APP_NAME} wordmark and tagline beside a sample scan report with a risk score of 2 out of 10 and the top findings Missing Content-Security-Policy, HSTS not enforced, Server version disclosed, Cookie missing SameSite flag and TLS 1.3 supported.`;
 
 // Social handles. Leave a value empty to omit that tag entirely.
 //
@@ -390,9 +411,11 @@ export const CONFIG_SEO_GITHUB_URL = `https://github.com/${CONFIG_APP_REPO}`;
 // Empty is the correct SHIPPED default whatever the deployment does: a token
 // proves ownership of one property, so a fork or a self-hoster publishing
 // VulnRadar's token in their own <head> would be claiming a site they do not
-// own. Set them per deployment via NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION and
-// NEXT_PUBLIC_BING_SITE_VERIFICATION (see lib/config/constants.ts), or verify
-// by DNS TXT record instead and leave these alone.
+// own. Set them per deployment via GOOGLE_SITE_VERIFICATION and
+// BING_SITE_VERIFICATION on the running server (read on each request, see
+// getSiteVerification() in lib/config/constants.ts; the NEXT_PUBLIC_* names
+// still work when baked in at build time), or verify by DNS TXT record
+// instead and leave these alone.
 export const CONFIG_SEO_GOOGLE_VERIFICATION = "";
 export const CONFIG_SEO_BING_VERIFICATION = "";
 
@@ -401,7 +424,10 @@ export const CONFIG_SEO_LOCALE = "en_US";
 export const CONFIG_SEO_LANGUAGE = "en";
 
 // Organisation details for the JSON-LD Organization node.
-export const CONFIG_SEO_ORG_FOUNDING_YEAR = "2025";
+// The year of the first commit (2026-02-08) and of release 1.0.0 in the
+// changelog. tests/lib/config/config-values.test.ts ties it to the oldest
+// changelog entry.
+export const CONFIG_SEO_ORG_FOUNDING_YEAR = "2026";
 export const CONFIG_SEO_LICENSE = "GPL-3.0";
 
 // COOKIE CONFIGURATION - UPDATE IF NEEDED FOR YOUR DEPLOYMENT
@@ -447,7 +473,7 @@ export const CONFIG_EMAIL_2FA_RESEND_COOLDOWN_SECONDS = 60;
 // purpose: this flow assumes an already-signed-in user re-approving a link,
 // not a full first-time OAuth handshake.
 export const CONFIG_DISCORD_OAUTH_STATE_TTL_SECONDS = 60;
-// How long the Google/GitHub/Discord sign-in, sign-up, and account-link
+// How long the GitHub/Discord sign-in, sign-up, and account-link
 // OAuth state token stays valid (seconds). Longer than the Discord-connect
 // window above: this covers a full first-time provider consent screen.
 export const CONFIG_OAUTH_STATE_TTL_SECONDS = 5 * 60;
@@ -997,13 +1023,13 @@ export const CONFIG_DEFAULT_API_KEY_DAILY_LIMIT = 50;
 // nothing. It now reads the CONFIG_* values in this file like every other
 // constants module does, so declaring the literal here is what keeps the two
 // from forming an import cycle.
-export const CONFIG_API_VERSION = "v3";
+export const CONFIG_API_VERSION = "v4";
 export const CONFIG_API_CURRENT_VERSION = CONFIG_API_VERSION;
 // A literal, not derived from CONFIG_API_VERSION: when the advertised version
 // moves on, the older one is still served, so the two stop being the same
 // fact. A version is listed here only once its routes exist and its contract
 // is complete; the router answers an unlisted /api/v<n> with a 404 that says so.
-export const CONFIG_API_SUPPORTED_VERSIONS: readonly string[] = ["v3"];
+export const CONFIG_API_SUPPORTED_VERSIONS: readonly string[] = ["v3", "v4"];
 // Where the web app's own routes live. Not a contract: they may change in any
 // release. lib/api/route-registry.ts spells the same prefix (it imports
 // nothing, so that middleware's edge bundle stays small) and a test keeps the
@@ -1504,8 +1530,9 @@ export const CONFIG_PAGINATION_DEFAULT_PAGE = 1;
 // MISC LIMITS - UPDATE IF NEEDED
 
 // How long a CDN or browser caches the embeddable SVG scan-status badge
-// before re-fetching (app/api/v3/badge/[token]/route.ts).
-export const CONFIG_BADGE_CACHE_MAX_AGE_SECONDS = 3600;
+// before re-fetching (app/api/v3/badge/[token]/route.ts, which caps it at 300
+// so a badge edit shows within five minutes).
+export const CONFIG_BADGE_CACHE_MAX_AGE_SECONDS = 300;
 
 // Hard cap on contact-form and landing-page-contact message length.
 export const CONFIG_CONTACT_MESSAGE_MAX_LENGTH = 5000;
@@ -1535,14 +1562,6 @@ export const CONFIG_NOTIFICATION_POLL_INTERVAL_MS = 5 * 60 * 1000;
 // center.tsx; the "banner"/"modal"/"toast" types in components/shared/
 // site-notifications.tsx have their own, shorter fallback below.
 export const CONFIG_NOTIFICATION_DEFAULT_DISMISS_DAYS = 365;
-
-// Same fallback concept as above, for the banner/modal/toast notification
-// types rendered by components/shared/site-notifications.tsx. Kept as its
-// own setting rather than reusing CONFIG_NOTIFICATION_DEFAULT_DISMISS_DAYS:
-// the two components have always shipped different defaults (this one 30
-// days, the bell 365) and unifying them would be a behavior change, not a
-// refactor.
-export const CONFIG_SITE_NOTIFICATION_DEFAULT_DISMISS_DAYS = 30;
 
 // OPERATIONAL CONTROLS - the four switches an operator reaches for during an
 // incident. Distinct from the FEATURE_* flags below: those decide which
@@ -1653,9 +1672,11 @@ export const CONFIG_POSTURE_DIGEST_MAX_FINDINGS_LISTED = 15;
 // space and pg_dump-availability preconditions an operator should opt into
 // deliberately, not discover after the fact.
 export const CONFIG_SCHEDULED_BACKUP_ENABLED = false;
-// How often the in-process worker takes a backup. NOT admin-configurable
-// (see NEVER_CONFIGURABLE in registry.ts): read once when the timer is
-// registered, so a runtime change would not take effect.
+// How old the newest backup in BACKUP_DIR may get before the in-process
+// worker takes another; it checks shortly after boot and every few minutes
+// after. NOT admin-configurable (see NEVER_CONFIGURABLE in registry.ts): read
+// once when the worker is registered, so a runtime change would not take
+// effect.
 export const CONFIG_SCHEDULED_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24h
 
 // BILLING / PREMIUM CONFIGURATION - UPDATE IF NEEDED
@@ -1685,9 +1706,6 @@ export const CONFIG_BILLING_UNLIMITED_MODE_LIMIT = -1;
 // at or below RATE_LIMIT_BILLING_VERIFY_WINDOW_MINUTES, the window the
 // verification attempts themselves are rate-limited over.
 export const CONFIG_BILLING_VERIFY_CODE_EXPIRY_MINUTES = 5;
-
-// Invoice/payment rows returned by getBillingHistory to the Billing tab.
-export const CONFIG_BILLING_HISTORY_PAGE_SIZE = 50;
 
 // How often the hidden free-plan GitHub AI code review trial renews (see
 // lib/billing/github-review-usage.ts). Only ever consulted for a plan whose
@@ -1803,7 +1821,8 @@ export const CONFIG_BILLING_PRO_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 150;
 export const CONFIG_BILLING_ELITE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 400;
 
 // Max scans a user may have in status 'pending'/'running' at once (see
-// lib/rate-limiting/concurrent-scans.ts). VulnRadar runs as one persistent
+// lib/rate-limiting/concurrent-scans.ts; a bulk batch's rows still waiting
+// their turn do not count, only the one it is scanning). VulnRadar runs as one persistent
 // Node process with no job queue, so this is a real shared-capacity limit,
 // not just a monetization tier -- keep these modest even at the top plan.
 export const CONFIG_BILLING_FREE_CONCURRENT_SCANS = 1;
@@ -1821,6 +1840,11 @@ export const CONFIG_CLEANUP_API_USAGE_RETENTION_DAYS = 90;
 export const CONFIG_CLEANUP_REVOKED_API_KEYS_RETENTION_DAYS = 30;
 export const CONFIG_CLEANUP_DATA_REQUESTS_RETENTION_DAYS = 60;
 export const CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS = 365;
+// Routine (info) system, user and integration events in the audit log: worker
+// failures that recovered, plan changes, key rotations. Never archived. Their
+// warning and critical rows keep CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS above
+// (owner decision D4).
+export const CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS = 90;
 export const CONFIG_CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS = 365;
 export const CONFIG_CLEANUP_SECURITY_ALERTS_RETENTION_DAYS = 180;
 export const CONFIG_CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS = 30;

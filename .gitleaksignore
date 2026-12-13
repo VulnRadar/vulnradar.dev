@@ -115,3 +115,46 @@ a51a8c7a7530d0fdbed05368e686d83794d24f2f:tests/scripts/maintenance/db-repair.tes
 # match is the AES-GCM tag in its metadata. Reviewed and accepted by the owner
 # on 2026-11-21.
 381cb42c6b57dc0881ba764cbab1d925494c585e:backups/vulnradar-backup-2026-09-04T03-38-18-064Z.sql.gz.enc.json:generic-api-key:4
+
+# Software inventory page captures (wave 4). Each match is a value the site
+# publishes to every visitor, not a credential: laravel.com's search-only
+# Algolia key in its page script, the Pterodactyl demo's public reCAPTCHA site
+# key, and a hand-built Cloudflare beacon token of 0123456789abcdef repeated.
+31151c6fd64a0d5e94b21a3bfcf023f4d22bb39b:tests/fixtures/inventory/laravel-statamic/body.html:algolia-api-key:50
+f4b27e3f8bbbed4d4bde09eb2204822fc29c1063:tests/fixtures/inventory/pterodactyl-panel/body.html:generic-api-key:24
+796188d02d2d2fabbf847b2e6850be192258424a:tests/fixtures/inventory/cloudflare-edge-analytics/body.html:generic-api-key:13
+
+# Test fixtures, not credentials. tests/lib/billing/mrr.test.ts compares a
+# fixture's property path (u.key === fixture.variantF1b.stamp.key), which the
+# generic-api-key rule reads as an assignment.
+c866f728386c3724d00007f02c097188fd70524b:tests/lib/billing/mrr.test.ts:generic-api-key:25
+# tests/lib/audit/redact.test.ts feeds the audit redactor a made-up Stripe key
+# (sk_live_51H8xyzABCDEF...) and the jwt.io sample token (sub 1234567890) to
+# prove it masks them. Neither was ever a real credential.
+bcaa6a07a342c1d2f378defed4af317e0e756d32:tests/lib/audit/redact.test.ts:jwt:34
+bcaa6a07a342c1d2f378defed4af317e0e756d32:tests/lib/audit/redact.test.ts:stripe-access-token:44
+
+# Docs curl examples added in the v4 docs split. The bearer value is the
+# YOUR_API_KEY placeholder the reader replaces, never a real key.
+3a226d16cb206afe52245892a9f9e7824c72a4c6:app/docs/contributing/page.tsx:curl-auth-header:449
+3a226d16cb206afe52245892a9f9e7824c72a4c6:app/docs/contributing/page.tsx:curl-auth-header:455
+ddfab6d91810e9fedcbfbbbbbb8ed78a638f045c:app/docs/api/quickstart/page.tsx:curl-auth-header:35
+b3e7f0854d893c9954021b7aa56b284c4175f598:app/docs/quickstart/page.tsx:curl-auth-header:33
+b3e7f0854d893c9954021b7aa56b284c4175f598:app/docs/quickstart/page.tsx:curl-auth-header:52
+# AI chat eval fixtures: made-up key prefixes and strings the assistant must
+# not repeat (vr_live_ab12cd34, cipher-must-not-leave, locator-must-not-leave).
+8814d4235c907e28b9c7b3ceaaa189fa40a6616e:tests/fixtures/ai-chat/retrieval-cases.json:generic-api-key:25
+fb84b1f526d9756afa319e179dd5dd2285c14fb8:tests/fixtures/ai-chat/cases-account.json:generic-api-key:109
+fb84b1f526d9756afa319e179dd5dd2285c14fb8:tests/fixtures/ai-chat/cases-account.json:generic-api-key:118
+fb84b1f526d9756afa319e179dd5dd2285c14fb8:tests/fixtures/ai-chat/cases-account.json:generic-api-key:119
+# The AI verifier's eval cases quote invented evidence: a Stripe-shaped key
+# (sk_live_51Hq8vF2eZvKYlo2C0aBcDeFgHiJk) and a hex storefront token. Neither
+# was ever issued by anyone.
+ebca2b5932ab0df2be269a8ba6dda76fbd3d902a:lib/ai/verify-eval-cases.ts:stripe-access-token:218
+ebca2b5932ab0df2be269a8ba6dda76fbd3d902a:lib/ai/verify-eval-cases.ts:generic-api-key:689
+# The password of the throwaway Postgres service the golden replay job starts
+# inside CI; it exists only for that job's lifetime.
+f2b42b69a1f1001c4670c6a9d3ae5c744b6e03e1:.github/workflows/ci.yml:generic-api-key:946
+# The email layout test renders a verification email with a made-up token
+# (6f1c0b9e4a2d); the email previews under audits/ quote the same one.
+b876b877ec71d104cbdb9f4f310dd2dd43a4d06a:tests/lib/email/refreshed-layout.test.ts:generic-api-key:377

@@ -84,8 +84,10 @@ const { recomputeScanScore } =
 const { aggregateCheckAccuracy, assessCheckAccuracy } =
   await import("@/lib/scanner/check-accuracy");
 const { scoreFindings } = await import("@/lib/scanner/score-findings");
-const { POST: postFeedback } = await import("@/app/api/v3/scan/feedback/route");
-const { GET: hostReport } = await import("@/app/api/v3/host/[hostname]/route");
+const { POST: postFeedback } =
+  await import("@/app/api/internal/scan/feedback/route");
+const { GET: hostReport } =
+  await import("@/app/api/internal/host/[hostname]/route");
 const { remapLegacyFindingIds } =
   await import("@/lib/scanner/finding-id-remap");
 const { generateId, legacyFindingId } = await import("@/lib/scanner/_helpers");
@@ -289,12 +291,23 @@ describeIntegration("scan scoring and identity", () => {
     }>("SELECT result_meta FROM scan_history WHERE id = $1", [scanId]);
     expect(rows[0].result_meta.diffAgainst).toEqual({
       previousScanId: previous,
+      previousScannedAt: expect.any(String),
       newIds: [Y.id],
       fixedIds: [Z.id],
     });
+    // The date the summary line names ("since 12 Oct") is the previous
+    // scan's own scanned_at, not the time this scan ran.
+    const { rows: prev } = await pool.query<{ scanned_at: Date }>(
+      "SELECT scanned_at FROM scan_history WHERE id = $1",
+      [previous],
+    );
+    const stored = (
+      rows[0].result_meta.diffAgainst as { previousScannedAt: string }
+    ).previousScannedAt;
+    expect(new Date(stored).getTime()).toBe(prev[0].scanned_at.getTime());
   });
 
-  it("counts 26 false positives from one account as one report, and ignores the AI's", async () => {
+  it("does not flag a check one account marked false positive on 26 hosts, and ignores the AI's", async () => {
     const one = await seedUser();
     const checkId = unique("noisy-check").replace(/[^a-z0-9-]/g, "");
     for (let i = 0; i < 26; i++) {
@@ -318,7 +331,16 @@ describeIntegration("scan scoring and identity", () => {
 
     const counts = (await aggregateCheckAccuracy()).get(checkId);
 
-    expect(counts).toMatchObject({ falsePositive: 1, total: 1, users: 1 });
+    // The AI's three hosts are shown as the AI's and do not move the score
+    // (owner decision T2).
+    expect(counts).toMatchObject({
+      falsePositive: 26,
+      total: 26,
+      falsePositiveRate: 100,
+      humanUsers: 1,
+      users: 4,
+      aiFpHosts: 3,
+    });
     expect(
       assessCheckAccuracy(counts!, "critical", {
         thresholdPercent: 20,

@@ -5,14 +5,16 @@ import {
   RefreshCw,
   Terminal,
   Globe,
-  ShieldCheck,
-  ShieldAlert,
+  CircleCheck,
+  TriangleAlert,
   Loader2,
   MoreHorizontal,
   ChevronRight,
   AlertTriangle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +26,11 @@ import { tourAnchor } from "@/lib/tour/anchors";
 import { plural } from "@/lib/ui/plural";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
 import { severityTone } from "@/components/scanner/severity-badge";
+import {
+  rowTypeKey,
+  targetTypeKey,
+  type RowWithType,
+} from "@/components/scanner/target-type";
 import { SeverityPill } from "./severity-pill";
 import { ScanTags } from "./scan-tags";
 import {
@@ -46,6 +53,10 @@ interface HistoryScanRowProps {
   onAddTag: (scanId: string | number, tag: string) => TagMutationResult;
   onRemoveTag: (scanId: string | number, tag: string) => TagMutationResult;
   rescanning: boolean;
+  /** Select mode: a checkbox leads the row and a click selects, not opens. */
+  selecting?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
 }
 
 export function HistoryScanRow({
@@ -55,7 +66,17 @@ export function HistoryScanRow({
   onAddTag,
   onRemoveTag,
   rescanning,
+  selecting = false,
+  selected = false,
+  onSelectedChange,
 }: HistoryScanRowProps) {
+  const th = useTranslations("history");
+  // The type column: a short label, or a dash for a scan that was never
+  // classified. The source (web or API key) moved to the icon's tooltip.
+  const typeKey = rowTypeKey(scan as ScanRecord & RowWithType);
+  const typeLabel = typeKey
+    ? th(`type${typeKey === "repo" ? "Repo" : targetTypeKey(typeKey)}`)
+    : null;
   const domain = getDomain(scan.url);
   const fullDisplay = displayUrl(scan.url);
   const path = fullDisplay.startsWith(domain)
@@ -63,7 +84,7 @@ export function HistoryScanRow({
     : "";
 
   // A scan_history row exists as 'pending' with zero findings and zero
-  // duration before any work starts, so "findings_count === 0" answered
+  // duration before any work starts, so "findingsCount === 0" answered
   // "clean?" for a scan that had not run, had been abandoned, or had failed
   // outright. On a security scanner those must never look the same, so the
   // state comes from sh.status first (see scanRowState).
@@ -117,7 +138,7 @@ export function HistoryScanRow({
   // muted micro-text identical on a scan from ten minutes ago and one from
   // last March. A scan inside the last day gets full-strength text: the
   // difference in weight is the signal, and the exact time stays in the title.
-  const recent = isRecentScan(scan.scanned_at);
+  const recent = isRecentScan(scan.scannedAt);
 
   // The other half is severity, and in a list of fifty rows a 2px rail plus a
   // small coloured pill was not enough to make "this one has a critical" jump
@@ -140,8 +161,9 @@ export function HistoryScanRow({
     <div
       {...tourAnchor("historyRow")}
       className={cn(
-        "group relative isolate flex flex-col gap-3 border-l-2 border-transparent py-3.5 pl-4 pr-16 sm:pr-4 transition-colors hover:bg-muted/30 focus-within:bg-muted/30 sm:grid sm:grid-cols-[auto_1fr_auto_auto_auto_auto] sm:items-center sm:gap-4",
+        "group relative isolate flex flex-col gap-3 border-l-2 border-transparent py-3.5 pl-4 pr-16 sm:pr-4 transition-colors hover:bg-muted/30 focus-within:bg-muted/30 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_48px] lg:grid-cols-[auto_1fr_auto_auto_auto_auto] sm:items-center sm:gap-4",
         isLoud && tone.panel,
+        selected && "bg-muted/50",
       )}
       style={{
         borderLeftColor: inconclusive
@@ -156,27 +178,41 @@ export function HistoryScanRow({
           under the header's spacer and "Target" columns, instead of both
           sharing one auto-sized column the header doesn't account for. */}
       <div className="flex items-center gap-3 sm:contents">
-        <div
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-            inconclusive
-              ? "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]"
-              : isClean
-                ? "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]"
-                : cn(tone.surface, tone.text),
+        {/* The checkbox shares the icon chip's grid cell, so select mode adds
+            no track to the row's templates. */}
+        <div className="flex shrink-0 items-center gap-2.5">
+          {selecting && (
+            <label className="relative z-10 -m-1 flex cursor-pointer items-center p-1">
+              <Checkbox
+                checked={selected}
+                onCheckedChange={(on) => onSelectedChange?.(on === true)}
+                aria-label={`Select ${domain}`}
+              />
+            </label>
           )}
-        >
-          {isUnfinished ? (
-            <ShieldAlert className="h-4 w-4" />
-          ) : isRunning ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : isClean ? (
-            <ShieldCheck className="h-4 w-4" />
-          ) : scan.source === "api" ? (
-            <Terminal className="h-4 w-4" />
-          ) : (
-            <Globe className="h-4 w-4" />
-          )}
+          <div
+            title={scan.source === "api" ? th("sourceApi") : th("sourceWeb")}
+            className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+              inconclusive
+                ? "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]"
+                : isClean
+                  ? "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]"
+                  : cn(tone.surface, tone.text),
+            )}
+          >
+            {isUnfinished ? (
+              <TriangleAlert className="h-4 w-4" />
+            ) : isRunning ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isClean ? (
+              <CircleCheck className="h-4 w-4" />
+            ) : scan.source === "api" ? (
+              <Terminal className="h-4 w-4" />
+            ) : (
+              <Globe className="h-4 w-4" />
+            )}
+          </div>
         </div>
 
         {/* URL + Tags */}
@@ -197,10 +233,13 @@ export function HistoryScanRow({
           <button
             type="button"
             title={isPartial ? PARTIAL_SCAN_HINT : undefined}
-            onClick={() => onView(scan)}
+            onClick={() =>
+              selecting ? onSelectedChange?.(!selected) : onView(scan)
+            }
+            aria-pressed={selecting ? selected : undefined}
             className="flex w-full min-w-0 cursor-pointer items-center gap-2 text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
           >
-            <span className="shrink-0 truncate font-mono text-sm font-medium text-foreground max-w-[55%]">
+            <span className="max-w-full shrink-0 truncate font-mono text-sm font-medium text-foreground sm:max-w-[55%]">
               {domain}
             </span>
             {path && (
@@ -225,22 +264,29 @@ export function HistoryScanRow({
         </div>
       </div>
 
-      {/* Source - desktop only. Demoted from a bordered badge to plain small
-          caps: on nearly every row it reads "Web", and a bordered chip gave
-          that constant the same visual weight as the severity counts beside
-          it, which are the reason anyone scans this column. */}
-      <div className="hidden sm:flex items-center justify-center w-20">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {scan.source === "api" ? "API" : "Web"}
+      {/* Type - lg and up only. Plain small caps, not a bordered badge: it is
+          context for the severity counts beside it, not a second verdict. An
+          unclassified scan shows a dash that a screen reader reads aloud. */}
+      <div className="hidden lg:flex items-center justify-center w-20">
+        <span
+          data-history-type
+          className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+        >
+          {typeLabel ?? (
+            <>
+              <span aria-hidden>-</span>
+              <span className="sr-only">{th("typeNone")}</span>
+            </>
+          )}
         </span>
       </div>
 
       {/* Severity pills - desktop */}
-      <div className="hidden sm:flex items-center justify-center gap-1 w-40">
+      <div className="hidden sm:flex items-center justify-center gap-1 w-32 lg:w-40">
         {inconclusive ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[hsl(var(--warning))]/25 bg-[hsl(var(--warning))]/10 px-2.5 py-1 text-xs font-semibold text-[hsl(var(--warning))]">
             {isUnfinished ? (
-              <ShieldAlert className="h-3 w-3" />
+              <TriangleAlert className="h-3 w-3" />
             ) : (
               <Loader2 className="h-3 w-3 animate-spin" />
             )}
@@ -248,7 +294,7 @@ export function HistoryScanRow({
           </span>
         ) : isClean ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[hsl(var(--success))]/20 bg-[hsl(var(--success))]/10 px-2.5 py-1 text-xs font-semibold text-[hsl(var(--success))]">
-            <ShieldCheck className="h-3 w-3" />
+            <CircleCheck className="h-3 w-3" />
             Clean
           </span>
         ) : (
@@ -274,7 +320,7 @@ export function HistoryScanRow({
             {!critical && !high && !medium && !low && !info && (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <AlertTriangle className="h-3 w-3" />
-                {scan.findings_count}
+                {scan.findingsCount}
               </span>
             )}
           </div>
@@ -288,9 +334,9 @@ export function HistoryScanRow({
             "text-xs tabular-nums",
             recent ? "font-medium text-foreground" : "text-muted-foreground",
           )}
-          title={formatDate(scan.scanned_at)}
+          title={formatDate(scan.scannedAt)}
         >
-          {formatRelativeTime(scan.scanned_at)}
+          {formatRelativeTime(scan.scannedAt)}
         </span>
       </div>
 
@@ -346,21 +392,26 @@ export function HistoryScanRow({
           "3 findings, worst high" is a triage signal, "3 findings" is not. */}
       <div className="flex sm:hidden items-center justify-between gap-2 text-xs text-muted-foreground ml-12">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {scan.source === "api" ? "API" : "Web"}
+          {typeLabel ?? (
+            <>
+              <span aria-hidden>-</span>
+              <span className="sr-only">{th("typeNone")}</span>
+            </>
+          )}
         </span>
         <span
           className={cn(
             "tabular-nums",
             recent && "font-medium text-foreground",
           )}
-          title={formatDate(scan.scanned_at)}
+          title={formatDate(scan.scannedAt)}
         >
-          {formatRelativeTime(scan.scanned_at)}
+          {formatRelativeTime(scan.scannedAt)}
         </span>
         {inconclusive ? (
           <span className="flex items-center gap-1 font-medium text-[hsl(var(--warning))]">
             {isUnfinished ? (
-              <ShieldAlert className="h-3 w-3" />
+              <TriangleAlert className="h-3 w-3" />
             ) : (
               <Loader2 className="h-3 w-3 animate-spin" />
             )}
@@ -368,12 +419,12 @@ export function HistoryScanRow({
           </span>
         ) : isClean ? (
           <span className="flex items-center gap-1 text-[hsl(var(--success))]">
-            <ShieldCheck className="h-3 w-3" />
+            <CircleCheck className="h-3 w-3" />
             Clean
           </span>
         ) : (
           <span className={cn("font-medium", tone.text)}>
-            {scan.findings_count} {plural(scan.findings_count, "finding")}
+            {scan.findingsCount} {plural(scan.findingsCount, "finding")}
             {worstCount > 0 && `, ${worstCount} ${worst}`}
           </span>
         )}

@@ -40,7 +40,7 @@ import { useConfirm } from "@/components/shared/use-confirm";
 
 /**
  * The 0-4 safe / 5-7 caution / 8-10 unsafe bands that getDangerScore anchors
- * its tierBase/tierCap to (lib/scanner/safety-rating.ts), and that
+ * its band() floors and caps to (lib/scanner/safety-rating.ts), and that
  * components/host/danger-score-trend-utils.ts and the extension's src/lib/badge.ts
  * both encode. This table used to bucket at 4 and 7 instead of 5 and 8, so a
  * score of 4 (top of the safe band) rendered amber and a 7 (top of caution)
@@ -135,7 +135,7 @@ export function ContentManager() {
       if (reqId !== fetchReqRef.current) return;
       if (!res.ok || !data) {
         setLoadError(
-          res.status === 403
+          res.status === 403 || res.status === 401
             ? "Your role cannot view public content."
             : (data?.error ?? "Couldn't load this list."),
         );
@@ -292,7 +292,7 @@ export function ContentManager() {
         {/* A hand-rolled rounded-xl pane rather than a <Card>: its CardHeader
             also inherited ui/card.tsx's p-6, so this panel's header padding
             was wider than every sibling's. */}
-        <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           <AdminPanelHeader
             icon={tab === "hosts" ? Globe : Share2}
             title={tab === "hosts" ? "Public Host Directory" : "Public Shares"}
@@ -716,7 +716,7 @@ export function ContentManager() {
                         <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
                           {row.findings_count}{" "}
                           {row.findings_count === 1 ? "finding" : "findings"}
-                          {" · "}
+                          {", "}
                           scanned {formatTimestamp(row.scanned_at)}
                         </p>
                         <div className="mt-2 flex justify-end gap-1.5">

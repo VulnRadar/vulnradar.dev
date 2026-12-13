@@ -531,7 +531,7 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
       request,
     );
 
-    expect(sent().url).toBe("https://api.minimax.io/anthropic/messages");
+    expect(sent().url).toBe("https://api.minimax.io/anthropic/v1/messages");
   });
 
   it("returns the text and the input and output tokens added together", async () => {
@@ -641,12 +641,45 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
     });
   });
 
-  it("does not retry here: the refused-field retry belongs to the chat-completions path", async () => {
+  // An Anthropic-shaped provider that does not take the thinking field (a
+  // compatible endpoint behind a gateway, an older proxy) answers a 400 that
+  // says so. The answer is worth more than the quality knob, the same trade
+  // the chat-completions path makes for reasoning_effort.
+  const thinkingRefusal = () =>
+    json(
+      { error: { message: "thinking: Extra inputs are not permitted" } },
+      { status: 400 },
+    );
+
+  it("asks once more without thinking when a 400 says the field is the problem", async () => {
+    fetchMock
+      .mockResolvedValueOnce(thinkingRefusal())
+      .mockResolvedValueOnce(
+        anthropicReply("Hello.", { input_tokens: 10, output_tokens: 2 }),
+      );
+
+    const result = await postChatCompletion(
+      { ...ANTHROPIC, model: "claude-haiku-anthropic-retry" },
+      { ...request, maxTokens: 4000, reasoning: "verify", scope: "AI-VERIFY" },
+    );
+
+    expect(result).toEqual({ ok: true, text: "Hello.", tokensUsed: 12 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sent(0).body.thinking).toEqual({
+      type: "enabled",
+      budget_tokens: 2000,
+    });
+    expect(sent(1).body).not.toHaveProperty("thinking");
+    const { thinking: _field, ...firstWithoutField } = sent(0).body;
+    expect(sent(1).body).toEqual(firstWithoutField);
+    expect(noticesFor("claude-haiku-anthropic-retry")[0]).toContain(
+      "[AI-VERIFY]",
+    );
+  });
+
+  it("does not retry a 400 that is not about thinking", async () => {
     fetchMock.mockResolvedValueOnce(
-      json(
-        { error: { message: "thinking is not supported" } },
-        { status: 400 },
-      ),
+      json({ error: { message: "max_tokens: too large" } }, { status: 400 }),
     );
 
     expect(
@@ -655,8 +688,30 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
         maxTokens: 4000,
         reasoning: "verify",
       }),
+    ).toEqual({ ok: false, status: 400, detail: "max_tokens: too large" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry when thinking was never asked for", async () => {
+    fetchMock.mockResolvedValueOnce(thinkingRefusal());
+
+    expect(
+      await postChatCompletion(ANTHROPIC, { ...request, maxTokens: 4000 }),
     ).toMatchObject({ ok: false, status: 400 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries once and reports the second refusal rather than looping", async () => {
+    fetchMock.mockImplementation(async () => thinkingRefusal());
+
+    expect(
+      await postChatCompletion(ANTHROPIC, {
+        ...request,
+        maxTokens: 4000,
+        reasoning: "verify",
+      }),
+    ).toMatchObject({ ok: false, status: 400 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("still throws when there was no answer to read", async () => {
@@ -665,5 +720,78 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
     await expect(postChatCompletion(ANTHROPIC, request)).rejects.toThrow(
       "fetch failed",
     );
+  });
+});
+
+describe("postChatCompletion: a model that wants max_completion_tokens", () => {
+  const GPT5 = (model: string): AiEndpoint => ({
+    baseUrl: "https://api.openai.com/v1",
+    apiKey: "test-key",
+    model,
+  });
+  const refusal = () =>
+    new Response(
+      "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.",
+      { status: 400 },
+    );
+
+  it("posts again with max_completion_tokens in place of max_tokens", async () => {
+    fetchMock
+      .mockResolvedValueOnce(refusal())
+      .mockResolvedValueOnce(chatReply("Hello.", { total_tokens: 9 }));
+
+    const result = await postChatCompletion(GPT5("gpt-5-mct-a"), request);
+
+    expect(result).toEqual({ ok: true, text: "Hello.", tokensUsed: 9 });
+    expect(sent(0).body.max_tokens).toBe(512);
+    expect(sent(1).body).not.toHaveProperty("max_tokens");
+    expect(sent(1).body.max_completion_tokens).toBe(512);
+  });
+
+  it("remembers it, so the next call pays for no failed round trip", async () => {
+    fetchMock
+      .mockResolvedValueOnce(refusal())
+      .mockResolvedValueOnce(chatReply("one"))
+      .mockResolvedValueOnce(chatReply("two"));
+
+    await postChatCompletion(GPT5("gpt-5-mct-b"), request);
+    await postChatCompletion(GPT5("gpt-5-mct-b"), request);
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(sent(2).body.max_completion_tokens).toBe(512);
+    expect(sent(2).body).not.toHaveProperty("max_tokens");
+  });
+
+  it("keeps the rename when the reasoning field is refused next", async () => {
+    fetchMock
+      .mockResolvedValueOnce(refusal())
+      .mockResolvedValueOnce(
+        new Response("Unknown parameter: reasoning_effort", { status: 400 }),
+      )
+      .mockResolvedValueOnce(chatReply("Hello."));
+
+    const result = await postChatCompletion(GPT5("gpt-5-mct-c"), {
+      ...request,
+      reasoning: "verify",
+    });
+
+    expect(result).toMatchObject({ ok: true, text: "Hello." });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(sent(2).body.max_completion_tokens).toBe(512);
+    expect(sent(2).body).not.toHaveProperty("max_tokens");
+    expect(sent(2).body).not.toHaveProperty("reasoning_effort");
+  });
+
+  it("does not repeat a 400 that is about something else", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("This model's maximum context length is 8192", {
+        status: 400,
+      }),
+    );
+
+    expect(
+      await postChatCompletion(GPT5("gpt-5-mct-d"), request),
+    ).toMatchObject({ ok: false, status: 400 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

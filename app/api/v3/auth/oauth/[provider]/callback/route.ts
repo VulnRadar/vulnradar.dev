@@ -1,5 +1,5 @@
-// OAuth sign-up/sign-in callback (google | github | discord). Also handles
-// the account-linking completion for Google/GitHub (state `purpose ===
+// OAuth sign-up/sign-in callback (github | discord). Also handles
+// the account-linking completion for GitHub (state `purpose ===
 // "link"`, signed by this same provider's route.ts's `?action=link`) --
 // see handleOAuthLink() below.
 //
@@ -27,6 +27,7 @@ import {
 } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { getSetting, resolveAppUrl } from "@/lib/config/runtime-config";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { storeEmailCode } from "@/lib/auth/email-codes";
 import {
   OAUTH_PROVIDERS,
@@ -90,6 +91,13 @@ export async function GET(
   const { provider } = await params;
   const baseUrl = await resolveAppUrl(request);
 
+  // Google sign-in was removed in 4.0, but this path is a permanent URL
+  // registered with Google, so a sign-in already in flight (or an old
+  // bookmark) lands here. The code is never exchanged; the login page offers
+  // a set-a-password link instead.
+  if (provider === "google") {
+    return NextResponse.redirect(`${baseUrl}/login?notice=google_removed`);
+  }
   if (!isOAuthProviderId(provider)) {
     return NextResponse.redirect(`${baseUrl}/login?error=oauth_invalid`);
   }
@@ -167,7 +175,7 @@ export async function GET(
     return NextResponse.redirect(`${baseUrl}/login?error=oauth_invalid_state`);
   }
 
-  const redirectUri = `${baseUrl}/api/v3/auth/oauth/${provider}/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.OAUTH_CALLBACK(provider)}`;
 
   // A path on this origin, so it can only ever be appended to baseUrl. Checked
   // again here because the signature says this server issued the value, not
@@ -200,7 +208,7 @@ export async function GET(
     const userAgent = request.headers.get("user-agent") || "unknown";
 
     // ── Provider-id-first match. ──────────────────────────────────────
-    // If this exact Discord/Google/GitHub identity is already linked to an
+    // If this exact Discord/GitHub identity is already linked to an
     // account -- via profile-social-tab.tsx's Connect button, or a
     // previous sign-up through this same flow -- that's authoritative:
     // sign into THAT account regardless of what email this OAuth response
@@ -318,6 +326,12 @@ export async function GET(
     // The account's own provider, not the one just tried: that is the button
     // the sentence tells them to use. A password account has none to name.
     if (row.auth_provider !== provider) {
+      // A former Google-only account has no provider to name and no password
+      // yet: the set-a-password notice is the way in, not "use the provider
+      // you signed up with".
+      if (row.auth_provider === "google_removed") {
+        return NextResponse.redirect(`${baseUrl}/login?notice=google_removed`);
+      }
       const providerParam = isOAuthProviderId(row.auth_provider)
         ? `&provider=${row.auth_provider}`
         : "";
@@ -548,9 +562,9 @@ async function sendOAuthEmail2FACode(
   });
 }
 
-// Google/GitHub account-linking completion. Discord is never routed here --
+// GitHub account-linking completion. Discord is never routed here --
 // [provider]/route.ts's `?action=link` refuses it before a state is ever
-// signed, so `provider` is always "google" or "github" in practice, but the
+// signed, so `provider` is always "github" in practice, but the
 // column lookup below still fails closed (`profileUrl` + oauth_invalid) for
 // anything else rather than assuming.
 async function handleOAuthLink(
@@ -561,7 +575,7 @@ async function handleOAuthLink(
 ): Promise<NextResponse> {
   const profileUrl = `${baseUrl}/profile?tab=social`;
 
-  if (provider !== "google" && provider !== "github") {
+  if (provider !== "github") {
     return NextResponse.redirect(`${profileUrl}&error=oauth_invalid`);
   }
 
@@ -585,7 +599,7 @@ async function handleOAuthLink(
     );
   }
 
-  const redirectUri = `${baseUrl}/api/v3/auth/oauth/${provider}/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.OAUTH_CALLBACK(provider)}`;
 
   try {
     const tokens = await exchangeOAuthCode(provider, code, redirectUri);
@@ -603,15 +617,13 @@ async function handleOAuthLink(
       );
     }
 
-    const idColumn = provider === "google" ? "google_id" : "github_id";
-
     // Reject a re-link that would steal someone else's already-connected
     // identity -- mirror of the sign-up flow's oauth_email_in_use rule
     // above and app/api/v3/auth/discord/callback/route.ts's
     // discord_already_linked check: never silently merge or move an
     // identity between accounts.
     const existing = await pool.query(
-      `SELECT id FROM users WHERE ${idColumn} = $1`,
+      `SELECT id FROM users WHERE github_id = $1`,
       [userInfo.id],
     );
     if (existing.rows.length > 0 && existing.rows[0].id !== session.userId) {
@@ -631,33 +643,20 @@ async function handleOAuthLink(
     }
 
     try {
-      if (provider === "google") {
-        await pool.query(
-          `UPDATE users SET google_id = $1, google_email = $2, google_name = $3, google_avatar_url = $4 WHERE id = $5`,
-          [
-            userInfo.id,
-            userInfo.email,
-            userInfo.name,
-            userInfo.avatarUrl,
-            session.userId,
-          ],
-        );
-      } else {
-        // github_login (the @handle) joins the four columns here; COALESCE
-        // keeps an existing handle if this response somehow lacked a login,
-        // matching persistGithubLogin()'s no-null-overwrite guard.
-        await pool.query(
-          `UPDATE users SET github_id = $1, github_email = $2, github_name = $3, github_avatar_url = $4, github_login = COALESCE($5, github_login) WHERE id = $6`,
-          [
-            userInfo.id,
-            userInfo.email,
-            userInfo.name,
-            userInfo.avatarUrl,
-            userInfo.login ?? null,
-            session.userId,
-          ],
-        );
-      }
+      // github_login (the @handle) joins the four columns here; COALESCE
+      // keeps an existing handle if this response somehow lacked a login,
+      // matching persistGithubLogin()'s no-null-overwrite guard.
+      await pool.query(
+        `UPDATE users SET github_id = $1, github_email = $2, github_name = $3, github_avatar_url = $4, github_login = COALESCE($5, github_login) WHERE id = $6`,
+        [
+          userInfo.id,
+          userInfo.email,
+          userInfo.name,
+          userInfo.avatarUrl,
+          userInfo.login ?? null,
+          session.userId,
+        ],
+      );
       // Adding a way into the account is the same class of event as turning
       // 2FA on, and it said nothing. Gated on `security` rather than
       // `account_changes`: this is a credential, not a profile field.
@@ -683,7 +682,7 @@ async function handleOAuthLink(
     } catch (err) {
       // Belt-and-suspenders for the race the SELECT above can't fully
       // close: two concurrent link requests for the same provider
-      // identity. The `UNIQUE` constraint on google_id/github_id
+      // identity. The `UNIQUE` constraint on github_id
       // (instrumentation.ts) is the actual guard; this just turns that
       // into the same user-facing message as the pre-check above instead
       // of a raw 500.
@@ -714,7 +713,7 @@ async function handleOAuthLink(
 // lookup (lib/github/github-oauth.ts, not the generic
 // exchangeOAuthCode/fetchOAuthUserInfo), different storage
 // (github_connections via saveGithubConnection, not the users table's
-// google_id/github_id link columns), and a different success param shape
+// github_id link columns), and a different success param shape
 // the Developer tab's UI already expects. Error vocabulary
 // (denied/invalid/not_configured/session_expired/invalid_state/expired/failed,
 // plus already_linked and impersonation_blocked)
@@ -755,7 +754,7 @@ async function handleGithubConnect(
     return fail("impersonation_blocked");
   }
 
-  const redirectUri = `${baseUrl}/api/v3/auth/oauth/github/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.OAUTH_CALLBACK("github")}`;
 
   try {
     const token = await exchangeGithubCode({

@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { RefreshCw, UsersRound, Eye, Pencil, Trash2 } from "lucide-react";
+import {
+  RefreshCw,
+  UsersRound,
+  Eye,
+  Pencil,
+  Trash2,
+  Crown,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +21,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import { ROLE_COLORS } from "@/components/teams/teams-types";
 import { PaginationControl } from "@/components/ui/pagination-control";
@@ -33,6 +41,7 @@ import { ModalShell } from "@/components/ui/modal-shell";
 import { useAdminPermissions } from "@/components/admin/hooks";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { RenameTeamDialog } from "@/components/teams/rename-team-dialog";
+import { TransferTeamDialog } from "@/components/admin/teams/transfer-team-dialog";
 
 interface Team {
   id: number;
@@ -200,6 +209,10 @@ export function TeamsList({
     id: number;
     name: string;
   } | null>(null);
+  const [transferringTeam, setTransferringTeam] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     title: string;
     description: string;
@@ -283,11 +296,11 @@ export function TeamsList({
 
       <div className="space-y-4">
         {/* Teams table */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={UsersRound}
             title="Team Directory"
-            subtitle="View and manage all platform teams"
+            subtitle="Owner, member count and creation date for each team"
             status={
               <Badge
                 variant="secondary"
@@ -360,10 +373,10 @@ export function TeamsList({
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                             Owner
                           </TableHead>
-                          <TableHead className="px-4 h-10 text-center">
+                          <TableHead className="px-4 h-10 text-right">
                             <SortableHeader
                               label="Members"
-                              align="center"
+                              align="right"
                               active={teamSort.column === "members"}
                               direction={
                                 teamSort.column === "members"
@@ -437,20 +450,13 @@ export function TeamsList({
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell className="px-4 py-4 text-center">
+                            <TableCell className="px-4 py-4 text-right">
                               <Badge className="px-2 py-0.5 text-[11px] font-medium tabular-nums bg-primary/10 text-primary border-primary/20">
                                 {pluralize(team.member_count, "member")}
                               </Badge>
                             </TableCell>
                             <TableCell className="px-4 py-4 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                              {new Date(team.created_at).toLocaleDateString(
-                                "en-US",
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                },
-                              )}
+                              {formatDate(team.created_at)}
                             </TableCell>
                             <TableCell className="px-5 py-4">
                               <div className="flex items-center gap-1 justify-end">
@@ -484,12 +490,31 @@ export function TeamsList({
                                     aria-hidden="true"
                                   />
                                 </Button>
-                                {/* All three are visible at rest. View and
+                                {perms.canManageTeams && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 text-muted-foreground group-hover:text-foreground group-focus-within:text-foreground transition-colors"
+                                    onClick={() =>
+                                      setTransferringTeam({
+                                        id: team.id,
+                                        name: team.name,
+                                      })
+                                    }
+                                    aria-label={`Transfer ownership of ${team.name}`}
+                                  >
+                                    <Crown
+                                      className="h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </Button>
+                                )}
+                                {/* Every action is visible at rest. View and
                                     Rename used to be opacity-0 until hover,
                                     which left Delete, the one action that
                                     cascades to every member, as the only thing
                                     showing in the row. Delete is now the
-                                    quietest of the three and only turns red
+                                    quietest of them and only turns red
                                     under the pointer, and it still confirms. */}
                                 {perms.canDeleteUsers && (
                                   <Button
@@ -571,11 +596,7 @@ export function TeamsList({
                       </div>
                       <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
                         <span className="tabular-nums">
-                          Created{" "}
-                          {new Date(team.created_at).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
+                          Created {formatMonthDay(team.created_at)}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -600,6 +621,22 @@ export function TeamsList({
                         >
                           <Pencil className="h-3 w-3" aria-hidden="true" />
                         </Button>
+                        {perms.canManageTeams && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-11 w-11 sm:h-8 sm:w-8 p-0 border-border/40"
+                            onClick={() =>
+                              setTransferringTeam({
+                                id: team.id,
+                                name: team.name,
+                              })
+                            }
+                            aria-label={`Transfer ownership of ${team.name}`}
+                          >
+                            <Crown className="h-3 w-3" aria-hidden="true" />
+                          </Button>
+                        )}
                         {perms.canDeleteUsers && (
                           <Button
                             variant="outline"
@@ -665,6 +702,16 @@ export function TeamsList({
             team={renamingTeam}
             onRename={(name) => handleTeamRename(renamingTeam.id, name)}
             onClose={() => setRenamingTeam(null)}
+          />
+        )}
+        {transferringTeam && (
+          <TransferTeamDialog
+            team={transferringTeam}
+            onClose={() => setTransferringTeam(null)}
+            onTransferred={() => {
+              setTransferringTeam(null);
+              fetchTeams(teamsPage, teamsSearch);
+            }}
           />
         )}
       </div>

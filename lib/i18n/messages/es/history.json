@@ -1,0 +1,20 @@
+{
+  "typeColumn": "Tipo",
+  "typeWebsite": "Sitio web",
+  "typeSpa": "App",
+  "typeStaticSite": "Estático",
+  "typeRestApi": "API",
+  "typeGraphql": "GraphQL",
+  "typeOpenapiApi": "OpenAPI",
+  "typeGrpcWeb": "gRPC",
+  "typeMailOnly": "Correo",
+  "typeDnsOnly": "DNS",
+  "typeRedirectOnly": "Redirección",
+  "typeRepo": "Repo",
+  "typeNone": "Sin clasificar",
+  "typeFilterLabel": "Filtrar el historial de análisis por tipo",
+  "typeFilterAny": "Cualquier tipo",
+  "typeFilterUnclassified": "Sin clasificar",
+  "sourceWeb": "Iniciado desde la app web",
+  "sourceApi": "Iniciado con una clave de API"
+}

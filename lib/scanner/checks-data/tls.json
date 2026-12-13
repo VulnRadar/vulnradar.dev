@@ -40,14 +40,17 @@
     "title": "Weak TLS Protocol Version",
     "category": "tls",
     "severity": "high",
-    "description": "The server negotiated TLS 1.0, TLS 1.1 or SSLv3 instead of TLS 1.2 or newer.",
+    "description": "The server's best protocol is TLS 1.0, TLS 1.1 or SSLv3: a client that offered TLS 1.3 and TLS 1.2 still ended up on an older version.",
+    "seoDescription": "A server whose best protocol is TLS 1.0, 1.1 or SSLv3 fails modern browsers and PCI DSS. How to confirm the version and move to TLS 1.2 and 1.3.",
     "evidence": "Executed via Node tls.connect() with negotiated protocol logged.",
-    "riskImpact": "Older TLS versions have known attacks (POODLE, BEAST, ROBOT) and lack modern AEAD cipher suites. Clients negotiating TLS 1.0 or 1.1 are vulnerable to downgrade attacks.",
-    "explanation": "TLS 1.0 and 1.1 have been deprecated by IETF (RFC 8996). Most browsers and APIs no longer support them.",
+    "riskImpact": "Old protocol versions have known weaknesses, such as BEAST against TLS 1.0 CBC ciphers and POODLE against SSLv3, and they rely on MD5 and SHA-1 in the handshake. Browsers dropped TLS 1.0 and 1.1 in 2020, so visitors on current clients cannot connect at all, and PCI DSS rules out TLS 1.0 for card data.",
+    "explanation": "RFC 8996 formally deprecated TLS 1.0 and 1.1 in 2021. The scanner connects with a client that offers TLS 1.3 down to 1.2, so a result below 1.2 means the server has nothing newer enabled on that listener. That is stricter than a server that merely still accepts legacy versions, which is reported as tls-legacy-protocol-accepted. The cause is usually an old appliance, an unpatched load balancer or a TLS library built long ago. To confirm, run openssl s_client -connect host:443 and read the Protocol line, or use nmap --script ssl-enum-ciphers -p 443 host.",
     "fixSteps": [
-      "Disable TLS 1.0 and 1.1 on the server.",
-      "Keep TLS 1.2 and 1.3 enabled.",
-      "Prefer AEAD ciphers (AES-GCM, ChaCha20-Poly1305)."
+      "Set the minimum version to TLS 1.2 on every listener and enable TLS 1.3 beside it: ssl_protocols TLSv1.2 TLSv1.3 in nginx, SSLProtocol -all +TLSv1.2 +TLSv1.3 in Apache.",
+      "Check each layer separately: the load balancer, the CDN and the origin each have their own protocol policy.",
+      "Update OpenSSL or the appliance firmware if it cannot offer TLS 1.2.",
+      "Prefer AEAD ciphers (AES-GCM, ChaCha20-Poly1305).",
+      "Run openssl s_client -connect host:443 -tls1_2 again and confirm the handshake now succeeds on 1.2 or 1.3."
     ],
     "codeExamples": [
       {
@@ -514,7 +517,7 @@
       }
     ],
     "references": [
-      "https://cabforum.org/2016/07/08/ballot-164/",
+      "https://cabforum.org/working-groups/server/baseline-requirements/documents/",
       "https://datatracker.ietf.org/doc/html/rfc5280#section-4.1.2.2"
     ],
     "cwe": "CWE-331",

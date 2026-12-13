@@ -2,7 +2,7 @@
 
 import { isValidElement } from "react";
 import { cn } from "@/lib/ui/utils";
-import { InlineCode } from "./docs-code-block";
+import { InlineCode } from "./docs-inline-code";
 import type { EndpointParam } from "./docs-types";
 
 /**
@@ -72,7 +72,7 @@ const bodyCell =
 // an endpoint, an error code) and the reader scans one column to find their
 // row, so that column is a row header, not another muted cell.
 const keyCell =
-  "px-3 py-2.5 text-left align-top text-[13px] font-medium leading-relaxed text-foreground wrap-anywhere";
+  "px-3 py-2.5 text-left align-top text-[13px] font-medium leading-relaxed text-foreground wrap-break-word";
 // Reading a wide row means tracking across a 900px table. The hairline rules
 // give you the row; the hover tint tells you which one your pointer is on.
 const bodyRow = "border-t border-border/50 transition-colors hover:bg-muted/40";
@@ -265,7 +265,7 @@ export function ParamTable({
                   scope="row"
                   className="px-3 py-2.5 text-left align-top font-normal"
                 >
-                  <InlineCode className="wrap-anywhere text-[13px]">
+                  <InlineCode className="wrap-break-word text-[13px]">
                     {param.name}
                   </InlineCode>
                 </th>
@@ -307,6 +307,25 @@ interface EndpointTableRow {
   href?: string;
 }
 
+/**
+ * The endpoint path, linked to its card when it has one. The link is a 24px
+ * target on its own (the code chip inside it is only about 22px tall), because
+ * this is the one column a reader taps to get anywhere.
+ */
+function EndpointCell({ row }: { row: EndpointTableRow }) {
+  if (!row.href) {
+    return <InlineCode className="break-all">{row.endpoint}</InlineCode>;
+  }
+  return (
+    <a
+      href={row.href}
+      className="inline-flex min-h-6 items-center rounded-sm underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <InlineCode className="break-all text-primary">{row.endpoint}</InlineCode>
+    </a>
+  );
+}
+
 export function EndpointTable({
   endpoints,
   caption,
@@ -317,53 +336,59 @@ export function EndpointTable({
   className?: string;
 }) {
   return (
-    <TableScroller className={cn("block", className)}>
-      <table className="w-full border-collapse text-sm">
-        {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="bg-muted/40">
-          <tr>
-            <th scope="col" className={headCell}>
-              Method
-            </th>
-            <th scope="col" className={headCell}>
-              Endpoint
-            </th>
-            <th scope="col" className={cn(headCell, "w-full")}>
-              Description
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {endpoints.map((row, i) => (
-            <tr key={i} className={bodyRow}>
-              <td
-                className={cn(
-                  bodyCell,
-                  "whitespace-nowrap font-mono font-medium text-foreground",
-                )}
-              >
+    <>
+      <StackedRows className={className}>
+        {endpoints.map((row, i) => (
+          <div key={i} className={stackedRow}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-mono text-[13px] font-medium text-foreground">
                 {row.method}
-              </td>
-              <td className="min-w-0 px-3 py-2.5 align-top">
-                {row.href ? (
-                  <a
-                    href={row.href}
-                    className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <InlineCode className="break-all text-primary">
-                      {row.endpoint}
-                    </InlineCode>
-                  </a>
-                ) : (
-                  <InlineCode className="break-all">{row.endpoint}</InlineCode>
-                )}
-              </td>
-              <td className={bodyCell}>{row.description}</td>
+              </span>
+              <EndpointCell row={row} />
+            </div>
+            <p className={cn(stackedText, "wrap-anywhere")}>
+              {row.description}
+            </p>
+          </div>
+        ))}
+      </StackedRows>
+      <TableScroller className={className}>
+        <table className="w-full border-collapse text-sm">
+          {caption && <caption className="sr-only">{caption}</caption>}
+          <thead className="bg-muted/40">
+            <tr>
+              <th scope="col" className={headCell}>
+                Method
+              </th>
+              <th scope="col" className={headCell}>
+                Endpoint
+              </th>
+              <th scope="col" className={cn(headCell, "w-full")}>
+                Description
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableScroller>
+          </thead>
+          <tbody>
+            {endpoints.map((row, i) => (
+              <tr key={i} className={bodyRow}>
+                <td
+                  className={cn(
+                    bodyCell,
+                    "whitespace-nowrap font-mono font-medium text-foreground",
+                  )}
+                >
+                  {row.method}
+                </td>
+                <td className="min-w-0 px-3 py-2.5 align-top">
+                  <EndpointCell row={row} />
+                </td>
+                <td className={bodyCell}>{row.description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroller>
+    </>
   );
 }
 
@@ -422,7 +447,7 @@ export function FieldTable({
                   scope="row"
                   className="px-3 py-2.5 text-left align-top font-normal"
                 >
-                  <InlineCode className="wrap-anywhere text-[13px]">
+                  <InlineCode className="wrap-break-word text-[13px]">
                     {row.field}
                   </InlineCode>
                 </th>

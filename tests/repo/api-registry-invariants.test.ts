@@ -5,12 +5,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   INTERNAL_ANONYMOUS,
-  LEGACY_V3_TAILS,
   PERMALINKS,
   V4_ROUTES,
   matchTemplate,
   resolveApiPath,
 } from "@/lib/api/route-registry";
+import { VERSION_MARKER_USES, routeFileOf } from "@/lib/api/v4/operations";
+import type { OpName } from "@/lib/api/v4/types";
 import { REPO_ROOT, readPre40Routes } from "../_helpers/api-routes";
 
 /**
@@ -89,21 +90,12 @@ describe("S12: static beats dynamic, derived from the pre-4.0 inventory", () => 
     },
   );
 
-  it("never resolves a static sibling as the permalink, before or after the files move", () => {
-    const tails = LEGACY_V3_TAILS as string[];
-    const saved = [...tails];
-    try {
-      for (const migrated of [false, true]) {
-        if (migrated) tails.length = 0;
-        for (const link of paramPermalinks) {
-          for (const sibling of siblingsOf(link)) {
-            const resolved = resolveApiPath(sample(sibling.template), false);
-            expect(resolved.kind, sibling.template).not.toBe("permalink");
-          }
-        }
+  it("never resolves a static sibling as the permalink", () => {
+    for (const link of paramPermalinks) {
+      for (const sibling of siblingsOf(link)) {
+        const resolved = resolveApiPath(sample(sibling.template), false);
+        expect(resolved.kind, sibling.template).not.toBe("permalink");
       }
-    } finally {
-      tails.splice(0, tails.length, ...saved);
     }
   });
 
@@ -363,10 +355,16 @@ describe("limiter keys are built from a principal, never from a path (spec 5.2)"
 
 describe("S4: apiVersionOf selects a response shape and nothing else", () => {
   /**
-   * File and handler pairs that may call apiVersionOf outside lib/api/v4. Empty
-   * today. Adding one needs an owner-approved entry in lib/api/v4/operations.ts.
+   * File and handler pairs that may call apiVersionOf outside lib/api/v4: the
+   * owner-approved allow-list in lib/api/v4/operations.ts.
    */
-  const RESPONSE_SHAPE_USES: Record<string, string[]> = {};
+  const RESPONSE_SHAPE_USES: Record<string, readonly string[]> =
+    Object.fromEntries(
+      Object.entries(VERSION_MARKER_USES).map(([op, use]) => [
+        routeFileOf(op as OpName),
+        use!.handlers,
+      ]),
+    );
   const ALLOWED_PREFIXES = ["lib/api/v4/"];
   const FORBIDDEN_PLACES = [
     "lib/auth/",

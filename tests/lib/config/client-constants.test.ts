@@ -11,8 +11,10 @@ import {
   SOCIAL_PLATFORM_IDS,
   SOCIAL_PROFILE_URLS,
   type SocialPlatformId,
+  COMMON_PORT_COUNT,
 } from "@/lib/config/client-constants";
 import { FROZEN } from "@/lib/api/frozen-paths";
+import { REPO_ROOT, routeFile } from "../../_helpers/api-routes";
 import {
   CONFIG_DISCORD_INVITE_URL,
   CONFIG_SOCIAL_BLUESKY_URL,
@@ -165,14 +167,80 @@ describe("SOCIAL_LINKS / SOCIAL_PROFILE_URLS (social account registry)", () => {
     }
   });
 
-  it("publishes exactly the configured profile URLs as sameAs", () => {
+  it("publishes exactly the configured profile URLs as sameAs, except the two nobody has confirmed", () => {
     // Derived from config-values, not from SOCIAL_LINKS: asserting one
     // export against the other would pass with the filter deleted.
     const expected = SOCIAL_PLATFORM_IDS.filter(
-      (id) => id !== "rss" && SHIPPED_URL[id] !== "",
+      (id) =>
+        id !== "rss" &&
+        id !== "tiktok" &&
+        id !== "instagram" &&
+        SHIPPED_URL[id] !== "",
     ).map((id) => SHIPPED_URL[id]);
 
     expect(SOCIAL_PROFILE_URLS).toEqual(expected);
+  });
+
+  it("ships sameAs as the YouTube, X and Discord URLs and keeps TikTok and Instagram as links", () => {
+    expect(SOCIAL_PROFILE_URLS).toEqual([
+      CONFIG_SOCIAL_YOUTUBE_URL,
+      CONFIG_SOCIAL_X_URL,
+      CONFIG_DISCORD_INVITE_URL,
+    ]);
+    const ids = SOCIAL_LINKS.map((link) => link.id);
+    expect(ids).toContain("tiktok");
+    expect(ids).toContain("instagram");
+    for (const id of ["tiktok", "instagram"] as const) {
+      const link = SOCIAL_LINKS.find((l) => l.id === id);
+      expect(link?.identity, id).toBe(false);
+      expect(SOCIAL_PROFILE_URLS, id).not.toContain(link?.url);
+    }
+  });
+
+  it("publishes a TikTok or Instagram account the deployment sets itself", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SOCIAL_TIKTOK_URL", "https://www.tiktok.com/@fork");
+    const onlyTiktok = await reimport();
+    expect(onlyTiktok.SOCIAL_PROFILE_URLS).toContain(
+      "https://www.tiktok.com/@fork",
+    );
+    expect(onlyTiktok.SOCIAL_PROFILE_URLS).not.toContain(
+      CONFIG_SOCIAL_INSTAGRAM_URL,
+    );
+
+    vi.unstubAllEnvs();
+    vi.stubEnv(
+      "NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL",
+      "https://www.instagram.com/fork/",
+    );
+    const onlyInstagram = await reimport();
+    expect(onlyInstagram.SOCIAL_PROFILE_URLS).toContain(
+      "https://www.instagram.com/fork/",
+    );
+    expect(onlyInstagram.SOCIAL_PROFILE_URLS).not.toContain(
+      CONFIG_SOCIAL_TIKTOK_URL,
+    );
+  });
+
+  it("publishes a TikTok or Instagram account set by editing the CONFIG value", async () => {
+    // The Docker route: those two are not build args, so an operator edits
+    // config-values.ts and no env var is set.
+    vi.resetModules();
+    vi.doMock("@/lib/config/config-values", async (importActual) => ({
+      ...(await importActual<typeof import("@/lib/config/config-values")>()),
+      CONFIG_SOCIAL_TIKTOK_URL: "https://www.tiktok.com/@fork",
+      CONFIG_SOCIAL_INSTAGRAM_URL: "https://www.instagram.com/fork/",
+    }));
+    try {
+      const fresh = await import("@/lib/config/client-constants");
+      expect(fresh.SOCIAL_PROFILE_URLS).toContain(
+        "https://www.tiktok.com/@fork",
+      );
+      expect(fresh.SOCIAL_PROFILE_URLS).toContain(
+        "https://www.instagram.com/fork/",
+      );
+    } finally {
+      vi.doUnmock("@/lib/config/config-values");
+    }
   });
 
   it("keeps a configured RSS feed out of sameAs while still rendering it", async () => {
@@ -307,29 +375,39 @@ describe("API entries for routes that were spelled out at the call site", () => 
     [
       "AUTH.TWO_FA.EMAIL_SEND",
       API.AUTH.TWO_FA.EMAIL_SEND,
-      "/api/v3/auth/2fa/email-send",
+      "/api/internal/auth/2fa/email-send",
       ["POST"],
     ],
     [
       "BILLING_VERIFY_SEND",
       API.BILLING_VERIFY_SEND,
-      "/api/v3/billing/verify/send",
+      "/api/internal/billing/verify/send",
       ["POST"],
     ],
-    ["BILLING_VERIFY", API.BILLING_VERIFY, "/api/v3/billing/verify", ["POST"]],
+    [
+      "BILLING_VERIFY",
+      API.BILLING_VERIFY,
+      "/api/internal/billing/verify",
+      ["POST"],
+    ],
     [
       "NOTIFICATIONS_ACTIVE",
       API.NOTIFICATIONS_ACTIVE,
-      "/api/v3/notifications/active",
+      "/api/internal/notifications/active",
       ["GET"],
     ],
     [
       "CHECKOUT_VERIFY_SUBSCRIPTION",
       API.CHECKOUT_VERIFY_SUBSCRIPTION,
-      "/api/v3/checkout/verify-subscription",
+      "/api/internal/checkout/verify-subscription",
       ["GET"],
     ],
-    ["CONFIG_CLIENT", API.CONFIG_CLIENT, "/api/v3/config/client", ["GET"]],
+    [
+      "CONFIG_CLIENT",
+      API.CONFIG_CLIENT,
+      "/api/internal/config/client",
+      ["GET"],
+    ],
     [
       "ACCOUNT_UNSUBSCRIBE",
       API.ACCOUNT_UNSUBSCRIBE,
@@ -363,6 +441,14 @@ describe("API entries for routes that were spelled out at the call site", () => 
 
   it("takes the unsubscribe link from FROZEN, because it is printed into mail", () => {
     expect(API.ACCOUNT_UNSUBSCRIBE).toBe(FROZEN.UNSUBSCRIBE);
+  });
+
+  // Typed by hand: the map has to hand out the strings other people hold.
+  it("takes the unsubscribe link, avatar and badge base from the permalinks, never from API_VERSION", () => {
+    expect(API.ACCOUNT_UNSUBSCRIBE).toBe("/api/v3/account/unsubscribe");
+    expect(API.AVATAR(42)).toBe("/api/v3/avatar/42");
+    expect(API.BADGE).toBe("/api/v3/badge");
+    expect(API.BADGE).toBe(FROZEN.BADGE);
   });
 });
 
@@ -400,10 +486,34 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["DOMAIN_BLOCK", (v) => API.DOMAIN_BLOCK(v)],
     ["SUPPORT_TICKET", (v) => API.SUPPORT_TICKET(v)],
     ["SUPPORT_TICKET_SHARES", (v) => API.SUPPORT_TICKET_SHARES(v)],
+    ["SUPPORT_TICKET_TRANSLATE", (v) => API.SUPPORT_TICKET_TRANSLATE(v)],
+    ["SHARED_ITEM", (v) => API.SHARED_ITEM(v)],
+    ["SHARED_SCREENSHOT", (v) => API.SHARED_SCREENSHOT(v)],
+    ["BADGE_IMAGE", (v) => API.BADGE_IMAGE(v)],
+    ["KEY_REVOKE", (v) => API.KEY_REVOKE(v)],
+    ["KEY_ROTATE", (v) => API.KEY_ROTATE(v)],
+    ["WEBHOOK", (v) => API.WEBHOOK(v)],
+    ["WEBHOOK_ROTATE_SECRET", (v) => API.WEBHOOK_ROTATE_SECRET(v)],
+    ["WEBHOOK_DELIVERIES", (v) => API.WEBHOOK_DELIVERIES(v)],
+    ["DOMAIN", (v) => API.DOMAIN(v)],
+    ["DOMAIN_VERIFY", (v) => API.DOMAIN_VERIFY(v)],
+    ["ADMIN_TEAM", (v) => API.ADMIN_TEAM(v)],
+    ["ADMIN_TEAM_TRANSFER", (v) => API.ADMIN_TEAM_TRANSFER(v)],
+    ["ADMIN_NOTIFICATION", (v) => API.ADMIN_NOTIFICATION(v)],
     ["ADMIN_SCAN", (v) => API.ADMIN_SCAN(v)],
     ["ACCOUNT_OAUTH_DISCONNECT", (v) => API.ACCOUNT_OAUTH_DISCONNECT(v)],
+    ["AVATAR", (v) => API.AVATAR(v)],
     ["HOST", (v) => API.HOST(v)],
     ["HOST_TREND", (v) => API.HOST_TREND(v)],
+    ["HISTORY_BENCHMARK", (v) => API.HISTORY_BENCHMARK(v)],
+    ["HISTORY_TARGET_TYPE", (v) => API.HISTORY_TARGET_TYPE(v)],
+    ["ADMIN_BACKUP_TARGET", (v) => API.ADMIN_BACKUP_TARGET(v)],
+    ["ADMIN_BACKUP_TARGET_OBJECTS", (v) => API.ADMIN_BACKUP_TARGET_OBJECTS(v)],
+    ["ADMIN_BACKUP_TARGET_FETCH", (v) => API.ADMIN_BACKUP_TARGET_FETCH(v)],
+    [
+      "ADMIN_BACKUP_TARGET_DOWNLOAD",
+      (v) => API.ADMIN_BACKUP_TARGET_DOWNLOAD(v),
+    ],
   ];
 
   /** What the browser would actually request for a helper's output. */
@@ -454,7 +564,7 @@ describe("API helpers keep the value inside its own path segment", () => {
     "%s cannot be walked out of its route by the id",
     (_n, build) => {
       expectOneSegment(build, FORGED);
-      expect(resolved(build(FORGED))).not.toContain("/keys/");
+      expect(resolved(build(FORGED))).not.toContain("/keys/5/");
     },
   );
 
@@ -501,32 +611,58 @@ describe("API helpers keep the value inside its own path segment", () => {
  * onto HISTORY_ITEM would then point at a route that does not exist.
  */
 describe("per-scan history entries", () => {
+  // Share, listing and delete are the web app's own routes; the summary is
+  // a public operation on v4.
   const ENTRIES: Array<
-    [name: string, build: (id: string) => string, sub: string, method: string]
+    [
+      name: string,
+      build: (id: string) => string,
+      sub: string,
+      method: string,
+      url: string,
+    ]
   > = [
-    ["HISTORY_SHARE", (id) => API.HISTORY_SHARE(id), "/share", "POST"],
+    [
+      "HISTORY_SHARE",
+      (id) => API.HISTORY_SHARE(id),
+      "/share",
+      "POST",
+      "/api/internal/history/7/share",
+    ],
     [
       "HISTORY_SHARE_PUBLICLY_LISTED",
       (id) => API.HISTORY_SHARE_PUBLICLY_LISTED(id),
       "/share/publicly-listed",
       "PUT",
+      "/api/internal/history/7/share/publicly-listed",
     ],
-    ["HISTORY_SUMMARY", (id) => API.HISTORY_SUMMARY(id), "/summary", "POST"],
-    ["HISTORY_DELETE", (id) => API.HISTORY_DELETE(id), "/delete", "DELETE"],
+    [
+      "HISTORY_SUMMARY",
+      (id) => API.HISTORY_SUMMARY(id),
+      "/summary",
+      "POST",
+      "/api/v4/history/7/summary",
+    ],
+    [
+      "HISTORY_DELETE",
+      (id) => API.HISTORY_DELETE(id),
+      "/delete",
+      "DELETE",
+      "/api/internal/history/7/delete",
+    ],
   ];
 
-  it.each(ENTRIES)("API.%s is the route the UI calls", (_n, build, sub) => {
-    expect(build("7")).toBe(`/api/v3/history/7${sub}`);
-  });
+  it.each(ENTRIES)(
+    "API.%s is the route the UI calls",
+    (_n, build, _sub, _method, url) => {
+      expect(build("7")).toBe(url);
+    },
+  );
 
   it.each(ENTRIES)(
     "API.%s names a route file that answers the method the UI sends",
     (_n, _build, sub, method) => {
-      const file = path.resolve(
-        __dirname,
-        "../../..",
-        `app/api/v3/history/[id]${sub}/route.ts`,
-      );
+      const file = path.join(REPO_ROOT, routeFile(`history/[id]${sub}`));
       expect(fs.existsSync(file), file).toBe(true);
       // A route is either a plain handler or a versioned() export; both name
       // the method as the exported binding.
@@ -540,5 +676,23 @@ describe("per-scan history entries", () => {
 
   it("keeps one name for the public-listing toggle", () => {
     expect("SHARE_PUBLICLY_LISTED" in API).toBe(false);
+  });
+});
+
+describe("COMMON_PORT_COUNT", () => {
+  it("counts the table the sweep reads, so the scan form cannot state another number", async () => {
+    const { COMMON_PORTS } = await import("@/lib/config/common-ports");
+    const sweep = await import("@/lib/scanner/port-scan");
+    expect(COMMON_PORT_COUNT).toBe(COMMON_PORTS.size);
+    expect(sweep.COMMON_PORT_COUNT).toBe(COMMON_PORT_COUNT);
+    expect(COMMON_PORT_COUNT).toBeGreaterThan(100);
+  });
+
+  it("is reachable from client code without the socket module", () => {
+    const source = fs.readFileSync(
+      path.join(process.cwd(), "lib/config/common-ports.ts"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/node:|from "net"/);
   });
 });

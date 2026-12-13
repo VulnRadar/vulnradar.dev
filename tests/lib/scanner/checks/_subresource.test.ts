@@ -19,9 +19,7 @@ import {
   classifySubresource,
   integrityGapEvidence,
   needsIntegrity,
-  pinnedCdnScriptsWithoutIntegrity,
 } from "@/lib/scanner/checks/_subresource";
-import { SRI_EXEMPT_HOSTS as REEXPORTED } from "@/lib/scanner/checks/client-side";
 import { checkIdOf } from "@/lib/scanner/dedupe";
 import { runSyncChecks } from "@/lib/scanner/engine";
 
@@ -201,8 +199,9 @@ describe("classifySubresource", () => {
 });
 
 describe("the exempt list", () => {
-  it("is the one list, still importable from where headers.ts reads it", () => {
-    expect(REEXPORTED).toBe(SRI_EXEMPT_HOSTS);
+  it("names the vendors that change their files on purpose", () => {
+    expect(SRI_EXEMPT_HOSTS.has("www.googletagmanager.com")).toBe(true);
+    expect(SRI_EXEMPT_HOSTS.has("cdn.jsdelivr.net")).toBe(false);
   });
 });
 
@@ -252,50 +251,6 @@ describe("integrityGapEvidence", () => {
   });
 });
 
-describe("pinnedCdnScriptsWithoutIntegrity", () => {
-  const pinned = "https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js";
-
-  it("returns the absolute URL, once, for a repeated protocol-relative tag", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script src="//cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
-         <script src="//cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>`,
-        PAGE,
-      ),
-    ).toEqual([pinned]);
-  });
-
-  it("reads the attribute whole, so data-src and data-integrity are not it", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script data-src="${pinned}"></script>`,
-        PAGE,
-      ),
-    ).toEqual([]);
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script src="${pinned}" data-integrity="sha384-abc"></script>`,
-        PAGE,
-      ),
-    ).toEqual([pinned]);
-  });
-
-  it("does not take an empty integrity attribute as a hash", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script src="${pinned}" integrity=""></script>`,
-        PAGE,
-      ),
-    ).toEqual([pinned]);
-  });
-
-  it("accepts an unquoted src", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(`<script src=${pinned}></script>`, PAGE),
-    ).toEqual([pinned]);
-  });
-});
-
 /** What the engine reports for a page, by check id, after dedupe. */
 function ran(url: string, inner: string, head = ""): Map<string, string> {
   const body = `<!doctype html><html><head><meta charset="utf-8"><title>t</title>${head}</head><body>${inner}</body></html>`;
@@ -312,16 +267,19 @@ function ran(url: string, inner: string, head = ""): Map<string, string> {
   return out;
 }
 
-/** The detectors this policy owns. sri-missing and sri-stylesheet-missing in
- *  headers.ts move onto the classifier in their own change. */
-const MEDIUM = [
+/** The detectors this policy owns. The four legacy SRI ids are retired into
+ *  these two (lib/seo/retired-checks.ts), so the script check carries both
+ *  rungs: medium for a pinned library, low for any other third party. */
+const SCRIPT = "page-script-missing-sri";
+const STYLE = "page-stylesheet-missing-sri";
+const CSP_COMBO = "page-third-party-script-unconstrained-by-csp";
+const RETIRED = [
+  "sri-missing",
   "third-party-script-no-sri",
   "supply-chain-sri-external-script",
+  "sri-stylesheet-missing",
 ];
-const LOW_SCRIPT = "page-script-missing-sri";
-const LOW_STYLE = "page-stylesheet-missing-sri";
-const CSP_COMBO = "page-third-party-script-unconstrained-by-csp";
-const ALL = [...MEDIUM, LOW_SCRIPT, LOW_STYLE, CSP_COMBO];
+const ALL = [SCRIPT, STYLE, CSP_COMBO, ...RETIRED];
 
 function expectSilent(found: Map<string, string>, ids: string[]): void {
   expect(ids.filter((id) => found.has(id))).toEqual([]);
@@ -343,8 +301,7 @@ describe("research fixtures through the real engine", () => {
       "https://example.com/",
       `<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>`,
     );
-    expect(found.get("supply-chain-sri-external-script")).toBe("medium");
-    expect(found.get("third-party-script-no-sri")).toBe("medium");
+    expect(found.get(SCRIPT)).toBe("medium");
     expect(found.has(CSP_COMBO)).toBe(true);
   });
 
@@ -404,8 +361,7 @@ describe("research fixtures through the real engine", () => {
       "https://acme.com/",
       `<script src="https://assets.acmecdn.com/app.js"></script>`,
     );
-    expectSilent(found, MEDIUM);
-    expect(found.has(LOW_SCRIPT)).toBe(true);
+    expect(found.get(SCRIPT)).toBe("low");
   });
 
   it("stripe.com's own asset host does not count as a library CDN", () => {
@@ -413,7 +369,7 @@ describe("research fixtures through the real engine", () => {
       "https://stripe.com/",
       `<script src="https://b.stripecdn.com/site-statics/1.2.3/a.js"></script>`,
     );
-    expectSilent(found, MEDIUM);
+    expect(found.get(SCRIPT)).toBe("low");
   });
 
   it("SRI9: a pinned cdnjs library without integrity fires", () => {
@@ -421,7 +377,7 @@ describe("research fixtures through the real engine", () => {
       "https://example.com/",
       `<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>`,
     );
-    expect(found.get("supply-chain-sri-external-script")).toBe("medium");
+    expect(found.get(SCRIPT)).toBe("medium");
   });
 
   it("a pinned unpkg library without integrity fires", () => {
@@ -429,7 +385,7 @@ describe("research fixtures through the real engine", () => {
       "https://example.com/",
       `<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>`,
     );
-    expect(found.get("third-party-script-no-sri")).toBe("medium");
+    expect(found.get(SCRIPT)).toBe("medium");
   });
 
   it("a protocol-relative pinned library is seen, which https?:// never did", () => {
@@ -437,7 +393,7 @@ describe("research fixtures through the real engine", () => {
       "https://example.com/",
       `<script src="//cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>`,
     );
-    expect(found.get("supply-chain-sri-external-script")).toBe("medium");
+    expect(found.get(SCRIPT)).toBe("medium");
   });
 
   it("an unknown vendor is low, never the 'you could have pinned it' medium", () => {
@@ -445,8 +401,37 @@ describe("research fixtures through the real engine", () => {
       "https://example.com/",
       `<script src="https://cdn.some-random-vendor.com/widget.js"></script>`,
     );
-    expectSilent(found, MEDIUM);
-    expect(found.has(LOW_SCRIPT)).toBe(true);
+    expect(found.get(SCRIPT)).toBe("low");
+  });
+
+  it("one pinned library lifts the finding to medium and is named first", () => {
+    const { findings } = runSyncChecks(
+      "https://example.com/",
+      new Headers({ "content-type": "text/html" }),
+      `<html><body><script src="https://cdn.other.com/a.js"></script><script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script></body></html>`,
+    );
+    const finding = findings.find((f) => checkIdOf(f) === SCRIPT);
+    expect(finding?.severity).toBe("medium");
+    expect(finding?.evidence).toContain(
+      "2 third-party scripts without integrity: https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js, https://cdn.other.com/a.js",
+    );
+    expect(finding?.evidence).toContain("1 pinned library script");
+  });
+
+  it("names three script URLs and counts the rest", () => {
+    const scripts = [1, 2, 3, 4, 5]
+      .map((n) => `<script src="https://cdn.vendor${n}.com/a.js"></script>`)
+      .join("");
+    const { findings } = runSyncChecks(
+      "https://example.com/",
+      new Headers({ "content-type": "text/html" }),
+      `<html><body>${scripts}</body></html>`,
+    );
+    const finding = findings.find((f) => checkIdOf(f) === SCRIPT);
+    expect(finding?.severity).toBe("low");
+    expect(finding?.evidence).toContain("5 third-party scripts without");
+    expect(finding?.evidence).toContain("and 2 more");
+    expect(finding?.evidence).not.toContain("vendor4.com");
   });
 
   it("www and protocol-relative spellings of the page host are silent", () => {
@@ -467,14 +452,14 @@ describe("research fixtures through the real engine", () => {
     );
     const scriptGroup = findings.find((f) => {
       const ids = [checkIdOf(f), ...(f.alsoReportedBy ?? [])];
-      return ids.includes(LOW_SCRIPT);
+      return ids.includes(SCRIPT);
     });
     expect(scriptGroup).toBeDefined();
     expect([
       checkIdOf(scriptGroup!),
       ...(scriptGroup!.alsoReportedBy ?? []),
-    ]).not.toContain(LOW_STYLE);
-    expect(findings.some((f) => checkIdOf(f) === LOW_STYLE)).toBe(true);
+    ]).not.toContain(STYLE);
+    expect(findings.some((f) => checkIdOf(f) === STYLE)).toBe(true);
   });
 });
 

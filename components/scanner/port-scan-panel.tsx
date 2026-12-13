@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Server } from "lucide-react";
 import type { ClosedPort, PortScanResult } from "@/lib/scanner/port-scan";
 import { API } from "@/lib/config/client-constants";
@@ -38,6 +38,26 @@ interface PortScanPanelProps {
 }
 
 /**
+ * What a screen reader hears about a sweep: that it is running, and when it has
+ * finished, in a live region that is always mounted (a region inserted with its
+ * first text is not reliably announced) and sits outside the panel, which
+ * changes shape when the result lands.
+ */
+export function PortScanStatus({
+  busy,
+  message,
+}: {
+  busy: boolean;
+  message: string;
+}) {
+  return (
+    <div aria-live="polite" aria-busy={busy} className="sr-only">
+      <p role="status">{busy ? "Running the port sweep" : message}</p>
+    </div>
+  );
+}
+
+/**
  * "Open ports" panel: the result of the opt-in, ownership-gated curated port
  * sweep (lib/scanner/port-scan.ts). Collapsible, monospace, with each open
  * port's number, service, and any banner. Mirrors DnsRecordsPanel's styling
@@ -57,6 +77,11 @@ export function PortScanPanel({
 }: PortScanPanelProps) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
+  const [finished, setFinished] = useState("");
+  // Where focus goes when a sweep started from the "Run port sweep" row ends:
+  // that row is replaced by the panel, and its button goes with it.
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const focusPanel = useRef(false);
   // Owner gate, plan gate, in-flight state and the keep-stale-on-failure rule
   // all come from the shared hook; see components/scanner/panel-refresh.tsx.
   const refresh = usePanelRefresh<PortScanResult>({
@@ -65,15 +90,28 @@ export function PortScanPanel({
     responseKey: "portScan",
     feature: PREMIUM_FEATURES.port_refetch,
     failureMessage: "Could not refresh the port sweep.",
-    onRefreshed,
+    onRefreshed: (fresh) => {
+      if (!portScan) focusPanel.current = true;
+      setFinished(
+        `Port sweep finished: ${fresh.open.length} open of ${fresh.portsScanned} checked.`,
+      );
+      onRefreshed?.(fresh);
+    },
   });
+
+  useEffect(() => {
+    if (focusPanel.current && portScan) {
+      focusPanel.current = false;
+      toggleRef.current?.focus();
+    }
+  }, [portScan]);
 
   // Absent field: the port sweep is opt-in at scan time (lib/scanner/
   // execute-scan.ts only runs it when the portScan flag is set), so a scan
   // run without ticking the option carries nothing here.
   //
   // Returning null in that case took the refresh control down with the panel,
-  // which is the one case it was built for: POST /api/v3/history/[id]/ports
+  // which is the one case it was built for: POST /api/internal/history/[id]/ports
   // resolves the host, runs the sweep and merges it into result_meta whether
   // or not one was there before, so the endpoint works perfectly well from
   // cold. The control could only ever refresh data that already existed, and
@@ -86,6 +124,7 @@ export function PortScanPanel({
     return (
       <>
         {refresh.modal}
+        <PortScanStatus busy={refresh.refreshing} message={finished} />
         <PanelNotRunRow
           icon={Server}
           title="Open ports"
@@ -105,8 +144,10 @@ export function PortScanPanel({
   return (
     <>
       {refresh.modal}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <PortScanStatus busy={refresh.refreshing} message={finished} />
+      <div className="overflow-hidden">
         <button
+          ref={toggleRef}
           type="button"
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
@@ -120,7 +161,7 @@ export function PortScanPanel({
           <span className="flex-1 text-sm font-medium text-foreground">
             Open ports
           </span>
-          <span className="hidden flex-wrap items-center gap-1 sm:flex">
+          <span className="hidden flex-wrap items-center gap-1 @xl:flex">
             {portScan.open.slice(0, 8).map((p) => (
               <span
                 key={p.port}
@@ -246,7 +287,7 @@ function ClosedSection({ ports }: { ports: ClosedPort[] }) {
         // file already uses px-4 py-3. py-1.5 plus an after: hit area widens
         // the target without moving the text, the same trick
         // components/scanner/inline-auth-form.tsx uses for its icon button.
-        className="relative flex items-center gap-1 py-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground transition-colors after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] hover:text-foreground"
+        className="relative flex items-center gap-1 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground transition-colors after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] hover:text-foreground"
       >
         {show ? (
           <ChevronDown className="h-3 w-3" />
@@ -268,7 +309,7 @@ function ClosedSection({ ports }: { ports: ClosedPort[] }) {
               <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
                 {p.service}
               </span>
-              <span className="shrink-0 font-mono text-[10px] text-muted-foreground/70">
+              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
                 closed
               </span>
             </div>

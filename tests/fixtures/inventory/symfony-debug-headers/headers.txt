@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=UTF-8
+X-Powered-By: PHP/8.3.12
+Cache-Control: no-cache, private
+X-Debug-Token: 4f9c2a
+X-Debug-Token-Link: https://example.test/_profiler/4f9c2a

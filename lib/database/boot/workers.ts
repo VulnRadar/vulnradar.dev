@@ -123,6 +123,60 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
     );
   }
 
+  // Hourly: a key with an expiry gets one email a week before it stops
+  // working. See lib/api/api-key-expiry.ts.
+  try {
+    const { schedulePeriodicApiKeyExpiryWarnings } =
+      await import("@/lib/api/api-key-expiry");
+    schedulePeriodicApiKeyExpiryWarnings();
+    console.log(`[${appName}] Scheduled the API key expiry warnings.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the API key expiry warnings:`,
+      scheduleError,
+    );
+  }
+
+  // The watch reminder, the dormant note and the certificate expiry warnings.
+  // Each message is claimed once in lifecycle_emails, so the cadence only sets
+  // how soon it goes. See lib/notifications/lifecycle-mail.ts and cert-expiry.ts.
+  try {
+    const { schedulePeriodicLifecycleMail } =
+      await import("@/lib/notifications/lifecycle-mail");
+    schedulePeriodicLifecycleMail();
+    console.log(`[${appName}] Scheduled the lifecycle mail worker.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the lifecycle mail worker:`,
+      scheduleError,
+    );
+  }
+  try {
+    const { schedulePeriodicCertExpiryWarnings } =
+      await import("@/lib/notifications/cert-expiry");
+    schedulePeriodicCertExpiryWarnings();
+    console.log(`[${appName}] Scheduled the certificate expiry warnings.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the certificate expiry warnings:`,
+      scheduleError,
+    );
+  }
+  // The one notice to accounts that only ever signed in with Google, removed
+  // in 4.0. Claimed once per account like the lifecycle mail; the timer stops
+  // itself once nobody is left. See lib/notifications/google-removed-notice.ts.
+  try {
+    const { schedulePeriodicGoogleRemovedNotice } =
+      await import("@/lib/notifications/google-removed-notice");
+    schedulePeriodicGoogleRemovedNotice();
+    console.log(`[${appName}] Scheduled the Google sign-in removal notice.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the Google sign-in removal notice:`,
+      scheduleError,
+    );
+  }
+
   // Off by default (SCHEDULED_BACKUP_ENABLED, see registry.ts): the timer is
   // always registered so flipping the setting on takes effect on the next tick
   // without a restart, same as posture digests above.
@@ -164,6 +218,22 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       (
         await import("@/lib/backup/scheduled-backup-worker")
       ).stopPeriodicBackup(),
+    async () =>
+      (
+        await import("@/lib/api/api-key-expiry")
+      ).stopPeriodicApiKeyExpiryWarnings(),
+    async () =>
+      (
+        await import("@/lib/notifications/lifecycle-mail")
+      ).stopPeriodicLifecycleMail(),
+    async () =>
+      (
+        await import("@/lib/notifications/cert-expiry")
+      ).stopPeriodicCertExpiryWarnings(),
+    async () =>
+      (
+        await import("@/lib/notifications/google-removed-notice")
+      ).stopPeriodicGoogleRemovedNotice(),
   ];
   for (const stop of stops) {
     try {

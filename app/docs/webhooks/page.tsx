@@ -1,23 +1,26 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { APP_NAME, ROUTES } from "@/lib/config/constants";
+import { APP_NAME } from "@/lib/config/constants";
 import { PLANS } from "@/lib/billing/catalog";
 import {
   DELIVERY_TIMEOUT_MS,
   RETRY_DELAY_MS,
-  TEST_SEND_TARGET_LIMIT,
-  TEST_SEND_USER_LIMIT,
 } from "@/lib/webhooks/delivery-contract";
-import type { TocItem } from "@/components/docs/docs-types";
+import { FAILURE_PAUSE_THRESHOLD } from "@/lib/webhooks/events";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
+  DocsNextSteps,
+  DocsRelated,
   DocsSection,
   CodeBlock,
   DocsTable,
-  EndpointCard,
+  DocsUiPath,
   InlineCode,
 } from "@/components/docs";
+
+const LINK =
+  "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
 /**
  * The per-plan webhook cap, read off the catalog instead of typed out. It was
@@ -34,9 +37,6 @@ const WEBHOOK_CAPS = PLANS.map(
 
 const DELIVERY_DEADLINE_SECONDS = DELIVERY_TIMEOUT_MS / 1000;
 const RETRY_DELAY_SECONDS = RETRY_DELAY_MS / 1000;
-
-/** Where a webhook is added, spelled the way the app labels each step. */
-const ADD_WEBHOOK_PATH = "Profile > Developer > Webhooks > Add";
 
 const NODE_VERIFY = `import crypto from "node:crypto";
 import express from "express";
@@ -80,71 +80,38 @@ def receive():
     handle_delivery(request.get_json())
     return "", 204`;
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "receive-and-verify", label: "Receive and verify a delivery" },
-  { id: "supported-platforms", label: "Supported Platforms" },
-  { id: "endpoints", label: "API Endpoints" },
-  { id: "events", label: "Events" },
-  { id: "payloads", label: "Webhook Payloads" },
-  { id: "security", label: "Security" },
-  { id: "examples", label: "Integration Examples" },
-];
-
 export default function WebhooksPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Integrations"
         title="Webhooks"
-        description={`Receive real-time notifications when scans complete. ${APP_NAME} auto-detects the platform type from the URL and formats the payload accordingly.`}
-        stats={[
-          { value: "1-∞", label: "Max per user, by plan" },
-          { value: "3", label: "Platform types" },
-          { value: "HTTPS", label: "Required" },
-        ]}
+        description={`Each finished scan can be posted to your own endpoint as signed JSON. This page is for the code that receives it; to send alerts to Discord, Slack or Microsoft Teams, see Alerts.`}
+      />
+
+      <DocsRelated
+        app={<DocsUiPath to="profile.developer.webhooks" />}
+        api={
+          <>
+            Receiving is documented below. Adding a webhook is done in the app:
+            there is no public API for it yet.
+          </>
+        }
       />
 
       <DocsSection id="overview" title="Overview">
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Webhooks fire after every successful scan triggered by a session or an
-          API key. Most scans run as background jobs, so delivery happens when
-          the job actually finishes rather than when the request that started it
-          returned; an authenticated scan and a GitHub repo scan run inline, and
-          fire as they finish. Each delivery is signed (see Security below) and
-          re-checks the destination URL against the SSRF rules again at delivery
-          time, not just when you registered it. A delivery that fails (network
-          error, timeout, or a non-2xx response) gets exactly one retry a few
-          seconds later; if that also fails, the attempt is logged and, if you
-          have the notification enabled, you get an email. The per-user cap is
-          set by your plan, not a flat number:{" "}
-          <strong className="text-foreground">{WEBHOOK_CAPS}</strong>. Free
-          accounts do get a webhook: the step up you pay for is 1 to 5 at Pro
-          Supporter.
-        </p>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Every kind of scan fires them: a single-URL scan, a crawl (what{" "}
-          <InlineCode>--crawl</InlineCode> runs in the CLI and the GitHub
-          Action), a bulk run, an authenticated scan, and a GitHub repo scan.
-          Only one of those used to, so if you registered a webhook and never
-          saw a delivery from a crawl or an authenticated scan, that is why.
-        </p>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Failed, cancelled and timed-out scans never fire a webhook. The events
-          below describe a scan that finished and was saved.
-        </p>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          A webhook can also be assigned to a team. It then fires on any scan
-          shared with that team, for as long as the person who created it is
-          still a member; once they leave, it goes back to firing on their own
-          scans only. Teammates whose role manages scans (owner, admin,
-          operator, member) can see the full address, pause, rename, test and
-          delete it. A manager or viewer sees the name and the host only,
-          because the URL of a Discord or Slack webhook is the credential for
-          posting there. Only the creator can change the address, the type or
-          the team, or rotate the signing secret.
+        <p>
+          A webhook is an HTTPS address that gets one signed POST when a scan
+          finishes, and a second when it finds a new critical or high finding.
+          Managed in the app at <DocsUiPath to="profile.developer.webhooks" />,
+          where you create, test, pause, edit and delete one, rotate its secret
+          and read its delivery history, and where the same rows carry the team
+          picker; the Discord, Slack and Teams steps are on{" "}
+          <Link href="/docs/alerts" className={LINK}>
+            Alerts
+          </Link>
+          .
         </p>
       </DocsSection>
 
@@ -155,9 +122,10 @@ export default function WebhooksPage() {
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           Each delivery is one POST with these headers. Check the signature
           before you trust the body, and answer with a 2xx within{" "}
-          {DELIVERY_DEADLINE_SECONDS} seconds. Anything else gets one retry
-          after {RETRY_DELAY_SECONDS} seconds, and then the delivery is given up
-          on.
+          {DELIVERY_DEADLINE_SECONDS} seconds. A timeout, a network error, a
+          408, a 429 or a 5xx gets one retry after {RETRY_DELAY_SECONDS}{" "}
+          seconds, and then the delivery is given up on. Any other answer, a
+          400, 401, 403, 404 or 410, is given up on at once.
         </p>
         <DocsTable
           caption="Headers sent with every webhook delivery"
@@ -238,281 +206,6 @@ export default function WebhooksPage() {
         />
       </DocsSection>
 
-      <DocsSection id="supported-platforms" title="Supported Platforms">
-        <p className="text-sm text-muted-foreground">
-          {APP_NAME} detects the platform by matching the URL pattern. Override
-          with the <InlineCode>type</InlineCode> body field if needed.
-        </p>
-
-        {/* Three platforms with three parallel attributes each is a table,
-          not three cards. As cards the reader had to scan across all three
-          to line up the URL patterns, which is the exact comparison this
-          section exists to answer. */}
-        <DocsTable
-          caption="Webhook platforms, the URL pattern each is detected by, and the payload shape it receives"
-          columns={[
-            { key: "platform", header: "Platform" },
-            { key: "pattern", header: "URL pattern" },
-            { key: "payload", header: "Payload shape" },
-          ]}
-          data={[
-            {
-              platform: "Discord",
-              pattern:
-                "/api/webhooks/* or /api/v<n>/webhooks/* on discord.com, discordapp.com, or a subdomain of either such as ptb. or canary.",
-              payload:
-                "Rich embeds with colour-coded severity. A Discord URL ending in /slack gets the Slack payload and one ending in /github the generic one, even on a webhook saved earlier as Discord.",
-            },
-            {
-              platform: "Slack",
-              pattern: "hooks.slack.com/*",
-              payload:
-                "Block Kit with section fields, plus a top-level text line that shows in the notification preview",
-            },
-            {
-              platform: "Generic",
-              pattern: "Any other HTTPS endpoint",
-              payload: "Plain JSON { event, data }",
-            },
-          ]}
-        />
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
-          Generic is the row most integrations end up on: anything that is not
-          Discord or Slack gets the plain{" "}
-          <InlineCode>{`{ event, data }`}</InlineCode> body, which is the one
-          documented in{" "}
-          <a
-            href="#payloads"
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            Webhook Payloads
-          </a>{" "}
-          below.
-        </p>
-      </DocsSection>
-
-      <DocsSection id="endpoints" title="API Endpoints">
-        <p className="text-sm text-muted-foreground mb-6">
-          Manage webhooks through these session-authenticated endpoints (the{" "}
-          <InlineCode>/api/v3/webhooks</InlineCode> family requires a logged-in
-          user; API keys are not accepted). Two more exist and are documented in
-          full on the{" "}
-          <Link
-            href="/docs/api#post-webhooks-rotate-secret"
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            API reference
-          </Link>
-          : <InlineCode>POST /webhooks/{"{id}"}/rotate-secret</InlineCode>{" "}
-          (issue a new signing secret in place, owner only) and{" "}
-          <InlineCode>GET /webhooks/{"{id}"}/deliveries</InlineCode> (the 50
-          most recent delivery attempts with their status). Both are also on the{" "}
-          <Link
-            href={`${ROUTES.PROFILE}?tab=developer&dtab=webhooks`}
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            Webhooks page
-          </Link>
-          , as the rotate and history buttons on each row. The same rows carry
-          the team picker for <InlineCode>teamId</InlineCode>, so handing a
-          webhook to a team no longer needs a PATCH of your own.
-        </p>
-
-        <div className="space-y-6">
-          <EndpointCard
-            id="get-webhooks"
-            method="GET"
-            path="/webhooks"
-            title="List Webhooks"
-            description="Your own webhooks plus any assigned to a team you belong to."
-            responseExample={`{
-  "webhooks": [
-    {
-      "id": 1,
-      "url": "https://discord.com/api/webhooks/xxx/yyy",
-      "url_host": "discord.com",
-      "name": "Security Alerts",
-      "type": "discord",
-      "active": true,
-      "created_at": "2026-03-10T15:30:00.000Z"
-    },
-    {
-      "id": 2,
-      "url": null,
-      "url_host": "hooks.slack.com",
-      "name": "Team alerts",
-      "type": "slack",
-      "active": true,
-      "created_at": "2026-03-11T09:12:00.000Z"
-    }
-  ]
-}`}
-            notes={[
-              "url is null, with only url_host to go on, for a teammate who cannot write to that webhook: a manager or viewer, or anyone on a webhook whose creator is a super admin.",
-            ]}
-            errors={[{ code: 401, description: "Unauthorized" }]}
-          />
-
-          <EndpointCard
-            id="post-webhooks"
-            method="POST"
-            path="/webhooks"
-            title="Create Webhook"
-            description="Create a new webhook. URL must be a public HTTPS endpoint. Type is auto-detected if not specified."
-            requestBody={`{
-  "url": "https://discord.com/api/webhooks/xxx/yyy",
-  "name": "Security Alerts",
-  "type": "auto"
-}`}
-            responseExample={`{
-  "id": 1,
-  "url": "https://discord.com/api/webhooks/xxx/yyy",
-  "name": "Security Alerts",
-  "type": "discord",
-  "active": true,
-  "created_at": "2026-03-10T15:30:00.000Z",
-  "secret": "b6f2e1...9c4a"
-}`}
-            notes={[
-              `Returns 201, not 200. Per-user limit is set by your plan: ${WEBHOOK_CAPS}`,
-              "URL must be HTTPS (no localhost, no private IPs, no link-local)",
-              "type defaults to auto-detect; allowed values are auto | discord | slack | generic, and anything else is a 400. auto means detect from the URL; the other three pin the payload format regardless of what the URL looks like, which is what you want for a proxy sitting in front of a Discord or Slack endpoint. The one exception is a discord type on a Discord /slack or /github URL, which always gets the format that endpoint reads.",
-              "secret is returned on this response and, if you ever have to replace it, on POST /webhooks/{id}/rotate-secret. Nothing else returns it, so save it now: it signs every delivery.",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description: "Invalid URL, SSRF blocked, or plan limit reached",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description: "Webhooks are disabled on this deployment",
-              },
-            ]}
-          />
-
-          <EndpointCard
-            id="patch-webhooks"
-            method="PATCH"
-            path="/webhooks"
-            title="Test Webhook"
-            description="Sends a test payload to verify the webhook is reachable and accepts the format. A 200 means your endpoint answered with a 2xx; the response does not relay your endpoint's exact status code."
-            requestBody={`{
-  "id": 1
-}`}
-            responseExample={`{
-  "success": true,
-  "message": "Test webhook sent successfully"
-}`}
-            notes={[
-              "It is signed with the stored secret and carries the same headers as a real delivery, so a consumer that verifies signatures can be tested with it. It gets one attempt, no retry.",
-              `Limited to ${TEST_SEND_USER_LIMIT.maxAttempts} tests per account in ${TEST_SEND_USER_LIMIT.windowSeconds / 60} minutes and ${TEST_SEND_TARGET_LIMIT.maxAttempts} per destination domain in ${TEST_SEND_TARGET_LIMIT.windowSeconds / 60} minutes. Discord and Slack count per webhook, since every webhook there shares one domain.`,
-            ]}
-            errors={[
-              {
-                code: 400,
-                description: "Missing id, or the target is now SSRF-blocked",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description:
-                  "You can read this webhook but have no write access to it, or webhooks are disabled on this deployment",
-              },
-              { code: 404, description: "Webhook not found, or no access" },
-              {
-                code: 429,
-                description:
-                  "Too many tests. Retry-After says when to try again",
-              },
-              {
-                code: 502,
-                description:
-                  "Your endpoint answered with a non-2xx, or could not be reached",
-              },
-              {
-                code: 504,
-                description: `Your endpoint did not answer within ${DELIVERY_DEADLINE_SECONDS} seconds`,
-              },
-            ]}
-          />
-
-          <EndpointCard
-            id="patch-webhooks-id"
-            method="PATCH"
-            path="/webhooks/{id}"
-            title="Edit or Pause Webhook"
-            description="Update a webhook in place: pause/resume delivery, or change its name, URL, and type. Only fields you send are changed."
-            requestBody={`{
-  "active": false
-}`}
-            responseExample={`{
-  "id": 1,
-  "url": "https://discord.com/api/webhooks/xxx/yyy",
-  "name": "Security Alerts",
-  "type": "discord",
-  "active": false,
-  "created_at": "2026-03-10T15:30:00.000Z"
-}`}
-            notes={[
-              "Send { active: true|false } alone to pause or resume without touching the URL",
-              "url, name, type and teamId are all optional and independent -- send only what changed",
-              "A new url goes through the same HTTPS + SSRF checks as creation",
-              "The owner, or a team co-member with write access, may pause and rename. A read-only co-member gets 403 because they legitimately know it exists; anyone with no access at all gets 404.",
-              "Only this webhook's creator can change its URL, type or teamId, since every delivery is signed with their secret. A co-member who sends any of the three gets 403, even with the current value.",
-              "url: null is refused with a 400: it is the redacted form GET shows a read-only teammate, not a way to clear the address.",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description: "Nothing to update, or the new URL was rejected",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description:
-                  "Read access but not write access, or not the creator when changing url, type or teamId",
-              },
-              { code: 404, description: "Webhook not found, or no access" },
-            ]}
-          />
-
-          <EndpointCard
-            id="delete-webhooks"
-            method="DELETE"
-            path="/webhooks"
-            title="Delete Webhook"
-            description="Permanently delete a webhook."
-            requestBody={`{
-  "id": 1
-}`}
-            responseExample={`{
-  "success": true
-}`}
-            notes={[
-              "An id that does not exist returns 404, the same answer as a webhook you have no access to, so a caller cannot tell the two apart.",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description:
-                  "The body is not a JSON object, or id is missing or not a whole number",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description: "No write access to this webhook",
-              },
-              {
-                code: 404,
-                description: "No such webhook, or no access to it",
-              },
-            ]}
-          />
-        </div>
-      </DocsSection>
-
       <DocsSection id="events" title="Events">
         <DocsTable
           caption="Webhook events, when each fires, and what its payload carries"
@@ -543,8 +236,17 @@ export default function WebhooksPage() {
           ]}
         />
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          Every kind of scan fires them: a single-URL scan, a crawl (what{" "}
+          <InlineCode>--crawl</InlineCode> runs in the CLI and the GitHub
+          Action), a bulk run, an authenticated scan, and a GitHub repo scan.
+          Failed, cancelled and timed-out scans never fire a webhook. The events
+          above describe a scan that finished and was saved. A webhook assigned
+          to a team fires on any scan shared with that team, for as long as the
+          person who created it is still a member.
+        </p>
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           A generic endpoint receives this for <InlineCode>test</InlineCode>.
-          Discord and Slack get a short message in their own format.
+          Discord, Slack and Teams get a short message in their own format.
         </p>
         <CodeBlock
           code={`{
@@ -572,15 +274,41 @@ export default function WebhooksPage() {
           counts and not findings, so routing an alert to a person meant a
           second API call to work out what actually changed.{" "}
           <InlineCode>scan.regressed</InlineCode> carries the findings inline,
-          which is what makes a Slack or Discord alert diff-driven rather than
-          count-driven.
+          which is what makes a Slack, Discord or Teams alert diff-driven rather
+          than count-driven.
         </p>
       </DocsSection>
 
       <DocsSection id="payloads" title="Webhook Payloads">
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          The shape follows the address. Discord addresses (discord.com or
+          discordapp.com, and their subdomains) get embeds, except one ending in{" "}
+          <InlineCode>/slack</InlineCode>, which gets the Slack payload, or{" "}
+          <InlineCode>/github</InlineCode>, which gets the generic one.{" "}
+          <InlineCode>hooks.slack.com</InlineCode> gets Block Kit. An address on{" "}
+          <InlineCode>logic.azure.com</InlineCode> or{" "}
+          <InlineCode>api.powerplatform.com</InlineCode>, or a subdomain of
+          either, gets a Microsoft Teams message with an Adaptive Card. Any
+          other HTTPS address gets the generic body, which is the one to write a
+          receiver against. Adding an address is on{" "}
+          <Link href="/docs/alerts" className={LINK}>
+            Alerts
+          </Link>
+          .
+        </p>
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          The add and edit forms always work the format out from the address,
+          and have no way to pick one. So an Azure Logic App or a Power Platform
+          flow that you built as a plain receiver of the generic body is sent
+          the Teams card instead. To keep the generic body for such an address,
+          create or edit the webhook with <InlineCode>type</InlineCode> set to{" "}
+          <InlineCode>generic</InlineCode> in a request from a signed-in session
+          (Bearer keys cannot manage webhooks). Changing the address in the app
+          afterwards works the format out again.
+        </p>
         <p className="text-sm text-muted-foreground">
           Each platform receives a tailored payload. The{" "}
-          <InlineCode>summary</InlineCode> object is the same in all three:
+          <InlineCode>summary</InlineCode> counts are the same in all four:
           critical, high, medium, low, info, total.
         </p>
         <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -667,6 +395,63 @@ export default function WebhooksPage() {
 }`}
             language="json"
           />
+        </Card>
+
+        <Card className="p-6">
+          <h3 className="text-base font-semibold mb-4">Microsoft Teams</h3>
+          <CodeBlock
+            code={`{
+  "type": "message",
+  "attachments": [
+    {
+      "contentType": "application/vnd.microsoft.card.adaptive",
+      "contentUrl": null,
+      "content": {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": [
+          {
+            "type": "TextBlock",
+            "text": "${APP_NAME} Scan Complete",
+            "weight": "Bolder",
+            "size": "Medium"
+          },
+          {
+            "type": "FactSet",
+            "facts": [
+              { "title": "URL", "value": "https://example.com/" },
+              { "title": "Grade", "value": "F" },
+              { "title": "Critical", "value": "1" },
+              { "title": "High", "value": "1" },
+              { "title": "Medium", "value": "0" },
+              { "title": "Low", "value": "2" },
+              { "title": "Info", "value": "0" },
+              { "title": "Total", "value": "4" },
+              { "title": "Duration", "value": "1.4s" }
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "type": "Action.OpenUrl",
+            "title": "View the result",
+            "url": "https://your-instance.example/history?scan=a1b2c3d4"
+          }
+        ]
+      }
+    }
+  ]
+}`}
+            language="json"
+          />
+          <p className="text-xs text-muted-foreground mt-3">
+            This is the envelope the Workflows template &ldquo;Post to a channel
+            when a webhook request is received&rdquo; reads. The grade is the
+            one the scan row stores, so a finding you marked a false positive
+            does not count. The link is left out when the scan row could not be
+            read.
+          </p>
         </Card>
 
         <Card className="p-6 border-border/40">
@@ -762,8 +547,8 @@ export default function WebhooksPage() {
             <InlineCode>outstanding_findings</InlineCode> is what was already
             there and still is. Finding <InlineCode>id</InlineCode> is stable
             across scans of the same URL, so it works as a deduplication key in
-            your own alerting. Discord and Slack receive the same diff as a
-            formatted message listing the first ten new findings.
+            your own alerting. Discord, Slack and Teams receive the same diff as
+            a formatted message listing the first ten new findings.
           </p>
         </Card>
       </DocsSection>
@@ -795,14 +580,12 @@ export default function WebhooksPage() {
             HMAC-SHA256 of the exact request body using that secret -- compute
             the same HMAC on your end and compare to verify a payload actually
             came from {APP_NAME}. Test deliveries are signed with the stored
-            secret too. Lost or leaked the secret? Call{" "}
-            <InlineCode>
-              POST /api/v3/webhooks/{"{id}"}/rotate-secret
-            </InlineCode>{" "}
-            (owner only) for a new one on the same row: the id and the URL
-            survive, so your consumer&rsquo;s configuration does not have to
-            change. There is no overlap: old signatures stop matching at once,
-            so update your consumer as soon as that returns.
+            secret too. Lost or leaked the secret? Use{" "}
+            <strong className="text-foreground">Rotate secret</strong> on the
+            Webhooks page (owner only) for a new one on the same row: the id and
+            the URL survive, so your consumer&rsquo;s configuration does not
+            have to change. There is no overlap: old signatures stop matching at
+            once, so update your consumer as soon as that returns.
           </li>
           <li>
             <strong className="text-foreground">Timeout:</strong> 10 seconds per
@@ -811,13 +594,25 @@ export default function WebhooksPage() {
           </li>
           <li>
             <strong className="text-foreground">One retry, then logged:</strong>{" "}
-            a network error, an SSRF block, or a non-2xx response gets exactly
-            one retry a few seconds later. Every attempt (including the retry)
-            is recorded with its status. If both attempts fail and you have the
-            notification enabled, the person who created the webhook gets an
-            email, whoever&apos;s scan it was. This is still best-effort
-            delivery, not a guaranteed queue, so build idempotency into your
-            consumer regardless.
+            a network error, a timeout, a 408, a 429 or a 5xx gets one retry a
+            few seconds later; an SSRF block or any other answer does not. Every
+            attempt (including the retry) is recorded with its status. The first
+            failed event of a streak emails the person who created the webhook,
+            if they have the notification enabled, whoever&apos;s scan it was.
+            After {FAILURE_PAUSE_THRESHOLD} failed events in a row, or at once
+            on a 410 Gone, the webhook pauses itself and the list marks it as
+            paused by the system; resume it once the endpoint is fixed. This is
+            still best-effort delivery, not a guaranteed queue, so build
+            idempotency into your consumer regardless.
+          </li>
+          <li>
+            <strong className="text-foreground">Who sees the address.</strong>{" "}
+            Teammates whose role manages scans (owner, admin, operator, member)
+            can see the full address, pause, rename, test and delete a team
+            webhook. A manager or viewer sees the name and the host only,
+            because the URL of a Discord or Slack webhook is the credential for
+            posting there. Only the creator can change the address, the type or
+            the team, or rotate the signing secret.
           </li>
           <li>
             <strong className="text-foreground">Per-user cap, by plan:</strong>{" "}
@@ -834,50 +629,49 @@ export default function WebhooksPage() {
         </ul>
       </DocsSection>
 
-      <DocsSection id="examples" title="Integration Examples">
+      <DocsSection id="examples" title="Try a delivery with webhook.site">
         <Card className="p-6 border-border/40">
-          <h3 className="text-base font-semibold mb-4">
-            Creating a Discord webhook
-          </h3>
-          <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
-            <li>
-              In Discord: Server Settings → Integrations → Webhooks → New
-              Webhook. Copy the URL.
-            </li>
-            <li>
-              Log in to {APP_NAME} and open{" "}
-              <strong className="text-foreground">{ADD_WEBHOOK_PATH}</strong>.
-            </li>
-            <li>Paste the URL and an optional label. Type is auto-detected.</li>
-            <li>
-              Press the paper-plane{" "}
-              <strong className="text-foreground">Send test webhook</strong>{" "}
-              button on its row. A test payload posts to Discord; you should see
-              a colored embed within a few seconds.
-            </li>
-          </ol>
-        </Card>
-
-        <Card className="p-6 border-border/40">
-          <h3 className="text-base font-semibold mb-4">
-            Local development: receive on <InlineCode>webhook.site</InlineCode>
-          </h3>
           <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
               Open <InlineCode>https://webhook.site</InlineCode> and copy the
               URL.
             </li>
             <li>
-              Paste it as a webhook in {APP_NAME}, at{" "}
-              <strong className="text-foreground">{ADD_WEBHOOK_PATH}</strong>.
-              It is detected as <InlineCode>generic</InlineCode>.
+              Add it as a webhook in {APP_NAME}, at{" "}
+              <DocsUiPath to="profile.developer.webhooks" />. It is detected as{" "}
+              <InlineCode>generic</InlineCode>.
             </li>
             <li>
-              Run any scan. The full JSON payload appears at the top of your
+              Press the paper-plane Send test webhook button on its row, or run
+              any scan. The full JSON payload appears at the top of your{" "}
               <InlineCode>webhook.site</InlineCode> page.
             </li>
           </ol>
         </Card>
+      </DocsSection>
+
+      <DocsSection id="next" title="Next">
+        <DocsNextSteps
+          steps={[
+            {
+              href: "/docs/alerts",
+              label: "Alerts: email, Discord, Slack, Teams",
+              reason:
+                "Add a webhook for a channel your team reads, in four clicks.",
+            },
+            {
+              href: "/docs/api/quickstart",
+              label: "API quickstart",
+              reason: "Poll a scan from your own code instead.",
+            },
+            {
+              href: "/docs/sdk",
+              label: "Building an SDK",
+              reason:
+                "The checklist for a library that also verifies deliveries.",
+            },
+          ]}
+        />
       </DocsSection>
     </div>
   );

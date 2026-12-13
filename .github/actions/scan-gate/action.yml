@@ -15,7 +15,7 @@ inputs:
   api-base-url:
     description: "Base API URL. Override for a self-hosted deployment."
     required: false
-    default: "https://vulnradar.dev/api/v3"
+    default: "https://vulnradar.dev/api/v4"
   crawl:
     description: "If true, crawl and scan several pages of the site instead of scanning just the one URL. How many is your plan's crawl page limit."
     required: false
@@ -36,6 +36,10 @@ inputs:
     description: "If true, count findings you marked as false positives toward the thresholds. Off by default, matching the dashboard and the SARIF report."
     required: false
     default: "false"
+  min-confidence:
+    description: "Count only findings the scanner is at least this sure of, 0 to 99, toward the thresholds and in the SARIF report. It reads the confidence the grade uses, which the AI verdict never moves. 0 counts every finding."
+    required: false
+    default: "0"
   fail-on-incomplete:
     description: "What to do when part of the target was not checked. blocking (the default) exits 3 when the site showed the scanner a bot challenge or the page could not be fetched, because a scan that never saw the page proves nothing. any also exits 3 when any other area was skipped. never only reports what was skipped."
     required: false
@@ -93,10 +97,12 @@ runs:
         VR_MAX_HIGH: ${{ inputs.max-high }}
         VR_MAX_MEDIUM: ${{ inputs.max-medium }}
         VR_INCLUDE_SUPPRESSED: ${{ inputs.include-suppressed }}
+        VR_MIN_CONFIDENCE: ${{ inputs.min-confidence }}
         VR_FAIL_ON_INCOMPLETE: ${{ inputs.fail-on-incomplete }}
         VR_TIMEOUT: ${{ inputs.timeout-seconds }}
         VR_POLL_INTERVAL: ${{ inputs.poll-interval-seconds }}
         VR_SARIF_FILE: ${{ inputs.sarif-file }}
+        VR_ACTION_REF: ${{ github.action_ref }}
       run: |
         set -euo pipefail
 
@@ -172,6 +178,14 @@ runs:
             exit 2
             ;;
         esac
+        # At most two digits, so it is never past 99 and [ -gt ] can always
+        # compare it: an errored test inside `if` is just false.
+        case "$VR_MIN_CONFIDENCE" in
+          ''|*[!0-9]*|???*)
+            echo "::error::min-confidence must be a whole number from 0 to 99, got '$(log_safe "$VR_MIN_CONFIDENCE")'."
+            exit 2
+            ;;
+        esac
         case "$VR_INCLUDE_SUPPRESSED" in
           true|false) ;;
           *)
@@ -212,6 +226,18 @@ runs:
           endpoint="$VR_API_BASE/scan"
         fi
 
+        # Which release of the Action is calling, so the server can tell it from
+        # a script. The ref is the tag the workflow pinned (scan-gate@v4.0.0);
+        # only the characters the server accepts are kept, which also drops any
+        # line break, and a local use of the action has no ref.
+        client_ref=$(printf '%s' "$VR_ACTION_REF" | LC_ALL=C tr -cd 'A-Za-z0-9._/-' | head -c 48) || client_ref=""
+        client_header="X-VulnRadar-Client: action/${client_ref:-unknown}"
+
+        # Where the first reply's headers land, to see whether the server calls
+        # this API version deprecated. Only the names are read, never printed.
+        hdr_file=$(mktemp)
+        trap 'rm -f "$hdr_file"' EXIT
+
         # The URL as the log shows it. A user:password@ or a query string in
         # it can carry a token for the site being scanned, and the log is
         # often public, so neither is shown, however a URL parser reads the
@@ -251,12 +277,21 @@ runs:
         # request on the first double quote or backslash in it.
         create_body_json=$(jq -n --arg url "$VR_URL" '{url: $url}')
         create_response=$(printf 'Authorization: Bearer %s\n' "$VR_API_KEY" |
-          curl -sS --connect-timeout 10 --max-time 60 -w '\n%{http_code}' -X POST "$endpoint" \
+          curl -sS --connect-timeout 10 --max-time 60 -D "$hdr_file" -w '\n%{http_code}' -X POST "$endpoint" \
           -H @- \
+          -H "$client_header" \
           -H "Content-Type: application/json" \
           -d "$create_body_json" || printf '\n000')
         create_status="${create_response##*$'\n'}"
         create_body="${create_response%$'\n'*}"
+
+        # A 4.x server answers the /api/v3 paths with Deprecation and Sunset.
+        # The gate keeps working until the sunset, so this is a warning, not a
+        # failure. The base is not echoed: a self-hosted one can carry a
+        # user:password@, and the log is often public.
+        if grep -qiE '^(deprecation|sunset):' "$hdr_file" 2>/dev/null; then
+          echo "::warning::The API says this version is deprecated. Update to the latest scan-gate release and set api-base-url to the server's /api/v4 URL."
+        fi
 
         # Exit codes match the vulnradar CLI: 2 when the scan could not run,
         # 1 only when it ran and a threshold was exceeded.
@@ -265,9 +300,11 @@ runs:
           exit 2
         fi
 
-        scan_id=$(echo "$create_body" | jq -r '.scanId')
+        # v4 answers {id}, v3 {scanId}: both are read, so a self-hosted server on
+        # either version works.
+        scan_id=$(echo "$create_body" | jq -r '.id // .scanId')
         if [ -z "$scan_id" ] || [ "$scan_id" = "null" ]; then
-          echo "::error::No scanId in response: $(log_safe "$create_body")"
+          echo "::error::No scan id in response: $(log_safe "$create_body")"
           exit 2
         fi
         # The id goes into the status and report paths and into
@@ -314,6 +351,7 @@ runs:
           status_response=$(printf 'Authorization: Bearer %s\n' "$VR_API_KEY" |
             curl -sS --connect-timeout 10 --max-time 60 -w '\n%{http_code}' \
             -H @- \
+            -H "$client_header" \
             "$VR_API_BASE/scan/status/$scan_id" || printf '\n000')
           status_code="${status_response##*$'\n'}"
           status_body="${status_response%$'\n'*}"
@@ -343,7 +381,7 @@ runs:
             break
           fi
           if [ "$status" = "failed" ]; then
-            error_reason=$(echo "$status_body" | jq -r '.error // "unknown error"')
+            error_reason=$(echo "$status_body" | jq -r '.errorMessage // .error // "unknown error"')
             # Why it failed, when the API says. Appended last so the
             # "Scan failed: " prefix is unchanged, and an older server that
             # sends no kind adds nothing.
@@ -394,7 +432,30 @@ runs:
                   suppressed: (($all | length) - ($kept | length)) }
             end
         '
-        counts=$(echo "$result" | jq -c --argjson inc "$VR_INCLUDE_SUPPRESSED" "$gate_counts_jq")
+        # With a min-confidence the findings come from the report, which drops
+        # those under it: only the server can work out the confidence the
+        # grade uses. It is asked for every finding it has, so the counting
+        # rule above still decides about false positives. A reply without
+        # excludedLowConfidence is a server that did not filter, and a gate
+        # that cannot judge must not pass.
+        gate_source="$result"
+        excluded_low=0
+        if [ "$VR_MIN_CONFIDENCE" -gt 0 ]; then
+          report_response=$(printf 'Authorization: Bearer %s\n' "$VR_API_KEY" |
+            curl -sS --connect-timeout 10 --max-time 120 -w '\n%{http_code}' \
+            -H @- \
+            -H "$client_header" \
+            "$VR_API_BASE/history/$scan_id/report?format=json&includeSuppressed=true&minConfidence=$VR_MIN_CONFIDENCE" || printf '\n000')
+          report_status="${report_response##*$'\n'}"
+          report_body="${report_response%$'\n'*}"
+          if [ "$report_status" != "200" ] || ! printf '%s\n' "$report_body" | jq -e '(.findings | type) == "array" and (.excludedLowConfidence | type) == "number"' > /dev/null; then
+            echo "::error::Could not read scan $scan_id at min-confidence $VR_MIN_CONFIDENCE (HTTP $report_status), so the thresholds cannot be judged."
+            exit 2
+          fi
+          gate_source=$(printf '%s\n' "$report_body" | jq -c '{result: .}')
+          excluded_low=$(printf '%s\n' "$report_body" | jq '.excludedLowConfidence')
+        fi
+        counts=$(printf '%s\n' "$gate_source" | jq -c --argjson inc "$VR_INCLUDE_SUPPRESSED" "$gate_counts_jq")
         # Read without -r, so a count sent as a string comes out quoted and
         # is refused below rather than passing for the number inside it.
         # Through printf, the same as the GitLab template, whose sh can be
@@ -414,7 +475,7 @@ runs:
         # digits or more is refused too: no scan finds a billion issues, and
         # past nineteen the shell cannot compare it either. The value is not
         # echoed, since it may hold a newline.
-        for pair in "critical:$critical" "high:$high" "medium:$medium" "low:$low" "total:$total" "suppressed:$suppressed"; do
+        for pair in "critical:$critical" "high:$high" "medium:$medium" "low:$low" "total:$total" "suppressed:$suppressed" "excluded:$excluded_low"; do
           case "${pair#*:}" in
             ''|*[!0-9]*|??????????*)
               echo "::error::Scan $scan_id reported a ${pair%%:*} count that is not a whole number, so the thresholds cannot be judged."
@@ -462,6 +523,9 @@ runs:
           if [ "$suppressed" -gt 0 ]; then
             echo "| Suppressed by false-positive verdicts (not counted) | $suppressed |"
           fi
+          if [ "$excluded_low" -gt 0 ]; then
+            echo "| Under min-confidence $VR_MIN_CONFIDENCE (not counted) | $excluded_low |"
+          fi
           if [ -n "$incomplete" ]; then
             echo "| Not checked | \`$incomplete\` |"
           fi
@@ -470,6 +534,9 @@ runs:
         echo "Scan complete: critical=$critical high=$high medium=$medium low=$low total=$total"
         if [ "$suppressed" -gt 0 ]; then
           echo "$suppressed suppressed by false-positive verdicts, not counted (include-suppressed: true counts them)."
+        fi
+        if [ "$excluded_low" -gt 0 ]; then
+          echo "$excluded_low under min-confidence $VR_MIN_CONFIDENCE, not counted."
         fi
         if [ -n "$incomplete" ]; then
           echo "::warning::Not checked: $incomplete"
@@ -492,10 +559,20 @@ runs:
         # severity thresholds are the contract, the report is the evidence.
         echo "sarif-file=" >> "$GITHUB_OUTPUT"
         if [ -n "$VR_SARIF_FILE" ]; then
+          # The report leaves out false positives unless asked, so a gate that
+          # counts them (include-suppressed) downloads what it judged.
+          sarif_url="$VR_API_BASE/history/$scan_id/report?format=sarif"
+          if [ "$VR_INCLUDE_SUPPRESSED" = "true" ]; then
+            sarif_url="$sarif_url&includeSuppressed=true"
+          fi
+          if [ "$VR_MIN_CONFIDENCE" -gt 0 ]; then
+            sarif_url="$sarif_url&minConfidence=$VR_MIN_CONFIDENCE"
+          fi
           sarif_status=$(printf 'Authorization: Bearer %s\n' "$VR_API_KEY" |
             curl -sS --connect-timeout 10 --max-time 120 -o "$VR_SARIF_FILE" -w '%{http_code}' \
             -H @- \
-            "$VR_API_BASE/history/$scan_id/report?format=sarif" || echo "000")
+            -H "$client_header" \
+            "$sarif_url" || echo "000")
           if [ "$sarif_status" = "200" ]; then
             echo "sarif-file=$VR_SARIF_FILE" >> "$GITHUB_OUTPUT"
             echo "SARIF report written to $VR_SARIF_FILE"

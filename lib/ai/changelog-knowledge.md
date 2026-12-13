@@ -31,7 +31,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Code] **[BREAKING]** **Command-Line Tool Now Tells Failed Checks From Failed Runs**
   Our command-line tool sends a signal when it finishes, so automated pipelines can react to it. It used to send the same signal whether your site failed a security check or the tool itself could not run, for example because of an expired key or a network problem. Now those are different signals, so a pipeline can tell a real problem with your site apart from a tool error. If your pipeline treats any failure the same way, nothing changes; if it checks for a specific number, you may need to update it to also handle the new one.
 - [Webhook] **[BREAKING]** **Webhook Type Is Now Validated**
-  A webhook sends your scan alerts straight to Discord or Slack. The setting for which kind of webhook it is used to accept anything typed into it, but delivery only actually understands Discord and Slack: a webhook saved with the type spelled "Discord" instead of "discord" silently sent plain data instead of a formatted message, while still reporting success. The system now checks this field and rejects anything other than the four valid options. If you set up a webhook, use one of those values, or leave the type out so it is worked out from the web address.
+  A webhook sends your scan alerts straight to Discord or Slack. The setting for which kind of webhook it is used to accept anything typed into it, but delivery only actually understands Discord and Slack: a webhook saved with the type spelled "Discord" instead of "discord" silently sent plain data instead of a formatted message, while still reporting success. The system now checks this field and rejects anything that is not one of the valid options. If you set up a webhook, use one of those values, or leave the type out so it is worked out from the web address.
 - [ShieldCheck] **[SECURITY]** **Deleting a Webhook No Longer Reveals Which Ones Exist**
   Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.
 - [Lock] **[SECURITY]** **Completing a Password Reset Is Now Rate Limited**
@@ -47,19 +47,27 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bot] **[ADDED]** **The Assistant Can See How Much of Your Limit Is Left**
   If you ask the in-app assistant why a scan will not start, it can now check exactly how much of your daily scan limit you have used, using the same figure that actually decides whether your next scan is allowed. Before, it could see your limit but not your usage, so it had to guess. It can also now tell you which specific problems a scan found, rather than only how many were high, medium or low severity.
 - [Bot] **[IMPROVED]** **Vera Looks Things Up While It Answers**
-  The in-app assistant now has tools. It searches the documentation, the feature list, the check reference, the changelog and the legal pages itself, reads one check's fix steps by its id, and, for you only, opens your own scans, findings, plan and today's scan quota. Before, it only knew what a slash command or a keyword match had pasted in ahead of your question, so anything those missed was answered from memory, and a follow-up about a scan you had loaded earlier was answered from text that had already been trimmed away. While it looks something up, the chat shows what it is checking. Self-hosted models that cannot use tools still work: the assistant notices, answers without them, and attaches the best matching excerpts to each question instead.
+  The in-app assistant now has tools. It searches the documentation, the feature list, the changelog and the legal pages itself and opens the page that answers the question, finds the scanner checks for a topic and reads one check's fix steps, and, for you only, opens your own scans, findings, plan and today's scan quota. Before, it only knew what a slash command or a keyword match had pasted in ahead of your question, so anything those missed was answered from memory, and a follow-up about a scan you had loaded earlier was answered from text that had already been trimmed away. While it looks something up, the chat shows what it is checking. Self-hosted models that cannot use tools still work: the assistant notices, answers without them, and attaches the best matching excerpts to each question instead.
+- [Search] **[IMPROVED]** **Vera Finds Checks by Topic**
+  Vera can list the scanner checks for a topic, a category or a severity, so asking which checks cover cookies no longer needs an exact check id. It also takes the id a finding carries in your scan, such as hsts-missing followed by its code, and offers the closest real ids when one is wrong. Asked what is new, it reads the latest published release rather than one still in progress, and says when a version you name has not been published yet.
+- [Zap] **[PERFORMANCE]** **Vera's Docs Lookups Are Shorter**
+  A docs search now returns a short excerpt from each of the best matching pages, one result per page, plus the text of the best one, and Vera opens a page in parts when it needs the rest. A search used to return every matching section whole, often more than 7,000 characters, and every later step of the same answer paid for that text again. Long release notes come back in parts the same way.
 - [Sparkles] **[IMPROVED]** **Vera Answers Without Showing Its Working**
   Replies used to come with a "View reasoning" section holding the model's private working-out, and some models wrote it straight into the answer. The server now removes all of it before a reply leaves, so you only ever see the answer, and conversations saved before this change are shown the same way. Vera still thinks before answering where the model supports it; that thinking just stays private.
 - [MessageSquare] **[IMPROVED]** **Vera Asks When It Does Not Understand**
   A message like "asdf" or "test" used to be matched against the documentation letter by letter, and the assistant would answer a question nobody asked: one reply explained a version manager that happens to be called asdf. It now says it did not catch what you need and offers a few things it can help with. It also answers general website security questions, such as which headers every site should send, which its own suggested questions were asking all along.
+- [Bug] **[FIXED]** **MiniMax's Anthropic Address Works As Documented**
+  Setting the AI address to https://api.minimax.io/anthropic, the address MiniMax gives for Anthropic-style tools, made every AI request fail with Not Found, because the app added /messages straight after it and MiniMax serves /anthropic/v1/messages. A bare /anthropic address now gets the /v1 it needs, for the assistant, finding checks and summaries alike, and an address that already names a version is left as it is.
+- [Bug] **[FIXED]** **Activity Caption No Longer Covers the Scan Form**
+  Once an account had scan activity, the line describing the activity chart for screen readers, the one that starts Scan activity from, showed on screen on top of the scan form. The hidden table that carries it now hides its caption too, and a test keeps any table from being hidden the way that let the caption through.
 - [Bug] **[FIXED]** **Large Pages No Longer Report eval() Their Text Mentions**
   The scanner reads the first megabyte of a page. On a large page built with Next.js, the cut usually lands inside the block of page text the framework sends along with the HTML, and that half block was mistaken for the site's own code, so a page that merely mentioned eval() could be reported for running it. Our own check reference failed our own scan this way. A cut-off block of page text is now recognised for what it is, while any other cut-off script is still checked as code.
 - [MessageSquare] **[ADDED]** **Tell Vera Whether a Reply Helped**
   Each of Vera's replies now has a thumbs up and a thumbs down. Pressing one again takes the vote back. Votes are visible only to the staff who review chats, next to the reply they are about, so an answer people keep marking unhelpful can be found and fixed. Your data export includes them.
 - [Search] **[ADDED]** **Staff Can Find Chats That Went Wrong**
   The AI chats page in the admin panel now counts replies rated unhelpful and replies that failed over the last seven days, and either number filters the list to the conversations behind it. Opening a conversation shows, under each reply, which model wrote it, what it looked up first, roughly what it cost, how it ended and the reader's vote. A list that fails to load now says so instead of quietly showing the last page it had.
-- [Bug] **[FIXED]** **/finding Works Again**
-  Typing /finding with a check id, for example /finding csp-missing, was meant to explain that check and how to fix it, but it never found any check: it searched a file whose headings were written differently from what it looked for. It now reads the check straight from the scanner's own definitions, fix steps and code examples included. /history now also reports a scan that failed or is still running as exactly that, instead of as a scan with no findings.
+- [Bug] **[FIXED]** **Assistant Finds the Check You Ask About**
+  Asking the assistant about a check id, for example csp-missing, was meant to explain that check and how to fix it, but the lookup never found any check: it searched a file whose headings were written differently from what it looked for. It now reads the check straight from the scanner's own definitions, fix steps and code examples included. A scan that failed or is still running is now reported as exactly that, instead of as a scan with no findings.
 - [Bug] **[FIXED]** **Vera No Longer Names Checks That Do Not Exist**
   The assistant's built-in examples listed eleven check ids VulnRadar has never had, such as env-file-exposed and cookie-no-secure, so it told people to look for findings they could never get. The examples are now read from the scanner itself, and a test fails if one of them ever stops existing.
 - [Shield] **[SECURITY]** **Chat Messages Can No Longer Carry Oversized Payloads**
@@ -105,7 +113,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Globe] **[FIXED]** **A DNS Outage No Longer Revokes Verified Domains**
   A DNS timeout during the periodic domain re-check used to mark verified domains as needing verification again and switch off active scanning for them. A lookup that gets no answer now leaves the domain alone and is retried later. When a domain really loses its verification record, its owner now gets a notification.
 - [Key] **[IMPROVED]** **Sign-In Failures Are Logged**
-  When signing in with Google, GitHub or Discord fails at the provider, the error log now records which provider, which step, the HTTP status and the provider's error code, so a wrong client secret or redirect address is visible to admins. Codes, tokens and response bodies are never logged.
+  When signing in with GitHub or Discord fails at the provider, the error log now records which provider, which step, the HTTP status and the provider's error code, so a wrong client secret or redirect address is visible to admins. Codes, tokens and response bodies are never logged.
 - [Search] **[ADDED]** **Trace an Error to Its Request or Scan**
   Every row in Admin, Error Logs now shows the request and the scan it belongs to, and clicking either shows only that request's or scan's rows. Uncaught server errors record the method, path and route. During a burst of errors the panel now says how many were left out and which message repeated, instead of quietly looking complete.
 - [Activity] **[ADDED]** **Background Worker Health on the Overview**
@@ -127,7 +135,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bell] **[FIXED]** **One-Click Unsubscribe Only Turns Off Its Own Category**
   The Unsubscribe button Gmail and Yahoo show used to switch off every email category except security alerts, sign-in and password warnings included. It now turns off only the category of the message you clicked it on, and security notices no longer carry it. Tips and guides is now correctly off for accounts that never chose.
 - [Mail] **[IMPROVED]** **Better Broadcast Emails, and Accounts Keep Their Language**
-  The plain-text version of a broadcast now reads like the HTML one, with every link's address, and the header logo is an image Gmail and Outlook can show. New accounts, including ones created by signing in with Google, GitHub or Discord and by staff invites, now keep the language they signed up in.
+  The plain-text version of a broadcast now reads like the HTML one, with every link's address, and the header logo is an image Gmail and Outlook can show. New accounts, including ones created by signing in with GitHub or Discord and by staff invites, now keep the language they signed up in.
 - [Monitor] **[FIXED]** **Long Scans No Longer Look Failed on the Dashboard**
   The dashboard now waits as long as the server's scan and crawl limits allow instead of a fixed few minutes. If it does stop waiting, it says the scan is still running and points you to History, instead of showing a failure for a scan that goes on to finish.
 - [Lock] **[SECURITY]** **A Link Can No Longer Start a Scan for You**
@@ -157,7 +165,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Filter] **[ADDED]** **Promoted Auto-Tag Rules Can Be Removed**
   Engine feedback now lists every auto-tag rule saved from an AI tag, with what it matches and who promoted it, and an admin can remove one after confirming. New scans stop getting the tag and the removal is audited. The AI tag candidates list loads with a fixed handful of queries however many tags exist, and its errors are traceable.
 - [Menu] **[FIXED]** **The Navigation No Longer Hides Behind the Header Buttons**
-  On tablets and small laptops the top navigation ran underneath the notification, language and theme buttons, which hid its last links in every language. The links now sit inline from 1280 pixels wide and in the menu below that. The public top bar also fits a 768 pixel tablet and a 375 pixel phone in French or German.
+  On tablets and small laptops the top navigation ran underneath the notification, language and theme buttons, which hid its last links in every language. The links now sit inline from 640 pixels wide, scrolling sideways when a translation does not fit, with language, theme and the rest in the account menu; phones use the tab bar. The public top bar also fits a 768 pixel tablet and a 375 pixel phone in French or German.
 - [Layout] **[FIXED]** **A Failed Page Keeps the Header and a Way Back**
   When a page fails to load you now keep the header, footer and page heading, with a Back to scanner button next to Try again, instead of a bare error screen.
 - [Bell] **[IMPROVED]** **Easier Notifications and Language Menu**
@@ -323,7 +331,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Link2] **[ENGINE]** **A Trailing Slash Is Not a Different Page**
   example.com/landing and example.com/landing/ are the same page, and the scanner treated them as two: a site scan could scan the page twice, list it twice and spend two of your scans on it. They are one page now in a site scan, while a different query string (?page=2 against ?page=3) still counts as the different page it is. The recent-scans list also shows the page you scanned rather than just the site, and no longer shows a bare "/" as if it were a path.
 - [Languages] **[ADDED]** **VulnRadar Speaks Your Language**
-  Pick a language from the globe in the top bar, or from your profile: English, Spanish, French, German, Brazilian Portuguese or Japanese. The choice follows your account to any browser you sign in on, and a visitor without an account gets the language their browser asks for. Emails go out in it, and the AI assistant answers in it. Numbers and dates are formatted the way your language writes them, while the things you have to type or match exactly stay as they are: URLs, header names, finding IDs, code and config. Translation is being rolled out screen by screen, and anything not translated yet reads in English rather than breaking.
+  Pick a language from the account menu, the public site's top bar, or your profile: English, Spanish, French, German, Brazilian Portuguese or Japanese. The choice follows your account to any browser you sign in on, and a visitor without an account gets the language their browser asks for. Emails go out in it, and the AI assistant answers in it. Numbers and dates are formatted the way your language writes them, while the things you have to type or match exactly stay as they are: URLs, header names, finding IDs, code and config. Translation is being rolled out screen by screen, and anything not translated yet reads in English rather than breaking.
 - [MessagesSquare] **[ADDED]** **Support Works in Any Language**
   Write to support in your own language and the thread works: your message is put in front of the team in theirs, and their reply comes back in yours, automatically, as it is sent. Either side can show the original of any message with one click, and the original is what is kept: a translation never replaces what somebody actually wrote. If no translation can be produced, the message is shown exactly as written rather than held back.
 - [Layers] **[FIXED]** **A Crawl Reports Each Problem Once**
@@ -395,7 +403,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [GitMerge] **[SELFHOST]** **Our Own Testing Catches More Before a Release Ships**
   Several gaps in our own automated testing were closed. The tests were running against a different database version than the one the self-hosting setup actually uses; they now match. The browser extension gained the same check the main app has that catches a dependency file accidentally broken by being regenerated on Windows, which could otherwise break builds. New checks also make sure related facts that are recorded in more than one place, such as the app's version number, its pricing plan limits, and which payment events it listens for, stay consistent with each other.
 - [Trash2] **[REMOVED]** **Checks That Could Never Report Anything Are Gone**
-  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 855+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
+  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 845+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
 - [Trash2] **[REMOVED]** **Removed Code That Nothing Used**
   About 260 lines of unused code were removed after checking that nothing in the app, its scripts, background workers or tests actually used them. This included a second, weaker copy of an internal helper function that was easy to accidentally use by mistake instead of the real one, and a helper that had been marked for removal five months earlier but still had a few callers, which now use the proper replacement instead. This is internal cleanup with no visible effect on how the product works.
 - [ShieldAlert] **[CHANGED]** **Engine Version 3.5.0**
@@ -433,11 +441,11 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Heart] **[ADDED]** **Footer Credits Who Hosts the Site**
   The footer now names the company whose servers run this site. A self-hosted install names its own host, or removes the line, in its configuration before building.
 - [AlertTriangle] **[API]** **Shared Error Codes for API v4**
-  Errors from the new API carry a stable code from a closed list, the request id, and a Retry-After header on every 429 and 503. This release adds the list and the shared error shape; API v4 itself is not switched on yet. v3 errors sent through the shared API helpers keep every field they had and only gain the code and, where one is known, the request id.
+  Errors from the new API carry a stable code from a closed list, the request id, and a Retry-After header on every 429 and 503. This release adds the list and the shared error shape, which every API v4 error uses. v3 errors sent through the shared API helpers keep every field they had and only gain the code and, where one is known, the request id.
 - [CalendarClock] **[API]** **API v3 Retirement Headers Prepared**
-  The headers that announce API v3's retirement (Deprecation, Sunset and a link to the migration guide) and the optional switch that makes an instance answer 410 after the Sunset date are built and tested, but stay off until the release date is set. Self-hosted instances are never cut off unless the operator opts in. v3 deprecation groundwork.
-- [Link2] **[IMPROVED]** **One Route Registry and Permanent URLs**
-  One list now records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which will be aliased when routes move under /api/internal and /api/v4. No URL changes yet.
+  v3 calls to public operations, and to the session-only routes the old docs listed, can now carry the headers that announce API v3's retirement (Deprecation, Sunset and a link to the successor). An instance that opts in can answer a retired v3 call with 410. All of it stays off until the release sets the dates, and the 410 is never forced on self-hosted instances. v3 deprecation groundwork.
+- [Link2] **[API]** **One Route Registry and Permanent URLs**
+  The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged.
 - [KeyRound] **[FIXED]** **API Keys Accept Any Capitalisation of the Bearer Scheme**
   An Authorization header written as bearer, BEARER or with more than one space after the scheme now works on every endpoint that takes an API key. The HTTP standard says the scheme is case-insensitive, but the API used to treat a lowercase one as if no key had been sent and answer 401 for a valid key. All endpoints, and the request filter in front of them, now read the header through one shared parser, so a lowercase scheme is no longer refused as cross-site or redirected to the sign-in page either.
 - [ShieldCheck] **[SECURITY]** **API Paths Ending in an Image Extension Get Every Request Check**
@@ -481,7 +489,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Wrench] **[FIXED]** **Stripe Event List and Updater Message Corrected**
   The environment template now lists all nine Stripe webhook events the app needs (it listed five), and the docs no longer claim the list is re-checked on every boot. When the in-app updater is disabled in the Docker image, it now tells you to change the image tag before pulling.
 - [BookOpen] **[IMPROVED]** **Contributor Docs Match the Code**
-  The README now says exactly what a self-hosted instance contacts, builds the image from your checkout so your config edits take effect, and describes how API keys are stored and the required encryption key accurately. The architecture and developer pages lost directories that never existed, show the real request handling and Stripe event list, and gained steps for adding a docs page, translating, and the development-only switches.
+  The README now says exactly what a self-hosted instance contacts, builds the image from your checkout so your config edits take effect, and describes how API keys are stored and the required encryption key accurately. The architecture page and the contributing guide lost directories that never existed, show the real request handling and Stripe event list, and gained steps for adding a docs page, translating, and the development-only switches.
 - [Shield] **[SECURITY]** **Security Policy Covers 4.0.x**
   The supported-versions table now lists 4.0.x as supported, and a test fails the build if a minor release ships without moving the table.
 - [Mail] **[FIXED]** **Staff Alert Emails Open the Support Inbox**
@@ -516,7 +524,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
   When the database is failing, sign-in, sign-up and staff invites now answer with a server error instead of saying the password is wrong, treating the address as new, or saying an existing account does not exist.
 - [Search] **[FIXED]** **Domain Matching and Re-Verification Fixes**
   Blocked-domain purges and the domain owner controls now read the host of a scan the same way, so a port, a query string or credentials in a URL can no longer hide a scan from a purge or make another site's scan look like the owner's. Domain re-verification now rotates past domains whose DNS never answers, so the domains behind them are still re-checked, and the live browser session limit stays exact when an admin changes it while sessions are open.
-- [KeyRound] **[FIXED]** **Sign-In With Google, GitHub or Discord No Longer Hangs on a Stalled Provider**
+- [KeyRound] **[FIXED]** **Sign-In With GitHub or Discord No Longer Hangs on a Stalled Provider**
   The code exchange and profile lookups now give up after 10 seconds and send you back to the login page with the usual error, and a provider that answers with something that is not valid data is handled the same way instead of failing the request.
 - [ShieldCheck] **[SECURITY]** **Stricter Sign-In and Verification Tokens**
   The signed tokens used for OAuth sign-in, Discord linking, the two-factor step and IP detection now accept only one spelling of their signature. Tokens already issued keep working. GitHub emails are also only treated as verified when GitHub says so explicitly.
@@ -561,7 +569,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[ENGINE]** **MTA-STS Policy Behind a Redirect Is Reported as Missing**
   RFC 8461 forbids following redirects when fetching an MTA-STS policy, so sending servers treat a redirected policy as absent. The scanner used to grade a same-host redirect as a valid policy and a redirect to another host as a connection failure. Both now produce the MTA-STS Policy File Missing finding.
 - [KeyRound] **[SECURITY]** **OAuth Sign-In Only Opens an Account That Verified Its Email**
-  Signing in with Google, GitHub or Discord no longer opens an existing account that lists the same email address but never verified it. It also no longer replaces the provider account already connected to it. Such sign-ins are refused, and the sign-in page says the address is already in use.
+  Signing in with GitHub or Discord no longer opens an existing account that lists the same email address but never verified it. It also no longer replaces the provider account already connected to it. Such sign-ins are refused, and the sign-in page says the address is already in use.
 - [UserCheck] **[SECURITY]** **Staff Invites Need a Verified Address**
   A staff invite now promotes an existing account only when that account has verified the invited email address. Otherwise the invite is refused, stays open, and a security alert is raised for admins.
 - [Timer] **[PERFORMANCE]** **Faster Staff Invite Acceptance Under Load**
@@ -587,9 +595,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[SELFHOST]** **Self-Hosted Email Links Use Your Own Domain**
   On an instance running the published Docker image, the links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link pointed at vulnradar.dev, which sent live tokens to a domain the operator does not own. They now use APP_URL, then NEXT_PUBLIC_APP_URL, as the running container sees it, and never the URL saved in Admin > Settings. Both compose files already pass NEXT_PUBLIC_APP_URL from .env. With a plain docker run or Kubernetes, set one of the two when the container starts.
 - [Key] **[FIXED]** **OAuth Redirects Follow the Runtime URL**
-  GitHub, Google, Discord and staff sign-in redirects on a pulled image were built from the URL baked in at build time. They now use the URL saved in Admin > Settings, then APP_URL, then NEXT_PUBLIC_APP_URL as the running container sees it, and still fall back to the address the request arrived on.
+  GitHub, Discord and staff sign-in redirects on a pulled image were built from the URL baked in at build time. They now use the URL saved in Admin > Settings, then APP_URL, then NEXT_PUBLIC_APP_URL as the running container sees it, and still fall back to the address the request arrived on.
 - [Lock] **[SECURITY]** **Only the Super Admin Can Change the Public URL**
-  Saving or resetting the public application URL in Admin > Settings now needs the super admin, and every refused attempt is written to the audit log. The value must be an https address with nothing after the domain and port, and no user name or password. Plain http is accepted only for localhost and 127.0.0.1. The saved URL only decides where GitHub, Google, Discord and staff sign-in return to. Links that carry a token never use it.
+  Saving or resetting the public application URL in Admin > Settings now needs the super admin, and every refused attempt is written to the audit log. The value must be an https address with nothing after the domain and port, and no user name or password. Plain http is accepted only for localhost and 127.0.0.1. The saved URL only decides where GitHub, Discord and staff sign-in return to. Links that carry a token never use it.
 - [Settings] **[PERFORMANCE]** **Admin Setting Changes Reach Every Part of the Server at Once**
   The server kept several separate copies of the settings cache, so after an admin saved a change some requests could see the old value for up to 30 seconds. There is now one shared cache, and a save clears it everywhere.
 - [Container] **[SELFHOST]** **Docker Quick Start Boots on a Fresh .env**
@@ -603,11 +611,11 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[SECURITY]** **Verification Links Only Work for the Address They Were Sent To**
   An email verification link now verifies only the address it was mailed to. If the account has moved to another address since, or the link is from before this change, it is treated as expired and asks for a new one. Changing your email also cancels every link sent to the old address at the same moment, so an old link can never verify the new address.
 - [KeyRound] **[SECURITY]** **Email Changes Re-Check Your Password More Strictly**
-  Changing your email or password now uses the same current-password check as the rest of the account settings, and refuses the change if your account cannot be looked up instead of letting it through. If the new verification email cannot be sent, the change still signs out your other sessions, and saving the change again sends a new link.
+  Changing your email or password now uses the same current-password check as the rest of the account settings, and refuses the change if your account cannot be looked up instead of letting it through. If the new verification email cannot be sent, the change still signs out your other sessions, and saving the change again sends a new link, at most one a day for each address.
 - [ShieldCheck] **[SECURITY]** **Staff SSO Needs a Verified Address**
   Staff single sign-on now opens a staff account only when that account has verified the email address the identity provider matched. Otherwise it gives the usual generic refusal and files a security alert for admins, which the alerts panel labels as a refused staff SSO sign-in.
 - [Lock] **[SECURITY]** **Sign-In Callbacks Refuse Unexpected States**
-  The Google, GitHub and Discord sign-in callbacks now refuse a signed state whose purpose or action they never issue, where they used to fall back to signing in. Connecting a Discord account also has to come from the same signed-in account that started it, and starting a Discord sign-in with any action other than connect or login is refused at once instead of after a trip through Discord.
+  The GitHub and Discord sign-in callbacks now refuse a signed state whose purpose or action they never issue, where they used to fall back to signing in. Connecting a Discord account also has to come from the same signed-in account that started it, and starting a Discord sign-in with any action other than connect or login is refused at once instead of after a trip through Discord.
 - [Webhook] **[SECURITY]** **Webhook Type Detection Checks the Real Host**
   Auto-detecting a webhook's type now looks at the URL's actual host. A URL that only mentions Slack or Discord somewhere, such as in a longer hostname, a path or a query string, is no longer treated as Slack or Discord and gets the generic payload instead.
 - [Package] **[ENGINE]** **Software Inventory Reads Where a Script Really Comes From**
@@ -671,7 +679,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[FIXED]** **New Email Addresses Are Checked Properly**
   Signing up now sends the verification email to the same cleaned-up address the account is created with (lowercased, surrounding spaces removed). A new address, at signup, in a staff invite, in a profile email change or in an email change made from the admin panel, must look like a real one: a single @, a domain with a dot in it, no spaces or control characters, at most 254 characters. So an address such as admin@localhost can no longer be given to a new account. Existing accounts can still sign in with their password and resend verification with the address they already have.
 - [UserCheck] **[FIXED]** **Email Change Spots Taken Addresses Regardless of Case**
-  Changing your email to an address another account already uses, written with different capital letters, is now refused with "Email is already in use" instead of failing with a server error.
+  Changing your email to an address another account already uses, written with different capital letters, is now recognized as that account's address instead of failing with a server error.
 - [Fingerprint] **[BREAKING]** **Staff SSO Requires the Provider to Confirm the Address**
   Staff single sign-on now trusts an email address only when the identity provider's token says it is verified. Before, a token with no such confirmation was accepted, and so was one that said "false" as text. If your provider leaves the confirmation out, which Microsoft Entra ID does unless you configure it, every staff SSO sign-in is now refused. Add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. A token that says the address is not verified is refused either way.
 - [ShieldAlert] **[SECURITY]** **Refused Staff SSO Sign-ins Alert Admins**
@@ -709,7 +717,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Timer] **[CLI]** **CLI No Longer Sends a Doomed Status Check Right Before Its Timeout**
   When the wait before the timeout ended a moment early, the CLI sent a status check with almost no time left, printed a status-check failure that never happened, and then checked a third time. It now waits out those last moments and makes one final check, so a scan that finishes right at the timeout is still reported as complete.
 - [UserCheck] **[FIXED]** **Mixed-Case Email Addresses Found Again**
-  Accounts whose email address was saved with capital letters before addresses were normalised can sign in with their password again, request a password reset, sign in with Google, GitHub, Discord or staff SSO, and receive, accept and decline team invites. Reset links go to the address on the account. Signing up with that address no longer tries to create a second account, and such an account can accept a staff invite without being asked for a password it has no field to enter.
+  Accounts whose email address was saved with capital letters before addresses were normalised can sign in with their password again, request a password reset, sign in with GitHub, Discord or staff SSO, and receive, accept and decline team invites. Reset links go to the address on the account. Signing up with that address no longer tries to create a second account, and such an account can accept a staff invite without being asked for a password it has no field to enter.
 - [UserCog] **[SECURITY]** **Staff Invites See Every Existing Account**
   Inviting staff now recognises an existing account or a pending invite whatever the letter case of the stored address, so the protection for the super admin account and the duplicate-invite check cannot be bypassed by an older mixed-case address.
 - [BookOpen] **[SELFHOST]** **Docs: Repo Review Limits and Staff SSO Upgrade**
@@ -729,7 +737,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Lock] **[SECURITY]** **Email Codes Take Your Password Exactly as Typed**
   Turning on email sign-in codes trimmed the password before checking it, so a password that starts or ends with a space was always refused. Every password on the Security tab is now sent exactly as typed.
 - [Shield] **[CHANGED]** **Security Tab Forms Open in Dialogs**
-  Changing or setting your password, generating new backup codes, setting up an authenticator app, turning on email codes and turning two-step verification off now each open in their own dialog with Save and Cancel. A failed attempt shows its message inside the dialog and keeps what you typed. Setting a first password on an account that signed up with Google, GitHub or Discord now shows on the tab straight away, so the next change asks for it.
+  Changing or setting your password, generating new backup codes, setting up an authenticator app, turning on email codes and turning two-step verification off now each open in their own dialog with Save and Cancel. A failed attempt shows its message inside the dialog and keeps what you typed. Setting a first password on an account that signed up with GitHub or Discord now shows on the tab straight away, so the next change asks for it.
 - [Fingerprint] **[IMPROVED]** **Authenticator Setup Drops Its Secret on Close**
   Closing the authenticator setup dialog in any way discards the half-finished setup key, and the key now has a copy button for apps that cannot scan the QR code.
 - [ShieldQuestion] **[IMPROVED]** **Password Change Explains What It Signs Out**
@@ -855,7 +863,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Zap] **[PERFORMANCE]** **Faster Public and Dashboard Reads**
   Public host reports, the host score trend, the dashboard and the health check do less database work per request. Health checks now share one database probe for up to two seconds.
 - [Network] **[API]** **API Version Discovery**
-  GET /api/version now includes an api block with the current version, the supported versions and any deprecation dates, so a client can tell what a server speaks. Additive; existing fields are unchanged. The shares list also adds limit and truncated, and the Shares page says when it is showing only part of your links.
+  GET /api/version now includes an api block with the current version, the supported versions and any deprecation dates, so a client can tell what a server speaks. The api block is additive; what the older fields now show to anyone who is not staff is under Server Version No Longer Public. The shares list also adds limit and truncated, and the Shares page says when it is showing only part of your links.
 - [ShieldQuestion] **[SELFHOST]** **One security.txt**
   A stale static security.txt was answering in place of the live one on the standard path. Self-hosted instances now publish their own security contact and their own address, with an expiry under one year.
 - [Users] **[ADMIN]** **Team Changes in the Audit Log**
@@ -883,9 +891,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [CheckCheck] **[ENGINE]** **Fewer Findings for Correct or Irrelevant Headers**
   A CSP that only sets frame-ancestors no longer gets frame-src and object-src findings, document-only headers are no longer demanded of JSON responses, the standard Pragma and Expires no-cache idioms are left alone, login pages are no longer told to add no-store, and duplicate CSP and clickjacking findings now merge into one.
 - [Package] **[ENGINE]** **SRI Findings Know Whose File It Is**
-  The page and third-party Subresource Integrity checks now compare a resource with the page. A site's own assets, its own subdomains and vendors that change their files on purpose (Tag Manager, Maps, reCAPTCHA, Google Fonts) are no longer reported by them. A third-party stylesheet with no integrity attribute is now one finding instead of two.
-- [Package] **[ENGINE]** **Medium SRI Finding Means a Hash Would Hold**
-  The medium SRI findings now fire only for a library loaded from a public CDN at an exact version. A host with cdn in its name no longer counts, and other third-party scripts are reported at low.
+  The page Subresource Integrity checks now compare a resource with the page. A site's own assets, its own subdomains and vendors that change their files on purpose (Tag Manager, Maps, reCAPTCHA, Google Fonts) are no longer reported by them. A third-party stylesheet with no integrity attribute is now one finding instead of two.
 - [FileSearch] **[IMPROVED]** **SRI Evidence Names the URLs**
   These SRI findings list the script or stylesheet URLs, up to three and then a count, instead of only saying how many there were.
 - [Code] **[FIXED]** **eval of a Constant String Is Not Reported**
@@ -957,13 +963,13 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Link2] **[SECURITY]** **Sign-In Forms Check Where They Send You**
   After a password or two-factor code is accepted, the forms only navigate to a path on this site, so a crafted link cannot send a freshly signed-in person somewhere else.
 - [Link2] **[FIXED]** **Your Destination Survives Sign-Up and Provider Sign-In**
-  A link that sent you to sign in now keeps its destination through the Google, GitHub and Discord buttons, the signup page, a two-factor prompt, a restarted two-factor step and the step after email verification, instead of landing on the dashboard.
+  A link that sent you to sign in now keeps its destination through the GitHub and Discord buttons, the signup page, a two-factor prompt, a restarted two-factor step and the step after email verification, instead of landing on the dashboard.
 - [Eye] **[ACCESSIBILITY]** **Password Show and Hide Buttons Announce Correctly**
   Show password buttons keep one name and report their state, so screen readers no longer hear a contradiction, and the two-factor code field now announces the step it belongs to.
 - [KeyRound] **[SECURITY]** **Linking a Sign-In Provider Asks for Your Password**
-  Connecting Google, GitHub or Discord to an existing account that has a password now requires entering it first, and an admin signed in as you can no longer link or disconnect one, or grant GitHub repo access, at all. An account created with a provider can connect only the identity already on it or one whose verified email is the account's address.
+  Connecting GitHub or Discord to an existing account that has a password now requires entering it first, and an admin signed in as you can no longer link or disconnect one, or grant GitHub repo access, at all. An account created with a provider can connect only the identity already on it or one whose verified email is the account's address.
 - [Lock] **[SECURITY]** **A Password Reset Removes Linked Sign-Ins**
-  Resetting your password now disconnects every linked Google, GitHub and Discord sign-in except the one that created the account, so a sign-in someone else attached cannot be used to get back in. Discord is told to revoke the tokens that were held for it.
+  Resetting your password now disconnects every linked GitHub and Discord sign-in except the one that created the account, so a sign-in someone else attached cannot be used to get back in. Discord is told to revoke the tokens that were held for it.
 - [MessageSquare] **[FIXED]** **Clearer Connect and Sign-In Messages**
   Granting repo access with a GitHub account already used by another VulnRadar account now reports that case instead of a generic retry, and the sign-in code email states the lifetime your instance is configured with.
 - [Webhook] **[SECURITY]** **Disconnecting Revokes Access at the Provider**
@@ -1027,9 +1033,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Eye] **[ACCESSIBILITY]** **Docs Readability**
   Body text is one size at every width, links are underlined at rest, and anchored headings no longer land far down the screen.
 - [Code] **[FIXED]** **API Docs Code Examples**
-  The curl, JavaScript and Python examples on the API reference now check every response, poll the scan status every few seconds with a deadline, and wait out a rate limit using Retry-After. The Python tab uses plain requests because the published vulnradar package targets the retired v2 API.
+  The curl, JavaScript and Python examples in the API quickstart now check every response, poll the scan status every few seconds with a deadline, and wait out a rate limit using Retry-After. The Python tab uses plain requests because the published vulnradar package targets the retired v2 API.
 - [Key] **[FIXED]** **API Docs Webhook and Key Guidance**
-  The API reference now says that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API Keys > Create key.
+  The API docs now say that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API keys > Create key.
 - [RefreshCw] **[SELFHOST]** **Self-Hosting Rollback**
   The rollback steps now restore over an existing database with the replace option, which works in one transaction. Only a managed database is dropped and recreated.
 - [Mail] **[SELFHOST]** **Example .env No Longer Locks Out the First Admin**
@@ -1037,7 +1043,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Server] **[SELFHOST]** **Upgrading, nginx and systemd Guides**
   Self-hosting has one Upgrading section for the prebuilt image and for your own build, an nginx example with what each header does, and a choice between the two up front. Setup has a real systemd unit and PM2 line, and serverless hosts are stated as unsupported.
 - [CheckCircle] **[SELFHOST]** **Setup Verification**
-  The setup guide now checks your own instance, shows how to create a key and poll a scan to completed, and uses one database user throughout.
+  The contributing guide's run-from-source steps check your own instance, show how to create a key and poll a scan to completed, and use one database user throughout.
 - [Settings] **[SELFHOST]** **Configuration Docs Say What Needs a Rebuild**
   The configuration page opens with a table of where each kind of value lives, and lists every NEXT_PUBLIC variable with what applies a change, so Turnstile, Stripe checkout and your own domain are marked as needing a source build.
 - [Settings] **[SELFHOST]** **Runtime Settings From the Environment**
@@ -1089,7 +1095,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Globe] **[FIXED]** **Page Reputation Finds Scans Stored With a Query String**
   The browser extension's page check now finds a public scan of the exact page even when that scan was stored with a query string or a different trailing slash, and it never returns the stored query string. Reputation lookups have their own higher rate limit, and a malformed host no longer counts against it.
 - [Key] **[API]** **Identity Check Reports the Key and Its Quota**
-  GET /auth/me with an API key now also says which key was used, with its name and scopes, and where you stand on today's scans and the key's request budget. Figures can lag by up to 30 seconds. It is limited to 60 checks a minute per key and answers 429 with Retry-After past that. Reputation answers add the scan's public id, POST /scan/verify accepts scanId, POST /scan/discover accepts progressToken, and every rate-limited answer on these routes carries Retry-After. All additive on v3.
+  GET /auth/me with an API key now also says which key was used, with its name and scopes, and, when the figures can be read, where you stand on today's scans and the key's request budget. Figures can lag by up to 30 seconds. It is limited to 60 checks a minute per key and answers 429 with Retry-After past that. Reputation answers add the scan's public id, POST /scan/verify accepts scanId, POST /scan/discover accepts progressToken, and every rate-limited answer on these routes carries Retry-After. All additive on v3.
 - [Bot] **[FIXED]** **AI Switch and Live Plan Limits Respected**
   Repository scans no longer send source code to the AI when AI is switched off in your settings, and the result says so. Paid plans still get the secret scan, and the free plan is told why the scan cannot run. The Developer tab's API key limit and the billing tab's scans per day now show the limits your plan actually has, including admin changes, gifts and staff access, and an unlimited plan reads Unlimited scans.
 - [Activity] **[API]** **Records Which API Version Each Key Calls**
@@ -1103,7 +1109,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Radar] **[ENGINE]** **Refused Pages Are Not Graded as Your Site**
   The engine tells a page the site served apart from a bot challenge, a refusal (401, 403, 407, 429 or 451), a server error and a redirect that never reaches a page. When a site answers the scanner with a load balancer's 403, a proof-of-work 503, a server error or a redirect the scanner will not follow, that response is no longer graded as your page. The scan says the page was not checked and records the status and server that answered. In a crawl, one refused link among pages that were read is listed with its status and no longer marks the whole crawl as unfinished.
 - [Radar] **[ENGINE]** **One User-Agent for the Page Fetch**
-  The page fetch of URL, crawl, bulk and demo scans now sends the same Mozilla/5.0 (compatible; VulnRadar/1.0) User-Agent, with the contact URL, as the checks that follow it, so fewer sites refuse the scan. A rule matching VulnRadar/1.0 covers every scan request except the optional AI verification probe, which still sends VulnRadar-AI/1.0 for now.
+  The page fetch of URL, crawl, bulk and demo scans now sends the same Mozilla/5.0 (compatible; VulnRadar/1.0) User-Agent, with the contact URL, as the checks that follow it, so fewer sites refuse the scan. A rule matching VulnRadar/1.0 covers every scan request, the optional AI verification probe included.
 - [Target] **[SECURITY]** **Per-Site Scan Limits on Every Path**
   Authenticated scans and scheduled scans now count against the hourly per-site limit that URL, crawl and bulk scans already honour, and verified domain owners are still exempt. A scheduled run over the limit waits for its next occurrence instead of being disabled. Anonymous demo scans have a separate, smaller limit per site.
 - [Layers] **[API]** **Clearer Limits on Bulk and Authenticated Scans**
@@ -1126,8 +1132,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The Rails check now needs the real _app_session key shape, so Laravel and CodeIgniter session cookies are no longer called Rails. The Laravel check no longer claims ci_session and reads the Secure flag from the cookie attributes instead of any text on the line.
 - [Code] **[ENGINE]** **JavaScript Cookie Write Checks Read the Cookie Name**
   The document.cookie checks now look at the name being written instead of any word in the value, so a variable called token no longer counts. They ignore Set-Cookie headers, which the per-cookie checks already cover, and only flag session-like cookies.
-- [Package] **[ENGINE]** **Legacy SRI Checks Stop Flagging Your Own Files**
-  The legacy missing-integrity checks for scripts and stylesheets now ignore assets served from your own site (including www, subdomains and written-out default ports) and mutable vendor scripts, and name the exact URLs that lack a hash.
 - [Link2] **[ENGINE]** **Reverse Tabnabbing Check Only Reports Real Risk**
   A plain target=_blank link is no longer reported, since every current browser already blocks window.opener for it. The remaining check fires only for rel=opener or named targets pointing at another site, and the older duplicate check no longer reports.
 - [KeyRound] **[FIXED]** **Login Autocomplete Accepts Email and WebAuthn**
@@ -1155,9 +1159,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bot] **[IMPROVED]** **AI Verification Knows More False-Positive Patterns**
   The verifier now recognises first-party scripts flagged for missing integrity, plain target=_blank links, Laravel cookies mistaken for Rails, XSRF-TOKEN cookies, public-by-design tokens and bundler idioms, and it covers client-side, supply-chain, vibe-code, host-validation, reputation and active-probe findings.
 - [Package] **[ENGINE]** **Software Inventory Fingerprint Engine**
-  The groundwork for detecting far more software from a scan is in place. Evidence from headers, cookies, meta tags, scripts and page markup is weighted and combined into a confidence score, and products can imply others, such as Laravel implying PHP. Nothing in the scan output changes yet.
+  The groundwork for detecting far more software from a scan is in place. Evidence from headers, cookies, meta tags, scripts and page markup is weighted and combined into a confidence score, and products can imply others, such as Laravel implying PHP. Scans now build their software inventory with it, as Software Inventory Recognizes Panels and Frameworks describes.
 - [Package] **[ENGINE]** **Version Trust Levels**
-  The new fingerprint engine gives each detected version a kind (exact, major only, partial or prerelease), so that once it is wired into scans only exact versions are sent to vulnerability databases. That keeps a major-only version such as Drupal 10 from being matched against every advisory for that major line. Nothing in the scan output changes yet.
+  The new fingerprint engine gives each detected version a kind: exact, major only, partial or prerelease. What each kind is used for is under Fewer False CVE Matches From Software Versions.
 - [Search] **[API]** **Async Probes in Finding Types**
   The finding types list now includes the checks that run live during a scan (email, DNS, certificate and exposed-file probes), each with the id prefix its findings start with. Entries that only document a finding reported under another id are marked as not emitted and name the ids a scan reports. Existing rows are unchanged, so this only adds rows, and the count now includes the live probes.
 - [BookOpen] **[ADDED]** **Fix Guide Links on Findings**
@@ -1167,7 +1171,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Gauge] **[CHANGED]** **Lower Severity for Missing MX and robots.txt Paths**
   A missing MX record and sensitive paths listed in robots.txt are now reported as low severity instead of medium, since neither exposes anything on its own. Their finding ids do not change.
 - [Layout] **[IMPROVED]** **Groundwork for Info Hints**
-  A small info button that can sit beside a heading and hold an explanation the reader can skip is now part of the interface kit, with a slot for one in admin panel headers. It opens on hover, tap, click or keyboard focus, closes on Escape, an outside press or a scroll, and gives screen readers the same text as the button's description. No page uses it yet.
+  A small info button that can sit beside a heading and hold an explanation the reader can skip is now part of the interface kit, with a slot for one in admin panel headers. It opens on hover, tap, click or keyboard focus, closes on Escape, an outside press or a scroll, and gives screen readers the same text as the button's description. The profile tabs, Admin Settings and the shares, tags and assets rows now use it.
 - [ShieldCheck] **[SECURITY]** **Every API Write Is Origin-Checked**
   State-changing requests to any API path are now refused unless they come from this site, not only those under the v3 prefix. An API key only waives that check on the public API, and it is stripped from requests to dashboard routes. A signed-out API call now gets a JSON 401 instead of a redirect to the login page; browser navigations still go to the login page. Error responses from this layer now include an error code and the request id.
 - [Search] **[API]** **Unknown API Paths Answer in JSON**
@@ -1207,7 +1211,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Crosshair] **[SECURITY]** **Discovery and Port Refresh Respect the Blocklist**
   Finding pages for a crawl and refreshing a scan's port sweep now refuse a blocked domain. Page discovery also counts against the per-target scan limit, like the crawl itself, and a form login during discovery needs the same server proof as a port sweep.
 - [Gauge] **[SECURITY]** **Feedback Can No Longer Be Used to Undermine a Check**
-  A check's accuracy is now counted in distinct people, never in rows, so one account or the AI verifier's suggestions can no longer lower a check's confidence on other customers' scans. Marking results is rate limited and only accepts a finding the named scan reported. In v3, POST /scan/feedback now requires scanHistoryId.
+  A check's accuracy is now counted in distinct sites, never in rows, and marking a check noisy takes verdicts from at least three people, so one account or the AI verifier's suggestions can no longer lower a check's confidence on other customers' scans. Marking results is rate limited and only accepts a finding the named scan reported. In v3, POST /scan/feedback now requires scanHistoryId.
 - [CheckCircle] **[FIXED]** **False Positives Stay Dismissed on Every Rescan**
   A finding you mark false positive stays out of the summary, the count, the risk score and the grade on every later single-page or signed-in scan of the same site, not only on the scan you marked. The grade and badge update as soon as you mark it. Accepted risks still count toward the grade. The public host report still describes every finding.
 - [Fingerprint] **[ENGINE]** **Finding Ids Stay Put**
@@ -1215,13 +1219,13 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Activity] **[ADDED]** **Scans Record What Changed Since Last Time**
   Each scan now stores which findings are new and which were fixed since your previous completed scan of the same URL, ready for the result view to show.
 - [KeyRound] **[SECURITY]** **Email Confirmation for Accounts Without a Password**
-  Accounts that sign in with Google, GitHub or Discord and have no password now confirm security changes with a code emailed to them: setting a password, changing the email address, changing two-step settings, generating backup codes, linking another sign-in provider, deleting the account and staff actions. Before, a stolen session was enough to make any of these changes.
+  Accounts that sign in with GitHub or Discord and have no password now confirm security changes with a code emailed to them: setting a password, changing the email address, changing two-step settings, generating backup codes, linking another sign-in provider, deleting the account and staff actions. Before, a stolen session was enough to make any of these changes.
 - [Smartphone] **[SECURITY]** **Remembered Devices Stored as a Hash**
   Remembered devices are now stored as a one-way hash, so a copy of the database can no longer be used to skip two-step sign-in. A device remembered before this update asks for the second step once more.
 - [Mail] **[FIXED]** **Email Codes Check the Inbox First**
   Turning on email sign-in codes now sends a code you enter back before anything changes, and the option is not offered on a server that cannot send email. A mistyped address or missing mail setup can no longer lock you out.
 - [Fingerprint] **[FIXED]** **Two-Step Sign-In With Two Sign-Ins in Progress**
-  Two-step sign-in no longer fails when a password sign-in and a Google, GitHub or Discord sign-in were started in the same browser. The code is now sent for, and checked against, the most recent one. Signing in also no longer cancels a confirmation code already on its way for a security change.
+  Two-step sign-in no longer fails when a password sign-in and a GitHub or Discord sign-in were started in the same browser. The code is now sent for, and checked against, the most recent one. Signing in also no longer cancels a confirmation code already on its way for a security change.
 - [MailOpen] **[SECURITY]** **Email Changes Wait for Confirmation**
   Changing your email address now takes effect only when you open the link sent to the new address. Until then you keep signing in and getting mail at your current address, and that address gets a security notice once the change goes through. If another account takes the new address first, the change is cancelled. If an admin changes the account's address in the meantime, the waiting change is cancelled and its link stops working, so opening it later cannot swap the old pending address back in.
 - [UserCog] **[FIXED]** **Long Display Names**
@@ -1263,7 +1267,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [KeyRound] **[ADMIN]** **Password Lockout Counts Wrong Passwords Only**
   The admin re-auth limit now counts only wrong passwords on actions that ask for one, so notes, badges and multi-field saves no longer lock a moderator out partway through.
 - [CalendarClock] **[FIXED]** **Disabling an Account Pauses Its Scheduled Scans**
-  Disabling an account now pauses its scheduled scans, and enabling it again resumes the same ones on their normal schedule. Schedules the owner paused stay paused.
+  Disabling an account now pauses its scheduled scans, along with the emails and webhooks they sent, and enabling it again resumes the same ones on their normal schedule. Schedules the owner paused stay paused. A scheduled run is shared with a team only while its owner is still on that team.
 - [Bell] **[SECURITY]** **Staff Notices Follow the 2FA Policy**
   Site notices written for staff or for admins are no longer shown to a staff account that the two-factor requirement has locked out of the admin panel, or to a session that still carries a role the account has since lost.
 - [FileSpreadsheet] **[SECURITY]** **Audit Log Export Is Safe to Open in a Spreadsheet**
@@ -1291,7 +1295,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Code] **[FIXED]** **Cookie Fix Examples That Actually Work**
   The SameSite example on the cookie check pages recommended a cookie prefix combination browsers silently reject. It is corrected, and the Secure, HttpOnly and SameSite pages now show the setting for Django, Flask, Rails, Laravel, Spring Boot, PHP and ASP.NET Core.
 - [Gauge] **[CHANGED]** **Severity Recalibrated on Nine Heuristic Checks**
-  Findings for Vary: Cookie, Vary: Origin, a missing SameSite attribute, eval() on a non-literal value, document.write(), weak password policy and hardcoded http URLs are now low severity, the form CSRF heuristic is medium, and a missing rate-limit header is informational, because none of them proves an exploitable flaw on its own. Scores for scans that hit these checks can rise slightly.
+  Findings for Vary: Cookie, Vary: Origin, a missing SameSite attribute, eval() on a non-literal value, document.write(), weak password policy and hardcoded http URLs are now low severity, the form CSRF heuristic is medium (low for a password form on a page with no session cookie), and a missing rate-limit header is informational, because none of them proves an exploitable flaw on its own. Scores for scans that hit these checks can rise slightly.
 - [BookOpen] **[FIXED]** **Wrong CWE Tags Removed, Compliance Labels Updated**
   Three check pages no longer carry a CWE that described a different weakness, so SARIF and compliance exports route them correctly, and the compliance report now cites PCI DSS 4.0.1 and OWASP ASVS 4.0.3.
 - [Server] **[IMPROVED]** **Apache and Caddy Rules for Exposed .env Files**
@@ -1351,7 +1355,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
   Scans from the browser extension were public. The extension never says whether a scan should be public, so the server used your account default, which is public unless you changed it, and the findings appeared on the public page at /host/<hostname> for anyone to read without signing in. That included the auto-scans it runs on sites you only visited. The server now recognises a request from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch-Site header only a browser sends (the CLI and Node scripts do not). A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. This covers copies of the extension that are already installed. Scans that were already public stay public: open one from History and switch it to private to take it off the host page.
 - [Timer] **[SECURITY]** **Scheduled Scans Are Private**
-  A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.
+  A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now unless the schedule is set to public. You can still make a single run public from its menu in History.
 - [Lock] **[CHANGED]** **Plain Words Where a Scan Can Become Public**
   The scan form's privacy switch and the account setting now say what public means: anyone can read the findings on the public host page without signing in. The scan form shows it on phones as well, where the hint used to be hidden.
 - [Database] **[SELFHOST]** **Two Privacy Controls for Self-Hosters**
@@ -1361,7 +1365,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [ShieldCheck] **[SECURITY]** **Staff Two-Factor Is On by Default**
   Require 2FA for staff is now on for new installs, so a staff account without two-factor is refused by the admin panel until it enrols. An upgrade whose staff include an account without two-factor keeps it off, saved as an explicit setting, and the server log says how many accounts still need it. An ENFORCE_STAFF_2FA value set in the environment always wins over that default.
 - [Shield] **[SECURITY]** **Sign-In Cookies Under the __Host- Prefix**
-  Over HTTPS the session cookie is now __Host-vulnradar_session, the cookie that returns an administrator from an impersonation is __Host-imp_return_session, and the cookies that bind a Google, GitHub, Discord or staff single sign-on flow to your browser carry the same prefix. A browser accepts these only from this exact site, so a hostile or taken-over subdomain can no longer sign you into someone else's account. An install running without HTTPS keeps the plain names.
+  Over HTTPS the session cookie is now __Host-vulnradar_session, the cookie that returns an administrator from an impersonation is __Host-imp_return_session, and the cookies that bind a GitHub, Discord or staff single sign-on flow to your browser carry the same prefix. A browser accepts these only from this exact site, so a hostile or taken-over subdomain can no longer sign you into someone else's account. An install running without HTTPS keeps the plain names.
 - [KeyRound] **[BREAKING]** **Everyone Signs In Again Once After Upgrading**
   Upgrading to 4.0.0 signs every user out once, because over HTTPS the old session cookie name is no longer read. Signing back in sets the new cookie. A sign-in that was halfway through when the upgrade happened has to be started again.
 - [FileText] **[CHANGED]** **Privacy Policy Names the Real Cookies**
@@ -1393,7 +1397,901 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Database] **[SELFHOST]** **Database Commands Follow the TLS Requirement**
   The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true, whatever NODE_ENV is, so an install run from source is covered too. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.
 - [FileDown] **[FIXED]** **Re-Downloading Your Last Export Saves the File Again**
-  The Re-download button on the Privacy tab saved your last data export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.
+  The Re-download button for your data export, now in the Data section of account settings, saved your last export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.
+- [Shield] **[SECURITY]** **Badge Links No Longer Reveal Private Rescans**
+  A site badge, and the report, screenshot and preview card behind it, now only follow the newest scan that is public and was not run behind a login. Before, a later private or logged-in rescan of the same site was shown to anyone holding the badge link.
+- [Share2] **[SECURITY]** **Only a Scan's Owner Can Publish It**
+  Creating a share link, listing a scan in the public directory and making a scan public are now limited to the person who ran it. Teammates can still edit notes and revoke links. Unfinished or failed scans can no longer be shared, and their old links and badges no longer show a clean result or appear in the public directory.
+- [Tag] **[SECURITY]** **Community Badge Pages Hide Typed Tags**
+  When a site badge shows a scan someone else ran, the page now shows only the tags generated from its findings, not the tags that person typed, which could name a client or a ticket.
+- [RefreshCw] **[FIXED]** **Clearer Message When a Shared Report Fails to Load**
+  A shared report that cannot load because of a connection problem or a server error now says so and offers Try again, instead of telling the recipient the link was revoked.
+- [Link2] **[IMPROVED]** **External URLs Pinned**
+  The addresses that other services hold for VulnRadar (sign-in callbacks, the Stripe webhook, stored avatar links) are now built from one list and checked by tests against fixed strings, so a later API version change cannot move them.
+- [BarChart3] **[ENGINE]** **Check Accuracy Counts Sites, Not Rows**
+  The engine feedback numbers now count how many different sites called a check wrong. One site rescanned many times no longer looks like dozens of reports. A person's verdict on a site overrides the AI's, and the AI alone can never mark a check as noisy.
+- [Gauge] **[IMPROVED]** **Confidence Discount Has a Floor**
+  When feedback marks a check as noisy, its findings' confidence is lowered but never below 30, so a check that is mostly wrong no longer shows a near-zero confidence on a finding that still carries its full severity.
+- [ShieldCheck] **[ENGINE]** **One Finding per CSRF Problem**
+  Three overlapping CSRF checks (cookie-no-csrf-token, vibe-missing-csrf and sensitive-form-no-csrf) are retired and their /checks pages redirect to page-form-missing-csrf-token, so a missing token is reported once. The remaining check now fires only when a forged cross-site request would carry a session cookie with SameSite None or no SameSite, or when the form has a password field. Anonymous forms such as carts, newsletters and locale pickers, forms with a token under a common name (sesskey, form_key, _wpnonce and others), and forms that post to another origin no longer fire.
+- [Bug] **[FIXED]** **Fewer False Positives in Code and Password Checks**
+  The hardcoded http:// check now looks only at inline scripts on HTTPS pages that use the URL as a request target, so XML namespaces, template links and onion addresses no longer trip it. The weak password policy check judges each form separately and never fires on a login form. The broad cookie domain check looks only at session cookies, so edge cookies and CSRF tokens no longer fire.
+- [Layers] **[IMPROVED]** **Prototype Pollution Reported Once**
+  The two prototype pollution detectors now share a duplicate group, so the same pattern is one finding instead of two.
+- [ServerCrash] **[ENGINE]** **JSON Answers No Longer Graded as HTML Pages**
+  A JSON or plain-text response is no longer reported as an HTML page with missing doctype, framing, charset and permissions policy findings. A 404 or 410 page is still graded as a page. Server-level facts such as HSTS, Server, CORS, nosniff, cookies and plain HTTP, and every check that looks for something a response exposes, such as a takeover banner or an open Elasticsearch root, still run on any answer.
+- [FileSearch] **[ENGINE]** **Scans Record Which Response Was Graded**
+  Scan results now record the status, content type and verdict of the response the page checks were graded on.
+- [Table2] **[ADMIN]** **Engine Feedback Shows Who Said What**
+  The Check Accuracy table in the admin Engine Feedback panel now counts people's verdicts in sites rather than rows, so a check wrong on many sites reads differently from one wrong on a single site that keeps being rescanned. The AI verifier's verdicts sit in their own AI hosts, AI FP hosts and AI rows columns and never count toward a check's rate. Checks only the AI verifier has weighed in on now appear as rows, and retired checks carry a Retired badge and no longer count as needing attention.
+- [FileText] **[ADMIN]** **Audit Log Can Record More Than Staff Actions**
+  The audit log now records who acted (staff, a user, the system or an integration), how serious the event is, a target that is not an account, the request it came from and structured detail. Existing entries read as staff actions at normal severity, and an older release can still write to the upgraded table.
+- [Zap] **[PERFORMANCE]** **Faster Audit Log Filtering**
+  New indexes cover filtering the audit log by action, by kind of actor, by entries that need attention and by request, so these lookups stay fast as the log grows.
+- [ShieldAlert] **[ADMIN]** **Content Moderation Answers the Right Status**
+  The hosts and shares moderation endpoints now return 403 to a signed-in account that lacks the content permission and keep 401 for no session. Unlisting or revoking a share only accepts a real positive scan id, so a boolean or null can no longer hit scan 1 or 0.
+- [MessagesSquare] **[ADMIN]** **AI Chats Sort and Filter the Whole Table**
+  In the AI Chats admin panel, sorting by messages or last active and splitting signed-in from guest conversations now work across every page instead of only the page loaded, and the tiles show whole-table counts.
+- [Lock] **[SECURITY]** **AI Conversation Uploads Are Capped as They Stream**
+  The AI chat conversation save endpoint now stops reading an oversized body at the size limit instead of buffering it first, on every install type.
+- [BookOpen] **[IMPROVED]** **The Assistant Now Reads Whole Docs Pages**
+  The AI assistant's copy of the documentation now keeps every paragraph, API note and error code, every table, and the code samples inside callouts. A sentence that quotes a number from a setting, such as a timeout ceiling, now says the number instead of leaving a gap.
+- [Settings] **[ADDED]** **The Assistant Knows Every Setting**
+  The assistant can now answer questions about any admin setting: what it does, its default, and the range it accepts, grouped the way the admin panel groups them.
+- [Wrench] **[CHANGED]** **Build Fails on a Docs Table It Cannot Read**
+  The documentation build now fails when a docs table is neither readable from source nor in the generated snapshot, instead of silently leaving it out of the assistant's knowledge.
+- [Search] **[SELFHOST]** **Docs Search Index Is Generated With the Docs**
+  A search index with a line of text for each docs page and section is now built alongside the AI knowledge files, and CI fails if it is out of date.
+- [CalendarClock] **[IMPROVED]** **Consistent Dates in Admin and History**
+  Dates in the admin panel, scan history, compare view and save confirmations now all print in one format, and an unreadable date shows as Unknown date instead of Invalid Date.
+- [Image] **[IMPROVED]** **One Discord Icon Everywhere**
+  The Discord logo on the sign-in buttons, social tab, connected modal and webhook format badge now comes from one shared icon.
+- [Keyboard] **[ACCESSIBILITY]** **Pagination Works With a Keyboard and Screen Reader**
+  Page controls are now a labelled navigation region. Each page-size button says what it does, the new range is announced when you change page, and the Next and Last buttons stay focusable on the final page instead of dropping your place.
+- [Menu] **[ACCESSIBILITY]** **Tabs and Menus Show Where Keyboard Focus Is**
+  Tabs now draw a focus ring, and the highlighted row in menus and dropdowns has a visible inset ring in both themes.
+- [Bell] **[ACCESSIBILITY]** **Notification Toasts Wait for You**
+  Site toasts pause while you hover or focus them, stay up longer when they carry a link, and no longer count as dismissed for 30 days just because they timed out. Only pressing the close button does that.
+- [Palette] **[ACCESSIBILITY]** **Severity Colours, Links and Dialogs Meet Contrast and Focus Rules**
+  Severity badges and link text now clear AA contrast in both themes, links in the legal pages are underlined, every progress bar has a name a screen reader can read, a drag that ends outside a dialog no longer closes it and discards what you typed, and the page behind a dialog is properly disabled.
+- [Newspaper] **[IMPROVED]** **Every Release Has Its Own Page**
+  The whole changelog is now readable without scripts. Each release has a permanent page at /changelog/<version> whose heading names the product and version, and the older releases sit on numbered pages with newer and older links. Load more still works on top. A very large release shows as a summary card in the lists and opens in full on its own page.
+- [FileText] **[ADDED]** **Changelog Atom Feed**
+  Subscribe to new releases at /changelog/feed.xml. Every changelog page advertises the feed, and the newest 20 shipped releases are in it.
+- [Globe] **[IMPROVED]** **Changelog Pages in the Sitemap**
+  Every changelog page and every release page is listed in the sitemap. A release page carries the date that release shipped and the changelog list pages the date of the newest one, so search engines can find and date each one.
+- [Search] **[FIXED]** **Literal Search in the Assistant's Scan Lookup**
+  Asking the assistant to list your scans for an address containing % or _ now matches those characters literally, instead of listing every scan or matching any character.
+- [Mail] **[FIXED]** **Accurate Failed-Payment Email**
+  The first failed-renewal email only warns that a second failure cancels the plan when that will actually happen. Staff accounts, gifted plans and invoices that are not renewals keep the retry notice without the cancellation warning.
+- [MailOpen] **[SECURITY]** **Stricter Email Addresses at Sign-Up**
+  New email addresses can no longer contain commas, semicolons, colons, quotes, backslashes, parentheses or brackets, which some mail systems read as several recipients. Existing accounts sign in exactly as before.
+- [Database] **[SELFHOST]** **One Backup at a Time Across the Whole Server**
+  A scheduled backup and one started from the admin panel now share one job record, so the server never runs two database backups at once.
+- [AlertTriangle] **[API]** **API Errors Page**
+  A new page lists every error code the API returns, the status it travels with, whether to retry, and what to do about it. It is generated from the same list the server uses, so it cannot drift.
+- [Timer] **[IMPROVED]** **Rate Limits Page Rewritten**
+  The page now explains the two daily counters, when each resets, what each call spends, the per-target limit, concurrent scans per plan and the exact 429 bodies. Its retry sample now waits at least as long as Retry-After.
+- [Code] **[IMPROVED]** **API Playground Fixes**
+  Each operation shows whether it takes an API key or nothing, and public operations are sent without a key. There is a filter, groups, deep links, and a confirmation before a delete or a scan.
+- [Copy] **[FIXED]** **Playground Code Samples**
+  Copied samples now use full URLs, and quotes, newlines and backslashes in a request body no longer break the cURL, Python, Go, PHP or Ruby versions. The prefilled scan body no longer asks for a port scan that needs a verified domain.
+- [ShieldCheck] **[SECURITY]** **Updater signatures fail closed**
+  The in-app updater now refuses a release that is missing either signature bundle. It verifies the checksum file's signature before trusting any hash and only accepts signatures made by the release workflow from main or a version tag. On a host without cosign the update stops unless the operator sets VULNRADAR_UPDATER_ALLOW_UNSIGNED, and an update installed that way is marked unsigned in the admin panel.
+- [Settings] **[SELFHOST]** **Updates keep your config and files**
+  Updating from the admin panel now merges your edits to config-values.ts into the new release's copy and saves a backup first. If both changed the same lines, it stops before changing anything. Files you added, such as a custom logo, are no longer deleted, public/local is never touched, and .env.example now arrives with each release. The update from 3.9 to 4.0.0 still runs the 3.9 updater, so before that one update back up config-values.ts and anything you added under public, and run npm ci --include=dev before npm run build.
+- [Package] **[FIXED]** **Updater installs build dependencies**
+  The in-app updater now installs dev dependencies too, so the npm run build it asks you to run afterwards no longer fails on a production server.
+- [CalendarClock] **[FIXED]** **Scheduled scans stay on when a site's DNS fails**
+  A scheduled scan whose site name briefly fails to resolve now counts as a failed run and emails you once, instead of switching the schedule off for good. Cancelling a scheduled run no longer counts as a failure or sends a failure email.
+- [CalendarClock] **[IMPROVED]** **Schedules say why a run was skipped**
+  Each schedule now records what happened on its last run, including when it was skipped for your plan, your daily limit, too many scans already running or the site's rate limit. You get one email on the first skip. A run held back by too many running scans is retried a few minutes later instead of waiting for the next slot.
+- [CalendarClock] **[CHANGED]** **Schedules keep the scan's own settings**
+  Scheduled runs now use the privacy, mode, scanner, port scan and screenshot settings stored on the schedule, and a deep schedule crawls the site up to your plan's page limit. Scheduled passes no longer overlap, and every scheduled run is charged against the daily scan limit before it starts.
+- [ShieldAlert] **[SECURITY]** **Scanned pages can no longer steer AI verification**
+  Text on a scanned page or in a scanned repository is now handed to the AI as data, and a page that tries to talk to the verifier gets an uncertain verdict. AI verdicts no longer lower a site's public safety rating, danger score or badge. Only your own verdicts do.
+- [KeyRound] **[SECURITY]** **Saved AI key that no longer decrypts**
+  If your saved AI key can no longer be read, verification, summaries, tag suggestions and repository reviews are refused, each saying why, with a warning in your AI settings. Your scans are no longer sent to the instance's AI in its place.
+- [Globe] **[SECURITY]** **Public host report summaries**
+  A host's public report shows an AI summary only when the scan's owner has verified the domain, so another account cannot put words on a site's public page.
+- [Bug] **[FIXED]** **File as GitHub issue**
+  Issues filed from a scan no longer include the URL's query string, and finding titles can no longer mention people, link elsewhere or reference other issues.
+- [GitMerge] **[FIXED]** **Clear errors from GitHub repo scans**
+  A repository scan now says what went wrong when GitHub refuses it: an expired connection asks you to reconnect, a missing or inaccessible repository answers 404, an empty repository or an unknown branch answers 422, and a GitHub rate limit answers 429 with Retry-After. All of these used to be a generic server error. Applies to the v3 endpoint and carries into v4.
+- [Package] **[FIXED]** **Monorepo packages are reviewed**
+  Repository scans no longer skip every packages directory, so the source of a JavaScript monorepo is reviewed. Lockfiles such as package-lock.json and pnpm-lock.yaml are skipped by name. The result gives the number of files the size limits left out and warns when GitHub listed only part of the repository.
+- [GitMerge] **[ADDED]** **Scan a branch, tag or commit from /repos**
+  A repository's page has an optional Ref field beside Rescan. Leave it empty for the default branch, and the result shows which ref was scanned. A saved repository scan can be filed as a GitHub issue from the same page, the way a URL scan can.
+- [Search] **[ACCESSIBILITY]** **Repository picker announces loading**
+  The repository picker tells screen readers when the list is loading, when it has arrived and when it failed, and it uses the same search field as the other lists.
+- [Bell] **[FIXED]** **Crawl alerts only on what is new**
+  A crawl compared itself with its own start page, so the critical and high regression email and the scan.regressed webhook fired on every crawl, CI crawl runs included. A crawl is now compared with the previous crawl of the same site.
+- [BarChart3] **[FIXED]** **Host score trend shows one point per crawl**
+  A crawl's per-page rows no longer flood the host score-trend chart. Filter History to one host and its risk score over time is charted from all of your scans of it, private ones included.
+- [Shield] **[SECURITY]** **Crawl software inventory stays within one crawl**
+  Detected software was shared between scans of the same host for five minutes, so one user's signed-in crawl could show components on another user's public crawl and report CVEs the site no longer had. Each crawl now builds its inventory from its own pages only.
+- [Layers] **[FIXED]** **Stable crawl finding ids and no duplicate start page**
+  Merged crawl findings get the same id on every crawl regardless of page order, and a start URL with a trailing slash or fragment is no longer scanned, charged and listed twice. A crawl also applies your false-positive verdicts to its score. Crawl finding ids change once with this release, so earlier triage marks on crawl findings do not carry over.
+- [Gauge] **[FIXED]** **Bulk scans no longer block single scans**
+  The URLs waiting in a bulk batch used to each count as a running scan, so a single scan was refused and scheduled scans were skipped until the whole batch drained. Only the URL actually being scanned counts against your concurrent scan limit now.
+- [Mail] **[CHANGED]** **One summary email per bulk scan**
+  A bulk scan now sends a single summary email when the batch finishes, instead of one scan-complete email per URL. Critical and high severity alerts still arrive per URL.
+- [Webhook] **[ADDED]** **Webhook event filters**
+  Each webhook now chooses whether it gets every completed scan or only new critical and high findings, and through the API it can also set a minimum severity. New Discord and Slack webhooks start on new critical or high findings only, so an hourly schedule no longer posts all day. Existing webhooks keep getting both.
+- [Webhook] **[CHANGED]** **Failing webhooks pause themselves**
+  A webhook whose endpoint keeps failing now sends you one email for the streak instead of one per scan, and pauses itself after 5 failed deliveries in a row, or at once if the endpoint answers 410 Gone. Only failures a second try can fix are retried. The webhook list shows the failure streak and marks a webhook paused by the system.
+- [ShieldCheck] **[SECURITY]** **Alert when a webhook is changed**
+  Changing a webhook's address, type, team or paused state now emails the person who created it, even when a teammate made the change. Renaming it does not.
+- [Webhook] **[FIXED]** **Webhook list and delivery log fixes**
+  Creating a webhook with a name that is not text now returns a clear error instead of a server error, and long names are shortened to 100 characters. The delivery log no longer shows one webhook's attempts under another when you open two quickly, and screen readers hear it load.
+- [Pencil] **[IMPROVED]** **Edit a recurring scan instead of recreating it**
+  A recurring scan now has an Edit button. Change its address, how often it runs, the time of day and what it scans without deleting it, so it keeps its team and history. Only the schedule's owner can change the address and what it scans.
+- [CalendarClock] **[IMPROVED]** **Recurring scans say why a run was skipped**
+  Each recurring scan shows a status line when its last run did not produce a scan, for example that hourly needs a higher plan or that the last runs failed 3 in a row, and links to that site's history.
+- [Lock] **[ADDED]** **Recurring scans carry privacy and scan options**
+  Choose whether a recurring scan's results are private or public, whether it scans the start page or crawls the site, and whether it takes a screenshot, scans ports or limits the scanners. A schedule with no choice stays private, and one started from a scan's menu starts from that scan's visibility, port scan and screenshot settings. Port scans only run against a domain you have verified.
+- [Code] **[API]** **Schedules API returns outcomes and options**
+  The v3 schedules endpoint now returns each schedule's last outcome, its reason, its failure streak and its scan options. PATCH accepts frequency, time of day, address and the options, and recomputes the next run when the timing changes.
+- [Settings] **[ADMIN]** **Clearer settings help**
+  The admin settings now describe what they really do: feedback retention keeps a user's false-positive verdicts, the email switch never holds back security mail, the alert webhook sends Slack and Discord their own message formats, and scheduled backups are due whenever the newest dump is older than the interval.
+- [Columns3] **[FIXED]** **Compare only uses finished scans**
+  Compare and report export now refuse a scan that is still running or failed, and tell you so. Before, a failed scan looked like a clean one, so every finding showed as fixed and a CI job that polled too early downloaded an empty report. The host list on the Compare page now covers your whole history, and unfinished scans show as unavailable.
+- [Columns3] **[IMPROVED]** **Compare matches findings by ID and shows severity changes**
+  Two different findings with the same title are no longer merged into one. A finding that stayed but changed severity now has its own Severity changed section and appears in the exported CSV.
+- [Columns3] **[ADDED]** **Compare against the previous scan**
+  Opening Compare with just a scan ID (?b=) compares that scan with the previous finished scan of the same URL.
+- [Columns3] **[FIXED]** **Compare no longer runs the same diff twice**
+  Picking a host with exactly two scans used to fetch the same comparison twice, and a slow response could overwrite the pair you had moved on to. Each pair now runs once and only the latest response is shown.
+- [Languages] **[IMPROVED]** **Language section and page chrome follow your language**
+  The Language setting on your profile, the site navigation, the footer, the dark mode switch, the cookie notice and the offline banner now read in the language you picked, including their screen reader labels. A failed language save is explained in that language, and a successful one shows a short confirmation.
+- [Languages] **[CHANGED]** **More of the scanner is translated**
+  The verdict and grade explanations and the cancel-scan question now have translations in Spanish, French, German, Brazilian Portuguese and Japanese.
+- [CreditCard] **[FIXED]** **Scan limit message matches your plan**
+  The daily scan limit prompt no longer tells paying subscribers they used their free scans. It names the next plan up, and on the top plan it says the limit resets at midnight UTC.
+- [RefreshCw] **[FIXED]** **Scan again keeps your privacy setting**
+  Scanning a site again now repeats the original's private or public setting and its port scan and screenshot options, and the confirmation says which visibility the new scan gets. A scan that signed in opens the form with the address filled in and asks for the login again.
+- [BarChart3] **[FIXED]** **Dashboard counts only URL scans**
+  The dashboard totals, recent scans, severity breakdown and top findings no longer include GitHub repo scans, matching the History page.
+- [Languages] **[IMPROVED]** **Dashboard widgets follow your language**
+  Recent scans, severity names, totals, relative times and the retry button now use your language. The 14-day activity chart has a screen-reader table with a row for each day. A result that could not be saved now says so instead of disappearing.
+- [Globe] **[FIXED]** **Scan form keeps http:// targets**
+  Typing http:// before a host now scans it over plain HTTP instead of silently switching to https. SSL and TLS checks are skipped for those targets, and the deep-scan page picker starts from the same address.
+- [Languages] **[IMPROVED]** **Scan form speaks your language**
+  The scan button, check family and active probe pickers, target notes, bulk scan panel and their screen reader labels now follow the language you picked. The port sweep hint now states the real number of ports it checks.
+- [Lock] **[CHANGED]** **Signed-in scans stay private**
+  A scan that signs in first is sent as private unless you turn the privacy switch off yourself, and the form says so beside the switch.
+- [Smartphone] **[ACCESSIBILITY]** **Bigger tap targets on the scan form**
+  Enable all, Import spec, Clear, Select all and Copy are now at least 24 pixels tall, and Import spec and Clear are 44 pixels tall on a phone. The scan progress card now says check families where it counted them, matching what screen readers hear.
+- [Sparkles] **[ADDED]** **New since your last scan**
+  A scan of a site you scanned before now says how many findings are new and how many were fixed since the previous scan and when it ran, links to the comparison, marks new findings with a New pill and has a Show only new filter.
+- [Filter] **[FIXED]** **Findings search no longer collides with History**
+  Opening a scan from a searched History list no longer filters its findings by the History search. The findings list keeps its filters in its own URL parameters (fq, fsev, fcat, fsort, fgroup), so old links that used ?sev= or ?q= for the findings list no longer apply them. Typing in the search box no longer re-renders every row, and very long reports show 300 rows with a Show more button.
+- [Languages] **[IMPROVED]** **Scan result view in your language**
+  The verdict headline, the grade explanations and the AI summary labels on a scan result follow the language you picked, and numbers such as checks run and duration use that language's formatting.
+- [Zap] **[PERFORMANCE]** **Fewer requests from the scan menu**
+  The scan actions menu now loads your teams, GitHub connection and AI availability the first time you open it, and shares them across scans, instead of on every result. Share, Verify with AI and Summarize open a loading dialog at once instead of nothing. Scan this site again keeps a private scan private, and Compare with previous scan compares the scan you are looking at.
+- [Activity] **[FIXED]** **History follows running scans**
+  A scan that is still pending or running now updates in the History list on its own and fills in its findings when it finishes, including after Rescan, without a reload.
+- [Search] **[FIXED]** **History search no longer shows stale results**
+  A slow answer to an earlier search can no longer replace the results of a newer one, and Load older scans never adds rows from a different search. A link with a search in it loads once with that search applied.
+- [List] **[FIXED]** **Load older scans on every History list**
+  Load older scans now appears whenever there are older scans, not only while searching, so scans beyond the first 100 can be reached.
+- [Network] **[FIXED]** **Assets keep your page and open in History**
+  Reloading /assets on page 3 now stays on page 3, and switching between My scans and All public hosts always shows the scope you picked. On My scans a host opens its scans in History, private hosts included, with the public report as a second link.
+- [Key] **[SECURITY]** **API keys can expire**
+  A new API key can be set to expire after 30 days, 90 days or a year. Each key row shows how long it has left, you get an email a week before a key stops working, and an expired key is refused like a revoked one. Keys made without a lifetime never expire, as before.
+- [Code] **[IMPROVED]** **CI snippet for new API keys**
+  After you create an API key, the panel shows a ready-to-paste GitHub Action, GitLab job and curl command that read the key from a secret named VULNRADAR_TOKEN, with links to the CI docs.
+- [Users] **[FIXED]** **Account deletion protects your teams**
+  The delete account dialog lists the teams you own with their member counts and will not delete the account while one of them still has other members. It points you to Transfer ownership or deleting the team first. Failed deletions now say plainly that the account was not deleted.
+- [UserCog] **[FIXED]** **Profile settings show what really happened**
+  A saved notification setting no longer flips back when you leave the tab and return. If your API keys, webhooks or scheduled scans fail to load, that section says so with a Retry button instead of looking empty. The error banner no longer animates its scroll when you have reduced motion turned on.
+- [Share2] **[FIXED]** **Shared reports modal shows the real listing state**
+  After you list a shared report in Public Scans, the switch in the share dialog now turns on and its text updates, instead of still reading Off. The page also stays on the last real page when a page number in the address is too high.
+- [Tag] **[FIXED]** **Badge page reports failures and the 50 URL limit**
+  Changing which scans a badge follows now shows an error when the request fails, and the badge page says when it lists only your 50 most recent URLs.
+- [Copy] **[ACCESSIBILITY]** **Copy buttons and expiry choices on shares and badges**
+  Copying a share link or a badge snippet is now announced to screen readers, and the link expiry choices work with the arrow keys as one control.
+- [Globe] **[FIXED]** **Domain panel no longer reports all-clear on a failed load**
+  If the block state or the scan list of a verified domain fails to load, the panel now says it could not check and offers Retry, instead of showing 'Scanning is allowed' or 'Nothing published'. The block button stays locked until the state is known.
+- [Crosshair] **[FIXED]** **Attack surface banners clear themselves**
+  Error and success messages on the attack surface page no longer pile up. Each new action clears the old messages, and they disappear on their own after a few seconds.
+- [BellRing] **[FIXED]** **Notification bell reports a failed invite load**
+  When the team invites could not be loaded, the bell now says so instead of showing an empty inbox, even if the other notifications loaded fine.
+- [MessagesSquare] **[PERFORMANCE]** **Chat button no longer slows pages where it does not appear**
+  The AI chat code is no longer downloaded on the docs, admin and live browser pages, where it never showed. Signed-out visitors get a plain chat button that loads the chat only when they use it.
+- [Image] **[PERFORMANCE]** **Brand images are cached for a day**
+  The favicon, app icons and extension screenshots are now cached by the browser for a day instead of being rechecked on every page view.
+- [Database] **[SECURITY]** **Pages rendered on demand are no longer written to disk**
+  Pages for unknown check and alternative names are kept in memory only, so made-up addresses cannot fill the server's disk.
+- [MessageSquare] **[ACCESSIBILITY]** **Chat copy button is announced to screen readers**
+  Copying a chat reply now tells screen reader users that it was copied, and the chat sign-in prompt uses the standard button.
+- [BookOpen] **[ADDED]** **New docs page: How a scan is scored**
+  Explains severity, the exploitable versus hardening split, the verdict, the 0 to 10 danger score, the letter grade and engine confidence, with the thresholds taken from the scanner and a worked example.
+- [BookOpen] **[ADDED]** **New docs pages: What VulnRadar checks, Glossary and Getting help**
+  Lists every check category with a count and a link, defines the terms the docs use, and explains when to use the contact form, when to open a ticket, the ticket statuses and how to report a bug.
+- [LifeBuoy] **[CHANGED]** **Support ticket docs moved out of Triage**
+  The support ticket sections now live on Getting help. Old Triage links to them forward to the new page. The ticket-sharing line now says the teammate sees the ticket in their ticket list, and the cap note says a resolved or closed ticket keeps its slot for a day.
+- [Palette] **[FIXED]** **Light mode no longer flashes dark on page load**
+  The script that applies your theme before the page paints was blocked by the site's own Content Security Policy, so on a light-mode system every page drew dark first and then switched. It now runs, and the console no longer logs a blocked script on every page.
+- [Smartphone] **[FIXED]** **Scan result rows no longer overlap on a phone**
+  On a scan result, the Page screenshot, DNS records and Open ports rows squeezed their title until it ran into the status beside it. The button now moves to its own line instead. In History, a phone shows the whole domain rather than cutting it off next to empty space.
+- [Sparkles] **[API]** **API v4 scan results say how the scan ended**
+  Every v4 scan result and finished status check now carries an outcome (complete, partial, blocked or unreachable) and, when it is not complete, a reason. A scan the site blocked with a bot challenge, or whose page could not be fetched, is never reported as complete, so a clean result there no longer reads as a clean site. A scan that has not finished has no outcome yet. v4 only.
+- [Code] **[API]** **A closed scan resource in API v4**
+  A v4 scan has one id, the public one, and carries only the fields clients read. Internal row numbers, the names of checks that failed on the server and raw save errors are not sent. History rows use camelCase, an unlimited quota reads null, creates answer 202 with a Location header, and every error has the same shape with a code. v4 only: v3 answers are unchanged.
+- [FileText] **[API]** **v3 OpenAPI document frozen and marked deprecated**
+  /api/v3/openapi.json now serves the v3 description as it stood at 4.0.0, with every operation marked deprecated except finding types and health, which keep working at their v3 addresses. It points clients at the server that served it first. A v4 description is served at /api/v4/openapi.json.
+- [Lock] **[SECURITY]** **Two admin setup routes and two badge routes refuse signed-out requests earlier**
+  The Stripe product and webhook setup actions, and the badge list and badge site routes, now answer a signed-out request with a 401 before any handler runs. They had been let through only by over-broad public prefixes, and each handler already refused the request.
+- [List] **[API]** **Bulk scan rows say why they were refused**
+  Each refused row of a bulk scan now carries a code beside its message: BLOCKED for a target that may not be scanned, TARGET_RATE_LIMIT for the per-site limit, which clears on its own, and DAILY_LIMIT or API_QUOTA_EXCEEDED for a spent quota. A client no longer has to match the sentence to know whether to retry. Additive; the message is unchanged.
+- [ShieldCheck] **[SECURITY]** **A failed scan save no longer reports the database's error**
+  When an authenticated scan could not be saved, the answer said so with the database's own error message, which can name internal tables. It now says the scan could not be saved in a fixed sentence, and the details stay in the server log.
+- [Bot] **[FIXED]** **AI verification no longer judges findings against a block page**
+  When the verification request to your site is answered with a bot challenge, a 403 or another refusal, or an error, the affected findings are now left uncertain and no AI call is made, instead of being cleared by the headers on the block page. Nothing is written to Mark this result for those findings.
+- [Bot] **[IMPROVED]** **AI verification sees what the scan saw**
+  Verification now sends the same User-Agent as the page fetch, so one rule on the VulnRadar/1.0 token covers both. It also compares against the response headers the scan itself received, checks each crawled page against its own response, and gives DNS and email findings the actual DNS records for the name.
+- [Bot] **[IMPROVED]** **AI verdict reasons are kept**
+  The AI's reason and the status of its probe are stored with the suggestion it writes to Mark this result, so a later reviewer can see why a finding was marked.
+- [Filter] **[ENGINE]** **Fewer false alarms from the code checks**
+  The innerHTML and setAttribute checks now report a write only when its value comes from the URL, storage or a message, or when it sits in the site's own script. Vendor libraries and a link rebuilt from its own address are left alone, and both checks are now low severity. The check for a script that writes a session cookie with document.cookie is renamed Session cookie written by JavaScript and drops from medium to low, because the risk it describes needs a cross-site scripting bug on the page first.
+- [Crosshair] **[ENGINE]** **Weak randomness check finds the real cases**
+  The check for Math.random, MD5 and SHA-1 used on secrets now looks 80 characters around the call. It catches a token built from Math.random and no longer fires on an unrelated word later on the same minified line.
+- [Target] **[ENGINE]** **window.open check reads each call**
+  A page-wide rel=noopener no longer hides an unsafe window.open. Each call is checked on its own, and blank windows, same-site targets, noopener features and a cleared opener are not reported. Severity is now low.
+- [Filter] **[FIXED]** **Secure-flag check ignores non-session cookies**
+  The missing Secure flag check now looks only at session-like cookies and judges each document.cookie write on its own, so a locale or consent cookie is no longer reported.
+- [ShieldQuestion] **[FIXED]** **security.txt detection ignores single-page-app shells**
+  A site that answers every URL with its HTML app shell is no longer treated as having a security.txt file. It is now reported as missing, and no longer gets a bogus 'no Expires field' finding against HTML.
+- [Gauge] **[CHANGED]** **Calmer severities for robots.txt, web.config, CAA, TRACE and MX**
+  A robots.txt that only lists places is info, and low when it names backups, dumps, databases or secrets. A readable web.config is high only when it holds credentials or keys, and low when it only holds rewrite rules. A missing CAA record and an enabled TRACE method are low, and a missing MX record is info.
+- [Lock] **[ENGINE]** **Plain-HTTP upgrade check follows the redirect chain and reads HSTS**
+  A site that sends http://example.com to http://www.example.com and then to https is no longer reported as not upgrading to HTTPS. When the HTTPS site sends HSTS for a year or more, the remaining finding drops from medium to low.
+- [Layers] **[ENGINE]** **Framing-rule contradiction is no longer rated high**
+  The check that compares X-Frame-Options with CSP frame-ancestors now reports a note (info) when frame-ancestors lists named https partner origins, and low severity when it uses a wildcard, bare scheme or http origin. It used to report high for deliberate partner allow-lists.
+- [Zap] **[PERFORMANCE]** **Faster markup checks on large pages**
+  The checks that look at HTML tags now index a page once instead of re-reading the whole page for each check, which cuts that part of a scan of a 1 MB page by roughly eight times. Findings are unchanged.
+- [Search] **[IMPROVED]** **Assistant knowledge search ranks the right page**
+  The assistant's search over the docs, features, changelog and legal pages now ranks a page that is about your question above pages that only mention it. A general question like how to self host no longer returns release notes first, and a heading with nothing under it no longer shows up as a result. On a fixed set of 30 questions the right page is in the first three results for 27 of 30 when asked in your own words, and for 30 of 30 when the assistant writes the keywords.
+- [Search] **[FIXED]** **Assistant finds one-off facts in long docs sections**
+  The search index now keeps twice as many of each section's most frequent words, plus the words in it that few other sections use, so a fact stated once in a long section, such as hosting on a Pterodactyl panel, can be found by searching for it. The index grows to about 780 KB.
+- [BookOpen] **[ENGINE]** **Knowledge index refuses ambiguous headings**
+  The knowledge index that backs the assistant now fails to build when two sections would share one address, instead of silently renumbering one. Two routes with the same title (the home page and /landing) now get distinct headings in the generated features knowledge.
+- [Eye] **[SECURITY]** **Server Version No Longer Public**
+  The version check now shows the engine version, the exact app version and whether this server is behind the latest release only to signed-in staff. Everyone else gets the same fields without them: current is only the release line and engine is empty. Both fields stay for 4.0 and are planned for removal in 4.1. The release number itself is not hidden: page footers and the health probe still print it, as they did before.
+- [Network] **[API]** **API and Client Versions Endpoint**
+  New public GET /api/health tells clients which API versions this server answers, which one is retiring and on what date, and which CLI, extension and Python SDK releases are current. It never reports the server's own versions, and it is rate limited per address.
+- [Package] **[ENGINE]** **Software Inventory Recognizes Panels and Frameworks**
+  The software inventory now reads each response against the new fingerprint tables, so it lists Laravel, Livewire, Statamic, billing and hosting panels such as Paymenter, Pterodactyl, FOSSBilling, Blesta, DirectAdmin and cPanel, Moodle, Redmine, Rails and Phusion Passenger. Each row carries a confidence, a less certain one is marked likely, and the panel has labels for the new control panel, e-commerce and web app categories.
+- [Package] **[FIXED]** **Fewer False CVE Matches From Software Versions**
+  Only a confident detection with an exact version is checked for known CVEs, so a major-only version such as Drupal 10 is listed but no longer matched against every advisory for that major version. A banner from a distro package such as Apache on Ubuntu has its CVE finding capped at medium.
+- [FileText] **[CHANGED]** **Third-Party Notice for Fingerprint Rules**
+  The third-party notices now credit the webappanalyzer data set under GPL-3.0 and list each technology whose detection rules were adapted from it.
+- [FileText] **[FIXED]** **Audit Log Writes Never Break the Action They Record**
+  If writing an audit row fails after the action has already happened, the action is still reported as done. Before this, accepting a staff invite or signing in with staff SSO could show an error even though it had worked. The failure is now counted and logged instead.
+- [Users] **[ADMIN]** **Team Actions Are Filed as the Member's Own**
+  Renaming, deleting or transferring a team, managing its invites and members, and running an authenticated scan are now recorded as the account's own actions, not as staff actions. The Subscriptions filter in the audit log is now called Billing.
+- [ShieldCheck] **[SECURITY]** **Audit Details Are Cleaned Before They Are Stored**
+  Before anything reaches the audit log, the extra detail on each entry is checked: undeclared fields are dropped, and secrets, tokens, email addresses and full URLs are removed or shortened to the host.
+- [Server] **[SELFHOST]** **Warning When the Server Is Not Started Through server.mjs**
+  A self-hosted install started with next start instead of npm start now logs one warning at startup. In that setup a client can choose the IP address that rate limits and audit entries record. The warning says to start the app with npm start or node server.mjs.
+- [CreditCard] **[CHANGED]** **Payment Records Kept After Account Deletion**
+  Deleting an account no longer erases its payment history from the revenue figures. A record of each paid invoice and credit pack purchase is kept for accounting with no name, email or link to the account, your data export now lists it, and the privacy policy and account security docs say so.
+- [Database] **[ADMIN]** **Billing Ledger of Payments**
+  Billing now keeps its own append-only ledger of money events. Each paid invoice and credit pack purchase is recorded as Stripe reports it, and past paid invoices are copied in on startup. A daily revenue snapshot and each subscription's billed amount are stored as well.
+- [Layout] **[ADMIN]** **Admin Tabs Open Without Waiting on the User List**
+  The Revenue tab, the audit log and every other admin tab other than Users now render as soon as you are signed in, instead of waiting for the user list to load first. The user counters and badge list load only when you need them.
+- [AlertTriangle] **[ADMIN]** **Failed Loads No Longer Look Empty in the Admin**
+  Error Logs, Email Logs and the Audit Log now say the request failed and offer Try again, instead of showing their empty-list message. A failed refresh of the user list shows a notice and keeps the rows, rather than replacing the whole admin with an error page.
+- [Link2] **[IMPROVED]** **Admin Links Switch Tabs Without a Reload**
+  Links to a user from the audit log, security alerts and support inbox open in place, and still open in a new tab with ctrl or cmd click.
+- [KeyRound] **[FIXED]** **Expired Email Confirmation Asks for a New Code**
+  For accounts with no password, when the emailed confirmation for an admin action runs out, the dialog goes back to asking for a new code instead of staying on Confirmed.
+- [Settings] **[ADMIN]** **Admin Settings Help Behind Hints**
+  Long explanations in Admin Settings now sit behind an info icon next to each setting's name instead of printing under every row. Short help, the incident switches on the Operations tab and every on/off switch still show on the page, and the Database Cleanup description moved into its header hint.
+- [Layout] **[IMPROVED]** **Profile Settings Explanations Are Now Info Hints**
+  Longer explanations on the profile tabs (language, product tour, public scan defaults, posture digest, repo access, Discord, recurring scans, webhooks, legacy API keys) moved behind a small info button next to each heading, so they are reachable by touch and keyboard. The line that has to be read stays on screen.
+- [Tag] **[ACCESSIBILITY]** **Row Explanations Readable on Touch and With a Screen Reader**
+  The Public pill on shared scans and the automatic tag chips now explain themselves in a tappable hint instead of a hover-only tooltip. Automatic tags are announced as automatic to screen readers, and private hosts on the assets list say that they open History.
+- [Code] **[API]** **API v4 Is Live**
+  API v4 now answers at /api/v4: one hex scan id, one error envelope with a code, camelCase keys, 202 on scan creation with a Location header, null for unlimited quotas, and a closed Scan resource. /api/version reports v4 as current and v3 and v4 as supported. v3 keeps answering exactly as before through its aliases.
+- [CircleSlash] **[BREAKING]** **v4 Refuses Old Numeric Scan Ids**
+  In API v4 a scan id in the path must be the 32 character hex id; the old number gets a 400 INVALID_ID that points at the migration guide. v4 only: v3 still accepts the number.
+- [Layers] **[API]** **v4 Bulk Scans Report Every Entry**
+  In API v4 a bulk scan returns one row per submitted entry: an entry that is not a scannable URL comes back as a failed row with code INVALID_REQUEST instead of being dropped. A batch with no scannable entry at all is still refused with a 400. v4 only: v3 is unchanged.
+- [ShieldCheck] **[BREAKING]** **v4 Verify-Batch Checks Each Finding**
+  In API v4, POST /scan/verify-batch refuses a finding that is not an object with a non-empty id of at most 200 characters and text title, category, severity and evidence, with a 400 that names the element. v4 only: v3 still hands such a finding back unverified.
+- [Mail] **[ENGINE]** **DKIM Retired Keys No Longer Double-Reported**
+  A DKIM selector retired with an empty public key is no longer also reported as being in testing mode. The revoked-key finding appears only when no other selector we probed has a live key, and is now informational, with a note that an empty key is the correct way to retire a selector.
+- [MailOpen] **[ENGINE]** **DMARC Report Addresses on the Parent Domain Are Not External**
+  A DMARC record on a subdomain that sends reports to an address on its own organizational domain no longer triggers the unauthorized external destination finding. The comparison now uses the organizational domain rather than the exact host name.
+- [FileSpreadsheet] **[SECURITY]** **Audit Export Takes Filters and Asks Before Exporting Everything**
+  The audit log export takes the same filters as the log and exports the whole log only when asked for it by name, and the Export menu sends the filters on screen, asking for the whole log only when none are set. The new details column is escaped like every other cell so it cannot run as a spreadsheet formula, and an export that hits the row limit ends with a note saying it was cut.
+- [Filter] **[ADMIN]** **Audit Log Reads by Actor, Area, Severity and Person**
+  The audit log can now be read filtered by who acted (staff, users, the system or an integration), area, severity, a single event, a person on either side of an entry, a request id and an IP address, and a single entry can be read on its own. A search looks back 30 days unless a wider range is given, and a page past the first 10,000 rows asks you to narrow the filters or export instead.
+- [BarChart3] **[FIXED]** **Audit Tiles Count Only Their Own Kind**
+  The audit log's summary tiles and the staff directory count staff actions separately from system and integration events, so automated activity is never shown as something a staff member did.
+- [FileDown] **[FIXED]** **Data Export Leaves Platform Events Out of Staff Actions**
+  The list of actions taken on your account in your data export no longer includes automated platform events such as billing and system jobs.
+- [Activity] **[ADMIN]** **Audit Log Shows System and Integration Events**
+  Audit rows no longer assume a staff member did everything. System, integration and user events get their own glyph, an area tag and a severity rail, and a row whose staff account was deleted shows as Former staff member, with no address, instead of breaking the page.
+- [Eye] **[ADMIN]** **Audit Entry Drawer**
+  Clicking an audit row opens a side panel (a bottom sheet on a phone) with the time in local and UTC, who acted, what it acted on, the IP and the request id with a link to that request's error logs, a before and after for settings changes, and the raw metadata. Previous and Next step through the page, and Copy link gives an address that reopens the entry while it is on the log's first page.
+- [RefreshCw] **[ADMIN]** **Audit Log Failure and Account History**
+  A failed audit load shows an error with a retry instead of an empty log. Account history on a user now lists system, billing and account events as well as staff actions, and links to the audit log filtered to everything involving that account.
+- [ServerCrash] **[FIXED]** **Audit Page No Longer Crashes on Rows With No Staff Member**
+  An audit entry written by the system, or whose staff account was later deleted, no longer takes the whole admin panel to its error page.
+- [Database] **[ADMIN]** **Revenue Ledger Records Every Money Event**
+  Each Stripe event now leaves an anonymised record: a subscription starting, changing price or ending, with the change it made to monthly revenue, every failed renewal attempt with its retry date, refunds including partial ones, and disputes opening and closing. A cancellation Stripe reports twice is counted once.
+- [AlertTriangle] **[ADMIN]** **Disputes Alert an Admin**
+  When a customer disputes a payment, admins get an alert with the amount, the reason and the date a response is due, instead of only a server log line.
+- [CreditCard] **[FIXED]** **Subscriptions Store What Stripe Bills**
+  Subscription events now save the billed amount, the renewal date and any pending cancellation on the account, so revenue figures use the real price rather than the current catalog price.
+- [BarChart3] **[ADMIN]** **Revenue Figures Follow Stripe**
+  The admin Revenue data now counts monthly recurring revenue at the amount Stripe actually bills, leaves trials out, and lists who is in dunning against the cancel-after-two-failures rule, open disputes, payments that matched no account, upcoming renewals, recent payments and a 30-day movement breakdown.
+- [Gauge] **[ADMIN]** **Payments on the Admin Overview**
+  The admin Overview has a Payments row for anyone who can open Revenue. It turns red when a cancellation for non-payment did not happen, a dispute needs a response within three days, or a payment matched no account, and the Revenue tab shows the same status dot.
+- [Layout] **[ADMIN]** **Revenue Page Rebuilt**
+  The admin Revenue page now shows MRR, subscribers, revenue at risk, revenue leaving and net revenue for 30 days. It adds a needs-attention list with failed-payment retry status, an MRR and cash chart, recent payments, upcoming renewals and a plan mix split into Stripe, comped, gifted and free. Payments from deleted accounts stay in the totals and are shown as Deleted account.
+- [BookOpen] **[IMPROVED]** **Revenue Help Moved Into Hints**
+  The long explanations on the Revenue page are now info hints next to the number they describe. A failed load shows an error with a Retry button instead of saying no account is past due.
+- [Key] **[ADDED]** **The Assistant Can Look Up Your API Keys and Domains**
+  Vera can now list your API keys (name, prefix, scopes, last use, never the secret) and your domains, including which ones unlock active probes and port scans. When asked about your account she reports your plan's limits, price and how many keys you have left.
+- [ShieldAlert] **[SECURITY]** **Scanned Content Is Marked as Data Before the Assistant Reads It**
+  Text a scanned site or a teammate wrote, such as evidence, finding titles built from banners or DNS records, and shared scan URLs, now reaches the assistant with hidden and direction-changing characters removed, length-capped and clearly labelled as data, so a page cannot pass itself off as instructions.
+- [UserCog] **[SECURITY]** **No Account Lookups During Staff Impersonation**
+  While a staff member is signed in as a user, the assistant answers from the docs and does not look up that account's scans, plan, keys or domains, so none of it is sent to the AI provider.
+- [Timer] **[FIXED]** **Chat Replies Have a Lookup Budget**
+  One assistant reply now makes at most eight lookups, three at a time, and always ends with a written answer instead of stopping after its last lookup with nothing to show.
+- [Bot] **[IMPROVED]** **Assistant Recovers From Providers That Reject Tool Steps**
+  If an AI provider rejects a later step of a reply, or the model writes a tool call out as text, the assistant now answers that message without tools instead of showing an error. Tools are switched off for that model only after two different people hit the same failure.
+- [List] **[ADMIN]** **Tool Call Outcomes in Admin AI Chats**
+  Each reply in Admin, AI Chats now lists every lookup the assistant made with how it ended: found, not found, over budget, bad input or failed.
+- [Crown] **[IMPROVED]** **Assistant Answers Plan Questions From Live Settings**
+  The support assistant now looks up plan prices and limits from the settings this deployment actually enforces, instead of a copy baked into its instructions. After an admin changes a limit it quotes the new number, and it says so plainly when billing is off.
+- [Search] **[FIXED]** **Assistant Looks Up Scanner and Scan-Result Facts on Demand**
+  Scanner categories and check counts, what the safety rating, danger score, site grade and SSL grade mean, active probes, self-hosting guardrails and who makes VulnRadar are now fetched when a question needs them. The numbers come from the scanner itself, which fixes an old answer that named one exploitable high as the unsafe bar when two are needed and called CSV export browser-only.
+- [Settings] **[ADMIN]** **Admin Panel Explanations Behind Info Hints**
+  The engine feedback, blocked data, backups, email log, promoted rules, access rules, support inbox, contact form and notifications panels keep one live line visible and put the background text behind an info icon beside the heading or label.
+- [Smartphone] **[ACCESSIBILITY]** **Scan Form Explanations on Phones**
+  The one-line notes under the scan mode, keep-private, screenshot and port-scan options were hidden on narrow screens. Each now has an info button that opens the same text.
+- [Gauge] **[IMPROVED]** **Grade Explainers and Inventory Notes in Hints**
+  The site grade and SSL grade explainers now use the shared info button, which meets contrast requirements in the light theme. The software inventory caveat and the sign-in handling details moved behind info buttons, and the 'Used once, never saved' promise stays visible.
+- [Tag] **[ACCESSIBILITY]** **Readable Report Chips on Phones**
+  Severity labels, category and tag chips, stat captions and the subdomain and port panels on scan reports now use 11px type instead of 10px.
+- [Link2] **[IMPROVED]** **Long URLs and Subdomains Wrap on Phones**
+  Crawled page paths, subdomain names and the scanned URL in a report heading wrap on a phone instead of being cut off, and still truncate on larger screens.
+- [Target] **[ACCESSIBILITY]** **Larger Tap Targets in the Footer and Sign-In Screens**
+  Footer links, the sign-in and sign-up links, the terms dialog links and the maintenance page links now have a tap area of at least 24 pixels, so they are easier to hit on a phone.
+- [Smartphone] **[FIXED]** **Sign-Up Fits 320px Phones**
+  The sign-up verification widget switches to its compact size on very narrow screens, so the form no longer loses its right edge.
+- [Menu] **[FIXED]** **Long Dropdown Menus Scroll**
+  Dropdown menus now stop at the available screen height and scroll, so a long menu is no longer cut off on a short landscape phone.
+- [Keyboard] **[ACCESSIBILITY]** **Phone Focus No Longer Zooms the Page**
+  On iPhone and iPad, tapping the check search, the demo URL field, the API playground key and body fields, and the team assignment and invite role selects no longer zooms the page.
+- [FileText] **[IMPROVED]** **Docs Show the Right API Paths**
+  Every path in the guides, samples and setup commands now follows the API version the server advertises, so a copied command calls the route that is current. Routes that only the web app uses are labelled internal and unsupported.
+- [BookOpen] **[CHANGED]** **Guides Point to the App, Not to Internal Routes**
+  The webhooks, teams, scheduled scans, triage, GitHub and AI guides no longer tabulate session-only endpoints. They say to manage these in the app and that there is no public API for them yet.
+- [Network] **[ADDED]** **Architecture and Contributor Docs Cover the New API Layout**
+  The architecture page now explains the four URL spaces, the order the middleware decides in, the version marker header and the URLs that never change. The contributing guide has a checklist for adding a route.
+- [ServerCog] **[SELFHOST]** **Retiring API v3 on a Self-Hosted Instance**
+  The configuration and self-hosting pages document the API_V3_SUNSET_ENFORCE switch. It is opt-in: without it v3 keeps answering after the sunset date. The troubleshooting table of scanner User-Agents also lists the AI verification probe.
+- [FileText] **[IMPROVED]** **Docs Follow the 4.0 API Layout**
+  The README, contributor guide, scripts guide, self-hardening checklist and .env.example now describe the v4 API, the internal routes and the permanent v3 addresses. The checklist says to write firewall and rate-limit rules against /api/* rather than a version prefix, and lists the security controls added in 4.0.0.
+- [Container] **[SELFHOST]** **PORT Comment Matches How the Server Starts**
+  The environment template now says npm start runs server.mjs, which reads PORT from the process environment before .env is loaded, so a PORT set only in .env is read too late.
+- [Gauge] **[ADMIN]** **API Version Report for Admins**
+  A new Admin > API Versions page lists every live API key with the API version and client it last called with, its owner and when it was last used. Keys still calling v3 come first, and the page can filter to keys whose last call was v3 or that sent no client name.
+- [Mail] **[API]** **API v3 Sunset Notice**
+  Admins can email API key owners about the retirement of API v3: a notice on release day to owners of keys used in the last 90 days, then three reminders to owners whose keys still call v3. Each stage goes out only when an admin confirms it, and the same stage cannot go out twice in a week, even when two admins send it at once. It respects the API key activity email preference and is recorded in the audit log. This supports the v3 deprecation.
+- [AlertTriangle] **[FIXED]** **Demo Limit Message States the Real Free-Plan Cap**
+  When the anonymous demo runs out of scans, the message now names how many scans a day a free account gets instead of promising unlimited scans. It reads the billing settings the deployment is running with, so it quotes the free limit an admin set and leaves that line out when billing is turned off.
+- [CircleSlash] **[IMPROVED]** **Demo Errors Say What Actually Happened**
+  The demo page now tells a spent limit, a mistyped address and an unreachable scanner apart. Each gets its own heading and button, and the old Run scan again button is now Back to the form, Edit the address or Try again as fits.
+- [Zap] **[PERFORMANCE]** **Lighter Check Pages**
+  Check pages no longer load the whole documentation toolkit just to show a code sample, and the checks index, check, category and comparison pages no longer read request headers to render.
+- [Layout] **[IMPROVED]** **Cards, Headings and Notices Share One Set of Rules**
+  Cards are now the same panel shape and tone everywhere, pricing, landing and host report headings use the three documented sizes, and the offline and terms notices use the shared alert box.
+- [ShieldCheck] **[FIXED]** **Security Page Uses One Response Time**
+  The security page now reads its acknowledgement window from the same value as the contact form and the confirmation email, and its links are underlined with a proper tap target.
+- [Wrench] **[ACCESSIBILITY]** **Maintenance Page and 500 Page Polish**
+  The maintenance page no longer separates its links with a middle dot, and the Copy button on the error page announces to screen readers that the error ID was copied.
+- [BookOpen] **[ADDED]** **Run Your First Scan**
+  A new quickstart takes you from a URL to your top finding in the browser or with the API, shows the real create and poll responses, and links the three likeliest ways a first scan goes wrong.
+- [Bell] **[ADDED]** **Alerts Guide**
+  A new guide covers sending scan alerts to Discord and Slack in four steps, to your own endpoint, and by email. It says which events each destination starts with, and the Discord and Slack steps no longer sit inside the webhooks reference.
+- [BookOpen] **[IMPROVED]** **Scanning Guide: Bulk, robots.txt and What the Scanner Sends**
+  The scanning guide now owns bulk scanning and the robots.txt rule, and says what the scanner sends and refuses, including private addresses, redirects, domain blocks and active probes on unverified domains. It also says that a signed-in scan is private unless you make that one scan public.
+- [BookOpen] **[IMPROVED]** **Guides Rewritten: Triage, Teams, Scheduled Scans, Sharing**
+  These four guides now start with the steps and the real button names, with a limits table each. They correct the old claims about how compare matches scans, about scheduled runs following your account default (they are private unless the schedule is set to public) and about which skipped runs send an email, and add a transfer ownership section to Teams. Compare moved from Sharing to Triage.
+- [BookOpen] **[FIXED]** **Docs Steps Name Every Screen in the Assistant's Answers**
+  The support assistant's copy of the guides left a blank where a step named the Scanner, Teams, Repos, Compare, Shared, Badge or History page, so an answer could read "Signed in, it is ." Those steps now name the page.
+- [Flag] **[ADMIN]** **Hide or Downgrade a Noisy Check From the Admin Panel**
+  Admins can now hide a scanner check, or show its findings as info, for everyone on the instance until a date they choose. Only admin and super admin accounts can set or clear one; other staff see it read-only. Each override needs a reason and ends within 90 days, and nothing sets one automatically. Every change asks for confirmation and is written to the audit log.
+- [ScanSearch] **[ENGINE]** **Check Overrides Apply on the Next Scan**
+  A hidden check's findings are left out of new scans of every kind (single page, each page of a crawl, signed-in scans, the demo and GitHub repository scans), and an info override lowers them to info severity. Scans already stored keep what they found. Each scan records the overrides it ran under, so when one starts or ends, the comparison with the previous scan, the regression email and the scan.regressed webhook treat that check as unchanged instead of reporting its findings as new, escalated or fixed.
+- [BookOpen] **[ADDED]** **New Developer Guides: API Quickstart, Fail a Build on Findings, Building an SDK**
+  Three new documentation pages take you from an API key to a working script, a failing CI build on critical or high findings over your limit, and a client library. The CI guide covers GitHub Actions, GitLab and any other CI, with SARIF upload, exit codes and the incomplete-scan options. These pages describe the v4 API.
+- [Webhook] **[CHANGED]** **Discord and Slack Setup Moved to the Alerts Guide**
+  Discord and Slack setup moved from the webhooks page to the Alerts guide, and the old Discord and Slack section link forwards there. The page's management section is now one sentence, team visibility rules sit under Security, and what fires sits under Events.
+- [Code] **[CHANGED]** **CLI Page Points to the New CI Guide**
+  The CLI page's CI section is now a short pointer to the Fail a build on findings guide, which holds the workflow examples.
+- [BookOpen] **[CHANGED]** **Self-Hosting Split Into Install, Production and Upgrades**
+  The self-hosting guide was one very long page. It is now three: a short install guide for the prebuilt image or your own build, a Going to production page for TLS, email, Stripe, AI providers, a Node host and a hardening checklist, and a Backups, upgrades and rollback page. The setup guide now redirects to the install guide.
+- [BookOpen] **[ADDED]** **Contributing Guide**
+  The setup guide's local path and the developer page's contributor half are now one page, Contributing: a numbered run-from-source sequence with a throwaway database, every npm script, the two test tiers, the checks to run before you push and the CI jobs. The old developer documentation address redirects to it.
+- [RefreshCw] **[SELFHOST]** **Upgrade Notes For 4.0.0 In The Docs**
+  The upgrade steps now say to take a backup first and why: API keys, webhook addresses and secret settings change in a way 3.9.1 cannot read, so rolling back means restoring the backup taken just before the upgrade, and everyone is signed out once. A backup made by 4.0.0 needs only its file and the key, and only older backups still need their .json sidecar.
+- [Filter] **[IMPROVED]** **Configuration Settings Filter**
+  The settings tables on the configuration page have a filter box that searches by key, label and help text, and each settings group is collapsible with its own link in the contents. The self-hosting checklist that lived on that page is gone: the hardening checklist is on Going to production.
+- [BookOpen] **[IMPROVED]** **Guides Rewritten: Reports, GitHub, AI, Extension, Account and Billing**
+  These six guides now open with the steps in the app and show plan limits and credit names straight from the product so they cannot go stale. The account page is now called Account and sign-in and starts with verifying your email, changing your password and resetting a forgotten one, and its account deletion section warns that a team you own with other members must be transferred or deleted first.
+- [ScanSearch] **[CHANGED]** **Dashboard Scans Run on API v4**
+  The dashboard now starts, follows, cancels and verifies scans, and makes its status, crawl, discover, demo scan, history and finding-type calls, through API v4, so they keep working after the v3 Sunset. It reads errors by code: a scan that fails to start, a daily limit, a blocked target and a failed login each get their own screen. Internal per-id paths for keys, webhooks, domains, teams, notifications, ticket translation and shared reports are built in one place that encodes the id. This is a v4-only change to the dashboard's own requests.
+- [Lock] **[IMPROVED]** **Session Expiry Message**
+  When your session ends, a failed request from the scan actions menu, the GitHub issue dialog, the notification center or the admin heartbeat now says 'Your session expired. Sign in again.' instead of the bare word Unauthorized, and the GitHub issue dialogs and the scan actions menu's GitHub form add a Sign in link that brings you back to the page. Other screens still show the server's own error text.
+- [Link2] **[CHANGED]** **History Opens Scans Through the v4 API**
+  The History page, compare, repo timelines and share lists now read the v4 scan format and address scans by their public id. Old bookmarks such as /history?scan=456 and /compare?a=456&b=789 still open: the numeric id is looked up for the signed-in owner or team member, and the address bar changes to the public id. Someone else's scan shows the same not-found message as a deleted one. This is a v4-only change to how the web app calls the API; v3 is unchanged.
+- [Share2] **[SECURITY]** **Share Links No Longer Expose the Numeric Scan Id**
+  The data behind a shared report used to include the scan's sequential database id. It now carries only the opaque public id, so a share link cannot be used to guess neighbouring scan numbers.
+- [Tag] **[ADMIN]** **Admin Tag Candidate Links Open the Scan Inspector**
+  The example scans listed under AI tag candidates in the admin engine feedback panel now open the staff scan inspector instead of a raw API response.
+- [FileText] **[API]** **API v4 OpenAPI Document**
+  /api/v4/openapi.json now describes the v4 contract itself: string scan ids, camelCase bodies, 202 on scan creation, the error envelope with its codes, rate-limit and Retry-After headers, and every operation's key scope. It is versioned by the contract revision, 4.0.0, and lists the two health URLs that stay outside /api/v4. v4 only; the v3 document is frozen and unchanged.
+- [Key] **[FIXED]** **Identity Check Survives a Slow Quota Read**
+  GET /auth/me with an API key now answers with the account and the key, leaving out the quota, when the quota figures cannot be read, instead of failing with a server error. The browser extension and the CLI run this check first, so a working key no longer looks broken. Applies to v3 and v4.
+- [KeyRound] **[API]** **A Failed Login Is Reported as AUTH_FAILED**
+  An authenticated scan or an authenticated crawl whose login fails now names the AUTH_FAILED code, as crawl discovery already did, instead of the generic INVALID_REQUEST in v4. v3 answers gain the same statusCode field and are otherwise unchanged.
+- [GitMerge] **[API]** **Scan Gate Action Reads API v4**
+  The GitHub Action now defaults to the v4 API and understands both v4 and v3 replies, so a self-hosted server on either version works. It tells the server which release is calling and warns in the log when the API version it calls is deprecated.
+- [GitMerge] **[API]** **GitLab Template Tolerates v4**
+  The GitLab CI template reads both v4 and v3 scan replies, identifies itself to the server and logs a line when the API version is deprecated. Its default base stays on v3 for now, since each instance serves the template that matches its own version.
+- [FileSearch] **[FIXED]** **SARIF Report Matches the Gate**
+  When the Action counts findings you marked as false positives, the SARIF report it downloads now includes them too, so the Security tab no longer shows fewer findings than the gate judged.
+- [BookOpen] **[CLI]** **CLI Page Matches CLI 0.3.0**
+  The CLI documentation shows a v4 scan id in its example, names the right scan endpoint and explains how to point the CLI at a self-hosted server older than 4.0.
+- [Trash2] **[REMOVED]** **Duplicate Checks Retired Into the Ones That Cover Them**
+  Ten older checks that restated findings other checks already report no longer run, and each one's page now redirects to the check that covers it: code-clickjack-x-frame-options to clickjack-missing, mixed-content to page-mixed-content-active, image-protocol-relative to page-mixed-content-passive, cors-reflected-origin-no-vary to vary-origin-missing-cors, target-blank-no-noopener to page-anchor-target-blank-no-noopener, open-redirect to page-open-redirect-param-shape, sri-missing, third-party-script-no-sri and supply-chain-sri-external-script to page-script-missing-sri, and sri-stylesheet-missing to page-stylesheet-missing-sri. Old scans that carry these ids still show their stored text.
+- [Package] **[CHANGED]** **One Subresource Integrity Finding for Scripts**
+  A script loaded from a library CDN at an exact version without an integrity hash is now reported at medium, any other third-party script at low (a host with cdn in its name no longer counts as a library CDN), and the finding names the script URLs (three, then a count of the rest). Stylesheets have their own finding, so one gap is one finding.
+- [ShieldAlert] **[FIXED]** **Passive Mixed Content No Longer Reported as High**
+  Images and media loaded over HTTP on an HTTPS page are no longer rated high by the old regex check. The page checks read real tags, so a URL that only appears inside a script string or a protocol-relative image on an HTTPS page does not count.
+- [Gauge] **[ENGINE]** **Login Rate Limit Hint Demoted**
+  The check that looks for a login handler in a page's own script with no rate limiting mentioned is now low severity, reads only the site's own script (not vendor bundles or prose), and defers to the response-based rate limiting finding when both appear.
+- [ShieldCheck] **[ENGINE]** **Safety Rating No Longer Depends on Finding Titles**
+  The safe, caution and unsafe rating and the danger score now classify each finding by its check, not by matching words in its title. Three high-severity findings about JavaScript libraries with known vulnerabilities used to rate Safe with a danger score of 0 because the title happened to contain the words Outdated JavaScript. They now rate Unsafe, and a critical document.write injection no longer hides behind its title either. A check that is not classified counts by its severity in the danger score as it already did in the rating, so some existing ratings and danger scores will change. A stored finding from a check this release retired counts as the check that now covers it, so an old scan of a page and a new one rate the same.
+- [Package] **[ENGINE]** **More Client-Side Libraries Checked for Known Vulnerabilities**
+  The scanner now recognises AngularJS, CKEditor 4, Select2, DataTables, Swiper, Chart.js, Highcharts, the Socket.IO client, Video.js and Quill from their script URLs, so an outdated copy of any of them is looked up against published advisories. Add-on packages, wrappers and other major versions with similar names are not mistaken for them.
+- [Package] **[FIXED]** **Wrapper Packages No Longer Read as React, Vue or GSAP**
+  A script such as swiper-react or a Vue-named add-on is no longer reported as React or Vue at the add-on's version number.
+- [Filter] **[ADMIN]** **Audit Log Filters and Shareable Views**
+  The audit log can be filtered by who acted, area, severity, event, person, request id, IP and date range, with removable filter chips. The filters live in the address bar, so a filtered view can be shared as a link. On a phone there is one search field and a Filters button that opens a sheet with an Apply button.
+- [FileDown] **[IMPROVED]** **Audit Log Export Follows the Filters**
+  The Export menu offers CSV and JSON of the rows matching the current filters, with the row count, and a separate choice for the whole log.
+- [CreditCard] **[ADMIN]** **Plan Edits on Paying Accounts Are Refused**
+  Staff can no longer change the plan of an account that Stripe is billing. The admin panel disables the plan picker for these accounts and explains why. The internal admin API answers with a conflict that points to changing the plan in Stripe, cancelling first, or gifting a plan instead. Accounts with no live subscription can still be edited as before.
+- [Users] **[ADMIN]** **Billing Filter and Status Chips in Users**
+  The Users list can be filtered by billing state: paying through Stripe, past due, leaving at the end of the period, or on a paid plan that nothing is billing. Past-due and leaving accounts get a small chip next to their plan.
+- [CreditCard] **[ADMIN]** **Billing Card on Each Account**
+  Staff who can see the Revenue page now get a Billing card on each account. It shows the subscription status, the amount billed per interval, the renewal or end date, a link to the customer in Stripe, any failed renewal under the two-strike rule, and the last five payments.
+- [Bot] **[IMPROVED]** **Check Knowledge Removed From the Chat Index**
+  The assistant now looks checks up through its check search and lookup tools instead of a roughly 1 MB generated markdown copy, so the knowledge index is smaller. Asking for a check by its full id now finds it even when the id is very long, where the search used to fall back to a list sorted by severity.
+- [Container] **[SELFHOST]** **Smaller Docker Image**
+  The Docker image no longer carries the glibc builds of its native packages, which Alpine cannot load. That takes about 160 MB off every image, and CI now fails if one comes back.
+- [ShieldCheck] **[API]** **API v3 Addresses Checked Against the Real Image**
+  Every build now boots the real image and checks the API v3 addresses, the permanent URLs and API v4 through it. Before a release, a replay against 3.9.1 checks that clients written for 3.9.1 keep working through the v3 addresses. The v3 addresses are deprecated and keep answering for six months after 4.0.0.
+- [Shield] **[SECURITY]** **Made-Up Check Pages Are Never Cached**
+  A check, category or comparison page that does not exist answers a 404 that no cache may keep, in every language, and CI now proves that hundreds of them write nothing to the server's disk.
+- [Globe] **[ENGINE]** **Registrable Domain From the Public Suffix List**
+  The domain a site belongs to is now worked out from the ICANN Public Suffix List instead of a short built-in table. Per-target scan limits, subdomain discovery and the mail-domain fallback no longer treat every site under a suffix such as nat.tn, org.in or com.tr as one shared domain.
+- [FileText] **[FIXED]** **Staff Audit Entries Survive Account Deletion**
+  Deleting a staff account no longer deletes the audit entries it wrote. They stay in the log and show the author as Former staff member, with no name, address or id.
+- [Timer] **[ADMIN]** **Retention for System Events**
+  Routine system, user and integration events in the audit log are now removed after a configurable number of days, 90 by default. Warning and critical events are kept for a year. Neither is archived; only staff actions on accounts go to the permanent archive. A cleanup pass that removes rows on a retention window now leaves one audit entry, at most hourly, with the count for each table and the rows archived, and reclaiming abandoned browser sessions leaves one too.
+- [Users] **[ADMIN]** **Ops Can Read System Events**
+  The ops role can now open the audit log and see system events, such as worker failures, boot and billing events. It cannot see what staff did to accounts, sees the accounts an event names only as a masked address with no name, and cannot search the log by address or name.
+- [FileDown] **[ADDED]** **Security Events in Your Data Export**
+  Your data export now lists the security and billing events recorded about your account, such as lockouts, payment failures, plan changes and API key changes. It gives the name and time of each event, without details.
+- [Activity] **[ADMIN]** **Worker and Alert History in the Audit Log**
+  Background worker failures and recoveries, raised admin alerts, schedules switched off because their target became unsafe, and verified domains that lapsed on re-verification are now recorded as system events in the audit log, with the length of each failure streak.
+- [CreditCard] **[ADMIN]** **Stripe Billing Changes Appear in the Audit Log**
+  Subscriptions starting, changing plan or ending, renewals that fail and put an account past due, refunds that take back credit, and chargebacks now each leave one audit entry on the account, with the plan, amount and Stripe event. A redelivered event does not add a second entry. Webhook calls with a bad signature, and webhook events that fail to process, are recorded too.
+- [Lock] **[SECURITY]** **Lockouts and Failed Password Checks Are Audited**
+  The audit log now records a sign-in lock, a two-factor lock, a wrong password on a confirm-it-is-you step, a session or API key used from another network, and a burst of rate-limit refusals from one address. A lock is recorded once an hour per account, and never for an address that has no account.
+- [KeyRound] **[ADMIN]** **API Key Changes Are Audited**
+  Creating, revoking, rotating or resetting the network binding of an API key now leaves an audit entry naming the key's prefix. So does the sweep that revokes every key after a password reset or change, and deleting your own account.
+- [Activity] **[ADMIN]** **Domain, Browser Session and Incident Switch Changes Are in the Audit Log**
+  Blocking or unblocking a domain you own, withdrawing public scans of it, verifying a domain, starting and ending a browser session, and turning maintenance mode or a pause switch on or off now each leave an audit entry. Withdrawing seven scans is one entry that says seven. Setting changes also keep the key and both values as structured data, with credentials left out.
+- [Bot] **[ADMIN]** **AI Provider Failures and Mail Outages Are Recorded Once**
+  When the AI provider refuses the instance's key, rate limits it, fails or cannot be reached, the audit log gets one entry per feature every 15 minutes. When outgoing mail starts failing it gets one entry, and one more when mail recovers, with the number of sends that failed in between.
+- [Bot] **[FIXED]** **OpenAI GPT-5 and o-Series Models Work as an AI Provider**
+  These models reject the max_tokens field. VulnRadar now retries with max_completion_tokens and remembers it for that model, so verification, summaries and tag suggestions no longer fail on the first call to them.
+- [Layout] **[ADMIN]** **Admin Panels Share One Card Tone**
+  Top-level admin panels use the same solid card tone as the rest of the app, with the quieter tone kept for panels nested inside another panel.
+- [Pencil] **[ADMIN]** **Admin Copy Cleanup**
+  Admin lists separate their details with a comma or a gap instead of a middle dot, access rules say allow list and block list, and long explanations in the email log sit behind an info hint.
+- [MessagesSquare] **[CHANGED]** **Assistant No Longer Has Slash Commands**
+  You ask Vera in plain words now. Show my recent scans, what changed in the latest release or how do I self-host all work as typed, and she looks the answer up herself. The command row and the / menu in the chat are gone, and a message that starts with a slash is read as ordinary text.
+- [Bot] **[PERFORMANCE]** **Assistant Prompt Is Smaller and Cheaper**
+  Vera no longer carries a typed copy of the plan table, the API reference, the self-hosting guide and the scan verdict fields in every step of a reply. The core instructions are about a third of their previous size, and plans, limits, categories and exports are read from live settings and the code when you ask about them.
+- [BookOpen] **[CHANGED]** **Docs Say What the Assistant Looks Up**
+  The AI docs page now lists what Vera reads for you, which is your scans, plan and quota, API key names and verified domains, and says she always runs on the operator's provider and key. The slash commands section is removed.
+- [Layout] **[IMPROVED]** **Page Intros Moved Behind Info Hints**
+  Attack surface, domain, badge, compare, repos, public scans, teams and credits pages now show one short line under the title, with the longer explanation behind an info icon next to the heading. Anything that tells you the current state, such as what the badge switch is doing, stays on screen.
+- [Smartphone] **[IMPROVED]** **Shares and History Lists Fit Tablets and Landscape Phones**
+  Between 640px and 1024px wide, the Shares list leaves out the Status and Shared columns and the History list leaves out Source, so the Target column keeps at least 12rem instead of collapsing to nothing or being clipped. All columns return at 1024px and above.
+- [Smartphone] **[ACCESSIBILITY]** **Scrolling Tab Strips Show the Active Tab**
+  On a phone, the History, Assets, Attack Surface and Public Scans strip and the profile tab strip now scroll the current tab into view when the page opens, and fade the right edge while more tabs are off screen.
+- [BookOpen] **[ADDED]** **API Versioning and Migration Guides**
+  Two new documentation pages cover the API: what a version promises, how long v3 is supported, how to pin one, the switch that retires v3 on your own instance, and which URLs never move. A migration guide lists every difference between v3 and v4 with the path of each operation in both, a section for each client, and what the 410 answer says.
+- [BookOpen] **[ADMIN]** **Audit Log Documentation Covers System Events**
+  The administration docs now explain every kind of audit row, its severity, how long each class is kept (staff actions 365 days and archived, routine system events 90 days, warnings and critical events 365 days, neither archived), the Former staff member label, and that the ops role reads system events but not staff actions on accounts.
+- [FileText] **[CHANGED]** **Privacy Policy Describes the Audit Log, the Extension and the AI Chat More Precisely**
+  The privacy policy now states the retention of system events, that your own security events are in your data export, that the extension sends the page address without its query string or fragment for Site Alerts, and what the AI chat looks up, that it always uses the operator's key, and that its tool-call record is deleted with the conversation and exported.
+- [Activity] **[ADMIN]** **Boots, Backups and Updates in the Audit Log**
+  The audit log now records every app start with its version and a version change since the previous recorded start (the first start after upgrading from 3.x has no earlier row, so it is recorded as a change from 3.x (unrecorded) when the database already has users or scans), guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.
+- [Database] **[SELFHOST]** **Restores and Migrations Are Recorded**
+  npm run db:restore and npm run db:migrate now write an audit row to the database they changed: which backup file was restored, or which schema versions a migration went between and how long it took.
+- [Crown] **[SECURITY]** **Super Admin Bootstrap Shown as a System Action**
+  When the first account is made super admin at startup, the audit log now shows the app doing it, as a critical system event. It used to show the account promoting itself. Like every system event it is kept for the critical window (365 days by default) and is not archived.
+- [Database] **[FIXED]** **db:create Copies Every Table**
+  npm run db:create no longer leaves behind the rows of tables it had just created, such as team members, team invites, support replies and shared tickets. It now stops with the table names if the source has rows in a table the new schema really lacks, and --target names the new database when it runs without prompts.
+- [BookOpen] **[API]** **API Reference Rebuilt for v4**
+  The API reference now documents the supported v4 operations, built from the same OpenAPI document the API serves. It adds the finding object with every field, a status code table, and a note under each operation on how it differs from v3. Routes only the web app calls are listed as internal and unsupported.
+- [Code] **[FIXED]** **Playground Sends Permanent URLs to the Right Address**
+  The API playground now defaults to the v4 document and sends the health and API version checks to their own permanent addresses instead of under the versioned prefix.
+- [Link2] **[IMPROVED]** **Old API Reference Links Still Land**
+  Links to the removed code examples, CI/CD, rate limiting, error handling and best practices sections of the API reference now forward to the pages that own them.
+- [FileSearch] **[IMPROVED]** **Content Check Pages Explain Themselves**
+  45 check pages in the content category now say what triggers the finding, what a false positive looks like and the exact setting or code change that fixes it, instead of one line each. Each also has a search description written for the result snippet.
+- [Link2] **[FIXED]** **Dead Magecart Reference Replaced**
+  The Magecart reference on the script loaded from a raw IP address check pointed at a page that no longer exists. It now points at the OWASP third-party JavaScript cheat sheet.
+- [BookOpen] **[CHANGED]** **Docs Home Rebuilt as a Router**
+  The documentation home now sends you down one of three paths: use VulnRadar, build on it, or run your own. It has a search button, the first-scan path with a button to start, and a shelf of reference pages everyone shares. The long first-scan walkthrough and the list of every page moved to the sidebar and the quickstart pages, and links to the old home sections forward to the pages that own them.
+- [Menu] **[IMPROVED]** **Docs Sidebar Grouped by Who Is Reading**
+  The docs sidebar is now grouped by audience, with numbered reading paths. The previous and next buttons stay inside a section, and the last page of a path says you finished it and offers the guides that follow. Breadcrumbs show three levels, and the label above each title comes from the section instead of a per-page tag. Six pages were renamed: Fixing and tracking findings, Sharing and public pages, Reports and exports, Scanning a GitHub repo, Account and sign-in, and Command-line interface (CLI).
+- [Code] **[IMPROVED]** **Docs Code Blocks Are Highlighted**
+  Code samples in the docs are now coloured by language, in light and dark mode, with nothing extra sent to the browser. Wrap and Copy work as before, and a language without a grammar still shows as plain text.
+- [CalendarClock] **[ADDED]** **Docs Pages Show When They Were Last Updated**
+  Each docs page footer shows the date of the commit that last changed it, and the structured data search engines read carries the same date. A page with no recorded history shows no date rather than the build date.
+- [Smartphone] **[ACCESSIBILITY]** **Docs Endpoint Index Reads on a Phone**
+  The endpoint index tables on the API reference stack on a phone, with the description under the method and path instead of off-screen. A screenshot inside a docs step no longer shifts out of its column.
+- [ShieldCheck] **[CHANGED]** **Docs Template Check Now Fails the Test Run**
+  The check that each docs page fits its guide, reference or quickstart layout now fails the test run instead of printing a warning, and links that stand on their own on a docs page are held to a 24 pixel target, with a per-page allowance that can only shrink.
+- [Smartphone] **[IMPROVED]** **Mobile Audit Harness**
+  A new developer tool measures pages in a headless phone-sized Chrome. It fails when a page lays out wider than the device or leaves an element past the right edge, and it holds the counts of small tap targets, small text and small inputs to per-page budgets that can only come down. It runs by hand from a new Mobile audit workflow against a host you run, and writes a table to the job summary with screenshots attached.
+- [FileText] **[IMPROVED]** **Headers Check Pages Explain Themselves**
+  The 41 thinnest pages in the headers category now say what makes the scanner report each finding, what a false positive looks like and the exact header value that fixes it. Several descriptions that did not match what the scanner checks, and some fix advice that did not work, are corrected. Each page also has its own search-result description.
+- [Link2] **[FIXED]** **Dead Reference Links Replaced**
+  Forty-seven reference links on check pages that led to missing pages, among them moved MDN and OWASP articles and reorganised vendor docs, now point at the current page or are removed where nothing replaced them, and a test keeps them from coming back.
+- [Settings] **[CHANGED]** **Settings: Content Language and Social Card Alt Text**
+  The setting formerly labelled HTML language is now Content language, because it sets the language published in the structured data and not the lang attribute of the page. A new Social card alt text setting holds the sentence that describes the default share image.
+- [Globe] **[FIXED]** **Structured Data Stops Asserting Two Unconfirmed Profiles**
+  The shipped TikTok and Instagram links still appear in the footer and on the landing page, but they are no longer published as the organisation's own profiles in the structured data unless a deployment sets its own account. The founding year published there is now 2026.
+- [Search] **[FIXED]** **X-Runtime Finding No Longer Guesses the Unit**
+  The X-Runtime finding quoted the header's value followed by ms, but Rails and other Rack applications report seconds. It now quotes the value as sent.
+- [FileText] **[IMPROVED]** **More Check Pages Explain Themselves**
+  Thirty-five more check pages, mostly in the code category, now say what triggers the finding, which cases are skipped, how to confirm it and what to change, and each has its own search result description. Several pages that described a neighbouring check now match what the scanner actually detects.
+- [CalendarClock] **[IMPROVED]** **Honest Dates in the Sitemap**
+  A check page's last-modified date now changes only when that check's own text changes, instead of whenever anything in its category was edited. Pages with no data behind them publish no date rather than a guessed one.
+- [Globe] **[IMPROVED]** **Sitemap With Language Links and a Readable View**
+  The sitemap now lists the English and default language version of every page and drops the change-frequency and priority hints that search engines ignore. Opening it in a browser shows a plain, styled list.
+- [Image] **[ACCESSIBILITY]** **Social Card Descriptions**
+  The default social card now describes what it actually shows (the wordmark and a sample scan report) for both Open Graph and Twitter, and Twitter cards now carry an image description too.
+- [Zap] **[PERFORMANCE]** **Cookie Notice No Longer Delays the First Paint**
+  The cookie notice now arrives with the page instead of appearing after it loads, which stops it from being the slowest-painting element on short pages. Visitors who already dismissed it never see it flash, phones get a one-line version of the text, and with JavaScript turned off it stays hidden, as before, because it could not be dismissed.
+- [Container] **[SELFHOST]** **Search Engine Verification Works on the Docker Image**
+  Self-hosters can now set GOOGLE_SITE_VERIFICATION and BING_SITE_VERIFICATION on the running container to publish the Search Console and Bing Webmaster verification tags, with no rebuild. The old NEXT_PUBLIC names still work as a fallback when baked in at build time.
+- [Search] **[ADDED]** **Comparisons With Free Scanners**
+  The comparison pages now cover three free tools, OWASP ZAP, Nikto and the MDN HTTP Observatory. Each says where that tool is the better pick and links the documentation the comparison was checked against.
+- [Shield] **[IMPROVED]** **Structured Data Only Claims What Is True**
+  The organisation's linked profiles are now limited to the GitHub organisation, the repository and the social accounts confirmed to be ours, and store listings no longer appear there. The browser extension is described as its own free app on its docs page, and paid plans are marked as monthly prices.
+- [BookOpen] **[IMPROVED]** **Key Pages Describe Themselves to Search Engines**
+  The demo, pricing, contact, donate, sign up, sign in, docs and changelog pages now publish a page description that names their own address, built from the same title and description as the page head.
+- [Languages] **[IMPROVED]** **llms.txt Says Which Languages Exist**
+  The llms.txt and llms-full.txt files now list the six interface languages and say that the documentation, check guides, pricing and legal text are English only.
+- [Package] **[CHANGED]** **Package Metadata Points at the Real Repository**
+  package.json now names the project repository, homepage and issue tracker, and a repository test fails if any file links to another project's repository.
+- [ScanSearch] **[IMPROVED]** **Site Checks Read What a Crawler Reads**
+  CI now checks the sitemap against the sitemaps.org grammar with its stylesheet and hreflang, one hreflang set across the head and the sitemap, the head in every shipped language, every social card and its image size, valid structured data with an allowlist of verified profiles, and that private pages stay out of search.
+- [Monitor] **[IMPROVED]** **The Sitemap Stylesheet Is Checked in Real Browsers**
+  Every pull request that touches the site now opens the sitemap in headless Chrome and Firefox and fails unless both apply its stylesheet, which also proves the content security policy allows it.
+- [ShieldCheck] **[SECURITY]** **Threat Model in the Security Policy**
+  The security policy now lists what VulnRadar protects, from whom, and for each of 22 threats the code that stops it and the tests that fail if it breaks, with the remaining open items and accepted risks stated plainly. A repository test fails when a named file disappears.
+- [ShieldAlert] **[SECURITY]** **Tests for SQL, Redirect and Mail Header Injection**
+  New tests fail when SQL text is built from a value outside a reviewed fixed set, when a sign-in destination skips the redirect check or a lookalike host gets through it, and when a line break in a mail subject or reply-to could add a recipient.
+- [FileDown] **[SECURITY]** **Report Downloads Keep a Safe File Name**
+  A downloaded report's file name is built from the scanned host with anything other than letters, digits, dots and hyphens removed, so an unusual host name cannot break out of the download header.
+- [Bell] **[ADDED]** **Reminder and Certificate Expiry Email Switches**
+  Notifications and the unsubscribe page have two new switches, Reminders and Certificate expiry. Both start on, and the one-click unsubscribe in either kind of email turns off only its own switch.
+- [Users] **[IMPROVED]** **Tours and the Getting-Started List Can Follow Your Account**
+  Your account can now store which tours you finished or dismissed and whether you closed the getting-started list, so another device can remember them instead of only the browser you used.
+- [Database] **[SELFHOST]** **Storage for Off-Site Backup Targets**
+  Self-hosted instances gain a table for off-site backup destinations (S3, Azure Blob, SFTP, WebDAV), with credentials encrypted at rest and covered by key rotation and the database diagnose tool. The admin screens that use it arrive in the same release.
+- [CalendarClock] **[ADDED]** **Watch a Site in One Step, Never Twice**
+  Watching a site now takes one request, which sets up a private weekly quick scan. Scheduling a site you already have an active schedule for, under http or https, gives back that schedule instead of creating a second one, so one site is not scanned and mailed twice. A watched site sends no report after each run: you are emailed only for a new critical or high finding, and when its certificate is close to expiring.
+- [CheckCheck] **[ADDED]** **Getting-Started Progress**
+  The account can now report which first steps are done: a first scan, a verified domain, a watched site, an alert channel, two-factor sign-in, and the API or CI. Steps for features switched off on the deployment are left out.
+- [BarChart3] **[ADDED]** **How a Result Compares**
+  A complete scan result can be compared with the latest results of other sites scanned on the same instance. It is built from scores only, is never shown below 100 sites, counts www and the bare name as one site, leaves out scans of chosen categories, crawls and signed-in scans, and never names another site.
+- [FileText] **[CHANGED]** **Privacy Policy on Benchmarks and Reminders**
+  The privacy policy now explains how the result comparison is calculated and the limits on reminder emails, and how to switch the reminders off.
+- [RefreshCw] **[ADDED]** **Re-Check One Finding**
+  A single finding can now be re-checked without a whole new scan: only the checks of its kind run again, it does not use your daily scan allowance or add a scan to history, and a finding that is gone is marked Fixed with the date it was confirmed. Each account gets 20 re-checks a day.
+- [Gauge] **[ENGINE]** **Grade Change Since the Last Scan**
+  Every full scan now stores the grade the previous complete scan of the same site gets on the current grade curve, so a result can show how the grade moved without loading anything else. It is left out on a first scan and when either scan was partial.
+- [Webhook] **[ADDED]** **Microsoft Teams Alerts**
+  Scan results can now go to a Microsoft Teams channel through a Teams Workflows webhook. Teams is detected from the URL and gets a card with the site, its grade, the counts, new findings and a link to the result. The alerts docs walk through the setup.
+- [Zap] **[IMPROVED]** **One-Click Alert Setup**
+  The Alerts and webhooks page now has Slack, Discord and Microsoft Teams buttons. Each one explains where to get the URL, only accepts that service's address, and sends a test message before it finishes. Other pages can link straight to a service's setup dialog.
+- [Mail] **[ADDED]** **Watch Reminder**
+  A week after your first scan, if you are not watching any site yet, you get one email naming the site you scanned most, its last grade and open critical and high findings, with a button that opens the weekly schedule form already filled in. It is sent once per account and follows the Reminders email preference.
+- [BellRing] **[ADDED]** **Certificate Expiry Warnings**
+  Sites you watch on a schedule now get a warning by email and in the notification bell 14, 7 and 1 day before their TLS certificate expires. A renewed certificate stops the warnings on its own. Scans now record the certificate end date for this.
+- [Code] **[API]** **v3 Scan Results Carry the Certificate End Date**
+  v3 scan results gain a tlsNotAfter field, the end date of the site's TLS certificate as an ISO timestamp. v4 results do not carry it.
+- [MailOpen] **[ADDED]** **Note After a Quiet Spell**
+  An account with no scan and no sign-in for two months gets one short note naming its last site and the grade it had then, with a button that opens the dashboard with that site filled in. It is sent once per absence and follows the Reminders email preference.
+- [Eye] **[ADDED]** **Watch a Site After a Scan**
+  A finished scan now offers to watch the site: one click sets up a weekly private rescan and tells you when the next one runs. The dashboard also lists every site you watch, with the grade of your latest completed scan of it and its next run.
+- [CheckCheck] **[ADDED]** **Getting-Started List**
+  New accounts get a short getting-started list on the dashboard: first scan, watch a site, alerts to Slack, Discord or Teams, two-factor, a verified domain, and the API or CI. It tracks progress, and dismissing it hides it on every device until you switch it back on in Profile.
+- [Gauge] **[IMPROVED]** **Progress Under the Grade**
+  Results show how your site compares with others scanned here in the last 90 days on the same grade curve, once enough of them have been, and how its grade moved since the previous scan, on the dashboard and in scan history. A grade of A or B also links to the badge and the share dialog.
+- [Fingerprint] **[IMPROVED]** **Two-Factor Reminder**
+  Accounts without two-factor see one short explanation and the set-up buttons at the top of the Security tab in Profile.
+- [RefreshCw] **[ADDED]** **Re-Check a Finding From Its Detail**
+  The finding detail has a Re-check this finding button next to the triage controls. It runs just that check again on your site and says right there whether the issue is gone. If it is, the finding is marked as fixed and the list updates without a reload. Run a full scan afterwards to update the grade.
+- [Link2] **[ADDED]** **Keep Your Demo Site Through Signup**
+  The demo's result band now sends you to sign up with the site you just scanned carried along. After you create and verify your account, the dashboard opens with that address already filled in and the Scan button focused. Nothing is scanned until you press it, and the anonymous demo result is not stored.
+- [BookOpen] **[CHANGED]** **Page Tours**
+  The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. No card appears by itself: the account menu and the phone's More sheet have a Tour this page row, the dashboard's getting-started list offers the dashboard tour as one row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. The first sign-in still opens the dashboard tour by itself. Which tours you finished or skipped follows your account to other devices.
+- [Keyboard] **[ACCESSIBILITY]** **Tours You Can Drive With the Keyboard**
+  A tour moves focus into its callout, keeps Tab inside it, ends on Escape, reads each step aloud to screen readers and gives focus back to where you were. On phones the controls are 44px and the callout fits a 320px screen.
+- [Database] **[SELFHOST]** **Off-Site Backup Targets**
+  Admin > Backup can now copy every backup to up to three off-site targets: S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO and more), Azure Blob Storage, SFTP, or WebDAV such as Nextcloud and ownCloud. Only encrypted backups are sent, each copy is kept under its own timestamped name, and each target can keep the newest backups or delete old ones without touching anything else in the bucket.
+- [Lock] **[SECURITY]** **Off-Site Credentials Stay Sealed**
+  Target credentials are stored encrypted and only their last four characters are ever shown. A target on a private network needs a super admin's approval, and cloud metadata addresses are always refused.
+- [Download] **[ADMIN]** **Fetch a Backup Back to the Server**
+  A backup stored on a target can be copied back to the server, where it is checked against the backup encryption key before it is kept, and the panel shows the exact restore command to run. Super admins can also download it, still encrypted.
+- [Server] **[ADDED]** **SFTP Backup Target**
+  Off-site backups can go to any SFTP server, using a password or a private key. The server's host key fingerprint is pinned: a server that offers a different key is refused before the login is sent. A new target shows the server's fingerprint to check and save, and nothing is uploaded until it is saved.
+- [ServerCog] **[SELFHOST]** **Safe SFTP Uploads**
+  An SFTP backup is written under a temporary name and renamed only once every byte has arrived, then its size is checked, so an interrupted transfer never looks like a finished backup.
+- [Settings] **[ADMIN]** **Off-Site Backup Targets in the Admin Panel**
+  Admin > Backup now has an Off-site copies section. Add a target, test it before saving, switch it on, and sync the newest backup on demand. Each target lists the backups it holds; download one through the browser, or fetch it to the server and copy the restore command. Credentials are never shown again after saving.
+- [BookOpen] **[SELFHOST]** **Self-Hosting Docs: Off-Site Backups**
+  The production guide now covers off-site targets, the encrypted-only rule, retention, storage on a private network, SFTP host key pinning, the standalone script's upload URL, and restoring when the database is gone.
+- [BarChart3] **[ADMIN]** **Admin: Are New Accounts Coming Back**
+  The Users tab now shows, for accounts created in the last 30 days, how many ran a scan, set up a schedule or webhook, turned on two-factor and came back a week or more later. It also shows how many people who got a watch reminder or a dormant note acted on it. Every number is counted from data the product already stores, with no tracking added.
+- [Palette] **[ACCESSIBILITY]** **Critical and High Are Easier to Tell Apart in Dark Mode**
+  In the dark theme, critical findings now use a lighter red so they no longer look the same brightness as high findings. Both still meet the 4.5:1 contrast minimum.
+- [Palette] **[ACCESSIBILITY]** **Warning Text Meets Contrast on Its Own Tint**
+  Warning text and icons on a tinted warning background are now dark enough to reach 4.5:1 contrast in the light theme.
+- [Shield] **[SECURITY]** **Email Change No Longer Reveals Other Accounts**
+  Changing your email to an address another account already uses gets the same answer as any other address, so the profile form can no longer be used to find out who has an account. The owner of that address gets a short notice instead of a confirmation link, and nothing about their account changes. Email change requests are limited to five an hour, and each address gets at most one mail per UTC day from them.
+- [Users] **[SECURITY]** **Team Invites Answer the Same Either Way**
+  Inviting someone to a team now responds just as quickly whether or not the address already has an account; the in-app notification for an existing account is sent in the background with the invite email.
+- [Mail] **[CHANGED]** **Clearer Email Change Confirmation**
+  After you ask to change your email, the profile page now says a confirmation link was sent to the new address and that the change happens once you open it.
+- [Bell] **[IMPROVED]** **Notifications That Look Like Part of the Product**
+  Toasts now come in success, info, warning and error styles, each with an icon and a coloured edge, a title, an optional description and an optional action such as Undo. Every toast has a close button, timed ones show how long they have left, and errors stay until you close them.
+- [Timer] **[IMPROVED]** **Toasts Pause When You Read Them**
+  A toast stops its countdown while your pointer or keyboard focus is on it. Up to three show at once, and older ones fold into a +N more line you can expand.
+- [Layers] **[ACCESSIBILITY]** **Notifications Stay Clear of the Chat Button and the Tab Bar**
+  On desktop the toast stack sits above the Ask AI button instead of beside it. On phones it sits centred above the tab bar and the safe area. Errors are announced to screen readers right away, other toasts politely, and Escape closes the focused toast.
+- [Smartphone] **[IMPROVED]** **Dialog Buttons Fit on Phones**
+  In every dialog on a phone, the actions stack at full width with the main action on top, each 44 pixels tall, so none sits half off screen.
+- [BarChart3] **[IMPROVED]** **One Look for Stat Numbers**
+  History, shares and assets show their counts as one summary bar instead of rows of big coloured numbers, and repos shows them as cards, at most four to a row. On History, the clean and had-findings counts read as one total with a thin proportional bar and a dot, count and label legend.
+- [Menu] **[ACCESSIBILITY]** **Overflow Menus That Fit a Phone**
+  The new overflow menu opens eight pixels below its button from tablet width up and as a bottom sheet with large rows and a Cancel row on phones. The webhook cards are the first to use it.
+- [Smartphone] **[CHANGED]** **Phone Tab Bar**
+  On phones, signed-in pages now have a bottom bar with Scan, History, Teams and More, and a More sheet that reaches everything else: Repos, Compare, Badge, Shared, Schedules, Alerts, Profile, Docs, the assistant, the page tour, language, theme and log out. Admin appears there for staff.
+- [Layout] **[CHANGED]** **Slimmer Top Bar and Account Menu**
+  The signed-in top bar now shows Scan, History, Compare, Repos, Teams and Badge, with Admin at the right end for staff. Shared, Schedules, Alerts, Profile, language, theme, Tour this page and log out moved into the avatar menu, so the tour is reachable at every screen width.
+- [Layout] **[IMPROVED]** **One-Line Footer in the App**
+  Signed-in pages now end in a single line with legal links, contact, the version and the credit, and the full footer stays on public pages. Scrolling tab strips on History, Profile and the docs also fade at the start edge once you have scrolled.
+- [Sparkles] **[IMPROVED]** **The Assistant on a Phone**
+  On a phone the AI chat opens full screen, sized to the space the keyboard leaves, and closes with the back gesture, Escape or its 44 pixel close button, keeping keyboard focus inside while it is open. There is no floating button on phones any more: open the chat from the More sheet or the public site's menu. On desktop the button is a smaller round icon with an Ask AI tooltip that stops above the page footer instead of covering its links.
+- [Radar] **[CHANGED]** **A Result That Leads With the Verdict**
+  A scan result now opens on one verdict card: the grade, a sentence on what was found, a Fix first line naming the worst open findings, a severity strip you can press to filter the list, and one line of readings such as risk score, SSL grade, checks run and duration. The findings follow straight after, with the host details, headers, DNS, ports, tags and notes in a side column on wide screens and behind Findings, Host and Notes tabs on phones.
+- [Gauge] **[IMPROVED]** **Every Score Explains Itself**
+  The site grade, risk score, SSL grade, engine confidence, the severity strip, each finding's confidence and the host's risk score chart now have an (i) that gives the scale, how it is worked out, what moves it and a link to the docs, which a keyboard can reach too.
+- [Target] **[IMPROVED]** **Triage Beside the Evidence**
+  A finding now shows its evidence on the left with Mark this result, Re-check and Remediation tracking beside it, and the explanation, the fix and the references below both. Each choice is 44 pixels tall on a phone.
+- [Settings] **[CHANGED]** **Scan Form: One Options Button**
+  The scan form is now the address field, Scan, and Quick, Deep and Bulk with a plain line about the one you picked. Screenshot, ports, privacy, check families and active probes sit behind one Options button that says how many you changed, with a chip under the field for each so you can undo it, and a bottom sheet on phones.
+- [BarChart3] **[IMPROVED]** **Dashboard Totals and Recent Scans**
+  The four dashboard stats are one panel of links, and the critical and high count says it is the latest scan per host. Recent scans are short rows with the grade, the host, when it ran and the worst severity, and the 14-day activity has its own panel with the trend.
+- [Timer] **[IMPROVED]** **Scan in Progress**
+  A running scan now shows the host as the page title, an elapsed clock, the findings found so far with how long ago each arrived, and every check family as queued, running or done. Cancel moved next to the title.
+- [Search] **[CHANGED]** **Scan Field on the Home Page**
+  The home page now opens on a headline, one sentence and a scan field with its button, next to a real result card. The demo runs the scan if demo mode is on; otherwise your URL carries through account signup. Signed-in visitors get Go to dashboard.
+- [Smartphone] **[IMPROVED]** **A Much Shorter Home Page on Phones**
+  The check list is a two-column list of names and counts, the questions are collapsed, and longer explanations fold behind one tap on a phone. All the text is still there.
+- [CreditCard] **[IMPROVED]** **Pricing on Phones**
+  A plan switcher shows one plan at a time in the plan cards and the line-by-line limits, so every value is readable without sideways scrolling. Desktop keeps the full table.
+- [Smartphone] **[IMPROVED]** **Smaller Cookie Notice on Phones**
+  The cookie notice is one short row of text and buttons, about 60 pixels tall instead of over 100. It still means essential cookies only.
+- [Settings] **[ADMIN]** **Admin Sidebar Scrolls on Its Own**
+  On the admin panel the section list now stays in view and scrolls separately from the page, so every section is reachable on a short window and a long table no longer drags the list with it. Each tab remembers where you were, and the active section is scrolled into view in the list.
+- [Table2] **[ADMIN]** **Users Table Fits Mid-Size Screens**
+  Between tablet and laptop widths the Users table drops its Activity column so the Actions column stays visible; the counts are still on the user's detail panel.
+- [Lock] **[CHANGED]** **Sign-In Problems Open a Dialog**
+  If your email is not verified, your account is disabled, or the address hit its failed-attempt limit, sign-in now opens a dialog that explains it and offers the next step: send the link again, contact support, reset your password, or use a different account. On phones it is a bottom sheet with full-width buttons. A wrong password or a badly formed email still shows next to the field it belongs to, and the per-connection attempt limit shows its wait in the form.
+- [Layout] **[CHANGED]** **Sign-In Pages Have Their Own Footer**
+  Sign in, sign up, forgot and reset password, and verify email now end in a quiet centred footer with Terms, Privacy, Status, Contact and the version.
+- [ServerCrash] **[IMPROVED]** **404 and 500 Pages**
+  The two buttons on the 404 and 500 pages are now the same size and stack on phones. The 500 page calls its reference an Error ID and tells you support can look it up.
+- [CheckCheck] **[ADDED]** **Select Several Scans in History**
+  History has a Select button. Tick scans, then rescan, tag, export to CSV or delete them in one go. The bar over the list is a plain panel, and the severity filter has its own level-bars icon instead of a shield.
+- [Webhook] **[CHANGED]** **Alerts and Scheduled Scans Have Their Own Pages**
+  Webhooks live at Alerts and webhooks, and recurring scans at Scheduled scans, instead of two sub-tabs in Profile. Profile > Developer keeps API keys and a link to each page, the menus, emails, tours and docs point at the new pages, and old links still arrive at the right place.
+- [Smartphone] **[IMPROVED]** **Webhooks on a Phone**
+  Each webhook is a card with its destination shortened to the host, an On or Off switch that applies at once, and one More menu. The delivery log opens in a bottom sheet with fixed-width status chips, and a webhook paused after failures shows Resume on its card.
+- [CalendarClock] **[FIXED]** **Scanner Categories in the Schedule Editor**
+  The category list shows the first few boxes and a Show N more control on the same row. The count now matches the categories it hides.
+- [BookOpen] **[IMPROVED]** **Docs Side Rails Scroll on Their Own**
+  The documentation navigation and the on-page contents list now scroll independently, fade out at the bottom and stop above the footer instead of being cut off mid-list.
+- [FileSearch] **[IMPROVED]** **Cleaner Check Page Header**
+  Check pages show a shorter breadcrumb that stops at the category, with a back link on phones. Header chips share one style, severity is a dot and a word, and the OWASP and CWE chips link to their official pages.
+- [Users] **[FIXED]** **Account Deletion Keeps Shared Teams**
+  Deleting an account that owns a team with other members is refused until the team is transferred or deleted, so members no longer lose the team and its shared scans. The Data tab lists those teams, with links to transfer or delete each one, before you type your password.
+- [Crown] **[ADMIN]** **Staff Team Ownership Transfer**
+  Staff can hand a team to one of its members from the admin Teams tab, after a confirmation, and the account record shows which teams are holding a deletion back.
+- [Gauge] **[ENGINE]** **Confidence With Reasons**
+  Every finding now carries one confidence score from 1 to 99, with plain reasons for it: what kind of evidence the check found, how people have judged that check across sites, and, once they run, a re-check and the AI verifier's verdict.
+- [Gauge] **[FIXED]** **One Confidence Table**
+  The same kind of detection now gets the same confidence whichever check found it. A pattern match in a page used to score 70 in older checks and 55 in newer ones, and now scores 55 in both.
+- [ShieldCheck] **[IMPROVED]** **Proof Counts Most**
+  Findings the scanner proved itself, such as a redirect to its own test address, a reachable Git ref file or a token in a provider's own format, now score higher than pattern guesses. The AI verdict and re-checks never change the confidence the grade uses.
+- [Filter] **[API]** **Minimum Confidence on Reports**
+  API v4 report export takes minConfidence from 0 to 99 and leaves out findings the scanner is less sure of, judged on the confidence the grade uses, which the AI verdict never moves. The answer says how many it left out. API v4 documents each finding's confidence, its reasons and the AI's checks.
+- [GitMerge] **[CLI]** **Scan Gate Min-Confidence**
+  The GitHub Action and the GitLab template take a minimum confidence (default 0, every finding), so a build can fail only on findings the scanner is sure of. The SARIF download follows the same minimum.
+- [FileDown] **[IMPROVED]** **Confidence in Exports**
+  SARIF exports rank each result by its confidence and give each rule whose check the evidence table lists a precision from how that check finds its evidence, which GitHub code scanning reads. The Markdown report shows each finding's confidence and its band.
+- [BarChart3] **[ENGINE]** **A Grade Curve That Uses Every Letter**
+  Site grades now use the whole A+ to F range. A+ means nothing above informational was found, C and D are reachable, and F only appears for a critical vulnerability the scanner is sure of. Before, every caution site graded D and every unsafe site F, and a low finding could still grade A+.
+- [Gauge] **[ENGINE]** **Confidence Counts Toward the Grade**
+  How sure the scanner is of a finding now decides how much it counts toward the grade. A pattern match the scanner is unsure of can no longer make a site unsafe on its own.
+- [RefreshCw] **[CHANGED]** **Grades From Different Curves Are Never Compared**
+  Each scan records which grade curve scored it. The benchmark percentile only compares scans scored the same way, and "Grade C to B since" grades the earlier scan again with the current curve, so the line describes the site rather than the change of curve. Older scans keep their stored grade until their next scan.
+- [Bug] **[ENGINE]** **False-Positive Corpus for Every Check**
+  Every scanner check now runs over a stored set of pages that only look like a problem, such as documentation placeholders, a blog post quoting an attack, challenge and block pages, default framework pages and public browser keys, and over real examples it must catch. A new check has to come with both kinds of example, and the known false positives are recorded so the list can only shrink.
+- [Sparkles] **[IMPROVED]** **AI Verification Says What It Checked**
+  AI verification now lists up to four things it checked on each finding, each naming, where it can, the response header, body line or scan evidence it read. A reference that is not in the data it was given is removed, so no reason is shown with a source the AI made up.
+- [Sparkles] **[CHANGED]** **AI Confidence Follows a Fixed Rubric**
+  The AI verdict's confidence now follows a fixed scale: 90 or more only when the live response shows the problem directly, and anything under 70 is recorded as uncertain. An answer that names nothing it checked is capped at 75.
+- [ShieldCheck] **[IMPROVED]** **AI Verdicts Never Change the Grade**
+  An AI verdict now adjusts the confidence shown on a finding and explains why, but it never changes the risk score or the site grade. When the site answered the re-check with a challenge or a block, the finding says it could not be re-checked.
+- [Search] **[ADMIN]** **Look Up an Error ID in Error Logs**
+  The Error ID shown on the 500 page is now stored with the error. Admins can find the row by pasting the ID into the Error Logs search box or by opening an Error Logs link that carries it, and it shows as a filter chip that can be removed. The search box also takes a pasted request ID.
+- [MessagesSquare] **[IMPROVED]** **The Assistant Explains How Sure the Scanner Is**
+  Ask the assistant about a finding and it now tells you how sure the scanner is (high, medium or low) and why: what the check saw, how people judged that check on other sites, a re-check, or the AI verifier. It also explains that an AI verdict changes the confidence shown on the finding but never the grade.
+- [MessagesSquare] **[IMPROVED]** **Scan Summaries Lead With the Surest Findings**
+  The AI scan summary now starts with the findings the scanner is most sure of, adds one sentence on the ones it is less sure about and why, and never describes a finding as more certain than its confidence.
+- [Gauge] **[ADDED]** **Confidence Label and Reasons on Each Finding**
+  Every finding now says how sure the scanner is as a label and a score, like High confidence, 96. An (i) beside it lists the reasons in plain words, what each added or took off, and how much the finding counts toward the grade. Scans from before 4.0 show the score and no breakdown.
+- [Filter] **[ADDED]** **Filter and Sort the Findings by Confidence**
+  The findings list can be narrowed to high confidence only, or to medium and up, and sorted by the surest first. The choice is kept in the address, so a filtered view can be linked and survives Back. A row carries a label only when the finding is not high confidence, and the severity counts still count the whole scan.
+- [Bot] **[CHANGED]** **AI Second Opinion Panel**
+  The AI verdict on a finding is now a separate panel marked Not the scanner. It shows the verdict on a 0 to 100 scale from Likely false positive to Likely real, the numbered checks with what each one looked at, the model and the time. Re-run checks that one finding again, and Disagree records your call in triage and asks first before marking a false positive.
+- [Bot] **[FIXED]** **Undo a Disagree on the AI Second Opinion**
+  Disagreeing with the AI second opinion used to be final: the button stayed pressed and the verdict it recorded stayed in triage. Undo now sits next to it and removes that verdict, so the finding's score and shown confidence go back to what they were. It only removes the verdict Disagree wrote, never one you set with Mark this result.
+- [BookOpen] **[CHANGED]** **Docs Explain Confidence and the New Grade**
+  How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict, a re-check and other people's false-positive marks change the score shown on a finding and never the grade, so a few accounts cannot lift a site's rating. Scans from before 4.0 keep the score they were given on the old curve.
+- [BookOpen] **[ADDED]** **CI Docs Cover Min-Confidence**
+  The CI guide documents the min-confidence input, the VR_MIN_CONFIDENCE variable and the minConfidence report parameter. The default is 0, every finding counts, and it filters on the confidence the grade uses.
+- [Database] **[SELFHOST]** **Off-Site Backups Work With the Fallback Key**
+  Off-site copies to S3, SFTP and the other targets are now uploaded when backups are encrypted with API_KEY_ENCRYPTION_KEY because no separate BACKUP_ENCRYPTION_KEY is set. An unencrypted backup is still never uploaded. The admin panel recommends a separate key while the fallback is in use, since that key also protects the saved target passwords. Restores still open older backups made with the fallback after a separate key is set.
+- [Radar] **[ENGINE]** **Scans Recognise What They Are Pointed At**
+  A scan now works out from its first response whether the target is a website, a single-page app, a static site, a REST, GraphQL, OpenAPI or gRPC-web API, a mail-only or DNS-only domain, or a redirect to another site. The result shows the type, how sure the scanner was when it was unsure, and the evidence behind it, on your own results and on shared and host reports. A single-page scan behind a login, a raw IP and a non-HTTP target are not classified.
+- [ShieldCheck] **[FIXED]** **APIs Are No Longer Graded on Browser-Only Headers**
+  When a scan is confident the target is a JSON API, it skips the checks that read pages and scripts. It sets findings like a missing Content-Security-Policy or framing header aside as not applicable, listed under the findings with the reason, instead of counting them against the grade, the totals or the alerts. This changes the findings, counts and grade v3 returns for such a target.
+- [ScanSearch] **[ADDED]** **Choose the Target Type When You Scan**
+  The scan form has a Target type choice, Auto-detect by default, and a scan or crawl through API v4 can send targetType (leave it out, or send auto, to let the scanner decide). The chosen type decides which checks apply, and the scanner's own answer is kept beside it. In a crawl it covers the start page; the other pages keep their own. It is not offered for bulk scans, which classify each URL on their own, or for a single-page scan with a login, which does not take one. v4 only: the v3 endpoints are unchanged.
+- [RefreshCw] **[ADDED]** **Change a Scan's Target Type Without Scanning Again**
+  If the scanner got the type wrong, Change type on the result regrades the scan from the findings it already has: findings that do not apply to the new type are set aside, findings that apply again come back, and the grade is worked out again. Categories the first type skipped never ran, so the result names them and offers to scan again as the new type.
+- [Columns3] **[CHANGED]** **Target Type in History**
+  The history list shows each scan's type in place of the Web or API source label, with a dash for scans the scanner did not classify. The source is still in the tooltip on the row icon. A type filter joins the others, keeps its place in the address bar, and searches every scan in your history rather than only the ones already loaded. In API v4 each history row carries its targetType, and ?type= filters to one type or to the unclassified scans.
+- [BarChart3] **[IMPROVED]** **Benchmarks Compare Like With Like**
+  The "lower risk than N% of sites" comparison now ranks a scan only against scans graded the same way: an API the scanner was sure of against other APIs, and websites, single-page apps, static sites and anything it was unsure of together as sites.
+- [Lock] **[SECURITY]** **A Narrowed Scan No Longer Sets a Site's Public Verdict**
+  A scan of chosen categories, or one whose target type a person chose, no longer updates the public host report, its score history, the browser extension's verdict or a badge that follows anyone's scans. Anyone could scan any site that way and make it look cleaner than it is; those now keep the last scan that graded the whole site. A deep scan of chosen categories also says so in its scope now, as a single scan does.
+- [KeyRound] **[BREAKING]** **Google Sign-In Removed**
+  Google is no longer offered as a way to sign in or to link an account; GitHub and Discord remain. Accounts that only ever signed in with Google keep their scans and settings. When email is configured, each one with a verified address gets one email with a link to set a password, and Forgot password on the sign-in page sends the same link. The stored Google profile fields were deleted.
+- [Users] **[ADMIN]** **Google-Only Accounts in Admin**
+  The Users tab shows how many former Google-only accounts still have no password, with a filter that lists them, and the user detail says when an account has not set a password since Google sign-in was removed.
+- [Settings] **[SELFHOST]** **Google Sign-In Variables No Longer Read**
+  GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read. A deployment that still sets them starts normally and logs one warning; they and the Google Cloud OAuth client can be deleted.
+- [ShieldQuestion] **[FIXED]** **A Refused Scan Says Which Rule Refused It**
+  A scan refused by an access rule used to blame private address space every time, so on a server with an allowlist nothing could be scanned and nothing said why. It now says whether the site's owner blocked it, an admin blocked it, the server only scans an approved list, or the rules could not be checked, with a reasonCode in the API answer and on each refused row of a v4 bulk scan. Admins also see the rule and its reason, with a link to the access rules. The admin's reason no longer reaches anyone else: site discovery and the watched-site email used to show it. A watched site is no longer switched off when the rules could not be checked: that run fails and the next one goes ahead.
+- [CheckCircle] **[IMPROVED]** **Dialogs you can always leave**
+  Confirmation dialogs now keep Cancel working while the action runs, so a request that never answers can no longer trap you. If the action fails, the dialog stays open, says what went wrong above the buttons, and the confirm button becomes Try again. On phones the buttons stack full width with the main action on top.
+- [Wifi] **[IMPROVED]** **Clearer loading, offline and site notices**
+  Lists say so after eight seconds of loading instead of looking frozen, the offline banner has a Retry now button, and site announcements show as the same card as other toasts, placed clear of the tab bar and the assistant button.
+- [Smartphone] **[ACCESSIBILITY]** **Form fields and pagination on phones**
+  Text fields and selects are 44px tall with 16px text on phones, so iOS no longer zooms in when you tap one, and invalid fields get a red edge. Pagination shrinks to the current page and the page count on a phone instead of wrapping onto two rows.
+- [Settings] **[IMPROVED]** **Account settings on phones**
+  Account settings now has one section picker on phones and a grouped side menu on larger screens, instead of two rows of tabs. Old links to a settings tab still open the right place, and links to webhooks, schedules or domains go to their own pages.
+- [Pencil] **[CHANGED]** **Floating save bar in settings**
+  Unsaved notification and privacy changes now show in a save bar that follows you down the page, counts each change once, and asks before discarding.
+- [Download] **[CHANGED]** **New Data section**
+  Exporting your data and deleting your account moved from Privacy to their own Data section. If a team you own still has other members, the page says so before you start, and the delete dialog shows how to transfer or delete each team first.
+- [Key] **[IMPROVED]** **API keys page**
+  Developer settings are now just API keys, shown as compact cards with expiry and daily budget warnings. A new key is shown once in a dialog that fits any screen, and the page links to Alerts and Schedules with how many of each you have.
+- [Users] **[IMPROVED]** **Teams refresh**
+  The team page puts the people on the left and a rail on the right listing what each role allows, your plan's team and seat numbers, and who can see what. The team menu opens as a bottom sheet on phones, and non-owners see a note saying what their role can do and who can change it.
+- [ShieldCheck] **[CHANGED]** **Safer team actions**
+  Deleting a team now waits for you to type its name, handing a team to someone else asks for your own email, and declining a team invitation asks before it goes.
+- [Users] **[FIXED]** **Team plan count**
+  The teams page counted every team you were in against your plan's limit, even though only the teams you own count. It now counts owned teams and warns when you reach the limit.
+- [Link2] **[FIXED]** **Missing team link**
+  Opening a link to a team you were removed from, or one that was deleted, now says so with a way back, instead of quietly showing your team list.
+- [Share2] **[IMPROVED]** **Shared reports page, redesigned**
+  The shared reports page now opens with one summary of how many links are live and how they split between clean, warnings and exploitable, instead of four big coloured numbers. Each row shows the site grade, the verdict and when it expires, and Revoke link asks before it removes anything. The same summary now appears on the assets page.
+- [Menu] **[CHANGED]** **Scan actions menu and share dialog**
+  The scan actions menu is a bottom sheet on phones and opens with a gap under its button on desktop, with the report formats, next steps, helpers and delete in separate groups. The share dialog opens on the link and Copy button, then expiry and public listing, and has a Done button.
+- [FileText] **[IMPROVED]** **Public report pages**
+  Shared reports and public host reports have a new header with the site, who shared it, Visit site, a sign-up button and the export menu on one line, and the owner's note, tags and the domain takedown link sit together. Loading states match the finished layout.
+- [Palette] **[ADDED]** **Badges keep their look on the server**
+  What a badge shows is now saved with the badge on the server, so the embed code never changes and nobody can restyle a badge by editing its link. A new badge shows the grade and scan date in the classic style; the label, the parts it shows, four styles, two sizes and a light, dark or automatic theme are stored per badge. Badges already embedded look exactly as before.
+- [Palette] **[ADDED]** **Badge builder**
+  The badge page is now a builder. Start from Grade and date or Status, then choose the label, what the badge shows (status, grade, scan date, risk score, checks run), the date format, one of four styles, a large size, and a light, dark or automatic theme. The preview is drawn the way the embed is, a save bar holds your changes until you save, and Use the original badge goes back to the look it had before 4.0.0. The embed code stays the same whatever you choose.
+- [Eye] **[ACCESSIBILITY]** **Readable badge colours**
+  A badge made from 4.0.0 on uses darker status colours, so all of its text meets WCAG AA contrast, the light sheen on the classic style included. Badges embedded before keep their original colours.
+- [ShieldAlert] **[FIXED]** **Badge grade for someone else's scan**
+  A badge set to update from anyone's scan now grades another person's scan from its findings, as it already did for the colour, so their false-positive marks no longer change the grade on your badge. The shared report it links to and that report's link preview grade it the same way, and the report's engine confidence is counted from the findings too.
+- [Zap] **[PERFORMANCE]** **Faster badge updates**
+  Badge images are cached for at most five minutes instead of an hour, so a new scan shows in embeds quickly. A cache can now check a badge for changes without downloading the image again.
+- [Columns3] **[CHANGED]** **Compare shows what moved and what it means**
+  The compare page now opens with how the finding count changed and what moved underneath it, draws new, fixed, severity-changed and unchanged findings as one bar and legend, and adds a severity table, a rail with the two scans and their export actions, and unchanged findings behind a Show control.
+- [Code] **[IMPROVED]** **Scan a repo from the top of Repos**
+  The Repos page has a Scan a repo panel (repository, branch or ref, Run scan), a rail showing your GitHub account, your selection and what a scan looks at, a repo page with a back link and a primary Rescan, and the repo picker and scan result open as bottom sheets on phones.
+- [Layout] **[CHANGED]** **Badge page is laid out around the badge**
+  The Badge page keeps the preview, embed code and settings together in one column with the scan list beside it (first on phones). Scans are rated with a dot and a word instead of a shield, and the preview shows the badge larger.
+- [LifeBuoy] **[ADDED]** **Support page**
+  Your tickets now have a page of their own at /support, with Open, Resolved and closed and Shared with me tabs, a status word on every ticket, the limits and other ways to reach the team on the side, and each thread at its own address. Closing a ticket asks first, ticket emails and the bell link straight to the thread, and links in old ticket emails still land on the right one.
+- [Bell] **[ADDED]** **Notifications page**
+  Everything the bell holds is now a page at /notifications: your unread notifications with Accept and Decline on team invites, Mark all read, and a link to your notification preferences. A notification you read there stays listed under Earlier until you leave the page, beside the staff notices you already dismissed. The bell panel links to it and opens as a bottom sheet on a phone. Following a notification's link marks it read.
+- [Mail] **[CHANGED]** **Two-column contact page**
+  The contact page puts the question on the left and the form that answers it on the right, keeps every category it had, and opens the new-ticket dialog from Support Ticket when you are signed in.
+- [Newspaper] **[IMPROVED]** **Changelog reads like a release page**
+  Release cards now open with the version, a Latest or Highlights tag and the date, show their change types as chips, and preview the first group of a very large release with a button that opens every change. Releases have a side list on wide screens, a numbered pager, and a list of change types on each release's own page.
+- [FileText] **[CHANGED]** **Legal pages get tabs and a contents list**
+  The six legal documents are one row of tabs, and each page has an On this page list beside it on wide screens that marks the clause you are reading, and a picker on phones. The privacy policy now says that deleted data stays in encrypted backups until they are pruned: the server keeps scheduled backups 14 days and pre-upgrade backups 90 days by default, and a copy in off-site storage follows the retention set for that storage, with the newest copy always kept.
+- [Bell] **[FIXED]** **Support tickets and Notifications in the command palette**
+  The palette's ticket entry opens Support, where tickets are listed under Open, Resolved and closed, and Shared with me, and Contact is its own entry. Notifications is in it too. The docs page for support describes the same places.
+- [ScanSearch] **[IMPROVED]** **Check catalogue is easier to browse and tap**
+  The checks index has a category list beside it (or a scrolling row on phones), every check is a full-width row with its severity, and a search that matches nothing now says so and offers a way out.
+- [BookOpen] **[IMPROVED]** **Demo and docs menu match the new design**
+  The demo keeps one page for the first view, the running scan and any error, and its report ends with a Keep this report panel. On phones the docs bar is a single picker that shows where you are, with search beside it, and it opens a sheet listing every docs page.
+- [CheckCheck] **[IMPROVED]** **Getting started as a checklist**
+  The getting-started list on the dashboard now shows every step as a row with a tick, a short line on what it gets you and one button, keeps finished steps visible, and counts them in the progress bar. It also has a row for the dashboard tour.
+- [RefreshCw] **[IMPROVED]** **Clearer re-check and watch cards**
+  Re-checking a finding now shows whether it is running, fixed, still there or could not be checked as a clear inline message, and the Watch this site card puts its question above its two buttons. Every button is a full 44px tall on phones.
+- [Mail] **[IMPROVED]** **Redesigned emails**
+  Emails now use the new layout: a label next to the logo, a footer that says which notification setting governs the message and who it was sent to, and one brand-blue button. Severity counts are a proportional bar with a number and a word for each severity, and findings are stacked rows. Scan, scheduled scan, bulk scan, critical findings and weekly digest reports all use it.
+- [MailOpen] **[FIXED]** **Critical findings email**
+  The critical findings alert no longer uses a salmon button with white text or a red warning box, and it no longer repeats the same warning three times.
+- [Trash2] **[CHANGED]** **Account deletion email**
+  The account deleted email no longer asks you to contact support about a deletion that cannot be undone. It now says that someone had your password and to change it anywhere else you used it.
+- [CalendarClock] **[FIXED]** **API v3 sunset date in email**
+  The retirement date in the API v3 notices is now the calendar day set for the sunset, with no time or timezone conversion.
+- [Image] **[CHANGED]** **New share cards**
+  Link previews for check pages, host reports and shared reports have a new look: the VulnRadar logo, the host or check name in large type, the site grade, and the same severity strip as the result page. Reports with no grade show no grade tile.
+- [Link2] **[IMPROVED]** **Clearer unavailable link card**
+  A shared report link that is private, expired or revoked now unfurls a plain card that says so and shows nothing about the report.
+- [Server] **[ADMIN]** **Admin panels no longer jump while loading**
+  The loading placeholders for Backups, Updater, Revenue, Site Notifications, Staff, support tickets, contact messages, email logs, engine feedback, account history and the user detail panel now match the real panels, so nothing moves when the data arrives. Screen readers hear one 'Loading ...' status, and the pulse stops for people who ask for less motion.
+- [Table2] **[ADMIN]** **Teams table Members column is right-aligned**
+  The Members count in the admin Teams table now lines up on the right like the other numeric columns.
+- [Smartphone] **[ADMIN]** **Phone admin section picker shows the group**
+  On a phone, the admin section picker now reads the group before the open tab, for example People / Users, matching how the desktop sidebar files each tab.
 
 ---
 
@@ -3702,6 +4600,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1543
+- **Total changes documented:** 1992
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

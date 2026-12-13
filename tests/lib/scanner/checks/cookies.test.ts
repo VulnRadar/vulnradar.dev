@@ -204,6 +204,29 @@ const fixtures: DetectorFixtures = {
       expect: "fire",
       evidenceIncludes: "session",
     },
+    {
+      description:
+        "Cloudflare's __cf_bm bot cookie is set by the edge, so its Domain is not the site's choice",
+      cookies: ["__cf_bm=abc; Domain=example.com; Secure; HttpOnly; Path=/"],
+      expect: "skip",
+    },
+    {
+      description: "GitHub's _octo cookie is not a session cookie",
+      cookies: ["_octo=GH1.1.1; Domain=example.com; Path=/"],
+      expect: "skip",
+    },
+    {
+      description:
+        "a CSRF token cookie is not a credential, so a site-wide Domain does not fire",
+      cookies: ["XSRF-TOKEN=eyJ; Domain=example.com; Secure"],
+      expect: "skip",
+    },
+    {
+      description: "a session id cookie with a Domain fires",
+      cookies: ["sessionid=abc; Domain=example.com; Secure; HttpOnly"],
+      expect: "fire",
+      evidenceIncludes: "sessionid",
+    },
   ],
 
   // ── Expires / Max-Age ───────────────────────────────────────────────
@@ -244,36 +267,6 @@ const fixtures: DetectorFixtures = {
   ],
 
   // ── Session / CSRF ──────────────────────────────────────────────────
-
-  "cookie-no-csrf-token": [
-    {
-      description:
-        "session cookies but no CSRF token and no SameSite at all (not protected)",
-      cookies: ["SESSIONID=abc; HttpOnly; Secure"],
-      expect: "fire",
-      evidenceIncludes: "CSRF",
-    },
-    {
-      description: "session + CSRF token (hasCsrf=true, so no finding)",
-      cookies: [
-        "SESSIONID=abc; HttpOnly; Secure; SameSite=Lax",
-        "XSRF-TOKEN=xyz; Secure; SameSite=Lax",
-      ],
-      expect: "skip",
-    },
-    {
-      description:
-        "session with SameSite=Strict — CSRF attacks blocked by browser",
-      cookies: ["SESSIONID=abc; HttpOnly; Secure; SameSite=Strict"],
-      expect: "skip",
-    },
-    {
-      description:
-        "session with SameSite=Lax — mitigates most CSRF, no longer flagged",
-      cookies: ["SESSIONID=abc; HttpOnly; Secure; SameSite=Lax"],
-      expect: "skip",
-    },
-  ],
 
   "set-cookie-samesite-none-no-secure": [
     {

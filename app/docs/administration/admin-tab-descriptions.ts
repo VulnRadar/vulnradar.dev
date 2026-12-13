@@ -19,7 +19,7 @@ export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
   updater:
     "Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. You build and restart yourself. On the official Docker image and on Vercel it shows why it is unavailable instead of a button.",
   "engine-feedback":
-    "False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them.",
+    "False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically.",
   content:
     "The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it.",
   "queue-status":
@@ -55,7 +55,9 @@ export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
   broadcast:
     "Compose and send email to verified accounts: everyone, a plan, all paid users or one address. Saving stores a draft, sending is immediate, and a resend retries the recipients that failed and reaches anyone who joined the audience since.",
   "billing-overview":
-    "Plan mix, accounts past due with their failed payments, and AI spend. Everything comes from data already synced into the app, so there are no live Stripe calls behind the page.",
+    "Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page.",
   settings:
     "Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab.",
+  "api-key-versions":
+    "Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. Admin only.",
 };

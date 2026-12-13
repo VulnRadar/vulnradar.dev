@@ -6,13 +6,20 @@
  * merging, and incremental-persistence logic in lib/ai/verify-findings.ts
  * runs for real.
  */
+import { scanRowDb, type ScanRowStore } from "../../_helpers/scan-row-db";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { Vulnerability } from "@/lib/scanner/types";
 import type { AiTokenReservation } from "@/lib/billing/ai-usage";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
+  default: {
+    query: (...args: unknown[]) => mockQuery(...args),
+    connect: async () => ({
+      query: (...args: unknown[]) => mockQuery(...args),
+      release: () => {},
+    }),
+  },
 }));
 
 const mockSafeFetch = vi.fn();
@@ -73,6 +80,13 @@ function confirmedResponse(id: string) {
               verdict: "confirmed",
               confidence: 90,
               reason: `real issue for ${id}`,
+              checked: [
+                {
+                  text: "The probe answered 200",
+                  kind: "probe",
+                  ref: "status",
+                },
+              ],
             }),
           },
         },
@@ -83,6 +97,13 @@ function confirmedResponse(id: string) {
 
 const originalFetch = global.fetch;
 const originalEnv = { ...process.env };
+
+/** Backs the pool with a stored scan holding `findings`, as runAiVerification writes it. */
+function storeScan(findings: Vulnerability[]): ScanRowStore {
+  const store: ScanRowStore = { findings: structuredClone(findings) };
+  mockQuery.mockImplementation(scanRowDb(store));
+  return store;
+}
 
 beforeEach(() => {
   mockQuery.mockReset();
@@ -801,17 +822,31 @@ describe("runAiVerification: incremental persistence", () => {
       (_, i) => makeFinding(`f${i}`),
     );
 
+    storeScan(findings);
     await runAiVerification("https://example.com", findings, 42, null, null);
 
-    expect(mockQuery).toHaveBeenCalledTimes(2);
-    for (const call of mockQuery.mock.calls) {
+    // The one read before the pass is the scan's own response; each chunk's
+    // write then reads the row under a lock and commits.
+    const writes = mockQuery.mock.calls.filter(([sql]) =>
+      String(sql).startsWith("UPDATE scan_history"),
+    );
+    expect(String(mockQuery.mock.calls[0][0])).toContain(
+      "SELECT response_headers, result_meta FROM scan_history",
+    );
+    expect(
+      mockQuery.mock.calls.filter(([sql]) =>
+        String(sql).includes(
+          "SELECT findings FROM scan_history WHERE id = $1 FOR UPDATE",
+        ),
+      ),
+    ).toHaveLength(2);
+    expect(writes).toHaveLength(2);
+    for (const call of writes) {
       expect(call[0]).toContain("UPDATE scan_history SET findings");
       expect(call[1][1]).toBe(42);
     }
     // The final write carries every finding's verdict, not just the last chunk's.
-    const lastWriteFindings = JSON.parse(
-      mockQuery.mock.calls[1][1][0] as string,
-    );
+    const lastWriteFindings = JSON.parse(writes[1][1][0] as string);
     expect(
       lastWriteFindings.every(
         (f: { aiVerdict?: string }) => f.aiVerdict === "confirmed",
@@ -834,9 +869,20 @@ describe("runAiVerification: incremental persistence", () => {
     // is returned. 5000 is the smallest value the registry allows for this
     // key (see lib/config/registry.ts), so it is the deadline itself, not a
     // stand-in for a real one.
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ key: "AI_VERIFY_TOTAL_TIMEOUT_MS", value: "5000" }],
-    });
+    const findings = Array.from(
+      { length: CONFIG_AI_VERIFY_CHUNK_SIZE * 3 },
+      (_, i) => makeFinding(`f${i}`),
+    );
+    const store: ScanRowStore = { findings: structuredClone(findings) };
+    mockQuery.mockImplementation(
+      scanRowDb(store, (sql) =>
+        String(sql).includes("system_settings")
+          ? {
+              rows: [{ key: "AI_VERIFY_TOTAL_TIMEOUT_MS", value: "5000" }],
+            }
+          : { rows: [] },
+      ),
+    );
 
     const { runAiVerification: runWithTinyDeadline } =
       await import("@/lib/ai/verify-findings");
@@ -855,11 +901,6 @@ describe("runAiVerification: incremental persistence", () => {
       return confirmedResponse("x");
     });
 
-    const findings = Array.from(
-      { length: CONFIG_AI_VERIFY_CHUNK_SIZE * 3 },
-      (_, i) => makeFinding(`f${i}`),
-    );
-
     try {
       await runWithTinyDeadline(
         "https://example.com",
@@ -877,11 +918,12 @@ describe("runAiVerification: incremental persistence", () => {
     // every result being thrown away once the deadline passed. (The first
     // recorded call is the settings load, so more than one call means at
     // least one scan_history write also happened.)
-    expect(mockQuery.mock.calls.length).toBeGreaterThan(1);
-    const lastCall = mockQuery.mock.calls[mockQuery.mock.calls.length - 1];
-    expect(lastCall[0]).toContain("UPDATE scan_history SET findings");
-    const lastWrite = JSON.parse(lastCall[1][0] as string);
-    const verifiedCount = lastWrite.filter(
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("UPDATE scan_history SET findings"),
+      ),
+    ).toBe(true);
+    const verifiedCount = (store.findings as Vulnerability[]).filter(
       (f: { aiVerdict?: string }) => f.aiVerdict === "confirmed",
     ).length;
     expect(verifiedCount).toBeGreaterThan(0);
@@ -914,8 +956,10 @@ describe("runAiVerification: syncs 'Mark this result' feedback from the AI verdi
     // Marked as the verifier's own row, which is what keeps it from hiding
     // the finding (lib/scanner/feedback-source.ts). Without it the row took
     // the column's 'human' default and a guess became a verdict.
-    expect(sql).toContain("verdict, notes, source)");
-    expect(sql).toMatch(/'ai'\s+FROM UNNEST/);
+    expect(sql).toMatch(
+      /verdict, notes, source,\s+ai_reason, ai_probe_status\)/,
+    );
+    expect(sql).toMatch(/'ai', f\.reason, f\.probe_status\s+FROM UNNEST/);
     // One statement per chunk, findings passed as arrays, so a chunk of ten
     // is one round trip rather than ten.
     expect(params).toEqual([
@@ -924,6 +968,8 @@ describe("runAiVerification: syncs 'Mark this result' feedback from the AI verdi
       "https://example.com",
       ["f1"],
       ["confirmed"],
+      ["real issue for x"],
+      ["ok"],
     ]);
   });
 
@@ -962,6 +1008,8 @@ describe("runAiVerification: syncs 'Mark this result' feedback from the AI verdi
       "https://example.com",
       ["f1"],
       ["false_positive"],
+      ["header is present"],
+      ["ok"],
     ]);
   });
 
@@ -1141,11 +1189,13 @@ describe("verifyFindingsBatchWithOutcome: Set-Cookie header capture in the live 
       null,
     );
 
-    const startIdx = sentPrompt.indexOf("live_probe: {");
-    expect(startIdx).toBeGreaterThan(-1);
-    const jsonStart = sentPrompt.indexOf("{", startIdx);
-    const returnIdx = sentPrompt.indexOf("\n\nReturn only JSON");
-    const probe = JSON.parse(sentPrompt.slice(jsonStart, returnIdx).trim());
+    // The probe travels inside the marked data block (see buildVerifyPrompt).
+    const block =
+      /^<<<SCAN_DATA (\w+)>>>\n([\s\S]*?)\n<<<END_SCAN_DATA \1>>>$/m.exec(
+        sentPrompt,
+      );
+    expect(block).not.toBeNull();
+    const probe = JSON.parse(block![2]).live_probe;
 
     const setCookie = probe.response_headers["set-cookie"];
     expect(Array.isArray(setCookie)).toBe(true);
@@ -1303,7 +1353,7 @@ describe("verdicts belong to the position that was asked about, not to its id", 
     (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(
       async (_url: string, init: RequestInit) => {
         const body = JSON.parse(init.body as string);
-        const title = /title: (.+)/.exec(body.messages[1].content)?.[1];
+        const title = /"title": "([^"]*)"/.exec(body.messages[1].content)?.[1];
         return confirmedResponse(title ?? "unknown");
       },
     );
@@ -1394,7 +1444,7 @@ describe("verdicts belong to the position that was asked about, not to its id", 
     (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(
       async (_url: string, init: RequestInit) => {
         const body = JSON.parse(init.body as string);
-        return body.messages[1].content.includes("title: good")
+        return body.messages[1].content.includes('"title": "good')
           ? confirmedResponse("good")
           : { ok: false, status: 503, text: async () => "down" };
       },
@@ -1437,6 +1487,7 @@ describe("verdicts belong to the position that was asked about, not to its id", 
   it("writes a stored scan's repeated id by position too", async () => {
     answerByTitle();
     const findings = [makeFinding("dup"), makeFinding("dup")];
+    storeScan(findings);
     const held = reservation({ budget: await ceilingOf(findings[0]) });
 
     const outcome = await runAiVerification(
@@ -1640,7 +1691,7 @@ describe("verifyFindingsBatchWithOutcome: an element the prompt builder cannot r
       attempted: 2,
     });
     expect(global.fetch).toHaveBeenCalledTimes(2);
-    expect(prompts.every((p) => p.includes("title: Finding f"))).toBe(true);
+    expect(prompts.every((p) => p.includes('"title": "Finding f'))).toBe(true);
   });
 
   it("is not priced, so it neither raises the estimate nor sets the minimum", async () => {
@@ -1714,7 +1765,7 @@ describe("verifyFindingsBatchWithOutcome: evidence handed to the AI reviewer", (
     // The prompt must carry the detector's own verbatim proof, not rely
     // solely on the generic summary + a truncated body snippet that may
     // not contain the actual matched text.
-    expect(sentPrompt).toContain("evidence_excerpts:");
+    expect(sentPrompt).toContain('"evidence_excerpts":');
     expect(sentPrompt).toContain("http://cdn.example.com/widget.js");
   });
 
@@ -1735,7 +1786,7 @@ describe("verifyFindingsBatchWithOutcome: evidence handed to the AI reviewer", (
       null,
     );
 
-    expect(sentPrompt).not.toContain("evidence_excerpts:");
+    expect(sentPrompt).not.toContain('"evidence_excerpts":');
   });
 });
 
@@ -1830,7 +1881,7 @@ describe("verifyFindingsBatchWithOutcome: AI response that isn't clean JSON", ()
           {
             message: {
               content:
-                'Sure, here is my assessment: {"verdict":"possible_fp","confidence":80,"reason":"header is present"}',
+                'Sure, here is my assessment: {"verdict":"possible_fp","confidence":80,"reason":"header is present","checked":["The header is present"]}',
             },
           },
         ],

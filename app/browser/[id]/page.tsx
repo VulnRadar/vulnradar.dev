@@ -711,7 +711,7 @@ export default function BrowserViewerPage({ params }: PageProps) {
                 // The after: overlay lifts the tap area from 32px to 44px
                 // without growing the box, which shares a dense panel header
                 // with the live indicator.
-                className="relative -mr-1 rounded-sm p-2 text-muted-foreground opacity-60 transition-opacity after:absolute after:-inset-1.5 hover:opacity-100 hover:text-foreground sm:p-1 sm:after:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="relative -mr-1 rounded-sm p-2 text-muted-foreground opacity-60 transition-opacity after:absolute after:-inset-1.5 hover:opacity-100 hover:text-foreground sm:p-1 sm:after:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 title="Hide network panel"
                 aria-label="Hide network panel"
               >

@@ -172,14 +172,14 @@ export function BillingVerificationModal({
           title: "Could not send the code",
           description:
             "No code went out, so nothing is waiting in your inbox. Try again in a moment.",
-          variant: "destructive",
+          variant: "error",
         });
       }
     } catch {
       toast({
         title: "Could not reach the server",
         description: "No code went out. Check your connection and try again.",
-        variant: "destructive",
+        variant: "error",
       });
     } finally {
       setSending(false);
@@ -194,21 +194,22 @@ export function BillingVerificationModal({
       });
       if (!response.ok) {
         toast({
-          title: "Error",
-          description: "Failed to resend verification code",
-          variant: "destructive",
+          title: "Could not send a new code",
+          description: "Nothing was sent. Try again in a moment.",
+          variant: "error",
         });
         return;
       }
       toast({
-        title: "Code resent",
-        description: `A new verification code has been sent to ${email}`,
+        variant: "success",
+        title: "New code sent",
+        description: `A new code is on its way to ${email}.`,
       });
     } catch {
       toast({
-        title: "Error",
-        description: "Failed to resend verification code",
-        variant: "destructive",
+        title: "Could not send a new code",
+        description: "Check your connection and try again.",
+        variant: "error",
       });
     } finally {
       setResending(false);
@@ -218,9 +219,9 @@ export function BillingVerificationModal({
   const handleVerifyCode = async () => {
     if (!code.trim()) {
       toast({
-        title: "Required",
-        description: "Please enter the verification code",
-        variant: "destructive",
+        title: "Enter the code first",
+        description: "Paste the code from the email we sent you.",
+        variant: "warning",
       });
       return;
     }
@@ -236,9 +237,9 @@ export function BillingVerificationModal({
       if (!response.ok) {
         const error = await response.json();
         toast({
-          title: "Verification failed",
-          description: error.error || "Please check the code and try again",
-          variant: "destructive",
+          title: "That code did not work",
+          description: error.error || "Check the code and try again.",
+          variant: "error",
         });
         return;
       }
@@ -246,8 +247,9 @@ export function BillingVerificationModal({
       const data = await response.json();
 
       toast({
-        title: "Verified",
-        description: "Your billing information is now visible",
+        variant: "success",
+        title: "Billing details unlocked",
+        description: "Your billing details are showing now.",
       });
       setCode("");
       hasSentEmail.current = false;
@@ -255,9 +257,9 @@ export function BillingVerificationModal({
       onVerified(data.sensitiveData);
     } catch {
       toast({
-        title: "Verification failed",
-        description: "Please check the code and try again",
-        variant: "destructive",
+        title: "Could not reach the server",
+        description: "Your code was not checked. Try again in a moment.",
+        variant: "error",
       });
     } finally {
       setLoading(false);

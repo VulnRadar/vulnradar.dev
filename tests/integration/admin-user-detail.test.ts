@@ -17,7 +17,38 @@ const ALL = {
   webhooks: true,
   sessions: true,
   credits: true,
+  billing: true,
 };
+
+/** One ledger row. Only the columns the billing card reads are set. */
+async function ledger(
+  userId: number,
+  kind: "payment_succeeded" | "payment_failed",
+  minutesAgo: number,
+  extra: {
+    invoice?: string;
+    amount?: number;
+    attempt?: number;
+    renewal?: boolean;
+  } = {},
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO billing_events (stripe_event_id, occurred_at, kind, user_id,
+       stripe_invoice_id, amount_cents, currency, plan, attempt_count, detail)
+     VALUES ($1, NOW() - make_interval(mins => $2::int), $3, $4, $5, $6, 'usd',
+       'core_supporter', $7, $8)`,
+    [
+      unique("evt"),
+      minutesAgo,
+      kind,
+      userId,
+      extra.invoice ?? unique("in"),
+      extra.amount ?? 500,
+      extra.attempt ?? null,
+      extra.renewal === undefined ? null : { renewal: extra.renewal },
+    ],
+  );
+}
 
 describeIntegration("the admin user detail statement", () => {
   it("returns every lookup for the right user and none for another", async () => {
@@ -113,9 +144,11 @@ describeIntegration("the admin user detail statement", () => {
       webhooks: false,
       sessions: false,
       credits: false,
+      billing: false,
     });
     expect(bundle!.recentScans).toEqual([]);
     expect(bundle!.credits).toBeNull();
+    expect(bundle!.billing).toBeNull();
     // The aggregate counter is part of the account row, not the scans card.
     expect(bundle!.user.scan_count).toBe(1);
     expect(bundle!.user.public_host_report_count).toBeNull();
@@ -134,6 +167,63 @@ describeIntegration("the admin user detail statement", () => {
     );
     const bundle = await fetchUserDetailBundle(user.id, ALL);
     expect(bundle!.user.public_host_report_count).toBe(1);
+  });
+
+  it("reads the dunning line of a past-due account and its last five payments", async () => {
+    const user = await createUser({ plan: "core_supporter" });
+    const other = await createUser();
+    await pool.query(
+      `UPDATE users SET subscription_status = 'past_due', billing_interval = 'month',
+         subscription_amount_cents = 500 WHERE id = $1`,
+      [user.id],
+    );
+    // Six paid invoices, the newest first in the list and the oldest cut.
+    for (let i = 0; i < 6; i++) {
+      await ledger(user.id, "payment_succeeded", 1000 + i * 60, {
+        invoice: `${unique("paid")}-${i}`,
+      });
+    }
+    await ledger(other.id, "payment_succeeded", 5);
+    // A first-invoice failure is not dunning, and an older episode ended by a
+    // payment does not count either; the newest renewal failure does.
+    await ledger(user.id, "payment_failed", 3000, { attempt: 2 });
+    const failing = unique("in");
+    await ledger(user.id, "payment_failed", 30, {
+      invoice: failing,
+      attempt: 1,
+      renewal: true,
+    });
+    await ledger(user.id, "payment_failed", 10, {
+      attempt: 1,
+      renewal: false,
+    });
+
+    const bundle = await fetchUserDetailBundle(user.id, ALL);
+    expect(bundle!.user).toMatchObject({
+      subscription_status: "past_due",
+      billing_interval: "month",
+    });
+    expect(bundle!.billing).toMatchObject({
+      amountCents: 500,
+      dunning: {
+        attemptCount: 1,
+        stripeInvoiceId: failing,
+        amountDueCents: 500,
+        currency: "usd",
+      },
+    });
+    expect(bundle!.billing!.payments).toHaveLength(5);
+    const times = bundle!.billing!.payments.map((p) => Date.parse(p.at));
+    expect([...times].sort((a, b) => b - a)).toEqual(times);
+
+    // The same account once it pays again: no dunning line.
+    await pool.query(
+      `UPDATE users SET subscription_status = 'active' WHERE id = $1`,
+      [user.id],
+    );
+    expect((await fetchUserDetailBundle(user.id, ALL))!.billing!.dunning).toBe(
+      null,
+    );
   });
 
   it("returns null for a user that does not exist", async () => {

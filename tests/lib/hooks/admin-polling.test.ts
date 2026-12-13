@@ -60,11 +60,18 @@ describe("the staff heartbeat's request", () => {
 
 describe("the audit deep link", () => {
   // handleQueryChange re-runs whenever fetchAudit changes identity (a page-size
-  // change does it), and it reads ?targetUserId= back. If the param does not
-  // follow the chip, clearing the chip and then changing the page size puts it
-  // back on.
-  it("keeps ?targetUserId= in step with the target chip", () => {
+  // change does it), and it reads the audit params back. If they do not follow
+  // the filters, clearing the target chip and then changing the page size puts
+  // it back on. Every filter change writes the whole set, a cleared one as null.
+  it("keeps ?targetUserId= in step with the target chip", async () => {
     const page = read("app/admin/page.tsx");
-    expect(page).toMatch(/setQueryParam\("targetUserId", wanted/);
+    expect(page).toContain(
+      "setQueryParams(auditFiltersToQuery(next), { replace: true })",
+    );
+    const { auditFiltersToQuery } =
+      await import("@/components/admin/audit/audit-url-state");
+    const { EMPTY_AUDIT_FILTERS } =
+      await import("@/components/admin/audit/audit-filters");
+    expect(auditFiltersToQuery(EMPTY_AUDIT_FILTERS).targetUserId).toBeNull();
   });
 });

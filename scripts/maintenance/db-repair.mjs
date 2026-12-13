@@ -147,7 +147,7 @@ export async function runRepair(
   );
   if (adminCheck.rows.length === 0) {
     throw new Error(
-      `--admin-id=${adminId} does not match any row in the users table (admin_audit_log.admin_id has a NOT NULL foreign key to users(id)).`,
+      `--admin-id=${adminId} does not match any row in the users table (admin_audit_log.admin_id has a foreign key to users(id)).`,
     );
   }
 

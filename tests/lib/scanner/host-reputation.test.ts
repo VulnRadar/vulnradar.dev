@@ -163,6 +163,7 @@ describe("upsertHostReputation", () => {
         safetyRating: "safe",
         engineConfidence: 97,
         diffAgainst: { previousScanId: 41, newIds: [], fixedIds: ["x--1"] },
+        previousGrade: "A",
       },
     });
 
@@ -175,6 +176,7 @@ describe("upsertHostReputation", () => {
     expect(meta.dangerScore).toBe(params[1]);
     expect(meta.checksRun).toBe(300);
     expect(meta).not.toHaveProperty("diffAgainst");
+    expect(meta).not.toHaveProperty("previousGrade");
   });
 
   it("defaults missing severity fields to 0", async () => {

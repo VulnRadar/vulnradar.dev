@@ -41,7 +41,7 @@ import { createGunzip } from "node:zlib";
 import { createReadStream, createWriteStream } from "node:fs";
 import { open, readFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -68,6 +68,7 @@ import {
   DUMP_LIMITS_NOTICE,
 } from "./_lib/_lib.sql-backup.mjs";
 import { repairAllSequences } from "./migrate/_runner.mjs";
+import { recordAuditEvent } from "./_lib/_lib.audit-event.mjs";
 
 // Tables printed back to the operator after a successful restore. A restore
 // that reports success but left the database empty is the failure this whole
@@ -256,7 +257,8 @@ export async function readBackupEncryption(filePath) {
  * The keys a backup may have been encrypted with, in the order they are tried.
  *
  * The first is the key backup-db.mjs would use today (BACKUP_ENCRYPTION_KEY,
- * else the API_KEY_ENCRYPTION_KEY fallback). The second is
+ * else the API_KEY_ENCRYPTION_KEY fallback). With a dedicated key set, the
+ * fallback comes next, for the backups made before it was set. Last is
  * PREVIOUS_API_KEY_ENCRYPTION_KEY, which exists for exactly one situation: the
  * operator rotated API_KEY_ENCRYPTION_KEY and kept the old value around so
  * data written under it still opens (lib/auth/crypto.ts). A backup taken
@@ -283,8 +285,14 @@ export function backupKeyCandidates(env = process.env) {
       key: primary,
     });
   }
+  // A backup taken before BACKUP_ENCRYPTION_KEY was set, off-site copies
+  // included, was encrypted with the API_KEY_ENCRYPTION_KEY fallback.
+  const fallback = env.API_KEY_ENCRYPTION_KEY;
+  if (primary && fallback && fallback !== primary) {
+    candidates.push({ name: "API_KEY_ENCRYPTION_KEY", key: fallback });
+  }
   const previous = env.PREVIOUS_API_KEY_ENCRYPTION_KEY;
-  if (primary && previous && previous !== primary) {
+  if (primary && previous && !candidates.some((c) => c.key === previous)) {
     candidates.push({ name: "PREVIOUS_API_KEY_ENCRYPTION_KEY", key: previous });
   }
   return candidates;
@@ -391,6 +399,8 @@ export async function countPublicTables(pool) {
  * extension, an identity column whose sequence was created by its own
  * GENERATED clause on a server that renders it differently). It is forward
  * only, so it can never move a sequence backwards over the file's value.
+ *
+ * Returns the number of rows the dump put back.
  */
 async function restoreWithBuiltInReader(plaintextPath, { force, replace }) {
   const pool = createPool();
@@ -430,8 +440,33 @@ async function restoreWithBuiltInReader(plaintextPath, { force, replace }) {
         warn(`${table}: not present in this dump`);
       }
     }
+    return result.rows;
   } finally {
     client?.release();
+    await pool.end().catch(() => {});
+  }
+}
+
+/**
+ * The restore as an audit row in the database it restored, so the admin
+ * panel's audit log says when the data was replaced and from which file. The
+ * file by name only: its directory is a path on the operator's host.
+ */
+async function recordRestore(filePath, rowsRestored) {
+  const pool = createPool();
+  try {
+    await recordAuditEvent(
+      {
+        event: "backup.restored",
+        actorLabel: "cli:db-restore",
+        metadata: {
+          file: basename(filePath),
+          ...(rowsRestored === undefined ? {} : { rowsRestored }),
+        },
+      },
+      { pool },
+    );
+  } finally {
     await pool.end().catch(() => {});
   }
 }
@@ -535,7 +570,11 @@ async function runRestore() {
     const format = await detectBackupFormat(plaintextPath);
     if (format === "vulnradar-sql") {
       info("Format: VulnRadar built-in SQL dump.");
-      await restoreWithBuiltInReader(plaintextPath, { force, replace });
+      const rows = await restoreWithBuiltInReader(plaintextPath, {
+        force,
+        replace,
+      });
+      await recordRestore(filePath, rows);
       success("Restore complete.");
       return;
     }
@@ -633,6 +672,7 @@ async function runRestore() {
       info(`${table}: ${count.value} row(s)`);
     }
 
+    await recordRestore(filePath);
     success("Restore complete.");
   } finally {
     await releaseTlsFiles().catch(() => {});

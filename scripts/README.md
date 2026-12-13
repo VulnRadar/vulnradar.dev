@@ -14,7 +14,7 @@ them means editing those files in the same change.
 
 ```
 scripts/
-├── _lib/                          # Shared helpers (27 files). Highlights:
+├── _lib/                          # Shared helpers (28 files). Highlights:
 │   ├── _lib.mjs                   # Barrel that re-exports the rest
 │   ├── _lib.output.mjs            # Colours, banner, section, log/info/success/warn/error
 │   ├── _lib.prompts.mjs           # ask, askYesNo, askDanger, askExact
@@ -31,6 +31,7 @@ scripts/
 │   ├── _lib.meta.mjs              # getProjectMeta, formatBytes, formatDuration
 │   ├── _lib.intro.mjs             # confirmIntro
 │   ├── _lib.backup.mjs            # The pg_dump migrate.mjs takes into BACKUP_DIR/pre-migration before any DDL
+│   ├── _lib.audit-event.mjs       # The audit row db:restore and db:migrate write, same columns as the app's
 │   ├── _lib.corruption-orchestrator.mjs  # Drives every check-*.mjs below
 │   ├── _lib.check-*.mjs           # cross-column, encrypted-columns, enums, fk-orphans,
 │   │                              # json-shape, timestamps
@@ -49,22 +50,31 @@ scripts/
 │   ├── db-rotate-key.mjs          # Re-encrypt what is still on the previous key (dry run by default)
 │   ├── privatize-extension-scans.mjs # One-off: public API-key scans -> private (dry run first)
 │   ├── find-duplicate-ids.mjs     # Repo check: duplicate check IDs (run by hand)
+│   ├── move-api-routes.mjs        # 4.0 route move: git mv a batch out of app/api/v3 and rewrite every reference (--dry-run, --verify)
+│   ├── rewrite-api-comments.mjs   # 4.0 route move: update the app/api/v3 paths left in comments (counts, --write applies)
+│   ├── sanitize-inventory-fixture.mjs # Turn a raw response capture into a software-inventory fixture safe to commit (tests/fixtures/inventory/README.md)
 │   ├── snapshot-api-routes.mjs    # Freeze the route inventory the 4.0 move is proved against (refuses to overwrite)
 │   └── snapshot-openapi-v3.mjs    # Freeze the v3 OpenAPI document before the move (run once, by hand)
 │
 ├── knowledge/                     # Build the AI knowledge files (predev + prebuild)
 │   ├── compile-docs-knowledge.mjs # app/docs/**  -> lib/ai/docs-knowledge.md
+│   │                              #    and public/docs-search-index.json
+│   ├── docs-source.mjs            # Scanner and evaluator the docs compiler reads pages with
+│   ├── docs-tables.mjs            # DocsTable extraction from source
+│   ├── docs-generated-tables.json # Snapshot of tables built at render time (regenerate when one changes)
+│   ├── settings-reader.mjs        # lib/config/registry.ts -> one settings section per group
 │   ├── compile-changelog-knowledge.mjs  # -> changelog-knowledge.md
-│   ├── compile-checks-knowledge.mjs  # -> checks-knowledge.md + checks-index.md,
-│   │                                 #    also lib/config/check-stats.generated.ts
+│   ├── compile-checks-knowledge.mjs  # -> lib/config/check-stats.generated.ts
+│   │                                 #    and lib/seo/check-page-ids.generated.ts
+│   │                                 #    and lib/seo/checks-last-modified.generated.json
 │   ├── compile-legal-knowledge.mjs
 │   ├── compile-features-knowledge.mjs  # the routes under app/ -> features-knowledge.md
 │   └── compile-knowledge-index.mjs     # BM25 index over the above -> knowledge-index.json
 │
-│   checks-index.md is the compact one-line-per-check view the retrieval
-│   index uses for the checks source; full check detail comes from the
-│   registry (get_check). Output must be a pure function of the input (no
-│   build timestamps): CI regenerates all of it and fails on any diff.
+│   There is no checks knowledge file: the chat reads checks from the
+│   registry (find_checks, get_check). Output must be a pure function of
+│   the input (no build timestamps): CI regenerates all of it and fails on
+│   any diff.
 │
 ├── docs/                          # Generated data for the docs pages
 │   └── generate-repo-dirs.mjs     # The directory list behind /docs/architecture
@@ -78,11 +88,24 @@ scripts/
 │
 ├── ci/                            # Run by the workflows in .github/workflows, never by hand
 │   ├── next16-build-checks.mjs    # Build job: Edge middleware and its compiled matchers in .next
-│   ├── next16-runtime-probes.mjs  # Self-host job: script nonces, escaped API prefixes, route types
-│   ├── site-checks/               # Self-host job: SEO and link checks over every sitemap page (check-site.mjs)
+│   ├── next16-runtime-probes.mjs  # Self-host job: script nonces, escaped API prefixes, route types, made-up slugs
+│   ├── smoke-api-aliases.mjs      # Self-host job: the v3 aliases, permalinks and v4 through the booted image
+│   ├── prune-glibc-natives.mjs    # Dockerfile: drops glibc builds of native packages; --check in the Self-host job
+│   ├── golden-replay.mjs          # Golden replay job (manual dispatch): 3.9.1 and this commit through the v3 aliases
+│   ├── site-checks/               # Self-host job: SEO and link checks over every sitemap page (check-site.mjs); Site checks: the sitemap stylesheet in headless Chrome and Firefox (render-sitemap.mjs)
 │   ├── extract-action-script.mjs  # Pulls the scan-gate Action's script out for shellcheck (ci.yml)
 │   ├── audit-report.mjs           # The daily dependency audit report (scheduled.yml)
 │   └── outdated-report.mjs        # The weekly outdated packages and waiting pull requests report (scheduled.yml)
+│
+├── release/                       # The 4.0.0 release runbook (README.md) and its live-host checks, run by hand
+│   ├── verify-live-host.mjs       # Health, both OpenAPI documents, v3 dates and deprecation headers (GET only)
+│   ├── check-seo-live.mjs         # robots, sitemap, titles and canonicals on the live host against the built image
+│   ├── edge-rule-check.mjs        # The edge rate limit covers both sign-in paths
+│   ├── check-cli-published.mjs    # npm serves the v4-capable CLI; gates the T0 email
+│   └── _http.mjs                  # Request, reporter and argument helpers the four share
+│
+├── qa/                            # Checks run by hand against a host you run
+│   └── mobile-audit/              # Phone layout audit in headless Chrome (.github/workflows/mobile-audit.yml, or by hand; see its README.md)
 │
 ├── spike/                         # Routing spike for the v4 alias design (.github/workflows/spike-api-rewrite.yml, or by hand)
 │   ├── run.mjs                    # Builds tests/spike/fixture and runs the checks of SPIKE 1 to 6 against dev, start and the image
@@ -188,6 +211,27 @@ the colours come from `lib/brand/kit.ts`. It needs Node 22.18 or later, because
 it imports that module directly. Both scripts need `sharp`, which this repo does
 not declare: install it for the run with `npm i --no-save sharp`.
 
+### The 4.0.0 route move
+
+Four scripts in `scripts/maintenance/` carried the API from `app/api/v3` to
+`app/api/v4` and `app/api/internal`. None has an npm alias, and none is needed
+for ordinary work: a new route is written where it belongs from the start (see
+"Adding an API route" in CONTRIBUTING.md).
+
+- `snapshot-api-routes.mjs` and `snapshot-openapi-v3.mjs` freeze what the API
+  looked like before the move: every route file with its methods
+  (`tests/fixtures/api-routes-pre-4.0.json`) and the OpenAPI document v3
+  publishes (`lib/api/openapi-v3.snapshot.json`). Both refuse to overwrite an
+  existing file, because the tests prove the new tree against the old one and
+  regenerating either from the new tree would make that proof meaningless.
+- `move-api-routes.mjs <batch>` moves one batch of route files with `git mv`,
+  moves their tests, rewrites every import and path that named them, and records
+  each move in `tests/fixtures/api-route-moves.json`. `--dry-run` prints the
+  plan; `--verify` fails on a string that still names a moved file.
+- `rewrite-api-comments.mjs` is the prose pass after the last batch: it updates
+  the old `app/api/v3/<route>` mentions in comments and descriptive strings and
+  touches no code. Run without `--write` it only counts.
+
 ### Restoring a backup
 
 `npm run db:restore -- --file=<path> --yes` refuses to run against a database
@@ -225,7 +269,7 @@ Two special cases:
 - **Locked out by 2FA** is not a corruption case and `db:repair-2fa` will
   report nothing to do. The escape is a direct `UPDATE` on the account: see
   "Locked out of your own instance" in the
-  [self-hosting docs](https://vulnradar.dev/docs/self-hosting#troubleshooting).
+  [self-hosting docs](https://vulnradar.dev/docs/self-hosting#locked-out).
 
 ## Rotating the encryption key
 
@@ -254,7 +298,7 @@ still holds the value it read, so the app can stay up and an edit saved while
 it runs wins. Stopping it half way is safe: run it again and it carries on, and
 a run with nothing left to move changes nothing. A value neither key opens is
 left as it is and counted; `db:diagnose` reports it, and the full runbook is in
-the [self-hosting docs](https://vulnradar.dev/docs/self-hosting#key-rotation).
+the [self-hosting docs](https://vulnradar.dev/docs/self-hosting/upgrades#key-rotation).
 
 ## One-off scripts (removed)
 
@@ -275,7 +319,7 @@ version). Currently three schema versions are known:
 | -------------- | -----: | ----------------------------------------------------------------- |
 | **1.0.0**      |     19 | Pre-MVP baseline.                                                 |
 | **2.0.0**      |     34 | v2 production schema.                                             |
-| **3.0.0**      |     71 | Current production schema (`CONFIG_MIN_SCHEMA_VERSION` is 3.0.0). |
+| **3.0.0**      |     77 | Current production schema (`CONFIG_MIN_SCHEMA_VERSION` is 3.0.0). |
 
 The app's own version is well past the schema's 3.0.0 baseline: releases after
 a schema version only differ by columns the boot schema auto-adds, so they are

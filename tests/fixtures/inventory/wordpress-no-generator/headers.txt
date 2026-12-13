@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Server: nginx
+Content-Type: text/html; charset=UTF-8
+X-Pingback: https://example.test/xmlrpc.php
+Link: <https://example.test/wp-json/>; rel="https://api.w.org/"

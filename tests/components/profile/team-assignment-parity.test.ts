@@ -18,7 +18,10 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-const SHELL = read("components/profile/tabs/profile-developer-tab.tsx");
+// The handlers live in the hooks behind the Alerts and Schedules pages.
+const SHELL =
+  read("components/profile/tabs/developer/use-webhooks-manager.ts") +
+  read("components/profile/tabs/developer/use-schedules-manager.ts");
 const WEBHOOKS = read("components/profile/tabs/developer/webhooks-section.tsx");
 const SCHEDULES = read(
   "components/profile/tabs/developer/schedules-section.tsx",
@@ -37,7 +40,7 @@ function body(source: string, declaration: string, length = 1400): string {
 describe("team assignment is reachable from the UI, not only from curl", () => {
   it("sends teamId to PATCH /webhooks/[id]", () => {
     const handler = body(SHELL, "async function handleAssignWebhookTeam");
-    expect(handler).toContain("`${API.WEBHOOKS}/${id}`");
+    expect(handler).toContain("API.WEBHOOK(id)");
     expect(handler).toContain('method: "PATCH"');
     expect(handler).toContain("JSON.stringify({ teamId })");
   });
@@ -53,7 +56,7 @@ describe("team assignment is reachable from the UI, not only from curl", () => {
 
   it("sends teamId to PATCH /domains/[id]", () => {
     const handler = body(DOMAINS, "async function handleAssignTeam");
-    expect(handler).toContain("`${API.DOMAINS}/${domain.id}`");
+    expect(handler).toContain("API.DOMAIN(domain.id)");
     expect(handler).toContain('method: "PATCH"');
     expect(handler).toContain("JSON.stringify({ teamId })");
   });
@@ -153,7 +156,9 @@ describe("the caller's teams come from the endpoint that already returns them", 
   it("asks for nothing when teams are turned off for the deployment", () => {
     // Every /api/v3/teams route answers 403 with FEATURE_TEAMS off, so the
     // answer is already known.
-    expect(HOOK).toContain("if (!configLoaded || !featureTeams) return;");
+    expect(HOOK).toContain(
+      "if (!enabled || !configLoaded || !featureTeams) return;",
+    );
   });
 
   it("tells 'no teams' apart from 'not fetched yet'", () => {
@@ -174,7 +179,9 @@ describe("a shared resource says so on its row", () => {
   it("says in the docs that the UI can do it, not only the API", () => {
     // Both pages described teamId as a PATCH field and nothing else, which was
     // accurate right up until this shipped.
-    expect(read("app/docs/webhooks/page.tsx")).toContain("the team picker for");
+    expect(read("app/docs/webhooks/page.tsx").replace(/\s+/g, " ")).toContain(
+      "carry the team picker",
+    );
     expect(read("app/docs/scheduled-scans/page.tsx")).toMatch(
       /carries the same picker/,
     );

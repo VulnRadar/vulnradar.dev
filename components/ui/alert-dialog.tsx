@@ -5,6 +5,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@/lib/ui/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { modalFooterPhone } from "@/components/ui/dialog";
 import {
   modalBand,
   modalCompact,
@@ -156,6 +157,7 @@ const AlertDialogFooter = ({
     <div
       className={cn(
         tier === "shell" ? modalBand.footer : modalCompact.footer,
+        modalFooterPhone,
         className,
       )}
       {...props}

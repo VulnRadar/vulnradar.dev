@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/robots.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "User-agent: *\nDisallow: /admin/\nDisallow: /api/\nDisallow: /.git/\nDisallow: /phpmyadmin/\n\nSitemap: https://www.example.test/sitemap.xml\n"
+}

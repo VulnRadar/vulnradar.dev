@@ -14,6 +14,7 @@
 
 import type { Category, Severity } from "./types";
 import type { PageContext } from "./page-context";
+import type { EvidenceClass } from "./evidence-class";
 
 /**
  * A verbatim excerpt from the response that proves a finding.
@@ -69,6 +70,10 @@ export type DetectionMethod =
  * These are deliberately spread: a missing header is a fact about the
  * response, a regex over minified JavaScript is a guess. Reporting both at
  * 93% is what made the previous engine's confidence figure meaningless.
+ *
+ * The only such table: legacy registry checks read it through
+ * methodForLegacyType (confidence.ts), and each value sits inside its method's
+ * evidence class (evidence-class.ts).
  */
 export const METHOD_CONFIDENCE: Record<DetectionMethod, number> = {
   "header-absence": 98,
@@ -108,6 +113,14 @@ export interface PageCheck {
   method: DetectionMethod;
   /** Overrides `METHOD_CONFIDENCE[method]` when a check is more or less sure. */
   confidence?: number;
+  /**
+   * Overrides the method's default class (METHOD_CLASS in evidence-class.ts),
+   * for example a network probe that retrieves the problem itself is proof.
+   * `confidence`, when set, must lie inside this class's range.
+   */
+  evidenceClass?: EvidenceClass;
+  /** One plain sentence about what this check saw, shown as the evidence reason. */
+  evidenceNote?: string;
   description: string;
   riskImpact: string;
   explanation: string;

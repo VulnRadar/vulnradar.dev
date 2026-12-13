@@ -54,7 +54,14 @@ describe("no prose glued to an interpolation", () => {
     const lines = readFileSync(file, "utf8").split("\n");
     const hits: string[] = [];
 
+    // A template literal keeps its line breaks, so a `${x}` ending a line
+    // inside one (a code sample's source) is not JSX text.
+    let inTemplate = false;
     for (let i = 0; i < lines.length - 1; i++) {
+      const before: boolean = inTemplate;
+      const ticks = lines[i].match(/(?<!\\)`/g)?.length ?? 0;
+      inTemplate = before !== (ticks % 2 === 1);
+      if (before || inTemplate) continue;
       const a = lines[i].trim();
       const b = lines[i + 1].trim();
       if (!a || !b) continue;
@@ -70,6 +77,17 @@ describe("no prose glued to an interpolation", () => {
 
       hits.push(`${i + 1}: ${a.slice(-52)}  ||  ${b.slice(0, 52)}`);
     }
+
+    // The loop stops one line short, so count the last line's backticks too. A
+    // stray backtick in JSX text leaves the tracker inside a "template" for
+    // the rest of the file and would silently turn this guard off.
+    const lastTicks = lines.at(-1)?.match(/(?<!\\)`/g)?.length ?? 0;
+    expect(
+      inTemplate !== (lastTicks % 2 === 1),
+      `${file} ends inside a template literal by backtick count, so the ` +
+        `guard skipped lines it should have read. Balance the backticks, or ` +
+        `escape one that is JSX text.`,
+    ).toBe(false);
 
     expect(
       hits,

@@ -1,0 +1,8 @@
+{
+  "url": "https://files.example.test/setup.bin",
+  "status": 200,
+  "headers": {
+    "content-type": "application/octet-stream"
+  },
+  "body": "MZ\u0000\u0000binary"
+}

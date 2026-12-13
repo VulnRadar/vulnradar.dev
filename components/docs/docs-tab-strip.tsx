@@ -1,13 +1,16 @@
 "use client";
 
 import {
-  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
 import { cn } from "@/lib/ui/utils";
+import {
+  SCROLL_FADE,
+  useScrollActiveIntoView,
+} from "@/lib/hooks/use-scroll-active-into-view";
 
 export interface DocsTabDef {
   id: string;
@@ -107,18 +110,8 @@ export function DocsTabStrip({
   const listRef = useRef<HTMLDivElement>(null);
 
   // A strip wider than a phone scrolls, and the remembered tab can be the one
-  // off-screen. scrollLeft rather than scrollIntoView, which would also move
-  // the page.
-  useEffect(() => {
-    const list = listRef.current;
-    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (list && tab) {
-      list.scrollLeft =
-        tab.offsetLeft -
-        list.offsetLeft -
-        (list.clientWidth - tab.offsetWidth) / 2;
-    }
-  }, [active]);
+  // off-screen.
+  useScrollActiveIntoView(listRef, active);
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
     const keys: Record<string, number> = {
@@ -146,6 +139,7 @@ export function DocsTabStrip({
       // and four labels are wider than a 343px phone.
       className={cn(
         "flex gap-1 scroll-x-only scrollbar-hide border-b border-border/50",
+        SCROLL_FADE,
         className,
       )}
     >

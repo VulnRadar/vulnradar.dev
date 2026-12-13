@@ -8,9 +8,11 @@ import { describeIntegration, createUser, unique } from "./_db";
  *
  * The unit tier sees the statements, and a faked pool answers a SET naming a
  * column that does not exist exactly as it answers a correct one. The reset
- * clears ten columns on `users` and a row in discord_connections inside the
- * transaction that sets the password, so a wrong name here would turn every
- * password reset into a 500.
+ * clears the linked identity columns on `users` and a row in
+ * discord_connections inside the transaction that sets the password, so a
+ * wrong name here would turn every password reset into a 500. The Google
+ * columns are not among them: 4.0 removed Google sign-in and cleared those
+ * for every account.
  */
 
 vi.mock("next/headers", () => ({
@@ -48,15 +50,13 @@ const { issueResetLinkToken } = await import("@/lib/auth/password-reset-token");
 const { saveGithubConnection } =
   await import("@/lib/github/github-connections");
 const { POST: resetPassword } =
-  await import("@/app/api/v3/auth/reset-password/route");
+  await import("@/app/api/internal/auth/reset-password/route");
 const { linkWouldTakeCreatingSlot } =
   await import("@/lib/auth/creating-identity");
 
 const NEW_PASSWORD = "Kestrel-Vellum-Orbit-73%";
 
 interface Identities {
-  google_id: string | null;
-  google_email: string | null;
   github_id: string | null;
   github_login: string | null;
   discord_id: string | null;
@@ -66,17 +66,14 @@ interface Identities {
 async function linkEverything(userId: number, authProvider: string) {
   await pool.query(
     `UPDATE users SET auth_provider = $2,
-       google_id = $3, google_email = 'g@example.test', google_name = 'G',
-       google_avatar_url = 'https://example.test/g.png',
-       github_id = $4, github_email = 'h@example.test', github_name = 'H',
+       github_id = $3, github_email = 'h@example.test', github_name = 'H',
        github_avatar_url = 'https://example.test/h.png', github_login = 'h',
-       discord_id = $5, discord_email = 'd@example.test',
+       discord_id = $4, discord_email = 'd@example.test',
        discord_username = 'd', discord_avatar_url = 'https://example.test/d.png'
      WHERE id = $1`,
     [
       userId,
       authProvider,
-      unique("google").slice(-60),
       unique("github").slice(-60),
       unique("discord").slice(-60),
     ],
@@ -102,7 +99,7 @@ async function resetWithLink(userId: number) {
 
 async function identities(userId: number): Promise<Identities> {
   const { rows } = await pool.query<Identities>(
-    `SELECT google_id, google_email, github_id, github_login, discord_id, discord_username
+    `SELECT github_id, github_login, discord_id, discord_username
        FROM users WHERE id = $1`,
     [userId],
   );
@@ -125,8 +122,6 @@ describeIntegration("a password reset evicts linked sign-in providers", () => {
     expect((await resetWithLink(user.id)).status).toBe(200);
 
     expect(await identities(user.id)).toEqual({
-      google_id: null,
-      google_email: null,
       github_id: null,
       github_login: null,
       discord_id: null,
@@ -137,22 +132,21 @@ describeIntegration("a password reset evicts linked sign-in providers", () => {
 
   it("keeps the identity that created the account", async () => {
     const user = await createUser();
-    await linkEverything(user.id, "google");
+    await linkEverything(user.id, "github");
     const before = await identities(user.id);
 
     expect((await resetWithLink(user.id)).status).toBe(200);
 
     const after = await identities(user.id);
-    expect(after.google_id).toBe(before.google_id);
-    expect(after.google_email).toBe(before.google_email);
-    expect(after.github_id).toBeNull();
+    expect(after.github_id).toBe(before.github_id);
+    expect(after.github_login).toBe(before.github_login);
     expect(after.discord_id).toBeNull();
     expect(await discordConnections(user.id)).toBe(0);
   });
 });
 
 describeIntegration("the columns a reset keeps", () => {
-  it.each(["google", "github", "discord"])(
+  it.each(["github", "discord"])(
     "take a %s identity only from the account's owner",
     async (provider) => {
       const user = await createUser();

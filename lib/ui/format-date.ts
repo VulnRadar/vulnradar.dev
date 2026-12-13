@@ -49,3 +49,13 @@ export function formatMonthDay(value: string | Date): string {
   if (!date) return "Unknown date";
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+
+/** "08:07 AM", the time half of formatDateTime. */
+export function formatTime(value: string | Date): string {
+  const date = valid(value);
+  if (!date) return "Unknown time";
+  return date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

@@ -45,23 +45,27 @@ export function RenameTeamDialog({
         if (!open) onClose();
       }}
       title="Rename team"
-      description={`Everyone in ${team.name} sees the new name straight away. They are not told it changed.`}
       size="sm"
-      saveLabel="Rename team"
+      saveLabel="Save"
       dirty={name !== team.name}
       canSave={next !== null}
       onSave={() => (next === null ? undefined : onRename(next))}
     >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={fieldId}>Team name</Label>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={fieldId}>Name</Label>
         <Input
           id={fieldId}
           name="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="off"
+          aria-describedby={`${fieldId}-help`}
           autoFocus
         />
+        <p id={`${fieldId}-help`} className="text-xs text-muted-foreground">
+          Everyone in {team.name} sees the new name straight away. They are not
+          told it changed.
+        </p>
       </div>
     </EditDialog>
   );

@@ -1,4 +1,6 @@
 import pool from "@/lib/database/db";
+import { stripeKeyMode, type StripeMode } from "@/lib/billing/stripe-mode";
+import { iso } from "@/lib/admin/revenue/dunning";
 
 /**
  * Everything the admin user panel shows about one account, in one statement.
@@ -31,7 +33,32 @@ export interface UserDetailFlags {
   sessions: boolean;
   /** The purchased balances. */
   credits: boolean;
+  /** The billed amount, the dunning line and the last payments. */
+  billing: boolean;
 }
+
+export interface UserBillingBundle {
+  stripeMode: StripeMode;
+  amountCents: number | null;
+  dunning: {
+    attemptCount: number | null;
+    nextAttemptAt: string | null;
+    amountDueCents: number | null;
+    currency: string | null;
+    stripeInvoiceId: string | null;
+    lastFailedAt: string | null;
+  } | null;
+  payments: {
+    at: string;
+    amountCents: number | null;
+    currency: string | null;
+    plan: string | null;
+    stripeInvoiceId: string | null;
+  }[];
+}
+
+/** The last paid invoices the billing card lists. */
+export const USER_PAYMENTS_LIMIT = 5;
 
 export interface UserDetailBundle {
   user: Record<string, unknown>;
@@ -49,6 +76,7 @@ export interface UserDetailBundle {
     githubCreditBalance: number;
     browserbaseCreditSecondsBalance: number;
   } | null;
+  billing: UserBillingBundle | null;
 }
 
 /** A json array of the rows of `select`, ordered, or [] when there are none. */
@@ -74,6 +102,7 @@ const COLUMN = {
   discord: "discord_connection",
   githubRepo: "github_repo_connection",
   credits: "credits",
+  billing: "billing",
 } as const;
 
 const BUNDLE_COLUMNS = Object.values(COLUMN);
@@ -183,6 +212,42 @@ export function buildUserDetailSql(flags: UserDetailFlags): string {
         ) AS ${COLUMN.credits}`,
     );
   }
+  if (flags.billing) {
+    // The dunning line is the same episode the Revenue page's list reads
+    // (lib/admin/revenue/dunning.ts): the latest failed renewal with no
+    // payment after it, and only while the account is still past due.
+    extra.push(
+      `json_build_object(
+          'amount_cents', u.subscription_amount_cents,
+          'dunning', ${jsonRow(
+            "df",
+            `SELECT e.attempt_count, e.next_attempt_at, e.amount_cents, e.currency,
+                    e.stripe_invoice_id, e.occurred_at AS last_failed_at
+               FROM billing_events e
+              WHERE u.subscription_status = 'past_due'
+                AND e.user_id = u.id
+                AND e.kind = 'payment_failed'
+                AND COALESCE(e.detail->>'renewal', 'true') <> 'false'
+                AND NOT EXISTS (
+                  SELECT 1 FROM billing_events s
+                   WHERE s.user_id = u.id
+                     AND s.kind = 'payment_succeeded'
+                     AND s.occurred_at > e.occurred_at)
+              ORDER BY e.occurred_at DESC, e.id DESC
+              LIMIT 1`,
+          )},
+          'payments', ${jsonList(
+            "bp",
+            `SELECT id, occurred_at, amount_cents, currency, plan, stripe_invoice_id
+               FROM billing_events
+              WHERE user_id = u.id AND kind = 'payment_succeeded'
+              ORDER BY occurred_at DESC, id DESC
+              LIMIT ${USER_PAYMENTS_LIMIT}`,
+            "bp.occurred_at DESC, bp.id DESC",
+          )}
+        ) AS ${COLUMN.billing}`,
+    );
+  }
 
   // How many public host pages are built from this user's scans, so the Delete
   // All Scans confirmation can say that the action reaches them. Behind the
@@ -194,7 +259,8 @@ export function buildUserDetailSql(flags: UserDetailFlags): string {
 
   return `SELECT u.id, u.email, u.name, u.role, u.avatar_url, u.totp_enabled, u.tos_accepted_at, u.created_at, u.disabled_at,
           u.email_verified_at, u.plan, u.stripe_customer_id, u.subscription_status, u.ai_chat_banned,
-          u.google_id, u.google_email, u.google_name,
+          u.billing_interval, u.current_period_end, u.cancel_at_period_end,
+          (u.auth_provider = 'google_removed' AND u.password_hash IS NULL) AS google_removed_pending,
           u.github_id, u.github_email, u.github_name, u.github_login,
           u.discord_id, u.discord_username, u.discord_email,
           (SELECT COUNT(*) FROM scan_history WHERE user_id = u.id)::int as scan_count,
@@ -270,5 +336,51 @@ export async function fetchUserDetailBundle(
           ),
         }
       : null,
+    billing: flags.billing
+      ? toBillingBundle(row[COLUMN.billing] as BillingColumn | undefined)
+      : null,
+  };
+}
+
+interface BillingColumn {
+  amount_cents?: number | null;
+  dunning?: {
+    attempt_count: number | null;
+    next_attempt_at: string | null;
+    amount_cents: number | null;
+    currency: string | null;
+    stripe_invoice_id: string | null;
+    last_failed_at: string | null;
+  } | null;
+  payments?: {
+    occurred_at: string;
+    amount_cents: number | null;
+    currency: string | null;
+    plan: string | null;
+    stripe_invoice_id: string | null;
+  }[];
+}
+
+function toBillingBundle(column: BillingColumn | undefined): UserBillingBundle {
+  const dunning = column?.dunning ?? null;
+  const payments = column?.payments;
+  return {
+    stripeMode: stripeKeyMode(),
+    amountCents: column?.amount_cents ?? null,
+    dunning: dunning && {
+      attemptCount: dunning.attempt_count,
+      nextAttemptAt: iso(dunning.next_attempt_at),
+      amountDueCents: dunning.amount_cents,
+      currency: dunning.currency,
+      stripeInvoiceId: dunning.stripe_invoice_id,
+      lastFailedAt: iso(dunning.last_failed_at),
+    },
+    payments: (Array.isArray(payments) ? payments : []).map((p) => ({
+      at: iso(p.occurred_at) ?? p.occurred_at,
+      amountCents: p.amount_cents,
+      currency: p.currency,
+      plan: p.plan,
+      stripeInvoiceId: p.stripe_invoice_id,
+    })),
   };
 }

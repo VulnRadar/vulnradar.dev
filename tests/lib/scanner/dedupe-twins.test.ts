@@ -165,13 +165,17 @@ describe("twin checks that report one fact are collapsed", () => {
     ]);
   });
 
-  it("collapses a redirect-shaped parameter reported by the legacy and parsed checks", () => {
-    const { findings, merged } = collapse([
-      "open-redirect",
-      "page-open-redirect-param-shape",
-    ]);
+  it("keeps a no-rate-limit hint from a page's script under the observed finding", () => {
+    const { findings, merged } = dedupeFindings(
+      [
+        finding("vibe-no-rate-limit", { severity: "low" }),
+        finding("rate-limiting", { severity: "medium" }),
+      ],
+      pageCheckGroups,
+    );
     expect(merged).toBe(1);
-    expect(findings).toHaveLength(1);
+    expect(findings.map((f) => checkIdOf(f))).toEqual(["rate-limiting"]);
+    expect(findings[0].alsoReportedBy).toEqual(["vibe-no-rate-limit"]);
   });
 
   it("keeps a card field's autocomplete apart from a password field's", () => {
@@ -204,34 +208,12 @@ describe("twin checks that report one fact are collapsed", () => {
 });
 
 describe("script and stylesheet SRI", () => {
-  it("collapses the stylesheet twins into one finding", () => {
-    const { findings, merged } = collapse([
-      "sri-stylesheet-missing",
-      "page-stylesheet-missing-sri",
-    ]);
-    expect(merged).toBe(1);
-    expect(findings).toHaveLength(1);
-  });
-
-  it("collapses the script detectors into one finding", () => {
-    const { findings } = collapse([
-      "sri-missing",
-      "third-party-script-no-sri",
-      "supply-chain-sri-external-script",
-      "page-script-missing-sri",
-    ]);
-    expect(findings).toHaveLength(1);
-  });
-
   it("keeps an unprotected script and an unprotected stylesheet as two findings", () => {
     const { findings, merged } = collapse([
-      "sri-missing",
       "page-script-missing-sri",
-      "sri-stylesheet-missing",
       "page-stylesheet-missing-sri",
     ]);
-    expect(merged).toBe(2);
-    expect(findings).toHaveLength(2);
+    expect(merged).toBe(0);
     expect(findings.map((f) => checkIdOf(f)).sort()).toEqual([
       "page-script-missing-sri",
       "page-stylesheet-missing-sri",
@@ -268,14 +250,15 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   // Legacy wording rated differently from its PageCheck twin. Each is a
   // severity to calibrate in the check that owns it, not a reason to split
   // the group.
-  "sri-missing": "legacy third-party wording rated medium, PageCheck low",
+  "missing-rate-limit":
+    "the response-observed check is medium, the page-script hint low",
   "document-write-sink": "four legacy detectors rated low to critical",
   "eval-usage": "four legacy detectors rated medium to critical",
   "postmessage-wildcard": "legacy rated high, the others medium",
   "source-map-exposed": "legacy rated low, the other medium",
   "referrer-policy-weak": "one rated medium, the other low",
   "mixed-content": "passive mixed content is rated below active",
-  "form-missing-csrf": "legacy vibe check rated high, the parsed check medium",
+  "prototype-pollution": "the vibe check is rated high, the code check medium",
   "form-over-http": "legacy rated high and critical, the parsed check critical",
   "cookie-missing-secure": "legacy low, the parsed and code twins medium",
   "cookie-missing-httponly": "the generic twins medium, the parsed one high",
@@ -283,8 +266,6 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   "cookie-prefix-violation":
     "attribute mismatch rated below the other prefix rules",
   "csp-http-sources": "legacy medium, the parsed check high",
-  "open-redirect-param":
-    "legacy medium for the shape the parsed check rates low",
   "script-readable-session-cookie":
     "the cookie write is rated medium, the access check low",
 };

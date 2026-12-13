@@ -32,7 +32,7 @@ describe("feedback source", () => {
 
   it("is what the verifier writes on its rows", () => {
     const source = read("lib/ai/verify-findings.ts");
-    expect(source).toMatch(/verdict, notes, source\)/);
+    expect(source).toMatch(/verdict, notes, source[,)]/);
     // The verifier interpolates the note into its SQL, so its source holds
     // the placeholder rather than the note's text. Built in two parts so it
     // does not read as a template literal written with the wrong quotes.
@@ -41,7 +41,7 @@ describe("feedback source", () => {
   });
 
   it("is what a person's verdict writes, on insert and on the update that takes over an AI row", () => {
-    const route = read("app/api/v3/scan/feedback/route.ts");
+    const route = read("app/api/internal/scan/feedback/route.ts");
     expect(route).toContain("VALUES ($1, $2, $3, $4, $5, $6, 'human')");
     expect(route).toContain("source = 'human', created_at = NOW()");
   });

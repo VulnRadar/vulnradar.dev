@@ -1,17 +1,33 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { Client, Pool } from "pg";
 import { applySchema } from "@/lib/database/schema/index.mjs";
 import { describeIntegration } from "./_db";
-import { getDatabaseSummary } from "../../scripts/_lib/_lib.schema.mjs";
+import {
+  getDatabaseSummary,
+  getExistingTables,
+} from "../../scripts/_lib/_lib.schema.mjs";
 import { getForeignKeys } from "../../scripts/_lib/_lib.schema-introspect.mjs";
-import { moduleStepStatements } from "../../scripts/_lib/_lib.schema-parity.mjs";
-import { planTableCopy } from "../../scripts/_lib/_lib.table-copy.mjs";
+import {
+  bootSchemaStatements,
+  moduleStepStatements,
+} from "../../scripts/_lib/_lib.schema-parity.mjs";
+import {
+  META_TABLE,
+  planTableCopy,
+} from "../../scripts/_lib/_lib.table-copy.mjs";
 import {
   carryLegacyTriageMark,
   copyTableData,
+  planCloneCopy,
+  schemaTableNames,
   verifyCopiedCounts,
 } from "../../scripts/create-fresh-db/copy-table-data.mjs";
+
+const run = promisify(execFile);
 
 /**
  * `npm run db:create` is the documented way to move to another database, and on
@@ -305,3 +321,183 @@ describeIntegration("db:create clones a 3.x database", () => {
     expect(row.same).toBe(true);
   });
 });
+
+/**
+ * Cloning the sandbox database beta_v3 for the 4.0.0 preview lost 3 support
+ * replies and 2 team memberships. The tables existed in the new database, but
+ * the list the copy was planned against held only the first CREATE TABLE of
+ * each schema step, so team_members, team_invites, support_ticket_messages and
+ * support_ticket_shares were "not in the target schema" and skipped with a
+ * warning, while the dry run had promised to copy them.
+ */
+describeIntegration(
+  "db:create copies every table of a multi-table step",
+  () => {
+    let src: Pool | undefined;
+    let dst: Pool | undefined;
+    let srcName = "";
+    let url: URL;
+
+    const urlOf = (name: string) => {
+      const at = new URL(url);
+      at.pathname = `/${name}`;
+      return at.toString();
+    };
+    const SEEDED: Record<string, number> = {
+      team_members: 2,
+      team_invites: 1,
+      support_ticket_messages: 3,
+      support_ticket_shares: 1,
+    };
+
+    async function seedTeamsAndTickets(pool: Pool): Promise<void> {
+      const users = await pool.query<{ id: number }>(
+        `INSERT INTO users (email, password_hash)
+       VALUES ('owner@example.test', 'not-a-real-hash'),
+              ('member@example.test', 'not-a-real-hash')
+       RETURNING id`,
+      );
+      const [owner, member] = users.rows.map((r) => r.id);
+      const team = await pool.query<{ id: number }>(
+        `INSERT INTO teams (name, slug, owner_id) VALUES ('Team', 'team', $1)
+       RETURNING id`,
+        [owner],
+      );
+      const teamId = team.rows[0].id;
+      await pool.query(
+        `INSERT INTO team_members (team_id, user_id, role)
+       VALUES ($1, $2, 'owner'), ($1, $3, 'viewer')`,
+        [teamId, owner, member],
+      );
+      await pool.query(
+        `INSERT INTO team_invites (team_id, email, token, invited_by, expires_at)
+       VALUES ($1, 'invitee@example.test', 'invite-token-one', $2, NOW() + INTERVAL '7 days')`,
+        [teamId, owner],
+      );
+      const ticket = await pool.query<{ id: number }>(
+        `INSERT INTO support_tickets (user_id, subject) VALUES ($1, 'Help')
+       RETURNING id`,
+        [owner],
+      );
+      const ticketId = ticket.rows[0].id;
+      await pool.query(
+        `INSERT INTO support_ticket_messages (ticket_id, author_user_id, is_staff, body)
+       VALUES ($1, $2, false, 'one'), ($1, $2, true, 'two'), ($1, $2, false, 'three')`,
+        [ticketId, owner],
+      );
+      await pool.query(
+        `INSERT INTO support_ticket_shares (ticket_id, shared_with_user_id, shared_by_user_id)
+       VALUES ($1, $2, $3)`,
+        [ticketId, member, owner],
+      );
+    }
+
+    async function countsIn(pool: Pool): Promise<Record<string, number>> {
+      const out: Record<string, number> = {};
+      for (const table of Object.keys(SEEDED)) {
+        const { rows } = await pool.query<{ n: number }>(
+          `SELECT COUNT(*)::int AS n FROM ${table}`,
+        );
+        out[table] = rows[0].n;
+      }
+      return out;
+    }
+
+    beforeAll(async () => {
+      url = new URL(process.env.INTEGRATION_DATABASE_URL as string);
+      const base =
+        decodeURIComponent(url.pathname.replace(/^\//, "")) || "postgres";
+      admin = new Client({ connectionString: url.toString(), ssl });
+      await admin.connect();
+
+      src = await createScratch(url, base, "multi_src");
+      srcName = scratchNames.at(-1) as string;
+      dst = await createScratch(url, base, "multi_dst");
+      await buildSchema(src);
+      await buildSchema(dst);
+      await seedTeamsAndTickets(src);
+    }, 180_000);
+
+    afterAll(async () => {
+      await src?.end().catch(() => {});
+      await dst?.end().catch(() => {});
+      for (const name of scratchNames) {
+        await admin
+          ?.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+          .catch(() => {});
+      }
+      await admin?.end().catch(() => {});
+    }, 60_000);
+
+    it("plans against the new database's own tables and finds every row in the target", async () => {
+      const source = await getDatabaseSummary(src as Pool);
+      const plan = await planCloneCopy(
+        source,
+        dst as Pool,
+        await getForeignKeys(dst as Pool),
+      );
+
+      expect(plan.missingInTarget).toEqual([]);
+      const copied: { table: string; count: number }[] = [];
+      for (const { table, count } of plan.copy) {
+        expect(await copyTableData(src, dst, table, count)).toBe(true);
+        copied.push({ table, count });
+      }
+      expect(copied.map((c) => c.table)).toEqual(
+        expect.arrayContaining(Object.keys(SEEDED)),
+      );
+      expect(await verifyCopiedCounts(src, dst, copied)).toEqual([]);
+      expect(await countsIn(dst as Pool)).toEqual(SEEDED);
+    });
+
+    it("lists in the dry run exactly the tables the real run creates", async () => {
+      const promised = schemaTableNames(bootSchemaStatements()).filter(
+        (t: string) => t !== META_TABLE,
+      );
+      const created = (await getExistingTables(dst as Pool)).filter(
+        (t: string) => t !== META_TABLE,
+      );
+      expect([...promised].sort()).toEqual([...created].sort());
+    });
+
+    it("names the new database from --target when nothing can be asked, and copies into it", async () => {
+      const name = `${srcName}_target`;
+      scratchNames.push(name);
+      const script = fileURLToPath(
+        new URL(
+          "../../scripts/create-fresh-db/create-fresh-db.mjs",
+          import.meta.url,
+        ),
+      );
+
+      // No terminal and --yes: every prompt takes its default, which used to
+      // mean the name was always <source>_v<major>.
+      const result = await run(
+        process.execPath,
+        [script, "--yes", "--target", name],
+        {
+          env: {
+            ...process.env,
+            DATABASE_URL: urlOf(srcName),
+            DATABASE_SSL: process.env.INTEGRATION_DATABASE_SSL ?? "false",
+          },
+          timeout: 170_000,
+          maxBuffer: 16 * 1024 * 1024,
+        },
+      );
+      expect(result.stdout).toContain(`Created database: ${name}`);
+
+      const clone = new Pool({ connectionString: urlOf(name), ssl, max: 1 });
+      clone.on("error", () => {});
+      try {
+        expect(await countsIn(clone)).toEqual(SEEDED);
+        const meta = await clone.query(
+          "SELECT schema_version FROM vulnradar_schema_meta WHERE id = 1",
+        );
+        expect(meta.rows).toHaveLength(1);
+      } finally {
+        await clone.end().catch(() => {});
+      }
+    }, 180_000);
+  },
+);

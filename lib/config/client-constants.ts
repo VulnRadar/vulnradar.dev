@@ -27,6 +27,7 @@
 
 import {
   CONFIG_API_VERSION,
+  CONFIG_API_INTERNAL_PREFIX,
   CONFIG_AI_BOT_NAME,
   CONFIG_APP_NAME,
   CONFIG_APP_SLUG,
@@ -129,7 +130,7 @@ export const STAFF_ROLES = {
   // super-admin: automatically assigned to the first user ever created
   // (see lib/auth/auth.ts::createUser and the 5.5.0-to-5.6.0 migration).
   // Sits above ADMIN in the hierarchy and is un-assignable through the
-  // admin panel, see app/api/v3/admin/route.ts's set_role handler.
+  // admin panel, see app/api/internal/admin/route.ts's set_role handler.
   SUPER_ADMIN: "super_admin",
 } as const;
 
@@ -204,13 +205,20 @@ export const ROLE_BADGE_STYLES: Record<string, string> = {
 
 // API VERSION
 //
-// The path segment the route files under app/api live in today. It is not a
-// switch: the handlers are directories on disk, not a lookup keyed by this
-// string, so changing CONFIG_API_VERSION points the entries below at paths
-// nothing answers. OPENAPI, VERSION and ACCOUNT_UNSUBSCRIBE are spelled out or
-// taken from FROZEN on purpose and never follow it.
+// The version of the public API this build advertises. The route files live
+// in three spaces (lib/api/route-registry.ts), and every entry of the map
+// below is built by the helper for its space, which tests/lib/config/
+// api-map-classes.test.ts checks against the registry:
+//
+//   pub()      a public operation at the advertised version, /api/v4 once
+//              v4 is live;
+//   int()      the web app's own routes under /api/internal, no contract;
+//   FROZEN     URLs held outside this repository, which never move.
 
 export const API_VERSION = CONFIG_API_VERSION;
+
+const pub = (path: string) => `/api/${API_VERSION}${path}`;
+const int = (path: string) => `${CONFIG_API_INTERNAL_PREFIX}${path}`;
 
 // An id, a token or a hostname in a request path often comes from a URL the
 // visitor followed (/history?scan=, /host/[hostname], /staff-invite/[token]),
@@ -239,247 +247,320 @@ export type HistoryReportFormat =
 
 export const API = {
   AUTH: {
-    ME: `/api/${API_VERSION}/auth/me`,
-    LOGIN: `/api/${API_VERSION}/auth/login`,
-    SIGNUP: `/api/${API_VERSION}/auth/signup`,
-    LOGOUT: `/api/${API_VERSION}/auth/logout`,
-    UPDATE: `/api/${API_VERSION}/auth/update`,
-    FORGOT_PASSWORD: `/api/${API_VERSION}/auth/forgot-password`,
-    RESET_PASSWORD: `/api/${API_VERSION}/auth/reset-password`,
-    VERIFY_EMAIL: `/api/${API_VERSION}/auth/verify-email`,
-    RESEND_VERIFICATION: `/api/${API_VERSION}/auth/resend-verification`,
-    ACCEPT_TOS: `/api/${API_VERSION}/auth/accept-tos`,
-    ONBOARDING: `/api/${API_VERSION}/auth/onboarding`,
-    OAUTH_INFO: `/api/${API_VERSION}/auth/oauth/info`,
-    OAUTH_START: (provider: string) =>
-      `/api/${API_VERSION}/auth/oauth/${segment(provider)}`,
+    ME: int("/auth/me"),
+    LOGIN: int("/auth/login"),
+    SIGNUP: int("/auth/signup"),
+    LOGOUT: int("/auth/logout"),
+    UPDATE: int("/auth/update"),
+    FORGOT_PASSWORD: int("/auth/forgot-password"),
+    RESET_PASSWORD: int("/auth/reset-password"),
+    VERIFY_EMAIL: int("/auth/verify-email"),
+    RESEND_VERIFICATION: int("/auth/resend-verification"),
+    ACCEPT_TOS: int("/auth/accept-tos"),
+    ONBOARDING: int("/auth/onboarding"),
+    OAUTH_INFO: int("/auth/oauth/info"),
+    OAUTH_START: (provider: string) => int(`/auth/oauth/${segment(provider)}`),
     /** Start (or restart) the Discord sign-in/link flow. Discord is not a
-     *  Google/GitHub-style OAUTH_START provider: it has its own route rather
+     *  GitHub-style OAUTH_START provider: it has its own route rather
      *  than living under /auth/oauth/. */
-    DISCORD_CONNECT: `/api/${API_VERSION}/auth/discord?action=connect`,
+    DISCORD_CONNECT: int("/auth/discord?action=connect"),
     /** One staff invite, addressed by its token: GET reads the invite back
      *  (role, inviter, expiry) so the page can render it, POST accepts it and
      *  creates the account. Token-authenticated, no session: the invitee does
      *  not have an account yet, which is why "/staff-invite" and this route
      *  are both in lib/config/public-paths.ts. */
     STAFF_INVITE: (token: string) =>
-      `/api/${API_VERSION}/auth/staff-invite/${segment(token)}`,
-    STAFF_OIDC_INFO: `/api/${API_VERSION}/auth/staff-oidc/info`,
-    STAFF_OIDC_START: `/api/${API_VERSION}/auth/staff-oidc`,
-    IMPERSONATION_STOP: `/api/${API_VERSION}/auth/impersonation-stop`,
+      int(`/auth/staff-invite/${segment(token)}`),
+    STAFF_OIDC_INFO: int("/auth/staff-oidc/info"),
+    STAFF_OIDC_START: int("/auth/staff-oidc"),
+    IMPERSONATION_STOP: int("/auth/impersonation-stop"),
     TWO_FA: {
-      SETUP: `/api/${API_VERSION}/auth/2fa/setup`,
-      VERIFY: `/api/${API_VERSION}/auth/2fa/verify`,
-      DISABLE: `/api/${API_VERSION}/auth/2fa/disable`,
-      EMAIL_SETUP: `/api/${API_VERSION}/auth/2fa/email-setup`,
+      SETUP: int("/auth/2fa/setup"),
+      VERIFY: int("/auth/2fa/verify"),
+      DISABLE: int("/auth/2fa/disable"),
+      EMAIL_SETUP: int("/auth/2fa/email-setup"),
       /** Mail a fresh sign-in code to an account whose second factor is
        *  email (the "Send a new code" button on the 2FA step of login). */
-      EMAIL_SEND: `/api/${API_VERSION}/auth/2fa/email-send`,
-      BACKUP_CODES: `/api/${API_VERSION}/auth/2fa/backup-codes`,
+      EMAIL_SEND: int("/auth/2fa/email-send"),
+      BACKUP_CODES: int("/auth/2fa/backup-codes"),
     },
-    SESSIONS: `/api/${API_VERSION}/auth/sessions`,
-    SESSION_REVOKE: (id: string) =>
-      `/api/${API_VERSION}/auth/sessions/${segment(id)}`,
+    SESSIONS: int("/auth/sessions"),
+    SESSION_REVOKE: (id: string) => int(`/auth/sessions/${segment(id)}`),
     /** Record the IPv4 the IPv4-only echo host observed onto the current
      *  session (POST { token }). See components/shared/ipv4-capture.tsx. */
-    SESSION_IPV4: `/api/${API_VERSION}/auth/sessions/ipv4`,
-    TRUSTED_DEVICES: `/api/${API_VERSION}/auth/trusted-devices`,
+    SESSION_IPV4: int("/auth/sessions/ipv4"),
+    TRUSTED_DEVICES: int("/auth/trusted-devices"),
     TRUSTED_DEVICE_REVOKE: (id: number | string) =>
-      `/api/${API_VERSION}/auth/trusted-devices/${segment(id)}`,
+      int(`/auth/trusted-devices/${segment(id)}`),
   },
-  SCAN: `/api/${API_VERSION}/scan`,
-  SCAN_STATUS: (id: string | number) =>
-    `/api/${API_VERSION}/scan/status/${segment(id)}`,
+  SCAN: pub("/scan"),
+  SCAN_STATUS: (id: string | number) => pub(`/scan/status/${segment(id)}`),
   /** Opt-in page screenshot bytes for one scan (owner/team/public gate). */
   SCAN_SCREENSHOT: (id: string | number) =>
-    `/api/${API_VERSION}/scan/screenshot/${segment(id)}`,
+    int(`/scan/screenshot/${segment(id)}`),
   /** Owner-only: re-run just the DNS capture for one scan and update its
    *  result_meta, returning the fresh records (cheap, best-effort). */
-  SCAN_REFRESH_DNS: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/dns`,
+  SCAN_REFRESH_DNS: (id: string | number) => int(`/history/${segment(id)}/dns`),
   /** Owner-only: re-run the curated port sweep for one scan (enforces the same
    *  verified-domain ownership gate the scan-time sweep uses). */
   SCAN_REFRESH_PORTS: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/ports`,
+    int(`/history/${segment(id)}/ports`),
   /** Owner-only: re-capture the opt-in page screenshot for one scan (consumes
    *  the browser-minutes meter, same gate as the scan-time capture). */
   SCAN_REFRESH_SCREENSHOT: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/screenshot`,
-  SCAN_TAGS: `/api/${API_VERSION}/scan/tags`,
-  SCAN_DISCOVER: `/api/${API_VERSION}/scan/discover`,
+    int(`/history/${segment(id)}/screenshot`),
+  SCAN_TAGS: int("/scan/tags"),
+  SCAN_DISCOVER: pub("/scan/discover"),
   SCAN_DISCOVER_PROGRESS: (requestId: string) =>
-    `/api/${API_VERSION}/scan/discover/progress/${segment(requestId)}`,
-  SCAN_CRAWL: `/api/${API_VERSION}/scan/crawl`,
+    pub(`/scan/discover/progress/${segment(requestId)}`),
+  SCAN_CRAWL: pub("/scan/crawl"),
   /** Parse an uploaded API spec (OpenAPI/Swagger/Postman) into scan targets. */
-  SCAN_IMPORT_SPEC: `/api/${API_VERSION}/scan/import-spec`,
-  SCAN_CRAWL_DISCOVER: `/api/${API_VERSION}/scan/crawl/discover`,
-  SCAN_AUTHENTICATED: `/api/${API_VERSION}/scan/authenticated`,
-  DEMO_SCAN: `/api/${API_VERSION}/demo-scan`,
-  HISTORY: `/api/${API_VERSION}/history`,
+  SCAN_IMPORT_SPEC: int("/scan/import-spec"),
+  SCAN_CRAWL_DISCOVER: pub("/scan/crawl/discover"),
+  SCAN_AUTHENTICATED: pub("/scan/authenticated"),
+  /** Submit up to the plan's bulk limit of targets in one request (POST). */
+  SCAN_BULK: pub("/scan/bulk"),
+  DEMO_SCAN: pub("/demo-scan"),
+  HISTORY: pub("/history"),
   /** One scan in the caller's history, by public_id or legacy numeric id. */
-  HISTORY_ITEM: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}`,
+  HISTORY_ITEM: (id: string | number) => pub(`/history/${segment(id)}`),
   // The per-scan sub-routes are entries of their own, never text appended to
   // HISTORY_ITEM: they do not share its prefix once the API moves.
   /** Create or re-time (POST) or revoke (DELETE) one scan's share link. */
-  HISTORY_SHARE: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/share`,
+  HISTORY_SHARE: (id: string | number) => int(`/history/${segment(id)}/share`),
   /** Toggle one share's Public Scans directory listing (PUT
    *  { publiclyListed }): the Shared page's row menu and the scan actions menu. */
   HISTORY_SHARE_PUBLICLY_LISTED: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/share/publicly-listed`,
+    int(`/history/${segment(id)}/share/publicly-listed`),
   /** Generate one scan's AI summary (POST; ?regenerate=true replaces it). */
   HISTORY_SUMMARY: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/summary`,
+    pub(`/history/${segment(id)}/summary`),
   /** Delete one scan from the caller's history (DELETE). */
   HISTORY_DELETE: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/delete`,
+    int(`/history/${segment(id)}/delete`),
+  /** Change what kind of target one scan was (PATCH { targetType }): the
+   *  grade is worked out again from its findings. */
+  HISTORY_TARGET_TYPE: (id: string | number) =>
+    int(`/history/${segment(id)}/target-type`),
+  /** The public id of an old numeric scan id the caller owns or reads
+   *  through a team (GET ?id=), for a bookmark or ?scan= link that predates
+   *  the public ids. */
+  HISTORY_RESOLVE: int("/history/resolve"),
+  /** How one scan's score compares with other hosts' (GET). */
+  HISTORY_BENCHMARK: (id: string | number) =>
+    int(`/history/${segment(id)}/benchmark`),
   /** Server-generated report for one scan. */
   HISTORY_REPORT: (id: number | string, format: HistoryReportFormat) =>
-    `/api/${API_VERSION}/history/${segment(id)}/report?format=${encodeURIComponent(format)}`,
+    pub(`/history/${segment(id)}/report?format=${encodeURIComponent(format)}`),
   /** Every distinct host the caller has scanned, grouped from their own
    *  scan_history, most-recently-scanned first (app/assets/page.tsx). */
-  ASSETS: `/api/${API_VERSION}/assets`,
-  DASHBOARD: `/api/${API_VERSION}/dashboard`,
-  SHARES: `/api/${API_VERSION}/shares`,
-  SHARED: `/api/${API_VERSION}/shared`,
+  ASSETS: int("/assets"),
+  DASHBOARD: int("/dashboard"),
+  SHARES: int("/shares"),
+  SHARED: int("/shared"),
+  /** A shared report by its token, public and unauthenticated (GET). */
+  SHARED_ITEM: (token: string) => int(`/shared/${segment(token)}`),
+  /** The opt-in page screenshot of a shared report (GET). */
+  SHARED_SCREENSHOT: (token: string) =>
+    int(`/shared/${segment(token)}/screenshot`),
   /** Public, unauthenticated: paginated directory of publicly-listed shares (app/public-scans/page.tsx). */
-  PUBLIC_SCANS: `/api/${API_VERSION}/public-scans`,
-  KEYS: `/api/${API_VERSION}/keys`,
-  WEBHOOKS: `/api/${API_VERSION}/webhooks`,
-  SCHEDULES: `/api/${API_VERSION}/schedules`,
-  DOMAINS: `/api/${API_VERSION}/domains`,
+  PUBLIC_SCANS: int("/public-scans"),
+  KEYS: int("/keys"),
+  /** Revoke one API key (POST). */
+  KEY_REVOKE: (id: number | string) => int(`/keys/${segment(id)}/revoke`),
+  /** Replace one API key with a fresh secret (POST). */
+  KEY_ROTATE: (id: number | string) => int(`/keys/${segment(id)}/rotate`),
+  WEBHOOKS: int("/webhooks"),
+  /** One webhook: edit (PATCH) or delete (DELETE). */
+  WEBHOOK: (id: number | string) => int(`/webhooks/${segment(id)}`),
+  WEBHOOK_ROTATE_SECRET: (id: number | string) =>
+    int(`/webhooks/${segment(id)}/rotate-secret`),
+  WEBHOOK_DELIVERIES: (id: number | string) =>
+    int(`/webhooks/${segment(id)}/deliveries`),
+  SCHEDULES: int("/schedules"),
+  DOMAINS: int("/domains"),
+  /** One domain: change its team sharing (PATCH) or remove it (DELETE). */
+  DOMAIN: (id: number | string) => int(`/domains/${segment(id)}`),
+  DOMAIN_VERIFY: (id: number | string) => int(`/domains/${segment(id)}/verify`),
   /** Publicly reachable scans of a verified domain, from any account, and the
    *  owner's controls over them. See lib/domains/owner-control.ts. */
-  DOMAIN_SCANS: (id: number | string) =>
-    `/api/${API_VERSION}/domains/${segment(id)}/scans`,
+  DOMAIN_SCANS: (id: number | string) => int(`/domains/${segment(id)}/scans`),
   /** Whether a verified domain is blocked from being scanned at all. */
-  DOMAIN_BLOCK: (id: number | string) =>
-    `/api/${API_VERSION}/domains/${segment(id)}/block`,
-  TEAMS: `/api/${API_VERSION}/teams`,
-  TEAMS_MEMBERS: `/api/${API_VERSION}/teams/members`,
-  TEAMS_MEMBER_SCANS: `/api/${API_VERSION}/teams/member-scans`,
+  DOMAIN_BLOCK: (id: number | string) => int(`/domains/${segment(id)}/block`),
+  TEAMS: int("/teams"),
+  TEAMS_MEMBERS: int("/teams/members"),
+  TEAMS_MEMBER_SCANS: int("/teams/member-scans"),
   /** Everyone the caller shares a team with (for the remediation assignee
    *  picker). GET only. */
-  TEAMS_TEAMMATES: `/api/${API_VERSION}/teams/teammates`,
-  TEAMS_ACCEPT_INVITE: `/api/${API_VERSION}/teams/accept-invite`,
+  TEAMS_TEAMMATES: int("/teams/teammates"),
+  TEAMS_ACCEPT_INVITE: int("/teams/accept-invite"),
   /** The caller's own pending team invitations: GET to list, DELETE to
    *  decline (accept stays TEAMS_ACCEPT_INVITE by inviteId). */
-  TEAMS_INVITATIONS: `/api/${API_VERSION}/teams/invitations`,
-  NOTIFICATIONS: `/api/${API_VERSION}/notifications`,
+  TEAMS_INVITATIONS: int("/teams/invitations"),
+  NOTIFICATIONS: int("/notifications"),
   /** The banners, modals, toasts and bell entries live for the caller. The
    *  server reads the audience from the session, not from the query. */
-  NOTIFICATIONS_ACTIVE: `/api/${API_VERSION}/notifications/active`,
-  CONTACT: `/api/${API_VERSION}/contact`,
+  NOTIFICATIONS_ACTIVE: int("/notifications/active"),
+  CONTACT: int("/contact"),
   /** In-app support tickets: GET the caller's own tickets, POST to open one. */
-  SUPPORT_TICKETS: `/api/${API_VERSION}/support-tickets`,
+  SUPPORT_TICKETS: int("/support-tickets"),
   /** One ticket + its thread: GET (owner or staff), POST a reply, PATCH status. */
   SUPPORT_TICKET: (id: number | string) =>
-    `/api/${API_VERSION}/support-tickets/${segment(id)}`,
+    int(`/support-tickets/${segment(id)}`),
   /** Owner-only sharing of a ticket with specific teammates: GET/POST/DELETE. */
   SUPPORT_TICKET_SHARES: (id: number | string) =>
-    `/api/${API_VERSION}/support-tickets/${segment(id)}/shares`,
+    int(`/support-tickets/${segment(id)}/shares`),
+  /** Translate one ticket message into the reader's language (POST). */
+  SUPPORT_TICKET_TRANSLATE: (id: number | string) =>
+    int(`/support-tickets/${segment(id)}/translate`),
   /** Staff inbox listing every user's ticket (MANAGE_SUPPORT_TICKETS). */
-  ADMIN_SUPPORT_TICKETS: `/api/${API_VERSION}/admin/support-tickets`,
+  ADMIN_SUPPORT_TICKETS: int("/admin/support-tickets"),
   /** Scanner queue counts (GET, VIEW_SYSTEM_STATS; ?failures=1 adds the
    *  failed rows) and failing stuck scans (POST, admin). */
-  ADMIN_QUEUE_STATUS: `/api/${API_VERSION}/admin/queue-status`,
+  ADMIN_QUEUE_STATUS: int("/admin/queue-status"),
   /** Staff cancel of one running scan (POST { scanId }), recorded as
    *  failure_kind 'admin_cancelled' and audited as admin_cancel_scan. */
-  ADMIN_QUEUE_CANCEL: `/api/${API_VERSION}/admin/queue-status/cancel`,
+  ADMIN_QUEUE_CANCEL: int("/admin/queue-status/cancel"),
   /** One scan as staff see it (VIEW_ALL_SCANS): status, failure_kind, the
    *  raw error, timings and result_meta. Takes a public_id or a numeric id,
    *  and every read is audited as view_scan. */
-  ADMIN_SCAN: (id: string | number) =>
-    `/api/${API_VERSION}/admin/scans/${segment(id)}`,
+  ADMIN_SCAN: (id: string | number) => int(`/admin/scans/${segment(id)}`),
   /** Contact-form submissions, with whether the staff email went out. */
-  ADMIN_CONTACT_SUBMISSIONS: `/api/${API_VERSION}/admin/contact-submissions`,
+  ADMIN_CONTACT_SUBMISSIONS: int("/admin/contact-submissions"),
   /** Auto-tag rules promoted from AI tags: GET to list, DELETE to remove
    *  one (audited as demote_ai_tag). */
-  ADMIN_PROMOTED_TAGS: `/api/${API_VERSION}/admin/engine-feedback/promoted-tags`,
-  ADMIN: `/api/${API_VERSION}/admin`,
-  BADGE: `/api/${API_VERSION}/badge`,
-  BADGE_SCANS: `/api/${API_VERSION}/badge/scans`,
+  ADMIN_PROMOTED_TAGS: int("/admin/engine-feedback/promoted-tags"),
+  ADMIN: int("/admin"),
+  /** Off-site backup targets: GET to list, POST to add one. */
+  ADMIN_BACKUP_TARGETS: int("/admin/backup/targets"),
+  /** One backup target: edit (PATCH) or remove (DELETE). */
+  ADMIN_BACKUP_TARGET: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}`),
+  /** Test a saved target, or a draft before it is saved (POST). */
+  ADMIN_BACKUP_TARGET_TEST: int("/admin/backup/targets/test"),
+  /** Upload the latest backup to every enabled target now (POST). */
+  ADMIN_BACKUP_TARGET_SYNC: int("/admin/backup/targets/sync"),
+  /** The backups stored on one target (GET). */
+  ADMIN_BACKUP_TARGET_OBJECTS: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}/objects`),
+  /** Copy one stored backup back to this instance (POST). */
+  ADMIN_BACKUP_TARGET_FETCH: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}/objects/fetch`),
+  /** Download one stored backup through this instance (GET). */
+  ADMIN_BACKUP_TARGET_DOWNLOAD: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}/objects/download`),
+  /** One team as staff see it (GET). */
+  ADMIN_TEAM: (id: number | string) => int(`/admin/teams/${segment(id)}`),
+  /** Hand a team to one of its members (POST { newOwnerId }). */
+  ADMIN_TEAM_TRANSFER: (id: number | string) =>
+    int(`/admin/teams/${segment(id)}`),
+  /** One site notification: edit (PUT or PATCH) or delete (DELETE). */
+  ADMIN_NOTIFICATION: (id: number | string) =>
+    int(`/admin/notifications/${segment(id)}`),
+  /** The embed base: badge URLs are pasted into READMEs and sites we cannot
+   *  edit, so it is FROZEN. BADGE_SCANS and BADGE_SITE are session routes and
+   *  follow API_VERSION. */
+  BADGE: FROZEN.BADGE,
+  /** The embeddable image of one badge token. */
+  BADGE_IMAGE: (token: string) => `${FROZEN.BADGE}/${segment(token)}`,
+  BADGE_SCANS: int("/badge/scans"),
   /** Create/fetch (POST) or revoke (DELETE) the stable, auto-updating
    *  badge token for one of the caller's own scans' URL. */
-  BADGE_SITE: `/api/${API_VERSION}/badge/site`,
-  DATA_REQUEST: `/api/${API_VERSION}/data-request`,
+  BADGE_SITE: int("/badge/site"),
+  /** A user's uploaded avatar. Stored in users.avatar_url and cached for a
+   *  year by browsers and CDNs, so it is FROZEN. */
+  AVATAR: (userId: string | number) => FROZEN.AVATAR(segment(userId)),
+  DATA_REQUEST: int("/data-request"),
   /** The link in every email we send. It is printed into mail that is already
    *  in inboxes, so it is FROZEN, never built from API_VERSION. */
   ACCOUNT_UNSUBSCRIBE: FROZEN.UNSUBSCRIBE,
-  ACCOUNT_NOTIFICATIONS: `/api/${API_VERSION}/account/notifications`,
-  ACCOUNT_PRIVACY: `/api/${API_VERSION}/account/privacy`,
-  ACCOUNT_LANGUAGE: `/api/${API_VERSION}/account/language`,
+  ACCOUNT_NOTIFICATIONS: int("/account/notifications"),
+  ACCOUNT_PRIVACY: int("/account/privacy"),
+  ACCOUNT_LANGUAGE: int("/account/language"),
   /** Account-level "list new shares in Public Scans by default" setting. */
-  ACCOUNT_SHARE_PRIVACY: `/api/${API_VERSION}/account/share-privacy`,
+  ACCOUNT_SHARE_PRIVACY: int("/account/share-privacy"),
   /** Account-level posture-digest email opt-in. */
-  ACCOUNT_POSTURE_DIGEST: `/api/${API_VERSION}/account/posture-digest`,
-  ACCOUNT_AI_CONFIG: `/api/${API_VERSION}/account/ai-config`,
-  /** Disconnect a linked Google/GitHub sign-in identity (DELETE). */
+  ACCOUNT_POSTURE_DIGEST: int("/account/posture-digest"),
+  ACCOUNT_AI_CONFIG: int("/account/ai-config"),
+  /** Tours, tour hints and the getting-started list, kept on the account
+   *  (GET, or PATCH one change). Also on /auth/me as uiState. */
+  ACCOUNT_UI_STATE: int("/account/ui-state"),
+  /** What the getting-started list shows as done and still to do (GET). */
+  ACCOUNT_GETTING_STARTED: int("/account/getting-started"),
+  /** Disconnect a linked GitHub sign-in identity (DELETE). */
   ACCOUNT_OAUTH_DISCONNECT: (provider: string) =>
-    `/api/${API_VERSION}/account/oauth/${segment(provider)}`,
-  ACCOUNT_GITHUB: `/api/${API_VERSION}/account/github`,
-  ACCOUNT_GITHUB_CONNECT: `/api/${API_VERSION}/account/github/connect`,
-  ACCOUNT_GITHUB_REPOS: `/api/${API_VERSION}/account/github/repos`,
+    int(`/account/oauth/${segment(provider)}`),
+  ACCOUNT_GITHUB: int("/account/github"),
+  ACCOUNT_GITHUB_CONNECT: int("/account/github/connect"),
+  ACCOUNT_GITHUB_REPOS: int("/account/github/repos"),
   /** The caller's Discord connection details (GET), or disconnect it (DELETE). */
-  ACCOUNT_DISCORD: `/api/${API_VERSION}/account/discord`,
-  SCAN_GITHUB: `/api/${API_VERSION}/scan/github`,
-  SCAN_GITHUB_HISTORY: `/api/${API_VERSION}/scan/github/history`,
+  ACCOUNT_DISCORD: int("/account/discord"),
+  SCAN_GITHUB: int("/scan/github"),
+  SCAN_GITHUB_HISTORY: int("/scan/github/history"),
   /** File a scan's findings as a GitHub issue (VulnRadar GitHub Scanner). */
-  SCAN_GITHUB_ISSUE: `/api/${API_VERSION}/scan/github-issue`,
-  SCAN_VERIFY: `/api/${API_VERSION}/scan/verify`,
+  SCAN_GITHUB_ISSUE: int("/scan/github-issue"),
+  SCAN_VERIFY: pub("/scan/verify"),
+  /** Verify several findings in one request (POST). */
+  SCAN_VERIFY_BATCH: pub("/scan/verify-batch"),
   /** Mark a single finding false_positive / confirmed / not_applicable
-   *  (app/api/v3/scan/feedback/route.ts). GET reads back the caller's own
+   *  (app/api/internal/scan/feedback/route.ts). GET reads back the caller's own
    *  verdicts; POST upserts one. */
-  SCAN_FEEDBACK: `/api/${API_VERSION}/scan/feedback`,
+  SCAN_FEEDBACK: int("/scan/feedback"),
   /** The owner's per-finding remediation status (Open / In progress / Fixed
    *  / Accepted risk / Won't fix) with an optional note + free-text
    *  assignee, keyed on the stable finding_id so it persists across rescans
-   *  (app/api/v3/scan/remediation/route.ts). GET reads the caller's own
+   *  (app/api/internal/scan/remediation/route.ts). GET reads the caller's own
    *  statuses for a target/finding; POST upserts one (status 'open' clears
    *  it); DELETE clears one. Distinct from SCAN_FEEDBACK's accuracy verdict. */
-  SCAN_REMEDIATION: `/api/${API_VERSION}/scan/remediation`,
+  SCAN_REMEDIATION: int("/scan/remediation"),
   /** Apply one remediation change (status + optional assignee/due) to many
    *  findings at once (the results-list bulk bar). POST only. */
-  SCAN_REMEDIATION_BULK: `/api/${API_VERSION}/scan/remediation/bulk`,
+  SCAN_REMEDIATION_BULK: int("/scan/remediation/bulk"),
+  /** Run the check behind one finding again, without a whole scan (POST). */
+  SCAN_FINDING_RECHECK: int("/scan/finding-recheck"),
   /** Public, unauthenticated: the whole check catalogue (id, type, title,
    *  category, severity, description) plus per-category counts. */
-  FINDING_TYPES: `/api/${API_VERSION}/finding-types`,
+  FINDING_TYPES: pub("/finding-types"),
   /** Streamed assistant reply (POST { messages, sessionId, contexts?,
    *  scanId? }), visible text only. */
-  AI_CHAT: `/api/${API_VERSION}/ai/chat`,
-  AI_INFO: `/api/${API_VERSION}/ai/info`,
+  AI_CHAT: int("/ai/chat"),
+  AI_INFO: int("/ai/info"),
   /** The signed-in user's assistant conversations (GET list or ?id=, POST), and staff review. */
-  AI_CONVERSATIONS: `/api/${API_VERSION}/ai/conversations`,
+  AI_CONVERSATIONS: int("/ai/conversations"),
   /** A thumbs up or down on one assistant reply (POST { conversationId,
    *  messageIndex, rating: 1 | -1, comment? }). */
-  AI_FEEDBACK: `/api/${API_VERSION}/ai/feedback`,
-  ACCOUNT: `/api/${API_VERSION}/account/delete`,
-  COMPARE: `/api/${API_VERSION}/compare`,
-  BILLING: `/api/${API_VERSION}/billing`,
+  AI_FEEDBACK: int("/ai/feedback"),
+  ACCOUNT: int("/account/delete"),
+  /** The owned teams with other members that hold a deletion back (GET). */
+  ACCOUNT_DELETE_BLOCKERS: int("/account/delete"),
+  COMPARE: int("/compare"),
+  BILLING: int("/billing"),
   /** Mail the one-time code that unlocks the billing details (POST). */
-  BILLING_VERIFY_SEND: `/api/${API_VERSION}/billing/verify/send`,
+  BILLING_VERIFY_SEND: int("/billing/verify/send"),
   /** Exchange that code for the billing details (POST { code }). */
-  BILLING_VERIFY: `/api/${API_VERSION}/billing/verify`,
+  BILLING_VERIFY: int("/billing/verify"),
   /** What the checkout success page polls until Stripe's webhook has moved the
    *  account onto the plan it just paid for (GET, optional ?session_id=). */
-  CHECKOUT_VERIFY_SUBSCRIPTION: `/api/${API_VERSION}/checkout/verify-subscription`,
-  SUBSCRIPTION_CANCEL: `/api/${API_VERSION}/billing/subscription/cancel`,
-  SUBSCRIPTION_REACTIVATE: `/api/${API_VERSION}/billing/subscription/reactivate`,
-  BROWSER_SESSIONS: `/api/${API_VERSION}/browser/sessions`,
-  BROWSER_SESSION_LOGS: `/api/${API_VERSION}/browser/sessions/logs`,
-  VERSION: "/api/version",
+  CHECKOUT_VERIFY_SUBSCRIPTION: int("/checkout/verify-subscription"),
+  SUBSCRIPTION_CANCEL: int("/billing/subscription/cancel"),
+  SUBSCRIPTION_REACTIVATE: int("/billing/subscription/reactivate"),
+  BROWSER_SESSIONS: int("/browser/sessions"),
+  BROWSER_SESSION_LOGS: int("/browser/sessions/logs"),
+  VERSION: FROZEN.VERSION,
   /** The admin-editable settings a browser may see (poll intervals, dismiss
    *  windows, feature flags), read once per page load (GET). */
-  CONFIG_CLIENT: `/api/${API_VERSION}/config/client`,
-  /** Public OpenAPI 3.1 description of the v3 API (for API clients + the docs
-   *  explorer). */
-  OPENAPI: "/api/v3/openapi.json",
+  CONFIG_CLIENT: int("/config/client"),
+  /** Public OpenAPI 3.1 description of the advertised API version (for API
+   *  clients and the docs explorer). */
+  OPENAPI: pub("/openapi.json"),
+  /** The v3 document, frozen at 4.0.0 and kept at its URL for bookmarks and
+   *  generated clients. */
+  OPENAPI_V3: FROZEN.OPENAPI_V3,
   /** Public, unauthenticated: the latest public scan of a host, if any (app/host/[hostname]/page.tsx). */
-  HOST: (hostname: string) => `/api/${API_VERSION}/host/${segment(hostname)}`,
-  /** Public, unauthenticated: up to the last 30 public/completed scans' risk scores for a host, oldest first (components/host/danger-score-trend.tsx). */
-  HOST_TREND: (hostname: string) =>
-    `/api/${API_VERSION}/host/${segment(hostname)}/trend`,
+  HOST: (hostname: string) => int(`/host/${segment(hostname)}`),
+  /** Up to the last 30 completed scans' risk scores for a host, oldest first (components/host/danger-score-trend.tsx). Public and unauthenticated by default, where only public scans count; `"mine"` is the signed-in owner's own scans of the host, private ones included. */
+  HOST_TREND: (hostname: string, scope?: "mine") =>
+    int(`/host/${segment(hostname)}/trend${scope ? `?scope=${scope}` : ""}`),
 } as const;
 
 // APPLICATION ROUTES
@@ -504,11 +585,19 @@ export const ROUTES = {
   REPOS: "/repos",
   COMPARE: "/compare",
   SHARES: "/shares",
+  /** Webhook alert channels (app/alerts); was Profile > Developer > Webhooks. */
+  ALERTS: "/alerts",
+  /** Recurring scans (app/schedules); was Profile > Developer > Schedules. */
+  SCHEDULES: "/schedules",
   /** Public, no-login directory of shares someone chose to list (see app/public-scans/page.tsx). */
   PUBLIC_SCANS: "/public-scans",
   BADGE: "/badge",
   DEMO: "/demo",
   CONTACT: "/contact",
+  /** Your tickets with the team and their threads (app/support). */
+  SUPPORT: "/support",
+  /** Everything the bell holds, as a page (app/notifications). */
+  NOTIFICATIONS: "/notifications",
   DONATE: "/donate",
   PRICING: "/pricing",
   /** Public brand kit: logo files, colours and usage rules (app/brand). */
@@ -523,10 +612,11 @@ export const ROUTES = {
   DOCS: "/docs",
   CHECKS: "/checks",
   DOCS_API: "/docs/api",
+  DOCS_CI: "/docs/ci",
   /** Interactive API explorer (app/docs/api/playground). */
   API_PLAYGROUND: "/docs/api/playground",
-  DOCS_SETUP: "/docs/setup",
-  DOCS_DEVELOPERS: "/docs/developers",
+  DOCS_SELF_HOSTING: "/docs/self-hosting",
+  DOCS_CONTRIBUTING: "/docs/contributing",
   ADMIN: "/admin",
   /** Staff inspector for one scan (public_id or numeric id). Linked from the
    *  admin queue, user detail and anywhere else a scan id appears in admin. */
@@ -638,6 +728,10 @@ export const EXTENSION_REPO = CONFIG_EXTENSION_REPO;
 export const CLI_REPO = CONFIG_CLI_REPO;
 export const API_CURRENT_VERSION = CONFIG_API_CURRENT_VERSION;
 
+// How many ports the opt-in sweep probes, counted from the table the sweep
+// itself reads, so the scan form's hint and the docs cannot disagree with it.
+export { COMMON_PORT_COUNT } from "./common-ports";
+
 // Self-hosters set NEXT_PUBLIC_APP_URL (see the Dockerfile's build ARG and
 // .env.example); read it here so it actually reaches this constant instead
 // of always resolving to the hardcoded CONFIG_APP_URL placeholder. Every
@@ -732,11 +826,31 @@ export interface SocialLink {
    * Whether this URL identifies the organisation, which is what schema.org's
    * sameAs means. True for a profile. False for the RSS feed: a document the
    * site publishes is not an account that is the site.
+   *
+   * Only an account confirmed to be VulnRadar's asserts identity. The shipped
+   * TikTok and Instagram profiles both name vulnradar.dev, but nobody confirmed
+   * on 2026-11-21 that VulnRadar controls them, so they render as links and
+   * stay out of sameAs until a deployment sets its own account, through
+   * NEXT_PUBLIC_SOCIAL_TIKTOK_URL or NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL or, on
+   * Docker where those are not build args, through CONFIG_SOCIAL_TIKTOK_URL or
+   * CONFIG_SOCIAL_INSTAGRAM_URL. Setting identity back to true (and dropping
+   * the matching UNCONFIRMED_* constant) is the whole change once the owner
+   * confirms one.
    */
   identity: boolean;
   /** Our own short link, e.g. "/discord". Set by SOCIAL_LINKS below. */
   path?: string;
 }
+
+// The shipped TikTok and Instagram accounts are unconfirmed as VulnRadar's, so
+// they stay out of sameAs. Any other URL, from the env var or from an edit to
+// config-values.ts, is a deployment's own account and is published.
+const UNCONFIRMED_TIKTOK_URL = "https://www.tiktok.com/@vulnradar";
+const UNCONFIRMED_INSTAGRAM_URL = "https://www.instagram.com/vulnradar/";
+const tiktokUrl =
+  process.env.NEXT_PUBLIC_SOCIAL_TIKTOK_URL || CONFIG_SOCIAL_TIKTOK_URL;
+const instagramUrl =
+  process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL || CONFIG_SOCIAL_INSTAGRAM_URL;
 
 // Render order, most-used first. Discord reads DISCORD_INVITE_URL rather than
 // a CONFIG_SOCIAL_DISCORD_URL of its own, so the invite lives in exactly one
@@ -752,16 +866,14 @@ const DECLARED_SOCIAL_LINKS: SocialLink[] = [
   {
     id: "tiktok",
     label: "TikTok",
-    url: process.env.NEXT_PUBLIC_SOCIAL_TIKTOK_URL || CONFIG_SOCIAL_TIKTOK_URL,
-    identity: true,
+    url: tiktokUrl,
+    identity: tiktokUrl !== UNCONFIRMED_TIKTOK_URL,
   },
   {
     id: "instagram",
     label: "Instagram",
-    url:
-      process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL ||
-      CONFIG_SOCIAL_INSTAGRAM_URL,
-    identity: true,
+    url: instagramUrl,
+    identity: instagramUrl !== UNCONFIRMED_INSTAGRAM_URL,
   },
   {
     id: "x",
@@ -942,7 +1054,7 @@ export const MAX_AVATAR_UPLOAD_BYTES = CONFIG_MAX_AVATAR_UPLOAD_BYTES;
 export const DEMO_SCAN_LIMIT = CONFIG_DEMO_SCAN_LIMIT;
 
 // AUTHENTICATED SCANNING (fully ephemeral: see lib/scanner/auth/types.ts and
-// app/api/v3/scan/authenticated/route.ts). The client form reads the same
+// app/api/v4/scan/authenticated/route.ts). The client form reads the same
 // caps the server enforces so it can validate before submitting.
 
 export const SCAN_AUTH = {
@@ -1070,7 +1182,7 @@ export const SEVERITY_PRIORITY: Record<SeverityName, number> = {
 //
 // Client-side too: the members list, the invite form and the scan actions
 // menu all gate controls on hasTeamPermission, and they must agree with the
-// server checks in app/api/v3/teams/**, which is why there is one table.
+// server checks in app/api/internal/teams/**, which is why there is one table.
 //
 // MANAGER and OPERATOR are the two other real combinations of the 4
 // underlying capabilities (manage_team/manage_members/manage_scans, all on
@@ -1113,7 +1225,7 @@ export const TEAM_ROLE_PERMISSIONS = {
 // TEAM_ROLES.MANAGER -> "as an manager" string-concat would read wrong,
 // since the right article depends on the role name's own first sound.
 // Excludes OWNER: never assigned through an invite (see
-// app/api/v3/teams/members/route.ts's INVITABLE_TEAM_ROLES), so no
+// app/api/internal/teams/members/route.ts's INVITABLE_TEAM_ROLES), so no
 // invite-notification copy ever needs to say "as the owner".
 export const TEAM_ROLE_INVITE_LABELS: Record<string, string> = {
   [TEAM_ROLES.ADMIN]: "an admin",
@@ -1125,7 +1237,7 @@ export const TEAM_ROLE_INVITE_LABELS: Record<string, string> = {
 
 /**
  * Whether a team role grants a given team permission. Pure and client-safe
- * (no DB import) so both server routes (app/api/v3/teams/route.ts,
+ * (no DB import) so both server routes (app/api/internal/teams/route.ts,
  * teams/members/route.ts, lib/auth/team-resource-access.ts) and client
  * components (components/teams/team-members-list.tsx) can share one
  * implementation instead of drifting copies.

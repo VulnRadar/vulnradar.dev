@@ -27,6 +27,7 @@ const TABS = [
   ["notifications", "profile-notifications-tab", "ProfileNotificationsTab"],
   ["privacy", "profile-privacy-tab", "ProfilePrivacyTab"],
   ["ai", "profile-ai-settings-tab", "ProfileAiSettingsTab"],
+  ["data", "profile-data-tab", "ProfileDataTab"],
 ] as const;
 
 describe("app/profile/page.tsx tab loading", () => {
@@ -73,15 +74,20 @@ describe("app/profile/page.tsx tab loading", () => {
   it("starts the URL's tab downloading before the account has loaded", () => {
     // Without this the chunk request begins only once the account data has
     // landed and the tab first renders, which puts it behind the fetch.
-    expect(page).toMatch(
-      /useEffect\(\(\) => \{\s*const fromUrl = getQueryParam\("tab"\);\s*prefetchTab\(/,
+    // Through the same resolver the page renders with, so an old ?tab= value
+    // prefetches the section it now lands on.
+    expect(compact).toContain(
+      'useEffect(()=>{constfromUrl=getQueryParam("tab");constlanding=resolveProfileTab(fromUrl,getQueryParam("dtab"));prefetchTab(',
     );
   });
 
-  it("prefetches a tab on hover and focus of its sidebar entry", () => {
-    expect(page).toContain("onMouseEnter={() => prefetchTab(tab.id)}");
-    expect(
-      page.match(/onFocus=\{\(\) => prefetchTab\(tab\.id\)\}/g),
-    ).toHaveLength(2);
+  it("prefetches a section on hover and focus of its entry in the section nav", () => {
+    // The shared SectionPicker draws the entries, so the page listens on the
+    // column around it and works out which entry the event came from.
+    expect(page).toContain("onMouseOver={prefetchUnder}");
+    expect(page).toContain("onFocus={prefetchUnder}");
+    expect(compact).toContain(
+      "constid=sectionUnder(e.target);if(id)prefetchTab(id);",
+    );
   });
 });

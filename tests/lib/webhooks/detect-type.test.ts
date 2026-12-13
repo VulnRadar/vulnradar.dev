@@ -29,6 +29,26 @@ describe("detectWebhookType", () => {
     );
   });
 
+  // A Teams channel takes webhooks through a Workflows flow now, on a Logic
+  // Apps or Power Platform host; the retired connector host is not Teams.
+  it.each([
+    "https://prod-27.westus.logic.azure.com:443/workflows/abc/triggers/manual/paths/invoke?api-version=2016-06-01&sig=x",
+    "https://default1234.56.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/abc/triggers/manual/paths/invoke?sig=x",
+    "https://PROD-01.EASTUS.LOGIC.AZURE.COM/workflows/abc/triggers/manual/paths/invoke",
+  ])("detects a Teams Workflows URL: %s", (url) => {
+    expect(detectWebhookType(url)).toBe("teams");
+  });
+
+  it.each([
+    "https://logic.azure.com.evil.test/workflows/abc/triggers/manual/paths/invoke",
+    "https://notlogic.azure.com/workflows/abc/triggers/manual/paths/invoke",
+    "https://evilapi.powerplatform.com/workflows/abc",
+    "https://evil.test/?u=prod-27.westus.logic.azure.com",
+    "https://contoso.webhook.office.com/webhookb2/abc/IncomingWebhook/def/ghi",
+  ])("does not take a look-alike as Teams: %s", (url) => {
+    expect(detectWebhookType(url)).toBe("generic");
+  });
+
   it("is case-insensitive", () => {
     expect(detectWebhookType("HTTPS://DISCORD.COM/API/WEBHOOKS/1/x")).toBe(
       "discord",
@@ -218,7 +238,7 @@ describe("resolveWebhookType", () => {
   it("refuses a near-miss rather than storing it", () => {
     // Every one of these used to be written to the column verbatim and then
     // fall through every branch in scan-notifications.ts as generic.
-    for (const bad of ["Discord", "DISCORD", "disc0rd", "teams", ""]) {
+    for (const bad of ["Discord", "DISCORD", "disc0rd", "msteams", ""]) {
       expect(resolveWebhookType(bad, DISCORD), bad).toBeNull();
     }
   });

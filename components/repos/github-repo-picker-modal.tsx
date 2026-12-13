@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -15,9 +14,11 @@ import {
 } from "@/components/ui/dialog";
 import { Loader2, Lock, Search, RotateCcw } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { formatMonthDay } from "@/lib/ui/format-date";
+import { pluralize } from "@/lib/ui/plural";
 import type { GithubRepo } from "./types";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { GithubIcon } from "./github-icon";
@@ -153,7 +154,7 @@ export function GithubRepoPickerModal({
         if (!confirming) onOpenChange(next);
       }}
     >
-      <DialogContent variant="shell" size="lg">
+      <DialogContent variant="shell" size="lg" phoneSheet>
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-full bg-foreground flex items-center justify-center shrink-0">
@@ -172,20 +173,16 @@ export function GithubRepoPickerModal({
         {/* overflow-hidden, not the band's own overflow-y-auto: the repo list
             below is the scroller, so the band itself must not scroll too. */}
         <DialogBody className="flex flex-col gap-3 overflow-hidden">
-          <div className="relative shrink-0">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              placeholder="Search your repos..."
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              aria-label="Search your GitHub repositories"
-              className="h-10 bg-card/50 pl-9"
-              disabled={loading || !repos}
-            />
-          </div>
+          {/* flex-none: the shared field grows along a row, and this column
+              would stretch it vertically instead. */}
+          <ListSearchInput
+            value={filter}
+            onChange={setFilter}
+            placeholder="Search your repos..."
+            label="Search your GitHub repositories"
+            className="flex-none shrink-0"
+            disabled={loading || !repos}
+          />
 
           <div className="flex items-center justify-between text-xs text-muted-foreground shrink-0">
             <span>
@@ -220,17 +217,39 @@ export function GithubRepoPickerModal({
             </div>
           </div>
 
+          {/* One sentence when the list arrives or the search narrows it. The
+              list itself is not a live region: that read every repository
+              out, and again for each row a cleared search put back. Mounted
+              unconditionally, since a region inserted with its first text is
+              not reliably announced; the failure is announced by its alert. */}
+          <p role="status" className="sr-only">
+            {loading || loadError || !repos
+              ? ""
+              : filter.trim()
+                ? `${filteredRepos.length} of ${pluralize(repos.length, "repository", "repositories")} match.`
+                : `${pluralize(repos.length, "repository", "repositories")} loaded.`}
+          </p>
+
           {/* rounded-md, not rounded-lg: the modal panel around it is
               rounded-lg, and a child at its parent's radius fights the
               modal's own corners. */}
-          <div className="rounded-md border border-border min-h-64 flex-1 overflow-y-auto overflow-x-hidden">
+          <div
+            aria-busy={loading}
+            className="rounded-md border border-border min-h-64 flex-1 overflow-y-auto overflow-x-hidden"
+          >
             {loading ? (
-              <div className="flex items-center justify-center h-64 text-muted-foreground">
+              <div
+                role="status"
+                className="flex items-center justify-center h-64 text-muted-foreground"
+              >
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Loading your repositories</span>
               </div>
             ) : loadError ? (
               <div className="flex flex-col items-center justify-center gap-3 h-64 px-6 text-center">
-                <p className="text-sm text-destructive">{loadError}</p>
+                <p role="alert" className="text-sm text-destructive">
+                  {loadError}
+                </p>
                 <Button
                   size="sm"
                   variant="outline"

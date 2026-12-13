@@ -1,4 +1,5 @@
 import type { ScanMode } from "@/components/scanner/scan-form";
+import { isPublicScanId } from "@/lib/api/path-id";
 
 /**
  * The scan this tab is following, kept in sessionStorage so a reload can pick
@@ -8,7 +9,8 @@ import type { ScanMode } from "@/components/scanner/scan-form";
 const RUNNING_SCAN_KEY = "vulnradar:running-scan";
 
 export interface RememberedScan {
-  scanId: number;
+  /** The scan's public id, which is the only id the status route takes. */
+  scanId: string;
   url: string;
   mode: ScanMode;
   isCrawl: boolean;
@@ -28,14 +30,18 @@ export function readRememberedScan(): RememberedScan | null {
     const raw = sessionStorage.getItem(RUNNING_SCAN_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<RememberedScan>;
-    return typeof value.scanId === "number" && typeof value.url === "string"
-      ? {
-          scanId: value.scanId,
-          url: value.url,
-          mode: value.mode ?? "quick",
-          isCrawl: value.isCrawl === true,
-        }
-      : null;
+    if (typeof value.url === "string" && isPublicScanId(value.scanId)) {
+      return {
+        scanId: value.scanId,
+        url: value.url,
+        mode: value.mode ?? "quick",
+        isCrawl: value.isCrawl === true,
+      };
+    }
+    // Written by a build that tracked the numeric row id. The status route
+    // answers that with INVALID_ID, so forget it rather than ask every load.
+    rememberRunningScan(null);
+    return null;
   } catch {
     return null;
   }

@@ -12,6 +12,8 @@
  * webhook forever.
  */
 import { sendAdminAlert } from "@/lib/admin/alert-webhook";
+import { BACKGROUND_WORKERS } from "@/lib/admin/worker-registry";
+import { emitAuditEvent } from "@/lib/audit/record";
 import pool from "@/lib/database/db";
 
 export interface FailureEscalator {
@@ -112,6 +114,10 @@ function persistState(
   void pool.query(sql, params).catch(() => {});
 }
 
+/** What staff call the worker in the panel, so the log reads the same. */
+const workerLabel = (event: string) =>
+  BACKGROUND_WORKERS.find((w) => w.event === event)?.label ?? event;
+
 export function createFailureEscalator(
   event: string,
   threshold = 3,
@@ -131,8 +137,18 @@ export function createFailureEscalator(
   return {
     recordSuccess() {
       touched = true;
+      const failedRuns = consecutiveFailures;
       consecutiveFailures = 0;
       alerted = false;
+      // The end of a streak, once: a healthy pass after a healthy pass says
+      // nothing. A streak restored from the table after a restart counts too.
+      if (failedRuns > 0) {
+        emitAuditEvent({
+          event: "worker.recovered",
+          targetRef: event,
+          metadata: { worker: workerLabel(event), failedRuns },
+        });
+      }
       persistState(event, 0, false, { kind: "success" });
     },
     recordFailure(message, context) {
@@ -140,6 +156,19 @@ export function createFailureEscalator(
       consecutiveFailures++;
       const shouldAlert = consecutiveFailures >= threshold && !alerted;
       const failure: Outcome = { kind: "failure", reason: message };
+      // The start of a streak, once. A streak restored from the table after a
+      // restart is already above 1, so a restart does not open a second one.
+      if (consecutiveFailures === 1) {
+        emitAuditEvent({
+          event: "worker.failing",
+          targetRef: event,
+          metadata: {
+            worker: workerLabel(event),
+            consecutiveFailures,
+            lastError: message,
+          },
+        });
+      }
       if (!shouldAlert) {
         persistState(event, consecutiveFailures, alerted, failure);
         return;

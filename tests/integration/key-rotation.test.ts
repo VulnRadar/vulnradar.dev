@@ -85,6 +85,7 @@ const original = {
 };
 let userId = 0;
 let unreadableWebhookId = 0;
+let backupTargetId = 0;
 const fixtures: Fixture[] = [];
 
 async function stored(f: { table: string; column: string; pk: unknown }) {
@@ -221,6 +222,19 @@ describeIntegration("db:rotate-key on the real schema", () => {
       JSON.stringify({ webhooks: ["https://hooks.example.test/T/B/tok"] }),
     );
 
+    const target = await pool.query<{ id: number }>(
+      `INSERT INTO backup_targets (provider, name, secret_sealed, secret_last4, created_by)
+       VALUES ('s3', 'rotation', $1, 'cret', $2) RETURNING id`,
+      [under(A, '{"secretAccessKey":"backup-secret"}'), userId],
+    );
+    backupTargetId = target.rows[0].id;
+    fixtures.push({
+      table: "backup_targets",
+      column: "secret_sealed",
+      pk: backupTargetId,
+      plaintext: '{"secretAccessKey":"backup-secret"}',
+    });
+
     const lost = await pool.query<{ id: number }>(
       `INSERT INTO webhooks (user_id, url, name, secret) VALUES ($1, 'https://example.test/hook', 'lost', $2) RETURNING id`,
       [userId, under(C, "under-a-key-nobody-has")],
@@ -241,6 +255,11 @@ describeIntegration("db:rotate-key on the real schema", () => {
     await pool.query(
       `DELETE FROM system_settings WHERE key = 'STAFF_OIDC_CLIENT_SECRET'`,
     );
+    if (backupTargetId) {
+      await pool.query(`DELETE FROM backup_targets WHERE id = $1`, [
+        backupTargetId,
+      ]);
+    }
     if (userId) await pool.query(`DELETE FROM users WHERE id = $1`, [userId]);
   });
 

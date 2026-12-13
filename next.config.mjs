@@ -1,13 +1,18 @@
 import createNextIntlPlugin from "next-intl/plugin";
 import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots.js";
+import { DOCS_REDIRECTS } from "./lib/docs/redirects.mjs";
 
 // Points next-intl at lib/i18n/request.ts rather than its default ./i18n
 // path, so the whole translation layer lives in one directory with the rest
 // of lib/.
 const withNextIntl = createNextIntlPlugin("./lib/i18n/request.ts");
 
-/** @type {import('next').NextConfig} */
+const PUBLIC_ASSET_CACHE_CONTROL = {
+  key: "Cache-Control",
+  value: "public, max-age=86400, stale-while-revalidate=604800",
+};
 
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   // No `output: "standalone"` so `next start` works for non-Docker
   // deployments (Vercel, bare Node, local prod-like). For Docker
@@ -41,6 +46,11 @@ const nextConfig = {
     // by default in Next 16.4.6), so a type error anywhere fails the build,
     // as it already fails CI.
   },
+  // ssh2 (the SFTP backup target) require()s an optional native .node
+  // binding, which Turbopack cannot place in a server chunk and fails the
+  // build on. Left external, Node loads it from node_modules at run time,
+  // which the Dockerfile and `next start` both ship.
+  serverExternalPackages: ["ssh2"],
   experimental: {
     // Next 16.4 stops `next dev` and `next build` once, with exit code 1,
     // when it detects a coding agent and the installed Next has a published
@@ -50,6 +60,24 @@ const nextConfig = {
     // `npm audit --audit-level=high`, and every advisory, whatever its
     // rating, arrives as a Dependabot pull request.
     agentUpgrade: false,
+    // security: keep what Next renders at run time in memory, not on disk.
+    // app/checks/[id], app/checks/category/[category] and
+    // app/alternatives/[competitor] set `dynamicParams = true`, so a slug
+    // outside generateStaticParams is rendered on request, and with Next's
+    // default (true) every response its incremental cache stores for such a
+    // slug is written under .next/server and kept across restarts. On another
+    // Next site a pen test filled the disk exactly that way: made-up slugs,
+    // 404s included, about 126 KB a request, no sign-in needed. A Pterodactyl
+    // server that goes over its disk limit is stopped. With this off, runtime
+    // entries live only in Next's in-memory cache (cacheMaxMemorySize, 50 MB
+    // by default, least recently used dropped first); the pages the build
+    // prerendered are still read from disk.
+    // This does not bound memory on its own: Next also keeps a per-path
+    // cache-control record, outside that 50 MB cache, for every page it
+    // caches. What keeps made-up slugs out of both is those routes answering an
+    // unknown slug with a 404 before anything is cached.
+    // tests/repo/isr-flush-to-disk.test.ts keeps it set.
+    isrFlushToDisk: false,
   },
   images: {
     unoptimized: true,
@@ -75,6 +103,16 @@ const nextConfig = {
     `${HTML_LIMITED_BOT_UA_RE.source}|Googlebot|Google Favicon|Storebot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|CCBot|Amazonbot|DuckAssistBot|Bytespider|Meta-ExternalAgent`,
     "i",
   ),
+  // Retired docs pages answer 308, which keeps the method and is cached as
+  // permanent. The rows are in lib/docs/redirects.mjs (redirects.ts is the
+  // typed way to read them), so a test can check every destination is a page.
+  async redirects() {
+    return DOCS_REDIRECTS.map(({ source, destination, permanent }) => ({
+      source,
+      destination,
+      permanent,
+    }));
+  },
   async rewrites() {
     return [
       {
@@ -186,6 +224,25 @@ const nextConfig = {
           // to the URL fragment, so every #anchor deep link opened at the top
           // of the page. See middleware.ts.
         ],
+      },
+      // Brand images in public/. Next serves public/ files with
+      // `Cache-Control: public, max-age=0`, so every page view revalidated the
+      // favicon and the touch icon, and the extension's store screenshots
+      // (the /extension page) were refetched on each visit. They are not
+      // fingerprinted (crawlers and the web manifest need stable URLs), so the
+      // lifetime is a day, with a week of stale-while-revalidate: a changed
+      // logo shows up within a day for anyone who comes back, and nobody waits
+      // on a revalidation to see it. middleware.ts does not match image
+      // suffixes (its matcher skips them), so nothing there overrides this.
+      // tests/next-config-headers.test.ts keeps the sources matching.
+      {
+        source:
+          "/:file(favicon\\.svg|favicon\\.png|favicon\\.ico|apple-touch-icon\\.png|icon[^/]*\\.png|icon[^/]*\\.svg)",
+        headers: [PUBLIC_ASSET_CACHE_CONTROL],
+      },
+      {
+        source: "/extension/:file([^/]+\\.png)",
+        headers: [PUBLIC_ASSET_CACHE_CONTROL],
       },
     ];
   },

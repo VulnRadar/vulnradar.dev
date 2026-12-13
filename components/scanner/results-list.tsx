@@ -1,15 +1,16 @@
 "use client";
 
 import {
+  memo,
   useState,
   useMemo,
   useEffect,
   useCallback,
+  useDeferredValue,
   useId,
   useRef,
 } from "react";
 import {
-  ChevronRight,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   Search,
@@ -35,14 +36,28 @@ import {
   type FindingRemediation,
 } from "@/lib/scanner/remediation";
 import { findingLocationLabel } from "@/lib/scanner/finding-display";
+import { confidenceLabel } from "@/lib/scanner/confidence";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
-import { SEVERITY_PRIORITY, API } from "@/lib/config/client-constants";
-import { categoryLabel, findingMatchesQuery } from "./finding-search";
+import { API } from "@/lib/config/client-constants";
+import { categoryLabel } from "./finding-search";
 import { pruneSelectionToVisible } from "./finding-selection";
+import {
+  FINDING_ROW_CAP,
+  capGroups,
+  filterFindings,
+  findingRowData,
+  matchesConfidenceFilter,
+  parseConfidenceFilter,
+  shownConfidence,
+  type ConfidenceFilter,
+  type FindingRowData,
+} from "./finding-list";
+import { ConfidenceChip } from "./confidence-reasons";
 import {
   focusFindingRow,
   rememberOpenedFinding,
@@ -55,7 +70,6 @@ import {
   QUERY_CHANGE_EVENT,
   LOCATION_CHANGE_EVENT,
 } from "@/lib/ui/url-state";
-import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { Label } from "@/components/ui/label";
@@ -65,12 +79,31 @@ import { useTeammates, type Teammate } from "./use-teammates";
 /** Query param that mirrors the selected finding, e.g. ?finding=missing-csp-header. */
 const FINDING_QUERY_PARAM = "finding";
 
-/** Filter state, mirrored into the URL so Back and a shared link both work. */
-const SEV_QUERY_PARAM = "sev";
-const CAT_QUERY_PARAM = "cat";
-const SORT_QUERY_PARAM = "sort";
-const GROUP_QUERY_PARAM = "group";
-const SEARCH_QUERY_PARAM = "q";
+/**
+ * Filter state, mirrored into the URL so Back and a shared link both work.
+ *
+ * Every name carries an f prefix. They were q, sev, cat, sort and group, and
+ * the History page lists scans with its own ?q= beside ?scan=, so opening a
+ * scan from a searched history filtered the findings by the scan search and
+ * showed an empty list. A page that shares the URL with this list must not be
+ * able to name one of its params.
+ */
+export const FINDINGS_PARAMS = {
+  severity: "fsev",
+  category: "fcat",
+  sort: "fsort",
+  group: "fgroup",
+  search: "fq",
+  newOnly: "fnew",
+  confidence: "fconf",
+} as const;
+const SEV_QUERY_PARAM = FINDINGS_PARAMS.severity;
+const CAT_QUERY_PARAM = FINDINGS_PARAMS.category;
+const SORT_QUERY_PARAM = FINDINGS_PARAMS.sort;
+const GROUP_QUERY_PARAM = FINDINGS_PARAMS.group;
+const SEARCH_QUERY_PARAM = FINDINGS_PARAMS.search;
+const NEW_QUERY_PARAM = FINDINGS_PARAMS.newOnly;
+const CONFIDENCE_QUERY_PARAM = FINDINGS_PARAMS.confidence;
 
 /**
  * Where the list was scrolled to when a finding was opened. IssueDetail
@@ -186,17 +219,119 @@ export function bulkDraftDirty(draft: BulkRemediationDraft): boolean {
 
 interface ResultsListProps {
   findings: Vulnerability[];
+  /** Ids of findings that were not in the previous scan of this site
+   *  (result_meta.diffAgainst.newIds). Draws a New pill on those rows and offers
+   *  "Show only new". Omitted on views with no previous scan to compare to. */
+  newIds?: readonly string[];
   onSelectIssue: (issue: Vulnerability) => void;
   /** The scanned URL. When provided (the owner's own scan view) it turns on
    *  the multi-select bulk remediation bar; omitted on demo / public / repo
    *  views, which have no per-user remediation to set. */
   scanUrl?: string;
+  /**
+   * "none" leaves the severity tiles out: the verdict card above already shows
+   * the counts and filters through the same ?fsev= param, and showing them a
+   * second time is the duplication the result refresh removed. The default
+   * keeps the tiles for a list that has no verdict card over it (a repo scan).
+   */
+  severityFilter?: "tiles" | "none";
+}
+
+/**
+ * The search box and everything that changes on a keystroke. It owns the typed
+ * text, so a keystroke re-renders this input and nothing else: the list around
+ * it only hears about the query when the debounced write lands in the URL.
+ * While the state lived in ResultsList, every character re-rendered every row.
+ */
+function FindingSearchBox({
+  query,
+  onQueryChange,
+}: {
+  /** The query as the URL has it. */
+  query: string;
+  /** Writes the query to the URL; null removes the param. */
+  onQueryChange: (value: string | null) => void;
+}) {
+  // The box types into local state and lands in the URL on a short delay.
+  // Writing the param per keystroke would be one history.replaceState per
+  // character, which Safari rate-limits (roughly 100 calls per 30 seconds) and
+  // then starts dropping, so a fast typist would lose the tail of their query
+  // from the URL. Filtering still reads the param, so this only affects when
+  // the URL catches up, not what the list shows.
+  const [searchInput, setSearchInput] = useState(query);
+  // Mirrors searchInput for the param-sync effect below, which has to run when
+  // the URL changes and not on every keystroke. Written in an effect that is
+  // declared before that one, so it is current by the time that one reads it.
+  const searchInputRef = useRef(searchInput);
+  useEffect(() => {
+    searchInputRef.current = searchInput;
+  }, [searchInput]);
+
+  // Debounced write of the typed query. Clearing the box or restoring a
+  // filter from history goes through the clear button and the param sync
+  // below instead, so this only ever runs behind live typing.
+  useEffect(() => {
+    if (searchInput === query) return;
+    const t = setTimeout(() => onQueryChange(searchInput || null), 250);
+    return () => clearTimeout(t);
+  }, [searchInput, query, onQueryChange]);
+
+  // A Back/Forward, a shared link or "Reset filters" changes the param without
+  // going through the box: mirror it back so the input never disagrees with
+  // what is filtered.
+  useEffect(() => {
+    if (query !== searchInputRef.current) {
+      setSearchInput(query);
+    }
+  }, [query]);
+
+  return (
+    <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-48">
+      <Search
+        aria-hidden
+        className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
+      />
+      <input
+        {...tourAnchor("findingSearch")}
+        type="search"
+        placeholder="Search findings or check IDs"
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        aria-label="Search findings by keyword, check id or category"
+        className={cn(
+          "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground text-ellipsis placeholder:text-muted-foreground",
+          "focus-visible:outline-hidden focus-visible:border-foreground/35",
+        )}
+      />
+      {searchInput && (
+        <button
+          type="button"
+          onClick={() => {
+            setSearchInput("");
+            onQueryChange(null);
+          }}
+          aria-label="Clear filter"
+          className={cn(
+            // Same trick as components/scanner/inline-auth-form.tsx: the
+            // after: overlay widens the tap area to 44px without growing
+            // the 24px icon box, which has to stay inside the h-9 field.
+            "absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors after:absolute after:-inset-2.5 hover:bg-muted hover:text-foreground",
+            FOCUS_RING,
+          )}
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function ResultsList({
   findings,
+  newIds: newIdList,
   onSelectIssue,
   scanUrl,
+  severityFilter = "tiles",
 }: ResultsListProps) {
   // Every filter is URL-backed. They used to be plain useState, and selecting
   // a finding swaps this whole list out for IssueDetail on both host pages, so
@@ -212,21 +347,12 @@ export function ResultsList({
   const [sortParam] = useQueryParam<string>(SORT_QUERY_PARAM, "");
   const [groupParam] = useQueryParam<string>(GROUP_QUERY_PARAM, "");
   const [searchQuery] = useQueryParam<string>(SEARCH_QUERY_PARAM, "");
-
-  // The search box types into local state and lands in the URL on a short
-  // delay. Writing the param per keystroke would be one history.replaceState
-  // per character, which Safari rate-limits (roughly 100 calls per 30
-  // seconds) and then starts dropping, so a fast typist would lose the tail
-  // of their query from the URL. Filtering still reads the param, so this
-  // only affects when the URL catches up, not what the list shows.
-  const [searchInput, setSearchInput] = useState(searchQuery);
-  // Mirrors searchInput for the param-sync effect below, which has to run when
-  // the URL changes and not on every keystroke. Written in an effect that is
-  // declared before that one, so it is current by the time that one reads it.
-  const searchInputRef = useRef(searchInput);
-  useEffect(() => {
-    searchInputRef.current = searchInput;
-  }, [searchInput]);
+  const [newOnlyParam] = useQueryParam<string>(NEW_QUERY_PARAM, "");
+  const [confParam] = useQueryParam<string>(CONFIDENCE_QUERY_PARAM, "");
+  // Filtering reads the deferred value: the URL is updated once the typist
+  // pauses, and React then renders the new filter at low priority, so a long
+  // list never holds the input up.
+  const deferredQuery = useDeferredValue(searchQuery);
 
   const activeSeverities = useMemo(() => {
     const wanted = sevParam
@@ -241,38 +367,17 @@ export function ResultsList({
   }, [sevParam]);
   const activeCategory = catParam as Category | "all";
   const sortAsc = sortParam === "asc";
+  const sortBy = sortParam === "confidence" ? "confidence" : "severity";
+  const confidence = parseConfidenceFilter(confParam);
   const grouped = groupParam !== "flat";
 
   const setFilterParam = useCallback((name: string, value: string | null) => {
     setQueryParam(name, value, { replace: true });
   }, []);
   const setSearchQuery = useCallback(
-    (value: string) => {
-      setSearchInput(value);
-      setFilterParam(SEARCH_QUERY_PARAM, value || null);
-    },
+    (value: string | null) => setFilterParam(SEARCH_QUERY_PARAM, value),
     [setFilterParam],
   );
-
-  // Debounced write of the typed query. Clearing the box or restoring a
-  // filter from history goes through setSearchQuery / the param sync above
-  // instead, so this only ever runs behind live typing.
-  useEffect(() => {
-    if (searchInput === searchQuery) return;
-    const t = setTimeout(
-      () => setFilterParam(SEARCH_QUERY_PARAM, searchInput || null),
-      250,
-    );
-    return () => clearTimeout(t);
-  }, [searchInput, searchQuery, setFilterParam]);
-
-  // A Back/Forward or a shared link changes the param without going through
-  // the box: mirror it back so the input never disagrees with what is filtered.
-  useEffect(() => {
-    if (searchQuery !== searchInputRef.current) {
-      setSearchInput(searchQuery);
-    }
-  }, [searchQuery]);
   const setActiveCategory = useCallback(
     (value: Category | "all") =>
       setFilterParam(CAT_QUERY_PARAM, value === "all" ? null : value),
@@ -292,10 +397,37 @@ export function ResultsList({
     (asc: boolean) => setFilterParam(SORT_QUERY_PARAM, asc ? "asc" : null),
     [setFilterParam],
   );
+  const setSortBy = useCallback(
+    (by: "severity" | "confidence") =>
+      setFilterParam(
+        SORT_QUERY_PARAM,
+        by === "confidence" ? "confidence" : null,
+      ),
+    [setFilterParam],
+  );
+  const setConfidence = useCallback(
+    (value: ConfidenceFilter) =>
+      setFilterParam(CONFIDENCE_QUERY_PARAM, value === "all" ? null : value),
+    [setFilterParam],
+  );
   const setGrouped = useCallback(
     (on: boolean) => setFilterParam(GROUP_QUERY_PARAM, on ? null : "flat"),
     [setFilterParam],
   );
+  const newIds = useMemo(() => new Set(newIdList ?? []), [newIdList]);
+  const newCount = useMemo(
+    () => findings.filter((f) => newIds.has(f.id)).length,
+    [findings, newIds],
+  );
+  // Only on when there is something to narrow to: a hand-edited ?fnew=1 on a
+  // scan with no previous scan must not blank the list.
+  const newOnly = newOnlyParam === "1" && newCount > 0;
+  const setNewOnly = useCallback(
+    (on: boolean) => setFilterParam(NEW_QUERY_PARAM, on ? "1" : null),
+    [setFilterParam],
+  );
+  // How many rows are drawn. Grows by a page each "Show more".
+  const [rowLimit, setRowLimit] = useState(FINDING_ROW_CAP);
 
   // Bulk remediation (owner scan only). `selected` holds finding ids; `overlay`
   // lets a bulk change repaint row badges immediately without a parent refetch
@@ -322,27 +454,19 @@ export function ResultsList({
     clearSelection();
   }
 
-  function toggleSelect(id: string) {
+  // Stable, because it is every row's onSelect in select mode and a changing
+  // function would re-render every row on each toggle.
+  const toggleSelectIssue = useCallback((issue: Vulnerability) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(issue.id)) next.delete(issue.id);
+      else next.add(issue.id);
       return next;
     });
-  }
+  }, []);
 
   function clearSelection() {
     setSelected(new Set());
-  }
-
-  // The remediation a row should show: a local bulk overlay wins over the
-  // server-attached value so badges update the instant a bulk change applies.
-  function effectiveRemediation(
-    issue: Vulnerability,
-  ): FindingRemediation | null {
-    return overlay.has(issue.id)
-      ? (overlay.get(issue.id) ?? null)
-      : (issue.remediation ?? null);
   }
 
   async function applyBulk(
@@ -378,6 +502,13 @@ export function ResultsList({
     clearSelection();
     return null;
   }
+
+  // The newest findings and handler, read by callbacks that must keep one
+  // identity for the life of the list (see handleSelectIssue).
+  const latest = useRef({ findings, onSelectIssue });
+  useEffect(() => {
+    latest.current = { findings, onSelectIssue };
+  }, [findings, onSelectIssue]);
 
   // Deep-linkable selection: the list itself is only ever mounted while no
   // finding is selected (the dashboard and history pages both swap it out
@@ -427,16 +558,16 @@ export function ResultsList({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleSelectIssue = useCallback(
-    (issue: Vulnerability) => {
-      savedListScrollY = window.scrollY;
-      savedListKey = listKey(findings);
-      rememberOpenedFinding(issue.id);
-      setQueryParam(FINDING_QUERY_PARAM, issue.id);
-      onSelectIssue(issue);
-    },
-    [onSelectIssue, findings],
-  );
+  // One identity for the life of the list: it is every row's onSelect, and a
+  // new function per render would defeat the memo on FindingRow.
+  const handleSelectIssue = useCallback((issue: Vulnerability) => {
+    const current = latest.current;
+    savedListScrollY = window.scrollY;
+    savedListKey = listKey(current.findings);
+    rememberOpenedFinding(issue.id);
+    setQueryParam(FINDING_QUERY_PARAM, issue.id);
+    current.onSelectIssue(issue);
+  }, []);
 
   const severityCounts = useMemo(() => {
     const counts = {
@@ -457,6 +588,21 @@ export function ResultsList({
       counts.set(f.category, (counts.get(f.category) || 0) + 1);
     return counts;
   }, [findings]);
+
+  // The confidence control only appears when a finding is not high confidence:
+  // with nothing to separate, a filter and a sort would be two dead buttons.
+  const confidenceCounts = useMemo(() => {
+    let high = 0;
+    for (const f of findings) {
+      if (matchesConfidenceFilter(f, "high")) high++;
+    }
+    return {
+      high,
+      medium: findings.filter((f) => matchesConfidenceFilter(f, "medium"))
+        .length,
+    };
+  }, [findings]);
+  const hasConfidenceSpread = confidenceCounts.high < findings.length;
 
   const aiCounts = useMemo(() => {
     let verified = 0;
@@ -480,59 +626,35 @@ export function ResultsList({
     setActiveSeverities(next);
   }
 
-  const filtered = useMemo(() => {
-    let result = findings.filter((f) => activeSeverities.has(f.severity));
-    if (activeCategory !== "all") {
-      result = result.filter((f) => f.category === activeCategory);
-    }
-    if (searchQuery.trim()) {
-      // The predicate (title, description, check id, category key and label)
-      // lives in ./finding-search so it can be tested without a DOM.
-      result = result.filter((f) => findingMatchesQuery(f, searchQuery));
-    }
-    return [...result].sort((a, b) => {
-      // A finding the owner marked a false positive is already excluded from
-      // the summary counts and the danger score server-side
-      // (lib/scanner/recompute-scan-score.ts), so leaving it ranked among the
-      // live findings made the card and this list contradict each other. It
-      // sorts last instead of being hidden: the verdict is triage, not a
-      // delete, and a finding that vanished would leave no way to undo it.
-      if (Boolean(a.suppressed) !== Boolean(b.suppressed)) {
-        return a.suppressed ? 1 : -1;
-      }
-      const orderA = SEVERITY_PRIORITY[a.severity] ?? 0;
-      const orderB = SEVERITY_PRIORITY[b.severity] ?? 0;
-      if (orderA !== orderB) return sortAsc ? orderA - orderB : orderB - orderA;
-
-      // Within a severity band, rank by how exploitable the issue actually
-      // is. The scanner already computes all three of these signals and the
-      // list previously ignored every one of them, falling straight through
-      // to an alphabetical tie-break: a CVE under active exploitation sorted
-      // no higher than a theoretical one with a similar title. A security
-      // report's job is to say what to fix first, so order by:
-      //   1. presence in CISA KEV (known exploited in the wild)
-      //   2. EPSS (probability of exploitation in the next 30 days)
-      //   3. CVSS base score
-      // and only then by title, so the order stays stable when nothing
-      // distinguishes two findings.
-      const kevA = a.inKev ? 1 : 0;
-      const kevB = b.inKev ? 1 : 0;
-      if (kevA !== kevB) return kevB - kevA;
-
-      const epssA = a.epssScore ?? -1;
-      const epssB = b.epssScore ?? -1;
-      if (epssA !== epssB) return epssB - epssA;
-
-      const cvssA = a.cvssScore ?? -1;
-      const cvssB = b.cvssScore ?? -1;
-      if (cvssA !== cvssB) return cvssB - cvssA;
-
-      return a.title.localeCompare(b.title);
-    });
-  }, [findings, activeSeverities, activeCategory, sortAsc, searchQuery]);
+  const filtered = useMemo(
+    () =>
+      filterFindings(findings, {
+        severities: activeSeverities,
+        category: activeCategory,
+        query: deferredQuery,
+        newOnly,
+        newIds,
+        sortAsc,
+        confidence,
+        sortBy,
+      }),
+    [
+      findings,
+      activeSeverities,
+      activeCategory,
+      deferredQuery,
+      newOnly,
+      newIds,
+      sortAsc,
+      confidence,
+      sortBy,
+    ],
+  );
 
   const groups = useMemo(() => {
-    if (!grouped)
+    // Severity groups would put a sure Low under every unsure Critical, so
+    // "most confident first" is one flat list.
+    if (!grouped || sortBy === "confidence")
       return [{ severity: null as Severity | null, items: filtered }];
     const order = sortAsc ? [...SEVERITY_ORDER].reverse() : SEVERITY_ORDER;
     return order
@@ -541,7 +663,11 @@ export function ResultsList({
         items: filtered.filter((f) => f.severity === severity),
       }))
       .filter((g) => g.items.length > 0);
-  }, [filtered, grouped, sortAsc]);
+  }, [filtered, grouped, sortAsc, sortBy]);
+  const { groups: shownGroups, hidden: hiddenCount } = useMemo(
+    () => capGroups(groups, rowLimit),
+    [groups, rowLimit],
+  );
 
   // What the bulk bar counts and what Apply writes to: the selection narrowed
   // to the findings currently on screen. `selected` used to be used directly,
@@ -550,12 +676,11 @@ export function ResultsList({
   // could no longer see or review. Derived rather than pruned in an effect so
   // widening a filter brings a pick back instead of having silently destroyed
   // it, and so the count can never lag a render behind the list.
-  // Not wrapped in useMemo: pruneSelectionToVisible returns the input set
-  // unchanged when nothing was hidden, and the React Compiler refuses to
-  // preserve a manual memo whose result is not a fresh allocation, which
-  // makes it skip optimizing this whole component. Plain, it is one Set walk
-  // over at most a few hundred ids per render, and the compiler memoizes it
-  // itself.
+  // Plain, not useMemo: pruneSelectionToVisible returns its input when nothing
+  // was hidden, and the compiler checks lint runs (oxlint react) refuse to
+  // preserve a manual memo whose result can be one of its inputs. It is one Set
+  // walk over at most a few hundred ids, and rows are given a boolean from it,
+  // so a new Set per render costs no row a re-render.
   const visibleSelected = pruneSelectionToVisible(
     selected,
     filtered.map((f) => f.id),
@@ -568,46 +693,20 @@ export function ResultsList({
   const isFiltered =
     filtered.length !== findings.length ||
     activeCategory !== "all" ||
+    newOnly ||
+    confidence !== "all" ||
     searchQuery.trim().length > 0;
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Scan findings">
+    <section
+      // overflow-clip, not -hidden: the bulk bar at the end is sticky, and a
+      // hidden overflow would make this panel its scroll container.
+      className="overflow-clip rounded-xl border border-border bg-card"
+      aria-label="Scan findings"
+    >
       {/* Search + view controls */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1">
-          <Search
-            aria-hidden
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
-          />
-          <input
-            {...tourAnchor("findingSearch")}
-            type="search"
-            placeholder="Search findings or paste a check id"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            aria-label="Search findings by keyword, check id or category"
-            className={cn(
-              "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground placeholder:text-muted-foreground",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            )}
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear filter"
-              className={cn(
-                // Same trick as components/scanner/inline-auth-form.tsx: the
-                // after: overlay widens the tap area to 44px without growing
-                // the 24px icon box, which has to stay inside the h-9 field.
-                "absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors after:absolute after:-inset-2.5 hover:bg-muted hover:text-foreground",
-                FOCUS_RING,
-              )}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+        <FindingSearchBox query={searchQuery} onQueryChange={setSearchQuery} />
 
         {/* flex-wrap, and none of the three buttons is shrink-0. The labels
             add up to roughly 390px, wider than the ~343px of content width a
@@ -696,108 +795,137 @@ export function ResultsList({
       </div>
 
       {/* Severity filter. Doubles as the legend: colour, name and count together. */}
-      <div
-        {...tourAnchor("scanSeverity")}
-        className="flex overflow-x-auto rounded-xl border border-border bg-card divide-x divide-border"
-      >
-        {SEVERITY_ORDER.map((sev) => {
-          const count = severityCounts[sev] || 0;
-          const active = activeSeverities.has(sev);
-          const tone = SEVERITY_TONE[sev];
-          return (
-            <button
-              key={sev}
-              type="button"
-              onClick={() => toggleSeverity(sev)}
-              aria-pressed={active}
-              className={cn(
-                // 64px wide below sm rather than 76px. Five severities at
-                // 76px need 380px, against roughly 358px of usable width on
-                // a 390px phone, so the primary triage control started the
-                // page already scrolled sideways and "Critical" was the cell
-                // that fell off the edge. 5 x 64 fits, and the label still
-                // has room at text-[11px].
-                "group relative flex-1 min-w-[64px] px-2 py-2 text-left transition-colors sm:min-w-[76px] sm:px-3",
-                active ? "bg-transparent" : "bg-muted/40",
-                "hover:bg-muted/60",
-                FOCUS_RING,
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute inset-x-0 top-0 h-0.5 transition-opacity",
-                  tone.solid,
-                  active && count > 0 ? "opacity-100" : "opacity-25",
-                )}
-              />
-              <span
-                className={cn(
-                  "block text-lg font-semibold tabular-nums leading-none",
-                  count === 0
-                    ? "text-muted-foreground/40"
-                    : active
-                      ? tone.text
-                      : "text-muted-foreground/60",
-                )}
-              >
-                {count}
-              </span>
-              <span
-                className={cn(
-                  "mt-1 block text-[11px]",
-                  active ? "text-muted-foreground" : "text-muted-foreground/50",
-                )}
-              >
-                {tone.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Category filter */}
-      {categories.length > 1 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => setActiveCategory("all")}
-            aria-pressed={activeCategory === "all"}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
-              activeCategory === "all"
-                ? "border-primary/20 bg-primary/10 text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground",
-              FOCUS_RING,
-            )}
-          >
-            All categories
-            <span className="tabular-nums opacity-70">{findings.length}</span>
-          </button>
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat;
+      {severityFilter === "tiles" && (
+        <div
+          {...tourAnchor("scanSeverity")}
+          className="flex overflow-x-auto border-b border-border divide-x divide-border"
+        >
+          {SEVERITY_ORDER.map((sev) => {
+            const count = severityCounts[sev] || 0;
+            const active = activeSeverities.has(sev);
+            const tone = SEVERITY_TONE[sev];
             return (
               <button
-                key={cat}
+                key={sev}
                 type="button"
-                onClick={() => setActiveCategory(isActive ? "all" : cat)}
-                aria-pressed={isActive}
+                onClick={() => toggleSeverity(sev)}
+                aria-pressed={active}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
-                  isActive
-                    ? "border-primary/20 bg-primary/10 text-primary"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  // 64px wide below sm rather than 76px. Five severities at
+                  // 76px need 380px, against roughly 358px of usable width on
+                  // a 390px phone, so the primary triage control started the
+                  // page already scrolled sideways and "Critical" was the cell
+                  // that fell off the edge. 5 x 64 fits, and the label still
+                  // has room at text-[11px].
+                  "group relative flex-1 min-w-[64px] px-2 py-2 text-left transition-colors sm:min-w-[76px] sm:px-3",
+                  active ? "bg-transparent" : "bg-muted/40",
+                  "hover:bg-muted/60",
                   FOCUS_RING,
                 )}
               >
-                {categoryLabel(cat)}
-                <span className="tabular-nums opacity-70">
-                  {categoryCounts.get(cat)}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-x-0 top-0 h-0.5 transition-opacity",
+                    tone.solid,
+                    active && count > 0 ? "opacity-100" : "opacity-25",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "block text-lg font-semibold tabular-nums leading-none",
+                    count > 0 && active ? tone.text : "text-muted-foreground",
+                  )}
+                >
+                  {count}
+                </span>
+                <span className="mt-1 block text-[11px] text-muted-foreground">
+                  {tone.label}
                 </span>
               </button>
             );
           })}
         </div>
+      )}
+
+      {/* Category filter, with the "new since last scan" narrowing in front of
+          it: both are one tap away from the same strip of chips. */}
+      {(categories.length > 1 || newCount > 0) && (
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border px-3 py-2.5">
+          {newCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setNewOnly(!newOnly)}
+              aria-pressed={newOnly}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                newOnly
+                  ? "border-primary/20 bg-primary/10 text-primary"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground",
+                FOCUS_RING,
+              )}
+            >
+              Show only new
+              <span className="tabular-nums opacity-70">{newCount}</span>
+            </button>
+          )}
+          {categories.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveCategory("all")}
+                aria-pressed={activeCategory === "all"}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                  activeCategory === "all"
+                    ? "border-primary/20 bg-primary/10 text-primary"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  FOCUS_RING,
+                )}
+              >
+                All categories
+                <span className="tabular-nums opacity-70">
+                  {findings.length}
+                </span>
+              </button>
+              {categories.map((cat) => {
+                const isActive = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(isActive ? "all" : cat)}
+                    aria-pressed={isActive}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                      isActive
+                        ? "border-primary/20 bg-primary/10 text-primary"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                      FOCUS_RING,
+                    )}
+                  >
+                    {categoryLabel(cat)}
+                    <span className="tabular-nums opacity-70">
+                      {categoryCounts.get(cat)}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+
+      {(hasConfidenceSpread ||
+        confidence !== "all" ||
+        sortBy === "confidence") && (
+        <ConfidenceBar
+          confidence={confidence}
+          onConfidence={setConfidence}
+          sortBy={sortBy}
+          onSortBy={setSortBy}
+          counts={confidenceCounts}
+        />
       )}
 
       {/* The live region is mounted unconditionally and the visible line is
@@ -816,7 +944,7 @@ export function ResultsList({
           the "Findings" section header states already: the same number landed
           on screen twice with nothing between them but the pill row. */}
       {(isFiltered || aiCounts.verified > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-2 text-xs">
           {isFiltered && (
             <p className="text-muted-foreground">
               Showing{" "}
@@ -854,35 +982,36 @@ export function ResultsList({
 
       {/* Findings */}
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={Search}
-          size="sm"
-          title="Nothing matches those filters"
-          description={`${pluralize(findings.length, "finding")} ${findings.length === 1 ? "is" : "are"} hidden. Clear the search box or turn a severity back on.`}
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 bg-transparent text-xs"
-              onClick={() => {
-                setSearchQuery("");
-                setActiveCategory("all");
-                setActiveSeverities(new Set(SEVERITY_ORDER));
-              }}
-            >
-              Reset filters
-            </Button>
-          }
-        />
+        <div className="p-3">
+          <EmptyState
+            icon={Search}
+            size="sm"
+            title="Nothing matches those filters"
+            description={`${pluralize(findings.length, "finding")} ${findings.length === 1 ? "is" : "are"} hidden. Clear the search box or turn a severity back on.`}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 bg-transparent text-xs"
+                onClick={() => {
+                  setSearchQuery(null);
+                  setActiveCategory("all");
+                  setNewOnly(false);
+                  setConfidence("all");
+                  setActiveSeverities(new Set(SEVERITY_ORDER));
+                }}
+              >
+                Reset filters
+              </Button>
+            }
+          />
+        </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {groups.map((group) => (
-            <div
-              key={group.severity ?? "all"}
-              className="overflow-hidden rounded-xl border border-border bg-card"
-            >
+        <div className="flex flex-col [&>div+div]:border-t [&>div+div]:border-border">
+          {shownGroups.map((group) => (
+            <div key={group.severity ?? "all"}>
               {group.severity && (
-                <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
+                <div className="flex items-center gap-2 px-4 pb-1.5 pt-3.5">
                   <span
                     aria-hidden
                     className={cn(
@@ -890,20 +1019,15 @@ export function ResultsList({
                       SEVERITY_TONE[group.severity].solid,
                     )}
                   />
-                  <h3
-                    className={cn(
-                      "text-xs font-semibold uppercase tracking-wide",
-                      SEVERITY_TONE[group.severity].text,
-                    )}
-                  >
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     {SEVERITY_TONE[group.severity].label}
                   </h3>
-                  <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                    {group.items.length}
+                  <span className="text-[13px] tabular-nums text-muted-foreground">
+                    {group.total}
                   </span>
                 </div>
               )}
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border border-t border-border first:border-t-0">
                 {/* The checkbox is drawn inside the row, not beside it. It
                     used to be a bare <input> in a sibling div, so in select
                     mode every row grew a floating square in the left margin,
@@ -914,8 +1038,13 @@ export function ResultsList({
                 {group.items.map((issue) => (
                   <li key={issue.id}>
                     <FindingRow
-                      issue={issue}
-                      showSeverity={!group.severity}
+                      {...findingRowData(issue, {
+                        showSeverity: !group.severity,
+                        selectMode: showCheckboxes,
+                        selected: visibleSelected,
+                        overlay,
+                        newIds,
+                      })}
                       // In select mode the row toggles selection instead of
                       // opening the finding. It used to navigate: opening a
                       // finding unmounts this whole list (see the docblock on
@@ -925,23 +1054,24 @@ export function ResultsList({
                       // "Done" is the way out of select mode and back to
                       // opening findings.
                       onSelect={
-                        showCheckboxes
-                          ? (i) => toggleSelect(i.id)
-                          : handleSelectIssue
+                        showCheckboxes ? toggleSelectIssue : handleSelectIssue
                       }
-                      selectable={showCheckboxes}
-                      selected={
-                        showCheckboxes
-                          ? visibleSelected.has(issue.id)
-                          : undefined
-                      }
-                      remediation={effectiveRemediation(issue)}
                     />
                   </li>
                 ))}
               </ul>
             </div>
           ))}
+          {hiddenCount > 0 && (
+            <Button
+              variant="outline"
+              className="m-3 self-center bg-transparent"
+              onClick={() => setRowLimit((n) => n + FINDING_ROW_CAP)}
+            >
+              Show {Math.min(hiddenCount, FINDING_ROW_CAP)} more of{" "}
+              {hiddenCount} hidden
+            </Button>
+          )}
         </div>
       )}
 
@@ -953,7 +1083,7 @@ export function ResultsList({
           // the whole bar parked behind it. A sticky bottom offset is
           // measured from the viewport edge, same as a fixed one, so the
           // variable works here.
-          className="sticky bottom-[calc(0.75rem+var(--vr-cookie-h,0px))] z-20 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 shadow-lg backdrop-blur-xs transition-[bottom] duration-300"
+          className="sticky bottom-[calc(0.75rem+var(--vr-cookie-h,0px))] z-20 max-sm:bottom-[calc(0.75rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))] m-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 shadow-lg backdrop-blur-xs transition-[bottom] duration-300"
         >
           {/* Icon tile plus a text-sm label, matching the unsaved-changes bar
               in components/admin/features/system-settings-manager.tsx. Both
@@ -1011,34 +1141,116 @@ export function ResultsList({
   );
 }
 
-function FindingRow({
+const CONFIDENCE_CHIPS = [
+  { value: "all", key: "confidenceFilterAll" },
+  { value: "medium", key: "confidenceFilterMedium" },
+  { value: "high", key: "confidenceFilterHigh" },
+] as const;
+
+/**
+ * Confidence filter and sort, in the same chip grammar as the category row.
+ * Both live in the URL (?fconf=, ?fsort=confidence) through the callbacks.
+ * The severity counts above are not touched by either: they count the whole
+ * scan.
+ */
+function ConfidenceBar({
+  confidence,
+  onConfidence,
+  sortBy,
+  onSortBy,
+  counts,
+}: {
+  confidence: ConfidenceFilter;
+  onConfidence: (value: ConfidenceFilter) => void;
+  sortBy: "severity" | "confidence";
+  onSortBy: (by: "severity" | "confidence") => void;
+  counts: { high: number; medium: number };
+}) {
+  const t = useTranslations("result");
+  return (
+    <div
+      role="group"
+      aria-label={t("confidenceFilterLabel")}
+      className="flex items-center gap-1.5 overflow-x-auto border-b border-border px-3 py-2.5"
+    >
+      <span className="shrink-0 pr-1 text-xs text-muted-foreground">
+        {t("confidenceFilterLabel")}
+      </span>
+      {CONFIDENCE_CHIPS.map(({ value, key }) => (
+        <ChipButton
+          key={value}
+          pressed={confidence === value}
+          onClick={() => onConfidence(value)}
+        >
+          {t(key)}
+          {value !== "all" && (
+            <span className="tabular-nums opacity-70">{counts[value]}</span>
+          )}
+        </ChipButton>
+      ))}
+      <ChipButton
+        pressed={sortBy === "confidence"}
+        onClick={() =>
+          onSortBy(sortBy === "confidence" ? "severity" : "confidence")
+        }
+        className="ml-auto"
+      >
+        {t("confidenceSortLabel")}
+      </ChipButton>
+    </div>
+  );
+}
+
+function ChipButton({
+  pressed,
+  onClick,
+  className,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={pressed}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+        pressed
+          ? "border-primary/20 bg-primary/10 text-primary"
+          : "border-border bg-card text-muted-foreground hover:text-foreground",
+        FOCUS_RING,
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * One finding row. Memoised, and its props are chosen so that React can use it:
+ * `onSelect` is one function for the whole list, and `selected` is this row's
+ * own boolean rather than the selection set, so toggling a finding re-renders
+ * that finding and no other.
+ */
+export const FindingRow = memo(function FindingRow({
   issue,
   showSeverity,
   onSelect,
   selectable,
   selected,
-  remediation: remediationProp,
-}: {
-  issue: Vulnerability;
-  showSeverity: boolean;
+  remediation,
+  isNew,
+}: FindingRowData & {
   onSelect: (issue: Vulnerability) => void;
-  /** Bulk-select mode: the row becomes a checkbox (it draws its own box and
-   *  reports role="checkbox") instead of a link into the finding. */
-  selectable?: boolean;
-  /** Selection state in bulk-select mode. `undefined` outside select mode, so
-   *  the row stays a plain button with no checked state. */
-  selected?: boolean;
-  /** Effective remediation for the badge. `null` means explicitly open, so it
-   *  overrides issue.remediation; undefined falls back to issue.remediation. */
-  remediation?: FindingRemediation | null;
 }) {
   const tone = SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.info;
   const verdict = issue.aiVerdict ? AI_VERDICT[issue.aiVerdict] : null;
   const VerdictIcon = verdict?.icon;
-  const remediation =
-    remediationProp !== undefined
-      ? remediationProp
-      : (issue.remediation ?? null);
   const remediationBadge =
     remediation && remediation.status !== "open"
       ? REMEDIATION_BADGE[remediation.status]
@@ -1052,6 +1264,7 @@ function FindingRow({
     remediation?.status === "wont_fix";
   const demoted = issue.aiVerdict === "possible_fp" || resolved;
   const locationLabel = findingLocationLabel(issue.location);
+  const confidenceTag = confidenceLabel(shownConfidence(issue));
 
   return (
     <button
@@ -1105,42 +1318,51 @@ function FindingRow({
         </span>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {showSeverity && (
+      {/* Two columns from sm up: the title and one line of description on the
+          left, the tags on the right, so a long title is never the thing that
+          gets squeezed. On a phone the tags drop under the description. */}
+      <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {showSeverity && (
+              <span
+                className={cn(
+                  "text-[11px] font-semibold uppercase tracking-wide",
+                  tone.text,
+                )}
+              >
+                {tone.label}
+              </span>
+            )}
             <span
               className={cn(
-                "text-[10px] font-semibold uppercase tracking-wide",
-                tone.text,
+                "text-sm leading-snug text-foreground line-clamp-2 transition-colors group-hover:text-primary",
+                tone.emphasis === "loud" && "font-semibold",
+                tone.emphasis === "normal" && "font-medium",
+                tone.emphasis === "quiet" &&
+                  "font-normal text-muted-foreground",
               )}
             >
-              {tone.label}
+              {issue.title}
             </span>
-          )}
-          <span
-            className={cn(
-              "text-sm leading-snug text-foreground line-clamp-2 group-hover:text-primary transition-colors",
-              tone.emphasis === "loud" && "font-semibold",
-              tone.emphasis === "normal" && "font-medium",
-              tone.emphasis === "quiet" && "font-normal text-muted-foreground",
-            )}
-          >
-            {issue.title}
+          </div>
+
+          <span className="text-xs leading-relaxed text-muted-foreground line-clamp-1">
+            {issue.description}
           </span>
         </div>
 
-        <span className="text-xs leading-relaxed text-muted-foreground line-clamp-1">
-          {issue.description}
-        </span>
-
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {categoryLabel(issue.category)}
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5 sm:max-w-[22rem] sm:justify-end">
+          {isNew && (
+            <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+              New
+            </span>
+          )}
+          {confidenceTag !== "high" && <ConfidenceChip label={confidenceTag} />}
           {remediationBadge && (
             <span
               className={cn(
-                "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
                 remediationBadge.className,
               )}
             >
@@ -1150,7 +1372,7 @@ function FindingRow({
           {verdict && VerdictIcon && (
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
                 verdict.chip,
               )}
               title={issue.aiReason}
@@ -1159,6 +1381,9 @@ function FindingRow({
               AI: {verdict.label}
             </span>
           )}
+          <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            {categoryLabel(issue.category)}
+          </span>
           {/* Repo-scan findings carry the file (and often the line) they came
               from. Only the CSV and SARIF exports ever read it, so a repo scan
               listed "Hardcoded API key" eight times with nothing to tell the
@@ -1166,7 +1391,7 @@ function FindingRow({
               that have a location at all, so a URL scan looks unchanged. */}
           {locationLabel && (
             <span
-              className="inline-flex min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+              className="inline-flex min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
               title={locationLabel}
             >
               <FileCode2 aria-hidden className="h-2.5 w-2.5 shrink-0" />
@@ -1175,18 +1400,9 @@ function FindingRow({
           )}
         </div>
       </div>
-
-      {/* No chevron in select mode: the row does not navigate there, and an
-          arrow pointing off the card said it did. */}
-      {!selectable && (
-        <LeadingIcon
-          icon={ChevronRight}
-          className="text-muted-foreground/50 transition-colors group-hover:text-foreground"
-        />
-      )}
     </button>
   );
-}
+});
 
 /**
  * The bulk status change for the findings selected and still visible. Its

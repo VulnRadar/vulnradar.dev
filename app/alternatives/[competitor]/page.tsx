@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -62,7 +61,6 @@ export default async function AlternativePage({
   const alt = getAlternative(competitor);
   if (!alt) notFound();
 
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Alternatives", path: "/alternatives" },
@@ -71,7 +69,7 @@ export default async function AlternativePage({
 
   return (
     <SeoPageShell>
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <article className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <Breadcrumbs items={breadcrumb} />
@@ -155,11 +153,34 @@ export default async function AlternativePage({
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {alt.name} details describe its pricing and delivery model rather
-            than a specific quote. Always check {alt.name}&rsquo;s own site for
-            current pricing.
-          </p>
+          {alt.docs ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              What we say about {alt.name} comes from its own documentation:{" "}
+              {alt.docs.map((d, i) => (
+                <span key={d.url}>
+                  {i > 0 ? ", " : null}
+                  <a
+                    href={d.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      "-my-1.5 inline-block rounded-sm py-1.5 text-primary hover:underline",
+                      focus.ring,
+                    )}
+                  >
+                    {d.label}
+                  </a>
+                </span>
+              ))}
+              .
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {alt.name} details describe its pricing and delivery model rather
+              than a specific quote. Always check {alt.name}&rsquo;s own site
+              for current pricing.
+            </p>
+          )}
         </section>
 
         <section className="mt-10" aria-labelledby="diff">

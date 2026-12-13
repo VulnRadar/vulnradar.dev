@@ -1,0 +1,44 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Next.js",
+      "minConfidence": 99
+    },
+    {
+      "name": "React",
+      "minConfidence": 99
+    },
+    {
+      "name": "Vercel",
+      "minConfidence": 99
+    },
+    {
+      "name": "Vercel Analytics",
+      "minConfidence": 95
+    },
+    {
+      "name": "Sentry",
+      "minConfidence": 90
+    },
+    {
+      "name": "Google Analytics",
+      "minConfidence": 90
+    },
+    {
+      "name": "Google Tag Manager",
+      "minConfidence": 90
+    },
+    {
+      "name": "Stripe.js",
+      "minConfidence": 90
+    },
+    {
+      "name": "Tailwind CSS",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Nuxt", "Vue.js", "Angular", "Gatsby", "Cloudflare", "Netlify"]
+}

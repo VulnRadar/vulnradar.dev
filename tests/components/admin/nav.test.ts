@@ -52,6 +52,34 @@ describe("admin nav table", () => {
     expect(first.minHierarchy).toBeUndefined();
   });
 
+  it("gates API Versions on the grant its route checks, under Messaging", () => {
+    // app/api/internal/admin/api-key-versions/route.ts lists every key
+    // owner's address and mails them, behind TRIGGER_MAINTENANCE.
+    const messaging = ADMIN_NAV_GROUPS.find((g) => g.label === "Messaging")!;
+    const item = messaging.items.find((i) => i.key === "api-key-versions");
+    expect(item?.permission).toBe(STAFF_PERMISSIONS.TRIGGER_MAINTENANCE);
+    expect(canSeeAdminNavItem(item!, "admin", hasStaffPermission)).toBe(true);
+    expect(canSeeAdminNavItem(item!, "moderator", hasStaffPermission)).toBe(
+      false,
+    );
+  });
+
+  it("shows the Audit Log to ops as well as to the roles that read the whole log", () => {
+    // ops holds VIEW_SYSTEM_EVENTS only, and the audit routes narrow what it
+    // gets to system events (owner decision D4).
+    const item = ALL_ADMIN_NAV_ITEMS.find((i) => i.key === "audit")!;
+    for (const role of ["ops", "security_analyst", "moderator", "admin"]) {
+      expect(canSeeAdminNavItem(item, role, hasStaffPermission), role).toBe(
+        true,
+      );
+    }
+    for (const role of ["support", "billing", "content_manager"]) {
+      expect(canSeeAdminNavItem(item, role, hasStaffPermission), role).toBe(
+        false,
+      );
+    }
+  });
+
   it("never carries both a permission gate and a hierarchy floor", () => {
     // Two gates on one item means two places to keep in sync with one route.
     const both = ALL_ADMIN_NAV_ITEMS.filter(

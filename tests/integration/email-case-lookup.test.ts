@@ -57,9 +57,9 @@ vi.mock("@/lib/auth/reauth", async (importOriginal) => {
 
 const { getUserByEmail } = await import("@/lib/database/db-utils");
 const { POST: sendInvite } =
-  await import("@/app/api/v3/admin/staff-invites/route");
+  await import("@/app/api/internal/admin/staff-invites/route");
 const { GET: openInvite } =
-  await import("@/app/api/v3/auth/staff-invite/[token]/route");
+  await import("@/app/api/internal/auth/staff-invite/[token]/route");
 
 beforeEach(() => {
   sentTo.length = 0;

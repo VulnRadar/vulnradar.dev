@@ -4,6 +4,7 @@ import type { PoolClient } from "pg";
 import { isPublicScanId } from "@/lib/api/path-id";
 import pool from "@/lib/database/db";
 import {
+  releaseBulkWaiting,
   reserveConcurrentScanBatch,
   reserveConcurrentScanSlot,
 } from "@/lib/rate-limiting/concurrent-scans";
@@ -116,5 +117,102 @@ describeIntegration("concurrent-scan reservation ids", () => {
 
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("publicId");
+  });
+});
+
+describeIntegration("bulk rows waiting their turn", () => {
+  afterEach(async () => {
+    await clearSettings();
+  });
+
+  async function admitBatch(userId: number, size: number): Promise<number[]> {
+    const result = await reserveConcurrentScanBatch(userId, async (client) => {
+      const { rows } = await client.query<{ id: number }>(
+        `INSERT INTO scan_history (user_id, url, status)
+         SELECT $1, 'https://example.test/bulk/' || n, 'pending'
+         FROM generate_series(1, $2::int) AS n
+         ORDER BY n
+         RETURNING id`,
+        [userId, size],
+      );
+      return rows.map((row) => row.id);
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("batch was refused");
+    return result.scanIds;
+  }
+
+  it("does not let twenty queued rows block a single scan for a user with room", async () => {
+    await setSettings({
+      BILLING_ENABLED: true,
+      BILLING_FREE_CONCURRENT_SCANS: 3,
+    });
+    const user = await createUser();
+    const ids = await admitBatch(user.id, 20);
+
+    // The first URL's turn: released from the waiting set, then flipped to
+    // running by markScanRunning, exactly as runBulkBatch and executeScan do.
+    releaseBulkWaiting([ids[0]]);
+    await pool.query(
+      "UPDATE scan_history SET status = 'running' WHERE id = $1",
+      [ids[0]],
+    );
+
+    const single = await reserveConcurrentScanSlot(user.id, (client) =>
+      insertOne(client, user.id),
+    );
+    expect(single.ok).toBe(true);
+    releaseBulkWaiting(ids);
+  });
+
+  it("still counts the row the batch is running, so a user at the cap is refused", async () => {
+    await setSettings({
+      BILLING_ENABLED: true,
+      BILLING_FREE_CONCURRENT_SCANS: 1,
+    });
+    const user = await createUser();
+    const ids = await admitBatch(user.id, 5);
+    releaseBulkWaiting([ids[0]]);
+    await pool.query(
+      "UPDATE scan_history SET status = 'running' WHERE id = $1",
+      [ids[0]],
+    );
+
+    const single = await reserveConcurrentScanSlot(user.id, (client) =>
+      insertOne(client, user.id),
+    );
+    expect(single.ok).toBe(false);
+    releaseBulkWaiting(ids);
+  });
+
+  it("holds one slot from admission, so a second batch sent at once is refused at a cap of 1", async () => {
+    await setSettings({
+      BILLING_ENABLED: true,
+      BILLING_FREE_CONCURRENT_SCANS: 1,
+    });
+    const user = await createUser();
+    const ids = await admitBatch(user.id, 3);
+
+    const second = await reserveConcurrentScanBatch(user.id, async (client) => [
+      await insertOne(client, user.id),
+    ]);
+    expect(second.ok).toBe(false);
+    releaseBulkWaiting(ids);
+  });
+
+  it("counts a released row that is still pending, as it did before the batch existed", async () => {
+    await setSettings({
+      BILLING_ENABLED: true,
+      BILLING_FREE_CONCURRENT_SCANS: 1,
+    });
+    const user = await createUser();
+    const ids = await admitBatch(user.id, 2);
+    releaseBulkWaiting([ids[0]]);
+
+    const single = await reserveConcurrentScanSlot(user.id, (client) =>
+      insertOne(client, user.id),
+    );
+    expect(single.ok).toBe(false);
+    releaseBulkWaiting(ids);
   });
 });

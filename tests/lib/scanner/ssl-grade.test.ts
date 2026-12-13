@@ -1,5 +1,12 @@
-import { describe, it, expect } from "vitest";
-import { computeSslGrade, type SslGradeInput } from "@/lib/scanner/ssl-grade";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+  certNotAfterIso,
+  computeSslGrade,
+  readSslGrade,
+  readTlsNotAfter,
+  recordSslGrade,
+  type SslGradeInput,
+} from "@/lib/scanner/ssl-grade";
 
 /**
  * A modern, trusted, TLS 1.3 endpoint with a strong RSA 2048 key and a
@@ -121,5 +128,44 @@ describe("computeSslGrade", () => {
     const result = computeSslGrade(base());
     expect(Array.isArray(result!.reasons)).toBe(true);
     expect(result!.reasons.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the certificate end date recorded beside the grade", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("turns Node's valid_to into an ISO timestamp", () => {
+    expect(certNotAfterIso("Mar  1 12:00:00 2027 GMT")).toBe(
+      "2027-03-01T12:00:00.000Z",
+    );
+  });
+
+  it("gives nothing for a missing or unreadable end date", () => {
+    expect(certNotAfterIso(undefined)).toBeUndefined();
+    expect(certNotAfterIso("")).toBeUndefined();
+    expect(certNotAfterIso("not a date")).toBeUndefined();
+  });
+
+  it("reads back the end date for the host it was recorded for", () => {
+    recordSslGrade("Cert.Example.test", "A", "2027-03-01T12:00:00.000Z");
+    expect(readSslGrade("cert.example.test")).toBe("A");
+    expect(readTlsNotAfter("cert.example.test")).toBe(
+      "2027-03-01T12:00:00.000Z",
+    );
+  });
+
+  it("keeps the grade when the handshake gave no end date", () => {
+    recordSslGrade("nodate.example.test", "B");
+    expect(readSslGrade("nodate.example.test")).toBe("B");
+    expect(readTlsNotAfter("nodate.example.test")).toBeUndefined();
+  });
+
+  it("forgets the end date with the grade once the entry is stale", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
+    recordSslGrade("stale.example.test", "A", "2027-03-01T12:00:00.000Z");
+    vi.setSystemTime(new Date("2026-12-01T00:06:00Z"));
+    expect(readTlsNotAfter("stale.example.test")).toBeUndefined();
+    expect(readSslGrade("stale.example.test")).toBeUndefined();
   });
 });

@@ -14,11 +14,15 @@
  * 'completed' (the table's own default) after that page has already been
  * scanned, so they never occupy a slot of their own (see
  * lib/scanner/execute-crawl-scan.ts).
+ *
+ * One more thing does not count: a bulk batch's rows that are still waiting
+ * their turn. See `bulkWaiting` below.
  */
 
 import type { PoolClient } from "pg";
 import pool from "@/lib/database/db";
 import { getUserPlanLimits } from "@/lib/billing/plan-limits";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 export interface ConcurrentScanCheck {
   allowed: boolean;
@@ -47,6 +51,56 @@ function overLimitMessage(current: number): string {
   return `You already have ${current} scan(s) running. Wait for one to finish, or upgrade for more concurrent scans.`;
 }
 
+/**
+ * Ids of bulk-batch rows that were admitted but have not started. They are
+ * 'pending' in scan_history, but a batch drains one URL at a time
+ * (lib/scanner/execute-bulk-scan.ts), so a waiting row occupies no capacity of
+ * its own. Counting it made a 20-URL batch hold 20 slots for up to half an
+ * hour: a single scan was refused for the whole drain and a due scheduled run
+ * was skipped, for a user who had one scan running.
+ *
+ * In memory for the reason `inlineSlots` is: one persistent process, and a
+ * restart that drops the set also drops the drain. A row of a batch that died
+ * with the process is then counted again as plain 'pending' until the sweep
+ * closes it, which is the behaviour before this existed. A row leaves the set
+ * the moment its scan is handed to the engine, from which point it is the one
+ * scan the batch is running and counts normally.
+ */
+const bulkWaiting = globalSingleton(
+  "vulnradar.concurrent-scans.bulkWaiting",
+  () => new Set<number>(),
+);
+
+/** The rows of a batch that is about to run stop waiting. Safe to repeat. */
+export function releaseBulkWaiting(scanIds: number[]): void {
+  for (const id of scanIds) bulkWaiting.delete(id);
+}
+
+/** Test-only: forget every waiting bulk row. Never called by product code. */
+export function __resetBulkWaiting(): void {
+  bulkWaiting.clear();
+}
+
+/**
+ * How many scans the user has in flight, for the capacity limit. The same
+ * statement on every path that admits a scan, so they cannot disagree about
+ * what a slot is.
+ */
+const COUNT_ACTIVE_SQL = `SELECT COUNT(*)::int AS count FROM scan_history
+     WHERE user_id = $1 AND status IN ('pending', 'running')
+       AND NOT (status = 'pending' AND id = ANY($2::int[]))`;
+
+async function countActiveScans(
+  db: Pick<PoolClient, "query">,
+  userId: number,
+): Promise<number> {
+  const result = await db.query<{ count: number }>(COUNT_ACTIVE_SQL, [
+    userId,
+    [...bulkWaiting],
+  ]);
+  return result.rows[0]?.count ?? 0;
+}
+
 export async function checkConcurrentScanLimit(
   userId: number,
 ): Promise<ConcurrentScanCheck> {
@@ -55,12 +109,7 @@ export async function checkConcurrentScanLimit(
     return { allowed: true, current: 0, limit: -1 };
   }
 
-  const result = await pool.query<{ count: number }>(
-    `SELECT COUNT(*)::int AS count FROM scan_history
-     WHERE user_id = $1 AND status IN ('pending', 'running')`,
-    [userId],
-  );
-  const current = result.rows[0]?.count ?? 0;
+  const current = await countActiveScans(pool, userId);
 
   if (current >= limit) {
     return {
@@ -122,12 +171,7 @@ export async function withInlineScanSlot<T>(
     return { ok: true, value: await work() };
   }
 
-  const result = await pool.query<{ count: number }>(
-    `SELECT COUNT(*)::int AS count FROM scan_history
-     WHERE user_id = $1 AND status IN ('pending', 'running')`,
-    [userId],
-  );
-  const rowsRunning = result.rows[0]?.count ?? 0;
+  const rowsRunning = await countActiveScans(pool, userId);
   const held = inlineSlots.get(userId) ?? 0;
   const current = rowsRunning + held;
   if (current >= limit) {
@@ -207,12 +251,7 @@ export async function reserveConcurrentScanSlot(
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
       `concurrent-scan:${userId}`,
     ]);
-    const countRes = await client.query<{ count: number }>(
-      `SELECT COUNT(*)::int AS count FROM scan_history
-       WHERE user_id = $1 AND status IN ('pending', 'running')`,
-      [userId],
-    );
-    const current = countRes.rows[0]?.count ?? 0;
+    const current = await countActiveScans(client, userId);
     if (current >= limit) {
       await client.query("ROLLBACK");
       return {
@@ -249,12 +288,17 @@ export async function reserveConcurrentScanSlot(
  * mean a Core Supporter (cap 2) could only ever queue 2 of the 10 URLs their
  * plan sells them, which is the cap answering a question it was not asked.
  *
- * What the batch's rows DO occupy while they wait is the account's own slot
- * count, since the query above counts every 'pending' row. That is the
- * intended reading: the account really does have N scans outstanding, so a
- * second batch (or a single scan) started before the first drains is refused
- * until it does. This function therefore refuses only when the account is
- * already at capacity before the batch is admitted at all.
+ * A batch holds exactly one slot from the moment it is admitted: its first
+ * row counts as the 'pending' scan it is, and every later row is recorded in
+ * `bulkWaiting` before the transaction commits, so the count skips them until
+ * runBulkBatch releases each one as its turn comes. Holding the slot from
+ * admission, rather than from when the first row starts, is what stops two
+ * bulk submissions sent together from each passing the check against an
+ * account with one free slot and then running side by side. A user at their
+ * cap is refused a second scan while a batch drains, but a user with room for
+ * two is not locked out by a batch of twenty queued rows. This function
+ * refuses only when the account is already at capacity before the batch is
+ * admitted at all.
  */
 export async function reserveConcurrentScanBatch(
   userId: number,
@@ -264,6 +308,7 @@ export async function reserveConcurrentScanBatch(
   | { ok: false; check: ConcurrentScanCheck }
 > {
   const limit = await resolveConcurrentLimit(userId);
+  let registered: number[] = [];
   const client = await pool.connect();
   try {
     if (limit === -1) {
@@ -276,12 +321,7 @@ export async function reserveConcurrentScanBatch(
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
       `concurrent-scan:${userId}`,
     ]);
-    const countRes = await client.query<{ count: number }>(
-      `SELECT COUNT(*)::int AS count FROM scan_history
-       WHERE user_id = $1 AND status IN ('pending', 'running')`,
-      [userId],
-    );
-    const current = countRes.rows[0]?.count ?? 0;
+    const current = await countActiveScans(client, userId);
     if (current >= limit) {
       await client.query("ROLLBACK");
       return {
@@ -296,9 +336,15 @@ export async function reserveConcurrentScanBatch(
     }
     const scanIds = await insertRows(client);
     const publicIds = await publicIdsOf(client, scanIds);
+    // Before the COMMIT, so no other request can count these rows in the gap
+    // between them becoming visible and being registered. The first row stays
+    // out: it is the batch's one slot.
+    for (const id of scanIds.slice(1)) bulkWaiting.add(id);
+    registered = scanIds;
     await client.query("COMMIT");
     return { ok: true, scanIds, publicIds };
   } catch (e) {
+    releaseBulkWaiting(registered);
     await client.query("ROLLBACK").catch(() => {});
     throw e;
   } finally {

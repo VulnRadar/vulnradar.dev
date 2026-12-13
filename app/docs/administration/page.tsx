@@ -1,10 +1,21 @@
 import Link from "next/link";
 
 import { APP_NAME } from "@/lib/config/constants";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { STAFF_ROLES } from "@/lib/config/client-constants";
+import {
+  AUDIT_ACTOR_KINDS,
+  AUDIT_SEVERITIES,
+  type AuditActorKind,
+  type AuditSeverity,
+} from "@/lib/audit/events";
+import {
+  CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS,
+  CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS,
+} from "@/lib/config/config-values";
+import { AUDIT_SUBSYSTEM_LABELS } from "@/components/admin/config";
 import { ADMIN_NAV_GROUPS, ALL_ADMIN_NAV_ITEMS } from "@/components/admin/nav";
 import { PASSWORD_GATED_ACTIONS } from "@/components/admin/config";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { ADMIN_TAB_DESCRIPTIONS } from "./admin-tab-descriptions";
 import {
@@ -16,28 +27,28 @@ import {
   InlineCode,
 } from "@/components/docs";
 
-const tocItems: TocItem[] = [
-  { id: "who", label: "Who gets in" },
-  { id: "roles", label: "Staff roles" },
-  { id: "tabs", label: "What each tab does" },
-  { id: "settings", label: "The settings registry" },
-  { id: "incident-switches", label: "Incident switches" },
-  { id: "audit", label: "Audit log" },
-  { id: "impersonation", label: "Impersonation" },
-  { id: "staff-sso", label: "Staff SSO" },
-  { id: "access-rules", label: "Access rules and blocked data" },
-  { id: "backups", label: "Backups and restore" },
-  { id: "broadcasts", label: "Broadcast email" },
-  { id: "cleanup", label: "Cleanup and retention" },
-];
+const ACTOR_KIND_MEANING: Record<AuditActorKind, string> = {
+  staff: "A staff member acting through the admin panel.",
+  user: "An account acting on its own things: a team, an API key, a domain.",
+  system: "The app's own workers, schedulers and boot.",
+  integration:
+    "An outside service whose report the app acted on, such as Stripe or an AI provider.",
+};
+
+const SEVERITY_MEANING: Record<AuditSeverity, string> = {
+  info: `Routine. A system, user or integration event at this level is kept ${CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS} days.`,
+  warning: `Something needed attention or was refused. Kept ${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days.`,
+  critical: `Something broke or was attacked. Kept ${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days.`,
+};
+
+const AUDIT_AREAS = Object.values(AUDIT_SUBSYSTEM_LABELS);
 
 export default function AdministrationPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Running your own"
         title="Administration"
         description={`The operator's side of ${APP_NAME}: who can reach the admin panel, what each tab is for, how a runtime setting resolves, and how the operations you would otherwise reach for a shell to do (backups, blocklists, retention, mass email) work from inside the app.`}
         stats={[
@@ -69,9 +80,10 @@ export default function AdministrationPage() {
           way to become super admin, and it is being first. The one safety net
           is on boot: if no account holds the role at all, the server promotes
           the lowest-id account that is verified and not disabled, and records
-          it in the audit log. That is how a first account demoted by mistake
-          comes back, and it means a restart, not a screen, is what restores the
-          role.
+          it in the audit log as a critical system event. That row is kept for
+          the critical window below and is not archived, so it is not a
+          permanent record. That is how a first account demoted by mistake comes
+          back, and it means a restart, not a screen, is what restores the role.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Everyone else is invited. An admin sends a staff invite for a specific
@@ -152,7 +164,7 @@ export default function AdministrationPage() {
             {
               role: "ops",
               scope:
-                "System stats, error logs, scans and engine feedback. Deliberately has no access to the user directory.",
+                "System stats, error logs, scans and engine feedback, and the system events in the audit log. Deliberately has no access to the user directory or to staff actions on accounts.",
             },
             {
               role: "moderator",
@@ -339,7 +351,7 @@ export default function AdministrationPage() {
             {
               switch: "Pause new logins",
               refuses:
-                "Non-staff accounts starting a session: password sign-in, the second-factor step and the Google, GitHub and Discord callbacks. Sessions that already exist keep working.",
+                "Non-staff accounts starting a session: password sign-in, the second-factor step and the GitHub and Discord callbacks. Sessions that already exist keep working.",
               spares:
                 "Staff accounts, so you can always get back in. The check runs after credentials are verified, so the pause does not reveal which emails are staff.",
             },
@@ -367,8 +379,8 @@ export default function AdministrationPage() {
             The panel is unreachable then, so no switch can be flipped. Set{" "}
             <InlineCode>MAINTENANCE_MODE=true</InlineCode> in the environment
             and restart. The middleware answers 503 on every path except{" "}
-            <InlineCode>/api/v3/health</InlineCode> (so an orchestrator does not
-            restart the container in a loop for as long as it lasts),{" "}
+            <InlineCode>{FROZEN.HEALTH}</InlineCode> (so an orchestrator does
+            not restart the container in a loop for as long as it lasts),{" "}
             <InlineCode>security.txt</InlineCode>,{" "}
             <InlineCode>robots.txt</InlineCode>, the web manifest,{" "}
             <InlineCode>/login</InlineCode>, <InlineCode>/admin</InlineCode>,
@@ -384,32 +396,133 @@ export default function AdministrationPage() {
 
       <DocsSection id="audit" title="Audit log">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Every staff action writes a row: who did it, to whom, what, from which
-          address, and when. That includes settings changes and resets, user
-          actions, broadcasts, blocked-data operations, backups, staff invites
-          and revocations, impersonation start and stop, and exporting the audit
-          log itself.
+          Every row records who or what acted, on what, from which address when
+          there is one, and when. Staff actions are the part everyone expects:
+          settings changes and resets, user actions, broadcasts, blocked-data
+          operations, backups, staff invites and revocations, impersonation
+          start and stop, and exporting the audit log itself. The log also
+          records what the platform did on its own, so a worker that stopped, a
+          payment that failed, a lockout or an API key that changed has a row
+          too. A healthy worker pass writes nothing: rows record changes of
+          state and decisions, not ticks.
+        </p>
+        <DocsTable
+          caption="The four kinds of actor an audit row can name"
+          columns={[
+            { key: "kind", header: "Actor", className: "font-mono" },
+            { key: "meaning", header: "What it means", className: "w-full" },
+          ]}
+          data={AUDIT_ACTOR_KINDS.map((kind) => ({
+            kind,
+            meaning: ACTOR_KIND_MEANING[kind],
+          }))}
+        />
+        <DocsTable
+          caption="The three severities and how long each is kept"
+          columns={[
+            { key: "severity", header: "Severity", className: "font-mono" },
+            { key: "meaning", header: "What it means", className: "w-full" },
+          ]}
+          data={AUDIT_SEVERITIES.map((severity) => ({
+            severity,
+            meaning: SEVERITY_MEANING[severity],
+          }))}
+        />
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Each row also carries an area, which is what the Area filter in the
+          panel lists: {AUDIT_AREAS.join(", ")}. An event can raise its severity
+          when it happens and never lower it.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Email addresses in the free-text detail are masked before the row is
           written, so a log kept for a year does not become a store of addresses
-          belonging to deleted accounts. Reading the log needs the audit
-          permission, which the security analyst role has; exporting the whole
-          table as CSV or JSON requires full admin, and the export is itself
-          logged.
+          belonging to deleted accounts. Reading the whole log needs the audit
+          permission, which the security analyst and moderator roles have.
+          Exporting the whole table as CSV or JSON requires full admin, and the
+          export is itself logged.
         </p>
+        <DocsSubSection title="Who can read what">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            The <InlineCode>ops</InlineCode> role reads the system, user and
+            integration events (workers, boot, payments, key and domain changes)
+            because it runs the servers. It does not read staff actions on
+            accounts, and it still has no access to the user directory: an
+            account those rows name shows as a masked address with no name, and
+            its search does not match an address or a name. Every role that
+            reads the whole audit log reads the system events too.
+          </p>
+        </DocsSubSection>
+        <DocsSubSection title="Two retention classes">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Staff actions and system events are not kept the same way. The
+            windows are runtime settings in Settings, under Advanced; the
+            defaults below are the shipped ones.
+          </p>
+          <DocsTable
+            caption="How long audit rows are kept, by class"
+            columns={[
+              { key: "rows", header: "Rows" },
+              { key: "window", header: "Kept for" },
+              { key: "setting", header: "Setting", className: "font-mono" },
+              { key: "archived", header: "Archived first" },
+            ]}
+            data={[
+              {
+                rows: "Staff actions on accounts",
+                window: `${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days`,
+                setting: "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+                archived: "Yes, into the compliance archive",
+              },
+              {
+                rows: "System, user and integration events, severity info",
+                window: `${CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS} days`,
+                setting: "CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
+                archived: "No, deleted",
+              },
+              {
+                rows: "System, user and integration events, severity warning or critical",
+                window: `${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days`,
+                setting: "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+                archived: "No, deleted",
+              },
+            ]}
+          />
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            The cleanup deletes the second and third class in batches and never
+            copies them anywhere: some of them hold the address of whoever
+            tripped a rate limit or sent a forged webhook, which is not a record
+            worth keeping indefinitely. The first class is the one the{" "}
+            <Link
+              href="/legal/privacy#data-retention"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Privacy Policy
+            </Link>{" "}
+            promises a lasting record of.
+          </p>
+        </DocsSubSection>
         <DocsCallout
           variant="success"
-          title="Rows are archived, not just deleted"
+          title="Staff actions are archived, not just deleted"
         >
           <p>
-            Audit rows are purged after their retention window, but the cleanup
-            copies the about-to-be-deleted rows into an archive table in the
-            same transaction as the delete. A purge cannot run without the rows
-            landing in the archive first, so the retention setting bounds what
-            is queryable rather than destroying the record.
+            When a staff action passes its retention window, the cleanup copies
+            the about-to-be-deleted rows into an archive table in the same
+            transaction as the delete, a batch at a time. A purge cannot run
+            without the rows landing in the archive first, so the retention
+            setting bounds what is queryable rather than destroying the record.
           </p>
         </DocsCallout>
+        <DocsSubSection title="When a staff account is deleted">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            What that person did as staff stays, because it is the record of
+            what was done to other people&apos;s accounts. Their rows are
+            relabelled <InlineCode>Former staff member</InlineCode>, with no
+            name, address or id. What they did as an ordinary user (a team
+            invite, a key change of their own) is their own data and is deleted
+            with the account, as it always was.
+          </p>
+        </DocsSubSection>
       </DocsSection>
 
       <DocsSection id="impersonation" title="Impersonation">
@@ -449,8 +562,7 @@ export default function AdministrationPage() {
           data={[
             {
               step: "Register the app",
-              detail:
-                "With your provider, add this redirect URI: your app URL followed by /api/v3/auth/staff-oidc/callback. It is fixed; releases do not move it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL.",
+              detail: `With your provider, add this redirect URI: your app URL followed by ${FROZEN.STAFF_OIDC_CALLBACK}. It is fixed; releases do not move it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL.`,
             },
             {
               step: "Enter three settings",
@@ -582,7 +694,15 @@ export default function AdministrationPage() {
           The Backups tab runs the same script you would run by hand, so a
           scheduled run and a button press show up in one history. Only one
           backup runs at a time; a second request while one is in progress is
-          refused rather than queued.
+          refused rather than queued. Taking, scheduling, restoring and rolling
+          back are described once, in{" "}
+          <Link
+            href="/docs/self-hosting/upgrades#backups"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            Backups, upgrades and rollback
+          </Link>
+          .
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           A backup is a full logical dump of the database, gzipped and then{" "}
@@ -610,7 +730,7 @@ export default function AdministrationPage() {
             {
               name: "BACKUP_ENCRYPTION_KEY",
               meaning:
-                "64 hex characters. Falls back to the API key encryption key so backups are never silently plaintext. Deliberately env-only: storing the key that decrypts the database's backups inside that database solves nothing.",
+                "64 hex characters. Falls back to the API key encryption key so backups are never silently plaintext. A separate key is recommended: the fallback also locks the saved off-site target passwords, so one leaked key would open both. Deliberately env-only: storing the key that decrypts the database's backups inside that database solves nothing.",
             },
             {
               name: "BACKUP_OFFSITE_UPLOAD_URL",
@@ -640,7 +760,14 @@ export default function AdministrationPage() {
             authentication tag verified before a single byte reaches the
             database. Afterwards it prints row counts for the main tables so you
             have evidence the restore actually landed rather than a silent
-            zero-row success.
+            zero-row success. The command and its flags are under{" "}
+            <Link
+              href="/docs/self-hosting/upgrades#restore"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Restore a backup
+            </Link>
+            .
           </p>
         </DocsSubSection>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -659,10 +786,10 @@ export default function AdministrationPage() {
           <InlineCode>MIGRATION_BACKUP_RETENTION_DAYS</InlineCode>, 90 days by
           default). Rotating the encryption key is its own procedure; see{" "}
           <Link
-            href="/docs/self-hosting#key-rotation"
+            href="/docs/self-hosting/upgrades#key-rotation"
             className="text-primary underline-offset-2 hover:underline"
           >
-            Self-Hosting, Rotating the encryption key
+            Backups, upgrades and rollback, Rotating the encryption key
           </Link>
           .
         </p>

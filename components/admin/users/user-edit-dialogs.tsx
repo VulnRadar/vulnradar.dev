@@ -13,6 +13,7 @@ import type { BadgeDef, UserDetail } from "@/components/admin/types";
 import { STAFF_ROLES, STAFF_ROLE_LABELS } from "@/lib/config/client-constants";
 import { PLANS, getPlanById } from "@/lib/billing/catalog";
 import { hasGodMode } from "@/lib/auth/permissions-client";
+import { isLiveSubscriptionStatus } from "@/lib/billing/subscription-status";
 import { formatDate } from "@/lib/ui/format-date";
 import { cn } from "@/lib/ui/utils";
 
@@ -24,7 +25,12 @@ import { cn } from "@/lib/ui/utils";
 export const NATIVE_SELECT_CLASS =
   "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
 
-export type SaveResult = { ok: boolean; error?: string };
+export type SaveResult = {
+  ok: boolean;
+  error?: string;
+  /** The mailed step-up ran out (lib/auth/reauth.ts); see AdminReauthDialog. */
+  stepUp?: boolean;
+};
 
 /** What saveAccountChanges in the panel accepts: only the fields that moved. */
 export interface AccountChanges {
@@ -50,8 +56,23 @@ export type SaveAccountChanges = (
 
 type AccountUser = Pick<
   UserDetail["user"],
-  "name" | "email" | "plan" | "role" | "gifted_plan" | "gift_end_date"
+  | "name"
+  | "email"
+  | "plan"
+  | "role"
+  | "gifted_plan"
+  | "gift_end_date"
+  | "subscription_status"
 >;
+
+/**
+ * Stripe bills this account, so its plan is Stripe's to change (owner decision
+ * T10). The server refuses the write with a 409 either way; this keeps the
+ * dialog from offering an edit that cannot land.
+ */
+export function planLockedBySubscription(user: AccountUser): boolean {
+  return isLiveSubscriptionStatus(user.subscription_status);
+}
 
 export interface AccountDraft {
   name: string;
@@ -75,7 +96,8 @@ export function accountDraftFrom(user: AccountUser): AccountDraft {
  * different instead of writing the name and its audit line a second time.
  *
  * Email and plan are only ever sent by a role that may edit them, whatever
- * the draft holds, and a gifted plan is not edited here at all.
+ * the draft holds, and a gifted plan or one Stripe bills for is not edited
+ * here at all.
  *
  * The stored side is normalised the same way as the draft. Older rows can
  * hold an address in mixed case or a name with a stray space, and the draft
@@ -96,7 +118,11 @@ export function accountChanges(
     if (email !== (user.email || "").trim().toLowerCase()) {
       changes.email = email;
     }
-    if (!user.gifted_plan && draft.plan !== (user.plan || "free")) {
+    if (
+      !user.gifted_plan &&
+      !planLockedBySubscription(user) &&
+      draft.plan !== (user.plan || "free")
+    ) {
       changes.plan = draft.plan;
     }
   }
@@ -196,6 +222,8 @@ export function EditAccountDialog({
   const emailId = useId();
   const emailErrorId = useId();
   const planId = useId();
+  const planLockedId = useId();
+  const planLocked = planLockedBySubscription(user);
 
   const changes = accountChanges(user, draft, canEditEmailAndPlan);
   const emailMissing = accountEmailMissing(draft, canEditEmailAndPlan);
@@ -257,7 +285,7 @@ export function EditAccountDialog({
                 aria-describedby={emailMissing ? emailErrorId : undefined}
                 className={cn(
                   emailMissing &&
-                    "border-destructive focus-visible:ring-destructive",
+                    "border-destructive focus-visible:border-destructive",
                 )}
               />
               {emailMissing && (
@@ -294,6 +322,8 @@ export function EditAccountDialog({
                   name="plan"
                   value={draft.plan}
                   onChange={(e) => setDraft({ ...draft, plan: e.target.value })}
+                  disabled={planLocked}
+                  aria-describedby={planLocked ? planLockedId : undefined}
                   className={cn(NATIVE_SELECT_CLASS, "w-full")}
                 >
                   {PLANS.map((plan) => (
@@ -302,6 +332,15 @@ export function EditAccountDialog({
                     </option>
                   ))}
                 </select>
+                {planLocked && (
+                  <p
+                    id={planLockedId}
+                    className="text-xs text-muted-foreground"
+                  >
+                    Stripe bills this plan. Change it in Stripe, or cancel the
+                    subscription first. To give them more, gift a plan instead.
+                  </p>
+                )}
               </div>
             ))}
 

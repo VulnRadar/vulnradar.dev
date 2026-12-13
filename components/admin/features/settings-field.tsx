@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Loader2, RotateCcw, X } from "lucide-react";
 import { StatusPill } from "@/components/admin/shared";
+import { InfoHint } from "@/components/shared/info-hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,6 +29,7 @@ import {
   looksLikeUrl,
   isListSetting,
   isMultilineSetting,
+  settingHelpPlacement,
   type FieldValue,
 } from "./settings-registry-utils";
 
@@ -47,7 +49,7 @@ export type SettingChangeHandler = (key: SettingKey, value: FieldValue) => void;
 export type SettingResetHandler = (keys: SettingKey[]) => void;
 
 export const SETTING_INPUT_CLASS =
-  "h-9 bg-background/50 border-border/40 focus:border-primary/50";
+  "h-9 bg-background/50 border-border/40 focus:border-foreground/35";
 
 /**
  * Tag/chip editor for a setting stored as one comma-separated string (see
@@ -358,7 +360,7 @@ export function SettingField({
         onChange={(e) => onChange(fieldKey, e.target.value)}
         rows={3}
         maxLength={def.max}
-        className="w-full resize-y border-border/40 bg-background/50 focus:border-primary/50"
+        className="w-full resize-y border-border/40 bg-background/50 focus:border-foreground/35"
       />
     );
   } else {
@@ -375,6 +377,8 @@ export function SettingField({
     );
   }
 
+  const hinted = settingHelpPlacement(def) === "hint";
+
   return (
     <SettingRowShell
       pending={isPending}
@@ -383,6 +387,11 @@ export function SettingField({
           <label htmlFor={id} className="text-sm font-medium text-foreground">
             {def.label}
           </label>
+          {hinted && (
+            <InfoHint label={`About ${def.label}`} size="lg">
+              {def.help}
+            </InfoHint>
+          )}
           <SettingStatePill
             pending={isPending}
             overridden={isOverridden}
@@ -392,9 +401,11 @@ export function SettingField({
       }
       description={
         <>
-          <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
-            {def.help}
-          </p>
+          {!hinted && (
+            <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
+              {def.help}
+            </p>
+          )}
           {formatHint && (
             <p className="mt-1 text-xs text-[hsl(var(--warning))]">
               {formatHint}
@@ -416,10 +427,14 @@ export function SettingField({
                   <code className="font-mono text-foreground">
                     {source.env}
                   </code>{" "}
-                  if set at build time
+                  {source.envAtBuild
+                    ? "if set at build time"
+                    : "on the running server, read on each request (no rebuild)"}
                 </>
               )}
-              . Change it in lib/config/config-values.ts and redeploy.
+              .{" "}
+              {(!source.env || source.envAtBuild) &&
+                "Change it in lib/config/config-values.ts and redeploy."}
             </p>
           )}
           <SettingKeyName>{fieldKey}</SettingKeyName>

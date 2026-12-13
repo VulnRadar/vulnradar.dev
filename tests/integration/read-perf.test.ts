@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import pool from "@/lib/database/db";
-import { GET as trendGET } from "@/app/api/v3/host/[hostname]/trend/route";
-import { GET as hostGET } from "@/app/api/v3/host/[hostname]/route";
-import { GET as assetsGET } from "@/app/api/v3/assets/route";
-import { GET as sharesGET } from "@/app/api/v3/shares/route";
-import { GET as dashboardGET } from "@/app/api/v3/dashboard/route";
-import { GET as publicScansGET } from "@/app/api/v3/public-scans/route";
+import { GET as trendGET } from "@/app/api/internal/host/[hostname]/trend/route";
+import { GET as hostGET } from "@/app/api/internal/host/[hostname]/route";
+import { GET as assetsGET } from "@/app/api/internal/assets/route";
+import { GET as sharesGET } from "@/app/api/internal/shares/route";
+import { GET as dashboardGET } from "@/app/api/internal/dashboard/route";
+import { GET as publicScansGET } from "@/app/api/internal/public-scans/route";
 import {
   describeIntegration,
   createUser,
@@ -35,7 +35,11 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
   getClientIp: async () => "203.0.113.77",
 }));
 
-const SQLI = { title: "SQL Injection Vulnerability", severity: "critical" };
+const SQLI = {
+  id: "sql-injection-error-based",
+  title: "SQL Injection Vulnerability",
+  severity: "critical",
+};
 const CSP = { title: "Missing CSP", severity: "high" };
 const NOISE = {
   description: "x".repeat(200),
@@ -454,8 +458,19 @@ describeIntegration("read paths against real SQL", () => {
       // Newest first, and the row past the cap is the oldest.
       expect(over.shares[0].url).toBe("https://share-1.example.test/");
       expect(over.shares[499].url).toBe("https://share-500.example.test/");
+      // The rating projection: the check id, never the title (the rating
+      // tiers a finding by its check).
       expect(over.shares[0].findings).toEqual([
-        { ...SQLI, aiVerdict: null, aiConfidence: null },
+        {
+          id: SQLI.id,
+          severity: SQLI.severity,
+          aiVerdict: null,
+          aiConfidence: null,
+          // The grade weighs a finding by how sure the scanner is, so the
+          // projection carries both (the fixture stored neither).
+          confidence: null,
+          confidenceFactors: null,
+        },
       ]);
 
       await pool.query(

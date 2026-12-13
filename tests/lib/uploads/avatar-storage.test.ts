@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { externalUrl } from "@/tests/_helpers/external-urls";
 
 /**
  * lib/uploads/avatar-storage.ts is database-backed: uploaded avatars live
@@ -66,7 +67,8 @@ describe("saveAvatarFile / readAvatarFile", () => {
   it("upserts the bytes and returns a cache-busting avatar URL", async () => {
     const url = await saveAvatarFile(42, "image/png", PNG_BYTES);
 
-    expect(url).toMatch(/^\/api\/v3\/avatar\/42\?v=\d+$/);
+    expect(url).toMatch(/\?v=\d+$/);
+    expect(url.split("?")[0]).toBe(externalUrl("AVATAR"));
     expect(store.get(42)?.image_data).toEqual(PNG_BYTES);
     expect(store.get(42)?.content_type).toBe("image/png");
   });

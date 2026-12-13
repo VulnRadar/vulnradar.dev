@@ -1,5 +1,12 @@
 // Admin panel type definitions
 
+import type {
+  AuditActorKind,
+  AuditSeverity,
+  AuditSubsystem,
+} from "@/lib/audit/events";
+import type { ActivationFunnel } from "@/lib/admin/activation-funnel";
+
 export type { AuditStats } from "@/lib/admin/audit-query";
 
 export interface AdminStats {
@@ -13,6 +20,11 @@ export interface AdminStats {
   new_users_7d: number;
   disabled_users: number;
   shared_scans: number;
+  /** Accounts that only ever signed in with Google (removed in 4.0) and have
+   *  not set a password yet. Falls as they do. */
+  google_only_users: number;
+  /** Whether the last 30 days of signups came back. */
+  activation: ActivationFunnel;
 }
 
 export interface AdminUser {
@@ -30,12 +42,16 @@ export interface AdminUser {
   api_key_count: number;
   plan: string;
   subscription_status: string | null;
+  billing_interval?: string | null;
+  /** When the paid period renews, or ends for a subscription that is leaving. */
+  current_period_end?: string | null;
+  cancel_at_period_end?: boolean | null;
   gifted_plan?: string | null;
   gift_end_date?: string | null;
   ai_chat_banned?: boolean;
-  google_id: string | null;
-  google_email: string | null;
-  google_name: string | null;
+  /** Signed in only with Google before 4.0 removed it, and has not set a
+   *  password since. */
+  google_removed_pending?: boolean;
   github_id: string | null;
   github_email: string | null;
   github_name: string | null;
@@ -48,8 +64,8 @@ export interface AdminUser {
   // discord_connections row (server join + bot tokens) surfaced separately as
   // detail.discordConnection: signing up with Discord populates these columns
   // but does NOT create a discord_connections row, so the admin panel must
-  // read these to reflect the sign-in link the same way it does google_id /
-  // github_id, or a Discord-signup account looks unlinked.
+  // read these to reflect the sign-in link the same way it does github_id,
+  // or a Discord-signup account looks unlinked.
   discord_id: string | null;
   discord_username: string | null;
   discord_email: string | null;
@@ -101,6 +117,7 @@ export interface UserUsage {
 
 export interface UserDetail {
   user: AdminUser & {
+    stripe_customer_id?: string | null;
     session_count: number;
     has_backup_codes: boolean;
     /** Public /host pages built from this user's scans, so the delete-all
@@ -174,7 +191,7 @@ export interface UserDetail {
     guild_joined: boolean;
     connected_at: string;
   } | null;
-  /** Separate from user.google_id/github_id (sign-in linking): this is the
+  /** Separate from user.github_id (sign-in linking): this is the
    *  distinct repo-read-access connection (code scanning), stored in
    *  github_connections with its own OAuth scopes/token. */
   githubRepoConnection: {
@@ -194,6 +211,36 @@ export interface UserDetail {
     githubCreditBalance: number;
     browserbaseCreditSecondsBalance: number;
   } | null;
+  /** The billing card. Null when the caller's role lacks VIEW_BILLING_OVERVIEW. */
+  billing: UserBilling | null;
+  /** Owned teams with other members, which refuse the account's deletion.
+   *  Null for a role without VIEW_ALL_TEAMS: team names are other tenants'. */
+  blockingTeams?: { id: number; name: string; memberCount: number }[] | null;
+}
+
+/** One account's money facts, from users and the billing ledger. */
+export interface UserBilling {
+  stripeMode: "live" | "test" | "unknown";
+  /** What Stripe bills per interval, before tax. Null until a webhook stamps it. */
+  amountCents: number | null;
+  /** The failed renewal a past-due account is in. Null when not past due or
+   *  when the ledger holds no failure for it. */
+  dunning: {
+    attemptCount: number | null;
+    nextAttemptAt: string | null;
+    amountDueCents: number | null;
+    currency: string | null;
+    stripeInvoiceId: string | null;
+    lastFailedAt: string | null;
+  } | null;
+  /** The last five paid invoices, newest first. */
+  payments: {
+    at: string;
+    amountCents: number | null;
+    currency: string | null;
+    plan: string | null;
+    stripeInvoiceId: string | null;
+  }[];
 }
 
 /** A finding as the scan inspector lists it: enough to tell what the scan
@@ -248,14 +295,32 @@ export interface AuditEntry {
   details: string | null;
   created_at: string;
   ip_address: string | null;
-  admin_id: number;
-  admin_email: string;
+  /**
+   * Null for a row no staff member wrote (a system event) and for a row whose
+   * staff account was deleted afterwards. Never dereference admin_email
+   * without a check: use auditActorName and ActorCell.
+   */
+  admin_id: number | null;
+  admin_email: string | null;
   admin_name: string | null;
   admin_avatar_url: string | null;
+  /** Absent on a response from before the audit read API; read it as "staff". */
+  actor_kind?: AuditActorKind;
+  /** The masked email snapshot of a deleted account, or the name of an integration. */
+  actor_label?: string | null;
   target_user_id: number | null;
   target_email: string | null;
   target_name: string | null;
   target_avatar_url: string | null;
+  /** The area the event belongs to; staff rows carry their category. */
+  subsystem?: AuditSubsystem;
+  severity?: AuditSeverity;
+  /** What target_ref names when the target is not a user (a schedule, a domain). */
+  target_type?: string | null;
+  target_ref?: string | null;
+  request_id?: string | null;
+  /** The structured facts the event declared, already redacted by the writer. */
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface ActiveAdmin {

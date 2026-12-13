@@ -60,7 +60,7 @@ export function LanguageSelect({ className }: { className?: string }) {
       </Select>
       {error && (
         <InlineAlert tone="error" className="mt-2">
-          {error}
+          {t(error)}
         </InlineAlert>
       )}
     </div>

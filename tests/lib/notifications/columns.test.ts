@@ -43,8 +43,10 @@ describe("DEFAULT_PREFERENCES", () => {
     const fromSchema = {
       ...ddlDefaults(read("lib/database/schema/01-core.mjs")),
       // email_posture_digest is added to existing tables by the digest schema,
+      // and the reminder and certificate expiry columns by an ALTER in part 2,
       // not by the CREATE TABLE.
       ...ddlDefaults(read("lib/notifications/digest-schema.ts")),
+      ...ddlDefaults(read("lib/database/schema/02-features.mjs")),
     };
     for (const column of ALL_COLUMNS) {
       expect(
@@ -74,12 +76,14 @@ describe("the column list", () => {
   });
 
   it("names a real column of notification_preferences for each one", () => {
-    const schema = read("lib/database/schema/01-core.mjs");
-    const digest = read("lib/notifications/digest-schema.ts");
+    const ddl = [
+      read("lib/database/schema/01-core.mjs"),
+      read("lib/notifications/digest-schema.ts"),
+      read("lib/database/schema/02-features.mjs"),
+    ].join("\n");
+    const defaults = ddlDefaults(ddl);
     for (const column of ALL_COLUMNS) {
-      expect(schema.includes(column) || digest.includes(column), column).toBe(
-        true,
-      );
+      expect(defaults[column], column).not.toBe(undefined);
     }
   });
 
@@ -175,6 +179,10 @@ describe("PREFERENCE_COPY", () => {
     }
   });
 
+  it("says the v3 retirement notice goes out under API key activity", () => {
+    expect(PREFERENCE_COPY.email_api_keys.description).toMatch(/v3/);
+  });
+
   it("describes the regression alert as what it is", () => {
     const { label, description } = PREFERENCE_COPY.email_regression_alert;
     expect(label).toBe("New critical or high findings");
@@ -218,6 +226,31 @@ describe("optedInCondition", () => {
     expect(optedInCondition("email_webhooks", "prefs")).toBe(
       "COALESCE(prefs.email_webhooks, true) = true",
     );
+  });
+});
+
+describe("the reminder and certificate expiry columns", () => {
+  it("are ordinary categories: on by default, one-click unsubscribable, not security mail", () => {
+    for (const type of ["reminders", "cert_expiry"] as const) {
+      const column = NOTIFICATION_COLUMNS[type];
+      expect(DEFAULT_PREFERENCES[column], column).toBe(true);
+      expect(ALWAYS_ON_COLUMNS.has(column), column).toBe(false);
+      expect(isSecurityNotification(type), type).toBe(false);
+      expect(UNSUBSCRIBABLE_COLUMNS, column).toContain(column);
+    }
+  });
+
+  it("are added to a booted database by a migration-mirrored ALTER", () => {
+    const migration = read("scripts/migrate/versions/2.0.0-to-3.0.0.mjs");
+    for (const column of ["email_reminders", "email_cert_expiry"]) {
+      expect(read("lib/database/schema/02-features.mjs"), column).toMatch(
+        new RegExp(`ADD COLUMN IF NOT EXISTS ${column} BOOLEAN`),
+      );
+      expect(
+        migration.match(new RegExp(`column: "${column}"`, "g")),
+        column,
+      ).toHaveLength(2);
+    }
   });
 });
 

@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Date: Sat, 31 Oct 2026 20:00:00 GMT
+Server: sw-cp-server
+X-Powered-By: PleskLin
+Content-Type: text/html; charset=UTF-8
+Set-Cookie: PHPSESSID=xxxxxxxxxxxxxxxxxxxxxxxxxx; path=/; secure; HttpOnly

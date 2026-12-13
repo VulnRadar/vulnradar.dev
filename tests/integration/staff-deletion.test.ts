@@ -90,6 +90,7 @@ describeIntegration("deleting a staff account", () => {
       webhooks: false,
       sessions: false,
       credits: false,
+      billing: false,
     });
     expect(bundle?.notes).toEqual([
       expect.objectContaining({

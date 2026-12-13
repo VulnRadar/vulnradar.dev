@@ -17,6 +17,7 @@ import {
 import { AuthenticatedBadge } from "./authenticated-badge";
 import { SubdomainDiscovery } from "./subdomain-discovery";
 import { ScanResultDetail, type CrawlInfo } from "./scan-result-detail";
+import { ResultNextSteps } from "./result-next-steps";
 import { CopyableHeading } from "@/components/shared/copyable-heading";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { API } from "@/lib/config/client-constants";
@@ -52,12 +53,10 @@ interface DashboardResultsProps {
   result: ScanResult;
   selectedIssue: Vulnerability | null;
   onSelectIssue: (issue: Vulnerability | null) => void;
-  scanHistoryId: string | number | null;
-  /** Opaque public id for the completed scan. Preferred over the numeric
-   *  scanHistoryId for the screenshot URL and its refresh route so neither
-   *  exposes the internal numeric id. Falls back to scanHistoryId when a
-   *  record predates it. */
-  scanPublicId?: string | null;
+  /** The completed scan's public id, the one id its screenshot, refresh,
+   *  history and compare routes all take. Null for a result the server did not
+   *  save, which hides every per-scan action. */
+  scanId: string | null;
   scanNotes: string;
   scanTags: ScanTag[];
   onAddTag: (scanId: string | number, tag: string) => TagMutationResult;
@@ -73,14 +72,14 @@ interface DashboardResultsProps {
   onSaveNotes: (notes: string) => Promise<string | null>;
   onFindingsUpdated?: (findings: Vulnerability[]) => void;
   onVerdictChanged?: () => void;
+  onTargetTypeChanged?: () => void;
 }
 
 export function DashboardResults({
   result,
   selectedIssue,
   onSelectIssue,
-  scanHistoryId,
-  scanPublicId,
+  scanId,
   scanNotes,
   scanTags,
   onAddTag,
@@ -93,6 +92,7 @@ export function DashboardResults({
   onSaveNotes,
   onFindingsUpdated,
   onVerdictChanged,
+  onTargetTypeChanged,
 }: DashboardResultsProps) {
   // Seeded from the visibility the scan was actually requested with, not from
   // a flat `true`. The comment here used to say this view has no "start
@@ -100,8 +100,12 @@ export function DashboardResults({
   // this scan private" toggle: a scan the user deliberately ran private came
   // back offering "Make private" behind a padlock, and nothing ever corrected
   // it, so the only way to make that scan public was to leave the page.
-  // scan_history.is_public still defaults to true, so undefined means public.
-  const [isPublic, setIsPublic] = useState(initialIsPublic !== false);
+  // Undefined stays undefined: a scan started without a choice follows the
+  // account default, which this view does not know, so the menu must not turn
+  // it into an explicit public.
+  const [isPublic, setIsPublic] = useState<boolean | undefined>(
+    initialIsPublic,
+  );
   // The form and the scanning card are gone by the time a result appears, so
   // focus would otherwise be left on <body> and a keyboard user would Tab down
   // from the top of the page to reach anything here. The heading is the
@@ -175,7 +179,7 @@ export function DashboardResults({
           issue={displayIssue}
           onBack={() => onSelectIssue(null)}
           findingUrl={result.url}
-          scanHistoryId={scanHistoryId}
+          scanHistoryId={scanId}
           onVerdictChanged={onVerdictChanged}
           onRemediationChanged={handleRemediationChanged}
         />
@@ -226,8 +230,8 @@ export function DashboardResults({
           </Button>
           <ScanActionsMenu
             result={displayResult}
-            scanId={scanHistoryId}
-            isOwner={Boolean(scanHistoryId)}
+            scanId={scanId}
+            isOwner={Boolean(scanId)}
             onDeleted={onReset}
             onVerified={onFindingsUpdated}
             onSummaryGenerated={setAiSummary}
@@ -263,15 +267,20 @@ export function DashboardResults({
         result={{ ...displayResult, findings: findingsWithRemediation }}
         onSelectIssue={onSelectIssue}
         canRemediate
+        afterSummary={
+          <ResultNextSteps result={displayResult} scanId={scanId} />
+        }
+        compareScanId={scanId}
         crawlInfo={crawlInfo}
         screenshotSrc={
-          displayResult.screenshot && scanHistoryId
-            ? API.SCAN_SCREENSHOT(scanPublicId ?? scanHistoryId)
+          displayResult.screenshot && scanId
+            ? API.SCAN_SCREENSHOT(scanId)
             : undefined
         }
-        screenshotRefreshScanId={scanPublicId ?? scanHistoryId ?? undefined}
+        screenshotRefreshScanId={scanId ?? undefined}
         onScreenshotRefreshed={setScreenshotOverride}
-        refreshScanId={scanHistoryId ?? undefined}
+        refreshScanId={scanId ?? undefined}
+        onTargetTypeChanged={onTargetTypeChanged}
         onDnsRefreshed={setDnsOverride}
         onPortRefreshed={setPortScanOverride}
         subdomain={
@@ -282,14 +291,14 @@ export function DashboardResults({
           />
         }
         panelFooter={
-          scanHistoryId ? (
+          scanId ? (
             <>
               {/* HistoryTagsCard has a closed prop list and lives under
                   components/history, so the tour's anchor goes on a wrapper
                   here. Block-level, inside a column, so it changes no layout. */}
               <div {...tourAnchor("scanTags")}>
                 <HistoryTagsCard
-                  scanId={scanHistoryId}
+                  scanId={scanId}
                   tags={scanTags}
                   onAdd={onAddTag}
                   onRemove={onRemoveTag}

@@ -2,19 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  ExternalLink,
-  Check,
-  ShieldCheck,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+import { ExternalLink, Check, ShieldCheck, Loader2 } from "lucide-react";
 import { APP_NAME, API } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { useModalA11y } from "@/lib/hooks/use-modal-a11y";
 import { cn } from "@/lib/ui/utils";
+import { focus } from "@/lib/ui/animations";
 import { modalBand, modalPanel } from "@/components/ui/modal-grammar";
-import { LeadingIcon } from "@/components/shared/leading-icon";
+import { InlineAlert } from "@/components/shared/inline-alert";
 
 interface TosModalProps {
   onAccept: () => void;
@@ -25,6 +20,10 @@ interface TosModalProps {
   /** Short "what changed" note; the callout is hidden when this is empty. */
   termsChangeSummary?: string;
 }
+
+// Links inside the agreement sentence. The padding grows the tappable box to
+// 24px and the matching negative margin keeps the sentence on its own lines.
+const LEGAL_LINK = `-my-1.5 inline-flex items-center gap-1 rounded-sm py-1.5 text-primary underline decoration-primary/40 underline-offset-2 transition-colors hover:text-primary/80 hover:decoration-primary ${focus.ring}`;
 
 const CHECKBOXES = [
   {
@@ -37,7 +36,7 @@ const CHECKBOXES = [
           href="/legal/terms"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Terms of Service{" "}
           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -47,7 +46,7 @@ const CHECKBOXES = [
           href="/legal/privacy"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Privacy Policy{" "}
           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -57,7 +56,7 @@ const CHECKBOXES = [
           href="/legal/acceptable-use"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Acceptable Use Policy{" "}
           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -67,7 +66,7 @@ const CHECKBOXES = [
           href="/legal/disclaimer"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Disclaimer <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
         </a>
@@ -279,7 +278,7 @@ export function TosModal({
                   isUpdate ? "text-[hsl(var(--warning))]" : "text-primary/70",
                 )}
               >
-                {isUpdate ? "terms · updated" : "terms of service"}
+                {isUpdate ? "terms updated" : "terms of service"}
               </span>
               {/* Five discrete ticks, one per checkbox below -- not an
                   abstract percentage, exactly what's left to confirm. */}
@@ -302,7 +301,7 @@ export function TosModal({
 
             <h2
               {...titleProps}
-              className="text-xl font-bold text-foreground mt-2"
+              className="text-base font-semibold tracking-tight text-foreground mt-2"
             >
               {isUpdate ? "We updated the terms" : "Before you start scanning"}
             </h2>
@@ -320,21 +319,16 @@ export function TosModal({
                 right above a checkbox that says the same thing -- that
                 checkbox (below) now carries the weight instead. */}
             {isUpdate && termsChangeSummary && (
-              <div className="mt-4 p-3 rounded-lg border border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 flex gap-3">
-                <LeadingIcon
-                  icon={AlertCircle}
-                  line="xs"
-                  className="text-[hsl(var(--warning))]"
-                />
-                <div className="flex-1">
-                  <p className="text-xs text-foreground font-medium mb-1">
-                    What changed
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {termsChangeSummary}
-                  </p>
-                </div>
-              </div>
+              <InlineAlert
+                tone="warning"
+                title="What changed"
+                live="off"
+                className="mt-4"
+              >
+                <p className="text-xs text-muted-foreground">
+                  {termsChangeSummary}
+                </p>
+              </InlineAlert>
             )}
           </div>
 
@@ -410,7 +404,7 @@ export function TosModal({
                   {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-mono text-[10px] text-muted-foreground/40">
+                      <span className="font-mono text-[10px] text-muted-foreground">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <p
@@ -420,7 +414,7 @@ export function TosModal({
                             ? "text-[hsl(var(--warning))]"
                             : checked[key]
                               ? "text-primary"
-                              : "text-muted-foreground/60",
+                              : "text-muted-foreground",
                         )}
                       >
                         {title}
@@ -479,7 +473,7 @@ export function TosModal({
                 href="/legal/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-primary hover:text-primary/80 underline underline-offset-2 transition-colors"
+                className={`-my-1.5 rounded-sm py-1.5 text-xs text-primary hover:text-primary/80 underline underline-offset-2 transition-colors ${focus.ring}`}
               >
                 full terms
               </a>

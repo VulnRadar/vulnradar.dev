@@ -1,72 +1,54 @@
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
-import { Skeleton } from "@/components/ui/skeleton";
-
-const ROW_COUNT = 5;
-
-/** The four-track layout TeamsList's header band and every row key off. */
-const GRID = "sm:grid-cols-[2.25rem_minmax(0,1fr)_7rem_1rem]";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { cn } from "@/lib/ui/utils";
 
 /**
- * Two exports over one shape, because a skeleton has two callers that want
- * opposite things.
- *
- * app/teams/loading.tsx renders before the page component exists, so it needs
- * the whole chrome. The page's own loading branch renders while that chrome is
- * already on screen, so drawing it again would tear down a Header the user can
- * see. The old single export did the second thing in both places, and along the
- * way dropped the `id="main-content"` / `tabIndex={-1}` the layout's skip link
- * targets, so the skip link went nowhere for as long as the page was loading.
- *
- * The title block is inside the region rather than rendered for real by the
- * page, because on /teams it belongs to TeamsList, which cannot be mounted
- * without the teams: with an empty list it renders "No teams yet", which is a
- * claim about the account rather than a placeholder.
- *
- * gap-6, not the region default: that is TeamsList's own internal gap.
+ * The team row's grid, shared with TeamsList so a placeholder row and a real
+ * one are the same box. Phone: picture, name block, chevron, with the role tag
+ * under the name. From sm: picture, name, a role column, the chevron.
  */
+export const TEAM_ROW_GRID =
+  "grid grid-cols-[2.25rem_minmax(0,1fr)_1.25rem] items-center gap-x-3 gap-y-1 px-4 sm:grid-cols-[2.25rem_minmax(0,1fr)_7.5rem_1.25rem] sm:px-5";
+
+const ROWS = ["48%", "65%", "52%"];
+
+/** The list panel while /teams loads (teams-loading.html): the header band and
+ *  three rows the height of real ones. The title and Create team stay real. */
 export function TeamsDataSkeleton() {
   return (
-    <SkeletonRegion label="Loading your teams" className="gap-6">
-      {/* Title and the New team button share a row, and the list is rows of
-          team picture + name + meta + role pill. The old shape here still drew
-          the column-header band and the search field that the list no longer
-          renders until there is something to search. The circle is the team's
-          picture, falling back to the owner's face and then to an initial
-          (components/teams/team-avatar.tsx), so its size is the same either way
-          and this shape holds. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0 space-y-2">
-          <Skeleton className="h-7 w-24 sm:h-8" />
-          <Skeleton className="h-5 w-full max-w-2xl" />
-        </div>
-        <Skeleton className="h-10 w-32 shrink-0" />
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {/* The desktop column-header band (TEAM / YOUR ROLE). Without it every
-            row sat ~37px too high until the list arrived. */}
+    <SkeletonRegion label="Loading your teams">
+      <div
+        data-skeleton-section="teams-list"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <div
-          className={`hidden gap-3 border-b border-border bg-muted/30 px-4 py-2.5 sm:grid sm:px-5 ${GRID}`}
+          className={cn(
+            TEAM_ROW_GRID,
+            "hidden border-b border-border py-2.5 sm:grid",
+          )}
         >
-          <span aria-hidden />
-          <Skeleton className="h-3.5 w-10" />
-          <Skeleton className="h-3.5 w-16" />
-          <span aria-hidden />
+          <SkeletonBlock width={40} height={16} className="col-span-2" />
+          <SkeletonBlock width={64} height={16} />
+          <span />
         </div>
-        <div className="divide-y divide-border">
-          {Array.from({ length: ROW_COUNT }).map((_, i) => (
-            <div
-              key={i}
-              className={`flex items-center gap-3 px-4 py-3.5 sm:grid sm:items-center sm:px-5 ${GRID}`}
-            >
-              <Skeleton className="h-9 w-9 rounded-full shrink-0" />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <Skeleton className="h-4 w-40 max-w-full" />
-                <Skeleton className="h-3 w-28" />
+        <div className="divide-y divide-border/70">
+          {ROWS.map((w, i) => (
+            <div key={i} className={cn(TEAM_ROW_GRID, "min-h-[60px] py-3")}>
+              <SkeletonBlock
+                width={36}
+                height={36}
+                className="row-span-2 rounded-full sm:row-span-1"
+              />
+              <div className="flex min-w-0 flex-col gap-1">
+                <SkeletonBlock width={w} height={20} />
+                <SkeletonBlock width="35%" height={16} />
               </div>
-              <Skeleton className="h-6 w-20 rounded-full shrink-0" />
-              <Skeleton className="h-4 w-4 shrink-0" />
+              <SkeletonBlock
+                width={56}
+                height={18}
+                className="col-start-2 row-start-2 sm:col-start-3 sm:row-start-1"
+              />
+              <span className="col-start-3 row-span-2 row-start-1 sm:col-start-4 sm:row-span-1" />
             </div>
           ))}
         </div>
@@ -75,9 +57,89 @@ export function TeamsDataSkeleton() {
   );
 }
 
+/** One team while it loads from a deep link (team-loading.html): the header
+ *  panel and the members panel, below the real Back to teams control. */
+export function TeamDetailSkeleton() {
+  return (
+    <SkeletonRegion label="Loading this team" className="flex flex-col gap-4">
+      <div
+        data-skeleton-section="team-header"
+        className="flex items-center gap-3.5 rounded-xl border border-border bg-card px-5 py-5 sm:px-6"
+      >
+        <SkeletonBlock width={56} height={56} className="rounded-full" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <SkeletonBlock width="40%" height={28} />
+          <SkeletonBlock width="25%" height={20} />
+        </div>
+      </div>
+      {/* The loaded page's grid (app/teams/page.tsx): people on the left, the
+          roles rail on the right from md, so nothing moves on arrival. */}
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
+        <div
+          data-skeleton-section="members"
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
+        >
+          <div className="border-b border-border px-4 py-3.5">
+            <SkeletonBlock width={96} height={24} />
+          </div>
+          <div className="divide-y divide-border/70">
+            {["48%", "65%", "52%", "69%"].map((w, i) => (
+              <div
+                key={i}
+                className="flex min-h-[60px] items-center gap-3 px-4 py-2.5"
+              >
+                <SkeletonBlock
+                  width={36}
+                  height={36}
+                  className="rounded-full"
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <SkeletonBlock width={w} height={20} />
+                  <SkeletonBlock width="40%" height={16} />
+                </div>
+                <SkeletonBlock width={56} height={18} />
+                <span className="w-11 sm:w-8" aria-hidden />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div
+          data-skeleton-section="team-rail"
+          className="flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4 sm:px-5"
+        >
+          <SkeletonBlock width="60%" height={24} />
+          {["70%", "85%", "75%", "80%", "65%", "70%"].map((w, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <SkeletonBlock width={72} height={20} />
+              <SkeletonBlock width={w} height={20} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </SkeletonRegion>
+  );
+}
+
+/**
+ * The route fallback (app/teams/loading.tsx). It renders before the page
+ * component exists, so it draws the title row too, at the real sizes: the
+ * Tier B title, the one-line intro and the 44px (40px from sm) Create team.
+ */
 export function TeamsSkeleton() {
   return (
     <AppPageShell className="flex flex-col gap-5">
+      <SkeletonRegion
+        label="Loading your teams"
+        className="flex flex-col gap-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <SkeletonBlock width={96} height={32} />
+            <SkeletonBlock width={180} height={20} />
+          </div>
+          <SkeletonBlock width={136} height={40} />
+        </div>
+      </SkeletonRegion>
       <TeamsDataSkeleton />
     </AppPageShell>
   );

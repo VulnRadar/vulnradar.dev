@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["golang-panic-trace-exposed"],
+  "mustNotFire": []
+}

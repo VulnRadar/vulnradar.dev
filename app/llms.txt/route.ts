@@ -18,6 +18,7 @@ import {
   getSeoCategoryCounts,
 } from "@/lib/seo/checks-content";
 import { getAllAlternatives } from "@/lib/seo/alternatives";
+import { languagesSection } from "@/lib/seo/llms-languages";
 
 // Served at /llms.txt. The llmstxt.org convention: a clean Markdown map of the
 // site for LLMs and AI answer engines, so a model grounding an answer about
@@ -126,7 +127,7 @@ function buildLlmsTxt(): string {
   lines.push("## Comparisons and alternatives");
   lines.push("");
   lines.push(
-    `- [Alternatives overview](${abs("/alternatives")}): Honest, factual comparisons of ${APP_NAME} to the better-known commercial scanners.`,
+    `- [Alternatives overview](${abs("/alternatives")}): Honest, factual comparisons of ${APP_NAME} to the better-known commercial and free scanners.`,
   );
   for (const alt of alternatives) {
     lines.push(
@@ -163,6 +164,8 @@ function buildLlmsTxt(): string {
     lines.push(`- [${label}](${abs(path)}): ${note}`);
   }
   lines.push("");
+
+  lines.push(...languagesSection());
 
   // Off-site canonical links
   lines.push("## Links");

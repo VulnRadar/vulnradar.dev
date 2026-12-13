@@ -17,11 +17,9 @@ import {
  * app/api/v3/auth/oauth/[provider]/callback/route.ts. Mocked at the network
  * boundary only (global fetch) -- every provider's quirks (GitHub's
  * 200-with-error-field token response, GitHub's separate /user/emails call,
- * Google's email_verified boolean) are exercised for real.
+ * Discord's verified flag) are exercised for real.
  */
 
-process.env.GOOGLE_CLIENT_ID = "google-id";
-process.env.GOOGLE_CLIENT_SECRET = "google-secret";
 process.env.GITHUB_CLIENT_ID = "github-id";
 process.env.GITHUB_CLIENT_SECRET = "github-secret";
 process.env.DISCORD_CLIENT_ID = "discord-id";
@@ -46,11 +44,11 @@ afterEach(() => {
 
 describe("exchangeOAuthCode", () => {
   it("returns null when the provider isn't configured", async () => {
-    delete process.env.GOOGLE_CLIENT_ID;
-    const result = await exchangeOAuthCode("google", "code", "https://x/cb");
+    delete process.env.DISCORD_CLIENT_ID;
+    const result = await exchangeOAuthCode("discord", "code", "https://x/cb");
     expect(result).toBeNull();
     expect(mockFetch).not.toHaveBeenCalled();
-    process.env.GOOGLE_CLIENT_ID = "google-id";
+    process.env.DISCORD_CLIENT_ID = "discord-id";
   });
 
   it("returns the access token on a successful exchange", async () => {
@@ -59,13 +57,13 @@ describe("exchangeOAuthCode", () => {
         status: 200,
       }),
     );
-    const result = await exchangeOAuthCode("google", "code", "https://x/cb");
+    const result = await exchangeOAuthCode("discord", "code", "https://x/cb");
     expect(result).toEqual({ accessToken: "tok-123" });
   });
 
   it("returns null on a non-2xx response", async () => {
     mockFetch.mockResolvedValueOnce(new Response("nope", { status: 400 }));
-    const result = await exchangeOAuthCode("google", "code", "https://x/cb");
+    const result = await exchangeOAuthCode("discord", "code", "https://x/cb");
     expect(result).toBeNull();
   });
 
@@ -89,65 +87,21 @@ describe("exchangeOAuthCode", () => {
 
   it("returns null instead of throwing when the network request fails", async () => {
     mockFetch.mockRejectedValueOnce(new Error("network blip"));
-    const result = await exchangeOAuthCode("google", "code", "https://x/cb");
+    const result = await exchangeOAuthCode("discord", "code", "https://x/cb");
     expect(result).toBeNull();
   });
 });
 
 describe("fetchOAuthUserInfo: google", () => {
-  it("normalizes a verified Google account", async () => {
-    mockFetch.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          sub: "goog-account-123",
-          email: "user@example.com",
-          email_verified: true,
-          name: "Ada Lovelace",
-          picture: "https://example.com/pic.png",
-        }),
-        { status: 200 },
-      ),
+  it("is not a provider any more, so nothing is fetched for it", async () => {
+    // Google sign-in was removed in 4.0. The type no longer admits it; a
+    // caller that forced it through gets nothing back and nothing is sent.
+    const info = await fetchOAuthUserInfo(
+      "google" as unknown as Parameters<typeof fetchOAuthUserInfo>[0],
+      "tok",
     );
-    const info = await fetchOAuthUserInfo("google", "tok");
-    expect(info).toEqual({
-      id: "goog-account-123",
-      email: "user@example.com",
-      emailVerified: true,
-      name: "Ada Lovelace",
-      avatarUrl: "https://example.com/pic.png",
-    });
-    // Google has no @handle: the github-only login field stays absent.
-    expect(info?.login).toBeUndefined();
-  });
-
-  it("returns a null id when the provider response has no `sub` claim", async () => {
-    mockFetch.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ email: "user@example.com", email_verified: true }),
-        { status: 200 },
-      ),
-    );
-    const info = await fetchOAuthUserInfo("google", "tok");
-    expect(info?.id).toBeNull();
-  });
-
-  it("treats an unverified Google email as unverified", async () => {
-    mockFetch.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ email: "user@example.com", email_verified: false }),
-        { status: 200 },
-      ),
-    );
-    const info = await fetchOAuthUserInfo("google", "tok");
-    expect(info?.emailVerified).toBe(false);
-  });
-
-  it("returns null when there's no email at all", async () => {
-    mockFetch.mockResolvedValueOnce(
-      new Response(JSON.stringify({}), { status: 200 }),
-    );
-    const info = await fetchOAuthUserInfo("google", "tok");
-    expect(info).toBeNull();
+    expect(info).toBeUndefined();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });
 
@@ -414,7 +368,7 @@ describe("provider timeout", () => {
   it("gives the token POST a 10 second signal and returns null when it fires", async () => {
     mockFetch.mockImplementationOnce(silentProvider);
 
-    const pending = exchangeOAuthCode("google", "c", "https://x/cb");
+    const pending = exchangeOAuthCode("discord", "c", "https://x/cb");
     controllers[0].abort(timeoutError());
 
     expect(await pending).toBeNull();
@@ -423,11 +377,15 @@ describe("provider timeout", () => {
     expect(errorSpy).toHaveBeenCalledTimes(1);
     const [message, ctx, err] = errorSpy.mock.calls[0];
     expect(message).toBe("[oauth] token request failed");
-    expect(ctx).toEqual({ provider: "google", stage: "token", timedOut: true });
+    expect(ctx).toEqual({
+      provider: "discord",
+      stage: "token",
+      timedOut: true,
+    });
     expect(err).toBeInstanceOf(Error);
   });
 
-  it.each(["google", "github", "discord"] as const)(
+  it.each(["github", "discord"] as const)(
     "returns null for a %s userinfo call that never answers",
     async (provider) => {
       mockFetch.mockImplementationOnce(silentProvider);
@@ -520,7 +478,7 @@ describe("a body that is not the JSON the provider promised", () => {
   const jsonNull = () => new Response("null", { status: 200 });
   const jsonArray = () => new Response("[]", { status: 200 });
 
-  it.each(["google", "github", "discord"] as const)(
+  it.each(["github", "discord"] as const)(
     "returns null instead of throwing when %s answers 200 with a non-JSON body",
     async (provider) => {
       mockFetch.mockResolvedValueOnce(html());
@@ -537,7 +495,7 @@ describe("a body that is not the JSON the provider promised", () => {
     ["null", jsonNull],
     ["an array", jsonArray],
   ])("returns null for a userinfo body that is %s", async (_label, body) => {
-    for (const provider of ["google", "github", "discord"] as const) {
+    for (const provider of ["github", "discord"] as const) {
       errorSpy.mockClear();
       mockFetch.mockResolvedValueOnce(body());
 
@@ -553,7 +511,7 @@ describe("a body that is not the JSON the provider promised", () => {
     mockFetch.mockResolvedValueOnce(jsonNull());
 
     await expect(
-      exchangeOAuthCode("google", "c", "https://x/cb"),
+      exchangeOAuthCode("discord", "c", "https://x/cb"),
     ).resolves.toBeNull();
     expect(errorSpy.mock.calls[0][0]).toBe(
       "[oauth] token response was not a JSON object",
@@ -676,12 +634,14 @@ describe("failure logging", () => {
         jsonResponse({ error: "invalid_client" }, 401),
       );
 
-      expect(await exchangeOAuthCode("google", "c", "https://x/cb")).toBeNull();
+      expect(
+        await exchangeOAuthCode("discord", "c", "https://x/cb"),
+      ).toBeNull();
 
       const [message, ctx] = onlyLog();
       expect(message).toBe("[oauth] token endpoint returned an error status");
       expect(ctx).toEqual({
-        provider: "google",
+        provider: "discord",
         stage: "token",
         status: 401,
         providerError: "invalid_client",
@@ -728,11 +688,11 @@ describe("failure logging", () => {
     it("logs a 200 whose body is not JSON", async () => {
       mockFetch.mockResolvedValueOnce(new Response("<html>", { status: 200 }));
 
-      await exchangeOAuthCode("google", "c", "https://x/cb");
+      await exchangeOAuthCode("discord", "c", "https://x/cb");
 
       const [message, ctx] = onlyLog();
       expect(message).toBe("[oauth] token response was not JSON");
-      expect(ctx).toEqual({ provider: "google", stage: "token", status: 200 });
+      expect(ctx).toEqual({ provider: "discord", stage: "token", status: 200 });
     });
 
     it("logs a network failure with the Error, so the row keeps its stack", async () => {
@@ -766,14 +726,14 @@ describe("failure logging", () => {
         jsonResponse({ access_token: "tok-123" }, 200),
       );
 
-      await exchangeOAuthCode("google", "c", "https://x/cb");
+      await exchangeOAuthCode("discord", "c", "https://x/cb");
 
       expect(errorSpy).not.toHaveBeenCalled();
     });
   });
 
   describe("userinfo", () => {
-    it.each(["google", "github", "discord"] as const)(
+    it.each(["github", "discord"] as const)(
       "logs a %s userinfo answer that is not 2xx, with its status and error code",
       async (provider) => {
         mockFetch.mockResolvedValueOnce(
@@ -810,7 +770,7 @@ describe("failure logging", () => {
       });
     });
 
-    it.each(["google", "discord"] as const)(
+    it.each(["discord"] as const)(
       "logs a %s answer that carries no email",
       async (provider) => {
         mockFetch.mockResolvedValueOnce(jsonResponse({ id: "1" }, 200));
@@ -823,7 +783,7 @@ describe("failure logging", () => {
       },
     );
 
-    it.each(["google", "github", "discord"] as const)(
+    it.each(["github", "discord"] as const)(
       "logs a %s userinfo network failure with the Error",
       async (provider) => {
         const cause = new Error("socket hang up");
@@ -896,20 +856,20 @@ describe("failure logging", () => {
         jsonResponse(
           {
             error: "invalid_grant",
-            error_description: `The code ${CODE} is invalid for ${REDIRECT}, client google-secret`,
+            error_description: `The code ${CODE} is invalid for ${REDIRECT}, client discord-secret`,
             echoed_code: CODE,
           },
           400,
         ),
       );
 
-      await exchangeOAuthCode("google", CODE, REDIRECT);
+      await exchangeOAuthCode("discord", CODE, REDIRECT);
 
       const logged = everythingLogged();
       expect(logged).toContain("invalid_grant");
       expect(logged).not.toContain(CODE);
       expect(logged).not.toContain("STATE-DO-NOT-LOG");
-      expect(logged).not.toContain("google-secret");
+      expect(logged).not.toContain("discord-secret");
     });
 
     it("keeps an access token out of a userinfo failure that quotes it", async () => {
@@ -923,7 +883,7 @@ describe("failure logging", () => {
         ),
       );
 
-      await fetchOAuthUserInfo("google", TOKEN);
+      await fetchOAuthUserInfo("discord", TOKEN);
 
       const logged = everythingLogged();
       expect(logged).toContain("invalid_token");
@@ -947,8 +907,8 @@ describe("failure logging", () => {
         .mockResolvedValueOnce(jsonResponse({ error: { code: 401 } }, 401))
         .mockResolvedValueOnce(jsonResponse({ error: "x".repeat(200) }, 400));
 
-      await fetchOAuthUserInfo("google", TOKEN);
-      await exchangeOAuthCode("google", CODE, REDIRECT);
+      await fetchOAuthUserInfo("discord", TOKEN);
+      await exchangeOAuthCode("discord", CODE, REDIRECT);
 
       for (const [, ctx] of errorSpy.mock.calls) {
         expect(ctx).not.toHaveProperty("providerError");

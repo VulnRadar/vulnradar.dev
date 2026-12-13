@@ -26,8 +26,8 @@ import { NextResponse } from "next/server";
  * and logged. Reproducing a customer's bug never requires changing their
  * email.
  *
- * Linking a sign-in provider belongs on the same list. A Google, GitHub or
- * Discord identity attached to the account signs in with no password, so
+ * Linking a sign-in provider belongs on the same list. A GitHub or Discord
+ * identity attached to the account signs in with no password, so
  * linking staff's own identity would outlast the impersonation session and
  * nothing would attribute it to them afterwards.
  *

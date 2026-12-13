@@ -226,11 +226,10 @@ describe("InfoHint usage rules: every call site in app/ and components/", () => 
 });
 
 /**
- * Hand-rolled "icon opens a popover" buttons that predate InfoHint. The three
- * call sites in scan-summary.tsx are replaced by hint-scanner-ui; that cluster
- * deletes this entry in its last commit.
+ * Hand-rolled "icon opens a popover" buttons that predate InfoHint. Empty: the
+ * last two (scan-summary.tsx) moved to InfoHint, so any new one fails.
  */
-const HAND_ROLLED: string[] = ["components/scanner/scan-summary.tsx"];
+const HAND_ROLLED: string[] = [];
 
 /**
  * A `title` of 40 characters or more on an element that is not a control.
@@ -239,13 +238,7 @@ const HAND_ROLLED: string[] = ["components/scanner/scan-summary.tsx"];
  * moves the line does not break the list. Forty characters is where a title
  * stops being a label and becomes an explanation.
  */
-const HOVER_ONLY_TITLE: string[] = [
-  "components/assets/asset-row.tsx::Latest scan is private -- view",
-  "components/history/scan-tags.tsx::Detected automatically from th",
-  "components/profile/tabs/developer/api-keys-section.tsx::Created before scopes existed,",
-  "components/profile/tabs/developer/webhooks-section.tsx::The full address is visible to",
-  "components/shares/shares-row.tsx::Listed in the public /public-s",
-];
+const HOVER_ONLY_TITLE: string[] = [];
 
 describe("hand-rolled hint buttons (ratchet)", () => {
   it("recognises a button with an aria-label that holds a help icon", () => {

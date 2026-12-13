@@ -10,9 +10,9 @@ import {
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import { versioned } from "@/lib/api/v4/wrap";
 import type { OpName } from "@/lib/api/v4/types";
-import { GET as reputationGET } from "@/app/api/v3/scan/reputation/route";
-import { GET as meGET } from "@/app/api/v3/auth/me/route";
-import { GET as statusGET } from "@/app/api/v3/scan/status/[id]/route";
+import { GET as reputationGET } from "@/app/api/v4/scan/reputation/route";
+import { GET as meGET } from "@/app/api/v4/auth/me/route";
+import { GET as statusGET } from "@/app/api/v4/scan/status/[id]/route";
 import { describeIntegration, createUser } from "./_db";
 
 // There is no request scope in a test to read the caller's address from.
@@ -236,5 +236,20 @@ describeIntegration("API key version and client telemetry", () => {
       .map((row) => row.keyId)
       .filter((id) => ours.has(id));
     expect(noClient).toEqual([onV3NoClient.id]);
+  });
+
+  it("leaves out an expired key, which can no longer call anything", async () => {
+    const live = await createKey();
+    const expired = await createKey();
+    await pool.query(
+      "UPDATE api_keys SET expires_at = NOW() - INTERVAL '1 day' WHERE id = $1",
+      [expired.id],
+    );
+
+    const ids = (await listApiKeysByVersionUsage({ limit: 500 })).map(
+      (row) => row.keyId,
+    );
+    expect(ids).toContain(live.id);
+    expect(ids).not.toContain(expired.id);
   });
 });

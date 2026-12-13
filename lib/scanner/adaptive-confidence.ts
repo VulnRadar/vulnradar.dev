@@ -1,30 +1,25 @@
 /**
- * Post-processing pass that discounts a finding's confidence when its
- * check has a real, statistically meaningful false-positive rate from
- * user feedback (scan_finding_feedback, aggregated in
- * lib/scanner/check-accuracy.ts) -- closing the loop the admin Engine
- * Feedback panel's "Check Accuracy" table already surfaces but, until
- * now, never applied automatically.
+ * The finalise pass that writes every finding's confidence and its reasons
+ * (lib/scanner/confidence.ts): the evidence the check stands on
+ * (lib/scanner/evidence-class.ts), then what people's verdicts on that check
+ * say (scan_finding_feedback, aggregated in lib/scanner/check-accuracy.ts).
  *
- * Deliberately conservative: a check only ever gets touched once it
- * crosses the EXACT same "flagged" rule the admin panel already uses
+ * The history factor is deliberately conservative: a check is only discounted
+ * once it crosses the EXACT same "flagged" rule the admin panel already uses
  * (isFlaggedNoisy: ENGINE_FEEDBACK_MIN_SAMPLE_SIZE +
- * ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT, counted in distinct people, with
- * a floor of distinct accounts under the sample size),
- * so a check with too little feedback, or a normal/low false-positive
- * rate, is never adjusted -- this only kicks in for a check an admin
- * would already see flagged as noisy. The discount itself is
- * proportional: `confidence * (1 - falsePositiveRate / 100)`, so a check
- * flagged at a 40% false-positive rate has its findings' confidence
- * multiplied by 0.6, never floored below 0.
+ * ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT, counted in hosts from people's
+ * verdicts only, never the AI verifier's, with three accounts behind it). The
+ * discount is proportional, `confidence * (1 - falsePositiveRate / 100)`, and
+ * never goes below CONFIDENCE_FLOOR. ADAPTIVE_CONFIDENCE_ENABLED switches the
+ * history factor off; the evidence factor is written either way.
  *
  * The per-check accuracy map is cached in-memory with a TTL: feedback
  * accumulates slowly (human submissions), so recomputing the full
  * scan_finding_feedback aggregation on every single scan would be one
  * more full table scan per scan for no real benefit. Fail-open by
  * construction, matching every other post-processing pass in this
- * codebase (cve-enrichment.ts, cvss.ts): any failure here returns
- * findings unmodified rather than failing the scan.
+ * codebase (cve-enrichment.ts, cvss.ts): a failure in the history lookup
+ * leaves the evidence-only score rather than failing the scan.
  */
 
 import { getSetting } from "@/lib/config/runtime-config";
@@ -34,8 +29,17 @@ import {
   isFlaggedNoisy,
 } from "./check-accuracy";
 import type { CheckAccuracyCounts } from "./check-accuracy";
+import { applyCheckOverrides } from "./check-overrides";
+import { combineConfidence, methodForLegacyType } from "./confidence";
+import type { HistoryInput } from "./confidence";
+import { resolveEvidence } from "./evidence-class";
+import { getCheckDef } from "./registry";
+import { pageChecks } from "./checks/page-checks";
+import type { PageCheck } from "./check-types";
 import type { Vulnerability } from "./types";
 import { APP_NAME } from "@/lib/config/constants";
+
+export { CONFIDENCE_FLOOR } from "./confidence";
 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1h
 
@@ -70,48 +74,101 @@ export function _resetCheckAccuracyCacheForTests(): void {
   cache = null;
 }
 
+const pageCheckById = new Map<string, PageCheck>(
+  pageChecks.map((c) => [c.id, c]),
+);
+
+/** The evidence one finding stands on, from its check's method and calibration. */
+export function evidenceOf(finding: Vulnerability): {
+  confidence: number;
+  reason: string;
+} {
+  const checkId = extractCheckId(finding.id);
+  const pageCheck = pageCheckById.get(checkId);
+  const def = pageCheck ? undefined : getCheckDef(checkId);
+  const method = pageCheck
+    ? pageCheck.method
+    : def
+      ? methodForLegacyType(def.type)
+      : undefined;
+  // A finding scored before keeps its evidence number, not its shown one.
+  const said =
+    finding.confidenceFactors?.find((f) => f.source === "evidence")?.effect ??
+    finding.confidence;
+  return resolveEvidence(checkId, method, said, finding, pageCheck);
+}
+
 /**
- * Discounts confidence on any finding whose check is currently flagged
- * (real, sufficient-sample false-positive rate). Findings for checks with
- * no feedback, insufficient feedback, or a normal false-positive rate are
- * returned unchanged (same object reference). A finding with no
- * confidence set at all is left alone -- there's nothing to adjust.
+ * A finding stored before findings carried their reasons, with the evidence
+ * number a legacy registry check would be given today. The registry used to
+ * keep its own per-type table (body-pattern 70, url-check 82, combined 85) and
+ * now reads METHOD_CONFIDENCE, so grading an old scan on its stored numbers
+ * next to a new scan of the same page would grade the engine's change, not the
+ * site's. Findings that already carry an evidence factor, and checks that are
+ * not legacy registry checks, are returned as they are.
+ */
+export function withCurrentEvidence(finding: Vulnerability): Vulnerability {
+  if (finding.confidenceFactors?.some((f) => f.source === "evidence")) {
+    return finding;
+  }
+  const checkId = extractCheckId(finding.id);
+  if (pageCheckById.has(checkId)) return finding;
+  const def = getCheckDef(checkId);
+  if (!def) return finding;
+  const { confidence } = resolveEvidence(
+    def.id,
+    methodForLegacyType(def.type),
+    undefined,
+    { evidence: finding.evidence },
+  );
+  return { ...finding, confidence };
+}
+
+/**
+ * Writes `confidence` and `confidenceFactors` on every finding. The admin's
+ * explicit per-check overrides (check-overrides.ts: hide a check or show it as
+ * info until a date) are applied first, in the same pass, and whether or not
+ * adaptive confidence is switched on.
  */
 export async function applyAdaptiveConfidence(
-  findings: Vulnerability[],
+  input: Vulnerability[],
 ): Promise<Vulnerability[]> {
-  if (findings.length === 0) return findings;
+  if (input.length === 0) return input;
+  const findings = await applyCheckOverrides(input);
 
+  let historyOf: (finding: Vulnerability) => HistoryInput | null = () => null;
   try {
-    if (!(await getSetting("ADAPTIVE_CONFIDENCE_ENABLED"))) return findings;
-
-    const [minSampleSize, thresholdPercent, accuracyMap] = await Promise.all([
-      getSetting("ENGINE_FEEDBACK_MIN_SAMPLE_SIZE"),
-      getSetting("ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT"),
-      getCachedCheckAccuracy(),
-    ]);
-    if (accuracyMap.size === 0) return findings;
-
-    return findings.map((finding) => {
-      if (finding.confidence === undefined) return finding;
-      const accuracy = accuracyMap.get(extractCheckId(finding.id));
-      if (!accuracy) return finding;
-
-      if (!isFlaggedNoisy(accuracy, { minSampleSize, thresholdPercent })) {
-        return finding;
-      }
-
-      const confidence = Math.max(
-        0,
-        Math.round(finding.confidence * (1 - accuracy.falsePositiveRate / 100)),
-      );
-      return { ...finding, confidence };
-    });
+    if (await getSetting("ADAPTIVE_CONFIDENCE_ENABLED")) {
+      const [minSampleSize, thresholdPercent, accuracyMap] = await Promise.all([
+        getSetting("ENGINE_FEEDBACK_MIN_SAMPLE_SIZE"),
+        getSetting("ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT"),
+        getCachedCheckAccuracy(),
+      ]);
+      historyOf = (finding) => {
+        const counts = accuracyMap.get(extractCheckId(finding.id));
+        return counts
+          ? {
+              counts,
+              flagged: isFlaggedNoisy(counts, {
+                minSampleSize,
+                thresholdPercent,
+              }),
+            }
+          : null;
+      };
+    }
   } catch (err) {
     console.error(
-      `[${APP_NAME}] adaptive-confidence: pass failed (non-fatal):`,
+      `[${APP_NAME}] adaptive-confidence: history lookup failed, scoring on evidence only (non-fatal):`,
       err instanceof Error ? err.message : err,
     );
-    return findings;
   }
+
+  return findings.map((finding) => ({
+    ...finding,
+    ...combineConfidence(finding, {
+      evidence: evidenceOf(finding),
+      history: historyOf(finding),
+    }),
+  }));
 }

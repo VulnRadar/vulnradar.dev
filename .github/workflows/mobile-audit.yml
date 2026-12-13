@@ -1,0 +1,83 @@
+name: Mobile audit
+
+# Measures the pages in scripts/qa/mobile-audit/budgets.json in a headless
+# Chrome with a phone's emulation, at 360x740 and 390x844, against a host you
+# give it: the layout viewport must equal the device width, nothing may stick
+# out past the right edge unclipped, and the small-target, small-type and
+# small-input counts may not rise above their budgets. The job summary carries
+# the table and the screenshots are uploaded.
+#
+# Started by hand only: no schedule, no push or pull request trigger, no
+# secrets. The harness does plain GETs and scrolls; it submits nothing. Give it
+# a host the project runs (a staging or preview deployment, or a self-hosted
+# instance), never anybody else's.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Origin to measure, scheme and host only (a host you run)"
+        type: string
+        required: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Nothing at the top level: the job states its own scopes.
+permissions: {}
+
+jobs:
+  audit:
+    name: Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check the target
+        # The input goes through the environment, never into the script text.
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$BASE_URL" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?/?$'; then
+            echo "base_url must be an origin: https:// or http://, then a host, and nothing else" >&2
+            exit 1
+          fi
+
+      - name: Measure at 360x740 and 390x844
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -euo pipefail
+          # A page that fails at one width must not cost the measurements of the other.
+          rc=0
+          for vp in 360x740 390x844; do
+            node scripts/qa/mobile-audit/run.mjs --base "$BASE_URL" --vp "$vp" --tag ci || rc=1
+          done
+          exit "$rc"
+
+      - name: Summarise
+        if: ${{ always() }}
+        run: node scripts/qa/mobile-audit/summarize.mjs --tag ci
+
+      - name: Upload measurements and screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-audit
+          path: .mobile-audit/
+          retention-days: 14
+          if-no-files-found: warn

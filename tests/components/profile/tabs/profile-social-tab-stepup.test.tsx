@@ -3,7 +3,7 @@
  * Linking a sign-in provider adds a permanent way into the account. An
  * account with a password confirms it first (ProviderReauthDialog); one
  * without used to go straight to the provider on its session alone, so a
- * stolen session could attach the attacker's own Google, GitHub or Discord
+ * stolen session could attach the attacker's own GitHub or Discord
  * and keep access after the owner signed out everywhere. The Social tab now
  * puts the mailed step-up in front of Link and Connect for such an account.
  */
@@ -34,7 +34,7 @@ const { API } = await import("@/lib/config/client-constants");
 const { ProviderStepUpDialog } =
   await import("@/components/profile/tabs/profile-social-tab");
 
-const START = "/api/v3/auth/oauth/google?action=link";
+const START = "/api/v3/auth/oauth/github?action=link";
 const mockFetch = vi.fn();
 
 function reply(body: unknown, statusCode = 200) {
@@ -66,7 +66,7 @@ describe("ProviderStepUpDialog", () => {
   it("asks for the mailed code, not a password, and holds Continue until it is in", () => {
     render(
       <ProviderStepUpDialog
-        label="Google"
+        label="GitHub"
         startUrl={START}
         onClose={() => undefined}
       />,
@@ -85,13 +85,13 @@ describe("ProviderStepUpDialog", () => {
         return reply({ maskedEmail: "oa***@example.com" });
       }
       if (url === API.AUTH.TWO_FA.VERIFY) return reply({ success: true });
-      return reply({ url: "https://accounts.google.com/o/oauth2/auth?x=1" });
+      return reply({ url: "https://github.com/login/oauth/authorize?x=1" });
     });
     const onStarted = vi.fn();
 
     render(
       <ProviderStepUpDialog
-        label="Google"
+        label="GitHub"
         startUrl={START}
         onStarted={onStarted}
         onClose={() => undefined}

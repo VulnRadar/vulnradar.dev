@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/v1/items",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "{\"items\":[]}"
+}

@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useState, useId, useMemo } from "react";
 import {
   Key,
   ShieldCheck,
@@ -44,8 +42,10 @@ import {
   Sparkles,
   Coins,
 } from "lucide-react";
+import Link from "next/link";
+import { useState, useId, useMemo } from "react";
+
 import { FaGithub, FaDiscord } from "react-icons/fa";
-import { FcGoogle } from "react-icons/fc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -59,6 +59,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import {
   STAFF_ROLE_LABELS,
@@ -81,6 +82,7 @@ import {
   type AffectedUser,
 } from "@/components/shared/save-confirmation-modal";
 import type { UserDetail, BadgeDef } from "@/components/admin/types";
+import { focus } from "@/lib/ui/animations";
 import { formatRelativeTime } from "@/components/admin/utils";
 import { scanStatusPill } from "@/components/admin/scans/scan-status";
 import {
@@ -94,19 +96,20 @@ import {
   ActionCard,
   AdminMobileToc,
   AdminMobileTocTrigger,
-  Skeleton,
-  StatBar,
-  StatBarSkeleton,
+  StatCards,
   StatusPill,
   EmptyState,
   type AdminTocItem,
 } from "@/components/admin/shared";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 import { AdminReauthDialog } from "@/components/admin/shared/admin-reauth-dialog";
 import { StaffSecondFactorDialog } from "@/components/admin/shared/staff-second-factor-dialog";
 import { useAdminPermissions } from "@/components/admin/hooks";
 import { GiftSubscriptionModal } from "./gift-subscription-modal";
 import { AccountHistory } from "./account-history";
 import { UsageReadout } from "./usage-readout";
+import { BillingCard } from "./billing-card";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { Textarea } from "@/components/ui/textarea";
@@ -137,13 +140,14 @@ interface UserDetailPanelProps {
     error?: string;
     change?: { field: string; oldValue: string; newValue: string };
     secondFactor?: unknown;
+    stepUp?: boolean;
   }>;
   callerRole: string;
   /** The signed-in staff member's own id; null until the session has loaded. */
   callerId: number | null;
   /**
    * meHasPassword(me) for the signed-in staff member. An account created
-   * through Google, GitHub or Discord has none, so the password-gated actions
+   * through GitHub or Discord has none, so the password-gated actions
    * confirm with a code mailed to it instead of a password field it has
    * nothing to type into. Defaults to true, which only means the password
    * field is shown and the server still decides.
@@ -236,6 +240,9 @@ export function UserDetailPanel({
   onBadgesChanged,
 }: UserDetailPanelProps) {
   const u = detail.user;
+  // The owned teams with other members that the delete route would refuse
+  // over. Null for a role that cannot read other tenants' teams.
+  const blockingTeams = detail.blockingTeams ?? [];
   const perms = useAdminPermissions(callerRole);
   const caller = { id: callerId, role: callerRole };
   const acting: ActingContext = {
@@ -480,7 +487,12 @@ export function UserDetailPanel({
     notifyUser: boolean,
     password?: string,
     totpCode?: string,
-  ): Promise<{ ok: boolean; error?: string; secondFactor?: unknown }> => {
+  ): Promise<{
+    ok: boolean;
+    error?: string;
+    secondFactor?: unknown;
+    stepUp?: boolean;
+  }> => {
     if (!pendingSupportAction) return { ok: true };
     const result = await onAction(u.id, pendingSupportAction.action, {
       ...pendingSupportAction.extraPayload,
@@ -561,7 +573,11 @@ export function UserDetailPanel({
     for (const [action, extra] of steps) {
       const result = await onAction(u.id, action, extra, quiet);
       if (!result.ok) {
-        outcome = { ok: false, error: result.error };
+        outcome = {
+          ok: false,
+          error: result.error,
+          ...(result.stepUp ? { stepUp: true } : {}),
+        };
         break;
       }
       written = true;
@@ -652,6 +668,7 @@ export function UserDetailPanel({
     ...(perms.canBanUsers
       ? [{ id: "account-management", label: "Account Management" }]
       : []),
+    ...(detail.billing ? [{ id: "billing", label: "Billing" }] : []),
     ...(perms.canManageStaff || perms.canManageBadges
       ? [{ id: "roles-badges", label: "Staff Role & Badges" }]
       : []),
@@ -668,10 +685,7 @@ export function UserDetailPanel({
   return (
     <div className="flex flex-col gap-6">
       {/* Back + header card */}
-      <Card
-        id="profile-overview"
-        className="border-border/50 bg-card/50 overflow-hidden"
-      >
+      <Card id="profile-overview" className="overflow-hidden">
         <CardContent className="p-5">
           {/* Stacks below sm. This was one row at every width, and the
               action column is shrink-0, so on a phone the identity block was
@@ -784,25 +798,31 @@ export function UserDetailPanel({
           </div>
 
           {detailLoading ? (
-            <div
-              role="status"
-              aria-live="polite"
-              aria-label="Loading user details"
-            >
-              {/* Matches the StatBar the loaded state renders. It used to be
-                  a 4-up grid of bordered icon tiles, which is not the shape
-                  that arrives, so the card reflowed as the request landed. */}
-              <div className="mt-5">
-                <StatBarSkeleton segments={4} />
+            <SkeletonRegion label="Loading user details">
+              {/* Matches the StatCards the loaded state renders: four nested
+                  cards, then the Security chips under a rule. */}
+              <div data-skeleton-section="stats" className="mt-5">
+                <StatCardsSkeleton nested cards={4} />
               </div>
-              <div className="mt-4 pt-4 border-t border-border/50">
-                <Skeleton className="h-2.5 w-16 mb-2.5" />
+              <div
+                data-skeleton-section="security"
+                className="mt-4 border-t border-border/50 pt-4"
+              >
+                <SkeletonBlock width={64} height={16} className="mb-2.5" />
                 <div className="flex flex-wrap gap-2">
-                  <Skeleton className="h-6 w-24 rounded-full" />
-                  <Skeleton className="h-6 w-20 rounded-full" />
+                  <SkeletonBlock
+                    width={96}
+                    height={32}
+                    className="rounded-full"
+                  />
+                  <SkeletonBlock
+                    width={80}
+                    height={32}
+                    className="rounded-full"
+                  />
                 </div>
               </div>
-            </div>
+            </SkeletonRegion>
           ) : (
             <>
               {/* Quick stats. This was a hand-rolled 4-up grid of bordered
@@ -813,46 +833,35 @@ export function UserDetailPanel({
                   screens agree. --severity-medium was also doing duty as a
                   decorative tone on "API Keys"; severity tokens encode how bad
                   a scan finding is, not how many keys someone has. */}
-              <div className="mt-5">
-                <StatBar
+              <div data-skeleton-section="stats" className="mt-5">
+                <StatCards
+                  nested
                   items={[
                     {
                       label: "Scans",
                       value: Number(u.scan_count),
-                      icon: Activity,
-                      tone: "primary",
                     },
                     {
                       label: "API Keys",
                       value: Number(u.api_key_count),
-                      icon: Key,
-                      tone: "orange",
                     },
                     {
                       label: "Sessions",
                       value: Number(u.session_count),
-                      icon: Globe,
-                      tone: "success",
                     },
                     {
                       label: "Joined",
-                      value: new Date(u.created_at).toLocaleDateString(
-                        "en-US",
-                        {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      ),
-                      icon: Clock,
-                      tone: "muted",
+                      value: formatDate(u.created_at),
                     },
                   ]}
                 />
               </div>
 
               {/* Security status */}
-              <div className="mt-4 pt-4 border-t border-border/50">
+              <div
+                data-skeleton-section="security"
+                className="mt-4 pt-4 border-t border-border/50"
+              >
                 <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Security
                 </p>
@@ -920,15 +929,9 @@ export function UserDetailPanel({
                   Connected Accounts
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {u.google_id ? (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50">
-                      <FcGoogle className="h-3 w-3" aria-hidden="true" />
-                      {u.google_email ?? u.google_name ?? "Google linked"}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
-                      <FcGoogle className="h-3 w-3" aria-hidden="true" />
-                      No Google sign-in
+                  {u.google_removed_pending && (
+                    <div className="flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
+                      Signed in with Google before 4.0; no password set yet
                     </div>
                   )}
                   {u.github_id ? (
@@ -956,9 +959,7 @@ export function UserDetailPanel({
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/10 border border-foreground/25">
                         <FaGithub className="h-3 w-3" aria-hidden="true" />
                         {u.github_name ?? u.github_email ?? "GitHub sign-in"}
-                        <span className="opacity-70">
-                          &middot; id {u.github_id}
-                        </span>
+                        <span className="opacity-70">id {u.github_id}</span>
                       </div>
                     )
                   ) : (
@@ -971,7 +972,7 @@ export function UserDetailPanel({
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/10 border border-foreground/25">
                       <FaGithub className="h-3 w-3" aria-hidden="true" />
                       {detail.githubRepoConnection.github_username}
-                      <span className="opacity-70">&middot; repo access</span>
+                      <span className="opacity-70">repo access</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
@@ -984,14 +985,14 @@ export function UserDetailPanel({
                       <FaDiscord className="h-3 w-3" aria-hidden="true" />
                       {detail.discordConnection.discord_username}
                       {detail.discordConnection.guild_joined && (
-                        <span className="opacity-70">&middot; in server</span>
+                        <span className="opacity-70">in server</span>
                       )}
                     </div>
                   ) : u.discord_id ? (
                     // Discord SIGN-IN with no discord_connections row: created
                     // by "Sign in with Discord" (users.discord_id set) without
                     // ever going through the server-join connect flow. Mirrors
-                    // the google_id / github_id sign-in chips above so a
+                    // the github_id sign-in chip above so a
                     // Discord-signup account no longer reads as unlinked.
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#5865F2]/10 border border-[#5865F2]/25 text-[#5865F2]">
                       <FaDiscord className="h-3 w-3" aria-hidden="true" />
@@ -1021,7 +1022,7 @@ export function UserDetailPanel({
 
       {/* Account Management - admin/mod can edit */}
       {!detailLoading && perms.canBanUsers && (
-        <Card id="account-management" className="border-border/50 bg-card/50">
+        <Card id="account-management">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -1118,6 +1119,12 @@ export function UserDetailPanel({
         </Card>
       )}
 
+      {/* Null for a role without VIEW_BILLING_OVERVIEW: the server leaves the
+          amounts and payments out of the record. */}
+      {!detailLoading && detail.billing && (
+        <BillingCard user={u} billing={detail.billing} />
+      )}
+
       {/* Role + Badge management. Gated on the permissions these controls
           actually exercise (EDIT_USER_ROLE for the role change,
           CREATE_BADGE for the badge editor), not on DELETE_USER, which is
@@ -1131,7 +1138,7 @@ export function UserDetailPanel({
         >
           {/* Staff Role */}
           {perms.canManageStaff && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Shield className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -1164,7 +1171,7 @@ export function UserDetailPanel({
 
           {/* Badges */}
           {perms.canManageBadges && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Award className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -1635,7 +1642,7 @@ export function UserDetailPanel({
 
       {/* Admin Notes */}
       {!detailLoading && (
-        <Card id="admin-notes" className="border-border/50 bg-card/50">
+        <Card id="admin-notes">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <StickyNote className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -1772,7 +1779,7 @@ export function UserDetailPanel({
 
       {/* Support actions */}
       {!detailLoading && (
-        <Card id="support-actions" className="border-border/50 bg-card/50">
+        <Card id="support-actions">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <UserCog className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -2000,11 +2007,9 @@ export function UserDetailPanel({
                         Password reset is unavailable for this user
                       </p>
                       <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                        This user has two-factor authentication enabled, so an
-                        admin can&apos;t reset their password. For account
-                        recovery, they need to use their own backup codes or
-                        their own account recovery flow. Admins can&apos;t
-                        remove a user&apos;s 2FA either, for the same reason.
+                        Two-factor is on, so an admin can&apos;t reset the
+                        password or remove 2FA. The user recovers with their own
+                        backup codes.
                       </p>
                     </div>
                   </div>
@@ -2476,7 +2481,7 @@ export function UserDetailPanel({
                         acting={acting}
                         icon={CrownIcon}
                         label="Edit Gift Subscription"
-                        description={`${getPlanById(u.gifted_plan)?.name || u.gifted_plan} · expires ${new Date(u.gift_end_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
+                        description={`${getPlanById(u.gifted_plan)?.name || u.gifted_plan}, expires ${formatDate(u.gift_end_date)}`}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={
@@ -2523,7 +2528,7 @@ export function UserDetailPanel({
                       queueSupportAction(
                         "gift_subscription",
                         "Gift Subscription",
-                        `Gift ${getPlanById(plan)?.name || plan} plan to ${u.name || u.email} until ${new Date(endDate).toLocaleDateString()}`,
+                        `Gift ${getPlanById(plan)?.name || plan} plan to ${u.name || u.email} until ${formatDate(endDate)}`,
                         "default",
                         { giftPlan: plan, giftEndDate: endDate },
                       );
@@ -2697,7 +2702,12 @@ export function UserDetailPanel({
                 <GatedActionCard
                   icon={Trash2}
                   label="Delete Account"
-                  description="Permanently remove user"
+                  description={
+                    blockingTeams.length > 0
+                      ? "Blocked: owns a team with other members"
+                      : "Permanently remove user"
+                  }
+                  disabled={blockingTeams.length > 0}
                   color="text-destructive"
                   bg="bg-destructive/10"
                   variant="danger"
@@ -2723,6 +2733,32 @@ export function UserDetailPanel({
                 />
               )}
             </div>
+            {perms.canDeleteUsers && blockingTeams.length > 0 && (
+              <InlineAlert tone="warning" live="off" className="mt-3">
+                <p>
+                  Deleting this account is refused while it owns{" "}
+                  {blockingTeams.length === 1
+                    ? "a team other people are in"
+                    : "teams other people are in"}
+                  , because the team and its shared scans would go with it.
+                  Transfer ownership to another member from the Teams tab, or
+                  delete the team, first.
+                </p>
+                <ul className="mt-2 flex flex-col gap-1">
+                  {blockingTeams.map((team) => (
+                    <li key={team.id}>
+                      <Link
+                        href={`${ROUTES.ADMIN}?tab=teams`}
+                        className={`-my-1.5 inline-block rounded-sm py-1.5 font-medium underline underline-offset-2 ${focus.ring}`}
+                      >
+                        {team.name}
+                      </Link>
+                      , {pluralize(team.memberCount, "member")}
+                    </li>
+                  ))}
+                </ul>
+              </InlineAlert>
+            )}
           </CardContent>
         </Card>
       )}
@@ -2740,7 +2776,7 @@ export function UserDetailPanel({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Recent Scans */}
           {hasStaffPermission(callerRole, STAFF_PERMISSIONS.VIEW_ALL_SCANS) && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Activity
@@ -2807,18 +2843,11 @@ export function UserDetailPanel({
                                   findings
                                 </span>
                               )}
-                              <span aria-hidden="true">&middot;</span>
                               <span>{scan.source}</span>
                             </div>
                           </div>
                           <span className="text-[11px] text-muted-foreground shrink-0">
-                            {new Date(scan.scanned_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "short",
-                                day: "numeric",
-                              },
-                            )}
+                            {formatMonthDay(scan.scanned_at)}
                           </span>
                         </Link>
                       );
@@ -2840,7 +2869,7 @@ export function UserDetailPanel({
             callerRole,
             STAFF_PERMISSIONS.VIEW_USER_API_KEYS,
           ) && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Key className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -2932,7 +2961,7 @@ export function UserDetailPanel({
           )}
 
           {/* Webhooks */}
-          <Card className="border-border/50 bg-card/50">
+          <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Webhook className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -2989,7 +3018,7 @@ export function UserDetailPanel({
             callerRole,
             STAFF_PERMISSIONS.VIEW_USER_SESSIONS,
           ) && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Globe className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -3021,8 +3050,8 @@ export function UserDetailPanel({
                           <p className="text-[11px] text-muted-foreground truncate">
                             <span className="font-mono">
                               {session.ip_address || "Unknown IP"}
-                            </span>{" "}
-                            &middot;{" "}
+                            </span>
+                            {", "}
                             {session.user_agent
                               ? session.user_agent.length > 40
                                 ? `${session.user_agent.slice(0, 40)}…`
@@ -3031,11 +3060,7 @@ export function UserDetailPanel({
                           </p>
                         </div>
                         <span className="text-[11px] text-muted-foreground shrink-0">
-                          expires{" "}
-                          {new Date(session.expires_at).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
+                          expires {formatMonthDay(session.expires_at)}
                         </span>
                       </div>
                     ))}

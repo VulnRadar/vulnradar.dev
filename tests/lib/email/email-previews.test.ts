@@ -61,6 +61,9 @@ async function renderAll(): Promise<Rendered[]> {
       text: t.text,
       html: t.html,
       preheader: t.preheader,
+      // The builder's own name, as sendNotificationEmail passes it, so the
+      // header label under test is the one a real message carries.
+      template: t.template,
       ...(gated
         ? { unsubscribeToken: "11111111-2222-3333-4444-555555555555" }
         : {}),

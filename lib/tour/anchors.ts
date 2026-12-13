@@ -11,9 +11,10 @@
  *
  * So anchors are declared here as a closed set. A step references a KEY of this
  * object, which makes a rename a type error rather than a dead selector, and
- * tests/lib/tour/anchors.test.ts asserts that every VALUE in it actually
- * appears as `data-tour="..."` somewhere under app/ or components/. Between the
- * two, an anchor cannot drift out of the product without something going red.
+ * tests/lib/tour/steps.test.ts asserts that every anchor a step uses appears as
+ * `data-tour="..."` in the source of the component that renders that tour's
+ * page. Between the two, an anchor cannot drift out of the product without
+ * something going red.
  *
  * The values are what land in the DOM. They are kebab-case and stable: they are
  * effectively a public contract with the markup, so renaming one means editing
@@ -57,6 +58,10 @@ export const TOUR_ANCHORS = {
   findingEvidence: "finding-evidence",
   findingFix: "finding-fix",
   findingTriage: "finding-triage",
+  findingRecheck: "finding-recheck",
+
+  // The dashboard's card for sites kept under watch.
+  watchCard: "watch-card",
 
   // History.
   historyTabs: "history-tabs",
@@ -77,17 +82,33 @@ export const TOUR_ANCHORS = {
   comparePicker: "compare-picker",
   compareDiff: "compare-diff",
 
-  // Teams.
+  // Teams. teamsList is the list of teams, teamsMembers the member and
+  // invitation list inside one open team: only one of them is on screen.
   teamsList: "teams-list",
+  teamsMembers: "teams-members",
 
-  // The AI assistant. Its launcher is fixed to the corner of every page, so
-  // unlike everything else on this list it is not somewhere the tour has to
-  // navigate to: it is already there, which is exactly why it needed
-  // explaining rather than hiding. See lib/tour/tour-chrome.ts.
+  // The three developer sub-tabs under Profile. The form anchors are the
+  // block that creates the thing, and the list anchors the rows already made,
+  // so an account with nothing yet skips the list step instead of pointing at
+  // an empty state.
+  apiKeysCreate: "api-keys-create",
+  apiKeysList: "api-keys-list",
+  schedulesForm: "schedules-form",
+  schedulesList: "schedules-list",
+  webhooksForm: "webhooks-form",
+  webhooksList: "webhooks-list",
+
+  // Admin. adminNav is on both the desktop sidebar and the phone section
+  // button, and resolveAnchor picks whichever is visible.
+  adminNav: "admin-nav",
+  adminContent: "admin-content",
+
+  // The AI assistant. No tour points at these any more: the launcher is hidden
+  // while a tour runs (lib/tour/tour-chrome.ts). They stay because the widget
+  // still carries them.
   chatLauncher: "chat-launcher",
   chatPanel: "chat-panel",
   chatComposer: "chat-composer",
-  chatCommands: "chat-commands",
 
   // Profile, which is also where the developer surfaces live. Only the tab
   // rail and the content column are anchored: the panels inside it belong to

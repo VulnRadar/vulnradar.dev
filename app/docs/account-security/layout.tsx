@@ -30,12 +30,12 @@ export default async function Layout({
         items={[
           { name: "Home", path: "/" },
           { name: "Docs", path: "/docs" },
-          { name: "Account Security", path: "/docs/account-security" },
+          { name: "Account and sign-in", path: "/docs/account-security" },
         ]}
         nonce={nonce}
       />
       <TechArticleStructuredData
-        title={"Account Security"}
+        title={"Account and sign-in"}
         description={
           "Turn on two-factor authentication, review and revoke active sessions and trusted devices, link OAuth providers, and export or delete your account data."
         }

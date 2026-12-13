@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PLANS, type PlanId, type PlanLimits } from "@/lib/billing/catalog";
-import { API } from "@/lib/config/client-constants";
+import { API, BILLING_ENABLED } from "@/lib/config/client-constants";
 
 export type AllPlanLimits = Record<PlanId, PlanLimits>;
 
@@ -51,6 +51,54 @@ export function parsePlanLimits(data: unknown): AllPlanLimits {
   return out;
 }
 
+// One request per page load, shared by every hook instance. A scan result puts
+// an upgrade modal behind each re-runnable panel (DNS, ports, screenshot) and
+// the pricing and checkout pages read the same numbers, so a per-instance fetch
+// sent four to six identical requests, and a table that rendered the catalog
+// first visibly swapped to the live numbers after paint.
+const CACHE_TTL_MS = 5 * 60_000;
+
+let pending: Promise<AllPlanLimits | null> | null = null;
+let loaded: { limits: AllPlanLimits; at: number } | null = null;
+
+/**
+ * Fetch the live limits once and hand every caller the same promise. Resolves
+ * to null when they cannot be fetched, and forgets the failure, so the next
+ * caller tries again instead of the session keeping the catalog.
+ */
+export function loadPlanLimits(
+  now: number = Date.now(),
+): Promise<AllPlanLimits | null> {
+  if (loaded && now - loaded.at < CACHE_TTL_MS) {
+    return Promise.resolve(loaded.limits);
+  }
+  if (pending) return pending;
+  // Derived from API.BILLING rather than written out, so the api version
+  // segment keeps exactly one definition.
+  const request: Promise<AllPlanLimits | null> = fetch(
+    `${API.BILLING}/plan-limits`,
+  )
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (!data) return null;
+      const limits = parsePlanLimits(data);
+      loaded = { limits, at: now };
+      return limits;
+    })
+    .catch(() => null)
+    .finally(() => {
+      if (pending === request) pending = null;
+    });
+  pending = request;
+  return request;
+}
+
+/** Forget what was fetched. For tests: nothing in the app needs it. */
+export function resetPlanLimitsCache(): void {
+  pending = null;
+  loaded = null;
+}
+
 /**
  * Every plan's limits, resolved live from the admin-editable billing settings
  * rather than read out of the shipped catalog.
@@ -61,24 +109,19 @@ export function parsePlanLimits(data: unknown): AllPlanLimits {
  * the two disagreeing with no signal (AUDIT-011#drift-10). Falls back to the
  * catalog until the fetch resolves, so first paint and a failed fetch both
  * render today's values instead of nothing.
+ *
+ * With billing switched off (a self-hosted deployment) nothing quotes a price,
+ * so nothing is fetched.
  */
 export function usePlanLimits(): AllPlanLimits {
   const [limits, setLimits] = useState<AllPlanLimits>(CATALOG_PLAN_LIMITS);
 
   useEffect(() => {
+    if (!BILLING_ENABLED) return;
     let cancelled = false;
-    // Derived from API.BILLING rather than written out, so the api version
-    // segment keeps exactly one definition. Worth a real API map entry once
-    // lib/config/client-constants.ts is free to edit.
-    fetch(`${API.BILLING}/plan-limits`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        setLimits(parsePlanLimits(data));
-      })
-      .catch(() => {
-        /* keep the shipped catalog values */
-      });
+    void loadPlanLimits().then((live) => {
+      if (!cancelled && live) setLimits(live);
+    });
     return () => {
       cancelled = true;
     };

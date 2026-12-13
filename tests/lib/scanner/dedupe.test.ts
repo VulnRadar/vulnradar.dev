@@ -31,7 +31,9 @@ function finding(
 
 describe("checkIdOf", () => {
   it("recovers the check id from a stable finding id", () => {
-    expect(checkIdOf(finding("sri-missing"))).toBe("sri-missing");
+    expect(checkIdOf(finding("document-write-usage"))).toBe(
+      "document-write-usage",
+    );
   });
 
   it("returns the whole id when there is no separator", () => {
@@ -44,15 +46,15 @@ describe("checkIdOf", () => {
 describe("dedupeFindings", () => {
   it("collapses findings from the same legacy dedupe group into one", () => {
     const input = [
-      finding("sri-missing"),
-      finding("third-party-script-no-sri"),
-      finding("supply-chain-sri-external-script"),
+      finding("document-write-usage"),
+      finding("document-write-sink"),
+      finding("cs-document-write-usage"),
     ];
     const { findings, merged } = dedupeFindings(input);
     expect(findings).toHaveLength(1);
     expect(merged).toBe(2);
     expect(findings[0].alsoReportedBy?.sort()).toEqual(
-      ["supply-chain-sri-external-script", "third-party-script-no-sri"].sort(),
+      ["document-write-sink", "document-write-usage"].sort(),
     );
   });
 
@@ -194,16 +196,16 @@ describe("dedupeFindings", () => {
   });
 
   it("picks the higher-severity finding as the survivor", () => {
-    const low = finding("sri-missing", { severity: "low" });
-    const high = finding("third-party-script-no-sri", { severity: "high" });
+    const low = finding("document-write-usage", { severity: "low" });
+    const high = finding("cs-document-write-usage", { severity: "high" });
     const { findings } = dedupeFindings([low, high]);
     expect(findings).toHaveLength(1);
     expect(findings[0].severity).toBe("high");
   });
 
   it("breaks a severity tie using confidence", () => {
-    const lowConf = finding("sri-missing", { confidence: 50 });
-    const highConf = finding("third-party-script-no-sri", { confidence: 90 });
+    const lowConf = finding("document-write-usage", { confidence: 50 });
+    const highConf = finding("cs-document-write-usage", { confidence: 90 });
     const { findings } = dedupeFindings([lowConf, highConf]);
     expect(findings[0].confidence).toBe(90);
   });

@@ -8,10 +8,8 @@
 //    header middleware sets, through a copy Next makes onto the request, and
 //    Turbopack emits the bootstrap scripts differently from webpack. Every
 //    executable script on the probed public pages must carry the header's
-//    nonce. The one exception is next-themes' theme script, which
-//    components/providers/theme-provider.tsx passes no nonce: CSP blocks it,
-//    and the class="dark" app/layout.tsx puts on <html> stands. It is allowed
-//    once per page, and only as the exact call this app's props produce.
+//    nonce, next-themes' theme script included: app/layout.tsx passes it the
+//    nonce, and without it CSP blocks the script and light mode paints dark.
 // 2. Escaped API prefixes. A write whose /api prefix is spelled with escapes
 //    must meet the same refusal as the plain spelling (middleware.ts, the
 //    escaped-prefix checks). The same-origin pair is the positive control: it
@@ -29,6 +27,12 @@
 //    still loads.
 // 5. The front server's cap on a chunked API body, together with the copy of
 //    the body Next 16 makes for middleware.
+// 6. Made-up slugs. /checks/<id>, /checks/category/<id> and
+//    /alternatives/<id> render any slug (dynamicParams), so a 404 for one
+//    that some cache kept, or that Next wrote under .next/server, is a way to
+//    fill a cache or the disk without signing in. Each answers 404 in every
+//    language with no-store and no s-maxage, as HTML and as RSC, and with
+//    --container, 300 of them leave no file behind in the container.
 //
 // Every page probed is public (lib/config/public-paths.ts), because a
 // signed-out request for any other page is redirected to /login. The
@@ -36,10 +40,14 @@
 // Requests go over node:http rather than fetch so paths are sent exactly as
 // written: fetch would resolve the %2e%2e segment before sending it.
 //
-// Run: `node scripts/ci/next16-runtime-probes.mjs [baseUrl]`
-// (default http://localhost:3000).
+// Run: `node scripts/ci/next16-runtime-probes.mjs [baseUrl] [--container <name>]`
+// (default http://localhost:3000). --container names the docker container
+// serving baseUrl, for the disk probe; without it that probe fails, so CI
+// cannot drop it by accident.
 
 import http from "node:http";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
 export const NONCE_PAGES = [
@@ -58,10 +66,6 @@ export const NONCE_PAGES = [
   "/pricing",
   "/docs/no-such-page-here",
 ];
-
-/** The tail of the theme script next-themes 0.4.6 renders for app/layout.tsx's props. */
-export const NEXT_THEMES_CALL =
-  '("class","theme","system",null,["light","dark"],null,true,true)</script>';
 
 const NONCE_RE = new RegExp("nonce-([A-Za-z0-9+/=_-]+)");
 const SCRIPT_TAG_RE = new RegExp("<script\\b[^>]*>", "gi");
@@ -91,20 +95,9 @@ export function checkPageScripts(html, csp) {
       !lower.includes("application/json")
     );
   });
-  const isBare = (t) => t.toLowerCase() === "<script>";
   if (tags.length === 0)
     return { ok: false, message: "no script tags to check" };
-  const bare = tags.filter(isBare).length;
-  const themes = html.split(NEXT_THEMES_CALL).length - 1;
-  if (bare !== themes || themes > 1) {
-    return {
-      ok: false,
-      message: `${bare} bare script tags, ${themes} of them the next-themes script`,
-    };
-  }
-  const unnonced = tags.filter(
-    (t) => !isBare(t) && !t.toLowerCase().includes("nonce="),
-  );
+  const unnonced = tags.filter((t) => !t.toLowerCase().includes("nonce="));
   if (unnonced.length > 0) {
     return {
       ok: false,
@@ -122,7 +115,7 @@ export function checkPageScripts(html, csp) {
   }
   return {
     ok: true,
-    message: `${tags.length} scripts, all but ${themes} next-themes script carry the header nonce`,
+    message: `${tags.length} scripts, all carry the header nonce`,
   };
 }
 
@@ -272,7 +265,13 @@ export function request(base, { method = "GET", path, headers = {}, body }) {
         // with 250 ms per attempt by default, which a busy runner can miss.
         autoSelectFamilyAttemptTimeout: 2_000,
         timeout: 20_000,
-        headers: { "X-Forwarded-Proto": "https", ...headers },
+        // A header given as undefined is left out, which is how a caller
+        // sends a plain-HTTP request the way a health probe does.
+        headers: Object.fromEntries(
+          Object.entries({ "X-Forwarded-Proto": "https", ...headers }).filter(
+            ([, value]) => value !== undefined,
+          ),
+        ),
       },
       (res) => {
         const chunks = [];
@@ -637,7 +636,111 @@ async function probeChunkedBodyCap(base, report) {
   );
 }
 
-export async function runProbes(base) {
+/** Every vr_locale value lib/i18n/config.ts defines; a test keeps them equal. */
+export const LOCALES = ["en", "es", "fr", "de", "pt-BR", "ja"];
+
+/** The routes that render a slug outside generateStaticParams. */
+export const SLUG_ROUTES = ["/checks/", "/checks/category/", "/alternatives/"];
+
+/**
+ * Why a response must not be stored, or [] when nothing may store it:
+ * no-store, no s-maxage for a shared cache to honour, and no x-nextjs-cache,
+ * which Next sends only for a response its incremental cache handled.
+ */
+export function cacheProblems(res) {
+  const cache = headerValues(res, "cache-control").join(", ");
+  const problems = [];
+  if (!/\bno-store\b/i.test(cache)) {
+    problems.push(`cache-control ${JSON.stringify(cache)} lacks no-store`);
+  }
+  if (/\bs-maxage\b/i.test(cache)) {
+    problems.push(`cache-control ${JSON.stringify(cache)} has s-maxage`);
+  }
+  const isr = headerValues(res, "x-nextjs-cache");
+  if (isr.length > 0) problems.push(`x-nextjs-cache ${JSON.stringify(isr)}`);
+  return problems;
+}
+
+/**
+ * `count` made-up slug paths, spread over every route and every locale: the
+ * route turns fastest, so each consecutive three share a locale and all 18
+ * pairs come up within the first 18.
+ */
+export function madeUpPaths(count, tag = randomUUID().slice(0, 8)) {
+  return Array.from({ length: count }, (_, i) => ({
+    path: `${SLUG_ROUTES[i % SLUG_ROUTES.length]}made-up-${tag}-${i}`,
+    locale: LOCALES[Math.floor(i / SLUG_ROUTES.length) % LOCALES.length],
+  }));
+}
+
+async function probeSlugCache(base, report) {
+  for (const { path, locale } of madeUpPaths(
+    SLUG_ROUTES.length * LOCALES.length,
+  )) {
+    const cookie = { Cookie: `vr_locale=${locale}` };
+    const html = await request(base, { path, headers: cookie });
+    const rsc = await request(base, {
+      path: `${path}?_rsc=`,
+      headers: { ...cookie, RSC: "1" },
+    });
+    const problems = [
+      ...(html.status === 404 ? [] : [`HTML ${html.status}, expected 404`]),
+      ...cacheProblems(html).map((p) => `HTML ${p}`),
+      ...cacheProblems(rsc).map((p) => `RSC ${p}`),
+    ];
+    report(
+      problems.length === 0,
+      `${path} (${locale}): ${problems.length === 0 ? "404, and neither answer may be stored" : problems.join("; ")}`,
+    );
+  }
+}
+
+const MARKER = "/tmp/isr-marker";
+
+/** `docker <args>`, its standard output as text. */
+const docker = (args) => execFileSync("docker", args, { encoding: "utf8" });
+
+/**
+ * Made-up slugs must leave nothing on disk (tests/repo/isr-flush-to-disk.test.ts
+ * holds the config line that ensures it). A marker file goes down first, then
+ * 300 requests, then any file under .next/server newer than the marker fails.
+ */
+export async function probeIsrDisk(base, report, container, run = docker) {
+  if (!container) {
+    report(false, "isr-disk: no --container given, so the disk was not read");
+    return;
+  }
+  run(["exec", container, "touch", MARKER]);
+  const paths = madeUpPaths(300);
+  // Ten at a time: quick, and still a burst the server has to keep up with.
+  for (let i = 0; i < paths.length; i += 10) {
+    await Promise.all(
+      paths
+        .slice(i, i + 10)
+        .map(({ path, locale }) =>
+          request(base, { path, headers: { Cookie: `vr_locale=${locale}` } }),
+        ),
+    );
+  }
+  const written = run([
+    "exec",
+    container,
+    "find",
+    "/app/.next/server",
+    "-newer",
+    MARKER,
+    "-type",
+    "f",
+  ]).trim();
+  report(
+    written === "",
+    written === ""
+      ? `isr-disk: ${paths.length} made-up slugs wrote nothing under .next/server`
+      : `isr-disk: ${paths.length} made-up slugs wrote files under .next/server: ${written.split("\n").slice(0, 10).join(", ")}`,
+  );
+}
+
+export async function runProbes(base, { container } = {}) {
   const failures = [];
   const report = (ok, line) => {
     if (ok) {
@@ -652,6 +755,8 @@ export async function runProbes(base) {
   await probeRouteTypes(base, report);
   await probePathGuard(base, report);
   await probeChunkedBodyCap(base, report);
+  await probeSlugCache(base, report);
+  await probeIsrDisk(base, report, container);
   return failures;
 }
 
@@ -659,8 +764,11 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const base = process.argv[2] ?? "http://localhost:3000";
-  runProbes(base).then(
+  const args = process.argv.slice(2);
+  const at = args.indexOf("--container");
+  const container = at === -1 ? undefined : args.splice(at, 2)[1];
+  const base = args[0] ?? "http://localhost:3000";
+  runProbes(base, { container }).then(
     (failures) => {
       if (failures.length > 0) {
         console.error(`${failures.length} probe(s) failed against ${base}`);

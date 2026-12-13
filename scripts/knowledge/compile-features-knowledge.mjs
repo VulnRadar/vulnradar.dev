@@ -52,7 +52,8 @@ const MIN_ROUTES = 45;
  *   more per page than this one could; listing the routes again would only
  *   duplicate it.
  * - The per-check and per-competitor SEO surfaces are ~750 and ~20 generated
- *   pages off one template each. Their content is checks-knowledge.md's job.
+ *   pages off one template each. The chat reads their content through
+ *   find_checks and get_check, from the scanner registry.
  *   The index pages above them (/checks, /alternatives) stay.
  * - /dev is a development-only workbench that calls notFound() in production.
  */
@@ -217,7 +218,9 @@ function isCleanProse(text) {
 }
 
 /**
- * Every `<h1>...</h1>` immediately followed by a `<p>...</p>`, flattened.
+ * Every `<h1>...</h1>` immediately followed by a `<p>...</p>`, flattened. An
+ * (i) InfoHint beside the heading, and the row that holds the two, may sit
+ * between them: that is the house pattern for a heading with an explainer.
  *
  * Pages carry more than one such pair (a loaded state and an empty state, for
  * instance) and the first is not always the quotable one, so this returns all
@@ -228,7 +231,7 @@ function extractHeadingPairs(source) {
   const locals = readLocalConstants(source);
   const pairs = [];
   const re =
-    /<h1\b[^>]*>([\s\S]*?)<\/h1>\s*(?:\{\s*\/\*[\s\S]*?\*\/\s*\}\s*)*(?:<p\b[^>]*>([\s\S]*?)<\/p>)?/g;
+    /<h1\b[^>]*>([\s\S]*?)<\/h1>\s*(?:\{\s*\/\*[\s\S]*?\*\/\s*\}\s*)*(?:<InfoHint\b[\s\S]*?<\/InfoHint>\s*(?:<\/div>\s*)?)?(?:<p\b[^>]*>([\s\S]*?)<\/p>)?/g;
   let m;
   while ((m = re.exec(source)) !== null) {
     pairs.push({
@@ -557,10 +560,14 @@ function describeRoute({ route, dir }, navLabels, disallowed, routesTable) {
   };
 }
 
-function renderRoute(entry) {
-  const lines = [
-    `### ${entry.nav?.label ?? entry.title ?? entry.heading ?? entry.route}`,
-  ];
+function renderRoute(entry, headings) {
+  // Two routes can carry the same title ("/" and "/landing" are one page
+  // under two URLs). The index addresses a section by its heading, so the
+  // second one is told apart by its route rather than left to collide.
+  const label = entry.nav?.label ?? entry.title ?? entry.heading ?? entry.route;
+  const unique = headings.has(label) ? `${label} (${entry.route})` : label;
+  headings.add(unique);
+  const lines = [`### ${unique}`];
   lines.push(`Route: ${entry.route}`);
   lines.push(
     `Access: ${entry.needsSession ? "signed in (or a share token)" : "public, no account needed"}`,
@@ -663,7 +670,9 @@ function build() {
 
   for (const heading of orderedHeadings) {
     out.push(`## ${heading}`, "");
-    for (const entry of byGroup.get(heading)) out.push(renderRoute(entry));
+    const headings = new Set();
+    for (const entry of byGroup.get(heading))
+      out.push(renderRoute(entry, headings));
   }
 
   writeFileSync(OUTPUT, out.join("\n"), "utf8");

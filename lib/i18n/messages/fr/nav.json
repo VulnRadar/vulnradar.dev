@@ -1,5 +1,5 @@
 {
-  "scanner": "Scanner",
+  "scanner": "Analyser",
   "history": "Historique",
   "repos": "Dépôts",
   "compare": "Comparer",
@@ -10,7 +10,6 @@
   "logOut": "Se déconnecter",
   "logIn": "Se connecter",
   "signUp": "Créer un compte",
-  "menu": "Menu de navigation",
   "openMenu": "Ouvrir le menu",
   "goToScanner": "Aller au scanner",
   "pricing": "Tarifs",
@@ -20,5 +19,18 @@
   "changelog": "Nouveautés",
   "contact": "Contact",
   "dashboard": "Tableau de bord",
-  "startFree": "Commencer gratuitement"
+  "startFree": "Commencer gratuitement",
+  "main": "Principale",
+  "mobile": "Mobile",
+  "closeMenu": "Fermer le menu",
+  "admin": "Administration",
+  "logoAlt": "Logo {app}",
+  "tourThisPage": "Visite de cette page",
+  "noTourHere": "Cette page n'a pas de visite",
+  "more": "Plus",
+  "accountMenu": "Menu du compte",
+  "schedules": "Planifications",
+  "alerts": "Alertes",
+  "askAssistant": "Demander à {bot}",
+  "theme": "Thème"
 }

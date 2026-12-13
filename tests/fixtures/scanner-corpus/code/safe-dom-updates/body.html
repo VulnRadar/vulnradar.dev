@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox</title>
+</head>
+<body>
+<main>
+<ul id="messages"></ul>
+<script nonce="k2Jx9vQ4mT7pW1sZ8bN3cA==">const list = document.getElementById("messages");
+for (const m of window.__MESSAGES__ || []) {
+  const li = document.createElement("li");
+  li.textContent = m.subject;
+  list.appendChild(li);
+}
+const preview = document.querySelector("#preview");
+if (preview) preview.innerHTML = DOMPurify.sanitize(window.__PREVIEW_HTML__ || "", { RETURN_TRUSTED_TYPE: true });</script>
+</main>
+</body>
+</html>

@@ -28,6 +28,8 @@ function finding(
   } as Vulnerability;
 }
 
+const MAIN = "https://moodle.example.test/";
+
 const PAGES = Array.from(
   { length: 30 },
   (_unused, i) => `https://moodle.example.test/mod/forum/discuss.php?d=${i}`,
@@ -53,6 +55,7 @@ describe("mergeFindingsAcrossPages", () => {
           ),
         ],
       })),
+      MAIN,
     );
 
     expect(merged).toHaveLength(2);
@@ -69,53 +72,119 @@ describe("mergeFindingsAcrossPages", () => {
           finding("mixed-content", url, `${url} loads http://cdn.example/a.js`),
         ],
       })),
+      MAIN,
     );
     expect(merged).toHaveLength(1);
     expect(merged[0].affectedPages).toHaveLength(5);
   });
 
   it("keeps genuinely different findings from the same check apart", () => {
-    const merged = mergeFindingsAcrossPages([
-      {
-        url: PAGES[0],
-        findings: [finding("inline-secret", PAGES[0], "token sk_live_AAA")],
-      },
-      {
-        url: PAGES[1],
-        findings: [finding("inline-secret", PAGES[1], "token sk_live_BBB")],
-      },
-    ]);
+    const merged = mergeFindingsAcrossPages(
+      [
+        {
+          url: PAGES[0],
+          findings: [finding("inline-secret", PAGES[0], "token sk_live_AAA")],
+        },
+        {
+          url: PAGES[1],
+          findings: [finding("inline-secret", PAGES[1], "token sk_live_BBB")],
+        },
+      ],
+      MAIN,
+    );
     expect(merged).toHaveLength(2);
     expect(merged.every((f) => f.affectedPages === undefined)).toBe(true);
   });
 
-  it("keeps the first id, so the main URL's triage survives a rescan", () => {
-    const main = "https://moodle.example.test/";
-    const first = finding("csp-missing", main, "missing");
-    const merged = mergeFindingsAcrossPages([
-      { url: main, findings: [first] },
-      {
-        url: PAGES[0],
-        findings: [finding("csp-missing", PAGES[0], "missing")],
-      },
-    ]);
-    expect(merged).toHaveLength(1);
-    expect(merged[0].id).toBe(first.id);
+  it("gives the same problem the same id whatever order the pages came in", () => {
+    const groups = [
+      { url: PAGES[0], findings: [finding("x", PAGES[0], "same", "low")] },
+      { url: PAGES[1], findings: [finding("x", PAGES[1], "same", "high")] },
+      { url: PAGES[2], findings: [finding("y", PAGES[2], "other", "low")] },
+    ];
+    const forward = mergeFindingsAcrossPages(groups, MAIN);
+    // Reversed pages and swapped severities: the first and the most severe
+    // instance are now different pages, and neither may move the id.
+    const reversed = mergeFindingsAcrossPages(
+      [
+        { url: PAGES[2], findings: [finding("y", PAGES[2], "other", "high")] },
+        { url: PAGES[1], findings: [finding("x", PAGES[1], "same", "low")] },
+        { url: PAGES[0], findings: [finding("x", PAGES[0], "same", "high")] },
+      ],
+      MAIN,
+    );
+    const idOf = (list: typeof forward, check: string) =>
+      list.find((f) => checkIdOf(f.id) === check)!.id;
+    expect(idOf(reversed, "x")).toBe(idOf(forward, "x"));
+    expect(idOf(reversed, "y")).toBe(idOf(forward, "y"));
+    expect(idOf(forward, "x")).not.toBe(idOf(forward, "y"));
+  });
+
+  it("derives the id from the main URL, so another site cannot share it", () => {
+    const groups = [
+      { url: PAGES[0], findings: [finding("x", PAGES[0], "same")] },
+    ];
+    const here = mergeFindingsAcrossPages(groups, MAIN)[0].id;
+    const there = mergeFindingsAcrossPages(groups, "https://other.test/")[0].id;
+    expect(checkIdOf(here)).toBe("x");
+    expect(here).not.toBe(there);
   });
 
   it("shows the most severe instance when pages disagree on severity", () => {
-    const merged = mergeFindingsAcrossPages([
-      { url: PAGES[0], findings: [finding("x", PAGES[0], "same", "low")] },
-      { url: PAGES[1], findings: [finding("x", PAGES[1], "same", "high")] },
-    ]);
+    const merged = mergeFindingsAcrossPages(
+      [
+        { url: PAGES[0], findings: [finding("x", PAGES[0], "same", "low")] },
+        { url: PAGES[1], findings: [finding("x", PAGES[1], "same", "high")] },
+      ],
+      MAIN,
+    );
     expect(merged).toHaveLength(1);
     expect(merged[0].severity).toBe("high");
   });
 
+  it("keeps the highest confidence across pages, with that page's reasons", () => {
+    const surest = {
+      ...finding("csp-missing", PAGES[1], "same", "medium"),
+      confidence: 95,
+      confidenceFactors: [
+        { source: "evidence" as const, effect: 95, reason: "Read directly." },
+      ],
+    };
+    const merged = mergeFindingsAcrossPages(
+      [
+        {
+          url: PAGES[0],
+          findings: [
+            {
+              ...finding("csp-missing", PAGES[0], "same", "high"),
+              confidence: 60,
+              confidenceFactors: [
+                { source: "evidence", effect: 60, reason: "A guess." },
+              ],
+            },
+          ],
+        },
+        { url: PAGES[1], findings: [surest] },
+        {
+          url: PAGES[2],
+          findings: [
+            { ...finding("csp-missing", PAGES[2], "same"), confidence: 70 },
+          ],
+        },
+      ],
+      MAIN,
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0].severity).toBe("high");
+    expect(merged[0].confidence).toBe(95);
+    expect(merged[0].confidenceFactors).toEqual(surest.confidenceFactors);
+  });
+
   it("leaves a finding seen on a single page without a page list", () => {
-    const merged = mergeFindingsAcrossPages([
-      { url: PAGES[0], findings: [finding("only-here", PAGES[0], "x")] },
-    ]);
+    const merged = mergeFindingsAcrossPages(
+      [{ url: PAGES[0], findings: [finding("only-here", PAGES[0], "x")] }],
+      MAIN,
+    );
     expect(merged[0].affectedPages).toBeUndefined();
   });
 

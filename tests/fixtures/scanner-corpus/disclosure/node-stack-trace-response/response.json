@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/api/report",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-powered-by": "Express"
+  },
+  "bodyFile": "body.html"
+}

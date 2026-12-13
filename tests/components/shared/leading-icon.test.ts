@@ -40,7 +40,7 @@ const TSX = [
  */
 const ALLOWED_HAND_NUDGES = [
   "components/auth/unsubscribe-skeleton.tsx",
-  "components/contact/support-tickets.tsx",
+  "components/support/support-tickets.tsx",
   "components/scanner/share-modal.tsx",
   "components/scanner/software-inventory-panel.tsx",
   "app/tools/api-scanner/page.tsx",

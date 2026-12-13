@@ -35,6 +35,19 @@ describe("PREF_GROUPS", () => {
     }
   });
 
+  it("lists each column exactly once", () => {
+    const keys = rows.map((row) => row.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("puts certificate expiry with the scan mail and reminders with product mail", () => {
+    const groupOf = (key: string) =>
+      PREF_GROUPS.find((group) => group.rows.some((row) => row.key === key))
+        ?.label;
+    expect(groupOf("email_cert_expiry")).toBe("Scanning");
+    expect(groupOf("email_reminders")).toBe("Product");
+  });
+
   it("keeps the Critical findings switch", () => {
     expect(rows.map((row) => row.key)).toContain("email_critical_findings");
   });

@@ -1,38 +1,5 @@
 [
   {
-    "id": "open-redirect",
-    "type": "body-pattern",
-    "title": "Potential Open Redirect Parameters",
-    "category": "content",
-    "severity": "medium",
-    "documentationOnly": true,
-    "description": "The page contains URL parameters or JavaScript patterns commonly associated with open redirect vulnerabilities.",
-    "evidence": "Found redirect-related patterns in page source.",
-    "riskImpact": "Open redirects can be used in phishing attacks by making malicious URLs appear to originate from your trusted domain.",
-    "explanation": "Open redirect vulnerabilities occur when a web application takes a user-supplied URL parameter and redirects to it without validation.",
-    "fixSteps": [
-      "Validate all redirect URLs against an allowlist.",
-      "Use relative URLs for redirects.",
-      "Reject any redirect URL that points to an external domain.",
-      "Implement server-side URL validation."
-    ],
-    "codeExamples": [
-      {
-        "label": "Validation",
-        "language": "typescript",
-        "code": "const ALLOWED = ['yourdomain.com'];\nconst url = new URL(redirect);\nif (!ALLOWED.includes(url.hostname)) throw new Error('Invalid');"
-      }
-    ],
-    "_idx": 1,
-    "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
-      "https://cwe.mitre.org/data/definitions/601.html",
-      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
-    ],
-    "cwe": "CWE-601",
-    "owasp": "A01:2021"
-  },
-  {
     "id": "directory-listing",
     "type": "body-pattern",
     "title": "Directory Listing Appears Enabled",
@@ -74,14 +41,16 @@
     "title": "Sensitive File References Detected",
     "category": "content",
     "severity": "medium",
-    "description": "The page references files commonly associated with sensitive configuration or development artifacts.",
+    "description": "A link, script, form action or data-src on the page points at a same-origin file whose extension usually means a backup, a database dump, a log or a key.",
+    "seoDescription": "Your page links to a same-origin .env, .sql, .bak, .pem or similar file. Check whether it downloads, rotate what it holds, and block the extension.",
     "evidence": "References to sensitive files found.",
-    "riskImpact": "References to sensitive files may indicate they are accessible.",
-    "explanation": "Sensitive files like .env, .git/, and configuration files should never be referenced in public pages.",
+    "riskImpact": "The reference tells every visitor the file exists. If the server hands it over, it can hold credentials, customer rows or private keys, and crawlers request these extensions on every host they visit.",
+    "explanation": "VulnRadar reads the href, src, action and data-src attributes and flags a value on the scanned site's own origin that ends in .bak, .sql, .log, .env, .git, .swp, .old, .backup, .pem, .key, .p12, .pfx or .dump, with or without a query string. It never fetches the file, so a hit means the page points at it, not that it downloads. Other origins are skipped, because a clone URL for a public repository or a release file on a CDN is ordinary, and .zip and .crt are not on the list. A false positive is a file you publish on purpose, such as a sample .sql schema in a tutorial.",
     "fixSteps": [
-      "Remove all references to sensitive files from public HTML.",
-      "Block access in your web server configuration.",
-      "Ensure .env, .git, and other config files are in .gitignore."
+      "Open each flagged URL in a private window. If it returns the file, treat everything inside as leaked and rotate those credentials before you do anything else.",
+      "Delete the file from the web root, or move it outside the directory the server publishes, and remove the link from the template that renders it.",
+      "Deny these extensions and dotfiles at the web server so a stray file from a deploy is never served. The Nginx rule below answers 404 for them.",
+      "Add the same patterns to .gitignore and to your deploy ignore list so backups and .env files never reach the build output."
     ],
     "codeExamples": [
       {
@@ -105,15 +74,16 @@
     "title": "Potentially Outdated JavaScript Libraries",
     "category": "content",
     "severity": "medium",
-    "description": "The page references JavaScript libraries that are either below a version with known security vulnerabilities, or are deprecated/in maintenance mode with no further security patches.",
+    "description": "A script tag loads Lodash below 4.17.21, Bootstrap below 5.3.0 or Moment.js, which is in maintenance mode.",
+    "seoDescription": "Your page loads an old Lodash, Bootstrap or Moment.js file. See which versions trip the check, how to update them and when to replace them.",
     "evidence": "Detected outdated or deprecated libraries.",
-    "riskImpact": "Outdated libraries contain publicly known vulnerabilities that attackers can exploit.",
-    "explanation": "Using outdated client-side libraries exposes your application to known attack vectors.",
+    "riskImpact": "A flaw in an old client-side library is public knowledge, and the file's own URL tells an attacker which version you ship. Lodash releases before 4.17.21 have published prototype pollution and template command injection flaws.",
+    "explanation": "VulnRadar reads only the src attribute of script tags. It flags a Lodash or Bootstrap file whose version in the URL is below the floor above, and any file named moment.js or moment.min.js whatever its version, because Moment's own team recommends newer date libraries for new work. Version strings that appear in page text or in inline scripts are ignored. A false positive is a vendored copy you patched and kept the old filename on, or a file whose URL carries a version the content does not match.",
     "fixSteps": [
-      "Update all JavaScript libraries to their latest stable versions.",
-      "Use npm audit or Snyk to track vulnerabilities.",
-      "Set up Dependabot or Renovate for automated updates.",
-      "Remove unused libraries."
+      "Update Lodash to 4.17.21 or later and Bootstrap to 5.3.0 or later, then load the new file and check the console for removed APIs.",
+      "For Moment.js, move to date-fns, Day.js or the built-in Intl.DateTimeFormat, and delete the script tag once nothing calls moment().",
+      "Run npm audit in CI and enable Dependabot or Renovate so the next release of each library arrives as a pull request.",
+      "Drop libraries you no longer use, and pin the ones you keep with a Subresource Integrity hash when they load from a CDN."
     ],
     "codeExamples": [
       {
@@ -167,15 +137,16 @@
     "title": "CMS / Technology Fingerprinting",
     "category": "content",
     "severity": "info",
-    "description": "The site exposes CMS or technology stack details that aid attacker reconnaissance.",
+    "description": "The response names the CMS or stack behind the site, through a generator meta tag, an X-Powered-By header or a path only that CMS uses.",
+    "seoDescription": "Your site announces its CMS or version in a generator tag, header or path. What it gives away, how to hide it and why patching matters more.",
     "evidence": "CMS or technology identifiers found.",
-    "riskImpact": "Knowing the CMS type and version allows attackers to search for specific exploits.",
-    "explanation": "CMS fingerprinting reveals the underlying technology, version, and sometimes plugin information.",
+    "riskImpact": "Attackers match a named CMS and version against published exploits before they send a single probe, so every extra label makes the first step cheaper for them.",
+    "explanation": "VulnRadar reports a generator meta tag, an X-Powered-By header, a path into the content or includes directory WordPress serves its themes and core files from, Drupal's core script file or its settings object, and a path through a joomla directory. Next.js and Nuxt are deliberately left out because every page of those frameworks carries their markers. This is information disclosure, not a vulnerability: hiding the label does not patch anything, and a WordPress site cannot stop serving its content directory. Treat it as a low priority behind the update status of the CMS and its plugins.",
     "fixSteps": [
-      "Remove or obscure the generator meta tag.",
-      "Hide version numbers from public-facing pages.",
-      "Keep your CMS and all plugins updated.",
-      "Remove default installation files."
+      "Remove the generator tag. In WordPress that is remove_action('wp_head', 'wp_generator') plus a filter on the_generator.",
+      "Strip X-Powered-By at the server: expose_php = Off in php.ini, app.disable('x-powered-by') in Express, or proxy_hide_header in Nginx.",
+      "Keep the CMS core and every plugin on a supported release, because that is the fix that matters; the label only decides how easy you are to find.",
+      "Delete default install files such as readme.html, license.txt and sample content that name the version."
     ],
     "codeExamples": [
       {
@@ -261,14 +232,16 @@
     "title": "Sensitive Keywords in HTML Comments",
     "category": "content",
     "severity": "low",
-    "description": "HTML comments containing potentially sensitive information detected.",
+    "description": "An HTML comment in the page source holds a password, secret, API key, token or private key written as a keyword followed by a value.",
+    "seoDescription": "An HTML comment on your page holds a password, key or token. Why View Source makes that public, and how to rotate it and strip comments.",
     "evidence": "Detected comments with sensitive keywords.",
-    "riskImpact": "HTML comments are visible to anyone viewing page source.",
-    "explanation": "Developers often leave TODO notes, debug information, or temporary credentials in HTML comments.",
+    "riskImpact": "Anyone can read comments with View Source, and search engines and archives keep copies, so a credential left in one stays public after you delete it from the live page.",
+    "explanation": "VulnRadar looks at every HTML comment for password, passwd or pwd followed by a colon or equals sign and a value of four or more characters, for secret, api_key, private_key, access_token, auth_token or client_secret followed by a value of eight or more, and for a PEM private key header. A bare word such as \"password reset form\" does not match, and obvious stand-ins such as ****, xxx, your_key, changeme or a template placeholder are skipped. A false positive is a documentation comment with a made-up sample value that the skip list does not recognise.",
     "fixSteps": [
-      "Remove all HTML comments containing sensitive information.",
-      "Use a build process that strips comments.",
-      "Move debug notes to internal documentation."
+      "Treat any real value in a comment as leaked: rotate the credential first, then remove the comment.",
+      "Strip comments in the build. htmlnano with removeComments set to all does it for generated HTML.",
+      "Use your template engine's server-side comment syntax, such as a Jinja {# #} block, a Blade {{-- --}} block or an ERB <%# %> tag, so the note never reaches the browser.",
+      "Move debugging notes and test logins to internal documentation or a password manager."
     ],
     "codeExamples": [
       {
@@ -328,14 +301,16 @@
     "title": "Insecure Iframe Sources on HTTPS Page",
     "category": "content",
     "severity": "medium",
-    "description": "Iframes loading content over HTTP on an HTTPS page.",
+    "description": "An iframe on an HTTPS page loads its content from an http:// address.",
+    "seoDescription": "An iframe on your HTTPS page loads over http://. Browsers block it or expose it to tampering; change the src and add a frame-src rule.",
     "evidence": "Found iframes using http:// src on HTTPS page.",
-    "riskImpact": "HTTP iframes on HTTPS pages create mixed content, allowing MITM attackers to modify iframe content.",
-    "explanation": "Browsers display your page as secure but an HTTP iframe can be intercepted and modified by network attackers.",
+    "riskImpact": "Current browsers refuse to load a plain-HTTP frame inside an HTTPS page, so the usual result is an empty box. Where a browser or webview does load it, a network attacker can rewrite the frame while the padlock still shows.",
+    "explanation": "The check runs only on pages served over HTTPS and flags any iframe tag whose src starts with http://. It reads the markup, so a src that a script sets later is not seen. A false positive is a template that rewrites the address before display, or an iframe inside a noscript block. Browsers treat a frame as blockable mixed content, which is why this finding usually shows up as a broken embed first and a security note second.",
     "fixSteps": [
-      "Change all iframe src attributes to use HTTPS.",
-      "Use CSP: frame-src https:.",
-      "Consider using the sandbox attribute."
+      "Change the iframe src to https://. If the provider does not serve HTTPS, drop the embed or proxy it through your own HTTPS endpoint.",
+      "Send Content-Security-Policy: frame-src https: so a plain-HTTP frame is blocked even if a template regresses.",
+      "Add upgrade-insecure-requests to the policy as a safety net; it rewrites http:// subresources to https://, and it only helps when the host answers on HTTPS.",
+      "Give third-party frames a sandbox attribute that lists only the permissions the embed needs."
     ],
     "codeExamples": [
       {
@@ -416,13 +391,15 @@
     "title": "Forms Targeting New Windows",
     "category": "content",
     "severity": "low",
-    "description": "Forms with target=\"_blank\" can be abused for phishing via reverse tabnabbing.",
+    "description": "A form uses target=\"_blank\", so submitting it opens the response in a new tab.",
+    "seoDescription": "A form opens its response in a new tab with target=\"_blank\". When it matters, how reverse tabnabbing works, and the rel fix or fetch alternative.",
     "evidence": "Form element(s) submit to a new window/tab.",
-    "riskImpact": "Form submissions opening new windows can confuse users and be exploited.",
-    "explanation": "Forms that open results in new tabs create the same reverse tabnabbing risk as anchor links.",
+    "riskImpact": "Browsers older than the last few years, and some embedded webviews, hand the new tab a reference back to your page, which lets the page it opened redirect yours to a phishing copy. Even without that, a result in a surprise tab confuses users.",
+    "explanation": "VulnRadar flags any form tag that carries target=\"_blank\". Current browsers imply noopener for a _blank target, which closes most of the tabnabbing route, so this is a low severity item and mostly a hygiene fix. A false positive is a form that has to open its answer elsewhere, such as a print view or a report download, and posts to your own origin, where the destination is not a risk.",
     "fixSteps": [
-      "Remove target=\"_blank\" from forms unless necessary.",
-      "Consider handling form submission via fetch instead."
+      "Remove target=\"_blank\" from the form unless the response really has to open in a new tab.",
+      "If it must stay, add rel=\"noopener noreferrer\" to the form so the new page gets no handle on yours.",
+      "For a result that belongs on the same page, submit with fetch and render the answer in place, as in the example below."
     ],
     "codeExamples": [
       {
@@ -442,13 +419,16 @@
     "title": "Meta Refresh Redirect Detected",
     "category": "content",
     "severity": "low",
-    "description": "Meta refresh redirects can be abused for open redirect attacks and phishing.",
+    "description": "The page has a <meta http-equiv=\"refresh\"> tag that redirects the browser to another URL after a delay.",
+    "seoDescription": "Your page redirects with a meta refresh tag. Why a server-side 3xx is safer and faster, and how to avoid an open redirect on the way.",
     "evidence": "Meta http-equiv=\"refresh\" tag(s) with URL redirects.",
-    "riskImpact": "Meta refresh redirects bypass standard navigation controls.",
-    "explanation": "Meta refresh tags automatically redirect users after a delay. Unlike server-side redirects, they execute in the browser.",
+    "riskImpact": "A redirect built from user input is an open redirect that phishing links can borrow, and a refresh with a delay of zero fills the back button with a page that bounces the user forward again.",
+    "explanation": "VulnRadar reads the first meta refresh tag and reports it when its content value contains url=. Unlike a 301 or 302 response, the browser has to download and parse your page before it redirects, and tools that follow HTTP redirects do not see it. A false positive is a deliberate stub: an old URL on a static host that has no way to send a real redirect, or a short notice page shown after logout.",
     "fixSteps": [
-      "Replace meta refresh with server-side 301/302 redirects.",
-      "Never allow user-controlled input in meta refresh URLs."
+      "Replace the tag with a server-side 301, 302 or 308 redirect. In Next.js that is redirect() or a rule in next.config.",
+      "On a static host, use its redirect rules file instead of a meta tag.",
+      "If the target comes from a request, check it against an allowlist of your own paths before redirecting, and never echo a raw parameter into the tag.",
+      "If a timed refresh is required, show a visible link to the destination and a way to stop the countdown."
     ],
     "codeExamples": [
       {
@@ -499,14 +479,16 @@
     "title": "Sensitive Endpoints Referenced in Page Source",
     "category": "content",
     "severity": "low",
-    "description": "References to potentially sensitive endpoints in the page source.",
+    "description": "A link, script or form on the page points at a path that belongs to an admin panel, a debug route, a webhook receiver or a server status page.",
+    "seoDescription": "Your page source links to an admin, debug, .env or actuator path. How it helps attackers, and how to hide the link and lock the endpoint.",
     "evidence": "Detected sensitive endpoint references.",
-    "riskImpact": "References to admin panels, debug endpoints help attackers map your attack surface.",
-    "explanation": "Even if endpoints are protected, exposing their paths gives attackers specific targets.",
+    "riskImpact": "A path in public markup gives attackers a ready-made target list. If any of those endpoints is weakly protected, the page has saved them the scan.",
+    "explanation": "VulnRadar reads href, src and action attributes and reports a value that begins with /api/v<n>/admin, /api/v<n>/internal, /api/v<n>/debug, /api/v<n>/webhook, /wp-admin, /phpmyadmin, /.env, /actuator, /elmah.axd or /server-status. Plain text mentions and documentation examples are ignored. A false positive is a visible Admin link on a site whose login is properly protected: that is a discoverability note, not an exposure. The finding does not test whether the endpoint answers.",
     "fixSteps": [
-      "Remove references to internal/admin endpoints from client-side code.",
-      "Use server-side rendering for admin navigation.",
-      "Move API documentation behind authentication."
+      "Render admin and internal links only for signed-in users with the right role, on the server, so anonymous pages never contain them.",
+      "Confirm each listed endpoint refuses anonymous requests with 401 or 403, or is not reachable from the internet at all.",
+      "Keep internal API paths out of public JavaScript bundles and sitemaps, and put admin tools behind a VPN or an IP allowlist where you can.",
+      "Disable framework endpoints you do not use, such as Spring actuator routes and phpMyAdmin on a public host."
     ],
     "codeExamples": [
       {
@@ -620,14 +602,16 @@
     "title": "Suspicious Content in Open Graph Tags",
     "category": "content",
     "severity": "medium",
-    "description": "Open Graph meta tags contain suspicious content that could indicate injection.",
+    "description": "An Open Graph meta tag carries a javascript:, vbscript: or data: URL, or an event handler attribute that escaped its content value.",
+    "seoDescription": "An Open Graph tag holds a javascript: or data: URL or a stray event handler. How it reaches link previews and how to escape tag values.",
     "evidence": "Suspicious OG tag content found.",
-    "riskImpact": "Malicious OG content can be exploited by link preview services.",
-    "explanation": "Some preview renderers process OG values in ways that can be exploited.",
+    "riskImpact": "Link previews, chat apps and crawlers read these tags, and a scheme they follow or a handler they run turns your page into a vector against them. An attribute that broke out of content=\"...\" also means user input reaches your head unescaped.",
+    "explanation": "VulnRadar checks og:url, og:image, og:video and og:audio, and their sub-properties, for a value that starts with javascript:, vbscript: or data:, and every og: tag for an on-something attribute outside its content value. A title or description that merely talks about those schemes is escaped text and is not flagged. A false positive is an og:image given as a data: URI: it is not an injection, but most preview services ignore it, so no card appears.",
     "fixSteps": [
-      "Sanitize all Open Graph tag content.",
-      "Validate og:url and og:image point to your own domains.",
-      "Never include user-controlled input in OG tags without encoding."
+      "Build the tags with your framework's metadata API, which escapes values, instead of concatenating strings into the head.",
+      "Check that og:url, og:image and og:video are absolute https:// URLs on domains you control, and reject any other scheme.",
+      "Escape quotes and angle brackets in any user-supplied title or description before it goes into content=\"...\".",
+      "Serve preview images as real files instead of data: URIs."
     ],
     "codeExamples": [
       {
@@ -671,14 +655,16 @@
     "title": "Window.opener Access Detected",
     "category": "content",
     "severity": "medium",
-    "description": "JavaScript accesses window.opener properties, exploitable for reverse tabnabbing.",
+    "description": "The page script reads or writes a property of window.opener, such as window.opener.location, which is the reverse tabnabbing sink.",
+    "seoDescription": "Your script touches window.opener, the reverse tabnabbing sink. How a rogue tab can redirect yours and how noopener and COOP prevent it.",
     "evidence": "Found window.opener access patterns.",
-    "riskImpact": "Can redirect the parent tab to a phishing page without the user noticing.",
-    "explanation": "When a page is opened via window.open() or target='_blank', it may have a reference to the opening window.",
+    "riskImpact": "If another site can open your page, or your page opens an untrusted one, the other side can steer window.opener.location to a login lookalike while the user is busy in the new tab.",
+    "explanation": "VulnRadar matches window.opener followed by a property name in the page body, and skips window.opener.postMessage, which is the standard explicit-origin way for a popup to talk back. It cannot tell whether the opener is your own origin, so a same-origin OAuth popup that calls window.opener.location.reload() is a false positive worth reviewing but not alarming. The dangerous direction is a page that trusts whoever opened it.",
     "fixSteps": [
-      "Add rel='noopener noreferrer' to external links.",
-      "Set window.opener = null at the top of pages.",
-      "Use Cross-Origin-Opener-Policy: same-origin."
+      "Replace window.opener property access with window.opener.postMessage(data, 'https://your-origin') and check event.origin on the receiving side.",
+      "Add rel=\"noopener noreferrer\" to every external link and window.open call, or pass noopener in the features string.",
+      "Send Cross-Origin-Opener-Policy: same-origin so cross-origin windows lose their handle on each other.",
+      "Set window.opener = null early on pages that do not need it."
     ],
     "codeExamples": [
       {
@@ -734,14 +720,16 @@
     "title": "Application Error Messages Exposed to Users",
     "category": "content",
     "severity": "medium",
-    "description": "Detailed error messages visible in the page HTML.",
+    "description": "The page output contains a runtime error: the heading of a printed stack trace, or the message a crashed program shows for a null pointer or a memory access fault.",
+    "seoDescription": "Your response leaks a stack trace or runtime error. What it exposes about your stack, and how to switch to generic errors with a log ID.",
     "evidence": "Error message patterns detected.",
-    "riskImpact": "Detailed errors reveal file paths, database types, library versions.",
-    "explanation": "Verbose error messages reveal the technology stack and internal structure.",
+    "riskImpact": "Raw errors give attackers file paths, library versions, SQL fragments and the framework in use, which turns blind probing into targeted attacks and often shows exactly which input broke the parser.",
+    "explanation": "VulnRadar searches the response body for three fixed phrases a crashing runtime prints: the heading a PHP or .NET error page puts above its stack trace, the words some runtimes use for a null pointer dereference, and the message Windows and Delphi programs show for a memory access fault. They were chosen because documentation pages rarely print them as live output. It does not fire on \"syntax error\" or \"undefined variable\", which are too common in tutorials. A false positive is still possible on an article, forum thread or bug tracker that quotes a stack trace on purpose; look at the page, not just the finding.",
     "fixSteps": [
-      "Configure production to display generic error pages.",
-      "Log detailed errors server-side only.",
-      "Implement custom error handlers."
+      "Switch production to generic error pages: NODE_ENV=production, DEBUG=False in Django, APP_DEBUG=false in Laravel, debug off in Flask.",
+      "Log the full exception on the server with a request ID, and show the visitor only that ID so support can find the log line.",
+      "Register a global error handler so an unhandled exception cannot fall through to the framework's development page.",
+      "Re-run the request that triggered it and confirm the response no longer contains paths, versions or query text."
     ],
     "codeExamples": [
       {
@@ -765,14 +753,16 @@
     "title": "Server-Side XML Parsing Detected",
     "category": "content",
     "severity": "medium",
-    "description": "Server-side XML parsing library usage found. Ensure external entity processing is disabled.",
+    "description": "The response mentions a server-side XML parser library such as xml2js, libxml, SAXParser, DocumentBuilderFactory or simplexml_load.",
+    "seoDescription": "Your page mentions a server-side XML parser. This is a lead for XXE: what to check, how to disable external entities and when to ignore it.",
     "evidence": "Server-side XML parsing patterns.",
-    "riskImpact": "If external entities are not disabled, XXE attacks can read local files or perform SSRF.",
-    "explanation": "Server-side XML parsers can be vulnerable to XXE if not properly configured.",
+    "riskImpact": "An XML parser that resolves external entities lets an attacker read local files such as /etc/passwd or make the server call internal URLs, so the library name is a lead worth checking.",
+    "explanation": "VulnRadar looks for the names of common server-side XML libraries in the response body and does not send an XXE payload, so this is a lead and not a confirmed flaw. It leaves out DOMParser because every browser has it. A false positive is common: a tutorial, a bundled client script that uses xml2js, or a page that quotes server code, none of which parses attacker XML on your server. Check your own server code for the real settings.",
     "fixSteps": [
-      "Disable external entity processing.",
-      "Validate that noent: false and nonet: true are set.",
-      "Consider using JSON instead of XML."
+      "Find where the server parses XML and turn off DTDs and external entities. In Java set the disallow-doctype-decl feature on DocumentBuilderFactory.",
+      "For libxmljs set noent to false and nonet to true; in Python lxml pass resolve_entities=False and no_network=True to the parser.",
+      "Update the XML library, because older releases often shipped with entity resolution on by default.",
+      "Accept JSON for new endpoints so there is no XML parser to misconfigure."
     ],
     "codeExamples": [
       {
@@ -858,13 +848,15 @@
     "title": "Password Fields Missing Name Attribute",
     "category": "content",
     "severity": "low",
-    "description": "Password input fields are missing a name attribute, hindering form submission and password manager functionality.",
+    "description": "A password input has no name attribute.",
+    "seoDescription": "A password field has no name attribute, so native form posts drop it and managers lose a hint. Add name and the right autocomplete token.",
     "evidence": "Password field(s) missing name attribute.",
-    "riskImpact": "Password managers may not correctly identify or fill these fields, discouraging their use.",
-    "explanation": "Password managers rely on the input's name (and autocomplete) attributes to correctly identify and autofill fields. Missing autocomplete alone is covered separately by the autocomplete-sensitive check.",
+    "riskImpact": "A native form post leaves out any field without a name, so the password never arrives, and some password managers use the name as one of their hints for saving and filling.",
+    "explanation": "VulnRadar flags a password input with no name= attribute. Most managers can still find a type=password field, so the practical cost is lower than it once was. A false positive is a single-page app that reads the field's value through a script and sends it as JSON: it works without a name, but the field is still harder for assistive tools and managers to classify. The related autocomplete attribute is covered separately by the autocomplete-sensitive check.",
     "fixSteps": [
-      "Add a name attribute to all password fields.",
-      "Use autocomplete='current-password' for login and 'new-password' for registration."
+      "Add a name attribute to every password field, for example name=\"password\".",
+      "Set autocomplete=\"current-password\" on sign-in fields and autocomplete=\"new-password\" on registration and change-password fields.",
+      "Give the matching username field autocomplete=\"username\" so managers pair the two."
     ],
     "codeExamples": [
       {
@@ -877,37 +869,6 @@
     "references": [
       "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
     ]
-  },
-  {
-    "id": "sensitive-form-no-csrf",
-    "type": "body-pattern",
-    "title": "POST Forms Without CSRF Tokens",
-    "category": "content",
-    "severity": "medium",
-    "description": "POST form(s) found without apparent CSRF token fields. Note: This check skips framework apps (Next.js, Nuxt) that handle CSRF differently.",
-    "evidence": "POST form(s) without CSRF token fields.",
-    "riskImpact": "Without CSRF tokens, attackers can trick users into submitting forms from malicious sites.",
-    "explanation": "CSRF attacks forge requests from authenticated users. CSRF tokens ensure form submissions originate from your site.",
-    "fixSteps": [
-      "Add a hidden CSRF token field to all POST forms.",
-      "Validate the token on the server for every form submission.",
-      "Use the SameSite cookie attribute as additional protection."
-    ],
-    "codeExamples": [
-      {
-        "label": "CSRF token",
-        "language": "html",
-        "code": "<form method=\"POST\" action=\"/submit\">\n  <input type=\"hidden\" name=\"csrf_token\" value=\"{{token}}\" />\n</form>"
-      }
-    ],
-    "_idx": 45,
-    "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
-      "https://cwe.mitre.org/data/definitions/352.html",
-      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
-    ],
-    "cwe": "CWE-352",
-    "owasp": "A01:2021"
   },
   {
     "id": "form-action-tel-scheme",
@@ -941,14 +902,16 @@
     "title": "Viewport Prevents User Zoom",
     "category": "content",
     "severity": "info",
-    "description": "The viewport meta tag disables user scaling (user-scalable=no or maximum-scale=1), which is an accessibility issue.",
+    "description": "The viewport meta tag disables pinch zoom with user-scalable=no or maximum-scale=1.",
+    "seoDescription": "Your viewport tag blocks pinch zoom with user-scalable=no or maximum-scale=1. Why it fails WCAG 1.4.4 and the one-line viewport that fixes it.",
     "evidence": "Viewport restricts zoom.",
-    "riskImpact": "Users with visual impairments cannot zoom the page, violating WCAG accessibility guidelines.",
-    "explanation": "Disabling zoom creates an accessibility barrier for users who need to enlarge content.",
+    "riskImpact": "People with low vision rely on zoom to read text, and a page that blocks it fails WCAG 1.4.4 Resize Text at level AA.",
+    "explanation": "VulnRadar reads the content of the viewport meta tag and flags user-scalable=no and a maximum-scale value that begins with 1. Because it matches that prefix, a value such as 1.5 is flagged too, so check the real number before acting. Some mobile browsers ignore user-scalable=no, but others, including Chrome on Android by default, obey it. This is an accessibility finding and carries no direct attack risk.",
     "fixSteps": [
-      "Remove user-scalable=no from viewport meta.",
-      "Remove or increase maximum-scale.",
-      "Allow natural pinch-to-zoom behavior."
+      "Delete user-scalable=no from the viewport tag.",
+      "Delete maximum-scale, or set it to at least 2 if a tool requires a value.",
+      "If a layout breaks when the user zooms, fix the layout with relative units instead of locking the zoom.",
+      "Use the viewport shown below: width=device-width, initial-scale=1."
     ],
     "codeExamples": [
       {
@@ -968,14 +931,16 @@
     "title": "Hardcoded IP Addresses in Page Source",
     "category": "content",
     "severity": "low",
-    "description": "Multiple distinct IP addresses found hardcoded in page source (excluding localhost and common non-sensitive IPs).",
+    "description": "The page source contains an address from a private range: 10.x.x.x, 192.168.x.x, 172.16 to 172.31, or link-local 169.254.x.x.",
+    "seoDescription": "Your page source exposes a private IP address from 10.x, 172.16 to 31 or 192.168. What it reveals, and how to tell a real leak from a version.",
     "evidence": "IP addresses found in page source.",
-    "riskImpact": "Hardcoded IPs reveal server infrastructure and network topology.",
-    "explanation": "IP addresses in client-facing code suggest hardcoded infrastructure references that should use DNS or environment variables.",
+    "riskImpact": "A private address shows how your internal network is laid out, hints at hosts that sit behind the public site, and gives an attacker with SSRF a ready list of targets.",
+    "explanation": "VulnRadar searches the page body, after removing documentation examples, for private-range IPv4 addresses and reports the first one it finds. The cloud metadata address 169.254.169.254, 0.0.0.0 and loopback are excluded on purpose. A false positive is common: a four-part version number that starts with 10 in a changelog, or a sample address in text, matches the same pattern. Look at where the value sits before acting.",
     "fixSteps": [
-      "Replace hardcoded IPs with domain names.",
-      "Use environment variables for server addresses.",
-      "Configure DNS properly."
+      "Find the address in the source and remove it from templates, bundles, source maps and inline configuration.",
+      "Reach internal services by hostname through server-side configuration so the browser never sees the address.",
+      "Check that error pages, API responses and response headers do not echo upstream addresses.",
+      "If a flagged value is only a version number, add context around it in the text so it does not read as an address."
     ],
     "codeExamples": [
       {
@@ -999,13 +964,16 @@
     "title": "document.write() Outside Page Scripts",
     "category": "content",
     "severity": "low",
-    "description": "document.write()/document.writeln() found in the response body outside a <script> block, typically in an inline event-handler attribute. Calls inside <script> blocks are reported separately by the client-side scan.",
+    "description": "document.write() or document.writeln() appears in the response body outside a script block, typically in an inline event-handler attribute.",
+    "seoDescription": "document.write() runs from an inline handler on your page. Why it is an XSS risk and a page-wipe hazard, and the DOM calls to use instead.",
     "evidence": "document.write()/document.writeln() usage.",
-    "riskImpact": "document.write() can be hijacked to inject malicious content if any input is attacker-controlled.",
-    "explanation": "document.write() is deprecated, blocks HTML parsing, and is a common XSS vector.",
+    "riskImpact": "document.write() runs its argument as HTML, so any attacker-controlled text that reaches it becomes script. It also blocks the parser and wipes the whole page if it runs after load.",
+    "explanation": "VulnRadar removes script blocks and documentation examples first, then looks for document.write( or document.writeln( in what remains, which is usually an onclick or onload attribute. Calls inside script elements are reported separately by the client-side scan, so this finding does not repeat them. A false positive is a call whose argument is a fixed string with no input behind it; it is still a pattern worth replacing, because the next edit may add input.",
     "fixSteps": [
-      "Replace document.write() with DOM APIs (createElement, appendChild).",
-      "Use innerHTML with DOMPurify if HTML insertion is needed."
+      "Replace document.write() with DOM calls: createElement, textContent and appendChild, as in the example below.",
+      "If you must insert HTML, assign it through innerHTML only after DOMPurify has sanitised it.",
+      "Move the logic out of the inline attribute into a script file loaded with defer.",
+      "Treat any data that reaches the old call as untrusted input and check where it came from."
     ],
     "codeExamples": [
       {
@@ -1232,13 +1200,16 @@
     "title": "Discord Webhook URL Exposed",
     "category": "content",
     "severity": "medium",
-    "description": "A Discord incoming webhook URL was found in page source.",
+    "description": "A Discord webhook URL, with its ID and token, appears in the page source.",
+    "seoDescription": "A Discord webhook URL sits in your page source, and anyone can post or delete with it. Rotate it and move the call to a server endpoint.",
     "evidence": "Discord webhook URL detected in source.",
-    "riskImpact": "Anyone with the webhook URL can post arbitrary messages (spam, phishing links, impersonation) to the Discord channel it's bound to.",
-    "explanation": "Discord webhook URLs are bearer credentials -- possession of the URL is sufficient to post to the channel, with no further authentication.",
+    "riskImpact": "The URL is the credential. Anyone who copies it can post any message to that channel, including @everyone pings and phishing links, and can delete the webhook.",
+    "explanation": "VulnRadar matches a Discord host followed by /api/webhooks/<id>/<token>, including copies where the slashes are escaped inside JSON. It uses the same host and path rules as the secret scanner but also reports webhooks shown in a code block or with a token that is not in the live format, so a documentation page with a sample URL can be a false positive. A real one in client code or a bundle is a leak.",
     "fixSteps": [
-      "Delete and regenerate the webhook in Discord's Integrations settings.",
-      "Move webhook calls server-side behind your own API endpoint instead of calling Discord directly from the browser."
+      "Delete the webhook in the channel's Integrations settings in Discord and create a new one; the old URL stays valid until you do.",
+      "Store the new URL in a server-side environment variable and never ship it in client code or a public bundle.",
+      "Expose your own endpoint that accepts a message from the browser and posts it with the secret URL on the server.",
+      "Validate and rate-limit that endpoint, and limit message length, so it cannot be used for spam."
     ],
     "codeExamples": [
       {
@@ -1320,11 +1291,16 @@
     "title": "Excessive Inline Event Handlers",
     "category": "content",
     "severity": "low",
-    "description": "Multiple inline event handler attributes found.",
+    "description": "The page uses three or more inline event handler attributes such as onclick, onerror or onload.",
+    "seoDescription": "Your page relies on inline onclick or onerror handlers, which force 'unsafe-inline' in a CSP. Use addEventListener and tighten script-src-attr.",
     "evidence": "Inline event handlers detected.",
-    "riskImpact": "Inline handlers bypass CSP and complicate security auditing.",
-    "explanation": "Inline event handlers are equivalent to inline scripts for XSS purposes.",
-    "fixSteps": ["Use addEventListener() instead of inline handlers."],
+    "riskImpact": "Inline handlers are script, so a Content-Security-Policy that blocks inline script has to allow them or break the page, and an injected attribute is as dangerous as an injected script tag.",
+    "explanation": "VulnRadar counts onclick, onerror, onload, onmouseover, onfocus, onblur, onsubmit, onchange and oninput attributes and reports the page when it finds three or more, along with how many are distinct. A framework that stamps one onerror on fifty images counts as fifty attributes but one handler, which is why the evidence lists both. Fewer than three are not reported. A false positive is a third-party widget or an image component whose markup you cannot change.",
+    "fixSteps": [
+      "Move each handler into a script file and attach it with addEventListener, using one delegated listener for repeated elements.",
+      "Once the handlers are gone, send script-src-attr 'none' in your Content-Security-Policy so an injected attribute cannot run.",
+      "If a vendor widget needs one, allow that exact handler with 'unsafe-hashes' and its hash instead of opening script-src to 'unsafe-inline'."
+    ],
     "codeExamples": [
       {
         "label": "Replace inline event handlers with addEventListener",
@@ -1341,11 +1317,16 @@
     "title": "Deprecated document.domain Usage",
     "category": "content",
     "severity": "medium",
-    "description": "document.domain assignment found.",
+    "description": "The page assigns to document.domain, which relaxes the same-origin policy between subdomains.",
+    "seoDescription": "Your page sets document.domain, a deprecated way to merge origins. Why one weak subdomain then exposes the rest and how postMessage replaces it.",
     "evidence": "document.domain usage detected.",
-    "riskImpact": "Relaxes same-origin policy between subdomains.",
-    "explanation": "document.domain is deprecated and weakens isolation.",
-    "fixSteps": ["Use postMessage() for cross-subdomain communication."],
+    "riskImpact": "Every page that sets the same document.domain shares one origin for script purposes, so an XSS on a minor subdomain gains access to the main site's DOM and storage.",
+    "explanation": "VulnRadar matches document.domain followed by an equals sign in the response body. The feature is deprecated, and Chrome ignores the assignment by default from version 115 unless the page sends Origin-Agent-Cluster: ?0, so the code either does nothing there or marks a legacy setup that depends on the opt-out. A false positive is a comparison such as document.domain === host, which uses the same sign without assigning anything, or text inside a comment or a dead compatibility script that never runs.",
+    "fixSteps": [
+      "Replace cross-subdomain scripting with postMessage, giving an explicit target origin and checking event.origin on receipt.",
+      "For shared state between same-site tabs, use BroadcastChannel or a server round trip rather than a shared origin.",
+      "Delete the document.domain assignment and any Origin-Agent-Cluster: ?0 header that exists only to keep it working."
+    ],
     "codeExamples": [
       {
         "label": "Replace document.domain with postMessage",
@@ -1489,12 +1470,16 @@
     "title": "Firebase Configuration Exposed",
     "category": "content",
     "severity": "low",
-    "description": "Firebase configuration object found in page source.",
+    "description": "A Firebase web configuration with an apiKey that starts AIza is written inline in the page source.",
+    "seoDescription": "Your page includes a Firebase config with an AIza apiKey. It is public by design, so lock down security rules, key restrictions and App Check.",
     "evidence": "Firebase config with API key detected.",
-    "riskImpact": "While Firebase keys are designed to be public, exposed config may indicate unsecured backend rules.",
-    "explanation": "Firebase config is semi-public but should be paired with security rules.",
+    "riskImpact": "The key is not a secret, but it identifies your project, so what protects the data is the project's security rules and key restrictions. If those are loose, anyone can read or write your database from the browser.",
+    "explanation": "VulnRadar reports an apiKey literal of the AIza form, with 35 more characters. The firebase.initializeApp call and a firebaseConfig variable alone are not flagged, because every Firebase web app has them and Firebase's own documentation says the client config is meant to be public. The finding is a reminder to check what the config opens. Once Firestore, Realtime Database and Storage rules deny by default and the key is restricted, it can be accepted.",
     "fixSteps": [
-      "Ensure Firestore/RTDB security rules are properly configured."
+      "Open your Firestore, Realtime Database and Storage rules and make sure they deny reads and writes unless the user is authenticated and allowed.",
+      "In the Google Cloud console, restrict the API key to your web domains and to the Firebase APIs you use.",
+      "Turn on App Check so the backend only serves requests from your real app.",
+      "Test the rules with the Firebase Emulator and a signed-out request before you ship."
     ],
     "codeExamples": [
       {
@@ -1548,11 +1533,17 @@
     "title": "Meta Referrer Tag Leaks URLs",
     "category": "content",
     "severity": "medium",
-    "description": "Meta referrer tag set to an unsafe value.",
+    "description": "A meta referrer tag sets the policy to unsafe-url or no-referrer-when-downgrade.",
+    "seoDescription": "A meta referrer tag sends full URLs, queries included, to other sites. Switch to strict-origin-when-cross-origin and keep tokens out of URLs.",
     "evidence": "Unsafe meta referrer value.",
-    "riskImpact": "Full URLs including paths and query params leaked as referrer.",
-    "explanation": "unsafe-url sends the complete URL to all destinations.",
-    "fixSteps": ["Use strict-origin-when-cross-origin or no-referrer."],
+    "riskImpact": "Both values send the complete URL, path and query string included, to other sites. Reset links, session identifiers, search terms and account IDs in your URLs end up in third-party logs.",
+    "explanation": "VulnRadar reads the first meta tag named referrer and flags the values unsafe-url and no-referrer-when-downgrade. The second one only withholds the referrer when going from HTTPS to HTTP, so every HTTPS destination still receives the full address. A site whose URLs hold nothing private still reveals its paths this way, which makes the issue lower in practice. This check reads the meta tag only; the Referrer-Policy response header is judged by a separate check.",
+    "fixSteps": [
+      "Set the policy to strict-origin-when-cross-origin, the browser default, or to no-referrer if no destination needs it.",
+      "Send it as a Referrer-Policy response header so it applies even to pages that lack the tag.",
+      "Add referrerpolicy=\"no-referrer\" to individual links to third-party sites that you do not trust.",
+      "Keep tokens and identifiers out of URLs, so a leaked referrer carries nothing sensitive."
+    ],
     "codeExamples": [
       {
         "label": "Set a safe Referrer-Policy meta tag",
@@ -1636,11 +1627,17 @@
     "title": "Weak Password Length Constraint",
     "category": "content",
     "severity": "medium",
-    "description": "Password field allows very short passwords.",
+    "description": "A password field sets minlength to a value from 1 to 5.",
+    "seoDescription": "A password field allows fewer than 6 characters. Enforce a real minimum on the server, check breached lists and match the rule in the form.",
     "evidence": "Weak password minlength.",
-    "riskImpact": "Users can set easily guessable passwords.",
-    "explanation": "Short passwords are vulnerable to brute force attacks.",
-    "fixSteps": ["Require minimum 8-12 characters for passwords."],
+    "riskImpact": "A short minimum invites passwords that fall to a guessing attack within hours, and users will pick the shortest value the form accepts.",
+    "explanation": "VulnRadar flags a password input with a minlength attribute below 6. A twelve-character minimum such as minlength=\"12\" is not flagged. The attribute is only a hint to the browser, because anyone can submit a shorter value without the form, so the real rule has to live on the server. A false positive is a field on a sign-in form, where a short minlength does no harm because the value being typed already exists.",
+    "fixSteps": [
+      "Enforce a minimum of at least 8 characters on the server, which is the NIST SP 800-63B floor, and prefer 12 or more.",
+      "Reject passwords that appear in breached-password lists instead of adding composition rules about symbols.",
+      "Keep minlength in the markup for instant feedback, and set it to the same number the server enforces.",
+      "Apply the policy to the change-password and reset flows as well as sign-up."
+    ],
     "codeExamples": [
       {
         "label": "Enforce strong password requirements",
@@ -1663,11 +1660,17 @@
     "title": "Remember-Me Token in URL",
     "category": "content",
     "severity": "medium",
-    "description": "Remember-me token exposed in URL.",
+    "description": "The page contains a URL with remember=, rememberme= or remember_token= in its query string.",
+    "seoDescription": "A remember-me token or flag appears in a URL query string, where logs and referrers copy it. Move it into an HttpOnly cookie and rotate it.",
     "evidence": "Remember token in URL.",
-    "riskImpact": "Persistent auth token leaked in referrer and logs.",
-    "explanation": "Remember-me tokens should be in cookies, not URLs.",
-    "fixSteps": ["Store remember-me tokens in secure, HttpOnly cookies."],
+    "riskImpact": "A persistent login token in a URL ends up in browser history, server logs, proxy logs and the Referer header sent to other sites, and anyone holding it stays signed in.",
+    "explanation": "VulnRadar matches a query parameter named remember, rememberme or remember_token anywhere in the response body. It cannot tell a token from a flag: a login link that carries the checkbox state as remember set to 1 is a false positive. The finding is serious only when the value is an identifier or token. Open the URL it points to and look at the value before treating it as a leak.",
+    "fixSteps": [
+      "Move the token into a cookie set with HttpOnly, Secure and SameSite, and never pass it in a query string.",
+      "Store a random selector and a hashed validator in the database, rotate the validator on every use, and delete it at logout.",
+      "If a value in the URL was a real token, invalidate every token already issued and force a new sign-in.",
+      "Pass a boolean choice such as remember me in the POST body, not in the address."
+    ],
     "codeExamples": [
       {
         "label": "Secure remember-me tokens in HttpOnly cookies",
@@ -1721,11 +1724,17 @@
     "title": "Debug Endpoints Referenced",
     "category": "content",
     "severity": "low",
-    "description": "The page links to, loads, or submits a form to a debug, profiler or trace path on its own origin.",
+    "description": "The page links to, loads or submits a form to a debug, profiler or trace path on its own origin.",
+    "seoDescription": "Your page links to a /debug/ or /_profiler/ path on its own origin. Check it returns 404 in production and strip the toolbar from live builds.",
     "evidence": "A same-origin href, src or form action on the page points at a debug path.",
-    "riskImpact": "Debug endpoints often expose sensitive information.",
-    "explanation": "Debug pages may show configs, stack traces, environment.",
-    "fixSteps": ["Remove or restrict debug endpoints in production."],
+    "riskImpact": "Debug pages can show configuration, environment variables, SQL queries and stack traces, which is a fast route to the credentials and structure of the whole application.",
+    "explanation": "VulnRadar reads href, src, action and formaction attributes and reports a same-origin path that contains a /debug/, /_debug/, /__debug__/, /profiler/ or /_profiler/ segment. Django's debug toolbar mounts /__debug__/ and Symfony's profiler lives at /_profiler/. Links to other origins and plain-text mentions are ignored. A false positive is a public diagnostics page you built on purpose, or a documentation link that happens to use the same word.",
+    "fixSteps": [
+      "Request the flagged path against production. If it answers with anything but 404, disable it first and investigate second.",
+      "Run with the production profile: DEBUG=False in Django with debug_toolbar removed from INSTALLED_APPS, APP_ENV=prod in Symfony.",
+      "Guard any remaining debug route behind an environment check or administrator authentication, as in the example below.",
+      "Remove the links from production templates so the path is not advertised."
+    ],
     "codeExamples": [
       {
         "label": "Remove or protect debug endpoints in production",
@@ -1748,13 +1757,16 @@
     "title": "Admin/Management Path Detected in URL",
     "category": "content",
     "severity": "low",
-    "description": "The scanned URL's path suggests an admin or management panel (e.g. /admin/, /administrator/, /management/). This is a path-shape signal only; the scanner does not check whether the endpoint requires authentication.",
+    "description": "The scanned URL's path contains an /admin, /administrator or /management segment, which suggests an admin or management panel.",
+    "seoDescription": "The scanned URL looks like an admin panel path. This is a shape signal only: check it demands login, a role check and two-factor sign-in.",
     "evidence": "Admin/management path segment found in the scanned URL.",
-    "riskImpact": "Knowing admin URLs helps attackers target them for credential stuffing or vulnerability scanning. Manually verify the endpoint requires authentication before treating this as a confirmed exposure.",
-    "explanation": "Knowing admin URLs helps attackers target them.",
+    "riskImpact": "Admin paths attract credential stuffing, default-password guesses and exploit scanners within hours of going live. Anything reachable there should assume it is being tried.",
+    "explanation": "This check looks at the shape of the URL you scanned and nothing else. It does not request the page, read the status code or work out whether a login was required, so it cannot say the panel is exposed. A false positive is common: a /management page that lists a company's management team, or an admin screen that is properly behind a login. Verify authentication by opening the URL signed out before treating this as a finding.",
     "fixSteps": [
-      "Manually verify this endpoint requires authentication.",
-      "Use obscure paths, add authentication, IP restrictions."
+      "Open the URL in a private window and confirm it redirects to a login or returns 401 or 403 before showing any data.",
+      "Enforce authentication and an admin role check on the server for every route under the path, not only on the page itself.",
+      "Add two-factor sign-in, rate limiting on the login form and, where possible, an IP allowlist or VPN in front of the panel.",
+      "Do not rely on an obscure path as protection; it only delays discovery."
     ],
     "codeExamples": [
       {
@@ -1777,11 +1789,17 @@
     "title": "User Enumeration via Email",
     "category": "content",
     "severity": "medium",
-    "description": "Error message reveals email existence.",
+    "description": "Page text tells a visitor that the address they typed is already registered, in use or taken.",
+    "seoDescription": "Your page says an email address is already registered. That lets attackers list real accounts; return one neutral message instead.",
     "evidence": "Email enumeration possible.",
-    "riskImpact": "Attackers can verify which emails are registered.",
-    "explanation": "Different messages for valid/invalid emails enable enumeration.",
-    "fixSteps": ["Use generic messages like 'If this email exists...'"],
+    "riskImpact": "An attacker can type a list of addresses and learn which ones have accounts, then aim phishing, password spraying and credential stuffing at only those people.",
+    "explanation": "VulnRadar reads short pieces of text, up to 120 characters between tags, in which the word email is followed within 60 characters by phrases such as already exists, already registered, already in use, is taken or already has an account. Longer prose describing such errors is ignored. The scan sees the markup the server sent, so a message that only appears after a submit may be missed, and a hidden message template that the app never shows is a false positive. Some sign-up forms accept the trade-off on purpose.",
+    "fixSteps": [
+      "Return the same message and the same timing whether or not the address exists, for example \"If this email can be used, we have sent you a link\".",
+      "On sign-up, send the person with an existing account an email saying so, rather than showing a different page.",
+      "Apply the same rule to login, password reset and any other form that takes an email.",
+      "Rate limit these endpoints and add a bot challenge after repeated attempts."
+    ],
     "codeExamples": [
       {
         "label": "Use consistent responses to prevent email enumeration",
@@ -1828,11 +1846,17 @@
     "title": "Potentially Outdated jQuery",
     "category": "content",
     "severity": "medium",
-    "description": "jQuery version may have known vulnerabilities.",
+    "description": "A script tag loads jQuery 3.4 or older, judged by the version number in the file name.",
+    "seoDescription": "Your page loads jQuery older than 3.5, which has known XSS flaws in HTML handling. Upgrade, test with Migrate and stop passing input to .html().",
     "evidence": "Outdated jQuery detected.",
-    "riskImpact": "Old jQuery versions have XSS vulnerabilities.",
-    "explanation": "jQuery < 3.5.0 has known security issues.",
-    "fixSteps": ["Update to latest jQuery version."],
+    "riskImpact": "jQuery before 3.5.0 has cross-site scripting flaws in its HTML handling, so a page that passes untrusted markup to .html() or .append() can be exploited. Before 3.4.0 there is also a prototype pollution flaw.",
+    "explanation": "VulnRadar reads the src of script tags that contain jquery and parses a version from the file name. Anything below 3.5, so any 1.x or 2.x file and 3.0 to 3.4, is flagged. A file with no version in its name, such as jquery.min.js, is not judged, and a plugin like jquery-migrate is not read as a jQuery version. A false positive is a renamed file whose content is newer than its name, which is rare.",
+    "fixSteps": [
+      "Upgrade jQuery to the latest release, loading it from your own server or with a Subresource Integrity hash.",
+      "Include jquery-migrate temporarily to log deprecated calls that the upgrade removes, fix them, then drop it.",
+      "Never pass untrusted strings to .html(), .append() or $() as markup; use .text() for text.",
+      "Plan the move to native browser APIs, as in the equivalents below, so the dependency can go."
+    ],
     "codeExamples": [
       {
         "label": "Update jQuery to the latest version",
@@ -1880,11 +1904,17 @@
     "title": "Prototype.js Detected",
     "category": "content",
     "severity": "medium",
-    "description": "Outdated Prototype.js library detected.",
+    "description": "A script tag loads Prototype.js, an unmaintained JavaScript library, or a file with prototype in its name.",
+    "seoDescription": "Your page loads Prototype.js, a library with no upstream fixes. Confirm the file, swap the calls for native DOM APIs and remove the script.",
     "evidence": "Content-level finding for `information-disclosure-prototype-js-outdated` on the response body.",
-    "riskImpact": "Unmaintained library with known vulnerabilities.",
-    "explanation": "Prototype.js is no longer maintained.",
-    "fixSteps": ["Remove Prototype.js, use modern alternatives."],
+    "riskImpact": "Flaws found in an unmaintained library never get an upstream fix, and Prototype changes built-in objects such as Array, which makes it clash with modern libraries.",
+    "explanation": "VulnRadar flags a script src that contains the word prototype, with or without .js. That is a name match, so it also hits a first-party file such as prototype-pollution-demo.js or a design prototype folder: open the URL and look at the file header before assuming it is the library. The real library is not patched, so removing it is the fix. Scriptaculous and older plugins depend on it and may need replacing at the same time.",
+    "fixSteps": [
+      "Confirm the file really is Prototype.js by reading its header comment or checking for Prototype.Version.",
+      "Replace each Prototype call with the browser API; the example below maps $, $$, Element.insert and Ajax.Request.",
+      "Remove Scriptaculous and any plugin that needs Prototype, or move them to maintained libraries.",
+      "Delete the script tag, then reload the page and run the scan again to confirm the finding is gone."
+    ],
     "codeExamples": [
       {
         "label": "Replace Prototype.js with modern browser APIs",
@@ -1906,11 +1936,17 @@
     "title": "MooTools Detected",
     "category": "content",
     "severity": "medium",
-    "description": "Outdated MooTools library detected.",
+    "description": "A script tag loads MooTools, a JavaScript library that no longer gets security fixes, or a file with mootools in its name.",
+    "seoDescription": "Your page loads MooTools, which is no longer patched. How to find which features you use, replace them with native APIs and remove the script.",
     "evidence": "Content-level finding for `information-disclosure-mootools-outdated` on the response body.",
-    "riskImpact": "Unmaintained library with potential security issues.",
-    "explanation": "MooTools has limited maintenance.",
-    "fixSteps": ["Migrate to a modern, maintained framework."],
+    "riskImpact": "A known flaw in a library nobody patches stays open for as long as the page ships it, and anyone can read the version from the file. MooTools also extends native prototypes, which breaks newer libraries.",
+    "explanation": "VulnRadar flags a script src whose URL contains mootools. It is a name match, not a version check, so a first-party file that still has the word in its name after the library was removed is a false positive; open it and look. If the match is real, check which MooTools features you call before sizing the work, because most pages use only a few: selectors, Request and each.",
+    "fixSteps": [
+      "Search your code for the MooTools calls you rely on and note which ones are in use.",
+      "Replace them with native equivalents: document.querySelector, fetch, document.createElement and Array.prototype.forEach, as mapped below.",
+      "Remove the script tag, and any MooTools More or plugin files with it.",
+      "Run the scan again and confirm the finding is gone."
+    ],
     "codeExamples": [
       {
         "label": "Replace MooTools with modern browser APIs",
@@ -1932,11 +1968,17 @@
     "title": "document.cookie Access Near Session/Auth Data",
     "category": "content",
     "severity": "low",
-    "description": "document.cookie accesses detected near session/auth-related keywords (token, jwt, auth, session, secret, password).",
+    "description": "Page scripts read or write document.cookie against a cookie name that looks like a session, token or login cookie.",
+    "seoDescription": "Your scripts read a session or token cookie through document.cookie, which XSS can steal. Set HttpOnly and read state from an endpoint.",
     "evidence": "document.cookie usage near session/auth keyword.",
-    "riskImpact": "Cookies may contain sensitive data accessible to scripts.",
-    "explanation": "HttpOnly cookies prevent JavaScript access.",
-    "fixSteps": ["Use HttpOnly flag for sensitive cookies."],
+    "riskImpact": "A cookie that script can read can be stolen by any cross-site scripting bug on the page, which turns a small XSS into a full account takeover.",
+    "explanation": "VulnRadar finds each document.cookie access, reads the cookie name from the string or regular expression written beside it, and reports it when the name contains a whole word such as session, sid, auth, token, jwt, login, secret or password. CSRF cookies are excluded because the double-submit pattern needs script to read them. A name built at run time cannot be judged and is not reported. A false positive is an unrelated cookie whose name happens to include one of those words.",
+    "fixSteps": [
+      "Set HttpOnly on the session cookie in the Set-Cookie header, and add Secure and SameSite, so script cannot read it at all.",
+      "Stop reading the cookie in client code. If the interface needs to know someone is signed in, expose a harmless flag or ask an endpoint.",
+      "Keep document.cookie for preferences such as theme or language only.",
+      "If the cookie was readable, rotate sessions after the change."
+    ],
     "codeExamples": [
       {
         "label": "Prefer HttpOnly cookies over document.cookie for secrets",
@@ -2011,11 +2053,17 @@
     "title": "Multiple Phone Numbers Exposed",
     "category": "content",
     "severity": "low",
-    "description": "Many phone numbers found in page source.",
+    "description": "More than five phone-number-shaped strings, such as 555-123-4567 or (555) 123-4567, appear in the page source.",
+    "seoDescription": "Your page source lists six or more phone numbers. Tell a public directory from a data leak, and mask or remove numbers that belong to people.",
     "evidence": "Phone numbers found.",
-    "riskImpact": "Privacy concern, potential data leak.",
-    "explanation": "Bulk phone numbers may indicate data exposure.",
-    "fixSteps": ["Review if phone numbers should be displayed."],
+    "riskImpact": "A list of personal numbers in a page or its embedded data is a privacy leak and gives scrapers a ready contact list for spam and scam calls.",
+    "explanation": "VulnRadar counts North American style numbers with dots, dashes or brackets and reports a page that has six or more. It cannot tell a business directory from a data leak, and any digits written three, three and four, such as an order number, can match. A false positive is a contact page that lists branch offices on purpose. The finding matters when the numbers belong to people, especially if they sit in embedded JSON that the visible page does not show.",
+    "fixSteps": [
+      "Check whether every number is meant to be public. If not, remove it from the template and from the JSON your framework embeds in the page.",
+      "Return personal numbers only to signed-in users who need them, and mask them as the example below does.",
+      "Trim API responses and server-rendered props to the fields the page displays.",
+      "Use a contact form for individuals instead of publishing their number."
+    ],
     "codeExamples": [
       {
         "label": "Mask phone numbers in API responses",
@@ -2254,11 +2302,17 @@
     "title": "Slack Webhook URL Exposed",
     "category": "content",
     "severity": "medium",
-    "description": "Slack webhook URL found in source.",
+    "description": "A Slack incoming webhook URL on hooks.slack.com appears in the page source.",
+    "seoDescription": "A Slack incoming webhook URL is visible in your page source, and anyone can post to your channel. Revoke it and move the call server-side.",
     "evidence": "Slack webhook exposed.",
-    "riskImpact": "Spam messages to Slack channel.",
-    "explanation": "Anyone with webhook URL can post messages.",
-    "fixSteps": ["Rotate webhook URL, keep it server-side."],
+    "riskImpact": "The URL is the credential. Anyone who copies it can post to that Slack channel as your app, with spam, fake alerts or phishing links your team will trust.",
+    "explanation": "VulnRadar matches https://hooks.slack.com/services/T.../B.../token, including copies with escaped slashes inside JSON. The pattern accepts any uppercase identifiers in the T and B parts, so a documentation example with a made-up token can be a false positive. A working one in a script bundle or page is a leak, and it stays valid until you revoke it.",
+    "fixSteps": [
+      "Revoke the webhook in your Slack app settings under Incoming Webhooks and create a new one.",
+      "Store the new URL in a server-side environment variable only, never in client code or a public repository.",
+      "Offer a small endpoint on your own server that accepts a message and forwards it to Slack, with authentication and a rate limit.",
+      "Search your repositories and build output for the old URL to be sure no copy remains."
+    ],
     "codeExamples": [
       {
         "label": "Rotate exposed Slack webhook URL",
@@ -2537,11 +2591,17 @@
     "title": "LDAP Error Message Exposed",
     "category": "content",
     "severity": "medium",
-    "description": "LDAP error message in response.",
+    "description": "The response contains the name of a Java exception that a failed LDAP directory lookup throws.",
+    "seoDescription": "An LDAP exception is printed in your response, exposing directory structure and sometimes valid usernames. Catch it and return one generic error.",
     "evidence": "Content-level finding for `content-ldap-error-exposed` on the response body.",
-    "riskImpact": "Reveals directory structure.",
-    "explanation": "LDAP errors may expose user enumeration.",
-    "fixSteps": ["Return generic error messages."],
+    "riskImpact": "LDAP errors reveal directory names, server hostnames and error codes. On Active Directory the sub-code can distinguish an unknown user from a wrong password, which lets an attacker list accounts.",
+    "explanation": "VulnRadar searches the response body for the fully qualified names of the NamingException and AuthenticationException classes in the javax.naming package, and for the exception class that the Java LDAP SDKs throw. The page has to print the error text for this to trigger. A false positive is a tutorial, error-tracker page or forum thread that quotes the exception name. If it is live output, an unhandled error is also a hint that user input reaches an LDAP query, so test that path for LDAP injection too.",
+    "fixSteps": [
+      "Catch directory exceptions around the login and search code, log the details server-side, and return one generic message such as Authentication failed.",
+      "Make the response for an unknown user and a wrong password identical in text, status and timing.",
+      "Escape user input placed into an LDAP filter or distinguished name using your library's escaping function.",
+      "Turn off detailed error output in production so uncaught exceptions are not printed."
+    ],
     "codeExamples": [
       {
         "label": "Catch and mask LDAP errors",
@@ -2564,11 +2624,17 @@
     "title": "XML Parser Error Exposed",
     "category": "content",
     "severity": "medium",
-    "description": "XML parser error in response.",
+    "description": "The response prints an XML parser error, such as a SAXParseException, an XmlException or an error from libxml.",
+    "seoDescription": "An XML parser error shows up in your response, leaking stack details and hinting at XXE. Catch parse errors and return a plain 400 instead.",
     "evidence": "Content-level finding for `content-xml-error-exposed` on the response body.",
-    "riskImpact": "May reveal XXE vulnerability.",
-    "explanation": "XML errors can indicate parser misconfiguration.",
-    "fixSteps": ["Handle XML errors gracefully."],
+    "riskImpact": "Parser errors reveal the language, the library, file paths and sometimes a slice of the document, and they show that user-supplied XML is processed on the server, which is where XXE flaws live.",
+    "explanation": "VulnRadar looks, after removing documentation examples, for the fully qualified names of Java's SAXParseException and ParserConfigurationException and of .NET's XmlException, for error text from libxml and libxml2, and for the names of the two PHP SimpleXML functions that load a string or a file. A false positive is an article or tutorial that quotes one of those names. When the output is live, treat it as a pointer to an endpoint that accepts XML and test that endpoint for XXE.",
+    "fixSteps": [
+      "Catch parse exceptions, log them on the server, and return a short generic 400 response with no parser text.",
+      "In PHP set display_errors to Off and call libxml_use_internal_errors(true) so libxml warnings are not printed.",
+      "Disable DOCTYPE and external entity resolution in whichever parser the endpoint uses.",
+      "Replace XML with JSON where the format is yours to choose."
+    ],
     "codeExamples": [
       {
         "label": "Catch and mask XML parsing errors",
@@ -2614,11 +2680,17 @@
     "title": "JSONP Endpoint Detected",
     "category": "content",
     "severity": "medium",
-    "description": "JSONP callback parameter found.",
+    "description": "The URL or the page body contains a JSONP callback parameter, a query string with callback= or jsonp=.",
+    "seoDescription": "A callback= or jsonp= parameter marks possible JSONP. Many are harmless, but cookie-authenticated ones leak data; use CORS and fetch instead.",
     "evidence": "Content-level finding for `api-jsonp-endpoint` on the response body.",
-    "riskImpact": "JSONP can leak data cross-origin.",
-    "explanation": "JSONP bypasses same-origin policy by design.",
-    "fixSteps": ["Replace JSONP with CORS for cross-origin requests."],
+    "riskImpact": "JSONP wraps data in a function call so any website can load it with a script tag, carrying the visitor's cookies. A private response can then be read by a page on another origin.",
+    "explanation": "VulnRadar flags callback= or jsonp= after a ? or & in the scanned URL or anywhere in the body. It does not call the endpoint, so a match is a lead and not a confirmed flaw. False positives are common: a Google Maps script URL ending in &callback=initMap, an OAuth redirect parameter and a plain analytics tag all match. It matters when an authenticated, personal response is wrapped in the callback.",
+    "fixSteps": [
+      "Check what the callback endpoint returns when you are signed in. If it carries private data, stop serving it as JSONP.",
+      "Replace JSONP with fetch and CORS, allowing only the origins you trust, as in the example below.",
+      "If JSONP must stay, accept only callback names matching ^[A-Za-z_$][\\w$.]*$, serve it as application/javascript, and send X-Content-Type-Options: nosniff.",
+      "Never put user-specific or secret data in a response that a script tag can load."
+    ],
     "codeExamples": [
       {
         "label": "Replace JSONP with CORS",
@@ -2637,11 +2709,17 @@
     "title": "Potential DOM Clobbering",
     "category": "content",
     "severity": "medium",
-    "description": "HTML elements with IDs that could clobber globals.",
+    "description": "An element has an id of form or cookie, which can shadow a global of the same name that script may depend on.",
+    "seoDescription": "An element with id form or cookie can clobber a global in your script. How DOM clobbering works and how to rename ids and sanitize HTML.",
     "evidence": "Potential DOM clobbering.",
-    "riskImpact": "JavaScript globals can be overwritten.",
-    "explanation": "HTML id/name attributes create global variables.",
-    "fixSteps": ["Avoid relying on global variable names from DOM."],
+    "riskImpact": "If an attacker can inject markup but not script, such as through a sanitizer that allows id attributes, they can supply a value for a global your code reads, and steer its behaviour.",
+    "explanation": "Browsers expose every element id as a property of window, and a script that reads a global it never defined can end up reading the element. VulnRadar flags only id values that equal form or cookie, ignoring case, since submit, action and config appear on nearly every page and carry no signal. An id=\"form\" on an ordinary form is common and harmless unless a script uses a bare form identifier: that is the false positive, so search your code for it.",
+    "fixSteps": [
+      "Rename the ids to something specific such as signup-form, and search your scripts for any reference to the bare name.",
+      "Never rely on implicit globals; look elements up with document.getElementById and check the result with instanceof, as shown below.",
+      "If you sanitize user HTML with DOMPurify, enable SANITIZE_NAMED_PROPS so ids and names are prefixed, or remove id and name attributes from allowed tags.",
+      "Declare your own globals explicitly with const or window.x = so an element cannot take their place."
+    ],
     "codeExamples": [
       {
         "label": "Use getElementById instead of relying on named globals",
@@ -2663,11 +2741,17 @@
     "title": "Iframe with srcdoc Attribute",
     "category": "content",
     "severity": "low",
-    "description": "Iframe using srcdoc for inline HTML.",
+    "description": "An iframe uses the srcdoc attribute to hold its HTML inline.",
+    "seoDescription": "An iframe uses srcdoc, which shares your page's origin. Find who writes the string, sanitize it and add a sandbox without allow-same-origin.",
     "evidence": "Content-level finding for `content-srcdoc-iframe` on the response body.",
-    "riskImpact": "Inline HTML in iframes can be complex to secure.",
-    "explanation": "srcdoc allows HTML directly in iframe.",
-    "fixSteps": ["Ensure srcdoc content is properly sanitized."],
+    "riskImpact": "A srcdoc frame inherits the parent page's origin, so script inside it can read your cookies, storage and DOM unless a sandbox stops it. Untrusted HTML there is a direct XSS.",
+    "explanation": "VulnRadar flags any iframe with a non-empty srcdoc value. Unlike src, a srcdoc document is not isolated from the embedding page, which is why it is worth a look. A false positive is a trusted preview component, such as an email template viewer or a code playground, where the HTML comes from you or from a sanitizer. The question to answer is who writes the string in srcdoc.",
+    "fixSteps": [
+      "Find who controls the srcdoc value. If any of it comes from a user or an external feed, sanitize it with DOMPurify first.",
+      "Add a sandbox attribute without allow-same-origin so the framed document gets its own opaque origin.",
+      "Prefer a src pointing to a separate sandbox origin for previews of untrusted content.",
+      "Add a Content-Security-Policy that limits scripts in the framed content."
+    ],
     "codeExamples": [
       {
         "label": "Sanitize srcdoc content and add sandbox",
@@ -2686,11 +2770,17 @@
     "title": "Iframe Sandbox Allows Scripts",
     "category": "content",
     "severity": "low",
-    "description": "Sandboxed iframe with allow-scripts.",
+    "description": "A sandboxed iframe includes allow-scripts, so the framed document can run JavaScript.",
+    "seoDescription": "A sandboxed iframe allows scripts. On its own that is acceptable; with allow-same-origin the frame can lift its own sandbox. Check the tokens.",
     "evidence": "Sandbox allows scripts.",
-    "riskImpact": "Sandboxed content can still execute JavaScript.",
-    "explanation": "allow-scripts re-enables JavaScript in sandbox.",
-    "fixSteps": ["Only add allow-scripts if absolutely necessary."],
+    "riskImpact": "A sandbox exists to contain a frame, and allow-scripts gives it back its most dangerous ability. Combined with allow-same-origin, the frame can remove its own sandbox attribute and escape entirely.",
+    "explanation": "VulnRadar reports iframes whose sandbox attribute contains allow-scripts. It does not check for allow-same-origin, so look at the full token list yourself: allow-scripts on its own keeps the frame on a unique opaque origin with no access to your cookies or storage, which is an acceptable setup for a widget that needs script. A false positive is exactly that configuration, which you can accept.",
+    "fixSteps": [
+      "Check the tokens in the sandbox attribute. If allow-scripts and allow-same-origin appear together, remove allow-same-origin.",
+      "Serve untrusted content from a separate domain, not from your own origin, so the frame cannot reach your site's data even if the sandbox is weak.",
+      "List only the other tokens the content truly needs, for example allow-forms or allow-popups.",
+      "Add a title attribute and a restrictive Content-Security-Policy to the framed document."
+    ],
     "codeExamples": [
       {
         "label": "Minimize sandbox permissions on iframes",
@@ -2774,11 +2864,17 @@
     "title": "Script from blob: URL",
     "category": "content",
     "severity": "medium",
-    "description": "Script loaded from blob: URL.",
+    "description": "A script tag in the page loads its code from a blob: URL.",
+    "seoDescription": "A script tag loads from a blob: URL, which hides code from static review. Replace it with a hashed file and keep blob: out of script-src.",
     "evidence": "blob: script source.",
-    "riskImpact": "Dynamic script generation.",
-    "explanation": "Blob URLs can be used to execute dynamic scripts.",
-    "fixSteps": ["Consider blocking blob: in CSP."],
+    "riskImpact": "Blob URLs hold code assembled at run time, which is how some injected scripts and loaders hide, and allowing blob: in script-src lets any such code run under your policy.",
+    "explanation": "VulnRadar finds script tags whose src begins with blob: in the HTML it receives. A blob URL is created by JavaScript, so seeing one in served markup is unusual and often means the response was captured after a script had already run, or that something inserted the tag. A false positive is a page saved from a rendered DOM, or a browser extension that injected a script before the capture.",
+    "fixSteps": [
+      "Find the code that calls URL.createObjectURL(new Blob([...])) and decide whether the script needs to be created at run time at all.",
+      "Serve the code as a normal file with a nonce or a hash, and use a strict script-src policy that does not contain blob:.",
+      "If you need Web Workers from blobs, allow blob: under worker-src only, not under script-src.",
+      "Never build blob scripts from user content."
+    ],
     "codeExamples": [
       {
         "label": "Restrict blob: URL script execution via CSP",
@@ -2800,11 +2896,16 @@
     "title": "Form Disables Autocomplete",
     "category": "content",
     "severity": "info",
-    "description": "Form has autocomplete=off.",
+    "description": "A form carries autocomplete=\"off\".",
+    "seoDescription": "A form sets autocomplete=\"off\", which blocks password managers on logins. Use field-level tokens like current-password and one-time-code.",
     "evidence": "Autocomplete disabled.",
-    "riskImpact": "Prevents password manager functionality.",
-    "explanation": "Users may enter weaker manual passwords.",
-    "fixSteps": ["Allow autocomplete unless there's a specific reason."],
+    "riskImpact": "On a login or sign-up form, the attribute works against password managers and pushes people towards short passwords they type themselves and reuse.",
+    "explanation": "VulnRadar flags any form tag with autocomplete=\"off\". Chrome and Firefox ignore it on login password fields, so the common outcome is only that other fields on the form lose autofill. This is an informational note. A false positive is a form where remembering input would be harmful, such as a one-time code field, a card verification number or a search box over personal records, where off is the right call on that field.",
+    "fixSteps": [
+      "Remove autocomplete=\"off\" from the form tag.",
+      "Give each field its specific token: username, current-password, new-password, one-time-code, email or name.",
+      "Use autocomplete=\"off\" on an individual field only when remembering its value would cause harm."
+    ],
     "codeExamples": [
       {
         "label": "Remove autocomplete=\"off\" from forms",
@@ -2823,11 +2924,16 @@
     "title": "Password Field with Short maxlength",
     "category": "content",
     "severity": "medium",
-    "description": "Password input with very short maxlength.",
+    "description": "A password input sets maxlength to fewer than 12 characters.",
+    "seoDescription": "A password field caps input under 12 characters. That blocks passphrases; allow 64 or more and watch for silent truncation on the server.",
     "evidence": "Short password limit.",
-    "riskImpact": "Artificially limits password strength.",
-    "explanation": "Short passwords are easier to crack.",
-    "fixSteps": ["Allow at least 64-128 character passwords."],
+    "riskImpact": "A tight cap stops people using a passphrase or a manager-generated password, and it points to a back end that stores or truncates passwords in a weak way.",
+    "explanation": "VulnRadar flags a password input whose maxlength is under 12. A false positive is a field that is not a password at all: a PIN, a card code or a one-time passcode entered in a password-type input, where a short length is correct. For real passwords, NIST SP 800-63B asks services to allow at least 64 characters. Check also that the server does not cut the value silently, since bcrypt only reads the first 72 bytes.",
+    "fixSteps": [
+      "Raise the maxlength to 128 or remove it, and allow pasting so password managers work.",
+      "If the field is a PIN or a one-time code, leave the limit and consider type=\"text\" with inputmode=\"numeric\" and autocomplete=\"one-time-code\".",
+      "Check the server for silent truncation, and pre-hash with SHA-256 before bcrypt if long passwords must be supported."
+    ],
     "codeExamples": [
       {
         "label": "Set appropriate maxlength values on inputs",
@@ -2846,11 +2952,16 @@
     "title": "Hidden Password Input Field",
     "category": "content",
     "severity": "medium",
-    "description": "Password field with type=hidden.",
+    "description": "A password input is present in the page but hidden from view, by the hidden attribute, a hiding class or inline CSS.",
+    "seoDescription": "A password input is hidden in your markup. Managers fill it silently and scripts can read it; render it only when the user reaches that step.",
     "evidence": "Hidden password field.",
-    "riskImpact": "May expose password in page source.",
-    "explanation": "Hidden inputs are visible in HTML source.",
-    "fixSteps": ["Never store passwords in hidden fields."],
+    "riskImpact": "Some password managers fill a hidden password field without the user seeing it, and any script on the page can then read the credential. A pre-filled hidden value exposes the password in the page source.",
+    "explanation": "VulnRadar flags type=password inputs that carry the hidden attribute, a class that is exactly hidden, d-none or invisible, or an inline display:none or visibility:hidden. Utility classes like overflow-hidden do not count. A false positive is a multi-step sign-in that reveals the password step after the email is entered; it is common, but it still leaves the field in the DOM from the start. Third-party scripts can read it.",
+    "fixSteps": [
+      "Add the password field to the page only when the user reaches that step, not as a hidden element on load.",
+      "Never render a stored password into a hidden input; ask the user again for flows that need re-authentication.",
+      "Review third-party scripts on pages that hold a password field, and remove any that do not need to be there."
+    ],
     "codeExamples": [
       {
         "label": "Avoid storing passwords in hidden form fields",
@@ -2896,11 +3007,17 @@
     "title": "Sensitive Data in Readonly Field",
     "category": "content",
     "severity": "low",
-    "description": "Sensitive data in readonly input field.",
+    "description": "A readonly input named like a national ID, card number, security code or tax ID has a value filled in.",
+    "seoDescription": "A readonly field holds a full card, ID or tax number in your HTML. Readonly is not protection; show last four digits and trust the server.",
     "evidence": "Readonly sensitive data.",
-    "riskImpact": "Users can still copy, data in DOM.",
-    "explanation": "Readonly doesn't prevent data access.",
-    "fixSteps": ["Consider masking or removing sensitive readonly data."],
+    "riskImpact": "Readonly stops typing, not reading. The full value sits in the page source, the DOM and any cache, and anyone can change the attribute in devtools and resubmit.",
+    "explanation": "VulnRadar flags a readonly input whose name or id is a whole word such as ssn, cvv, cvc, card_number, credit_card or tax_id and whose value attribute holds something. The rule was tightened because matching substrings flagged names like tax_rate. A masked value that still shows the last four digits is flagged too, since the check cannot tell it from a full number; that case can be accepted.",
+    "fixSteps": [
+      "Do not render the full value in the page. Show only the last four digits.",
+      "Fetch the full value on demand, after re-authentication, if a user really needs to see it.",
+      "Never trust a readonly field's value when the form comes back; read the record from the database on the server.",
+      "Remove the value from server-rendered props and embedded JSON as well."
+    ],
     "codeExamples": [
       {
         "label": "Do not make sensitive fields readonly as a security measure",
@@ -3064,12 +3181,16 @@
     "title": "Form action uses mailto: scheme",
     "category": "content",
     "severity": "low",
-    "description": "A <form action=\"mailto:...\"> opens the user's mail client, leaks the recipient address, and is unreliable for data submission.",
+    "description": "A form uses a mailto: address as its action.",
+    "seoDescription": "A form posts to a mailto: address, which depends on the visitor's mail app and publishes your address. Send it through a server endpoint.",
     "evidence": "Content-level finding for `content-form-action-mailto-scheme` on the response body.",
-    "riskImpact": "Use a server endpoint or contact form instead of mailto: for form submission",
-    "explanation": "A <form action=\"mailto:...\"> opens the user's mail client, leaks the recipient address, and is unreliable for data submission.",
+    "riskImpact": "The browser opens the visitor's mail program instead of sending the data, and the recipient address in the markup is easy for harvesters to collect.",
+    "explanation": "VulnRadar flags any form tag whose action starts with mailto:. A mailto form depends on a mail client that many visitors do not have, as web mail users are common. The browser's encoding of the fields is also inconsistent, and your server never sees the submission, so it cannot be validated or logged. A false positive is hard to construct: a mailto action is a bad pattern on a real form, even where it works.",
     "fixSteps": [
-      "Use a server endpoint or contact form instead of mailto: for form submission"
+      "Post the form to an endpoint on your own server that validates the fields and sends the email, as in the example below.",
+      "Add a rate limit and a bot challenge to that endpoint, plus a honeypot field, so it is not used to send spam.",
+      "Keep the destination address on the server, so it never appears in the page.",
+      "If you only need a link to start an email, use an <a href=\"mailto:\"> link rather than a form."
     ],
     "codeExamples": [
       {
@@ -3479,14 +3600,16 @@
     "title": "ASP.NET error details in page content",
     "category": "content",
     "severity": "medium",
-    "description": "ASP.NET error details including stack traces or YSOD (Yellow Screen of Death) are shown to end users.",
+    "description": "An ASP.NET Yellow Screen of Death, with its exception details, stack trace or version footer, is shown to the visitor.",
+    "seoDescription": "Your site shows an ASP.NET Yellow Screen of Death with stack trace and versions. Turn on customErrors, disable debug and log errors instead.",
     "evidence": "ASP.NET error details detected in response at {{url}}.",
-    "riskImpact": "ASP.NET YSOD pages expose .NET version, file paths, source code lines, and method signatures, information attackers use to identify patched vulnerabilities and target specific versions.",
-    "explanation": "Enable custom error pages in production and disable detailed ASP.NET error output.",
+    "riskImpact": "The page prints the .NET and ASP.NET versions, file paths, method names and sometimes source lines, which attackers use to match your build to known flaws and to plan the next request.",
+    "explanation": "VulnRadar needs two things in the body: the heading Server Error in '<path>' Application and one of the bold labels Exception Details, Stack Trace, Version Information or Source Error. Each phrase alone appears in many tutorials, so the pair is what makes this a real error page. A false positive is a blog post that pastes the whole screen. With the default customErrors mode of RemoteOnly, only local requests see the page, so a visitor seeing it means the setting is Off or the request is local.",
     "fixSteps": [
-      "Set <customErrors mode=\"On\"> in Web.config",
-      "Implement a global exception handler to log and return generic responses",
-      "Disable debug mode in production: <compilation debug=\"false\">"
+      "Set <customErrors mode=\"On\" defaultRedirect=\"/error\"> in web.config, and set <compilation debug=\"false\">.",
+      "On servers you control, put <deployment retail=\"true\"/> in machine.config so customErrors, debug and tracing are forced to production values.",
+      "Add a global exception handler that logs the details and returns a generic page, such as Application_Error or exception middleware.",
+      "In ASP.NET Core call UseExceptionHandler and keep UseDeveloperExceptionPage for the Development environment only."
     ],
     "codeExamples": [
       {
@@ -4108,7 +4231,9 @@
         "code": "Content-Security-Policy: script-src 'self' https://cdn.trusted-vendor.com;"
       }
     ],
-    "references": ["https://owasp.org/www-community/attacks/Magecart"],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html"
+    ],
     "cwe": "CWE-829",
     "owasp": "A08:2021"
   },
@@ -4167,5 +4292,168 @@
     ],
     "cwe": "CWE-540",
     "owasp": "A05:2021"
+  },
+  {
+    "id": "page-form-missing-csrf-token",
+    "type": "dom-structure",
+    "title": "State-changing form has no visible anti-CSRF token",
+    "category": "content",
+    "severity": "medium",
+    "description": "A form that submits with POST, PUT, PATCH or DELETE has no hidden field that looks like a CSRF token, on a page that sets a session cookie a cross-site request would carry, or on a form with a password field.",
+    "evidence": "State-changing form without a visible CSRF token field, where a forged cross-site request would carry the visitor's session.",
+    "riskImpact": "Without a token the server must rely on another mechanism (SameSite cookies, a custom header or an Origin check) to refuse cross-site submissions. If it does not, an attacker's page can submit the form on a logged-in visitor's behalf to change an email address or password, or sign a visitor into the attacker's account.",
+    "explanation": "A missing token only matters when a forged request would carry something that authenticates the victim. The check therefore skips forms that post to another origin, forms that carry a token under any common name (csrf, sesskey, form_key, _wpnonce, __RequestVerificationToken and similar), and pages whose session cookies are all SameSite=Lax or Strict. It fires when a session-like cookie has SameSite=None or no SameSite attribute (medium), or when the form has a password field (low). Anonymous forms such as a cart, a locale picker or a newsletter box do not fire. It is a heuristic: it sees the rendered HTML, not the server-side validation, so a site that verifies a custom header may trigger it without being vulnerable. It replaces three older checks that reported the same fact (cookie-no-csrf-token, vibe-missing-csrf and sensitive-form-no-csrf), so one problem is one finding.",
+    "fixSteps": [
+      "Include a per-session anti-CSRF token as a hidden form field and validate it server-side on every state-changing request.",
+      "Set SameSite=Lax or Strict on the session cookie, which stops most cross-site POSTs by itself.",
+      "For JSON APIs, require a custom header or an application/json content type that a cross-site form cannot send.",
+      "If protection is enforced another way (double-submit cookie, custom header, Origin check), confirm it covers this form and disregard the finding."
+    ],
+    "codeExamples": [
+      {
+        "label": "Hidden CSRF token in a form",
+        "language": "html",
+        "code": "<form method=\"POST\" action=\"/account/email\">\n  <input type=\"hidden\" name=\"csrf_token\" value=\"{{token}}\" />\n  <input type=\"email\" name=\"email\" />\n</form>"
+      },
+      {
+        "label": "Session cookie that a cross-site POST does not carry",
+        "language": "http",
+        "code": "Set-Cookie: session=<value>; Secure; HttpOnly; SameSite=Lax; Path=/"
+      }
+    ],
+    "references": [
+      "https://owasp.org/www-community/attacks/csrf",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/352.html"
+    ],
+    "cwe": "CWE-352",
+    "owasp": "A01:2021",
+    "seoDescription": "A POST form has no CSRF token, and a forged cross-site request would carry the visitor's session. How the check decides, and the fix."
+  },
+  {
+    "id": "page-mixed-content-active",
+    "type": "dom-structure",
+    "title": "Active mixed content: script or stylesheet over HTTP",
+    "category": "content",
+    "severity": "high",
+    "description": "An HTTPS page loads a script, a stylesheet or an iframe over plain HTTP.",
+    "evidence": "Active resources loaded over HTTP on an HTTPS page, counted by kind (script, stylesheet, frame) with each URL listed.",
+    "riskImpact": "Anything loaded over HTTP can be modified by whoever sits on the network path. A script or stylesheet gets the same power as the page itself, so a modified one can read the form fields and the session. Current browsers block active mixed content outright, so the resource also silently fails to load and whatever depends on it breaks.",
+    "explanation": "The check reads the resolved URL of every script, stylesheet and frame the page parser found, so a string that only looks like a URL inside a comment or a JavaScript literal does not count, and a protocol-relative URL on an HTTPS page is read as the HTTPS URL it is. It only runs on HTTPS pages. It replaces the old mixed-content check, which matched src and href text anywhere in the body and rated every hit high, including a single image that browsers upgrade to HTTPS on their own. Images and media are reported separately by page-mixed-content-passive at low.",
+    "fixSteps": [
+      "Change the resource URL to https://.",
+      "If the third party does not serve HTTPS, self-host the file.",
+      "Add upgrade-insecure-requests to your Content-Security-Policy so a missed URL is upgraded instead of blocked."
+    ],
+    "codeExamples": [
+      {
+        "label": "Upgrade stray HTTP subresource requests",
+        "language": "http",
+        "code": "Content-Security-Policy: upgrade-insecure-requests"
+      },
+      {
+        "label": "Script over HTTPS",
+        "language": "html",
+        "code": "<script src=\"https://cdn.example.com/widget.js\"></script>"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content",
+      "https://cwe.mitre.org/data/definitions/319.html",
+      "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"
+    ],
+    "cwe": "CWE-319",
+    "owasp": "A02:2021",
+    "seoDescription": "An HTTPS page loads a script, stylesheet or frame over HTTP. Browsers block it. How the check reads the page, and the fix."
+  },
+  {
+    "id": "page-mixed-content-passive",
+    "type": "dom-structure",
+    "title": "Passive mixed content: image or media over HTTP",
+    "category": "content",
+    "severity": "low",
+    "description": "An HTTPS page loads an image, video, audio file or embedded object over plain HTTP.",
+    "evidence": "Image or media resources loaded over HTTP on an HTTPS page, with each URL listed.",
+    "riskImpact": "Passive mixed content cannot change the page the way an HTTP script can, but anyone on the network path can see which images load and can swap them for others. Browsers show a degraded security indicator for the page, and the plain request leaks to the network which pictures a visitor is looking at.",
+    "explanation": "The check resolves the src or data attribute of every img, video, audio, source, embed and object element against the page URL and reports the ones that end up on http://. Current browsers upgrade images, audio and video to HTTPS on their own, which is why this is low where active mixed content is high. A protocol-relative image (//cdn.example.com/a.png) on an HTTPS page resolves to HTTPS and is not reported. This id also stands for the old image-protocol-relative check, which flagged exactly those URLs and was wrong about them, and for the passive half of the old mixed-content check.",
+    "fixSteps": [
+      "Change the resource URL to https://.",
+      "Self-host the asset if the third party does not serve HTTPS.",
+      "Add upgrade-insecure-requests to your Content-Security-Policy so a missed URL is upgraded."
+    ],
+    "codeExamples": [
+      {
+        "label": "Image over HTTPS",
+        "language": "html",
+        "code": "<img src=\"https://images.example.com/hero.jpg\" alt=\"\" />"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content",
+      "https://cwe.mitre.org/data/definitions/319.html"
+    ],
+    "cwe": "CWE-319",
+    "owasp": "A02:2021",
+    "seoDescription": "An HTTPS page loads an image or media file over HTTP. Browsers upgrade most of these. How the check reads the page, and the fix."
+  },
+  {
+    "id": "page-anchor-target-blank-no-noopener",
+    "type": "dom-structure",
+    "title": "Link keeps window.opener",
+    "category": "content",
+    "severity": "low",
+    "description": "A link to another site opts back in to window.opener, either with rel=\"opener\" on a target=\"_blank\" link or with a named target such as target=\"help\" that has no rel=\"noopener\" or \"noreferrer\".",
+    "evidence": "Links to other sites that keep window.opener, with the destination addresses listed.",
+    "riskImpact": "The opened page can reach back through window.opener and navigate the original tab to a phishing page (reverse tabnabbing), so a compromised or hostile destination gets a handle on the page the visitor came from.",
+    "explanation": "A plain target=\"_blank\" is already safe: Chrome 88, Firefox 79 and Safari 12.1 treat it as rel=\"noopener\". This check reports only the two cases that still hand the opener over, an explicit rel=\"opener\" and a named target that is not _blank, _self, _parent or _top. Links to the same site, including www and subdomains of it, are not reported. window.open() without noopener is a script pattern and stays with code-window-open-without-noopener. It replaces target-blank-no-noopener, which flagged every plain target=\"_blank\" link, including ones that point at the page's own site.",
+    "fixSteps": [
+      "Remove rel=\"opener\" from the link, or add rel=\"noopener\" to it.",
+      "For a named target, add rel=\"noopener\" (or \"noreferrer\" if the Referer header should also be suppressed), or use target=\"_blank\" instead."
+    ],
+    "codeExamples": [
+      {
+        "label": "Safe external link",
+        "language": "html",
+        "code": "<a href=\"https://example.org\" target=\"_blank\" rel=\"noopener\">External</a>"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/open#noopener",
+      "https://html.spec.whatwg.org/multipage/links.html#link-type-opener",
+      "https://owasp.org/www-community/attacks/Reverse_Tabnabbing"
+    ],
+    "cwe": "CWE-1022",
+    "owasp": "A05:2021",
+    "seoDescription": "A link opts back in to window.opener with rel=opener or a named target. Plain target=_blank is already safe. How the check decides, and the fix."
+  },
+  {
+    "id": "page-open-redirect-param-shape",
+    "type": "dom-structure",
+    "title": "Link or form parameter shaped like an open-redirect target",
+    "category": "content",
+    "severity": "low",
+    "description": "A link or form action on the page carries a query parameter whose name is commonly used to redirect the browser after an action such as login, logout or checkout completes.",
+    "evidence": "Links or forms that carry a redirect-shaped parameter, with each URL and parameter name listed.",
+    "riskImpact": "If the endpoint reads this parameter and redirects to it without validating the destination, an attacker can craft a link on the site's own domain that sends the victim to an attacker-controlled page. It works well for phishing because the first URL in the link is the trusted domain.",
+    "explanation": "The check reads the parameter names (next, returnUrl, redirect and similar) in the page's own parsed links and form actions and reports the ones whose value points away from the page's own origin. It does not send a redirect payload and cannot tell whether the endpoint validates the value, so it is a pointer for a manual look, not a confirmed finding. Active testing of the endpoint is a separate, opt-in feature. It replaces the old open-redirect check, which also matched url= and target= values that oEmbed endpoints and image proxies use for a same-origin URL, and reported one real link twice.",
+    "fixSteps": [
+      "On the endpoint that reads the parameter, validate the destination against an allowlist of paths or origins before redirecting.",
+      "Prefer a relative path, or an opaque token that maps to a destination on the server, over accepting a full URL."
+    ],
+    "codeExamples": [
+      {
+        "label": "Accept only a path on this site",
+        "language": "javascript",
+        "code": "function safeNext(value) {\n  // A single leading slash is a path on this site. \"//host\" and \"/\\host\" are not.\n  return /^\\/(?![/\\\\])/.test(value) ? value : \"/\";\n}"
+      }
+    ],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/601.html",
+      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+    ],
+    "cwe": "CWE-601",
+    "owasp": "A01:2021",
+    "seoDescription": "A link or form carries a parameter shaped like a redirect target. How the check decides, what it cannot see, and how to validate the destination."
   }
 ]

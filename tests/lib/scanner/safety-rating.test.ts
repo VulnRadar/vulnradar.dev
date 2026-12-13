@@ -3,52 +3,67 @@ import {
   getSafetyRating,
   getDangerScore,
   getEngineConfidence,
+  SAFETY_THRESHOLDS,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
+import {
+  CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
+  CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
+  CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT,
+  CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
+} from "@/lib/config/config-values";
 import { detectors as codeDetectors } from "@/lib/scanner/checks/code";
 import { detectors as contentDetectors } from "@/lib/scanner/checks/content";
 import { detectors as secretsExtendedDetectors } from "@/lib/scanner/checks/secrets-extended";
 import { getCheckDef } from "@/lib/scanner/registry";
+import type { ConfidenceFactor } from "@/lib/scanner/types";
 
 /**
  * Minimal finding shape getSafetyRating/getDangerScore/getEngineConfidence
- * accept -- a structural subset of Vulnerability, not the full shape, so
- * tests don't need to fabricate every required Vulnerability field.
+ * accept: a structural subset of Vulnerability. The tier comes from the check
+ * id; the title is carried only to prove it is never read.
  */
 interface TestFinding {
+  id: string;
   severity: string;
-  title: string;
+  title?: string;
   confidence?: number;
   aiVerdict?: "confirmed" | "possible_fp" | "uncertain";
   aiConfidence?: number;
+  confidenceFactors?: ConfidenceFactor[];
 }
 
+/** A finding of check `checkId`, id'd the way generateId does (`<check>--<hash>`). */
+function of(
+  checkId: string,
+  severity: string,
+  overrides: Partial<TestFinding> = {},
+): TestFinding {
+  return { id: `${checkId}--a1b2c3`, severity, ...overrides };
+}
+
+// Listed exploitable, hardening and informational checks, and one nobody listed.
+const EXPLOIT = "sql-injection-error-based";
+const REDIRECT = "open-redirect-location-confirmed";
+const MIXED = "confirmed-open-redirect";
+const HARDENING = "csp-missing";
+const INFORMATIONAL = "server-header-disclosure";
+const UNLISTED = "zz-check-nobody-classified";
+
 function critical(overrides: Partial<TestFinding> = {}): TestFinding {
-  return {
-    severity: "critical",
-    title: "SQL Injection in /search",
-    ...overrides,
-  };
+  return of(EXPLOIT, "critical", overrides);
 }
 
 function high(overrides: Partial<TestFinding> = {}): TestFinding {
-  return {
-    severity: "high",
-    title: "Open Redirect via redirect_uri",
-    ...overrides,
-  };
+  return of(REDIRECT, "high", overrides);
 }
 
 function medium(overrides: Partial<TestFinding> = {}): TestFinding {
-  return {
-    severity: "medium",
-    title: "Mixed Content on checkout page",
-    ...overrides,
-  };
+  return of(MIXED, "medium", overrides);
 }
 
 function hardeningHigh(overrides: Partial<TestFinding> = {}): TestFinding {
-  return { severity: "high", title: "Missing HSTS Header", ...overrides };
+  return of(HARDENING, "high", overrides);
 }
 
 describe("getSafetyRating — regression (no AI verdict at all)", () => {
@@ -88,109 +103,79 @@ describe("getSafetyRating — regression (no AI verdict at all)", () => {
 
   it("ignores info-severity and always-informational findings", () => {
     expect(
-      getSafetyRating([
-        { severity: "info", title: "Server Technology Detected" },
-        { severity: "high", title: "Server Header Discloses Version" },
-      ]),
+      getSafetyRating([of(INFORMATIONAL, "info"), of(INFORMATIONAL, "high")]),
     ).toBe("safe");
   });
 
-  it("buckets an unmatched-title HIGH severity finding as hardening (below the 5+ bar alone)", () => {
+  it("buckets an unlisted HIGH severity finding as hardening (below the 5+ bar alone)", () => {
+    expect(getSafetyRating([of(UNLISTED, "high")])).toBe("safe");
     expect(
-      getSafetyRating([
-        { severity: "high", title: "Some Unrelated High-Severity Finding" },
-      ]),
-    ).toBe("safe");
+      getSafetyRating(Array.from({ length: 5 }, () => of(UNLISTED, "high"))),
+    ).toBe("caution");
   });
 
-  it("drops an unmatched-title medium/low severity finding from both buckets entirely", () => {
+  it("buckets an unlisted CRITICAL finding as exploitable", () => {
+    expect(getSafetyRating([of(UNLISTED, "critical")])).toBe("unsafe");
+  });
+
+  it("drops an unlisted medium/low severity finding from both buckets entirely", () => {
+    expect(getSafetyRating([of(UNLISTED, "medium")])).toBe("safe");
     expect(
-      getSafetyRating([
-        { severity: "medium", title: "Some Unrelated Medium Finding" },
-      ]),
+      getSafetyRating(Array.from({ length: 9 }, () => of(UNLISTED, "medium"))),
     ).toBe("safe");
   });
 });
 
-describe("getSafetyRating — AI verdict weighting", () => {
-  it("does NOT rate unsafe for a single critical exploitable finding the AI flags possible_fp at high confidence", () => {
-    const finding = critical({ aiVerdict: "possible_fp", aiConfidence: 90 });
-    expect(getSafetyRating([finding])).not.toBe("unsafe");
-    // Still worth a second look -- just not the headline "unsafe" verdict.
-    expect(getSafetyRating([finding])).toBe("caution");
-  });
+/**
+ * An AI verdict is a suggestion about a finding, and the scanned site wrote
+ * much of what the model read to reach it: a page could talk the verifier
+ * into "possible_fp" and so launder its own "Safe to visit" badge, its public
+ * listing and its host report. Owner decision T2: whatever suppresses,
+ * discounts or scores reads a person's verdict only. So the rating and the
+ * score are the same with or without an AI verdict on any finding.
+ */
+describe("getSafetyRating and getDangerScore ignore AI verdicts", () => {
+  const verdicts = [
+    { aiVerdict: "possible_fp" as const, aiConfidence: 97 },
+    { aiVerdict: "possible_fp" as const, aiConfidence: 60 },
+    { aiVerdict: "uncertain" as const, aiConfidence: 70 },
+    { aiVerdict: "confirmed" as const, aiConfidence: 95 },
+  ];
 
-  it("still rates unsafe for the same critical finding when unverified", () => {
-    expect(getSafetyRating([critical()])).toBe("unsafe");
-  });
+  it.each(verdicts)(
+    "rates a critical exploitable finding unsafe with a $aiVerdict verdict at $aiConfidence",
+    (verdict) => {
+      expect(getSafetyRating([critical(verdict)])).toBe("unsafe");
+      expect(getDangerScore([critical(verdict)])).toBe(
+        getDangerScore([critical()]),
+      );
+    },
+  );
 
-  it("still rates unsafe for the same critical finding when AI-confirmed", () => {
-    const finding = critical({ aiVerdict: "confirmed", aiConfidence: 95 });
-    expect(getSafetyRating([finding])).toBe("unsafe");
-  });
-
-  it("discounts a possible_fp harder as the AI's own confidence rises", () => {
-    const lowConfidenceFp = critical({
-      aiVerdict: "possible_fp",
-      aiConfidence: 60,
-    });
-    const highConfidenceFp = critical({
-      aiVerdict: "possible_fp",
-      aiConfidence: 97,
-    });
-    // Neither alone crosses the unsafe bar, but low-confidence doubt should
-    // weigh closer to "unverified" than high-confidence doubt does.
-    expect(getSafetyRating([lowConfidenceFp])).toBe("caution");
-    expect(getSafetyRating([highConfidenceFp])).toBe("caution");
-    expect(getDangerScore([lowConfidenceFp])).toBeGreaterThan(
-      getDangerScore([highConfidenceFp]),
-    );
-  });
-
-  it("lets several AI-discounted critical possible_fp findings still add up to unsafe", () => {
-    // Two possible_fp criticals at low (60) AI confidence: weight ~0.55
-    // each, summing to ~1.1 -- enough combined signal to still gate unsafe.
+  it("does not let possible_fp verdicts lower a public score", () => {
     const findings = [
-      critical({
-        title: "SQL Injection in /search",
-        aiVerdict: "possible_fp",
-        aiConfidence: 60,
-      }),
-      critical({
-        title: "Command Injection in /export",
-        aiVerdict: "possible_fp",
-        aiConfidence: 60,
-      }),
+      high({ id: "open-redirect-location-confirmed--a" }),
+      high({ id: "open-redirect-location-confirmed--b" }),
+      high({ id: "open-redirect-location-confirmed--c" }),
     ];
-    expect(getSafetyRating(findings)).toBe("unsafe");
+    const dismissed = findings.map((f) => ({
+      ...f,
+      aiVerdict: "possible_fp" as const,
+      aiConfidence: 97,
+    }));
+    expect(getSafetyRating(dismissed)).toBe(getSafetyRating(findings));
+    expect(getDangerScore(dismissed)).toBe(getDangerScore(findings));
   });
+});
 
-  it("gives uncertain a smaller discount than possible_fp", () => {
-    const uncertainFinding = high({
-      aiVerdict: "uncertain",
-      aiConfidence: 70,
+describe("the thresholds the verdict reads, for the docs", () => {
+  it("are exported from here with the values config-values holds", () => {
+    expect(SAFETY_THRESHOLDS).toEqual({
+      unsafeCriticalExploitWeight: CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
+      unsafeHighExploitWeight: CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
+      cautionMediumExploitWeight: CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT,
+      cautionHighHardeningWeight: CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
     });
-    const possibleFpFinding = high({
-      aiVerdict: "possible_fp",
-      aiConfidence: 70,
-    });
-    expect(getDangerScore([uncertainFinding])).toBeGreaterThan(
-      getDangerScore([possibleFpFinding]),
-    );
-  });
-
-  it("treats a finding with no aiVerdict identically to today regardless of neighboring AI-verified findings", () => {
-    const unverified = high({ title: "Open Redirect via redirect_uri" });
-    const withoutNeighbor = getSafetyRating([unverified]);
-    const withConfirmedNeighbor = getSafetyRating([
-      unverified,
-      medium({ aiVerdict: "confirmed", aiConfidence: 90 }),
-    ]);
-    // Adding one confirmed medium exploitable elsewhere shouldn't change how
-    // the unverified high finding itself is judged (still exactly one full
-    // weight high exploitable -> caution either way).
-    expect(withoutNeighbor).toBe("caution");
-    expect(withConfirmedNeighbor).toBe("caution");
   });
 });
 
@@ -200,16 +185,27 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
   });
 
   it("caps a hardening-only scan at 4 (safe tier ceiling) no matter how many findings", () => {
-    const findings = Array.from({ length: 20 }, () => hardeningHigh());
-    // 20 high hardening findings would trip the "5+ = caution" rule, so use
-    // a title that only ever buckets as hardening and stays under it.
-    const fourFindings = findings.slice(0, 4);
-    expect(getSafetyRating(fourFindings)).toBe("safe");
-    expect(getDangerScore(fourFindings)).toBeLessThanOrEqual(4);
+    // Five high hardening findings would trip the "5+ = caution" rule, so
+    // four of them and a pile of mediums.
+    const findings = [
+      ...Array.from({ length: 4 }, () => hardeningHigh()),
+      ...Array.from({ length: 30 }, () => of(HARDENING, "medium")),
+    ];
+    expect(getSafetyRating(findings)).toBe("safe");
+    expect(getDangerScore(findings)).toBe(4);
   });
 
-  it("scores a single unverified critical exploitable finding at the top of the unsafe range", () => {
-    expect(getDangerScore([critical()])).toBe(10);
+  it("scores a single unverified critical exploitable finding at the bottom of F, and a second one at the top", () => {
+    expect(getDangerScore([critical()])).toBe(9);
+    expect(getDangerScore([critical(), critical()])).toBe(10);
+  });
+
+  it("no longer puts every caution site on 7 and every unsafe one on 10", () => {
+    // The old curve added the band's base before the cap, so one exploitable
+    // finding already filled the band.
+    expect(getDangerScore([medium(), medium(), medium()])).toBe(5);
+    expect(getDangerScore([high()])).toBe(7);
+    expect(getDangerScore([high(), high()])).toBe(8);
   });
 
   it("falls back to a default weight for an unrecognized severity string", () => {
@@ -219,143 +215,54 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
     // with an unrecognised severity jumped to the top of the risk scale.
     // Assert the weight instead, by bracketing it.
     //
-    // A single such finding rounds to 0, so the comparison needs enough of
-    // them for the weights to separate: at 400 findings the shipped 0.1
-    // fallback lands strictly between info (0.05) and low (0.3), which is
-    // exactly what "a sensible default for something we do not recognise"
-    // means. Every title here is deliberately unremarkable so none of them
-    // match the exploitable or hardening pattern lists.
+    // Twenty hardening findings separate the weights: the shipped 0.1
+    // fallback (20 x 0.1 x 0.6 = 1.2) lands strictly between info (never
+    // counted) and low (0.3: 3.6, held at A's ceiling of 2), which is exactly
+    // what "a sensible default for something we do not recognise" means.
     const many = (severity: string) =>
-      Array.from({ length: 400 }, (_, i) => ({
-        severity,
-        title: `Something Odd ${i}`,
-      }));
+      Array.from({ length: 20 }, (_, i) =>
+        of(HARDENING, severity, { id: `${HARDENING}--${i}` }),
+      );
 
     const unknown = getDangerScore(many("unknown"));
     const info = getDangerScore(many("info"));
     const low = getDangerScore(many("low"));
 
+    expect(info).toBe(0);
     expect(unknown).toBeGreaterThan(info);
     expect(unknown).toBeLessThan(low);
+    expect(getDangerScore([of(UNLISTED, "unknown")])).toBe(1);
+  });
+});
+
+describe("the hardcoded-secrets family, by check id", () => {
+  it("scores the dangerous tier at full weight", () => {
+    const secret = of("hardcoded-secrets", "critical");
+
+    expect(getSafetyRating([secret])).toBe("unsafe");
+    expect(getDangerScore([secret])).toBe(9);
+  });
+
+  it("classifies a scan stored before the title was reworded the same way", () => {
+    // The title used to be "Hardcoded API Keys or Secrets Detected". Stored
+    // rows keep the id, which never changed, so they need no second entry.
     expect(
-      getDangerScore([{ severity: "unknown", title: "Something Odd" }]),
-    ).toBe(0);
-  });
-});
-
-describe("getDangerScore — AI verdict weighting", () => {
-  it("scores several possible_fp findings meaningfully lower than the same findings all confirmed", () => {
-    const confirmedFindings = [
-      high({
-        title: "Open Redirect A",
-        aiVerdict: "confirmed",
-        aiConfidence: 90,
-      }),
-      high({
-        title: "Open Redirect B",
-        aiVerdict: "confirmed",
-        aiConfidence: 90,
-      }),
-      high({
-        title: "Open Redirect C",
-        aiVerdict: "confirmed",
-        aiConfidence: 90,
-      }),
-    ];
-    const possibleFpFindings = confirmedFindings.map((f) => ({
-      ...f,
-      aiVerdict: "possible_fp" as const,
-      aiConfidence: 90,
-    }));
-
-    const confirmedScore = getDangerScore(confirmedFindings);
-    const possibleFpScore = getDangerScore(possibleFpFindings);
-
-    expect(confirmedScore).toBeGreaterThan(possibleFpScore);
-    expect(confirmedScore - possibleFpScore).toBeGreaterThanOrEqual(3);
+      getDangerScore([
+        of("hardcoded-secrets", "critical", {
+          title: "Hardcoded API Keys or Secrets Detected",
+        }),
+      ]),
+    ).toBe(9);
   });
 
-  it("does not let a single high-confidence possible_fp critical alone reach the unverified/confirmed danger score", () => {
-    const unverifiedScore = getDangerScore([critical()]);
-    const confirmedScore = getDangerScore([
-      critical({ aiVerdict: "confirmed", aiConfidence: 95 }),
-    ]);
-    const possibleFpScore = getDangerScore([
-      critical({ aiVerdict: "possible_fp", aiConfidence: 90 }),
-    ]);
-
-    expect(unverifiedScore).toBe(10);
-    expect(confirmedScore).toBe(10);
-    expect(possibleFpScore).toBeLessThan(unverifiedScore);
-  });
-
-  it("does not penalize or boost a finding with no aiVerdict", () => {
-    const plain = high();
-    const withUndefinedVerdict = { ...high(), aiVerdict: undefined };
-    expect(getDangerScore([plain])).toBe(
-      getDangerScore([withUndefinedVerdict]),
-    );
-    expect(getSafetyRating([plain])).toBe(
-      getSafetyRating([withUndefinedVerdict]),
-    );
-  });
-});
-
-describe("exploitablePatterns wording match for the hardcoded-secrets check", () => {
-  it("classifies the current check title as exploitable (full weight), not informational", () => {
-    const matchedTitle = critical({
-      title: "Hard-coded secret values in source",
-    });
-    const unmatchedTitle = critical({
-      title: "Some Unrelated Critical Finding",
-    });
-
-    // Both are bucketed as "exploitable" in the tier classification via the
-    // critical-severity fallback, so both rate unsafe either way...
-    expect(getSafetyRating([matchedTitle])).toBe("unsafe");
-    expect(getSafetyRating([unmatchedTitle])).toBe("unsafe");
-
-    // ...but getDangerScore's per-finding multiplier depends on the title
-    // pattern match directly. The real check title must score at the full
-    // "exploitable" multiplier (10/10), not fall through to the
-    // "informational" 5% multiplier the old "Hardcoded API Keys" string
-    // never matched.
-    expect(getDangerScore([matchedTitle])).toBe(10);
-    expect(getDangerScore([unmatchedTitle])).toBeLessThan(
-      getDangerScore([matchedTitle]),
-    );
-  });
-
-  it("also matches the legacy pre-rename title for old stored scans", () => {
-    const legacyTitle = critical({
-      title: "Hardcoded API Keys or Secrets Detected",
-    });
-    expect(getDangerScore([legacyTitle])).toBe(10);
-  });
-
-  it("only the two genuinely dangerous severity-tier siblings count as exploitable -- client-exposed and low-risk must not, no matter how many pile up", () => {
-    // lib/scanner/checks/code.ts split hardcoded-secrets into four severity
-    // tiers. hardcoded-secrets-high-risk is a real, narrow-blast-radius
-    // secret and should count as exploitable. hardcoded-secrets-client-exposed
-    // (Discord webhooks, Sentry DSNs -- vendor-documented as safe to expose)
-    // and hardcoded-secrets-low-risk (bare identifiers, no credential
-    // material) exist specifically because they are NOT exploitable, and
-    // must never be reclassified into the exploitable tier by an
-    // over-broad title match -- regression test for a real bug: three
-    // harmless client-exposed keys alone used to push a scan from "safe"
-    // to "caution".
-    const highRisk: TestFinding = {
-      severity: "high",
-      title: "Hard-coded secret in source (elevated-risk key)",
-    };
-    const clientExposed: TestFinding = {
-      severity: "medium",
-      title: "Hard-coded secret in source (client-exposed key)",
-    };
-    const lowRisk: TestFinding = {
-      severity: "low",
-      title: "Hard-coded secret in source (low-risk identifier)",
-    };
+  it("only the two genuinely dangerous siblings count as exploitable, however many pile up", () => {
+    // hardcoded-secrets-client-exposed (Discord webhooks, Sentry DSNs) and
+    // hardcoded-secrets-low-risk exist because they are NOT exploitable: three
+    // harmless client-exposed keys alone once pushed a scan from "safe" to
+    // "caution".
+    const highRisk = of("hardcoded-secrets-high-risk", "high");
+    const clientExposed = of("hardcoded-secrets-client-exposed", "medium");
+    const lowRisk = of("hardcoded-secrets-low-risk", "low");
 
     expect(getSafetyRating([highRisk])).toBe("caution");
     expect(getSafetyRating([clientExposed])).toBe("safe");
@@ -364,22 +271,124 @@ describe("exploitablePatterns wording match for the hardcoded-secrets check", ()
     );
     expect(getSafetyRating([lowRisk])).toBe("safe");
   });
+});
 
-  it("does not accidentally catch an unrelated 'hard-coded secret' mention (JWT weak-signing-key finding)", () => {
-    // "JWT HS256 signed with weak or hard-coded secret" (api.json) also
-    // contains "hard-coded secret", and this pattern is intentionally
-    // unanchored (see safety-rating.ts) so it matches "Hardcoded API Keys
-    // or Secrets Detected" for old stored scans too. A weak/predictable
-    // JWT signing key is itself a real, actively exploitable issue, so
-    // sweeping it into the same bucket is a reasonable side effect, not a
-    // bug -- this test just pins the current behavior down.
-    const findings: TestFinding[] = [
-      {
-        severity: "medium",
-        title: "JWT HS256 signed with weak or hard-coded secret",
-      },
-    ];
+describe("the tier comes from the check id, never the title", () => {
+  it("rates the same id the same whatever its title says", () => {
+    const retitled = of(EXPLOIT, "critical", { title: "Server Header" });
+    const nonsense = of(EXPLOIT, "critical", { title: "Totally Unrelated" });
+    expect(getSafetyRating([retitled])).toBe("unsafe");
+    expect(getSafetyRating([nonsense])).toBe("unsafe");
+    expect(getDangerScore([retitled])).toBe(getDangerScore([nonsense]));
+  });
+
+  it("does not let a title that looks informational hide a critical finding", () => {
+    // "document.write" and "Directory Listing" used to switch the whole
+    // finding off, whatever its severity.
+    expect(
+      getSafetyRating([
+        of("code-xss-documentwrite-jsonparse", "critical", {
+          title: "document.write with JSON.parse(userInput)",
+        }),
+      ]),
+    ).toBe("unsafe");
+  });
+
+  it("no longer rates three high known-vulnerable-library findings safe", () => {
+    const outdated = ["a", "b", "c"].map((hash) => ({
+      id: `page-outdated-vulnerable-library--${hash}`,
+      severity: "high",
+      title: "Outdated JavaScript library with a known vulnerability",
+    }));
+    expect(getSafetyRating(outdated)).toBe("unsafe");
+    expect(getSafetyRating(outdated.slice(0, 1))).toBe("caution");
+    expect(getDangerScore(outdated)).toBeGreaterThanOrEqual(8);
+  });
+
+  it("keeps a merely 'potentially outdated' library list hardening, not exploitable", () => {
+    const findings = ["a", "b", "c"].map((hash) =>
+      of("outdated-js-libs", "high", { id: `outdated-js-libs--${hash}` }),
+    );
     expect(getSafetyRating(findings)).toBe("safe");
+  });
+});
+
+/**
+ * Owner decision C3: how sure the scanner is decides how much a finding
+ * counts. High (80 and up) counts in full and in its own tier; medium (60 to
+ * 79) counts half, and an exploitable finding at medium counts as hardening in
+ * the verdict; low (under 60) counts a quarter and never in the verdict. A
+ * stored finding with no confidence reads as 85, as it always has.
+ */
+describe("confidence weights", () => {
+  it("lets only a sure critical make a site unsafe", () => {
+    expect(getSafetyRating([critical({ confidence: 80 })])).toBe("unsafe");
+    expect(getDangerScore([critical({ confidence: 80 })])).toBe(9);
+    // Fairly sure: a high hardening gap in the verdict, half weight (3).
+    expect(getSafetyRating([critical({ confidence: 79 })])).toBe("safe");
+    expect(getDangerScore([critical({ confidence: 79 })])).toBe(3);
+    // Unsure: not in the verdict, a quarter of its weight (1.5, rounds to 2).
+    expect(getSafetyRating([critical({ confidence: 59 })])).toBe("safe");
+    expect(getDangerScore([critical({ confidence: 59 })])).toBe(2);
+  });
+
+  it("reads a finding with no confidence, or a corrupt one, as 85", () => {
+    expect(getSafetyRating([critical()])).toBe("unsafe");
+    expect(
+      getSafetyRating([critical({ confidence: "high" as unknown as number })]),
+    ).toBe("unsafe");
+    expect(getSafetyRating([critical({ confidence: NaN })])).toBe("unsafe");
+  });
+
+  it("counts fairly sure exploitable highs as high hardening gaps", () => {
+    const fair = () => high({ confidence: 70 });
+    expect(getSafetyRating([fair(), fair()])).toBe("safe");
+    expect(getSafetyRating(Array.from({ length: 5 }, fair))).toBe("caution");
+  });
+
+  it("never counts an unsure finding in the verdict, however many", () => {
+    const unsure = () => hardeningHigh({ confidence: 50 });
+    expect(getSafetyRating(Array.from({ length: 12 }, unsure))).toBe("safe");
+    expect(getSafetyRating([critical({ confidence: 30 })])).toBe("safe");
+  });
+
+  it("grades on evidence, never history, the AI or a re-check factor", () => {
+    // Shown 70 after the AI called it a likely false positive; the grade still
+    // reads the 95 the evidence gives it.
+    const disputed = critical({
+      confidence: 70,
+      confidenceFactors: [
+        { source: "evidence", effect: 95, reason: "Observed." },
+        { source: "ai", effect: -25, reason: "The AI doubted it." },
+      ],
+    });
+    expect(getSafetyRating([disputed])).toBe("unsafe");
+    const discounted = critical({
+      confidence: 99,
+      confidenceFactors: [
+        { source: "evidence", effect: 65, reason: "Inferred." },
+        { source: "recheck", effect: 3, reason: "Still there." },
+      ],
+    });
+    expect(getSafetyRating([discounted])).toBe("safe");
+    // Three accounts calling the check noise drop it to the floor on screen;
+    // the proved critical still decides the verdict.
+    const crowdDiscounted = critical({
+      confidence: 30,
+      confidenceFactors: [
+        { source: "evidence", effect: 95, reason: "Observed." },
+        { source: "history", effect: -65, reason: "Marked as noise." },
+      ],
+    });
+    expect(getSafetyRating([crowdDiscounted])).toBe("unsafe");
+  });
+
+  it("weighs a hardening gap by its confidence too", () => {
+    // 0.6 per medium gap when sure: four round to 2, five to 3.
+    const gap = (confidence: number) => of(HARDENING, "medium", { confidence });
+    expect(getDangerScore(Array.from({ length: 5 }, () => gap(97)))).toBe(3);
+    expect(getDangerScore(Array.from({ length: 5 }, () => gap(70)))).toBe(2);
+    expect(getDangerScore(Array.from({ length: 5 }, () => gap(40)))).toBe(1);
   });
 });
 
@@ -394,17 +403,25 @@ describe("getEngineConfidence", () => {
 
   it("averages per-finding confidence weighted by severity", () => {
     const value = getEngineConfidence([
-      { severity: "critical", title: "x", confidence: 95 },
-      { severity: "low", title: "y", confidence: 50 },
+      of(UNLISTED, "critical", { confidence: 95 }),
+      of(UNLISTED, "low", { confidence: 50 }),
     ]);
     expect(value).toBeGreaterThan(50);
     expect(value).toBeLessThanOrEqual(100);
   });
 
   it("falls back to a default confidence and severity weight when either is missing", () => {
-    const value = getEngineConfidence([{ severity: "unknown", title: "x" }]);
+    const value = getEngineConfidence([of(UNLISTED, "unknown")]);
     expect(value).toBeGreaterThanOrEqual(50);
     expect(value).toBeLessThanOrEqual(100);
+  });
+
+  it("averages the confidence the grade reads, 85 for a finding without one", () => {
+    // 97 x 0.3 + 85 x 0.7 = 88.6
+    expect(getEngineConfidence([of(UNLISTED, "high")])).toBe(89);
+    expect(
+      getEngineConfidence([of(UNLISTED, "high", { confidence: 85 })]),
+    ).toBe(89);
   });
 });
 
@@ -491,7 +508,7 @@ describe("regression: a page with only a Google API key must not read as unsafe"
       if (!evidence) continue;
       const def = getCheckDef(id);
       expect(def, `checks-data entry for "${id}" should exist`).toBeDefined();
-      findings.push({ severity: def!.severity as string, title: def!.title });
+      findings.push(of(id, def!.severity as string));
     }
 
     // The two dedicated Google-key checks fire (medium); the

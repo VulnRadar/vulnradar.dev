@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
@@ -8,6 +7,7 @@ import {
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
+import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
 const SECTIONS = [
   { id: "conformance", label: "1. Conformance Status" },
@@ -119,7 +119,7 @@ export default async function AccessibilityPage() {
                 address={supportEmail}
                 subject="Accessibility CAPTCHA Issue"
                 reveal
-                className="text-primary hover:underline"
+                className={inlineLinkClass}
               >
                 our support team
               </EmailLink>
@@ -151,16 +151,16 @@ export default async function AccessibilityPage() {
                 address={supportEmail}
                 subject="Accessibility Feedback"
                 reveal
-                className="text-primary hover:underline"
+                className={inlineLinkClass}
               >
                 our support team
               </EmailLink>
             </>,
             <>
               <strong>Contact Form:</strong>{" "}
-              <Link href="/contact" className="text-primary hover:underline">
+              <InlineLink href="/contact">
                 {APP_URL.replace(/^https?:\/\//, "")}/contact
-              </Link>
+              </InlineLink>
             </>,
           ]}
         />
@@ -219,10 +219,7 @@ export default async function AccessibilityPage() {
         <p className="text-xs text-muted-foreground">
           This statement was created on {createdAt}. For more information,
           please see our{" "}
-          <Link href="/legal/terms" className="text-primary hover:underline">
-            Terms of Service
-          </Link>
-          .
+          <InlineLink href="/legal/terms">Terms of Service</InlineLink>.
         </p>
       </div>
     </article>

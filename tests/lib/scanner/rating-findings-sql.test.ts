@@ -1,9 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
+import {
+  RATING_FINDINGS_SQL,
+  type RatingFinding,
+} from "@/lib/scanner/rating-findings-sql";
 import { getDangerScore, getSafetyRating } from "@/lib/scanner/safety-rating";
 import type { Vulnerability } from "@/lib/scanner/types";
 
-const PROJECTED = ["title", "severity", "aiVerdict", "aiConfidence"];
+const PROJECTED = [
+  "id",
+  "severity",
+  "aiVerdict",
+  "aiConfidence",
+  "confidence",
+  "confidenceFactors",
+];
 
 /** A finding that records every property the code under test reads off it. */
 function spyFinding(fields: Record<string, unknown>, reads: Set<string>) {
@@ -15,8 +25,19 @@ function spyFinding(fields: Record<string, unknown>, reads: Set<string>) {
   }) as unknown as Vulnerability;
 }
 
+describe("RatingFinding", () => {
+  it("carries the confidence factors the grade reads", () => {
+    const row: RatingFinding = {
+      id: "a",
+      severity: "high",
+      confidenceFactors: [{ source: "evidence", effect: 90, reason: "Seen." }],
+    };
+    expect(getSafetyRating([row])).toBeDefined();
+  });
+});
+
 describe("RATING_FINDINGS_SQL", () => {
-  it("projects exactly the four fields", () => {
+  it("projects exactly these fields", () => {
     const keys = [...RATING_FINDINGS_SQL.matchAll(/'(\w+)', e->/g)].map(
       (m) => m[1],
     );
@@ -33,17 +54,17 @@ describe("RATING_FINDINGS_SQL", () => {
   // list that rates from these rows, while the owner's own view, which reads
   // the full finding, kept giving a different answer.
   it.each([
-    ["exploitable", "SQL Injection Vulnerability", "critical"],
-    ["hardening", "Missing Content-Security-Policy", "high"],
-    ["other", "Some unclassified finding", "critical"],
-    ["informational", "Some unclassified finding", "info"],
+    ["exploitable", "sql-injection-error-based--a", "critical"],
+    ["hardening", "csp-missing--a", "high"],
+    ["other", "some-unlisted-check--a", "critical"],
+    ["informational", "some-unlisted-check--a", "info"],
   ])(
     "covers every field the rating reads off a %s finding",
-    (_name, title, severity) => {
+    (_name, id, severity) => {
       const reads = new Set<string>();
       const findings = [
         spyFinding(
-          { title, severity, aiVerdict: "confirmed", aiConfidence: 90 },
+          { id, severity, aiVerdict: "confirmed", aiConfidence: 90 },
           reads,
         ),
       ];
@@ -55,4 +76,35 @@ describe("RATING_FINDINGS_SQL", () => {
       for (const key of reads) expect(PROJECTED).toContain(key);
     },
   );
+
+  // A list rates from the projected row and the result page from the stored
+  // finding. The grade weighs a finding by its confidence, so a projection
+  // without it graded an inferred critical F on the list and B on the page.
+  it("rates a projected fixture row the same as the full finding", () => {
+    const stored = {
+      id: "sql-injection-patterns--a1",
+      title: "SQL injection pattern",
+      severity: "critical",
+      description: "d",
+      evidence: "e",
+      confidence: 70,
+      confidenceFactors: [
+        { source: "evidence", effect: 70, reason: "A pattern match." },
+      ],
+      aiVerdict: "confirmed",
+      aiConfidence: 90,
+    };
+    const projected = Object.fromEntries(
+      PROJECTED.filter((key) => key in stored).map((key) => [
+        key,
+        stored[key as keyof typeof stored],
+      ]),
+    ) as unknown as Vulnerability;
+    const full = stored as unknown as Vulnerability;
+
+    expect(projected.confidence).toBe(70);
+    expect(getSafetyRating([projected])).toBe(getSafetyRating([full]));
+    expect(getDangerScore([projected])).toBe(getDangerScore([full]));
+    expect(getSafetyRating([full])).toBe("safe");
+  });
 });

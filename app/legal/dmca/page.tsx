@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { APP_NAME } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
@@ -9,6 +8,7 @@ import {
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
+import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
 const SECTIONS = [
   { id: "reporting", label: "1. Reporting Copyright Infringement" },
@@ -67,7 +67,7 @@ export default async function DMCAPage() {
               address={legalEmail}
               subject="DMCA Notice"
               reveal
-              className="text-primary hover:underline"
+              className={inlineLinkClass}
             >
               our legal team
             </EmailLink>
@@ -124,15 +124,9 @@ export default async function DMCAPage() {
       <div className="max-w-prose border-t border-border/50 pt-6">
         <p className="text-xs text-muted-foreground">
           For general legal inquiries, please see our{" "}
-          <Link href="/legal/terms" className="text-primary hover:underline">
-            Terms of Service
-          </Link>{" "}
-          or contact us at{" "}
-          <EmailLink
-            address={legalEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <InlineLink href="/legal/terms">Terms of Service</InlineLink> or
+          contact us at{" "}
+          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
           .

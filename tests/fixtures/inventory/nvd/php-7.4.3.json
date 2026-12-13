@@ -1,0 +1,54 @@
+{
+  "resultsPerPage": 2,
+  "startIndex": 0,
+  "totalResults": 30,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-06T04:13:24.304",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2017-8923",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "baseScore": 9.8
+              }
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "cvssData": {
+                "baseScore": 7.5
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2017-9118",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "baseScore": 7.5
+              }
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "cvssData": {
+                "baseScore": 5
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

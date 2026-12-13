@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Server: Apache
+Content-Type: text/html; charset=utf-8
+Powered-By: Prestashop
+Set-Cookie: PrestaShop-a30a9934ef476d11c53a1b4b3bdb4d4b=xxxxxxxxxxxxxxxx; Expires=Sat, 19-Dec-2026 20:00:00 GMT; Max-Age=1728000; path=/; HttpOnly

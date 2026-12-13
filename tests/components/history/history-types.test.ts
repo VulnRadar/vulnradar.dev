@@ -4,7 +4,7 @@ import { isRecentScan } from "@/components/history/history-types";
 /**
  * isRecentScan drives whether a history row draws its timestamp at full
  * strength, so the only thing worth pinning is the boundary and the bad-input
- * case: a row whose scanned_at cannot be parsed must not be promoted to
+ * case: a row whose scannedAt cannot be parsed must not be promoted to
  * "scanned just now", which is what a NaN comparison would silently do if the
  * guard were dropped.
  */

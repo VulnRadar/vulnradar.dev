@@ -13,7 +13,10 @@
  * and createSession run for real against the mocked pool/cookie jar.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { makeCookieStore, makeHeaderStore } from "../../_test-harness";
+import {
+  makeCookieStore,
+  makeHeaderStore,
+} from "../../../../internal/auth/_test-harness";
 
 process.env.API_KEY_ENCRYPTION_KEY = "f".repeat(64);
 

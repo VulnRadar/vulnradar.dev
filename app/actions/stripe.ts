@@ -11,7 +11,7 @@ import {
   PRODUCTS,
   getPlanFromProductId,
   type Product,
-} from "@/lib/billing/products";
+} from "@/lib/billing/catalog";
 import { getAiCreditTier } from "@/lib/billing/ai-credit-catalog";
 import {
   creditAiCreditPurchase,

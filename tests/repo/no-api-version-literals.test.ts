@@ -25,9 +25,9 @@ import ts from "typescript";
  * Two lists below. HOMES are the files whose job is to name paths, plus
  * strings that are not ours; they do not shrink. DEBT is every other file that
  * predates this test. It is keyed by file, so a literal added to a file that
- * is not listed fails even when its neighbours are listed. The one exception
- * is app/docs/ (a trailing slash means a directory), which the docs sweep
- * empties in one go. The last test fails when an entry no longer matches, so
+ * is not listed fails even when its neighbours are listed. app/docs is
+ * clean apart from one string in the errors guide, and
+ * tests/app/docs/no-api-literals.test.ts keeps the rest so, prose included. The last test fails when an entry no longer matches, so
  * fixing a file means deleting its line and the list can only shrink. Nothing
  * is added to it to make a new literal pass: use the API map.
  */
@@ -121,44 +121,30 @@ const HOMES: Record<string, string> = {
   "lib/changelog/data.ts": "release notes quote the URLs of their time",
   "lib/ai/model-catalog.ts": "OpenRouter's API, not ours",
   "lib/ai/provider.ts": "OpenRouter's API, not ours",
+  "app/docs/reports/page.tsx":
+    "a DefectDojo import sample: that URL is DefectDojo's API, not ours",
   "lib/scanner/subdomain-discovery-engine.ts": "OTX and urlscan APIs, not ours",
   "scripts/spike/":
     "the routing spike drives a fixture app with the exact paths it proves",
+  "scripts/maintenance/move-api-routes.mjs":
+    "the 4.0.0 move tool names the route files it moves",
+  "scripts/maintenance/rewrite-api-comments.mjs":
+    "the comment codemod names the route files whose mentions it rewrites",
   "scripts/ci/":
     "CI probes request the exact paths they prove, escaped spellings the API map cannot hold included, and fail loudly when a route moves",
+  "scripts/release/":
+    "the release checks request the exact URLs the live host must answer, old aliases and permalinks included",
 };
 
 /** Literals that predate this test. Delete a line when its file is clean. */
 const DEBT: Record<string, string> = {
-  "app/api/v3/account/github/connect/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.OAUTH_CALLBACK",
-  "app/api/v3/auth/discord/callback/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.DISCORD_CALLBACK",
-  "app/api/v3/auth/discord/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.DISCORD_CALLBACK",
-  "app/api/v3/auth/oauth/[provider]/callback/route.ts":
-    "OAuth redirect URIs; move onto FROZEN.OAUTH_CALLBACK",
-  "app/api/v3/auth/oauth/[provider]/route.ts":
-    "OAuth redirect URI and an error sentence naming a route",
-  "app/api/v3/auth/staff-oidc/callback/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.STAFF_OIDC_CALLBACK",
-  "app/api/v3/auth/staff-oidc/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.STAFF_OIDC_CALLBACK",
-  "app/api/v3/stripe/setup-webhook/route.ts":
-    "the registered webhook URL; moves onto FROZEN.STRIPE_WEBHOOK",
-  "app/docs/":
-    "documentation samples; the docs sweep moves them onto apiPath()",
+  "app/docs/api/errors/error-guide.ts":
+    "the NOT_IN_V4 row says where that code is sent: a path under /api/v4",
   "components/admin/features/engine-feedback-manager.tsx":
     "an empty-state sentence naming a route",
-  "components/landing/landing-api-example.tsx": "the marketing request sample",
-  "lib/ai/system-prompt.ts": "the assistant's summary of the public API",
   "lib/api/openapi-spec.ts": "the document's servers entry",
-  "lib/billing/stripe-webhook-setup.ts": "the registered webhook URL",
   "lib/config/registry.ts": "setting help text that names routes",
   "lib/database/schema/01-core.mjs": "SQL comments that name route files",
-  "lib/uploads/avatar-migration.ts": "stored avatar paths",
-  "lib/uploads/avatar-storage.ts": "stored avatar paths",
-  "lib/uploads/team-avatar-storage.ts": "stored team avatar paths",
   "scripts/_lib/_lib.app-enums.mjs": "report text naming route files",
   "scripts/_lib/_lib.check-cross-column.mjs": "report text naming route files",
   "scripts/_lib/_lib.encrypted-columns.mjs": "report text naming route files",
@@ -281,7 +267,7 @@ describe("apiPathLiterals", () => {
 describe("no source file spells an API path", () => {
   // Reads every source file under the scanned roots, so it is I/O bound and
   // the default 5 s limit is tight on a busy machine.
-  const SLOW = { timeout: 30_000 };
+  const SLOW = { timeout: 60_000 };
 
   it("finds files to check", SLOW, () => {
     expect(scan().files.length).toBeGreaterThan(500);
@@ -313,6 +299,18 @@ describe("no source file spells an API path", () => {
       fixed,
       "nothing under these entries spells an API path any more: delete them from DEBT",
     ).toEqual([]);
+  });
+
+  it("lists no directory under app/docs, so a new literal there fails", () => {
+    const docsEntries = Object.keys(DEBT).filter((entry) =>
+      entry.startsWith("app/docs/"),
+    );
+    expect(docsEntries.filter((entry) => entry.endsWith("/"))).toEqual([]);
+    expect(
+      Object.keys(DEBT).some((entry) =>
+        matchesEntry("app/docs/api/reference-data.tsx", entry),
+      ),
+    ).toBe(false);
   });
 
   it("keeps a file out of both lists", () => {

@@ -1,0 +1,11 @@
+{
+  "name" : "es-node-1",
+  "cluster_name" : "acme-prod",
+  "cluster_uuid" : "Xk2fakeClusterUuid0001",
+  "version" : {
+    "number" : "8.11.1",
+    "build_flavor" : "default",
+    "lucene_version" : "9.8.0"
+  },
+  "tagline" : "You Know, for Search"
+}

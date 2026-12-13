@@ -23,11 +23,9 @@ import {
   ImageOff,
 } from "lucide-react";
 import {
-  Skeleton,
-  SkeletonRegion,
   AdminPanelHeader,
   EmptyState,
-  LogListSkeleton,
+  listViewState,
   StatusPill,
   Toast,
   blockRemoteContent,
@@ -35,6 +33,8 @@ import {
   type AdminStatusTone,
 } from "@/components/admin/shared";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { LogRowsBones } from "@/components/admin/shared/skeleton-parts";
 import {
   formatTimestamp as formatAdminTimestamp,
   formatRelativeTime,
@@ -44,6 +44,7 @@ import { cn } from "@/lib/ui/utils";
 import { API } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 
 // Log views want second precision; the shared formatter defaults to minutes.
 const formatTimestamp = (iso: string) => formatAdminTimestamp(iso, true);
@@ -128,7 +129,7 @@ function MetaField({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground/70">
+      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
       <dd className="mt-0.5 text-sm text-foreground wrap-break-word">
@@ -166,7 +167,7 @@ function FailureReasons({
   if (reasons.length === 0) return null;
   return (
     <div className="mt-3 rounded-lg border border-border/50 bg-muted/20 px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground/70">
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
         Top failure reasons ({hours}h)
       </p>
       <ul className="mt-2 divide-y divide-border/40">
@@ -235,6 +236,9 @@ function FailureReasons({
 export function EmailLogsManager() {
   const [logs, setLogs] = useState<EmailLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  // Why the list is empty, when a failed request is the reason: an empty-list
+  // message over an outage tells an operator mail is not their problem.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -265,6 +269,7 @@ export function EmailLogsManager() {
     ) => {
       if (isInitial) setLoading(true);
       else setRefreshing(true);
+      setLoadError(null);
       try {
         const params = new URLSearchParams({
           page: String(p),
@@ -280,10 +285,15 @@ export function EmailLogsManager() {
           setTotalPages(data.totalPages || 1);
           setTotal(data.total || 0);
         } else {
-          setToast({ message: "Failed to load email logs.", type: "error" });
+          // The rows go too: the old ones belong to a different query.
+          setLogs([]);
+          setTotal(0);
+          setLoadError("The email log request failed.");
         }
       } catch {
-        setToast({ message: "Failed to load email logs.", type: "error" });
+        setLogs([]);
+        setTotal(0);
+        setLoadError("The email log request failed.");
       }
       setLoading(false);
       setRefreshing(false);
@@ -398,9 +408,15 @@ export function EmailLogsManager() {
     }
   };
 
+  const view = listViewState({
+    loading,
+    error: loadError,
+    count: logs.length,
+  });
+
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={Mail}
           title="Email Logs"
@@ -488,24 +504,49 @@ export function EmailLogsManager() {
               retrying. Retrying belongs to whatever produced the message, so
               point at it instead. */}
           {status === "failed" && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              These cannot be resent from here: the stored copy has its links
-              and codes redacted, so it would arrive broken. Resend a broadcast
-              from the Broadcasts panel, which retries only the addresses that
-              failed. Everything else is resent by the action that sent it, for
-              example asking for a new verification email.
+            <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+              Failed messages cannot be resent from here.
+              <InfoHint label="Why failed messages cannot be resent" size="lg">
+                The stored copy has its links and codes redacted, so it would
+                arrive broken. Resend a broadcast from the Broadcasts panel,
+                which retries only the addresses that failed. Everything else is
+                resent by the action that sent it, for example asking for a new
+                verification email.
+              </InfoHint>
             </p>
           )}
         </AdminPanelHeader>
 
         <CardContent className="p-0">
-          {loading ? (
-            // Matches the divided list below rather than DataTableSkeleton's
-            // table header and avatar column, neither of which this panel has.
+          {view === "loading" ? (
+            // The divided list below: no table header and no avatar column,
+            // neither of which this panel has.
             <SkeletonRegion label="Loading email logs">
-              <LogListSkeleton rows={pageSize} />
+              <div data-skeleton-section="list">
+                <LogRowsBones rows={pageSize} />
+              </div>
             </SkeletonRegion>
-          ) : logs.length === 0 ? (
+          ) : view === "error" ? (
+            <EmptyState
+              icon={AlertTriangle}
+              tone="error"
+              title="Could not load the email log"
+              description={loadError ?? undefined}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-2"
+                  onClick={() =>
+                    fetchLogs(page, search, status, pageSize, true)
+                  }
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Try again
+                </Button>
+              }
+            />
+          ) : view === "empty" ? (
             <EmptyState
               icon={Mail}
               title="No emails logged"
@@ -517,6 +558,7 @@ export function EmailLogsManager() {
             />
           ) : (
             <div
+              data-skeleton-section="list"
               className={cn(
                 "divide-y divide-border/40 border-t border-border/50 transition-opacity duration-200",
                 // Caps and scrolls like every other admin list. This one grew
@@ -581,12 +623,6 @@ export function EmailLogsManager() {
                             hidden, which left the log with no times at all on
                             a phone. The relative age fills that gap and costs
                             no horizontal room. */}
-                        <span
-                          aria-hidden="true"
-                          className="text-muted-foreground/40 sm:hidden"
-                        >
-                          ·
-                        </span>
                         <time
                           dateTime={log.created_at}
                           title={formatTimestamp(log.created_at)}
@@ -780,13 +816,18 @@ export function EmailLogsManager() {
 
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      {frameHtml
-                        ? viewLog.status === "skipped_not_configured"
-                          ? "This message was never sent, because SMTP is not configured. Below is the document that would have gone out."
-                          : "The message as it was handed to the mail server. Links, one-time codes and long tokens are replaced before anything is stored, so nothing below is live."
-                        : "Message body"}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs text-muted-foreground">
+                        Message body
+                      </p>
+                      {frameHtml && (
+                        <InfoHint label="About the stored copy" size="lg">
+                          {viewLog.status === "skipped_not_configured"
+                            ? "This message was never sent, because SMTP is not configured. Below is the document that would have gone out."
+                            : "The message as it was handed to the mail server. Links, one-time codes and long tokens are replaced before anything is stored, so nothing below is live."}
+                        </InfoHint>
+                      )}
+                    </div>
                     {frameHtml && remoteContentPresent && (
                       <Button
                         variant="outline"
@@ -816,7 +857,11 @@ export function EmailLogsManager() {
                     // this one carried a bare animate-pulse, so a 600px block
                     // throbbed on a machine that had asked for less motion.
                     <SkeletonRegion label="Loading message preview">
-                      <Skeleton className="h-[600px] w-full rounded-lg border border-border/50 bg-muted/20" />
+                      <SkeletonBlock
+                        width="100%"
+                        height={600}
+                        className="rounded-lg"
+                      />
                     </SkeletonRegion>
                   ) : detailError ? (
                     <div className="rounded-lg border border-border/50 bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
@@ -847,22 +892,36 @@ export function EmailLogsManager() {
                         className="w-full h-[min(600px,55vh)] rounded-lg border border-border/50 bg-background"
                         title={`Rendered copy of "${viewLog.subject}"`}
                       />
-                      <p className="text-[11px] text-muted-foreground/80">
-                        {remoteContentPresent
-                          ? loadRemote
-                            ? "Remote images are loading, so the addresses in this message can see this browser's IP."
-                            : "Remote images are blocked, so nothing in this message can see this browser's IP."
-                          : "This message loads nothing from the network."}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[11px] text-muted-foreground">
+                          {remoteContentPresent
+                            ? loadRemote
+                              ? "Remote content: on"
+                              : "Remote content: off"
+                            : "Remote content: none"}
+                        </p>
+                        <InfoHint label="About remote images">
+                          {remoteContentPresent
+                            ? loadRemote
+                              ? "Remote images are loading, so the addresses in this message can see this browser's IP."
+                              : "Remote images are blocked, so nothing in this message can see this browser's IP."
+                            : "This message loads nothing from the network."}
+                        </InfoHint>
+                      </div>
                     </>
                   ) : (
                     <div className="rounded-lg border border-border/50 bg-muted/20 p-4 space-y-3">
-                      <p className="text-xs text-muted-foreground">
-                        No rendered copy of this message was kept, so there is
-                        nothing to show the way its recipient saw it. What
-                        follows is the plain-text part, redacted and cut to its
-                        first 500 characters. Messages sent from this version
-                        onwards keep the rendered copy as well.
+                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                        No rendered copy of this message was kept.
+                        <InfoHint
+                          label="About the plain-text preview"
+                          size="lg"
+                        >
+                          There is nothing to show the way its recipient saw it.
+                          What follows is the plain-text part, redacted and cut
+                          to its first 500 characters. Messages sent from this
+                          version onwards keep the rendered copy as well.
+                        </InfoHint>
                       </p>
                       <pre className="font-mono text-xs text-foreground whitespace-pre-wrap wrap-break-word">
                         {viewLog.redacted_preview ||

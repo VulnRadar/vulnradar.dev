@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { cn, safeHref } from "@/lib/ui/utils";
@@ -19,6 +19,7 @@ import {
   Globe,
   Loader2,
   Lock,
+  MoreHorizontal,
   RefreshCw,
   ScrollText,
   Share2,
@@ -38,14 +39,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  PageActionsMenu,
   type PageActionEntry,
   type PageActionItem,
 } from "@/components/shared/page-actions-menu";
+import { ActionMenu } from "@/components/shared/action-menu";
+import { groupScanActions } from "./scan-actions-groups";
 import { fetchAiInfo, isAiAvailable } from "@/components/shared/ai-info";
 import { useToast } from "@/components/ui/use-toast";
 import { downloadBlob } from "@/lib/ui/download";
-import { armScanAgain } from "@/lib/ui/scan-again";
+import { armScanAgain, describeScanAgainVisibility } from "@/lib/ui/scan-again";
 import type { AiVerificationOutcome } from "@/lib/ai/verify-findings";
 import {
   API,
@@ -53,43 +55,82 @@ import {
   APP_SLUG,
   APP_VERSION,
   ROUTES,
-  hasTeamPermission,
 } from "@/lib/config/client-constants";
 import { apiDelete, apiPost, ApiError } from "@/lib/api/client";
+import { SignInLink, signInHrefOf } from "@/components/shared/sign-in-link";
 import { historyItemPath, parseScanId } from "@/lib/history/scan-id";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
+import {
+  useAssignableTeams,
+  type TeamOption,
+} from "@/lib/hooks/use-assignable-teams";
+import { useGithubConnected } from "@/lib/hooks/use-github-connected";
 import { isSurfaceEnabled } from "@/lib/config/feature-surfaces";
+import { OPEN_SHARE_EVENT } from "./share-request";
 import { canOfferAiReview } from "./ai-review-gate";
+import {
+  loadAiSummaryModal,
+  loadAiVerifyModal,
+  loadShareModal,
+  preloadMenuModals,
+} from "./scan-menu-chunks";
 import { useAuth } from "@/components/providers/auth-provider";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { nowIso, todayStamp } from "@/lib/ui/clock";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+
+/**
+ * What a menu item shows while its modal's chunk is still arriving: the dialog
+ * itself, titled, with a spinner, instead of nothing at all. The chunks are
+ * preloaded when the menu opens (./scan-menu-chunks), so this is the slow
+ * connection's case, and an item that does nothing for a second reads as one
+ * that was not pressed.
+ */
+export function ModalLoading({ title }: { title: string }) {
+  return (
+    <Dialog open>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className="sr-only">Loading</DialogDescription>
+        </DialogHeader>
+        {/* The shape of what arrives: a labelled field, a labelled choice row
+            and a switch row, as the share dialog draws them. */}
+        <SkeletonRegion label="Loading the dialog">
+          <div data-skeleton-section="body" className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <SkeletonBlock width={40} height={16} />
+              <SkeletonBlock height={40} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <SkeletonBlock width={88} height={16} />
+              <SkeletonBlock height={44} className="sm:h-9" />
+            </div>
+            <SkeletonBlock height={48} />
+          </div>
+        </SkeletonRegion>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 // The three modals only exist once somebody asks for them, and each pulls in a
-// dialog tree of its own. `loading: () => null` is not decoration: without a
-// `loading` option next/dynamic gives the chunk no Suspense boundary and it
-// suspends the nearest ancestor, which on /history is the route's loading.tsx
-// (see the note in ./scan-result-detail.tsx).
-const ShareModal = dynamic(
-  () => import("./share-modal").then((m) => ({ default: m.ShareModal })),
-  { loading: () => null },
-);
-const AiVerifyResultModal = dynamic(
-  () =>
-    import("./ai-verify-result-modal").then((m) => ({
-      default: m.AiVerifyResultModal,
-    })),
-  { loading: () => null },
-);
-const AiSummaryModal = dynamic(
-  () =>
-    import("./ai-summary-modal").then((m) => ({
-      default: m.AiSummaryModal,
-    })),
-  { loading: () => null },
-);
+// dialog tree of its own. A `loading` option is not decoration: without one
+// next/dynamic gives the chunk no Suspense boundary and it suspends the nearest
+// ancestor, which on /history is the route's loading.tsx (see the note in
+// ./scan-result-detail.tsx).
+const ShareModal = dynamic(loadShareModal, {
+  loading: () => <ModalLoading title="Share this scan" />,
+});
+const AiVerifyResultModal = dynamic(loadAiVerifyModal, {
+  loading: () => <ModalLoading title="Verify with AI" />,
+});
+const AiSummaryModal = dynamic(loadAiSummaryModal, {
+  loading: () => <ModalLoading title="AI summary" />,
+});
 
 /**
  * True from the first render in which `open` was true, and stays true.
@@ -106,9 +147,13 @@ function useOpenedOnce(open: boolean): boolean {
 interface ScanActionsMenuProps {
   result: ScanResult;
   /** Undefined for a scan that has not been saved to history yet: hides Share
-   *  and AI review. The opaque public_id (History detail) or a numeric id (the
-   *  dashboard's just-completed result); the history/scan routes resolve both. */
+   *  and AI review. The scan's public id, which is the only id the v4 verify
+   *  and summary operations take; a numeric id from an old link still opens
+   *  the internal share, team and delete routes. */
   scanId?: string | number | null;
+  /** The opaque public id, for the Compare link, which takes that form only.
+   *  Falls back to scanId. */
+  publicId?: string | null;
   /** Only meaningful together with onDeleted: hides Delete when either is missing. */
   isOwner?: boolean;
   onDeleted?: () => void;
@@ -153,21 +198,12 @@ function hostOf(url: string): string | null {
   }
 }
 
-/** A team this scan can be handed to, plus the two facts that make the choice
- *  meaningful: how many people would gain access, and what the caller's own
- *  role on that team is. */
-interface AssignableTeam {
-  id: number;
-  name: string;
-  role: string;
-  memberCount: number;
-}
-
 /** Secondary line under a team's name in the picker, e.g. "4 members, you are
  *  an admin". Team roles are free-form enough (owner, admin, member, viewer)
  *  that the article is chosen from the word rather than hardcoded. */
-function teamPickerMeta(team: AssignableTeam): string {
-  const members = `${team.memberCount} member${team.memberCount === 1 ? "" : "s"}`;
+function teamPickerMeta(team: TeamOption): string {
+  const count = team.memberCount ?? 0;
+  const members = `${count} member${count === 1 ? "" : "s"}`;
   const article = /^[aeiou]/i.test(team.role) ? "an" : "a";
   return `${members}, you are ${article} ${team.role}`;
 }
@@ -281,6 +317,7 @@ function TeamPickerRow({
 export function ScanActionsMenu({
   result,
   scanId: scanIdProp,
+  publicId,
   isOwner,
   onDeleted,
   onVerified,
@@ -297,13 +334,18 @@ export function ScanActionsMenu({
   const router = useRouter();
   const { toast } = useToast();
   const clientConfig = useClientConfig();
-  const { featurePdfReports, featureTeams } = clientConfig;
+  const { featurePdfReports } = clientConfig;
+  // The owner-side rows (teams, GitHub, AI) need requests, and most views never
+  // open the menu. They are made the first time it opens and shared across
+  // every scan viewed in this tab, so browsing ten results costs one set of
+  // requests, not ten.
+  const [menuOpened, setMenuOpened] = useState(false);
   const [shareLoading, setShareLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [sharePubliclyListed, setSharePubliclyListed] = useState(true);
   const [togglingShareListing, setTogglingShareListing] = useState(false);
-  // POST /api/v3/history/[id]/share has accepted expiresInDays (7, 30, 90 or
+  // POST /api/internal/history/[id]/share has accepted expiresInDays (7, 30, 90 or
   // null for never) since the field was added, and returns the resolved
   // expiresAt, but nothing in the product ever sent it or showed it: every
   // share link was permanent with no way to see that or change it.
@@ -316,8 +358,12 @@ export function ScanActionsMenu({
 
   // Team sharing. Only teams the caller can actually assign to are listed,
   // matching getAssignableTeamIds server-side, so the menu never offers an
-  // action the API will reject.
-  const [assignableTeams, setAssignableTeams] = useState<AssignableTeam[]>([]);
+  // action the API will reject. Owner-only, because the PATCH route rejects a
+  // team change from anyone else.
+  const assignableTeams = useAssignableTeams({
+    enabled: menuOpened && Boolean(scanId) && Boolean(isOwner),
+    share: true,
+  }).assignable;
   /** Every team this scan is shared with. It was a single id until scans got
    *  a team SET: one scan can now sit in several teams at once, so picking a
    *  second team adds to the share instead of replacing it. */
@@ -353,12 +399,12 @@ export function ScanActionsMenu({
   const [exporting, setExporting] = useState<string | null>(null);
 
   // "File as GitHub issue" dialog (VulnRadar GitHub Scanner).
-  // Gated on an actual GitHub connection, see the githubConnected effect below.
-  const [githubConnected, setGithubConnected] = useState(false);
+  // Gated on an actual GitHub connection, see useGithubConnected below.
   const [githubOpen, setGithubOpen] = useState(false);
   const [githubRepo, setGithubRepo] = useState("");
   const [githubFiling, setGithubFiling] = useState(false);
   const [githubError, setGithubError] = useState<string | null>(null);
+  const [githubSignInHref, setGithubSignInHref] = useState<string | null>(null);
   const [githubResult, setGithubResult] = useState<{ url: string } | null>(
     null,
   );
@@ -388,50 +434,8 @@ export function ScanActionsMenu({
   // mid-request actually abort the /history/[id]/summary fetch.
   const summaryAbortRef = useRef<AbortController | null>(null);
 
-  // Only relevant once the scan is saved to history, since that's the
-  // only state the verify endpoint can attach verdicts to.
-  // Which teams this scan can be handed to. Owner-only, because the PATCH
-  // route rejects a team change from anyone else.
-  //
-  // The "Share with a team" row already disappears when this comes back empty,
-  // which is what FEATURE_TEAMS off produces (every /api/v3/teams route 403s),
-  // so checking the flag here is about not issuing a request whose answer is
-  // known rather than about the row.
-  useEffect(() => {
-    if (!scanId || !isOwner || !featureTeams) return;
-    let cancelled = false;
-    fetch(API.TEAMS)
-      .then((r) => (r.ok ? r.json() : { teams: [] }))
-      .then(
-        (d: {
-          teams?: {
-            id: number;
-            name: string;
-            role: string;
-            member_count?: number;
-          }[];
-        }) => {
-          if (cancelled) return;
-          setAssignableTeams(
-            (d.teams ?? [])
-              .filter((t) => hasTeamPermission(t.role, "manage_scans"))
-              .map((t) => ({
-                id: t.id,
-                name: t.name,
-                role: t.role,
-                memberCount: t.member_count ?? 0,
-              })),
-          );
-        },
-      )
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [scanId, isOwner, featureTeams]);
-
   // The scan's current team, read once the picker is actually opened. It comes
-  // from GET /api/v3/history/[id], whose response carries the whole findings
+  // from GET /api/v4/history/{id}, whose response carries the whole findings
   // array, so this deliberately does NOT run on mount: nothing on the page
   // needs the assignment until the modal is on screen, and the menu label
   // falls back to "Share with a team" until then rather than paying for a
@@ -452,7 +456,7 @@ export function ScanActionsMenu({
     setTeamLoadFailed(false);
     fetch(historyItemPath(scanId))
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { teamId?: number | null; teamIds?: number[] } | null) => {
+      .then((d: { teamIds?: number[] } | null) => {
         if (cancelled) return;
         if (!d) {
           setTeamLoadFailed(true);
@@ -460,12 +464,7 @@ export function ScanActionsMenu({
           return;
         }
         teamLoadedRef.current = true;
-        // teamIds is the real set; teamId is the primary, still returned for
-        // clients written against the single-team contract. Falling back to
-        // it keeps this working against an older server.
-        setAssignedTeamIds(
-          d.teamIds ?? (typeof d.teamId === "number" ? [d.teamId] : []),
-        );
+        setAssignedTeamIds(d.teamIds ?? []);
         setTeamLoading(false);
       })
       .catch(() => {
@@ -479,7 +478,7 @@ export function ScanActionsMenu({
   }, [teamModalOpen, scanId, isOwner, teamReloadKey]);
 
   // "File as GitHub issue" needs a connected GitHub account with repo write
-  // access: POST /api/v3/scan/github-issue reads the caller's stored token via
+  // access: POST /api/internal/scan/github-issue reads the caller's stored token via
   // getDecryptedGithubToken and refuses without one. It was offered on every
   // saved scan regardless, so most users got a menu row that could only end in
   // an error dialog.
@@ -487,31 +486,22 @@ export function ScanActionsMenu({
   // Note for anyone revisiting this: the gate is the CONNECTION, not the scan's
   // origin. UI-BACKLOG item 15 suggested keying it on scan_history.source being
   // 'github', but that column is 'web' for repo scans too -- the literal
-  // 'github' in app/api/v3/scan/github/route.ts is scan_type, one column
+  // 'github' in app/api/internal/scan/github/route.ts is scan_type, one column
   // earlier. And repo scans never reach this menu at all: GET
-  // /api/v3/history filters scan_type != 'github' and app/repos renders its own
+  // /api/v4/history filters scan_type != 'github' and app/repos renders its own
   // GithubScanResultModal. Gating on repo-ness would have deleted the feature.
   // It is a URL-scan action by design (for a public scan, the issue body it
   // files links to /host/<hostname>); the repo is only where the issue gets
   // filed.
-  useEffect(() => {
-    if (!scanId || !isOwner) return;
-    let cancelled = false;
-    fetch(API.ACCOUNT_GITHUB)
-      .then((r) => (r.ok ? r.json() : { connected: false }))
-      .then((d: { connected?: boolean }) => {
-        if (!cancelled) setGithubConnected(Boolean(d.connected));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [scanId, isOwner]);
+  const githubConnected = useGithubConnected({
+    enabled: menuOpened && Boolean(scanId) && Boolean(isOwner),
+  });
 
   // Waits for the session to resolve: the answer carries this user's own
-  // opt-out, and ai-info.ts caches it per viewer.
+  // opt-out, and ai-info.ts caches it per viewer. Asked when the menu opens,
+  // since the rows it decides are only seen then.
   useEffect(() => {
-    if (!scanId || authLoading) return;
+    if (!menuOpened || !scanId || authLoading) return;
     let cancelled = false;
     fetchAiInfo(viewerId)
       .then((info) => {
@@ -521,7 +511,13 @@ export function ScanActionsMenu({
     return () => {
       cancelled = true;
     };
-  }, [scanId, authLoading, viewerId]);
+  }, [menuOpened, scanId, authLoading, viewerId]);
+
+  function handleMenuOpenChange(open: boolean) {
+    if (!open || menuOpened) return;
+    setMenuOpened(true);
+    preloadMenuModals();
+  }
 
   const hostname = (() => {
     try {
@@ -647,10 +643,14 @@ export function ScanActionsMenu({
     await new Promise((resolve) => setTimeout(resolve, 0));
     try {
       const filename = await generate();
-      toast({ title: "Report downloaded", description: filename });
+      toast({
+        variant: "success",
+        title: "Report downloaded",
+        description: filename,
+      });
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Export failed",
         description:
           "The report could not be generated. Nothing was downloaded.",
@@ -684,14 +684,14 @@ export function ScanActionsMenu({
         // The modal simply never opened before, so a failed share request
         // was identical to a menu item that did nothing.
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Couldn't create a share link",
           description: data.error || "The server refused the request.",
         });
       }
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Couldn't create a share link",
         description: "Couldn't reach the server. Check your connection.",
       });
@@ -699,6 +699,18 @@ export function ScanActionsMenu({
       setShareLoading(false);
     }
   }
+
+  // A line elsewhere on the page (the badge and share offer under a good
+  // grade) asks for this menu's share flow rather than rebuilding it.
+  const openShareFromPage = useEffectEvent(() => void requestShare());
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ scanId?: string }>).detail;
+      if (scanId && detail?.scanId === String(scanId)) openShareFromPage();
+    };
+    window.addEventListener(OPEN_SHARE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SHARE_EVENT, onOpen);
+  }, [scanId]);
 
   // The two visibility controls below both used to fail in complete silence:
   // this one animated the switch on and back off within a few hundred
@@ -715,7 +727,7 @@ export function ScanActionsMenu({
     const reportFailure = () => {
       setSharePubliclyListed(previous);
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Public listing unchanged",
         description: previous
           ? "This scan is still listed in Public Scans."
@@ -760,7 +772,7 @@ export function ScanActionsMenu({
       } else {
         setShareExpiresAt(previous);
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Link expiry unchanged",
           description: data.error || "That change did not go through.",
         });
@@ -768,7 +780,7 @@ export function ScanActionsMenu({
     } catch {
       setShareExpiresAt(previous);
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Link expiry unchanged",
         description: "Couldn't reach the server. Try again in a moment.",
       });
@@ -817,6 +829,7 @@ export function ScanActionsMenu({
         teamLoadedRef.current = true;
         setTeamLoadFailed(false);
         toast({
+          variant: "success",
           title:
             changed.id === null
               ? "Removed from every team"
@@ -832,14 +845,14 @@ export function ScanActionsMenu({
         });
       } else {
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Team sharing unchanged",
           description: data.error || "That change did not go through.",
         });
       }
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Team sharing unchanged",
         description: "Couldn't reach the server. Try again in a moment.",
       });
@@ -863,7 +876,7 @@ export function ScanActionsMenu({
     setTogglingPrivacy(true);
     const reportFailure = (description: string) =>
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Visibility unchanged",
         description,
       });
@@ -904,6 +917,7 @@ export function ScanActionsMenu({
     }
     setGithubFiling(true);
     setGithubError(null);
+    setGithubSignInHref(null);
     try {
       const data = await apiPost<{ url: string }>(API.SCAN_GITHUB_ISSUE, {
         scanId,
@@ -911,6 +925,7 @@ export function ScanActionsMenu({
       });
       setGithubResult({ url: data.url });
     } catch (err) {
+      setGithubSignInHref(signInHrefOf(err));
       setGithubError(
         err instanceof ApiError
           ? err.message
@@ -925,7 +940,7 @@ export function ScanActionsMenu({
     setViewError(null);
     setViewOpening(true);
     try {
-      // No ttlSeconds: POST /api/v3/browser/sessions falls back to
+      // No ttlSeconds: POST /api/internal/browser/sessions falls back to
       // BROWSERBASE_DEFAULT_TTL_SECONDS when the body omits it, and clamps
       // whatever it ends up with to BROWSERBASE_MAX_TTL_SECONDS. This used to
       // send a hardcoded 360, so an admin retuning the default setting changed
@@ -981,14 +996,9 @@ export function ScanActionsMenu({
     setVerifying(true);
     try {
       const data = await apiPost<{
-        success: boolean;
         findings: Vulnerability[];
         ai?: AiVerificationOutcome;
-      }>(
-        API.SCAN_VERIFY,
-        { scanHistoryId: scanId },
-        { signal: controller.signal },
-      );
+      }>(API.SCAN_VERIFY, { scanId }, { signal: controller.signal });
       // Whether the pass ran at all, which is not the same question as
       // whether it confirmed anything. The route used to answer only the
       // second one.
@@ -1081,13 +1091,17 @@ export function ScanActionsMenu({
     }
   }
 
-  // BrowserBase sessions require an authenticated user (POST /api/v3/browser/sessions
+  // BrowserBase sessions require an authenticated user (POST /api/internal/browser/sessions
   // 401s for anonymous callers) -- hide this entirely on a public page like
   // /shared/[token] rather than let a signed-out viewer click into a 401.
   const canView = Boolean(me) && /^https?:\/\//i.test(result.url.trim());
   // Compare reads the signed-in caller's own history, so there is nothing for
   // a signed-out viewer of a public report to diff against.
   const compareHost = me ? hostOf(result.url) : null;
+  // The scan being viewed, when it has an id: /compare?b= pairs it with the
+  // previous completed scan of the same site. Without one (an unsaved result)
+  // the host's two newest scans are the best available answer.
+  const compareId = parseScanId(publicId) ?? scanId;
   const canDelete = Boolean(scanId && isOwner && onDeleted);
   // Menu label for the share row. One team is named; several are counted,
   // because a menu row is not the place for a comma-separated team list.
@@ -1154,7 +1168,6 @@ export function ScanActionsMenu({
       ShieldCheck,
       exportCompliance,
     ),
-    { separator: true },
     ...(scanId
       ? ([
           {
@@ -1180,7 +1193,9 @@ export function ScanActionsMenu({
             icon: GitCompareArrows,
             onSelect: () =>
               router.push(
-                `${ROUTES.COMPARE}?host=${encodeURIComponent(compareHost)}`,
+                compareId
+                  ? `${ROUTES.COMPARE}?b=${encodeURIComponent(compareId)}`
+                  : `${ROUTES.COMPARE}?host=${encodeURIComponent(compareHost)}`,
               ),
           },
         ] as PageActionEntry[])
@@ -1198,13 +1213,21 @@ export function ScanActionsMenu({
             onSelect: () =>
               confirm({
                 title: "Scan this site again?",
-                description: `${hostOf(result.url) ?? result.url} is scanned fresh, which spends one of today's scans. This result is kept.`,
+                description: `${hostOf(result.url) ?? result.url} is scanned fresh, which spends one of today's scans. This result is kept. ${describeScanAgainVisibility(isPublic)}`,
                 confirmLabel: "Scan again",
                 // The grant is what lets the dashboard start this scan by
                 // itself. A bare ?scan= only prefills the form (see
                 // lib/ui/scan-again.ts), and this is the click that asked.
                 onConfirm: () => {
-                  armScanAgain(result.url);
+                  // A scan kept private comes back private, and the options
+                  // the first one used are asked for again. An unknown
+                  // visibility is left out so the account default applies.
+                  armScanAgain(result.url, {
+                    isPublic,
+                    portScan: Boolean(result.portScan),
+                    captureScreenshot: Boolean(result.screenshot),
+                    authenticated: Boolean(result.authenticated),
+                  });
                   router.push(
                     `${ROUTES.DASHBOARD}?scan=${encodeURIComponent(result.url)}`,
                   );
@@ -1217,9 +1240,13 @@ export function ScanActionsMenu({
                   key: "schedule",
                   label: "Scan this site on a schedule",
                   icon: CalendarClock,
+                  // The schedule starts from this scan's own settings, so a
+                  // private scan does not become a public schedule. A missing
+                  // param means private, which is also the safe guess while
+                  // the visibility is not loaded yet.
                   onSelect: () =>
                     router.push(
-                      `${ROUTES.PROFILE}?tab=developer&dtab=schedules&schedule=${encodeURIComponent(result.url)}`,
+                      `${ROUTES.SCHEDULES}?schedule=${encodeURIComponent(result.url)}${isPublic === true ? "&schedulePublic=1" : ""}${result.portScan ? "&schedulePorts=1" : ""}${result.screenshot ? "&scheduleScreenshot=1" : ""}`,
                     ),
                 },
               ]
@@ -1323,7 +1350,6 @@ export function ScanActionsMenu({
       : []),
     ...(canDelete
       ? ([
-          { separator: true },
           {
             key: "delete",
             label: "Delete scan",
@@ -1340,7 +1366,25 @@ export function ScanActionsMenu({
 
   return (
     <>
-      <PageActionsMenu items={items} label="Scan actions" />
+      <ActionMenu
+        items={groupScanActions(items)}
+        label="Scan actions"
+        onOpenChange={handleMenuOpenChange}
+        trigger={
+          <Button
+            variant="outline"
+            size="icon"
+            // The action row's height and centre line: 44px on a phone where
+            // this is the way to most actions, the row's 36px above sm
+            // (ledger 6m, which measured the round button sitting lower).
+            className="h-11 w-11 shrink-0 self-center border-border/60 bg-muted/40 sm:h-9 sm:w-9"
+            aria-label="Scan actions"
+            data-primary-action
+          >
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        }
+      />
 
       {shareUrl && (
         <ShareModal
@@ -1608,7 +1652,10 @@ export function ScanActionsMenu({
                   spellCheck={false}
                 />
                 {githubError && (
-                  <InlineAlert tone="error">{githubError}</InlineAlert>
+                  <InlineAlert tone="error">
+                    {githubError}
+                    <SignInLink href={githubSignInHref} />
+                  </InlineAlert>
                 )}
               </div>
             )}

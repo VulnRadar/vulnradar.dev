@@ -6,13 +6,7 @@ import { AppPageShell } from "@/components/shared/app-page-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { worthFiltering } from "@/components/shared/list-filter-bar";
-import {
-  AlertTriangle,
-  Check,
-  Pencil,
-  Search,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertTriangle, Check, Search, ShieldAlert } from "lucide-react";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { useQueryParam } from "@/lib/ui/url-state";
@@ -23,6 +17,8 @@ import { RepoDetail } from "@/components/repos/repo-detail";
 import { ReposDataSkeleton } from "@/components/repos/repos-skeleton";
 import { ReposList } from "@/components/repos/repos-list";
 import { ReposStats } from "@/components/repos/repos-stats";
+import { ReposRail } from "@/components/repos/repos-rail";
+import { ScanRepoPanel } from "@/components/repos/scan-repo-panel";
 import {
   applyRepoQuery,
   ReposFilters,
@@ -35,6 +31,7 @@ import type {
   RepoScanSummary,
 } from "@/components/repos/types";
 import { parseGithubScanResponse } from "@/components/repos/scan-outcome";
+import { InfoHint } from "@/components/shared/info-hint";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 
 interface GithubStatus {
@@ -221,7 +218,10 @@ export default function ReposPage() {
   };
 
   const handleScan = useCallback(
-    async (repoFullName: string): Promise<GithubScanOutcome | null> => {
+    async (
+      repoFullName: string,
+      ref?: string,
+    ): Promise<GithubScanOutcome | null> => {
       const controller = new AbortController();
       scanAbortRef.current = controller;
       setScanningRepo(repoFullName);
@@ -232,7 +232,8 @@ export default function ReposPage() {
         const res = await fetch(API.SCAN_GITHUB, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ repoFullName }),
+          // No ref means the default branch, resolved on the server.
+          body: JSON.stringify(ref ? { repoFullName, ref } : { repoFullName }),
           signal: controller.signal,
         });
         const data = await res.json();
@@ -249,6 +250,7 @@ export default function ReposPage() {
             repo: repoFullName,
             lastScan: {
               id: outcome.scanHistoryId ?? -1,
+              public_id: null,
               summary: scanResult.summary,
               findingsCount: scanResult.summary.total,
               duration: scanResult.duration,
@@ -302,14 +304,20 @@ export default function ReposPage() {
       {(!status || status.connected) && !activeRepo && (
         <div className="flex items-start justify-between gap-4 flex-wrap pt-2">
           <div>
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Repos
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+                Repos
+              </h1>
+              <InfoHint label="About repo scanning">
+                Looks for hardcoded secrets, injection bugs, and other
+                code-level issues. Any kind of repo works, this isn&apos;t
+                web-app-only.
+              </InfoHint>
+            </div>
             <p className="text-sm text-muted-foreground mt-1 max-w-prose">
-              Source review for{" "}
-              {status?.githubUsername ? `${status.githubUsername}'s` : "your"}{" "}
-              repos: hardcoded secrets, injection bugs, and other code-level
-              issues. Any kind of repo works, this isn&apos;t web-app-only.
+              Run a security review on your repo source: bots, games, CLIs,
+              libraries, not only web apps. Code-level issues, not URL or HTTP
+              problems.
             </p>
           </div>
           {repos && repos.length > 0 && (
@@ -319,8 +327,8 @@ export default function ReposPage() {
               className="gap-1.5 shrink-0"
               onClick={() => setPickerOpen(true)}
             >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-              Edit selection
+              <GithubIcon className="h-3.5 w-3.5" />
+              Select repositories
             </Button>
           )}
         </div>
@@ -453,8 +461,8 @@ export default function ReposPage() {
 
           {/* A concrete example of what a review turns up, so "AI review"
                 isn't just a claim in a sentence. */}
-          <div className="rounded-xl border border-border/60 bg-muted/30 overflow-hidden">
-            <div className="flex items-center gap-2 border-b border-border/60 bg-muted/50 px-3.5 py-2">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-3.5 py-2">
               <span className="h-2.5 w-2.5 rounded-full bg-destructive/60" />
               <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--severity-medium))]/60" />
               <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--success))]/60" />
@@ -490,7 +498,7 @@ export default function ReposPage() {
                 </span>
               </code>
             </pre>
-            <div className="flex items-start gap-2 border-t border-border/60 px-4 py-3">
+            <div className="flex items-start gap-2 border-t border-border px-4 py-3">
               <LeadingIcon
                 icon={ShieldAlert}
                 line="xs"
@@ -539,56 +547,68 @@ export default function ReposPage() {
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col gap-5">
-              {/* Three of the four cells read off the scan history, so with
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="flex min-w-0 flex-col gap-5">
+                <ScanRepoPanel
+                  repos={repos}
+                  scanning={scanningRepo !== null}
+                  onScan={handleScan}
+                />
+                {/* Three of the four cells read off the scan history, so with
                   that fetch failed they would all print a confident zero.
                   The banner above already says the "last scanned" line is
                   missing rather than empty; the strip stays off rather than
                   contradicting it. */}
-              {!summariesFailed && (
-                <ReposStats repos={repos} summaries={summaries} />
-              )}
+                {!summariesFailed && (
+                  <ReposStats repos={repos} summaries={summaries} />
+                )}
 
-              {/* Always rendered, because the search box is. Gating the whole
+                {/* Always rendered, because the search box is. Gating the whole
                   bar on worthFiltering() removed search from an account with
                   exactly three repositories, and /repos had a search field
                   before any of this. Only the narrowing dropdowns are
                   conditional now. */}
-              <ReposFilters
-                query={repoQuery}
-                onChange={(patch) =>
-                  setRepoQuery((prev) => ({ ...prev, ...patch }))
-                }
-                showDropdowns={showFilters}
-              />
-
-              {filteredRepos.length === 0 ? (
-                <EmptyState
-                  icon={Search}
-                  size="sm"
-                  title="No repos match those filters"
-                  description="Search matches on the repository name and its description."
-                  action={
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setRepoQuery(REPO_QUERY_DEFAULTS)}
-                      className="bg-transparent"
-                    >
-                      Clear filters
-                    </Button>
+                <ReposFilters
+                  query={repoQuery}
+                  onChange={(patch) =>
+                    setRepoQuery((prev) => ({ ...prev, ...patch }))
                   }
+                  showDropdowns={showFilters}
                 />
-              ) : (
-                <ReposList
-                  repos={filteredRepos}
-                  summaries={summaries}
-                  summariesFailed={summariesFailed}
-                  scanningRepo={scanningRepo}
-                  onOpen={setActiveRepoName}
-                  onScan={handleScan}
-                />
-              )}
+
+                {filteredRepos.length === 0 ? (
+                  <EmptyState
+                    icon={Search}
+                    size="sm"
+                    title="No repos match those filters"
+                    description="Search matches on the repository name and its description."
+                    action={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setRepoQuery(REPO_QUERY_DEFAULTS)}
+                        className="bg-transparent"
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <ReposList
+                    repos={filteredRepos}
+                    summaries={summaries}
+                    summariesFailed={summariesFailed}
+                    scanningRepo={scanningRepo}
+                    onOpen={setActiveRepoName}
+                    onScan={handleScan}
+                  />
+                )}
+              </div>
+              <ReposRail
+                username={status.githubUsername}
+                selectedCount={repos.length}
+                onChangeSelection={() => setPickerOpen(true)}
+              />
             </div>
           )}
         </>

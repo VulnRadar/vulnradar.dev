@@ -2,8 +2,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { plural } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import {
+  APP_NAME,
+  APP_REPO,
   SEVERITY_ORDER,
   type SeverityName,
 } from "@/lib/config/client-constants";
@@ -45,6 +50,8 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
   // just mutated, and routing it back through setState would re-render the
   // whole island on every keystroke to say something it already knows.
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
+  const emptyTitleRef = useRef<HTMLParagraphElement>(null);
   const inputId = useId();
 
   const active = query.trim().length > 0 || severities.length > 0;
@@ -62,11 +69,12 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
       });
       groups.forEach((group) => {
         group.hidden = false;
-        group.open = false;
+        group.open = group.dataset.defaultOpen === "true";
         const badge = group.querySelector<HTMLElement>("[data-count]");
         if (badge) badge.textContent = badge.dataset.count ?? "";
       });
       if (statusRef.current) statusRef.current.textContent = IDLE_STATUS;
+      if (emptyRef.current) emptyRef.current.hidden = true;
       return;
     }
 
@@ -94,11 +102,29 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
       if (badge) badge.textContent = String(visible);
     });
 
+    // A single surviving group is worth naming: "3 of 760 checks match
+    // "cors", all in Headers."
+    const openGroups = Array.from(groups).filter(
+      (group) => !group.hidden && group.querySelector("[data-count]"),
+    );
+    const label = needle ? ` "${query.trim()}"` : "";
+    const where =
+      openGroups.length === 1
+        ? `, all in ${openGroups[0].querySelector("[data-label]")?.textContent ?? "one category"}`
+        : "";
     if (statusRef.current) {
       statusRef.current.textContent =
         total === 0
-          ? "No check matches that. Try a header name, a check id, or a single word."
-          : `${total} matching ${total === 1 ? "check" : "checks"}.`;
+          ? `0 of ${rows.length} checks match${label}.`
+          : `${total} of ${rows.length} ${plural(rows.length, "check")} match${label}${where}.`;
+    }
+    // Nothing matched: a panel that says so and offers the way out, instead
+    // of an accordion list that is simply empty.
+    if (emptyRef.current) emptyRef.current.hidden = total !== 0;
+    if (emptyTitleRef.current) {
+      emptyTitleRef.current.textContent = needle
+        ? `No check matches "${query.trim()}"`
+        : "No check matches those severities";
     }
   }, [query, severities, active]);
 
@@ -121,13 +147,13 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
           <label htmlFor={inputId} className="sr-only">
             Filter checks by name or id
           </label>
-          <input
+          <Input
             id={inputId}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter by name or check id"
-            className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-8 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 bg-card pl-9 pr-8 text-foreground focus-visible:border-foreground/35"
           />
           {query && (
             <button
@@ -137,7 +163,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
               // The after: overlay widens the tap area to 44px without growing
               // the 24px box, which has to stay inside the h-9 field. Same
               // pattern as components/scanner/inline-auth-form.tsx.
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground after:absolute after:-inset-2.5 hover:text-foreground"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground after:absolute after:-inset-2.5 hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -177,7 +203,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
                     : undefined
                 }
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs capitalize transition-colors",
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 h-8 text-xs capitalize transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   !on &&
                     "border-border text-muted-foreground hover:text-foreground",
@@ -203,8 +229,41 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
         {IDLE_STATUS}
       </p>
 
-      <div ref={rootRef} className="mt-5 space-y-2">
+      <div ref={rootRef} className="mt-4 space-y-2.5">
         {children}
+      </div>
+
+      <div
+        ref={emptyRef}
+        hidden
+        className="mt-4 rounded-xl border border-border bg-card px-5 py-9 text-center"
+      >
+        <p ref={emptyTitleRef} className="font-semibold text-foreground" />
+        <p className="mx-auto mt-1.5 max-w-[46ch] text-sm text-muted-foreground">
+          {APP_NAME} scans web surfaces. Try a header, a cookie flag or an
+          exposed path, or pick a category.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setQuery("");
+              setSeverities([]);
+            }}
+          >
+            Clear search
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <a
+              href={`https://github.com/${APP_REPO}/issues/new?template=detector.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Propose a check
+            </a>
+          </Button>
+        </div>
       </div>
     </div>
   );

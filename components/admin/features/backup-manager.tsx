@@ -13,10 +13,7 @@ import {
   formatRelativeTime,
 } from "@/components/admin/utils";
 import {
-  SkeletonRegion,
   AdminPanelHeader,
-  PanelSkeleton,
-  ADMIN_PANEL_SHAPES,
   StatusPill,
   StatusValue,
   type AdminStatusTone,
@@ -26,7 +23,10 @@ import {
   BACKUP_STALE_INTERVALS_CRIT,
 } from "./health-overview-utils";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 import { API } from "@/lib/config/client-constants";
+import { BackupTargetsPanel } from "./backup-targets-panel";
+import { BackupSkeleton } from "@/components/admin/panel-skeletons";
 
 interface BackupJob {
   id: string;
@@ -195,19 +195,7 @@ export function BackupManager() {
     }
   };
 
-  if (loading) {
-    // The card's own shape, not a centred spinner in a p-8 box: that version
-    // was about a third of the height of the loaded panel, so the whole tab
-    // jumped the moment the status arrived.
-    return (
-      <SkeletonRegion label="Loading backup status">
-        {/* The route-level shape, not a hand-written one: it draws both
-            cards the loaded panel shows, where facts={3} drew only the first
-            and the second popped in after the fetch. */}
-        <PanelSkeleton {...ADMIN_PANEL_SHAPES.backup} />
-      </SkeletonRegion>
-    );
-  }
+  if (loading) return <BackupSkeleton />;
 
   const job = status?.job ?? null;
   const showOutcome = !!job && !jobRunning && job.status !== "running";
@@ -248,12 +236,18 @@ export function BackupManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card data-skeleton-section="status" className="overflow-hidden">
         <AdminPanelHeader
           icon={DatabaseBackup}
           tone={panelTone}
           title="Database Backups"
-          subtitle="Dumps the database, gzips it, and writes it to the backup directory on the server. Uses pg_dump when it is installed, and a built-in dumper when it is not."
+          subtitle="Dumps the database, gzips it, and writes it to the backup directory on the server."
+          hint={
+            <InfoHint label="About database backups">
+              Uses pg_dump when it is installed, and a built-in dumper when it
+              is not.
+            </InfoHint>
+          }
           status={
             jobRunning ? <StatusPill tone="info">Running</StatusPill> : null
           }
@@ -374,12 +368,18 @@ export function BackupManager() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card data-skeleton-section="local" className="overflow-hidden">
         <AdminPanelHeader
           icon={HardDrive}
           tone="neutral"
           title="Recent local backups"
-          subtitle="Backups sitting in the backup directory right now, newest first. An encrypted backup is stored as the dump plus a small key file, and is counted here once."
+          subtitle="Backups sitting in the backup directory right now, newest first."
+          hint={
+            <InfoHint label="About local backups">
+              An encrypted backup is stored as the dump plus a small key file,
+              and is counted here once.
+            </InfoHint>
+          }
           status={
             backupCount > 0 ? (
               <StatusPill tone="neutral">
@@ -466,6 +466,8 @@ export function BackupManager() {
           )}
         </CardContent>
       </Card>
+
+      <BackupTargetsPanel />
     </div>
   );
 }

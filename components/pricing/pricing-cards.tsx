@@ -5,6 +5,7 @@ import { cn } from "@/lib/ui/utils";
 import { ROUTES } from "@/lib/config/client-constants";
 import Link from "next/link";
 import { PRICING_RAIL_SECTION } from "./pricing-sections";
+import { PlanSwitcher } from "./plan-switcher";
 
 /** One row of the spec block. Every plan carries the SAME labels in the SAME
  *  order, which is the whole point: the reader compares across a row instead
@@ -40,6 +41,10 @@ interface PricingCardsProps {
   /** What is true on every tier, as one sentence. It belongs under the whole
    *  rail rather than being repeated inside all four columns. */
   universal: string;
+  /** The plan a phone shows. From sm up every plan is on screen and this only
+   *  decides which one the phone switcher starts on. */
+  selectedPlanId: string;
+  onSelectPlan: (planId: string) => void;
 }
 
 /**
@@ -70,6 +75,8 @@ export function PricingCards({
   isLoggedIn,
   isStaff,
   universal,
+  selectedPlanId,
+  onSelectPlan,
 }: PricingCardsProps) {
   const getPrice = (basePrice: number) => {
     if (basePrice === 0) return 0;
@@ -97,6 +104,16 @@ export function PricingCards({
       <h2 id="pricing-plans-heading" className="sr-only">
         Plans
       </h2>
+      {/* Phones see one plan at a time. All four stay in the markup (so the
+          prices are in the HTML for everyone and everything), and the three
+          that are not picked are display:none below sm. */}
+      <PlanSwitcher
+        label="Plan shown"
+        plans={plans}
+        value={selectedPlanId}
+        onChange={onSelectPlan}
+        className="mb-3"
+      />
       <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
         {/* One row of four at lg, a single stack below it. No 2-up
             breakpoint on purpose: two columns cannot be compared across a
@@ -141,6 +158,10 @@ export function PricingCards({
                   // page whose whole job is to read as honest. A tint and the
                   // pill say it twice, which is already once more than needed.
                   plan.popular && "bg-primary/5",
+                  plan.id !== selectedPlanId && "max-sm:hidden",
+                  // The picked plan is the only block on a phone, so it has
+                  // no neighbour above it for a rule to separate from.
+                  i > 0 && plan.id === selectedPlanId && "max-sm:border-t-0",
                 )}
               >
                 <div className="flex items-center gap-2 lg:pb-4">
@@ -154,7 +175,7 @@ export function PricingCards({
                     {plan.name}
                   </h3>
                   {plan.popular && (
-                    <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary-foreground">
+                    <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
                       Most picked
                     </span>
                   )}
@@ -296,7 +317,7 @@ export function PricingCards({
             numbers, the one thing left to say is that none of the numbers
             are about detection. */}
         <div className="grid gap-2 border-t border-border/60 bg-muted/30 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:gap-6 sm:px-6">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:pt-0.5">
+          <h3 className="text-sm font-semibold text-foreground sm:pt-0.5">
             On every plan, free included
           </h3>
           <p className="max-w-3xl text-sm leading-relaxed text-foreground/90">

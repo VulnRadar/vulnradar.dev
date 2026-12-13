@@ -13,6 +13,7 @@
  */
 import { logError } from "@/lib/logging/log";
 import { redactPathTokens } from "@/lib/logging/redact-path";
+import { runWithErrorDigest } from "@/lib/logging/error-digest";
 import {
   REQUEST_ID_HEADER,
   normalizeRequestId,
@@ -51,7 +52,7 @@ export function reportRequestError(
       ? String((error as { digest?: unknown }).digest ?? "")
       : "";
 
-  const write = () =>
+  const log = () =>
     logError("route-error", `${request.method} ${path} threw`, error, {
       method: request.method,
       path,
@@ -62,8 +63,10 @@ export function reportRequestError(
       digest: digest || undefined,
     });
 
-  // Entered here so the row's request_id column is set as well as the printed
-  // line, which is what the Error Logs filter matches on.
+  // Entered here so the row's request_id and error_digest columns are set as
+  // well as the printed line: they are what the Error Logs lookup matches on,
+  // and the digest is the Error ID the visitor reads off the 500 page.
+  const write = () => runWithErrorDigest(digest, log);
   if (requestId) runWithRequestId(requestId, write);
   else write();
 }

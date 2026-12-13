@@ -4,13 +4,16 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, LayoutDashboard, Menu, X } from "lucide-react";
+import { LayoutDashboard, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  AI_BOT_NAME,
   APP_NAME,
   BILLING_ENABLED,
   ROUTES,
 } from "@/lib/config/client-constants";
+import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
+import { openAiChat } from "@/components/ai-chat/open-chat";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { LanguageMenu } from "@/components/shared/language-menu";
@@ -64,6 +67,7 @@ export function LandingNav({ badge }: LandingNavProps) {
   // Read without `loaded`: the pre-fetch value is the build-time FEATURES
   // default, so a deployment configured at build time never sees the row move.
   const links = navLinks(featureDemoMode);
+  const askLabel = t("askAssistant", { bot: AI_BOT_NAME });
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -77,7 +81,7 @@ export function LandingNav({ badge }: LandingNavProps) {
           components/scanner/header.tsx and components/legal/legal-nav.tsx
           already name theirs. */}
       <nav
-        aria-label="Main"
+        aria-label={t("main")}
         className={cn(
           // top offset matches the real height of whichever fixed banners are
           // showing (0 when none are): --vr-banner-h from
@@ -121,7 +125,7 @@ export function LandingNav({ badge }: LandingNavProps) {
               width={26}
               height={26}
               className="h-6 w-6 shrink-0"
-              alt={`${APP_NAME} logo`}
+              alt={t("logoAlt", { app: APP_NAME })}
             />
             <span className="font-mono font-semibold text-base tracking-tight">
               {APP_NAME}
@@ -208,7 +212,6 @@ export function LandingNav({ badge }: LandingNavProps) {
                     button are in the row. */}
                 <span className="sm:hidden">{t("signUp")}</span>
                 <span className="hidden sm:inline">{t("startFree")}</span>
-                <ArrowRight className="hidden h-3.5 w-3.5 sm:block" />
               </Link>
             </Button>
 
@@ -217,7 +220,7 @@ export function LandingNav({ badge }: LandingNavProps) {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls="landing-nav-mobile"
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={open ? t("closeMenu") : t("openMenu")}
               className={cn(
                 // 44px. This button only exists below lg, so it is only ever
                 // hit by a finger, and at 32px it was under the touch
@@ -262,6 +265,27 @@ export function LandingNav({ badge }: LandingNavProps) {
                   {t(link.label)}
                 </Link>
               ))}
+              {/* The way into the chat on a phone. There is no floating
+                  launcher below sm (components/ai-chat/chat-launcher.tsx), and
+                  a public page has no tab bar or More sheet to hold it, so it
+                  lives here, wherever the chat is available at all. The menu
+                  closes first so the sheet does not open over it. */}
+              {!chatHiddenOn(pathname) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    openAiChat();
+                  }}
+                  className={cn(
+                    "sm:hidden py-2.5 text-left text-sm rounded-sm text-muted-foreground hover:text-foreground",
+                    transitions.colors,
+                    focus.ring,
+                  )}
+                >
+                  {askLabel}
+                </button>
+              )}
               <div className="flex items-center justify-between gap-3 pt-3 mt-1 border-t border-border/50">
                 <div className="flex items-center">
                   {/* The bar carries the language menu from sm up, and the

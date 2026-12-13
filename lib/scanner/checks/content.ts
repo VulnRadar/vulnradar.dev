@@ -32,7 +32,6 @@ import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
   hasTagWith,
   htmlComments,
-  openingTagOf,
   openTagsAt,
   stripTagElements,
   tagElementContents,
@@ -375,38 +374,6 @@ const rawDetectors: Record<string, DetectFn> = {
         `${pluralize(thirdParty, "form")} submitting to a third-party domain`,
       );
     return parts.length > 0 ? `Found ${parts.join(" and ")}.` : null;
-  },
-
-  "sensitive-form-no-csrf": (_url, _headers, body) => {
-    const postForms = tagElements(body, "form").filter((f) =>
-      /method=["']post["']/i.test(openingTagOf(f)),
-    );
-    // Forms that submit to a different origin (newsletter signups via
-    // Mailchimp/HubSpot/Typeform, search widgets, etc.) aren't protected by
-    // *your* CSRF tokens anyway -- your backend never receives the
-    // submission, so there's nothing for a same-site token to guard here.
-    // This is already covered separately by open-form-action; without this
-    // filter, every third-party-hosted marketing form on an otherwise
-    // ordinary site double-fires as a "vulnerability".
-    const sameOriginForms = postForms.filter((f) => {
-      const action = f.match(/action\s*=\s*["']([^"']*)["']/i)?.[1];
-      if (!action) return true;
-      return !/^(?:https?:)?\/\//i.test(action);
-    });
-    const noCsrf = sameOriginForms.filter(
-      (f) =>
-        !/name=["'][^"']*(?:csrf|token|nonce|_token|authenticity_token)[^"']*["']/i.test(
-          f,
-        ),
-    );
-    const isFramework =
-      body.includes("__NEXT_DATA__") ||
-      body.includes("_next/") ||
-      body.includes("__nuxt");
-    if (isFramework) return null;
-    return noCsrf.length > 0
-      ? `Found ${pluralize(noCsrf.length, "POST form")} without CSRF token fields.`
-      : null;
   },
 
   "form-method-get-sensitive": (_url, _headers, body) => {
@@ -871,7 +838,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "sensitive-endpoints": (_url, _headers, body) => {
     // stripExampleContent so a docs page whose actual subject matter IS one
     // of these paths (our own /docs/webhooks documenting /api/v3/webhook,
-    // /docs/setup documenting /.env) doesn't flag itself -- same pairing
+    // /docs/contributing documenting /.env) doesn't flag itself -- same pairing
     // several sibling checks in this file already use.
     const html = stripExampleContent(body);
     // A reference is a link, form or asset the page points at, and the path
@@ -1326,7 +1293,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // "Configure PostgreSQL..." followed by an unrelated <pre>...</pre>
     // env-var example followed by a troubleshooting "Error: ECONNREFUSED"
     // collapsed into one string with no "<" left between them at all,
-    // defeating the [^<]{0,N} bound below on VulnRadar's own /docs/setup.
+    // defeating the [^<]{0,N} bound below on VulnRadar's own /docs/contributing.
     // A local variant that replaces each stripped region with a long
     // placeholder (bigger than any bound this function uses) keeps them
     // reliably apart instead.
@@ -1718,7 +1685,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // email is already registered") -- the old unbounded .* bridged from
     // any "email" on the page across unrelated later content to any
     // "already exists"/"is taken" phrase anywhere after it, e.g. matching
-    // "email" on /docs/developers all the way to an unrelated "A Python
+    // "email" on /docs/sdk all the way to an unrelated "A Python
     // SDK already exists" callout much further down the page.
     // An error message is its own short piece of text: "This email is
     // already registered." The same words inside a long sentence are prose
@@ -1755,19 +1722,6 @@ const rawDetectors: Record<string, DetectFn> = {
     }
     return null;
   },
-
-  // ── Open redirect ────────────────────────────────────────────────────────
-
-  // Inert on purpose (owner decision D1): the check is retired in favour of
-  // page-open-redirect-param-shape, which reads the same links against the
-  // page's own origin and a parameter-name allowlist. This one matched `url=`
-  // and `target=` values, the names oEmbed endpoints and /_next/image use for
-  // a same-origin or image URL, and reported one real redirect link twice
-  // (once here, once there). Its second branch, location assigned from the
-  // query string, is what open-redirect-client-js reports. The id stays
-  // defined so a stored scan that carries it still renders; the wave that
-  // retires the id removes this stub with its checks-data object.
-  "open-redirect": () => null,
 
   // ── Server-info (config headers + version disclosure) ──────────────────
 

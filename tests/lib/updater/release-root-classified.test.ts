@@ -131,6 +131,9 @@ describe("the release tarball's root is fully classified", () => {
       "tsconfig.json",
       "instrumentation.ts",
       "middleware.ts",
+      // What `npm start` runs since 4.0.0, and lib/server/http-front.mjs
+      // under "lib" below, which it imports.
+      "server.mjs",
       "app",
       "lib",
       "scripts",

@@ -45,6 +45,10 @@ vulnradar_scan:
     # "true" counts findings you marked a false positive. Off, they are left
     # out, matching the dashboard and the reports.
     VR_INCLUDE_SUPPRESSED: "false"
+    # Count only findings the scanner is at least this sure of, 0 to 99. It
+    # reads the confidence the grade uses, which the AI verdict never moves.
+    # "0" counts every finding.
+    VR_MIN_CONFIDENCE: "0"
     # What to do when part of the target was not checked.
     #   blocking  exit 3 when the site showed the scanner a bot challenge or
     #             the page could not be fetched: a scan that never saw the
@@ -99,6 +103,11 @@ vulnradar_scan:
       case "${VR_MAX_MEDIUM#-}" in
         ''|*[!0-9]*) echo "VR_MAX_MEDIUM must be a number (a negative one disables the check), got '$VR_MAX_MEDIUM'."; exit 2 ;;
       esac
+      # At most two digits, so it is never past 99 and [ -gt ] can always
+      # compare it: an errored test inside `if` is just false.
+      case "${VR_MIN_CONFIDENCE:-}" in
+        ''|*[!0-9]*|???*) printf '%s\n' "VR_MIN_CONFIDENCE must be a whole number from 0 to 99, got '$(log_safe "${VR_MIN_CONFIDENCE:-}")'."; exit 2 ;;
+      esac
       case "$VR_INCLUDE_SUPPRESSED" in
         true|false) ;;
         *) echo "VR_INCLUDE_SUPPRESSED must be true or false, got '$VR_INCLUDE_SUPPRESSED'."; exit 2 ;;
@@ -140,16 +149,25 @@ vulnradar_scan:
       # nothing cannot hold the job until GitLab's timeout.
       body=$(jq -n --arg url "$VR_URL" '{url: $url}')
       code=$(printf 'Authorization: Bearer %s\n' "$VULNRADAR_TOKEN" |
-        curl -sS --connect-timeout 10 --max-time 60 -o resp.json -w '%{http_code}' -X POST "$endpoint" \
+        curl -sS --connect-timeout 10 --max-time 60 -o resp.json -D resp.hdr -w '%{http_code}' -X POST "$endpoint" \
         -H @- \
+        -H "X-VulnRadar-Client: gitlab-template" \
         -H "Content-Type: application/json" \
         -d "$body" || echo 000)
+      # A 4.x server answers the /api/v3 paths with Deprecation and Sunset.
+      # The gate keeps working until the sunset, so this is a log line, not a
+      # failure. The base is not echoed, as in the Action.
+      if grep -qiE '^(deprecation|sunset):' resp.hdr 2>/dev/null; then
+        echo "Deprecated: the API says this version is retiring. Set VR_API_BASE to your server's /api/v4 URL."
+      fi
       if [ "$code" -ge 300 ] || [ "$code" = "000" ]; then
         printf '%s\n' "Failed to start scan (HTTP $code): $(log_safe "$(cat resp.json 2>/dev/null)")"; exit 2
       fi
-      scan_id=$(jq -r '.scanId' resp.json)
+      # v4 answers {id}, v3 {scanId}: both are read, so a server on either
+      # version works.
+      scan_id=$(jq -r '.id // .scanId' resp.json)
       if [ -z "$scan_id" ] || [ "$scan_id" = "null" ]; then
-        printf '%s\n' "No scanId in response: $(log_safe "$(cat resp.json)")"; exit 2
+        printf '%s\n' "No scan id in response: $(log_safe "$(cat resp.json)")"; exit 2
       fi
       # The id goes into the status path. A reply with a slash or a dot
       # segment in it sent the polls, token and all, to another path on the
@@ -185,6 +203,7 @@ vulnradar_scan:
         code=$(printf 'Authorization: Bearer %s\n' "$VULNRADAR_TOKEN" |
           curl -sS --connect-timeout 10 --max-time 60 -o status.json -w '%{http_code}' \
           -H @- \
+          -H "X-VulnRadar-Client: gitlab-template" \
           "$VR_API_BASE/scan/status/$scan_id" || echo 000)
         if [ "$code" = "401" ] || [ "$code" = "403" ]; then
           echo "Not authorized to read scan $scan_id (HTTP $code)."; exit 2
@@ -205,7 +224,7 @@ vulnradar_scan:
         status=$(jq -r '.status' status.json)
         if [ "$status" = "completed" ]; then done=true; break; fi
         if [ "$status" = "failed" ]; then
-          reason=$(jq -r '.error // "unknown error"' status.json)
+          reason=$(jq -r '.errorMessage // .error // "unknown error"' status.json)
           # Why it failed, when the API says. Appended last so the
           # "Scan failed: " prefix is unchanged, and an older server that
           # sends no kind adds nothing.
@@ -249,7 +268,24 @@ vulnradar_scan:
                 suppressed: (($all | length) - ($kept | length)) }
           end
       '
-      counts=$(jq -c --argjson inc "$VR_INCLUDE_SUPPRESSED" "$gate_counts_jq" status.json)
+      # With a min-confidence the findings come from the report, which drops
+      # those under it, the same as the Action, which says why.
+      gate_source=status.json
+      excluded_low=0
+      if [ "$VR_MIN_CONFIDENCE" -gt 0 ]; then
+        code=$(printf 'Authorization: Bearer %s\n' "$VULNRADAR_TOKEN" |
+          curl -sS --connect-timeout 10 --max-time 120 -o report.json -w '%{http_code}' \
+          -H @- \
+          -H "X-VulnRadar-Client: gitlab-template" \
+          "$VR_API_BASE/history/$scan_id/report?format=json&includeSuppressed=true&minConfidence=$VR_MIN_CONFIDENCE" || echo 000)
+        if [ "$code" != "200" ] || ! jq -e '(.findings | type) == "array" and (.excludedLowConfidence | type) == "number"' report.json > /dev/null; then
+          echo "Could not read scan $scan_id at VR_MIN_CONFIDENCE $VR_MIN_CONFIDENCE (HTTP $code), so the thresholds cannot be judged."; exit 2
+        fi
+        jq -c '{result: .}' report.json > gate.json
+        gate_source=gate.json
+        excluded_low=$(jq '.excludedLowConfidence' report.json)
+      fi
+      counts=$(jq -c --argjson inc "$VR_INCLUDE_SUPPRESSED" "$gate_counts_jq" "$gate_source")
       # Read without -r, so a count sent as a string comes out quoted and is
       # refused below rather than passing for the number inside it. Through
       # printf, not echo: where sh is dash (Debian, Ubuntu), echo turns the \n
@@ -268,7 +304,7 @@ vulnradar_scan:
       # too: no scan finds a billion issues, and past nineteen the shell
       # cannot compare it either. The value is not echoed, since it may hold
       # a newline.
-      for pair in "critical:$critical" "high:$high" "medium:$medium" "low:$low" "total:$total" "suppressed:$suppressed"; do
+      for pair in "critical:$critical" "high:$high" "medium:$medium" "low:$low" "total:$total" "suppressed:$suppressed" "excluded:$excluded_low"; do
         case "${pair#*:}" in
           ''|*[!0-9]*|??????????*) echo "Scan $scan_id reported a ${pair%%:*} count that is not a whole number, so the thresholds cannot be judged."; exit 2 ;;
         esac
@@ -276,6 +312,9 @@ vulnradar_scan:
       echo "Scan complete: critical=$critical high=$high medium=$medium low=$low total=$total"
       if [ "$suppressed" -gt 0 ]; then
         echo "$suppressed suppressed by false-positive verdicts, not counted (VR_INCLUDE_SUPPRESSED=true counts them)."
+      fi
+      if [ "$excluded_low" -gt 0 ]; then
+        echo "$excluded_low under VR_MIN_CONFIDENCE $VR_MIN_CONFIDENCE, not counted."
       fi
 
       # What the scan did not look at. bot-challenge and page-unreachable mean

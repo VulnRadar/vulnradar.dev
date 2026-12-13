@@ -30,7 +30,7 @@ interface Login2FAFormProps {
   method: string;
   _maskedEmail?: string;
   // True whenever the pending login came from a full-page redirect (the
-  // existing Discord account-linking login, or a Google/GitHub/Discord
+  // existing Discord account-linking login, or a GitHub/Discord
   // OAuth sign-in) rather than the password login form's fetch response.
   // Both cases carry the real userId in a server-set cookie instead of
   // client state, so the submit below sends a 0 sentinel and lets the

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
 import { getSettings } from "@/lib/config/runtime-config";
+import { BENCHMARK_MIN_HOSTS } from "@/lib/scanner/benchmark";
 import {
   LegalPageHeader,
   LegalSection,
@@ -9,6 +9,7 @@ import {
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
+import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
 const SECTIONS = [
   { id: "information-we-collect", label: "1. Information We Collect" },
@@ -52,6 +53,7 @@ export default async function PrivacyPage() {
     CLEANUP_EMAIL_LOG_RETENTION_DAYS: emailLogDays,
     CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS: adminNoteDays,
     CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS: auditLogDays,
+    CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS: systemEventDays,
     CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS: errorLogDays,
   } = await getSettings([
     "CLEANUP_API_USAGE_RETENTION_DAYS",
@@ -64,6 +66,7 @@ export default async function PrivacyPage() {
     "CLEANUP_EMAIL_LOG_RETENTION_DAYS",
     "CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS",
     "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+    "CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
     "CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
   ] as const);
   return (
@@ -108,6 +111,11 @@ export default async function PrivacyPage() {
               same way as your password (one-way, so we cannot recover a lost
               backup code any more than we can recover a lost password).
             </>,
+            <>
+              <strong>Google sign-in profile</strong>: version 4.0 removed
+              Google sign-in and deleted the Google ID, email address, name and
+              photo address it had stored.
+            </>,
           ]}
         />
 
@@ -120,10 +128,8 @@ export default async function PrivacyPage() {
               scheduled scan) to a team, co-members of that team whose role
               grants read access can view it, and co-members whose role grants
               write access can modify or delete it. Each team&apos;s{" "}
-              <a href="/teams" className="text-primary hover:underline">
-                Members page
-              </a>{" "}
-              shows exactly what each role can do.
+              <InlineLink href="/teams">Members page</InlineLink> shows exactly
+              what each role can do.
             </>,
             <>
               <strong>API usage</strong>: timestamps of API requests made with
@@ -137,12 +143,9 @@ export default async function PrivacyPage() {
               <strong>IP address and browser user agent</strong>: recorded
               against each sign-in session (so you can see and revoke your own
               sessions from{" "}
-              <a
-                href="/profile?tab=security"
-                className="text-primary hover:underline"
-              >
+              <InlineLink href="/profile?tab=security">
                 Profile &gt; Security
-              </a>
+              </InlineLink>
               ), against a device you mark as trusted, and against a security
               alert or an administrative action when one is raised. They are not
               used to profile you or build an advertising audience.
@@ -150,7 +153,16 @@ export default async function PrivacyPage() {
             <>
               <strong>AI chat messages</strong>: if you use the AI assistant,
               your messages and its replies are stored so the conversation can
-              continue across page loads.
+              continue across page loads. The assistant can look up your own
+              account to answer you: your recent scans and their findings, your
+              plan and today&apos;s scan quota, your scan totals, the name,
+              prefix and state of your API keys (never the key itself), and your
+              verified domains. It does not look up anyone else&apos;s account,
+              and it does not do it while a staff member is signed in as you.
+              For each reply we also keep a record of which tools it called, how
+              long each took and how it ended, not what they returned. That
+              record is deleted with the conversation (see Section 6) and is in
+              your data export.
             </>,
           ]}
         />
@@ -192,9 +204,8 @@ export default async function PrivacyPage() {
         <p>
           Nothing about a page is sent until you agree, once, to the scanning
           rules: only scan sites you own or have permission to test, the
-          responsibility is yours, and you accept these policies. Your
-          agreement (its version and time) is stored on your device and not
-          sent to us.
+          responsibility is yours, and you accept these policies. Your agreement
+          (its version and time) is stored on your device and not sent to us.
         </p>
         <p className="font-medium text-foreground mt-4">
           What the extension sends to our servers
@@ -218,9 +229,9 @@ export default async function PrivacyPage() {
               history like any other scan.
             </>,
             <>
-              <strong>Site Alerts</strong> (on by default): for each public
-              page you open, at most once every 45 seconds per site, its
-              hostname and its address{" "}
+              <strong>Site Alerts</strong> (on by default): for each public page
+              you open, at most once every 45 seconds per site, its hostname and
+              its address{" "}
               <strong>without the query string or the part after #</strong>. A
               path with a secret in it (a long token, a UUID or a JWT as one
               segment, as in a password-reset or sign-in link) is cut to the
@@ -232,12 +243,12 @@ export default async function PrivacyPage() {
             <>
               <strong>Auto-scan</strong> (off by default): the page address
               without the part after <code>#</code>. It skips the major search
-              engines (so searches you make there are not sent), the local
-              names listed below, and any address with a token, code, key,
-              secret, signature, OTP, reset or session in its query string or a
-              secret in its path. It never runs active probing or the port
-              sweep, and it runs at most once per site per cooldown (6 hours
-              unless you change it).
+              engines (so searches you make there are not sent), the local names
+              listed below, and any address with a token, code, key, secret,
+              signature, OTP, reset or session in its query string or a secret
+              in its path. It never runs active probing or the port sweep, and
+              it runs at most once per site per cooldown (6 hours unless you
+              change it).
             </>,
           ]}
         />
@@ -247,15 +258,15 @@ export default async function PrivacyPage() {
           <code>.local</code>, <code>.internal</code>, <code>.lan</code>,{" "}
           <code>.test</code> or <code>.home.arpa</code>, or with no dot at all.
           Another internal name with a dot, such as wiki.company.com, is treated
-          like any public site, so mute it from its card or turn Site Alerts
-          off if you do not want it looked up. Turning off both Site Alerts
-          switches stops those lookups everywhere.
+          like any public site, so mute it from its card or turn Site Alerts off
+          if you do not want it looked up. Turning off both Site Alerts switches
+          stops those lookups everywhere.
         </p>
         <p>
           Every scan the extension starts is sent as private, so its findings
           are not published on the site&apos;s public page, whatever your
-          account&apos;s default is. The extension cannot publish a scan; you
-          do that on the website.
+          account&apos;s default is. The extension cannot publish a scan; you do
+          that on the website.
         </p>
         <p className="font-medium text-foreground mt-4">
           Data categories the extension declares to Firefox
@@ -268,8 +279,8 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <strong>Browsing activity</strong>: the pages Site Alerts looks
-              up and auto-scan scans.
+              <strong>Browsing activity</strong>: the pages Site Alerts looks up
+              and auto-scan scans.
             </>,
             <>
               <strong>Authentication information</strong>: your API key.
@@ -303,7 +314,7 @@ export default async function PrivacyPage() {
         <p>
           The extension keeps the following in the browser&apos;s own extension
           storage (
-          <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+          <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
             browser.storage.local
           </code>
           ), on your device only, not synced across devices and not encrypted:
@@ -317,20 +328,20 @@ export default async function PrivacyPage() {
         </p>
         <p>
           Options, Privacy, &quot;Clear cache&quot; removes all of it. Signing
-          out removes the key, your account details and the scan data, and
-          keeps your settings. Uninstalling the extension deletes everything.
-          None of this touches the account or scan history stored on our
-          servers, covered under Section 1 above and deleted the same way
-          whether or not you ever installed the extension.
+          out removes the key, your account details and the scan data, and keeps
+          your settings. Uninstalling the extension deletes everything. None of
+          this touches the account or scan history stored on our servers,
+          covered under Section 1 above and deleted the same way whether or not
+          you ever installed the extension.
         </p>
         <p>
-          This describes version 0.3.0 and later. Earlier versions filter
-          less: Site Alerts can send a page path as it is, even when it holds
-          a token, a scan you start yourself sends the whole address including
-          the part after <code>#</code> and any user name and password, and
-          the oldest versions also look up pages in private windows and on
-          local addresses. Update the extension from its store to get the
-          behaviour described here.
+          This describes version 0.3.0 and later. Earlier versions filter less:
+          Site Alerts can send a page path as it is, even when it holds a token,
+          a scan you start yourself sends the whole address including the part
+          after <code>#</code> and any user name and password, and the oldest
+          versions also look up pages in private windows and on local addresses.
+          Update the extension from its store to get the behaviour described
+          here.
         </p>
       </LegalSection>
 
@@ -351,10 +362,12 @@ export default async function PrivacyPage() {
               yourself), staff may review conversation transcripts and use them
               to fix bad responses, tune the assistant&apos;s prompts, and,
               where we do so, to train or fine-tune the underlying AI models.
-              This does not apply when you use your own connected AI provider
-              account (Profile &gt; AI settings): those conversations go
-              directly to the provider you chose and are not reviewed or used by
-              us.
+              The chat assistant always runs on the key the operator configured,
+              never on a provider account you connected. Your own connected
+              provider account (Profile &gt; AI settings) is used only for scan
+              verification, scan summaries and repo code review: those requests
+              go directly to the provider you chose and are not reviewed or used
+              by us.
             </>,
             <>
               <strong>To provide account support</strong>: an admin responding
@@ -367,6 +380,16 @@ export default async function PrivacyPage() {
             </>,
           ]}
         />
+        <p className="mt-2">
+          <strong className="text-foreground">Benchmarks and reminders:</strong>{" "}
+          the comparison on a scan result (&quot;lower risk than most sites
+          scanned here&quot;) is worked out from danger scores alone, one per
+          site, across every account. It is not shown at all until at least{" "}
+          {BENCHMARK_MIN_HOSTS} sites count, and it never names, counts or links
+          any other site. We send at most one reminder to watch a site, ever,
+          and one note after each long absence. You can switch them off under
+          Notifications or from the link in the email.
+        </p>
       </LegalSection>
 
       <LegalSection
@@ -389,11 +412,6 @@ export default async function PrivacyPage() {
               <strong>Email Service (SMTP Provider)</strong>: We use an email
               service for transactional emails. Only your email and name are
               shared.
-            </>,
-            <>
-              <strong>Google OAuth (Optional)</strong>: If you sign in with
-              Google, we receive your basic account information (email address
-              and profile) to create or match your account.
             </>,
             <>
               <strong>Discord OAuth (Optional)</strong>: If you sign in with
@@ -454,8 +472,10 @@ export default async function PrivacyPage() {
               OpenAI, Anthropic, or a self-hosted model, depending on how the
               operator has configured it) to generate a response. You can also
               connect your own AI provider account from Profile &gt; AI
-              settings, in which case those requests go directly to the provider
-              you choose using your own API key instead.
+              settings, in which case scan verification, scan summaries and repo
+              code review go directly to the provider you choose using your own
+              API key instead. The chat assistant is not one of those: it always
+              uses the operator&apos;s key.
             </>,
           ]}
         />
@@ -485,12 +505,9 @@ export default async function PrivacyPage() {
         </p>
         <p className="mt-2 text-xs">
           Implementation detail for the curious: see the{" "}
-          <Link
-            href="/docs/architecture#auth"
-            className="text-primary hover:underline"
-          >
+          <InlineLink href="/docs/architecture#auth">
             Authentication section
-          </Link>{" "}
+          </InlineLink>{" "}
           of the architecture docs.
         </p>
       </LegalSection>
@@ -528,7 +545,11 @@ export default async function PrivacyPage() {
             </>,
             <>
               <strong>Billing and invoice history:</strong> kept for as long as
-              your account exists and deleted when you delete your account.
+              your account exists and deleted when you delete your account. A
+              record of each payment is kept after that for accounting, in
+              anonymised form: the amount, currency, dates, plan and the Stripe
+              ids of the customer, subscription, invoice and payment, with no
+              name, no email and no link to your account.
             </>,
             <>
               <strong>Security alerts:</strong> {securityAlertDays} days, then
@@ -567,16 +588,30 @@ export default async function PrivacyPage() {
               automatically deleted.
             </>,
             <>
-              <strong>Admin audit log:</strong> entries move from the active
-              table to a permanent, indefinite compliance archive after{" "}
-              {auditLogDays} days, rather than being deleted, so the platform
-              keeps a lasting record of what administrative action was taken and
-              by whom. If you delete your account, any entries still in the
-              active table that reference you as the target of an admin action
-              are de-identified (the link to your account is removed, the record
-              of what happened is kept). Entries already moved to the archive
-              before you delete your account keep their original data, since the
-              archive exists specifically as an immutable historical record.
+              <strong>Admin audit log:</strong> entries recording what a staff
+              member did to an account move from the active table to a
+              permanent, indefinite compliance archive after {auditLogDays}{" "}
+              days, rather than being deleted, so the platform keeps a lasting
+              record of what administrative action was taken and by whom. If you
+              delete your account, any entries still in the active table that
+              reference you as the target of an admin action are de-identified
+              (the link to your account is removed, the record of what happened
+              is kept). Entries already moved to the archive before you delete
+              your account keep their original data, since the archive exists
+              specifically as an immutable historical record. If you are a staff
+              member and your account is deleted, what you did as staff stays in
+              the log under the name &quot;Former staff member&quot;, with no
+              name, address or id.
+            </>,
+            <>
+              <strong>Audit log, system events:</strong> the log also records
+              what the platform itself did, such as a worker failing, a payment
+              failing, an account being locked out or an API key changing.
+              Routine events are kept {systemEventDays} days, and warnings and
+              critical events {auditLogDays} days, then deleted. These are not
+              archived. The ones about your own account (a lockout, a payment
+              failure, a plan or key change, a schedule switched off, a domain
+              downgraded) are in your data export by name and time only.
             </>,
             <>
               <strong>System error logs:</strong> when a server-side error
@@ -587,6 +622,25 @@ export default async function PrivacyPage() {
             </>,
           ]}
         />
+        <p className="mt-4">
+          <strong className="text-foreground">Backups:</strong> deleting your
+          account removes your data from the live database at once. Encrypted
+          database backups keep a copy of it until they are pruned. On the
+          server, scheduled backups are kept 14 days by default (
+          <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
+            BACKUP_RETENTION_DAYS
+          </code>
+          ) and the backups taken before a database upgrade 90 days (
+          <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
+            MIGRATION_BACKUP_RETENTION_DAYS
+          </code>
+          ). A copy sent to off-site backup storage follows the retention set
+          for that storage under Admin, Backups, which can be longer, and the
+          newest copy there is kept until a newer one replaces it. A backup is
+          only ever restored whole, after an outage, and never to bring back one
+          account, so a deleted account stays deleted. If you run your own copy
+          of {APP_NAME}, every one of these is yours to set.
+        </p>
       </LegalSection>
 
       <LegalSection id="your-rights" title="7. Your Rights">
@@ -625,7 +679,7 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-vulnradar_session
               </code>
               : maintains your login state. The __Host- prefix means your
@@ -634,44 +688,44 @@ export default async function PrivacyPage() {
               prefix, because a browser accepts it only over HTTPS.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_2fa_pending
               </code>
               : short-lived, set only mid-login while a two-factor code is being
               verified.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_device_trusted
               </code>
               : remembers a device you marked as trusted so you are not asked
               for a two-factor code on it again.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_step_up
               </code>
               : short-lived (10 minutes), set when an account that has no
               password confirms a security change with a code from its email.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-vr_oauth_nonce
               </code>{" "}
               /{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-vr_discord_nonce
               </code>
-              : short-lived, set while an OAuth sign-in (Google and GitHub, or
-              Discord) is in progress to protect the flow against CSRF. Like the
-              session cookie, they have no prefix without HTTPS.
+              : short-lived, set while an OAuth sign-in (GitHub or Discord) is
+              in progress to protect the flow against CSRF. Like the session
+              cookie, they have no prefix without HTTPS.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 oauth_pending_login
               </code>{" "}
               /{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 discord_pending_login
               </code>
               : short-lived (5 minutes), set only mid-login if you sign in with
@@ -680,11 +734,11 @@ export default async function PrivacyPage() {
             </>,
             <>
               Staff-only, when applicable:{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-staff_oidc_nonce
               </code>{" "}
               (staff single sign-on) and{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-imp_return_session
               </code>{" "}
               (lets an administrator return to their own session after a logged,
@@ -699,14 +753,14 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_last_seen_version
               </code>
               : remembers the last app version you saw so the &quot;what&apos;s
               new&quot; notification does not reappear.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 post_verify_redirect
               </code>
               : holds the page on this site you were heading to when you signed
@@ -757,18 +811,9 @@ export default async function PrivacyPage() {
             How to exercise your rights:
           </strong>{" "}
           Use your{" "}
-          <a
-            href="/profile?tab=privacy"
-            className="text-primary hover:underline"
-          >
-            Profile settings
-          </a>{" "}
-          or email us at{" "}
-          <EmailLink
-            address={legalEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <InlineLink href="/profile?tab=data">Profile settings</InlineLink> or
+          email us at{" "}
+          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
           .
@@ -860,12 +905,9 @@ export default async function PrivacyPage() {
             <>
               <strong>Your access and deletion</strong>: you can read your own
               closed tickets at{" "}
-              <a
-                href="https://modmail.vulnradar.dev"
-                className="text-primary hover:underline"
-              >
+              <InlineLink href="https://modmail.vulnradar.dev">
                 modmail.vulnradar.dev
-              </a>{" "}
+              </InlineLink>{" "}
               and ask there for your data to be deleted. When an administrator
               approves, your tickets, their messages, your sign-ins and your
               account record are removed. The record of your request, the
@@ -879,12 +921,9 @@ export default async function PrivacyPage() {
             <>
               <strong>Discord</strong>: Discord also processes these messages
               under its own{" "}
-              <a
-                href="https://discord.com/privacy"
-                className="text-primary hover:underline"
-              >
+              <InlineLink href="https://discord.com/privacy">
                 privacy policy
-              </a>
+              </InlineLink>
               , and your direct messages with the bot remain in your Discord
               history.
             </>,
@@ -903,11 +942,7 @@ export default async function PrivacyPage() {
       <LegalSection id="contact" title="14. Contact">
         <p>
           For questions about this Privacy Policy, please contact us at{" "}
-          <EmailLink
-            address={legalEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
           .

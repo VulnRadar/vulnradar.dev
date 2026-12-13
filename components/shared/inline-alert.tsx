@@ -72,6 +72,12 @@ export interface InlineAlertProps {
   /** Bolded first line. Omit for a single-sentence alert. */
   title?: string;
   children?: React.ReactNode;
+  /**
+   * What the person can do about it (Try again, See plans), under the text.
+   * Buttons in here are the alert's own actions, so they stay inside it and
+   * wrap below the message on a phone.
+   */
+  actions?: React.ReactNode;
   /** Renders a dismiss button on the trailing edge when provided. */
   onDismiss?: () => void;
   /** Hides the leading icon, for the rare dense row that has no space. */
@@ -104,6 +110,7 @@ export function InlineAlert({
   tone = "error",
   title,
   children,
+  actions,
   onDismiss,
   hideIcon,
   live,
@@ -136,6 +143,11 @@ export function InlineAlert({
             when something has gone wrong; it gets a full weight step. */}
         {title && <p className="font-semibold">{title}</p>}
         {children}
+        {actions && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {actions}
+          </div>
+        )}
       </div>
       {onDismiss && (
         <button

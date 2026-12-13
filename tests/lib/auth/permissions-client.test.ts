@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { REPO_ROOT, routeFile } from "../../_helpers/api-routes";
 import {
   STAFF_PERMISSIONS,
   hasStaffPermission,
@@ -308,6 +309,41 @@ describe("specialist staff roles: billing/security_analyst/content_manager/ops",
     ).toBe(true);
   });
 
+  // Owner decision D4. The audit routes gate on VIEW_SYSTEM_EVENTS and narrow
+  // to system events without VIEW_AUDIT_LOG, so a role that reads the whole
+  // log must hold both or it would be locked out of the log it may read.
+  it("gives ops the system events and not the account actions, and every whole-log role both", () => {
+    const ops = STAFF_ROLES.OPS;
+    expect(hasStaffPermission(ops, STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS)).toBe(
+      true,
+    );
+    expect(hasStaffPermission(ops, STAFF_PERMISSIONS.VIEW_AUDIT_LOG)).toBe(
+      false,
+    );
+    expect(hasStaffPermission(ops, STAFF_PERMISSIONS.EXPORT_AUDIT_LOG)).toBe(
+      false,
+    );
+    for (const role of Object.values(STAFF_ROLES)) {
+      if (hasStaffPermission(role, STAFF_PERMISSIONS.VIEW_AUDIT_LOG)) {
+        expect(
+          hasStaffPermission(role, STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS),
+          role,
+        ).toBe(true);
+      }
+    }
+    for (const role of [
+      STAFF_ROLES.SUPPORT,
+      STAFF_ROLES.BILLING,
+      STAFF_ROLES.CONTENT_MANAGER,
+      STAFF_ROLES.USER,
+    ]) {
+      expect(
+        hasStaffPermission(role, STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS),
+        role,
+      ).toBe(false);
+    }
+  });
+
   it("content_manager can moderate content and send announcements but not view audit logs", () => {
     expect(
       hasStaffPermission(
@@ -345,11 +381,27 @@ describe("specialist staff roles: billing/security_analyst/content_manager/ops",
   });
 });
 
-describe("ADMIN_ACTIONS stays in sync with app/api/v3/admin/route.ts", () => {
-  const routeSource = readFileSync(
-    join(__dirname, "..", "..", "..", "app", "api", "v3", "admin", "route.ts"),
-    "utf8",
-  );
+describe("MANAGE_CHECK_OVERRIDES", () => {
+  it("is held by admin and super admin only, not by the ops role that triages feedback", () => {
+    const p = STAFF_PERMISSIONS.MANAGE_CHECK_OVERRIDES;
+    expect(hasStaffPermission(STAFF_ROLES.ADMIN, p)).toBe(true);
+    expect(hasStaffPermission(STAFF_ROLES.SUPER_ADMIN, p)).toBe(true);
+    for (const role of [
+      STAFF_ROLES.OPS,
+      STAFF_ROLES.MODERATOR,
+      STAFF_ROLES.SUPPORT,
+      STAFF_ROLES.BILLING,
+      STAFF_ROLES.SECURITY_ANALYST,
+      STAFF_ROLES.CONTENT_MANAGER,
+      STAFF_ROLES.USER,
+    ]) {
+      expect(hasStaffPermission(role, p)).toBe(false);
+    }
+  });
+});
+
+describe("ADMIN_ACTIONS stays in sync with app/api/internal/admin/route.ts", () => {
+  const routeSource = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
   const caseIds = [
     ...new Set(
       // [a-z0-9_]+, not just [a-z_]+ -- "reset_2fa" has a digit in it.
@@ -430,10 +482,7 @@ describe("permissions with no enforcement anywhere are not reintroduced", () => 
 });
 
 describe("the admin panel's user-detail cards are gated on their permissions", () => {
-  const routeSource = readFileSync(
-    join(__dirname, "..", "..", "..", "app", "api", "v3", "admin", "route.ts"),
-    "utf8",
-  );
+  const routeSource = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
   const panelSource = readFileSync(
     join(
       __dirname,
@@ -572,20 +621,7 @@ describe("canActOnTarget mirrors the admin route's target rules", () => {
   });
 
   it("the self-blocked list is the one the route enforces", () => {
-    const route = readFileSync(
-      join(
-        __dirname,
-        "..",
-        "..",
-        "..",
-        "app",
-        "api",
-        "v3",
-        "admin",
-        "route.ts",
-      ),
-      "utf8",
-    );
+    const route = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
     const start = route.indexOf("// Prevent self-modification");
     const block = route.slice(
       start,

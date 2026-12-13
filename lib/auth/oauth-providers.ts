@@ -1,5 +1,10 @@
 /**
- * OAuth sign-up/sign-in provider registry (Google, GitHub, Discord).
+ * OAuth sign-up/sign-in provider registry (GitHub, Discord).
+ *
+ * Google was removed as a sign-in provider in 4.0 (owner decision,
+ * 2026-12-08): a request for it now gets the same answer as any unknown
+ * provider, and accounts that only ever signed in with Google set a password
+ * instead (components/auth/google-removed-notice.tsx).
  *
  * Each provider follows the same "invisible until configured" shape used
  * elsewhere in this codebase (Turnstile via TURNSTILE_ENABLED, AI via the
@@ -20,10 +25,9 @@
  * code path.
  */
 
-export type OAuthProviderId = "google" | "github" | "discord";
+export type OAuthProviderId = "github" | "discord";
 
 export const OAUTH_PROVIDER_IDS: readonly OAuthProviderId[] = [
-  "google",
   "github",
   "discord",
 ];
@@ -31,24 +35,14 @@ export const OAUTH_PROVIDER_IDS: readonly OAuthProviderId[] = [
 interface OAuthProviderConfig {
   id: OAuthProviderId;
   label: string;
-  clientIdEnv: "GOOGLE_CLIENT_ID" | "GITHUB_CLIENT_ID" | "DISCORD_CLIENT_ID";
-  clientSecretEnv:
-    "GOOGLE_CLIENT_SECRET" | "GITHUB_CLIENT_SECRET" | "DISCORD_CLIENT_SECRET";
+  clientIdEnv: "GITHUB_CLIENT_ID" | "DISCORD_CLIENT_ID";
+  clientSecretEnv: "GITHUB_CLIENT_SECRET" | "DISCORD_CLIENT_SECRET";
   authorizeUrl: string;
   tokenUrl: string;
   scope: string;
 }
 
 export const OAUTH_PROVIDERS: Record<OAuthProviderId, OAuthProviderConfig> = {
-  google: {
-    id: "google",
-    label: "Google",
-    clientIdEnv: "GOOGLE_CLIENT_ID",
-    clientSecretEnv: "GOOGLE_CLIENT_SECRET",
-    authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
-    tokenUrl: "https://oauth2.googleapis.com/token",
-    scope: "openid email profile",
-  },
   github: {
     id: "github",
     label: "GitHub",

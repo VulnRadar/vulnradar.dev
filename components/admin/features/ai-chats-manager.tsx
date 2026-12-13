@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import Link from "next/link";
 import {
   MessageCircle,
-  User,
   UserX,
-  Users,
   Search,
   RefreshCw,
   ArrowUpRight,
   ThumbsDown,
   AlertTriangle,
 } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -31,7 +30,7 @@ import {
   AdminPanelHeader,
   DataTableSkeleton,
   EmptyState,
-  StatBar,
+  StatCards,
   StatBarSkeleton,
   SortableHeader,
   StatusPill,
@@ -73,20 +72,34 @@ type Signals = {
   /** Conversations, which is what the tiles' filters open. */
   unhelpfulConversationsLast7Days?: number;
   erroredConversationsLast7Days?: number;
+  /** The whole table, whatever the search or filters narrowed the list to. */
+  allConversations: number;
+  signedInConversations: number;
 };
 
+type ListView = {
+  identity: IdentityFilter;
+  sort: SortColumn | null;
+  direction: SortDirection;
+};
+
+const DEFAULT_VIEW: ListView = { identity: "all", sort: null, direction: null };
+
 /**
- * The list request for a page, a quality filter and a search term.
+ * The list request for a page, a quality filter, a search term and the
+ * identity split and sort.
  *
- * The search goes to the server: filtering the loaded rows in the browser
- * meant a conversation on page two could not be found at all. "#42" or "42"
- * is a user id, anything else matches name, email or session id.
+ * All of it goes to the server: filtering or sorting the loaded rows in the
+ * browser meant a conversation on page two could not be found, and a sort
+ * only reordered the page it was on. "#42" or "42" is a user id, anything
+ * else matches name, email or session id.
  */
 export function conversationListQuery(
   page: number,
   limit: number,
   quality: QualityFilter,
   term: string,
+  view: ListView = DEFAULT_VIEW,
 ): string {
   const params = new URLSearchParams({
     page: String(page),
@@ -98,6 +111,11 @@ export function conversationListQuery(
   const userId = /^#?(\d+)$/.exec(trimmed)?.[1];
   if (userId) params.set("userId", userId);
   else if (trimmed) params.set("q", trimmed);
+  if (view.identity !== "all") params.set("identity", view.identity);
+  if (view.sort && view.direction) {
+    params.set("sort", view.sort);
+    params.set("dir", view.direction);
+  }
   return params.toString();
 }
 
@@ -106,10 +124,8 @@ export function conversationListQuery(
  * dedicated conversation page (app/admin/ai-chats/[id]/page.tsx), which is
  * where messages actually get rendered through the same pipeline as the
  * live chat widget. This view only ever shows metadata the list endpoint
- * returns (no message content). Search and the two quality filters run on
- * the server; sort and the signed-in/guest split are scoped to the page
- * currently loaded, the same way other admin stat bars in this codebase
- * summarize whatever is currently fetched rather than the whole table.
+ * returns (no message content). Search, sort, the signed-in/guest split and
+ * the two quality filters all run on the server, over the whole table.
  */
 export function AIChatsManager() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -121,25 +137,36 @@ export function AIChatsManager() {
   // What was last sent, 300ms behind the box, the same debounce the other
   // admin searches use.
   const [term, setTerm] = useState("");
-  const [identityFilter, setIdentityFilter] = useState<IdentityFilter>("all");
-  const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+  const [view, setView] = useState<ListView>(DEFAULT_VIEW);
+  const {
+    identity: identityFilter,
+    sort: sortColumn,
+    direction: sortDirection,
+  } = view;
   const [quality, setQuality] = useState<QualityFilter>("all");
   const [signals, setSignals] = useState<Signals>({
     unhelpfulLast7Days: 0,
     errorsLast7Days: 0,
+    allConversations: 0,
+    signedInConversations: 0,
   });
   const [loadError, setLoadError] = useState<string | null>(null);
   // A slow response to an earlier term must not overwrite a newer one.
   const requestSeq = useRef(0);
 
   const fetchConversations = useCallback(
-    async (p: number, limit: number, q: QualityFilter, t: string) => {
+    async (
+      p: number,
+      limit: number,
+      q: QualityFilter,
+      t: string,
+      view: ListView,
+    ) => {
       const seq = ++requestSeq.current;
       setLoading(true);
       try {
         const res = await fetch(
-          `${API.AI_CONVERSATIONS}?${conversationListQuery(p, limit, q, t)}`,
+          `${API.AI_CONVERSATIONS}?${conversationListQuery(p, limit, q, t, view)}`,
         );
         if (seq !== requestSeq.current) return;
         // A failed load used to leave the previous page on screen with no
@@ -179,8 +206,8 @@ export function AIChatsManager() {
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount/page-change: fetchConversations' setState calls only fire after its async request resolves, not synchronously in this effect
-    fetchConversations(page, pageSize, quality, term);
-  }, [page, pageSize, quality, term, fetchConversations]);
+    fetchConversations(page, pageSize, quality, term, view);
+  }, [page, pageSize, quality, term, view, fetchConversations]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -199,47 +226,30 @@ export function AIChatsManager() {
 
   const totalPages = Math.ceil(total / pageSize);
 
-  const signedInCount = useMemo(
-    () => conversations.filter((c) => c.userId !== null).length,
-    [conversations],
-  );
-  const guestCount = conversations.length - signedInCount;
   const messageCountOnPage = useMemo(
     () => conversations.reduce((sum, c) => sum + c.messageCount, 0),
     [conversations],
   );
 
-  const visibleConversations = useMemo(() => {
-    let rows = conversations;
-    if (identityFilter === "signed-in")
-      rows = rows.filter((c) => c.userId !== null);
-    else if (identityFilter === "guest")
-      rows = rows.filter((c) => c.userId === null);
-    if (sortColumn && sortDirection) {
-      const dir = sortDirection === "asc" ? 1 : -1;
-      rows = [...rows].sort((a, b) => {
-        if (sortColumn === "messages")
-          return (a.messageCount - b.messageCount) * dir;
-        return (
-          (new Date(a.lastMessageAt).getTime() -
-            new Date(b.lastMessageAt).getTime()) *
-          dir
-        );
-      });
-    }
-    return rows;
-  }, [conversations, identityFilter, sortColumn, sortDirection]);
+  const chooseIdentity = (identity: IdentityFilter) => {
+    setPage(1);
+    setView((v) => ({ ...v, identity }));
+  };
 
   const handleSort = (column: SortColumn) => {
     const next = nextSortDirection(column, sortColumn, sortDirection);
-    setSortColumn(next.column as SortColumn | null);
-    setSortDirection(next.direction);
+    setPage(1);
+    setView((v) => ({
+      ...v,
+      sort: next.column as SortColumn | null,
+      direction: next.direction,
+    }));
   };
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           AI Conversations
         </h2>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -251,41 +261,23 @@ export function AIChatsManager() {
       {loading && conversations.length === 0 ? (
         <StatBarSkeleton segments={6} />
       ) : (
-        <StatBar
+        <StatCards
           items={[
             // Signed-in vs guest is an identity split, not a verdict, so
             // these carry chart hues rather than the ok/warn palette. "All
             // (this page)" was tone "success", which said a raw count of
             // stored conversations was good news.
             {
-              label: "All (this page)",
-              value: conversations.length,
-              icon: Users,
-              tone: "primary",
-              onClick: () => setIdentityFilter("all"),
+              label: "All",
+              value: signals.allConversations,
+              onClick: () => chooseIdentity("all"),
               active: identityFilter === "all",
             },
             {
               label: "Signed-in",
-              value: signedInCount,
-              icon: User,
-              tone: "purple",
-              onClick: () => setIdentityFilter("signed-in"),
+              value: signals.signedInConversations,
+              onClick: () => chooseIdentity("signed-in"),
               active: identityFilter === "signed-in",
-            },
-            {
-              label: "Guests",
-              value: guestCount,
-              icon: UserX,
-              tone: "muted",
-              onClick: () => setIdentityFilter("guest"),
-              active: identityFilter === "guest",
-            },
-            {
-              label: "Messages (this page)",
-              value: messageCountOnPage,
-              icon: MessageCircle,
-              tone: "orange",
             },
             // Whole-table signals, and the two filters a moderator actually
             // needs: which answers people said were wrong, and which replies
@@ -299,8 +291,6 @@ export function AIChatsManager() {
               value:
                 signals.unhelpfulConversationsLast7Days ??
                 signals.unhelpfulLast7Days,
-              icon: ThumbsDown,
-              tone: "severity-medium",
               onClick: () => chooseQuality("unhelpful"),
               active: quality === "unhelpful",
             },
@@ -309,10 +299,18 @@ export function AIChatsManager() {
               value:
                 signals.erroredConversationsLast7Days ??
                 signals.errorsLast7Days,
-              icon: AlertTriangle,
-              tone: "destructive",
               onClick: () => chooseQuality("errored"),
               active: quality === "errored",
+            },
+            {
+              label: "Guests",
+              value: signals.allConversations - signals.signedInConversations,
+              onClick: () => chooseIdentity("guest"),
+              active: identityFilter === "guest",
+            },
+            {
+              label: "Messages (this page)",
+              value: messageCountOnPage,
             },
           ]}
         />
@@ -320,7 +318,7 @@ export function AIChatsManager() {
 
       {loadError && <InlineAlert tone="error">{loadError}</InlineAlert>}
 
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={MessageCircle}
           title="Conversations"
@@ -329,7 +327,7 @@ export function AIChatsManager() {
           // twice, formatted two ways, so at 1234 one read 1234 and the other
           // 1,234. The badge keeps the number and the subtitle says the thing
           // the number does not.
-          subtitle="Search covers every stored conversation. Sort and the signed-in and guest tiles apply to the page loaded."
+          subtitle="Search, sort and the filters cover every stored conversation."
           status={
             <Badge
               variant="secondary"
@@ -350,7 +348,9 @@ export function AIChatsManager() {
               variant="outline"
               size="sm"
               className="h-9 px-3 gap-2 border-border/40 shrink-0"
-              onClick={() => fetchConversations(page, pageSize, quality, term)}
+              onClick={() =>
+                fetchConversations(page, pageSize, quality, term, view)
+              }
               aria-label="Refresh conversations"
             >
               <RefreshCw
@@ -370,11 +370,12 @@ export function AIChatsManager() {
             <SkeletonRegion label="Loading conversations">
               <DataTableSkeleton rows={6} />
             </SkeletonRegion>
-          ) : conversations.length === 0 && term ? (
+          ) : conversations.length === 0 &&
+            (term || identityFilter !== "all") ? (
             <EmptyState
               icon={Search}
               title="No conversations match"
-              description="Nothing stored matches that name, email, session id or user id."
+              description="Nothing stored matches that search and filter."
             />
           ) : conversations.length === 0 && quality !== "all" ? (
             <EmptyState
@@ -391,12 +392,6 @@ export function AIChatsManager() {
               icon={MessageCircle}
               title="No conversations yet"
               description="AI chat sessions will appear here when users interact with the widget."
-            />
-          ) : visibleConversations.length === 0 ? (
-            <EmptyState
-              icon={Search}
-              title="No conversations match"
-              description="None on this page match that filter."
             />
           ) : (
             <>
@@ -440,7 +435,7 @@ export function AIChatsManager() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {visibleConversations.map((conv) => (
+                      {conversations.map((conv) => (
                         <TableRow
                           key={conv.id}
                           className="border-border/40 group"
@@ -548,7 +543,7 @@ export function AIChatsManager() {
 
               {/* Mobile list */}
               <div className="md:hidden flex flex-col">
-                {visibleConversations.map((conv) => (
+                {conversations.map((conv) => (
                   <Link
                     key={conv.id}
                     href={`/admin/ai-chats/${conv.id}`}
@@ -575,14 +570,13 @@ export function AIChatsManager() {
                           ? conv.userName || conv.userEmail
                           : "Guest"}
                       </p>
-                      {/* Was a literal ASCII pipe painted with a border token
-                          used as a text colour. Every sibling list in the
-                          panel separates with a middot. */}
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
+                      {/* The gap does the separating: a literal pipe painted
+                          with a border token was unreadable, and a middle dot
+                          is off the copy rules. */}
+                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground">
                         <span className="tabular-nums">
                           {pluralize(conv.messageCount, "message")}
                         </span>
-                        <span aria-hidden="true">&middot;</span>
                         <span className="tabular-nums">
                           {formatRelativeTime(new Date(conv.lastMessageAt))}
                         </span>

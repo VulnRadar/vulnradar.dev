@@ -1,4 +1,5 @@
 import { BULK_URLS_FREE, BULK_URLS_TOP } from "./plan-facts";
+import { PhoneDisclosure } from "./phone-disclosure";
 
 const USE_CASES = [
   {
@@ -25,32 +26,34 @@ const USE_CASES = [
 
 export function LandingUseCases() {
   return (
-    <section className="tile-alt py-16 sm:py-20">
+    <section className="tile-alt py-8 sm:py-20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8">
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 sm:mb-8 text-balance">
           Who actually runs this
         </h2>
 
-        <dl className="divide-y divide-border/50 border-y border-primary/20">
+        {/* Three audiences, one row each: a name on the left and the two
+            sentences beside it on a wide screen, a tap-to-open row on a
+            phone. */}
+        <div className="divide-y divide-border/50 border-y border-primary/20">
           {USE_CASES.map((uc) => (
-            <div
+            <PhoneDisclosure
               key={uc.audience}
-              className="grid grid-cols-1 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-2 sm:gap-8 py-6"
+              className="sm:grid sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)] sm:gap-8 sm:py-6"
+              summaryClassName="text-sm font-semibold text-foreground sm:items-start sm:pt-0.5"
+              summary={<span>{uc.audience}</span>}
             >
-              <dt className="text-sm font-semibold text-foreground sm:pt-0.5">
-                {uc.audience}
-              </dt>
-              <dd className="space-y-2">
+              <div className="space-y-2 max-sm:pb-4">
                 <p className="text-foreground leading-relaxed">
                   {uc.situation}
                 </p>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   {uc.detail}
                 </p>
-              </dd>
-            </div>
+              </div>
+            </PhoneDisclosure>
           ))}
-        </dl>
+        </div>
       </div>
     </section>
   );

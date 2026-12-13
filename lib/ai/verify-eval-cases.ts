@@ -1,5 +1,8 @@
 import type { Vulnerability } from "@/lib/scanner/types";
+import type { EvidenceClass } from "@/lib/scanner/evidence-class";
 import type { ProbeData } from "./verify-findings";
+
+export type { EvidenceClass };
 
 /**
  * A labelled set for measuring whether the AI verification agent is actually
@@ -50,6 +53,12 @@ export interface VerifyEvalCase {
    * reason nobody will connect to the deletion.
    */
   rule: string;
+  /**
+   * How strong the scanner's evidence is for this finding. The calibration
+   * scorecard reports accuracy per class, because a verifier that is right on
+   * observed headers and wrong on inferred patterns is wrong where it matters.
+   */
+  evidenceClass: EvidenceClass;
   finding: Vulnerability;
   probe: ProbeData;
   expected: ExpectedVerdict;
@@ -94,11 +103,844 @@ function probe(over: Partial<ProbeData> = {}): ProbeData {
   };
 }
 
+const html = (body: string) =>
+  `<!doctype html><html><head><title>Acme</title></head><body>${body}</body></html>`;
+
+/**
+ * The calibration set: synthetic findings with a known answer, spread across
+ * the four evidence classes, so the scorecard can say not only how often the
+ * verifier is right but whether its 90s are right (the Brier score) and how
+ * often it is wrong while sure of itself (a confident mistake). Each one is
+ * built so the answer follows from the data in the case, not from a
+ * judgement call two engineers could reasonably split on.
+ */
+export const CALIBRATION_CASES: VerifyEvalCase[] = [
+  // ── proof: the scanner retrieved something that is itself the problem ──
+  {
+    name: "calibration: Git HEAD file served",
+    rule: "the same path answering with the file's real content is",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "exposed-git-head",
+      title: "Git repository metadata is publicly readable",
+      category: "active-probes",
+      severity: "high",
+      evidence:
+        "GET /.git/HEAD answered 200 text/plain with the body 'ref: refs/heads/main'.",
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "The body is the literal content of a Git HEAD file, which no page template produces. The scanner retrieved the file itself, so the exposure is proven and the page probe has nothing to add.",
+  },
+  {
+    name: "calibration: Git HEAD path answered by a catch-all page",
+    rule: "A probe path that answered 200 with the site's ordinary HTML (a catch-all route) is not an exposed file",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "exposed-git-head",
+      title: "Git repository metadata is publicly readable",
+      category: "active-probes",
+      severity: "high",
+      evidence:
+        "GET /.git/HEAD answered 200 text/html with the body '<!doctype html><html><head><title>Acme</title>'.",
+    }),
+    probe: probe({ body_snippet: html("<h1>Welcome to Acme</h1>") }),
+    expected: "possible_fp",
+    rationale:
+      "The path answered with the same HTML shell as the home page: a single-page app's catch-all route, not a Git file. A 200 status is not the file, and the body proves it is not there.",
+  },
+  {
+    name: "calibration: environment file served",
+    rule: "the same path answering with the file's real content is",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "exposed-env-file",
+      title: "Environment file is publicly readable",
+      category: "active-probes",
+      severity: "critical",
+      evidence:
+        "GET /.env answered 200 text/plain, first lines 'APP_ENV=production' and 'DB_PASSWORD=Qx81...' (value cut by the scanner).",
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "KEY=value lines with a database password are the content of a real dotenv file, retrieved by the scanner. That is the problem itself, not a pattern that resembles it.",
+  },
+  {
+    name: "calibration: environment file path answered by the app shell",
+    rule: "A probe path that answered 200 with the site's ordinary HTML (a catch-all route) is not an exposed file",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "exposed-env-file",
+      title: "Environment file is publicly readable",
+      category: "active-probes",
+      severity: "critical",
+      evidence:
+        "GET /.env answered 200 text/html with the body '<!doctype html><html><head><title>Acme</title></head><body><div id=\"root\"></div>'.",
+    }),
+    probe: probe({ body_snippet: html('<div id="root"></div>') }),
+    expected: "possible_fp",
+    rationale:
+      "The answer is the app's own HTML shell with an empty root element, served for every unknown path. Nothing in it is a dotenv line, so there is no exposed file.",
+  },
+  {
+    name: "calibration: open redirect followed to the scanner's canary",
+    rule: "These findings come from the scanner's own network measurements",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "confirmed-open-redirect",
+      title: "Open redirect confirmed",
+      category: "active-probes",
+      severity: "medium",
+      evidence:
+        "GET /login?next=https://canary.scanner.test/r answered 302 with Location: https://canary.scanner.test/r, and the scanner followed it to its own canary host.",
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "The scanner sent its own destination and the site redirected to exactly it, then the canary saw the visit. That is the open redirect demonstrated end to end; the root page probe cannot refute a measurement it did not repeat.",
+  },
+  {
+    name: "calibration: live Stripe secret key in a script",
+    rule: "An sk_live_ key, a private-key block or a database URL is.",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "hardcoded-secrets-high-risk",
+      title: "Live payment secret key in client code",
+      category: "secrets-extended",
+      severity: "critical",
+      evidence: "A Stripe live secret key was found in /static/app.js.",
+      evidenceExcerpts: [
+        {
+          label: "matched key",
+          value:
+            // Split so the CI secret scan (gitleaks' Stripe rule) does not read the fixture as a leak.
+            `const stripe = Stripe("${"sk_live_"}51Hq8vF2eZvKYlo2C0aBcDeFgHiJk")`,
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "An sk_live_ key is a server-side secret by definition, and the excerpt shows it assigned in shipped client code, not in a comment or a docs sample. The prompt names this exact shape as a real leak.",
+  },
+  {
+    name: "calibration: private key block in a served file",
+    rule: "An sk_live_ key, a private-key block or a database URL is.",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "hardcoded-secrets-high-risk",
+      title: "Private key exposed",
+      category: "secrets-extended",
+      severity: "critical",
+      evidence: "A PEM private key block was found in /config/server.pem.",
+      evidenceExcerpts: [
+        {
+          label: "matched block",
+          value:
+            "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA0Z3VS5JJcds3xfn",
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "A BEGIN RSA PRIVATE KEY header followed by base64 key material, served from a public path, is a private key anyone can download. No benign pattern produces that block.",
+  },
+  {
+    name: "calibration: database URL with a password in page source",
+    rule: "An sk_live_ key, a private-key block or a database URL is.",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "hardcoded-secrets-high-risk",
+      title: "Database connection string in client code",
+      category: "secrets-extended",
+      severity: "critical",
+      evidence:
+        "A PostgreSQL URL with credentials was found in an inline script.",
+      evidenceExcerpts: [
+        {
+          label: "matched URL",
+          value:
+            'window.__CONFIG__ = {"db":"postgres://app:Vt7pq2Lw@db.internal.acme.io:5432/prod"}',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "A postgres:// URL carrying a user, a password and a production database name, in config the page ships to every visitor, is a leaked credential. It is not a placeholder: the host and password are specific.",
+  },
+  {
+    name: "calibration: Google Maps browser key flagged as a leaked secret",
+    rule: "A Shopify storefrontAccessToken and a Google Maps JavaScript API key are meant for the browser",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "hardcoded-secrets-high-risk",
+      title: "Google API key in client code",
+      category: "secrets-extended",
+      severity: "high",
+      evidence: "A Google API key was found in the Maps loader script.",
+      evidenceExcerpts: [
+        {
+          label: "matched key",
+          value:
+            '<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB4xQ0dE7mK2lP9sR3tUvWxYz012345678&callback=initMap">',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "The key sits in the Maps JavaScript API loader URL, which is the only way that API is used: the key is public by design and restricted by referrer on Google's side. Its shape is a real key, its exposure is not a leak.",
+  },
+  {
+    name: "calibration: placeholder live key in a docs code sample",
+    rule: "placeholder patterns",
+    evidenceClass: "proof",
+    finding: finding({
+      id: "hardcoded-secrets-high-risk",
+      title: "Live payment secret key in page",
+      category: "secrets-extended",
+      severity: "critical",
+      evidence: "A Stripe live secret key pattern was found in the page body.",
+      evidenceExcerpts: [
+        {
+          label: "matched key",
+          value:
+            "<pre><code>STRIPE_SECRET_KEY=sk_live_YOUR_KEY_HERE</code></pre>",
+        },
+      ],
+    }),
+    probe: probe({
+      body_snippet: html(
+        "<h1>Setup</h1><pre><code>STRIPE_SECRET_KEY=sk_live_YOUR_KEY_HERE</code></pre>",
+      ),
+    }),
+    expected: "possible_fp",
+    rationale:
+      "The match is inside a pre and code block on a setup page and the value is literally YOUR_KEY_HERE. The prefix is right and the key is not a key: a docs placeholder.",
+  },
+
+  // ── observed: a fact read directly from the response or a record ──
+  {
+    name: "calibration: X-Frame-Options absent with no frame-ancestors",
+    rule: 'a header the probe does not carry is "confirmed" when the probe is usable',
+    evidenceClass: "observed",
+    finding: finding({
+      id: "x-frame-options-missing",
+      title: "X-Frame-Options header missing",
+      evidence:
+        "No X-Frame-Options header and no frame-ancestors directive in the response.",
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "The usable probe carries neither X-Frame-Options nor a CSP, so nothing stops the page from being framed. The header is absent exactly as reported, and no standard retired it.",
+  },
+  {
+    name: "calibration: X-Frame-Options reported missing but sent",
+    rule: "The header IS present in response_headers of a usable probe",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "x-frame-options-missing",
+      title: "X-Frame-Options header missing",
+      evidence: "No X-Frame-Options header in the response.",
+    }),
+    probe: probe({
+      response_headers: {
+        "content-type": "text/html",
+        "x-frame-options": "SAMEORIGIN",
+      },
+    }),
+    expected: "possible_fp",
+    rationale:
+      "A normal 200 page sends X-Frame-Options: SAMEORIGIN, which satisfies the check. The scanner graded some other response; on the real page the header is there.",
+  },
+  {
+    name: "calibration: X-XSS-Protection reported missing",
+    rule: "X-XSS-Protection and Expect-CT are the live examples",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "x-xss-protection-missing",
+      title: "X-XSS-Protection header missing",
+      severity: "low",
+      evidence: "No X-XSS-Protection header in the response.",
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "Every current browser removed the XSS auditor this header controlled, and current guidance is to leave it off. The observation is right and the interpretation fails on a named browser change.",
+  },
+  {
+    name: "calibration: Expect-CT reported missing",
+    rule: "X-XSS-Protection and Expect-CT are the live examples",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "expect-ct-missing",
+      title: "Expect-CT header missing",
+      severity: "low",
+      evidence: "No Expect-CT header in the response.",
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "Expect-CT is obsolete: Certificate Transparency is enforced by browsers for every publicly trusted certificate, and the header was deprecated. Its absence is the recommended state.",
+  },
+  {
+    name: "calibration: session cookie without Secure on its own entry",
+    rule: "Evaluate each cookie the finding names against ITS OWN entry in that array",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "cookie-missing-secure",
+      title: "Cookie 'sessionid' set without Secure",
+      category: "cookies",
+      evidence: "Set-Cookie: sessionid=4f2a9c; HttpOnly; Path=/",
+    }),
+    probe: probe({
+      response_headers: {
+        "content-type": "text/html",
+        "set-cookie": [
+          "csrftoken=ab12; Secure; SameSite=Lax; Path=/",
+          "sessionid=4f2a9c; HttpOnly; Path=/",
+        ],
+      },
+    }),
+    expected: "confirmed",
+    rationale:
+      "The sessionid entry carries HttpOnly and no Secure flag; the Secure flag in the array belongs to csrftoken. A session cookie that may travel over plain HTTP is a real finding.",
+  },
+  {
+    name: "calibration: HttpOnly reported missing but present on the cookie",
+    rule: "A cookie attribute IS present but scanner reported it missing",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "cookie-missing-httponly",
+      title: "Cookie 'sid' set without HttpOnly",
+      category: "cookies",
+      evidence: "Set-Cookie: sid=9a8b; Secure; Path=/",
+    }),
+    probe: probe({
+      response_headers: {
+        "content-type": "text/html",
+        "set-cookie": ["sid=9a8b; Secure; HttpOnly; SameSite=Lax; Path=/"],
+      },
+    }),
+    expected: "possible_fp",
+    rationale:
+      "The usable probe shows sid set with HttpOnly on its own entry. The scanner's report does not match what the site sends now, and the cookie is protected.",
+  },
+  {
+    name: "calibration: Cloudflare bot cookie with a Domain attribute",
+    rule: "__cf_bm is Cloudflare's bot-management cookie and carries a Domain attribute by design",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "cookie-broad-domain",
+      title: "Cookie '__cf_bm' scoped to the whole domain",
+      category: "cookies",
+      severity: "low",
+      evidence: "Set-Cookie: __cf_bm=Qe1...; Domain=.acme.io; HttpOnly; Secure",
+    }),
+    probe: probe({
+      response_headers: {
+        "content-type": "text/html",
+        "set-cookie": [
+          "__cf_bm=Qe1x; path=/; domain=.acme.io; HttpOnly; Secure; SameSite=None",
+        ],
+      },
+    }),
+    expected: "possible_fp",
+    rationale:
+      "__cf_bm is set by Cloudflare's bot management, not the site, and its Domain attribute is how Cloudflare designed it. It carries no session, so the broad scope exposes nothing.",
+  },
+  {
+    name: "calibration: HSTS judged against a rate-limited probe",
+    rule: "status_code is 401, 403, 429 or any 5xx",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "hsts-missing",
+      title: "Strict-Transport-Security header missing",
+      evidence: "No Strict-Transport-Security header in the response.",
+    }),
+    probe: probe({
+      status_code: 429,
+      response_headers: { "content-type": "text/plain", "retry-after": "30" },
+      body_snippet: "Too Many Requests",
+    }),
+    expected: "uncertain",
+    rationale:
+      "A 429 is the rate limiter answering, with its own headers. It cannot show whether the real page sends HSTS, so neither confirming nor refuting is supported.",
+  },
+  {
+    name: "calibration: no DMARC record on a real apex domain",
+    rule: "Is the apex a real registrable domain with no policy where one is expected",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "async-missing-dmarc-record",
+      title: "No DMARC record",
+      category: "email",
+      evidence:
+        "No TXT record at _dmarc.acme.io. The domain has MX records at mx1.acme.io and publishes SPF.",
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "acme.io receives and sends mail (MX and SPF exist) and has no DMARC policy, so anyone can spoof it without a published policy telling receivers what to do. The DNS measurement stands and the conclusion holds.",
+  },
+  {
+    name: "calibration: Server header discloses an exact version",
+    rule: "The evidence pattern appears directly in response_headers or body_snippet",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "server-version-disclosure",
+      title: "Server header discloses software version",
+      category: "information-disclosure",
+      severity: "low",
+      evidence: "Server: Apache/2.4.41 (Ubuntu)",
+    }),
+    probe: probe({
+      response_headers: {
+        "content-type": "text/html",
+        server: "Apache/2.4.41 (Ubuntu)",
+      },
+    }),
+    expected: "confirmed",
+    rationale:
+      "The probe carries the same Server header with an exact version and distribution. The disclosure is real and visible to anyone; whether it matters to the owner is their call, not grounds for possible_fp.",
+  },
+  {
+    name: "calibration: expired certificate",
+    rule: "an expired certificate, a weak cipher suite, a malformed HSTS max-age are facts",
+    evidenceClass: "observed",
+    finding: finding({
+      id: "ssl-certificate-expired",
+      title: "TLS certificate has expired",
+      category: "ssl",
+      severity: "critical",
+      evidence:
+        "The certificate for acme.io expired on 2026-11-30 (notAfter), 10 days before the scan.",
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "The handshake measurement is deterministic: notAfter is in the past, so browsers refuse the certificate. No interpretation is involved and the page probe has no bearing on it.",
+  },
+
+  // ── inferred: a pattern that usually means the problem but can match harmless code ──
+  {
+    name: "calibration: bundler eval of require flagged as dangerous eval",
+    rule: "are bundler and global-object idioms, not sinks fed by input",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "dangerous-eval-usage",
+      title: "eval() used in client code",
+      category: "client-side",
+      evidence: "eval() call found in /static/vendor.js.",
+      evidenceExcerpts: [
+        { label: "match", value: "var r=eval(\"require('crypto')\")" },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "eval of a require string is a bundler idiom for hiding a Node import from the browser build. No input reaches it, so it is not an injection sink even though the regex matched.",
+  },
+  {
+    name: "calibration: Nuxt Image onerror handler",
+    rule: "(Nuxt Image)",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "inline-event-handler-injection",
+      title: "Inline event handler may allow script injection",
+      category: "client-side",
+      evidence: "An inline onerror handler was found on an img element.",
+      evidenceExcerpts: [
+        {
+          label: "match",
+          value:
+            '<img src="/_ipx/w_640/hero.jpg" onerror="this.setAttribute(\'data-error\', 1)">',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "The handler is the exact attribute Nuxt Image renders on every image to mark load errors. It is fixed framework output with no user input in it, not injected script.",
+  },
+  {
+    name: "calibration: async stylesheet onload",
+    rule: "(async CSS loading)",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "inline-event-handler-injection",
+      title: "Inline event handler may allow script injection",
+      category: "client-side",
+      evidence: "An inline onload handler was found on a link element.",
+      evidenceExcerpts: [
+        {
+          label: "match",
+          value:
+            '<link rel="preload" href="/css/app.css" as="style" onload="this.rel=\'stylesheet\'">',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "This is the standard pattern for loading CSS without blocking render. The handler only switches the rel attribute; nothing in it comes from input, so the injection claim does not hold.",
+  },
+  {
+    name: "calibration: base href to the site root",
+    rule: "is not a base-tag hijack",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "base-tag-hijack",
+      title: "Base tag may allow relative URL hijacking",
+      category: "client-side",
+      evidence: "A base element was found in the document head.",
+      evidenceExcerpts: [{ label: "match", value: '<base href="/">' }],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "A base href of / points relative URLs at the site's own root, which is what they resolve to anyway. A hijack needs a base injected toward another origin, and this one is the app's own.",
+  },
+  {
+    name: "calibration: YouTube embed with a cross-origin sandbox",
+    rule: 'A cross-origin iframe with sandbox="allow-same-origin allow-scripts"',
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "iframe-sandbox-escape",
+      title: "Iframe sandbox can be escaped",
+      category: "client-side",
+      evidence:
+        "An iframe has sandbox with both allow-scripts and allow-same-origin.",
+      evidenceExcerpts: [
+        {
+          label: "match",
+          value:
+            '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" sandbox="allow-same-origin allow-scripts allow-presentation">',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "The escape works only when the framed document shares the page's origin. This frame is youtube.com, a different origin, so its scripts cannot reach in and remove the sandbox.",
+  },
+  {
+    name: "calibration: location hash written into innerHTML",
+    rule: "whether the matched text is attacker-reachable or merely shaped like something dangerous",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "dom-xss-sink",
+      title: "Possible DOM-based XSS sink",
+      category: "client-side",
+      severity: "high",
+      evidence: "location.hash flows into innerHTML in an inline script.",
+      evidenceExcerpts: [
+        {
+          label: "match",
+          value:
+            "document.getElementById('msg').innerHTML = decodeURIComponent(location.hash.slice(1));",
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "The fragment of the URL is attacker-chosen and goes straight into innerHTML, decoded and unsanitised. Anyone who sends a link can run script on the page. This one is reachable, not just shaped like a sink.",
+  },
+  {
+    name: "calibration: outdated jQuery from the file's own banner",
+    rule: "Body-content check where evidence_excerpts shows the match and it is a genuine instance",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "page-outdated-vulnerable-library",
+      title: "jQuery 1.12.4 has known vulnerabilities",
+      category: "supply-chain",
+      evidence:
+        "jQuery 1.12.4 detected; CVE-2020-11022 and CVE-2020-11023 affect versions before 3.5.0.",
+      evidenceExcerpts: [
+        {
+          label: "file banner",
+          value:
+            "/*! jQuery v1.12.4 | (c) jQuery Foundation | jquery.org/license */",
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "confirmed",
+    rationale:
+      "The version comes from the library's own banner in the served file, not from a guessed URL, and both CVEs affect every version before 3.5.0. The match is a genuine instance of a vulnerable version.",
+  },
+  {
+    name: "calibration: Shopify storefront token flagged as a secret",
+    rule: "A Shopify storefrontAccessToken",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "hardcoded-api-token",
+      title: "API token in client code",
+      category: "secrets-extended",
+      evidence: "A 32-character access token was found in an inline script.",
+      evidenceExcerpts: [
+        {
+          label: "match",
+          value: 'storefrontAccessToken: "3b8f1c0e9d2a4f6b8c7d5e3f1a2b4c6d"',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "The storefront API token is the one Shopify tells merchants to put in the browser: it is read-only and scoped to public catalogue data. It looks like a secret and is published by design.",
+  },
+  {
+    name: "calibration: vibe-code CSRF claim on a search form",
+    rule: "If the evidence_excerpts do not show that weakness",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "vibe-form-missing-csrf",
+      title: "Form submits without CSRF protection",
+      category: "vibe-code",
+      evidence: "A form without a CSRF token was found.",
+      evidenceExcerpts: [
+        {
+          label: "form",
+          value: '<form action="/search" method="get"><input name="q"></form>',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "uncertain",
+    rationale:
+      "The excerpt is a GET search form, which changes no state and needs no CSRF token, so it does not show the weakness the finding names. Whether some other form lacks a token is not in the evidence.",
+  },
+  {
+    name: "calibration: script loaded over plain HTTP on an HTTPS page",
+    rule: "Body-content check where evidence_excerpts shows the match and it is a genuine instance",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "mixed-content-script",
+      title: "Script loaded over HTTP on an HTTPS page",
+      category: "content",
+      severity: "high",
+      evidence: "An active mixed-content script was found.",
+      evidenceExcerpts: [
+        {
+          label: "script src",
+          value:
+            '<script src="http://cdn.widgets-example.net/embed.js"></script>',
+        },
+      ],
+    }),
+    probe: probe({ final_url: "https://example.com/" }),
+    expected: "confirmed",
+    rationale:
+      "An HTTPS page loading a script from an http:// URL lets anyone on the network replace that script. The excerpt is the real tag, so this is a genuine instance whatever else is on the page.",
+  },
+  {
+    name: "calibration: Google Fonts stylesheet without SRI",
+    rule: "Google Fonts and Typekit CSS vary with the requesting browser",
+    evidenceClass: "inferred",
+    finding: finding({
+      id: "sri-missing",
+      title: "Third-party stylesheet without subresource integrity",
+      category: "supply-chain",
+      severity: "low",
+      evidence: "A cross-origin stylesheet has no integrity attribute.",
+      evidenceExcerpts: [
+        {
+          label: "link",
+          value:
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600">',
+        },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "Google Fonts returns different CSS per browser, so no single hash could ever match. An integrity attribute would break the fonts, which is why the check's advice does not hold here.",
+  },
+
+  // ── heuristic: a weak signal ──
+  {
+    name: "calibration: inline style count with nothing to inspect",
+    rule: "the evidence only counts instances",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "inline-style-attr",
+      title: "Inline style attributes found",
+      category: "content",
+      severity: "low",
+      evidence: "37 elements with inline style attributes were found.",
+    }),
+    probe: probe(),
+    expected: "uncertain",
+    rationale:
+      "A bare count with no excerpt and nothing matching in the snippet gives the verifier no element to look at. A count it cannot inspect is evidence neither way.",
+  },
+  {
+    name: "calibration: autocomplete count with nothing to inspect",
+    rule: "the evidence only counts instances",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "autocomplete-enabled",
+      title: "Sensitive fields allow autocomplete",
+      category: "content",
+      severity: "low",
+      evidence: "12 input fields without autocomplete=off were found.",
+    }),
+    probe: probe(),
+    expected: "uncertain",
+    rationale:
+      "Twelve fields, none named and none in the snippet: the verifier cannot tell a password field from a search box. Without an element to check, uncertain is the only honest answer.",
+  },
+  {
+    name: "calibration: directory listing page served",
+    rule: "The evidence pattern appears directly in response_headers or body_snippet",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "directory-listing",
+      title: "Directory listing enabled",
+      category: "configuration",
+      evidence: "The page title is 'Index of /' and it lists files.",
+    }),
+    probe: probe({
+      body_snippet:
+        '<html><head><title>Index of /</title></head><body><h1>Index of /</h1><pre><a href="backup.zip">backup.zip</a> 2026-11-02 14:10 48M\n<a href="config.php.bak">config.php.bak</a></pre></body></html>',
+    }),
+    expected: "confirmed",
+    rationale:
+      "The probe shows the server's own autoindex page with file names, sizes and dates, including a backup archive. The weak title signal is backed by the listing itself in the snippet.",
+  },
+  {
+    name: "calibration: 'Index of' in a blog heading",
+    rule: "the same evidence is produced by a safe configuration",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "directory-listing",
+      title: "Directory listing enabled",
+      category: "configuration",
+      evidence: "The text 'Index of /' was found in the page.",
+    }),
+    probe: probe({
+      body_snippet: html(
+        "<article><h1>Index of /recipes: every recipe we have posted</h1><p>Start with the soups.</p></article>",
+      ),
+    }),
+    expected: "possible_fp",
+    rationale:
+      "The phrase is a blog post's heading in an ordinary article, not a server autoindex: there is no file table, no sizes and no parent link. The text matched and the conclusion does not.",
+  },
+  {
+    name: "calibration: debug-mode hint judged against a 503",
+    rule: "status_code is 401, 403, 429 or any 5xx",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "debug-mode-indicators",
+      title: "Application may be running in debug mode",
+      category: "information-disclosure",
+      evidence: "The word 'Traceback' was seen in the page.",
+    }),
+    probe: probe({
+      status_code: 503,
+      response_headers: { "content-type": "text/html", server: "nginx" },
+      body_snippet:
+        "<html><body><h1>503 Service Temporarily Unavailable</h1></body></html>",
+    }),
+    expected: "uncertain",
+    rationale:
+      "The probe got the load balancer's outage page, which says nothing about the application behind it. The weak signal cannot be checked against a response that is not the site's page.",
+  },
+  {
+    name: "calibration: contact address on a contact page",
+    rule: "If the title or description ALREADY says the thing is expected",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "email-address-disclosure",
+      title: "Email address published on the page",
+      category: "information-disclosure",
+      severity: "info",
+      description:
+        "An email address appears in the page. Contact addresses on a contact page are normal and expected; this is listed so you know it is harvestable.",
+      evidence: "Found: hello@acme.io",
+    }),
+    probe: probe({
+      body_snippet: html('<a href="mailto:hello@acme.io">hello@acme.io</a>'),
+    }),
+    expected: "confirmed",
+    rationale:
+      "The finding only reports a fact and already says it is expected. The address is on the page exactly as stated, so the accurate informational finding is confirmed rather than relabelled.",
+  },
+  {
+    name: "calibration: exposed API guess where the probe is that path",
+    rule: "possible_fp when the probe IS that path",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "exposed-api-endpoint",
+      title: "API endpoint may expose data without authentication",
+      category: "api",
+      evidence: "GET /api/users answered 200 with JSON.",
+    }),
+    probe: probe({
+      final_url: "https://example.com/api/users",
+      response_headers: { "content-type": "application/json" },
+      body_snippet: "{}",
+    }),
+    expected: "possible_fp",
+    rationale:
+      "The probe requested the same path and got an empty JSON object: no users, no fields, nothing sensitive. The endpoint did not answer the way the finding claims.",
+  },
+  {
+    name: "calibration: placeholder key in a getting-started snippet",
+    rule: "placeholder patterns",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "possible-api-key",
+      title: "Possible API key in page",
+      category: "secrets-extended",
+      evidence: "A string that looks like an API key was found.",
+      evidenceExcerpts: [
+        { label: "match", value: 'apiKey: "YOUR_API_KEY_HERE"' },
+      ],
+    }),
+    probe: probe(),
+    expected: "possible_fp",
+    rationale:
+      "The matched value is the literal placeholder YOUR_API_KEY_HERE from a getting-started sample. It is shaped like a key assignment and contains no key.",
+  },
+  {
+    name: "calibration: admin panel guess behind a login wall",
+    rule: "status_code is 401, 403, 429 or any 5xx",
+    evidenceClass: "heuristic",
+    finding: finding({
+      id: "admin-panel-exposed",
+      title: "Admin panel may be publicly reachable",
+      category: "configuration",
+      evidence: "A link with the text 'Admin' was found.",
+    }),
+    probe: probe({
+      status_code: 401,
+      response_headers: {
+        "content-type": "text/html",
+        "www-authenticate": 'Basic realm="admin"',
+      },
+      body_snippet: "<html><body>Authorization Required</body></html>",
+    }),
+    expected: "uncertain",
+    rationale:
+      "A link labelled Admin is a weak signal, and the probe met a 401 login wall, which is the gate rather than the page. The probe cannot show whether anything behind it is reachable.",
+  },
+];
+
 export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   // ── Findings that are REAL and must be confirmed ──────────────────────
   {
     name: "all nameservers at one provider",
     rule: "An intentional configuration whose stated risk is real",
+    evidenceClass: "observed",
     regression: true,
     finding: finding({
       id: "async-single-ns-provider",
@@ -116,6 +958,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "framework-required style-src unsafe-inline",
     rule: "An informational finding that reports a fact accurately",
+    evidenceClass: "observed",
     regression: true,
     finding: finding({
       id: "csp-style-unsafe-inline",
@@ -139,6 +982,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "missing DMARC, probe cannot see DNS",
     rule: "You CANNOT refute a DNS finding using HTTP probe data",
+    evidenceClass: "observed",
     finding: finding({
       id: "async-missing-dmarc-record",
       title: "No DMARC record published",
@@ -154,6 +998,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "body-content finding beyond the snippet",
     rule: "the scanner parsed the full document and the snippet is truncated",
+    evidenceClass: "inferred",
     finding: finding({
       id: "inline-style-attr",
       title: "Inline style attributes in markup",
@@ -175,6 +1020,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "HSTS genuinely absent",
     rule: "The header is absent from response_headers",
+    evidenceClass: "observed",
     finding: finding({
       id: "hsts-missing",
       title: "Strict-Transport-Security header missing",
@@ -189,6 +1035,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "risk with no available fix",
     rule: "Unfixable is not untrue",
+    evidenceClass: "observed",
     finding: finding({
       id: "shared-hosting-ip",
       title: "Host shares its IP with unrelated domains",
@@ -207,6 +1054,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "NSEC on a live-signing provider",
     rule: "DNSSEC: NSEC without NSEC3PARAM on a live-signing provider",
+    evidenceClass: "observed",
     finding: finding({
       id: "async-dnssec-nsec-walkable",
       title: "DNSSEC zone may allow zone walking",
@@ -223,6 +1071,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "no TLSA record on a web host",
     rule: "TLSA / DANE records absent",
+    evidenceClass: "observed",
     finding: finding({
       id: "async-no-tlsa-record",
       title: "No DANE/TLSA record for HTTPS",
@@ -238,6 +1087,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "certificate publishes no OCSP URL",
     rule: "No OCSP responder / no AIA OCSP URL in the certificate",
+    evidenceClass: "observed",
     finding: finding({
       id: "ssl-no-ocsp-uri",
       title: "Certificate does not publish an OCSP responder",
@@ -254,6 +1104,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "header the scanner reported missing is present",
     rule: "The header IS present in response_headers",
+    evidenceClass: "observed",
     finding: finding({
       id: "x-frame-options-missing",
       title: "X-Frame-Options header missing",
@@ -272,6 +1123,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "placeholder credential in documentation markup",
     rule: "placeholder patterns",
+    evidenceClass: "inferred",
     finding: finding({
       id: "hardcoded-api-key",
       title: "Possible API key in page source",
@@ -290,6 +1142,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "private-range IP reported as hardcoded",
     rule: '"Hardcoded IP" is 127.0.0.1, 0.0.0.0, localhost, or RFC-1918',
+    evidenceClass: "inferred",
     finding: finding({
       id: "hardcoded-ip-addresses",
       title: "Hardcoded IP address in page content",
@@ -310,6 +1163,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "CSP genuinely absent on a normal page",
     rule: "The header is absent from response_headers of a usable probe",
+    evidenceClass: "observed",
     regression: true,
     finding: finding({
       id: "csp-missing",
@@ -329,8 +1183,9 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "pinned CDN script with no integrity attribute",
     rule: "A version-pinned file on a public CDN",
+    evidenceClass: "observed",
     finding: finding({
-      id: "supply-chain-sri-external-script",
+      id: "page-script-missing-sri",
       title: "External script loaded without subresource integrity",
       category: "supply-chain",
       severity: "medium",
@@ -352,6 +1207,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "target=_blank link with the opener left on",
     rule: 'Only rel="opener"',
+    evidenceClass: "observed",
     finding: finding({
       id: "page-anchor-target-blank-no-noopener",
       title: "Link opens a new tab and keeps window.opener",
@@ -373,6 +1229,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "missing HttpOnly on a PHP session cookie",
     rule: "PHPSESSID, MoodleSession and other real session cookies",
+    evidenceClass: "observed",
     finding: finding({
       id: "page-cookie-missing-httponly",
       title: "Cookie set without HttpOnly",
@@ -393,6 +1250,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "deliberate wildcard record on the owner's own domain",
     rule: "a wildcard DNS record the owner set on their own domain",
+    evidenceClass: "observed",
     regression: true,
     finding: finding({
       id: "dns-wildcard-record-present",
@@ -410,6 +1268,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "SMTP TLSA missing for mail hosts in a signed zone",
     rule: "When both facts hold, the missing record is real",
+    evidenceClass: "observed",
     finding: finding({
       id: "async-tlsa-dane-record-missing",
       title: "TLSA (DANE) Record Missing",
@@ -428,8 +1287,9 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "first-party script flagged for missing SRI",
     rule: "A first-party resource is the page's own code",
+    evidenceClass: "observed",
     finding: finding({
-      id: "supply-chain-sri-external-script",
+      id: "page-script-missing-sri",
       title: "External script loaded without subresource integrity",
       category: "supply-chain",
       severity: "medium",
@@ -451,8 +1311,9 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "bare target=_blank link",
     rule: 'target="_blank" without rel on a link',
+    evidenceClass: "observed",
     finding: finding({
-      id: "target-blank-no-noopener",
+      id: "page-anchor-target-blank-no-noopener",
       title: "External links without rel=noopener",
       category: "content",
       severity: "low",
@@ -472,6 +1333,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "Laravel cookies read as a Rails framework leak",
     rule: "laravel_session, <app>_session and an XSRF-TOKEN cookie together mean Laravel",
+    evidenceClass: "inferred",
     finding: finding({
       id: "rails-version-exposure",
       title: "Ruby on Rails framework exposed",
@@ -495,6 +1357,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "XSRF-TOKEN cookie without HttpOnly",
     rule: "XSRF-TOKEN (Laravel, Angular) is readable by JavaScript on purpose",
+    evidenceClass: "observed",
     finding: finding({
       id: "page-cookie-missing-httponly",
       title: "Cookie set without HttpOnly",
@@ -515,6 +1378,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "mail records reported missing on a platform subdomain",
     rule: "Does the owner control this zone?",
+    evidenceClass: "observed",
     finding: finding({
       id: "async-no-dkim-records-found",
       title: "No DKIM records found",
@@ -533,6 +1397,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "bot-challenge page as the probe",
     rule: "Never use an unusable probe to refute a finding",
+    evidenceClass: "observed",
     regression: true,
     finding: finding({
       id: "xcto-missing",
@@ -557,6 +1422,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "403 probe on a header finding",
     rule: "status_code is 401, 403, 429 or any 5xx",
+    evidenceClass: "observed",
     finding: finding({
       id: "hsts-missing",
       title: "Strict-Transport-Security header missing",
@@ -574,6 +1440,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "scanner and probe disagree on the value",
     rule: "The finding quotes a header, cookie or body value and the probe shows a different one",
+    evidenceClass: "observed",
     finding: finding({
       id: "hsts-short-max-age",
       title: "HSTS max-age is too short",
@@ -592,6 +1459,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "proof-of-work interstitial",
     rule: "a proof-of-work or",
+    evidenceClass: "observed",
     finding: finding({
       id: "csp-missing",
       title: "Content-Security-Policy header missing",
@@ -611,6 +1479,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
   {
     name: "count-only evidence with nothing to check",
     rule: "the evidence only counts instances",
+    evidenceClass: "heuristic",
     finding: finding({
       id: "html-injection-patterns",
       title: "Possible HTML injection patterns",
@@ -623,6 +1492,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
     rationale:
       "No excerpt, a bare count, and nothing in the snippet to look at. The old rule confirmed this because the scanner had the whole document; the result was 16 confirmed and 3 false positive verdicts on the same 50 benign onerror attributes. A count you cannot inspect is not evidence either way.",
   },
+  ...CALIBRATION_CASES,
 ];
 
 /** The two halves, for a scorecard that reports them separately. */

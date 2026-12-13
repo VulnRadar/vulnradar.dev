@@ -1,5 +1,7 @@
 import { API, SEVERITY_LABELS } from "@/lib/config/client-constants";
 import { plural } from "@/lib/ui/plural";
+import { formatDate } from "@/lib/ui/format-date";
+import type { CheckOverrideAction } from "@/lib/scanner/check-override-limits";
 
 /**
  * Pure helpers behind the Promoted rules panel (promoted-rules-panel.tsx).
@@ -75,4 +77,62 @@ export async function removePromotedRule(id: number): Promise<void> {
       ? data.error
       : "Failed to remove the rule.",
   );
+}
+
+/** The admin override in force on one check (GET .../engine-feedback/checks). */
+export interface CheckOverride {
+  action: CheckOverrideAction;
+  reason: string;
+  /** ISO timestamp. */
+  expiresAt: string;
+  /** Null once the account that set it is deleted. */
+  setBy: string | null;
+}
+
+const CHECKS_URL = `${API.ADMIN}/engine-feedback/checks`;
+
+async function failure(res: Response, fallback: string): Promise<Error> {
+  const data = (await res.json().catch(() => ({}))) as { error?: unknown };
+  return new Error(
+    typeof data.error === "string" && data.error ? data.error : fallback,
+  );
+}
+
+/** "Hidden until Jan 7, 2027" or "Shown as info until Jan 7, 2027". */
+export function describeOverride(
+  override: Pick<CheckOverride, "action" | "expiresAt">,
+): string {
+  const until = formatDate(override.expiresAt);
+  return override.action === "suppress"
+    ? `Hidden until ${until}`
+    : `Shown as info until ${until}`;
+}
+
+/**
+ * PUT an override. Throws with the server's own message on a refusal: it runs
+ * as a confirm dialog's onConfirm, which stays open and shows what a rejected
+ * onConfirm throws.
+ */
+export async function setCheckOverride(input: {
+  checkId: string;
+  action: CheckOverrideAction;
+  reason: string;
+  expiresInDays: number;
+}): Promise<void> {
+  const res = await fetch(CHECKS_URL, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw await failure(res, "Failed to set the override.");
+}
+
+/** DELETE an override. Throws like setCheckOverride. */
+export async function clearCheckOverride(checkId: string): Promise<void> {
+  const res = await fetch(CHECKS_URL, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ checkId }),
+  });
+  if (!res.ok) throw await failure(res, "Failed to clear the override.");
 }

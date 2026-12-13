@@ -1,11 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { Globe, ChevronRight, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { pluralize } from "@/lib/ui/plural";
 import { focus } from "@/lib/ui/animations";
-import { Skeleton } from "@/components/ui/skeleton";
+import { isComparable } from "@/lib/history/compare-eligibility";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Button } from "@/components/ui/button";
+import { SkeletonRegion, SkeletonRow } from "@/components/shared/skeleton";
 import { tourAnchor } from "@/lib/tour/anchors";
+import { ROUTES } from "@/lib/config/client-constants";
 import { type HostGroup, getRelativeTime } from "./compare-types";
 
 const ROW_COUNT = 5;
@@ -32,62 +37,72 @@ export function CompareHostPicker({
   loadFailed = false,
   onSelect,
 }: CompareHostPickerProps) {
-  return (
-    <div className="rounded-xl border border-border/50 bg-card/50 overflow-hidden">
-      {loading ? (
+  if (loading) {
+    // Same panel, row height and two-line rows as the loaded list, so the
+    // hosts arrive without anything moving.
+    return (
+      <SkeletonRegion label="Loading your hosts">
         <div
-          className="divide-y divide-border/50"
-          role="status"
-          aria-live="polite"
-          aria-label="Loading hosts"
+          data-skeleton-section="hosts"
+          className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border bg-card"
         >
           {Array.from({ length: ROW_COUNT }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-              <Skeleton className="h-4 w-4 rounded shrink-0" />
-            </div>
+            <SkeletonRow
+              key={i}
+              lineHeight={16}
+              lines={["10rem", "7rem"]}
+              lineGap={6}
+              trailing={[16]}
+              className="px-4 py-3.5"
+            />
           ))}
         </div>
-      ) : loadFailed ? (
-        <div
-          role="alert"
-          className="flex flex-col items-center justify-center py-14 text-center px-4 gap-2"
-        >
-          <AlertTriangle
-            className="h-7 w-7 text-destructive/60"
-            aria-hidden="true"
-          />
-          <p className="text-sm text-foreground">
-            Your scan history could not be loaded
-          </p>
-          <p className="text-xs text-muted-foreground/70 max-w-xs">
-            This is a problem on our side, not an empty history. Refresh the
-            page to try again.
-          </p>
-        </div>
-      ) : hosts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-14 text-center px-4 gap-2">
-          <Globe
-            className="h-7 w-7 text-muted-foreground/40"
-            aria-hidden="true"
-          />
-          <p className="text-sm text-muted-foreground">
-            {searchActive
-              ? "No hosts match that filter"
-              : "Nothing to compare yet"}
-          </p>
-          <p className="text-xs text-muted-foreground/70 max-w-xs">
-            {searchActive
-              ? "Try a different search, or clear it to see every host with more than one scan."
-              : "Scan the same host twice and it shows up here, ready to diff."}
-          </p>
-        </div>
-      ) : (
-        <ul className="flex flex-col max-h-[480px] overflow-y-auto divide-y divide-border/50">
-          {hosts.map(({ host, scans }) => (
+      </SkeletonRegion>
+    );
+  }
+  if (loadFailed) {
+    return (
+      <EmptyState
+        tone="error"
+        icon={AlertTriangle}
+        title="Your scan history could not be loaded"
+        description="This is a problem on our side, not an empty history. Refresh the page to try again."
+      />
+    );
+  }
+  if (hosts.length === 0) {
+    return (
+      <EmptyState
+        icon={Globe}
+        title={
+          searchActive
+            ? "No hosts match that filter"
+            : "No hosts to compare yet"
+        }
+        description={
+          searchActive
+            ? "Try a different search, or clear it to see every host with more than one scan."
+            : "Compare needs two finished scans of the same URL. Run one now, and another after your next deploy."
+        }
+        action={
+          searchActive ? undefined : (
+            <Button asChild size="sm">
+              <Link href={ROUTES.DASHBOARD}>Scan a host</Link>
+            </Button>
+          )
+        }
+      />
+    );
+  }
+  return (
+    <div
+      data-skeleton-section="hosts"
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
+      <ul className="m-0 flex max-h-[480px] list-none flex-col divide-y divide-border/50 overflow-y-auto p-0">
+        {hosts.map(({ host, scans: all }) => {
+          const scans = all.filter(isComparable);
+          return (
             <li key={host}>
               <button
                 type="button"
@@ -101,29 +116,28 @@ export function CompareHostPicker({
                 // asking for a host to be clicked cannot be satisfied.
                 {...tourAnchor("compareHostRow")}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3.5 text-left w-full transition-colors hover:bg-muted/50",
+                  "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/50",
                   focus.ring,
                 )}
               >
-                <span className="flex-1 min-w-0">
-                  <span className="font-mono text-sm font-medium truncate block">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-mono text-sm font-medium">
                     {host}
                   </span>
-                  <span className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     <span>{pluralize(scans.length, "scan")}</span>
-                    <span aria-hidden="true">·</span>
                     <span>latest {getRelativeTime(scans[0].scanned_at)}</span>
                   </span>
                 </span>
                 <ChevronRight
-                  className="h-4 w-4 text-muted-foreground shrink-0"
+                  className="h-4 w-4 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
               </button>
             </li>
-          ))}
-        </ul>
-      )}
+          );
+        })}
+      </ul>
     </div>
   );
 }

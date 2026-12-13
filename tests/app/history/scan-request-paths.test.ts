@@ -53,9 +53,10 @@ describe("/history?scan=", () => {
   });
 
   it("keeps selectedScanId typed as a validated id", () => {
-    expect(code(PAGE)).toMatch(
-      /useState<ScanId \| null>\(null\);\s*\n?\s*const \[scanNumericId/,
-    );
+    const src = code(PAGE);
+    expect(src).toMatch(/useState<ScanId \| null>\(null\)/);
+    // v4 has one scan id: the page keeps no numeric copy beside it.
+    expect(src).not.toMatch(/scanNumericId|data\.id === "number"/);
   });
 
   it("builds every per-scan request path through historyItemPath", () => {

@@ -92,7 +92,7 @@ export default async function ApiScannerPage() {
             </p>
           </header>
 
-          <ul className="rounded-xl border border-border/60 bg-muted/20 p-5 space-y-2.5">
+          <ul className="rounded-xl border border-border bg-card p-5 space-y-2.5">
             {HIGHLIGHTS.map((h, i) => (
               <li
                 key={i}
@@ -110,7 +110,7 @@ export default async function ApiScannerPage() {
         <section className="mt-12" aria-labelledby="checks">
           <h2
             id="checks"
-            className="text-lg sm:text-xl font-semibold tracking-tight mb-2"
+            className="text-lg font-semibold tracking-tight text-foreground mb-2"
           >
             The {featured.length} checks that matter most on an API
           </h2>

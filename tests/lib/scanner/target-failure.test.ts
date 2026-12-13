@@ -60,6 +60,17 @@ describe("classifyTargetFailure", () => {
     expect(classifyTargetFailure(undici(code))?.code).toBe("unreachable");
   });
 
+  it("marks an HTTP parse error as a target that answered, and only that", () => {
+    expect(classifyTargetFailure(undici("HPE_INVALID_HEADER_TOKEN"))).toEqual({
+      code: "unreachable",
+      kind: "target_unreachable",
+      answered: true,
+    });
+    expect(classifyTargetFailure(undici("ECONNREFUSED"))).not.toHaveProperty(
+      "answered",
+    );
+  });
+
   it.each([
     "ETIMEDOUT",
     "ESOCKETTIMEDOUT",

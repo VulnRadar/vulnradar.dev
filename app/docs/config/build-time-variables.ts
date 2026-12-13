@@ -34,7 +34,7 @@ function applyFor(name: string, dockerFallback: string): string {
     : `npm run build. Not a Docker build arg, so under Docker ${dockerFallback}`;
 }
 
-/** The ones with no row in SETTINGS_REGISTRY to read a label from. */
+/** The ones with no registry row whose env is the NEXT_PUBLIC name. */
 const WITHOUT_SETTING: BuildTimeVariable[] = [
   {
     name: "NEXT_PUBLIC_APP_URL",
@@ -56,6 +56,14 @@ const WITHOUT_SETTING: BuildTimeVariable[] = [
     sets: "Stripe checkout in the browser.",
     apply: REBUILD,
   },
+  ...(["GOOGLE", "BING"] as const).map((engine) => ({
+    name: `NEXT_PUBLIC_${engine}_SITE_VERIFICATION`,
+    sets: `${engine === "GOOGLE" ? "Google" : "Bing"} verification token. A fallback only: set ${engine}_SITE_VERIFICATION on the running container instead, which needs no rebuild.`,
+    apply: applyFor(
+      `NEXT_PUBLIC_${engine}_SITE_VERIFICATION`,
+      `set ${engine}_SITE_VERIFICATION on the container instead`,
+    ),
+  })),
   {
     name: "NEXT_PUBLIC_IPV4_ECHO_URL",
     sets: "IPv4 capture on dual-stack sign-ins.",

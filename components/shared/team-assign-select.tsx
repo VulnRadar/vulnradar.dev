@@ -163,7 +163,7 @@ export function TeamAssignDialog({
               event.target.value === "" ? null : Number(event.target.value),
             )
           }
-          className="h-11 sm:h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-11 sm:h-9 w-full rounded-md border border-border bg-card px-2 text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <option value="">Not assigned to a team</option>
           {/* Still listed when the caller can no longer assign to it, so the

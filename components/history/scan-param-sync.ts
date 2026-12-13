@@ -6,8 +6,8 @@
  * history.replaceState so EVERY URL write in the app emits it, ours included.
  * The handler behind it used to reload the open scan on every one of those
  * events, which meant every control that writes a query param reloaded the
- * report. The findings list writes ?sev, ?cat, ?sort, ?group and ?q
- * (components/scanner/results-list.tsx) and pushes ?finding= when a finding is
+ * report. The findings list writes ?fq, ?fsev, ?fcat, ?fsort, ?fgroup and
+ * ?fnew (components/scanner/results-list.tsx) and pushes ?finding= when a finding is
  * opened, so toggling "Most severe first" ran setDetailLoading(true) plus
  * setScanDetail(null) and refetched: a fully loaded report blanked behind
  * HistoryDetailSkeleton, the list remounted (losing search focus and the
@@ -74,6 +74,13 @@ export interface ScanParamTracker {
    * the Retry button), and with null when the detail is torn down.
    */
   claim(scanId: string | null): void;
+  /**
+   * The open scan is the same one under a new id: an old numeric ?scan= the
+   * page has just swapped for its public id. Both values move, so the URL
+   * write that follows is seen as a repeat and neither reloads the report nor
+   * counts as switching scans (which would drop ?finding= from the link).
+   */
+  adopt(scanId: string): void;
 }
 
 /**
@@ -101,5 +108,42 @@ export function createScanParamTracker(): ScanParamTracker {
     claim(scanId) {
       loadedScanId = scanId;
     },
+    adopt(scanId) {
+      prevScanId = scanId;
+      loadedScanId = scanId;
+    },
   };
+}
+
+/**
+ * The params the open scan's findings list writes, plus ?finding=. They belong
+ * to one scan, so they are dropped when the URL moves to another scan or back
+ * to the list: left behind, a search typed into one report filtered the next.
+ *
+ * ?q= and ?sort= are deliberately not here: they are this page's own list
+ * search and sort, which the findings list used to share before it moved to
+ * its f-prefixed names. sev, cat and group are those older names, still
+ * cleared so a link written before the move does not leave them behind.
+ */
+export const SCAN_SCOPED_PARAMS = [
+  "finding",
+  "fq",
+  "fsev",
+  "fcat",
+  "fsort",
+  "fgroup",
+  "fnew",
+  "sev",
+  "cat",
+  "group",
+] as const;
+
+/** A setQueryParams patch that removes every scan-scoped param. */
+export function scanScopedParamsReset(): Record<
+  (typeof SCAN_SCOPED_PARAMS)[number],
+  null
+> {
+  return Object.fromEntries(
+    SCAN_SCOPED_PARAMS.map((name) => [name, null]),
+  ) as Record<(typeof SCAN_SCOPED_PARAMS)[number], null>;
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Globe, Lock } from "lucide-react";
 import { ScanActionsMenu } from "@/components/scanner/scan-actions-menu";
 import { AuthenticatedBadge } from "@/components/scanner/authenticated-badge";
+import { ResultProgressLines } from "@/components/scanner/result-next-steps";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { CopyableHeading } from "@/components/shared/copyable-heading";
 
@@ -31,7 +32,7 @@ export function HistoryDetailHeader({
 }: HistoryDetailHeaderProps) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
@@ -63,7 +64,37 @@ export function HistoryDetailHeader({
           )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {/* One row, one line height: the visibility, the full URL and the
+            icons all sit on the same 20px line, so the mono URL no longer
+            rides higher than the words beside it. The URL repeats the heading
+            minus the scheme, so a phone drops it. */}
+        <p
+          data-result-meta
+          className="order-last flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] leading-5 text-muted-foreground"
+        >
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            {isPublic ? (
+              <Globe
+                aria-hidden
+                className="h-3.5 w-3.5 text-muted-foreground"
+              />
+            ) : (
+              <Lock aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+            {isPublic ? "Public" : "Private"}
+          </span>
+          <span className="hidden min-w-0 break-all font-mono text-[12.5px] leading-5 sm:inline">
+            {scanDetail.url}
+          </span>
+        </p>
+
+        {/* The row container sets the line the "..." trigger shares with its
+            neighbours: every control in it is 32px and centred on the same
+            axis, so the round trigger is no longer lower than the buttons. */}
+        <div
+          data-result-actions
+          className="flex h-8 shrink-0 flex-wrap items-center gap-2"
+        >
           <ScanActionsMenu
             result={scanDetail}
             scanId={scanId}
@@ -76,6 +107,8 @@ export function HistoryDetailHeader({
           />
         </div>
       </div>
+
+      <ResultProgressLines result={scanDetail} scanId={scanId} />
     </div>
   );
 }

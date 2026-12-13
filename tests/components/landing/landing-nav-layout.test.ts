@@ -217,8 +217,8 @@ describe("landing-nav.tsx keeps the contract the numbers above assume", () => {
     expect(src).toContain(
       '<span className="hidden sm:inline">{t("startFree")}</span>',
     );
-    // The arrow is the other half of the saving.
-    expect(src).toMatch(/<ArrowRight className="hidden [^"]*sm:block" \/>/);
+    // No arrow on a button (the refresh drops them everywhere).
+    expect(src).not.toContain("ArrowRight");
   });
 
   it("puts `hidden` on the log in anchor itself, not on a button inside it", () => {

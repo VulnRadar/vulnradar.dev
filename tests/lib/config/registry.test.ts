@@ -391,6 +391,33 @@ describe("SESSION_IP_BINDING_ENABLED help", () => {
   });
 });
 
+describe("SEO_LANGUAGE", () => {
+  // <html lang> follows each reader's language. This setting is the content
+  // language the JSON-LD publishes, so a label that said otherwise invited
+  // someone to switch it for a site whose content is English.
+  it("is labelled Content language and says where the value goes", () => {
+    const { label, help } = SETTINGS_REGISTRY.SEO_LANGUAGE;
+    expect(label).toBe("Content language");
+    expect(help).toMatch(/inLanguage/);
+    expect(help).toMatch(/availableLanguage/);
+    expect(help).not.toMatch(/sets? the lang attribute/i);
+    expect(help).not.toMatch(/^Value of the lang attribute/);
+  });
+});
+
+describe("the TikTok and Instagram help", () => {
+  // The shipped accounts are unconfirmed, so they are links only; any other URL
+  // is published in sameAs. Help that said every URL is published was false.
+  it.each(["SOCIAL_TIKTOK_URL", "SOCIAL_INSTAGRAM_URL"] as const)(
+    "%s says the shipped account is a link only and another URL is published",
+    (key) => {
+      const { help } = SETTINGS_REGISTRY[key];
+      expect(help).toMatch(/shipped VulnRadar account shows as a link only/);
+      expect(help).toMatch(/any other URL is also listed/);
+    },
+  );
+});
+
 describe("the named limits added for v4", () => {
   it.each([
     ["RATE_LIMIT_REPUTATION_REQUESTS", 600],
@@ -429,4 +456,57 @@ describe("STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED", () => {
     expect(def.help).toMatch(/Microsoft Entra ID/);
     expect(def.help).not.toContain("—");
   });
+});
+
+describe("help text that describes behaviour another module owns", () => {
+  const help = (key: keyof typeof SETTINGS_REGISTRY) =>
+    SETTINGS_REGISTRY[key].help;
+
+  it("says a user's false-positive verdict is not purged as old feedback", () => {
+    const text = help("CLEANUP_SCAN_FINDING_FEEDBACK_RETENTION_DAYS");
+    expect(text).toMatch(/false-positive verdict, because/);
+    expect(text).toMatch(/never age out/);
+    expect(text).not.toMatch(/telemetry/i);
+  });
+
+  it("names the three alert webhook payload shapes", () => {
+    const text = help("ADMIN_ALERT_WEBHOOK_URL");
+    expect(text).toMatch(/Slack webhook URL gets a plain text message/);
+    expect(text).toMatch(/Discord one gets a message that cannot mention/);
+    expect(text).toMatch(/any other endpoint .* gets the event as JSON/);
+    expect(help("ADMIN_ALERT_WEBHOOK_SECRET")).toMatch(
+      /Slack and Discord alerts are not signed/,
+    );
+  });
+
+  it("keeps security mail outside the email kill switch", () => {
+    expect(help("FEATURE_EMAIL_NOTIFICATIONS")).toMatch(
+      /Security mail is always sent/,
+    );
+  });
+
+  it("says only a wrong password on a gated action spends the re-auth allowance", () => {
+    expect(help("RATE_LIMIT_ADMIN_REAUTH_ATTEMPTS")).toMatch(
+      /Only a wrong password counts/,
+    );
+  });
+
+  it("describes the backup worker as comparing against the newest dump", () => {
+    expect(help("SCHEDULED_BACKUP_ENABLED")).toMatch(
+      /newest one in BACKUP_DIR is older/,
+    );
+  });
+});
+
+describe("constants nothing read", () => {
+  it.each([
+    "CONFIG_SITE_NOTIFICATION_DEFAULT_DISMISS_DAYS",
+    "CONFIG_BILLING_HISTORY_PAGE_SIZE",
+  ])(
+    "%s is gone from config-values and the never-configurable list",
+    (name) => {
+      expect(name in configValues).toBe(false);
+      expect(name.replace(/^CONFIG_/, "") in NEVER_CONFIGURABLE).toBe(false);
+    },
+  );
 });

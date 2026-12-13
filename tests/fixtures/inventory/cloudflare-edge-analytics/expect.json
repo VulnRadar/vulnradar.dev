@@ -1,0 +1,32 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/signup",
+  "must": [
+    {
+      "name": "Cloudflare",
+      "minConfidence": 99
+    },
+    {
+      "name": "Cloudflare Web Analytics",
+      "minConfidence": 99
+    },
+    {
+      "name": "Cloudflare Turnstile",
+      "minConfidence": 90
+    },
+    {
+      "name": "Segment",
+      "minConfidence": 85
+    },
+    {
+      "name": "PostHog",
+      "minConfidence": 90
+    },
+    {
+      "name": "Intercom",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Vercel", "Netlify", "Amazon CloudFront"]
+}

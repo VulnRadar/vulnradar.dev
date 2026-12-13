@@ -13,6 +13,11 @@ import {
   type MockInstance,
 } from "vitest";
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
@@ -104,6 +109,7 @@ function verdictCalls() {
 let errorSpy: MockInstance<typeof console.error>;
 
 beforeEach(() => {
+  mockEmitAuditEvent.mockReset();
   mockQuery.mockReset();
   mockGetSetting.mockReset();
   mockCheckDnsVerification.mockReset();
@@ -256,6 +262,45 @@ describe("runDomainReverifyPass", () => {
         domain: "gone.example.com",
         reason: "No matching TXT record found.",
       });
+    });
+
+    it("records one system event against the owner, with the domain and no more", async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [due(2, "gone.example.com", "tok-2", 77)],
+      });
+      mockCheckDnsVerification.mockResolvedValue({
+        outcome: "not_found",
+        error: "No matching TXT record found.",
+      });
+      mockQuery.mockResolvedValue({ rows: [] });
+
+      await runDomainReverifyPass();
+
+      expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+      expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+        event: "domain.reverify_downgraded",
+        targetUserId: 77,
+        targetRef: 2,
+        metadata: {
+          domainId: 2,
+          domain: "gone.example.com",
+          reason: "No matching TXT record found.",
+        },
+      });
+    });
+
+    it("records nothing when DNS gave no answer or the record is still there", async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [due(1, "a.example.com"), due(2, "b.example.com")],
+      });
+      mockCheckDnsVerification
+        .mockResolvedValueOnce(noAnswer())
+        .mockResolvedValueOnce({ outcome: "verified" });
+      mockQuery.mockResolvedValue({ rows: [] });
+
+      await runDomainReverifyPass();
+
+      expect(mockEmitAuditEvent).not.toHaveBeenCalled();
     });
 
     it("tells the domain's owner through the bell", async () => {

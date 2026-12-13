@@ -1,0 +1,14 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Jetty",
+      "minConfidence": 95,
+      "version": "9.4.51",
+      "versionKind": "exact"
+    }
+  ],
+  "mustNot": ["Apache Tomcat"]
+}

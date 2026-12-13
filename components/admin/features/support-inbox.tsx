@@ -15,12 +15,12 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { AdminLink } from "@/components/admin/shared/admin-link";
 import { ContactSubmissionsView } from "@/components/admin/features/contact-submissions-view";
 import { useAuth } from "@/components/providers/auth-provider";
 import { cn } from "@/lib/ui/utils";
@@ -29,6 +29,7 @@ import { formatRelativeTime } from "@/lib/ui/relative-time";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { API } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
+import { InfoHint } from "@/components/shared/info-hint";
 import {
   TICKET_CATEGORY_LABELS,
   TICKET_MESSAGE_MAX,
@@ -560,15 +561,19 @@ function TicketInbox() {
       </p>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Support tickets
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Support tickets
+            </h2>
+            <InfoHint label="About replying to tickets">
+              Replying moves a ticket to &ldquo;awaiting user&rdquo;; the
+              requester is emailed and notified in-app.
+            </InfoHint>
+          </div>
           <p className="max-w-prose text-sm text-muted-foreground">
             {needsReply > 0
               ? `${needsReply} ${needsReply === 1 ? "ticket is" : "tickets are"} waiting on a staff reply.`
-              : "Nothing is waiting on a staff reply right now."}{" "}
-            Replying moves a ticket to &ldquo;awaiting user&rdquo;; the
-            requester is emailed and notified in-app.
+              : "Nothing is waiting on a staff reply right now."}
           </p>
         </div>
         <Button
@@ -676,32 +681,28 @@ function TicketInbox() {
           {/* No title bar on this pane: the selected filter chip immediately
               above it already carries the same label and the same count, so
               the header was that pair written twice, a few pixels apart. */}
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div
+            data-skeleton-section="list"
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
             {tickets === null ? (
               // Four bands, in the order a real row draws them: subject and
-              // time, requester, the clamped last message, then the meta line.
-              // A single centred spinner told the reader nothing about the
-              // shape of what was coming.
-              // SkeletonRegion rather than a bare role="status": it carries
-              // aria-live too, which this had lost, so a screen reader was
-              // told the region's name only if focus happened to land in it.
-              // gap-0 because these rows are their own dividers.
-              <SkeletonRegion label="Loading tickets" className="gap-0">
+              // time, requester, the clamped two-line last message, then the
+              // meta line. The rows are their own dividers.
+              <SkeletonRegion label="Loading tickets">
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    // gap-1, matching the row. gap-1.5 put an extra 6px
-                    // between four bands, so three rows of placeholder stood
-                    // 18px taller than three rows of ticket.
+                    // gap-1, matching the row.
                     className="flex flex-col gap-1 border-b border-border/40 px-4 py-3 pl-5 last:border-b-0"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Skeleton className="h-3.5 w-1/2" />
-                      <Skeleton className="h-3 w-10 shrink-0" />
+                      <SkeletonBlock width="50%" height={20} />
+                      <SkeletonBlock width={40} height={16} />
                     </div>
-                    <Skeleton className="h-3 w-2/3" />
-                    <Skeleton className="h-3 w-full" />
-                    <Skeleton className="mt-0.5 h-3 w-1/3" />
+                    <SkeletonBlock width="66%" height={16} />
+                    <SkeletonBlock width="100%" height={39} />
+                    <SkeletonBlock width="33%" height={20} className="mt-0.5" />
                   </div>
                 ))}
               </SkeletonRegion>
@@ -754,24 +755,24 @@ function TicketInbox() {
                         </span>
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {t.owner_name ? `${t.owner_name} · ` : ""}
+                        {t.owner_name ? `${t.owner_name}, ` : ""}
                         {t.owner_email}
                       </span>
                       {/* The list query already selects the newest message body.
                       It was fetched and thrown away, so triaging the queue
                       meant opening every thread to find out what it said. */}
                       {t.last_message && (
-                        <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground/80">
+                        <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                           {t.last_message}
                         </span>
                       )}
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                         {!filterPinsStatus && <StatusBadge status={t.status} />}
                         <span className="text-[11px] text-muted-foreground">
-                          {TICKET_CATEGORY_LABELS[t.category]} &middot;{" "}
+                          {TICKET_CATEGORY_LABELS[t.category]},{" "}
                           {t.message_count}{" "}
                           {t.message_count === 1 ? "message" : "messages"}
-                          {holder ? ` · ${holder}` : ""}
+                          {holder ? `, ${holder}` : ""}
                         </span>
                       </span>
                     </button>
@@ -797,6 +798,7 @@ function TicketInbox() {
 
         {/* Thread */}
         <div
+          data-skeleton-section="thread"
           className={cn(
             "flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card",
             openId === null && "hidden lg:flex",
@@ -862,20 +864,21 @@ function TicketInbox() {
                         address. */}
                     <p className="mt-0.5 wrap-anywhere text-xs text-muted-foreground">
                       {(thread.ticket.ownerId ?? openTicket?.owner_id) ? (
-                        <a
+                        <AdminLink
                           href={`/admin?tab=users&user=${thread.ticket.ownerId ?? openTicket?.owner_id}`}
                           className="text-primary hover:underline"
                         >
                           {thread.ticket.ownerName ??
                             thread.ticket.ownerEmail ??
                             openTicket?.owner_email}
-                        </a>
+                        </AdminLink>
                       ) : (
                         thread.ticket.ownerEmail
-                      )}{" "}
-                      &middot; {TICKET_CATEGORY_LABELS[thread.ticket.category]}
+                      )}
+                      {", "}
+                      {TICKET_CATEGORY_LABELS[thread.ticket.category]}
                       {thread.ticket.createdAt
-                        ? ` · opened ${formatRelativeTime(thread.ticket.createdAt)}`
+                        ? `, opened ${formatRelativeTime(thread.ticket.createdAt)}`
                         : ""}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -980,8 +983,9 @@ function TicketInbox() {
                     <span className="px-1 text-[11px] text-muted-foreground">
                       {m.isStaff
                         ? (m.authorName ?? "Staff")
-                        : (m.authorName ?? "User")}{" "}
-                      &middot; {formatRelativeTime(m.createdAt)}
+                        : (m.authorName ?? "User")}
+                      {", "}
+                      {formatRelativeTime(m.createdAt)}
                     </span>
                     {/* Tinted rather than a solid primary block: a saturated
                         fill behind a five-paragraph reply is hard to read, and
@@ -1061,10 +1065,10 @@ function TicketInbox() {
             // where a header and a transcript arrive, and on a phone (where
             // this pane is not the fixed 38rem it is on desktop) the pane grew
             // to several screens the moment the fetch landed.
-            <SkeletonRegion label="Loading conversation" className="gap-0">
-              <div className="shrink-0 border-b border-border/60 px-4 py-3 space-y-2">
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-3 w-2/3" />
+            <SkeletonRegion label="Loading conversation">
+              <div className="flex flex-col gap-2 border-b border-border/60 px-4 py-3">
+                <SkeletonBlock width="50%" height={20} />
+                <SkeletonBlock width="66%" height={16} />
               </div>
               <div className="space-y-4 p-4">
                 {[0, 1, 2].map((i) => (
@@ -1072,7 +1076,11 @@ function TicketInbox() {
                     key={i}
                     className={cn("flex", i % 2 === 0 ? "" : "justify-end")}
                   >
-                    <Skeleton className="h-16 w-full max-w-[85%] rounded-lg" />
+                    <SkeletonBlock
+                      width="100%"
+                      height={64}
+                      className="max-w-[85%] rounded-lg"
+                    />
                   </div>
                 ))}
               </div>

@@ -1,0 +1,26 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-2464-fhr4-w9xw",
+      "aliases": [],
+      "summary": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-25mp-g6fv-mqxx",
+      "aliases": ["CVE-2021-43803"],
+      "summary": "Unexpected server crash in Next.js.",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    }
+  ]
+}

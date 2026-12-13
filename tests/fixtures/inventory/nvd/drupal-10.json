@@ -1,0 +1,25 @@
+{
+  "resultsPerPage": 1,
+  "startIndex": 0,
+  "totalResults": 22,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-10-31T20:29:22.159",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2024-11941",
+        "vulnStatus": "Analyzed",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "baseScore": 7.5
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -4,11 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  LEGACY_V3_TAILS,
-  PERMALINKS,
-  V4_ROUTES,
-} from "@/lib/api/route-registry";
+import { PERMALINKS, V4_ROUTES } from "@/lib/api/route-registry";
 import {
   REPO_ROOT,
   listApiRouteFiles,
@@ -99,33 +95,50 @@ describe("the fixture against the registry", () => {
   const permalinkTemplates = new Set(PERMALINKS.map((link) => link.template));
   const tailOf = (template: string) => template.slice("/api/v3".length);
 
-  it("has a route file for every permalink", () => {
-    const templates = new Set(rows.map((r) => r.template));
+  it("has a route file for every permalink, or lists it as new in 4.0.0", () => {
+    const templates = new Set([
+      ...rows.map((r) => r.template),
+      ...moves.newRoutes.map((file) =>
+        templateOfRouteFile(join(REPO_ROOT, ...file.split("/"))),
+      ),
+    ]);
     for (const template of permalinkTemplates) {
       expect(templates.has(template), template).toBe(true);
     }
   });
 
-  it("splits the 168 v3 files into 10 permalinks and the 158 legacy tails", () => {
+  const isMoved = (file: string) => {
+    const to = moves.moves[file];
+    return to !== undefined && to !== file;
+  };
+
+  it("splits the 168 v3 files into 10 permalinks that stayed and 158 that moved", () => {
     const permalinks = v3.filter((r) => permalinkTemplates.has(r.template));
     const rest = v3.filter((r) => !permalinkTemplates.has(r.template));
     expect(permalinks).toHaveLength(10);
     expect(rest).toHaveLength(158);
-    expect(rest.map((r) => tailOf(r.template)).sort()).toEqual(
-      [...LEGACY_V3_TAILS].sort(),
-    );
+    for (const link of permalinks) expect(isMoved(link.file)).toBe(false);
+    expect(rest.filter((r) => !isMoved(r.file)).map((r) => r.file)).toEqual([]);
   });
 
   it("finds 18 existing routes behind the v4 rows (the 19th, openapi.json, is new) and 140 internal ones", () => {
-    const legacy = new Set<string>(LEGACY_V3_TAILS);
+    const rest = v3.filter((r) => !permalinkTemplates.has(r.template));
+    const tails = new Set(rest.map((r) => tailOf(r.template)));
     const existing = V4_ROUTES.filter((r) => r.template !== "/openapi.json");
     expect(existing).toHaveLength(18);
     for (const route of existing) {
-      expect(legacy.has(route.template), route.template).toBe(true);
+      expect(tails.has(route.template), route.template).toBe(true);
     }
     const v4Templates = new Set(existing.map((r) => r.template));
-    const internal = [...legacy].filter((tail) => !v4Templates.has(tail));
+    const internal = rest.filter((r) => !v4Templates.has(tailOf(r.template)));
     expect(internal).toHaveLength(140);
+    // A moved file lands in the space its class names, under its old tail.
+    for (const row of rest.filter((r) => isMoved(r.file))) {
+      const space = v4Templates.has(tailOf(row.template)) ? "v4" : "internal";
+      expect(moves.moves[row.file], row.file).toBe(
+        row.file.replace("app/api/v3/", `app/api/${space}/`),
+      );
+    }
   });
 
   it("gives each v4 row the methods its route file exported", () => {

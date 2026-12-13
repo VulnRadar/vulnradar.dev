@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a Java stack trace</title>
+</head>
+<body>
+<main>
+<article><h1>Reading a Java stack trace</h1>
+<p>When a reader sends you this, start at the first line that names your own package:</p>
+<pre><code class="language-text">Exception in thread "main" java.lang.NullPointerException
+	at com.example.orders.OrderService.total(OrderService.java:42)
+	at com.example.orders.OrderController.show(OrderController.java:18)</code></pre>
+<p>Line 42 of OrderService is where the null was dereferenced.</p></article>
+</main>
+</body>
+</html>

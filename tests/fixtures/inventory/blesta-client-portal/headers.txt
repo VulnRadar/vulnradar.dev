@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Date: Sat, 31 Oct 2026 20:39:25 GMT
+Content-Type: text/html; charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Server: cloudflare
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Set-Cookie: blesta_sid=xxxxxxxxxxxxxxxxxxxxxxxxxx; expires=Sat, 31 Oct 2026 21:09:25 GMT; Max-Age=1800; path=/; secure; HttpOnly; SameSite=None
+Set-Cookie: blesta_sid=xxxxxxxxxxxxxxxxxxxxxxxxxx; expires=Sat, 31 Oct 2026 21:09:25 GMT; Max-Age=1800; path=/; secure; HttpOnly; SameSite=None
+cf-cache-status: DYNAMIC
+Server-Timing: cfCacheStatus;desc="DYNAMIC"
+Server-Timing: cfEdge;dur=18,cfOrigin;dur=367
+CF-RAY: 0000000000000000-XXX
+alt-svc: h3=":443"; ma=86400

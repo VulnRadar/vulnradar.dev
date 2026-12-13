@@ -1,0 +1,150 @@
+{
+  "owner": {
+    "status": 200,
+    "body": {
+      "id": 4512,
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "url": "https://example.com/",
+      "scannedAt": "2026-11-20T10:15:00.000Z",
+      "duration": 6120,
+      "summary": {
+        "critical": 0,
+        "high": 1,
+        "medium": 1,
+        "low": 0,
+        "info": 0,
+        "total": 2
+      },
+      "findings": [
+        {
+          "id": "cookie-no-secure",
+          "title": "Session cookie without Secure",
+          "severity": "high",
+          "category": "cookies",
+          "description": "A session cookie is sent without the Secure flag.",
+          "evidence": "set-cookie: sid=...; HttpOnly",
+          "riskImpact": "The cookie can leak over plain HTTP.",
+          "explanation": "Secure keeps a cookie off unencrypted connections.",
+          "fixSteps": ["Add Secure to the cookie."],
+          "codeExamples": [],
+          "suppressed": false
+        },
+        {
+          "id": "missing-csp",
+          "title": "Missing Content-Security-Policy header",
+          "severity": "medium",
+          "category": "headers",
+          "description": "No Content-Security-Policy header was sent.",
+          "evidence": "content-security-policy: (absent)",
+          "riskImpact": "Injected scripts run with the page's privileges.",
+          "explanation": "A CSP limits where scripts may load from.",
+          "fixSteps": ["Send a Content-Security-Policy header."],
+          "codeExamples": []
+        }
+      ],
+      "responseHeaders": { "server": "nginx", "set-cookie": "sid=[redacted]" },
+      "notes": "Checked after the deploy.",
+      "userId": 17,
+      "authenticated": false,
+      "isPublic": true,
+      "teamId": 3,
+      "teamIds": [3, 8],
+      "tags": [{ "tag": "cookies", "source": "auto" }],
+      "status": "completed",
+      "checksRun": 312,
+      "dangerScore": 5,
+      "siteGrade": "C",
+      "safetyRating": "caution",
+      "engineConfidence": 97,
+      "page": {
+        "status": 200,
+        "contentType": "text/html",
+        "isHtml": true,
+        "bytes": 18234
+      },
+      "sslGrade": "A+",
+      "aiSummary": "Two findings, one of them a session cookie that can leak over HTTP.",
+      "screenshot": {
+        "width": 1280,
+        "height": 800,
+        "capturedAt": "2026-11-20T10:15:05.000Z"
+      }
+    }
+  },
+  "teamMember": {
+    "status": 200,
+    "body": {
+      "id": 4513,
+      "publicId": "c0ffee00c0ffee00c0ffee00c0ffee00",
+      "url": "https://team.example.com/",
+      "scannedAt": "2026-11-20T11:00:00.000Z",
+      "duration": 3000,
+      "summary": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      },
+      "findings": [],
+      "notes": "",
+      "userId": 21,
+      "authenticated": true,
+      "isPublic": false,
+      "teamId": 8,
+      "teamIds": [8],
+      "tags": [],
+      "status": "completed",
+      "checksRun": 300,
+      "dangerScore": 0,
+      "siteGrade": "A+",
+      "safetyRating": "safe",
+      "engineConfidence": 99
+    }
+  },
+  "running": {
+    "status": 200,
+    "body": {
+      "id": 4514,
+      "publicId": "deadbeefdeadbeefdeadbeefdeadbeef",
+      "url": "https://slow.example.com/",
+      "scannedAt": "2026-11-20T12:00:00.000Z",
+      "duration": 0,
+      "summary": {},
+      "findings": [],
+      "notes": "",
+      "userId": 17,
+      "authenticated": false,
+      "isPublic": true,
+      "teamId": null,
+      "teamIds": [],
+      "tags": [],
+      "status": "running",
+      "partialFindings": [
+        { "severity": "low", "title": "Server version disclosed" }
+      ]
+    }
+  },
+  "timedOut": {
+    "status": 200,
+    "body": {
+      "id": 4515,
+      "publicId": "feedfacefeedfacefeedfacefeedface",
+      "url": "https://hang.example.com/",
+      "scannedAt": "2026-11-20T12:30:00.000Z",
+      "duration": 120000,
+      "summary": {},
+      "findings": [],
+      "notes": "",
+      "userId": 17,
+      "authenticated": false,
+      "isPublic": true,
+      "teamId": null,
+      "teamIds": [],
+      "tags": [],
+      "status": "failed",
+      "timedOutIn": "tls"
+    }
+  }
+}

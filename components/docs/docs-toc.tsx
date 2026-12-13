@@ -8,16 +8,32 @@ import type { TocItem } from "./docs-types";
 export const DOCS_RAIL_SLOT_ID = "docs-rail-slot";
 
 /**
+ * What both side rails share: each scrolls on its own (the page never has to
+ * scroll to reach the rest of a long list), stops scrolling the page when the
+ * pointer is over it, and fades out over its last 40px instead of being cut
+ * off mid-row. The padding is the same 40px, so the last entry can scroll
+ * clear of the fade.
+ */
+export const DOCS_RAIL_FADE_PX = 40;
+export const DOCS_RAIL_SCROLL =
+  "overflow-y-auto overscroll-contain pb-10 [scrollbar-width:thin] [mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]";
+
+/**
  * Keeps `item` inside the rail's own viewport. Assigned to scrollTop rather
  * than using scrollIntoView, which would also scroll the window and undo the
  * reader's position on every section change.
  */
-export function scrollRailToItem(rail: HTMLElement, item: HTMLElement) {
+export function scrollRailToItem(
+  rail: HTMLElement,
+  item: HTMLElement,
+  bottomInset = 0,
+) {
   const top = item.offsetTop;
   const bottom = top + item.offsetHeight;
+  const visibleHeight = rail.clientHeight - bottomInset;
   if (top < rail.scrollTop) rail.scrollTop = top;
-  else if (bottom > rail.scrollTop + rail.clientHeight) {
-    rail.scrollTop = bottom - rail.clientHeight;
+  else if (bottom > rail.scrollTop + visibleHeight) {
+    rail.scrollTop = bottom - visibleHeight;
   }
 }
 
@@ -33,7 +49,7 @@ export function DocsToc({ items, activeSection }: DocsTocProps) {
   useEffect(() => {
     const rail = railRef.current;
     const active = rail?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (rail && active) scrollRailToItem(rail, active);
+    if (rail && active) scrollRailToItem(rail, active, DOCS_RAIL_FADE_PX);
   }, [activeSection]);
 
   if (items.length === 0) return null;
@@ -44,7 +60,10 @@ export function DocsToc({ items, activeSection }: DocsTocProps) {
           down by the banner heights, so this has to as well. */}
       <div
         ref={railRef}
-        className="sticky top-[calc(4rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] h-[calc(100vh-4rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] overflow-y-auto py-8 px-4 transition-[top] duration-300"
+        className={cn(
+          "sticky top-[calc(4rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] max-h-[calc(100vh-4rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] pt-8 px-4 transition-[top] duration-300",
+          DOCS_RAIL_SCROLL,
+        )}
       >
         <div id={DOCS_RAIL_SLOT_ID} />
         <h2 className="mb-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">

@@ -56,12 +56,18 @@ export function createChatEventDecoder() {
  *  (a newer server than the cached widget) falls back to the generic one. */
 export const TOOL_ACTIVITY_LABELS: Record<string, string> = {
   search_knowledge: "Searching the docs",
+  read_knowledge: "Reading the docs",
+  find_checks: "Finding checks",
   get_check: "Reading the check",
   get_release_notes: "Reading the changelog",
+  get_plans: "Checking the plans",
+  get_product_facts: "Looking up product facts",
   list_my_scans: "Looking through your scans",
   get_scan: "Opening the scan",
   get_my_account: "Checking your account",
   get_my_stats: "Counting your scans",
+  list_my_api_keys: "Checking your API keys",
+  list_my_domains: "Checking your domains",
 };
 
 export const TOOL_ACTIVITY_FALLBACK = "Looking that up";

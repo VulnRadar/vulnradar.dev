@@ -6,8 +6,12 @@
  *
  * The body is always embedded as a single-line JSON string (compacted from
  * whatever the user typed) and sent as the raw request body with a
- * Content-Type of application/json -- exactly what the browser fetch does -- so
+ * Content-Type of application/json, exactly what the browser fetch does, so
  * the snippets never have to translate JSON into each language's object syntax.
+ * Every value that lands inside a string literal goes through that language's
+ * own escaper, because a body is arbitrary JSON: it routinely holds quotes,
+ * backslashes and newlines, and a snippet that does not survive them is a
+ * snippet that fails the first time someone pastes it.
  */
 
 export interface CodeLanguage {
@@ -28,6 +32,9 @@ export const CODE_LANGUAGES: CodeLanguage[] = [
   { id: "csharp", label: "C#", highlight: "csharp" },
 ];
 
+/** Who may call an operation: a key, a signed-in session only, or anyone. */
+export type OperationAuth = "key" | "session" | "public";
+
 export interface RequestShape {
   method: string;
   /** Fully built request URL, query string included. */
@@ -36,9 +43,16 @@ export interface RequestShape {
   body?: string;
   /** The pasted key, or undefined to render a placeholder instead. */
   apiKey?: string;
+  /** Defaults to "key", which is what every sample was before there was a choice. */
+  auth?: OperationAuth;
 }
 
 const KEY_PLACEHOLDER = "YOUR_API_KEY";
+const COOKIE_PLACEHOLDER = "YOUR_SESSION_COOKIE";
+const SESSION_NOTE =
+  "Session only: sign in to the web app and paste your session cookie (name=value) below. An API key is not accepted here.";
+
+type Header = [name: string, value: string];
 
 function keyValue(apiKey?: string): string {
   const trimmed = apiKey?.trim();
@@ -56,35 +70,68 @@ function compactBody(body: string | undefined): string | null {
   }
 }
 
-/** Escape for embedding inside a double-quoted Java/C# string literal. */
-function dquote(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+/** A double-quoted literal. A JSON string is also a valid literal in JavaScript,
+ *  Python, Go, Java and C#, which is why one function serves all five. */
+const dq = (s: string): string => JSON.stringify(s);
+
+/** A single-quoted literal in a language where only backslash and the quote are
+ *  special inside it: shell, PHP and Ruby. */
+const sqEscapeBackslash = (s: string): string =>
+  `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+
+/** Shell single quotes cannot hold a quote or take an escape, so close, emit an
+ *  escaped quote, and reopen. */
+const shq = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+function headersFor(r: RequestShape, body: string | null): Header[] {
+  const auth = r.auth ?? "key";
+  const headers: Header[] = [];
+  if (auth === "key") {
+    headers.push(["Authorization", `Bearer ${keyValue(r.apiKey)}`]);
+  } else if (auth === "session") {
+    headers.push(["Cookie", COOKIE_PLACEHOLDER]);
+    // A cookie-authenticated write is refused without a matching Origin, and a
+    // browser sends one by itself where a script does not.
+    const origin = originOf(r.url);
+    if (origin && r.method.toUpperCase() !== "GET") {
+      headers.push(["Origin", origin]);
+    }
+  }
+  if (body) headers.push(["Content-Type", "application/json"]);
+  return headers;
 }
 
 function curl(r: RequestShape, body: string | null): string {
-  const lines = [`curl -X ${r.method.toUpperCase()} '${r.url}' \\`];
-  lines.push(
-    `  -H 'Authorization: Bearer ${keyValue(r.apiKey)}'${body ? " \\" : ""}`,
-  );
-  if (body) {
-    lines.push(`  -H 'Content-Type: application/json' \\`);
-    lines.push(`  -d '${body}'`);
-  }
-  return lines.join("\n");
+  const parts = [
+    `curl -X ${r.method.toUpperCase()} ${shq(r.url)}`,
+    ...headersFor(r, body).map(([n, v]) => `-H ${shq(`${n}: ${v}`)}`),
+  ];
+  if (body) parts.push(`-d ${shq(body)}`);
+  return parts.join(" \\\n  ");
 }
 
 function javascript(r: RequestShape, body: string | null): string {
-  const headers = [`    Authorization: "Bearer ${keyValue(r.apiKey)}",`];
-  if (body) headers.push(`    "Content-Type": "application/json",`);
+  const headers = headersFor(r, body).map(([n, v]) => {
+    const key = /^[A-Za-z_$][\w$]*$/.test(n) ? n : dq(n);
+    return `    ${key}: ${dq(v)},`;
+  });
   const opts = [
-    `  method: "${r.method.toUpperCase()}",`,
+    `  method: ${dq(r.method.toUpperCase())},`,
     `  headers: {`,
     ...headers,
     `  },`,
   ];
   if (body) opts.push(`  body: JSON.stringify(${body}),`);
   return [
-    `const res = await fetch("${r.url}", {`,
+    `const res = await fetch(${dq(r.url)}, {`,
     ...opts,
     `});`,
     `const data = await res.json();`,
@@ -93,16 +140,15 @@ function javascript(r: RequestShape, body: string | null): string {
 }
 
 function python(r: RequestShape, body: string | null): string {
-  const method = r.method.toLowerCase();
-  const headers = body
-    ? `{"Authorization": "Bearer ${keyValue(r.apiKey)}", "Content-Type": "application/json"}`
-    : `{"Authorization": "Bearer ${keyValue(r.apiKey)}"}`;
-  const args = [`    "${r.url}",`, `    headers=${headers},`];
-  if (body) args.push(`    data='${body}',`);
+  const headers = headersFor(r, body)
+    .map(([n, v]) => `${dq(n)}: ${dq(v)}`)
+    .join(", ");
+  const args = [`    ${dq(r.url)},`, `    headers={${headers}},`];
+  if (body) args.push(`    data=${dq(body)},`);
   return [
     `import requests`,
     ``,
-    `resp = requests.${method}(`,
+    `resp = requests.${r.method.toLowerCase()}(`,
     ...args,
     `)`,
     `print(resp.status_code, resp.json())`,
@@ -112,7 +158,6 @@ function python(r: RequestShape, body: string | null): string {
 function go(r: RequestShape, body: string | null): string {
   const imports = [`\t"fmt"`, `\t"io"`, `\t"net/http"`];
   if (body) imports.push(`\t"strings"`);
-  const bodyExpr = body ? "body" : "nil";
   const lines = [
     `package main`,
     ``,
@@ -122,13 +167,12 @@ function go(r: RequestShape, body: string | null): string {
     ``,
     `func main() {`,
   ];
-  if (body) lines.push(`\tbody := strings.NewReader(\`${body}\`)`);
+  if (body) lines.push(`\tbody := strings.NewReader(${dq(body)})`);
   lines.push(
-    `\treq, _ := http.NewRequest("${r.method.toUpperCase()}", "${r.url}", ${bodyExpr})`,
-    `\treq.Header.Set("Authorization", "Bearer ${keyValue(r.apiKey)}")`,
-  );
-  if (body) lines.push(`\treq.Header.Set("Content-Type", "application/json")`);
-  lines.push(
+    `\treq, _ := http.NewRequest(${dq(r.method.toUpperCase())}, ${dq(r.url)}, ${body ? "body" : "nil"})`,
+    ...headersFor(r, body).map(
+      ([n, v]) => `\treq.Header.Set(${dq(n)}, ${dq(v)})`,
+    ),
     `\tresp, err := http.DefaultClient.Do(req)`,
     `\tif err != nil {`,
     `\t\tpanic(err)`,
@@ -142,18 +186,22 @@ function go(r: RequestShape, body: string | null): string {
 }
 
 function php(r: RequestShape, body: string | null): string {
-  const headers = [`    "Authorization: Bearer ${keyValue(r.apiKey)}",`];
-  if (body) headers.push(`    "Content-Type: application/json",`);
   const lines = [
     `<?php`,
-    `$ch = curl_init("${r.url}");`,
-    `curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "${r.method.toUpperCase()}");`,
+    `$ch = curl_init(${sqEscapeBackslash(r.url)});`,
+    `curl_setopt($ch, CURLOPT_CUSTOMREQUEST, ${sqEscapeBackslash(r.method.toUpperCase())});`,
     `curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);`,
     `curl_setopt($ch, CURLOPT_HTTPHEADER, [`,
-    ...headers,
+    ...headersFor(r, body).map(
+      ([n, v]) => `    ${sqEscapeBackslash(`${n}: ${v}`)},`,
+    ),
     `]);`,
   ];
-  if (body) lines.push(`curl_setopt($ch, CURLOPT_POSTFIELDS, '${body}');`);
+  if (body) {
+    lines.push(
+      `curl_setopt($ch, CURLOPT_POSTFIELDS, ${sqEscapeBackslash(body)});`,
+    );
+  }
   lines.push(
     `$response = curl_exec($ch);`,
     `curl_close($ch);`,
@@ -163,27 +211,23 @@ function php(r: RequestShape, body: string | null): string {
 }
 
 function java(r: RequestShape, body: string | null): string {
-  const lines = [
+  const publisher = body
+    ? `HttpRequest.BodyPublishers.ofString(${dq(body)})`
+    : `HttpRequest.BodyPublishers.noBody()`;
+  return [
     `import java.net.URI;`,
     `import java.net.http.*;`,
     ``,
     `HttpClient client = HttpClient.newHttpClient();`,
     `HttpRequest request = HttpRequest.newBuilder()`,
-    `    .uri(URI.create("${r.url}"))`,
-    `    .header("Authorization", "Bearer ${keyValue(r.apiKey)}")`,
-  ];
-  if (body) lines.push(`    .header("Content-Type", "application/json")`);
-  const publisher = body
-    ? `HttpRequest.BodyPublishers.ofString("${dquote(body)}")`
-    : `HttpRequest.BodyPublishers.noBody()`;
-  lines.push(
-    `    .method("${r.method.toUpperCase()}", ${publisher})`,
+    `    .uri(URI.create(${dq(r.url)}))`,
+    ...headersFor(r, body).map(([n, v]) => `    .header(${dq(n)}, ${dq(v)})`),
+    `    .method(${dq(r.method.toUpperCase())}, ${publisher})`,
     `    .build();`,
     `HttpResponse<String> response =`,
     `    client.send(request, HttpResponse.BodyHandlers.ofString());`,
     `System.out.println(response.body());`,
-  );
-  return lines.join("\n");
+  ].join("\n");
 }
 
 function ruby(r: RequestShape, body: string | null): string {
@@ -193,16 +237,15 @@ function ruby(r: RequestShape, body: string | null): string {
     `require "net/http"`,
     `require "uri"`,
     ``,
-    `uri = URI("${r.url}")`,
+    `uri = URI(${sqEscapeBackslash(r.url)})`,
     `http = Net::HTTP.new(uri.host, uri.port)`,
     `http.use_ssl = uri.scheme == "https"`,
     `request = Net::HTTP::${methodCap}.new(uri)`,
-    `request["Authorization"] = "Bearer ${keyValue(r.apiKey)}"`,
+    ...headersFor(r, body).map(
+      ([n, v]) => `request[${sqEscapeBackslash(n)}] = ${sqEscapeBackslash(v)}`,
+    ),
   ];
-  if (body) {
-    lines.push(`request["Content-Type"] = "application/json"`);
-    lines.push(`request.body = '${body}'`);
-  }
+  if (body) lines.push(`request.body = ${sqEscapeBackslash(body)}`);
   lines.push(`response = http.request(request)`, `puts response.body`);
   return lines.join("\n");
 }
@@ -214,13 +257,18 @@ function csharp(r: RequestShape, body: string | null): string {
     ``,
     `var client = new HttpClient();`,
     `var request = new HttpRequestMessage(`,
-    `    new HttpMethod("${r.method.toUpperCase()}"), "${r.url}");`,
-    `request.Headers.Add("Authorization", "Bearer ${keyValue(r.apiKey)}");`,
+    `    new HttpMethod(${dq(r.method.toUpperCase())}), ${dq(r.url)});`,
   );
+  // Content-Type belongs to the content object in .NET, not the request headers.
+  for (const [n, v] of headersFor(r, body)) {
+    if (n !== "Content-Type") {
+      lines.push(`request.Headers.Add(${dq(n)}, ${dq(v)});`);
+    }
+  }
   if (body) {
     lines.push(
       `request.Content = new StringContent(`,
-      `    "${dquote(body)}", Encoding.UTF8, "application/json");`,
+      `    ${dq(body)}, Encoding.UTF8, "application/json");`,
     );
   }
   lines.push(
@@ -244,10 +292,21 @@ const GENERATORS: Record<
   csharp,
 };
 
+const HASH_COMMENT = new Set(["curl", "python", "ruby"]);
+
+/** The one-line note a session-only sample opens with, in the language's own
+ *  comment syntax. PHP's goes after the opening tag, which must stay first. */
+function withSessionNote(langId: string, code: string): string {
+  const note = `${HASH_COMMENT.has(langId) ? "#" : "//"} ${SESSION_NOTE}`;
+  if (!code.startsWith("<?php\n")) return `${note}\n${code}`;
+  return `<?php\n${note}\n${code.slice("<?php\n".length)}`;
+}
+
 /** Build the snippet for one language. Unknown language ids fall back to cURL. */
 export function buildCodeSample(langId: string, req: RequestShape): string {
   const body =
     req.method.toUpperCase() === "GET" ? null : compactBody(req.body);
-  const gen = GENERATORS[langId] ?? curl;
-  return gen(req, body);
+  const id = GENERATORS[langId] ? langId : "curl";
+  const code = GENERATORS[id](req, body);
+  return req.auth === "session" ? withSessionNote(id, code) : code;
 }

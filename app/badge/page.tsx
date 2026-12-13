@@ -11,6 +11,9 @@ import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { InfoHint } from "@/components/shared/info-hint";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { API } from "@/lib/config/client-constants";
 import {
   BadgeScanList,
@@ -26,6 +29,9 @@ export default function BadgePage() {
   // A failed load is not "nothing to badge": that state tells the user to
   // run a scan, which cannot fix a request that failed.
   const [loadFailed, setLoadFailed] = useState(false);
+  // Set when the server held back URLs past its cap, so the list is not
+  // mistaken for every site on file.
+  const [truncatedAt, setTruncatedAt] = useState<number | null>(null);
   const [selected, setSelected] = useState<ScanEntry | null>(null);
   const [generating, setGenerating] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -33,6 +39,10 @@ export default function BadgePage() {
   // a scan the user has since clicked away from can't clobber the current
   // selection (out-of-order network responses).
   const selectionRef = useRef<number | null>(null);
+  // The builder's draft lives under the preview; switching scans would throw
+  // it away, so that asks first.
+  const [builderDirty, setBuilderDirty] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
 
   const fetchBadgeScans = async () => {
     setLoading(true);
@@ -53,6 +63,7 @@ export default function BadgePage() {
             ? data.scans
             : [],
       );
+      setTruncatedAt(data?.truncated ? data.limit : null);
     } catch {
       setLoadFailed(true);
     } finally {
@@ -65,7 +76,22 @@ export default function BadgePage() {
     void fetchBadgeScans();
   }, []);
 
-  async function handleSelect(scan: ScanEntry) {
+  function handleSelect(scan: ScanEntry) {
+    if (builderDirty && scan.id !== selected?.id) {
+      confirm({
+        title: "Discard your badge changes?",
+        description:
+          "The changes you made to this badge are not saved. Switching to another scan throws them away.",
+        confirmLabel: "Discard changes",
+        danger: true,
+        onConfirm: () => void selectScan(scan),
+      });
+      return;
+    }
+    void selectScan(scan);
+  }
+
+  async function selectScan(scan: ScanEntry) {
     if (scan.site_badge_token) {
       selectionRef.current = scan.id;
       setSelected(scan);
@@ -121,19 +147,25 @@ export default function BadgePage() {
   }
 
   return (
-    <AppPageShell maxWidth="max-w-5xl" padding="py-8 sm:py-10">
+    <AppPageShell padding="py-8 sm:py-10">
       {/* Static, so it prints on the first frame rather than as grey bars:
           the fetch below decides what goes under this header, not whether
           the page has one. */}
-      <header className="mb-8 max-w-xl">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Badge
-        </h1>
+      <header className="mb-6 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+            Badge
+          </h1>
+          <InfoHint label="About badge updates">
+            The badge is tied to the scanned URL, not to one scan: every time
+            you scan it again, the badge updates on its own. Paste the embed
+            code once and forget it.
+          </InfoHint>
+        </div>
         <p className="text-muted-foreground mt-2 leading-relaxed">
-          Pick a scan and get an image that links back to the full report. The
-          badge is tied to that URL, not that one scan: every time you scan it
-          again, the badge updates on its own. Paste the embed code once and
-          forget it.
+          Pick a scan, choose what the badge says, and get an image that links
+          back to the full report. Paste the embed code once, it keeps itself
+          current.
         </p>
       </header>
 
@@ -154,23 +186,39 @@ export default function BadgePage() {
       ) : scans.length === 0 ? (
         <BadgeEmptyState />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-          <BadgeScanList
-            scans={scans}
-            selected={selected}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onSelect={handleSelect}
-          />
-          <BadgePreview
-            selected={selected}
-            token={selected?.site_badge_token ?? null}
-            generating={generating}
-            onScopeChange={handleScopeChange}
-            onRevoked={handleRevoked}
-          />
+        <div className="flex flex-col gap-6">
+          {truncatedAt !== null && (
+            <InlineAlert tone="info" live="off">
+              Showing the {truncatedAt} URLs you scanned most recently. Badges
+              you already placed for older URLs keep working.
+            </InlineAlert>
+          )}
+          {/* The scan list is the page's first step, so on a phone it comes
+              first; from lg it is the right rail, as mocked. */}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 lg:order-first max-lg:order-last">
+              <BadgePreview
+                selected={selected}
+                token={selected?.site_badge_token ?? null}
+                generating={generating}
+                onScopeChange={handleScopeChange}
+                onRevoked={handleRevoked}
+                onDirtyChange={setBuilderDirty}
+              />
+            </div>
+            <div className="lg:order-last max-lg:order-first">
+              <BadgeScanList
+                scans={scans}
+                selected={selected}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onSelect={handleSelect}
+              />
+            </div>
+          </div>
         </div>
       )}
+      {confirmDialog}
     </AppPageShell>
   );
 }

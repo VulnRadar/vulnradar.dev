@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/search?q=%3Cscript%3E",
+  "status": 403,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "server": "nginx",
+    "x-request-id": "5f0e8c2a-91d4-4b7e-a3c6-0d2e7f9b1a44"
+  },
+  "bodyFile": "body.html"
+}

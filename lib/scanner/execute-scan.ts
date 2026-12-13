@@ -12,17 +12,29 @@
 import {
   PAGE_CHECKS_INCOMPLETE,
   dedupeScanFindings,
+  getPlannedSyncCategories,
   noPageChecks,
   runSyncChecksYielding,
 } from "./engine";
 import { startAsyncPhase } from "./async-phase";
+import { getPlannedAsyncBranches } from "./async-checks";
 import { classifyRedirect } from "./scan-target-classify";
+import { classifyTarget } from "./target-type";
+import {
+  FULL_PROFILE,
+  chosenTarget,
+  detectedTarget,
+  effectiveScanners,
+  splitNotApplicable,
+  type ScanProfile,
+} from "./scan-profile";
 import { HAS_SCHEME, canonicalScanUrl } from "./scan-identity";
 import { parsedFormOf } from "./canonical-url";
 import { BOT_CHALLENGE_INCOMPLETE, detectBotChallenge } from "./bot-challenge";
 import { detectUnusablePage } from "./response-classifier";
+import { describeResponse } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
-import { readSslGrade } from "./ssl-grade";
+import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
 import { readDnsRecords } from "./dns-records";
 import { readSubdomains, autoDiscoverSubdomains } from "./subdomain-auto";
@@ -46,13 +58,24 @@ import {
   pageUnreachableFrom,
   type PageUnreachable,
 } from "./target-failure";
-import type { Category, Vulnerability } from "./types";
+import type {
+  Category,
+  NotApplicableFinding,
+  TargetType,
+  Vulnerability,
+} from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
-import { scoreFindings, scoreMeta } from "./score-findings";
+import {
+  resultMetaIsIncomplete,
+  scoreFindings,
+  scoreMeta,
+} from "./score-findings";
+import type { SiteGrade } from "./site-grade";
 import { getFalsePositiveIds } from "./remediation-store";
 import { diffFindingsByKey } from "./finding-diff";
 import { getPreviousCompletedScan } from "./previous-scan";
+import { extractCheckId } from "./check-id";
 import { getSettings } from "@/lib/config/runtime-config";
 import { logError } from "@/lib/logging/log";
 import { runWithScanId } from "@/lib/database/request-context";
@@ -81,7 +104,15 @@ import { redactSensitiveResponseHeaders } from "./response-headers";
 import { checkSourceMapSourcesExposed } from "./checks/content";
 import { getCheckDef, buildVulnerabilityFromEvidence } from "./registry";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
-import { applyAdaptiveConfidence } from "./adaptive-confidence";
+import {
+  applyAdaptiveConfidence,
+  withCurrentEvidence,
+} from "./adaptive-confidence";
+import {
+  overriddenCheckIds,
+  snapshotCheckOverrides,
+  type CheckOverrideSnapshot,
+} from "./check-overrides";
 import { attachCvssScores } from "./cvss";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 import {
@@ -236,6 +267,11 @@ export interface ExecuteScanParams {
    * whether a customer's key or the schedule worker produced it.
    */
   source?: string;
+  /**
+   * The type the person said the target is (v4 `targetType`). It decides the
+   * profile instead of the classifier, whose answer is kept beside it.
+   */
+  targetType?: TargetType;
 }
 
 /**
@@ -272,17 +308,25 @@ function rowWasClaimed(result: boolean | void): boolean {
  * without diffing on every render. The same previous scan the regression
  * alert diffs against (lib/scanner/previous-scan.ts), by finding id, with the
  * previous scan's ids read in today's form. Null for a first scan, and on any
- * failure: a missing line is fine, a failed scan is not.
+ * failure: a missing line is fine, a failed scan is not. The previous scan's
+ * findings come back beside the diff (they are not stored with it) for the
+ * grade comparison below.
  */
 async function diffAgainstPreviousScan(
   userId: number,
   url: string,
   scanId: number,
   findings: Vulnerability[],
+  checkOverrides: CheckOverrideSnapshot,
+  profile: ScanProfile,
 ): Promise<{
-  previousScanId: number;
-  newIds: string[];
-  fixedIds: string[];
+  diff: {
+    previousScanId: number;
+    previousScannedAt?: string;
+    newIds: string[];
+    fixedIds: string[];
+  };
+  previousFindings: Vulnerability[];
 } | null> {
   try {
     const previous = await getPreviousCompletedScan(userId, url, scanId);
@@ -292,10 +336,28 @@ async function diffAgainstPreviousScan(
       findings,
       (f) => String(f.id),
     );
+    // A check hidden or shown by an admin override on either scan came or went
+    // because of the override, not because the site changed.
+    const overridden = overriddenCheckIds(
+      checkOverrides,
+      previous.checkOverrides,
+    );
+    // A finding this scan's target type set aside was not fixed either, and
+    // one the previous scan's type set aside is not new.
+    const changed = (f: Vulnerability) =>
+      !overridden.has(extractCheckId(f.id)) &&
+      !profile.notApplicableIds.has(extractCheckId(f.id)) &&
+      !previous.notApplicableIds.has(f.id);
     return {
-      previousScanId: previous.id,
-      newIds: added.map((f) => f.id),
-      fixedIds: removed.map((f) => f.id),
+      diff: {
+        previousScanId: previous.id,
+        ...(previous.scannedAt
+          ? { previousScannedAt: previous.scannedAt }
+          : {}),
+        newIds: added.filter(changed).map((f) => f.id),
+        fixedIds: removed.filter(changed).map((f) => f.id),
+      },
+      previousFindings: previous.findings,
     };
   } catch (err) {
     logError("scan", "could not diff against the previous scan", err, {
@@ -303,6 +365,58 @@ async function diffAgainstPreviousScan(
       userId,
     });
     return null;
+  }
+}
+
+/**
+ * The letter grade of the previous scan, for "Grade C to B since 12 Nov",
+ * when that scan graded the same thing this one did: complete (nothing listed
+ * as not checked), not a crawl, and the same number of planned categories,
+ * which is how a scan of a few chosen categories shows on its row. Absent
+ * otherwise, and on any failure.
+ *
+ * Graded again from its findings with the current curve, today's evidence
+ * numbers for findings stored before they carried their reasons, and today's
+ * false-positive marks rather than read from its stored siteGrade, which an
+ * older curve may have written: the line describes a change in the site,
+ * never a change in how sites are graded. The previous findings go through
+ * this scan's profile first, so a header that is not applicable to an API
+ * today is not counted against the API's previous grade either.
+ */
+async function previousCompleteGrade(
+  previousScanId: number,
+  previousFindings: Vulnerability[],
+  suppressedIds: ReadonlySet<string>,
+  categoriesTotal: number,
+  profile: ScanProfile,
+): Promise<SiteGrade | undefined> {
+  try {
+    const { rows } = await pool.query<{
+      result_meta: Record<string, unknown> | null;
+      categories_total: number | null;
+    }>("SELECT result_meta, categories_total FROM scan_history WHERE id = $1", [
+      previousScanId,
+    ]);
+    const meta = rows[0]?.result_meta;
+    if (
+      !meta ||
+      rows[0].categories_total !== categoriesTotal ||
+      meta.crawl ||
+      resultMetaIsIncomplete(meta)
+    ) {
+      return undefined;
+    }
+    return scoreFindings(
+      splitNotApplicable(previousFindings, profile).findings.map(
+        withCurrentEvidence,
+      ),
+      suppressedIds,
+    ).siteGrade;
+  } catch (err) {
+    logError("scan", "could not read the previous scan's grade", err, {
+      previousScanId,
+    });
+    return undefined;
   }
 }
 
@@ -319,6 +433,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     captureScreenshot = false,
     portScan = false,
     source,
+    targetType,
   } = params;
 
   const startTime = Date.now();
@@ -428,6 +543,10 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // the target rather than about the scanner. The scan carries on without
     // a page; see the catch below.
     let pageUnreachable: PageUnreachable | null = null;
+    // What the target classifier is told about that failure. A server that
+    // answered with something unparseable is not "no web server", so it must
+    // never make a host with MX records mail-only.
+    let classifierFailure: { code: string } | null = null;
 
     // Get protocol-specific findings first (only meaningful when URL scheme
     // is non-HTTP). For plain https/http inputs, this is a no-op.
@@ -632,6 +751,9 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           // Nothing to reset: safeFetch threw before `response` was assigned,
           // and safeReadBody keeps what it read rather than throwing.
           pageUnreachable = pageUnreachableFrom(failure);
+          classifierFailure = failure.answered
+            ? { code: "unreadable_response" }
+            : pageUnreachable;
         }
       }
     }
@@ -665,6 +787,58 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       isRawIpTarget || pageBlocked !== null || pageUnreachable !== null;
     const asyncScope = pageBlocked || pageUnreachable ? "network" : "all";
 
+    // What was scanned (lib/scanner/target-type.ts), read from the response
+    // already in hand, before anything is dispatched: a JSON API with a high
+    // confidence skips the categories that read HTML and scripts. Only an
+    // HTTP host is classified; a raw IP or another protocol has no page to
+    // read and keeps no type.
+    const classified =
+      protocolType === "http" && !isRawIpTarget
+        ? detectedTarget(
+            classifyTarget({
+              url: normalizedUrl,
+              response: response
+                ? { status: response.status, headers, body: responseBody }
+                : null,
+              redirect: finalScanUrl
+                ? classifyRedirect(normalizedUrl, finalScanUrl)
+                : null,
+              pageUnreachable: classifierFailure,
+            }),
+          )
+        : null;
+    let detected = targetType
+      ? chosenTarget(
+          targetType,
+          classified
+            ? {
+                type: classified.target.type,
+                confidence: classified.target.confidence,
+              }
+            : undefined,
+        )
+      : classified;
+    const scanners = effectiveScanners(
+      selectedScanners,
+      detected?.profile ?? FULL_PROFILE,
+    );
+    // What the profile left out of the plan, kept with the result: a later
+    // type change can only bring back what ran, and the type alone does not
+    // say what that was once it has been changed or reclassified.
+    const skippedCategories =
+      scanners !== selectedScanners
+        ? (detected?.profile ?? FULL_PROFILE).skipCategories
+        : [];
+    // The row's categories_total follows, so the next scan of the same API
+    // compares its grade with this one on the same footing.
+    let plannedTotal = categoriesTotal;
+    if (scanners !== selectedScanners) {
+      plannedTotal =
+        getPlannedSyncCategories(scanners as Category[]).length +
+        getPlannedAsyncBranches(normalizedUrl, scanners).length;
+      setTotal(plannedTotal);
+    }
+
     // Automatic subdomain discovery: kicked off here so it runs concurrently
     // with the rest of the scan. It resolves as soon as the per-domain cache
     // lookup settles and never waits for a fresh sweep (see
@@ -687,7 +861,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // branch ceiling and the cleanup of whichever side lost.
     const asyncPhase = startAsyncPhase({
       url: normalizedUrl,
-      scanners: selectedScanners,
+      scanners,
       scope: asyncScope,
       onProgress,
       parentSignal: cancelSignal,
@@ -731,6 +905,13 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           );
     softwareInventoryPromise.catch(() => {});
 
+    // Which response the page checks were graded on, so checks about an HTML
+    // document skip a JSON answer (lib/scanner/response-scope.ts).
+    const pageInfo =
+      response && !noPage && protocolType === "http"
+        ? describeResponse(response.status, headers, bodyForChecks)
+        : undefined;
+
     const syncResult = noPage
       ? noPageChecks()
       : // Yielding variant: this is ~63ms of uninterrupted synchronous work
@@ -742,9 +923,10 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           normalizedUrl,
           headers,
           bodyForChecks,
-          selectedScanners as Category[] | null,
+          scanners as Category[] | null,
           onProgress,
           finalScanUrl,
+          pageInfo,
         );
 
     // Real detection for sourcemap-sourcescontent-exposed (content.ts's
@@ -886,12 +1068,47 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // feedback (see adaptive-confidence.ts). Fail-open, same as the pass
     // above -- never fails the scan.
     findings = await applyAdaptiveConfidence(findings);
+    const checkOverrides = await snapshotCheckOverrides();
 
     // Safety-net pass: every finding in the response carries a CVSS 3.1
     // vector/score regardless of which check constructed it (see
     // lib/scanner/cvss.ts's own header comment for why this runs once here
     // rather than being threaded through every Vulnerability literal).
     findings = attachCvssScores(findings);
+
+    // Full structured DNS record set, resolved in the DNS branch and left in
+    // the per-host side channel (lib/scanner/dns-records.ts). Absent for
+    // raw-IP or unreachable targets, so only stored when present -- exactly
+    // like sslGrade below.
+    let dnsRecords: ReturnType<typeof readDnsRecords>;
+    try {
+      dnsRecords = readDnsRecords(new URL(normalizedUrl).hostname);
+    } catch {
+      /* malformed URL: no records */
+    }
+
+    // A host that never answered HTTP is told apart (mail-only, DNS-only)
+    // from the records the DNS branch has just resolved, which the first
+    // classification could not wait for.
+    if (detected && !response && !targetType) {
+      detected = detectedTarget(
+        classifyTarget({
+          url: normalizedUrl,
+          pageUnreachable: classifierFailure,
+          dns: dnsRecords,
+        }),
+      );
+    }
+
+    // Findings the target type makes meaningless leave the score here, before
+    // anything counts them, and are kept beside it with the reason.
+    let notApplicable: NotApplicableFinding[] = [];
+    if (detected) {
+      ({ findings, notApplicable } = splitNotApplicable(
+        findings,
+        detected.profile,
+      ));
+    }
 
     const incomplete = [
       ...asyncResult.incomplete,
@@ -914,33 +1131,46 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       incomplete: asyncResult.timedOut || incomplete.length > 0,
     });
     const summary = score.summary;
-    const diffAgainst = await diffAgainstPreviousScan(
+    const previous = await diffAgainstPreviousScan(
       authedUserId,
       normalizedUrl,
       scanId,
       findings,
+      checkOverrides,
+      detected?.profile ?? FULL_PROFILE,
     );
+
+    // Only a full scan compares grades: a few chosen categories, or a scan
+    // that did not finish, grades less than the whole site.
+    const diffAgainst = previous?.diff;
+    const previousGrade =
+      previous &&
+      !selectedScanners?.length &&
+      incomplete.length === 0 &&
+      !asyncResult.timedOut
+        ? await previousCompleteGrade(
+            previous.diff.previousScanId,
+            previous.previousFindings,
+            suppressedIds,
+            plannedTotal,
+            detected?.profile ?? FULL_PROFILE,
+          )
+        : undefined;
 
     // SSL/TLS letter grade, computed inside checkTLSCert during the TLS branch
     // and left in a per-host side channel (lib/scanner/ssl-grade.ts). Absent
     // for HTTP-only or unreachable targets, so it is only stored when present
-    // -- a missing grade must never render as "F".
+    // -- a missing grade must never render as "F". The certificate's end date
+    // comes from the same handshake and is kept the same way, for the expiry
+    // warnings (lib/notifications/cert-expiry.ts).
     let sslGrade: string | undefined;
+    let tlsNotAfter: string | undefined;
     try {
-      sslGrade = readSslGrade(new URL(normalizedUrl).hostname);
+      const host = new URL(normalizedUrl).hostname;
+      sslGrade = readSslGrade(host);
+      tlsNotAfter = readTlsNotAfter(host);
     } catch {
       /* malformed URL: no grade */
-    }
-
-    // Full structured DNS record set, resolved in the DNS branch and left in
-    // the same per-host side channel (lib/scanner/dns-records.ts). Absent for
-    // raw-IP or unreachable targets, so only stored when present -- exactly
-    // like sslGrade above.
-    let dnsRecords: ReturnType<typeof readDnsRecords>;
-    try {
-      dnsRecords = readDnsRecords(new URL(normalizedUrl).hostname);
-    } catch {
-      /* malformed URL: no records */
     }
 
     // Multi-source threat-intel summary, aggregated during the reputation
@@ -1015,8 +1245,20 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
             }
           : {}),
         ...scoreMeta(score),
+        ...(pageInfo ? { page: pageInfo } : {}),
+        ...(detected ? { target: detected.target } : {}),
+        ...(notApplicable.length > 0 ? { notApplicable } : {}),
+        ...(skippedCategories.length > 0 ? { skippedCategories } : {}),
         ...(diffAgainst ? { diffAgainst } : {}),
+        ...(previousGrade ? { previousGrade } : {}),
+        // A chosen subset grades less than the whole site, so the benchmark
+        // leaves this scan out of its samples.
+        ...(selectedScanners?.length ? { scanners: selectedScanners } : {}),
+        // Stored so the next scan's diff and regression alert can tell a check
+        // an admin hid or showed as info from one the site fixed or broke.
+        ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
         ...(sslGrade ? { sslGrade } : {}),
+        ...(tlsNotAfter ? { tlsNotAfter } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),
         ...(subdomains ? { subdomains } : {}),
         ...(screenshot ? { screenshot } : {}),
@@ -1102,6 +1344,19 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         );
     }
 
+    // The column the history filter reads; result_meta.target has the rest.
+    if (detected) {
+      await pool
+        .query(
+          `UPDATE scan_history SET target_type = $1, target_type_source = $2
+            WHERE id = $3 AND status = 'completed'`,
+          [detected.target.type, detected.target.source, scanId],
+        )
+        .catch((err: unknown) =>
+          logError("scan", "could not store the target type", err, { scanId }),
+        );
+    }
+
     // Every notification this scan produces (scan-complete email,
     // critical/high regression alert, and every webhook the owner or the
     // scan's team registered) is one shared tail, so the four other ways a
@@ -1124,6 +1379,8 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       scannedAt,
       incomplete,
       silenceRoutineEmail,
+      checkOverrides,
+      siteGrade: score.siteGrade,
     });
   } catch (error) {
     if (timedOut) {

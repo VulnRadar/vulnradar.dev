@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Compile the legal pages (Terms, Privacy, Acceptable Use, Disclaimer,
-// DMCA, Accessibility) into a single knowledge file the AI system prompt
-// loads on demand via the /legal slash command.
+// DMCA, Accessibility) into a single knowledge file the assistant
+// searches on demand with its search_knowledge tool.
 //
 // Why a build step: the legal pages live in `app/legal/*/page.tsx` as
 // React components (LegalSection/LegalList JSX), not plain text. This
@@ -86,6 +86,7 @@ const RETENTION_BINDINGS = {
   emailLogDays: "CONFIG_CLEANUP_EMAIL_LOG_RETENTION_DAYS",
   adminNoteDays: "CONFIG_CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS",
   auditLogDays: "CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+  systemEventDays: "CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
   errorLogDays: "CONFIG_CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
 };
 
@@ -345,8 +346,8 @@ function build() {
     "",
     `_Auto-compiled from \`app/legal/*/page.tsx\`._`,
     "",
-    "This file is consumed by the AI system prompt at runtime (via the",
-    "/legal slash command) so the assistant can answer questions about",
+    "This file is consumed by the AI assistant at runtime (through its",
+    "search_knowledge tool) so the assistant can answer questions about",
     "data retention, account access, acceptable use, and liability using",
     "the actual current policy text, not a guess. Edit the source pages;",
     "this file regenerates on `npm run build` and `npm run dev`.",

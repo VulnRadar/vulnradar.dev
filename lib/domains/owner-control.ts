@@ -33,9 +33,11 @@
  */
 
 import pool from "@/lib/database/db";
+import { recordAuditEvent } from "@/lib/audit/record";
 import { hostOfUrlSql } from "@/lib/database/sql-fragments";
 import { coveringDomainCandidates } from "./covering";
 import { clearAccessRulesCache } from "@/lib/scanner/access-rules";
+import { OWNER_BLOCK_DESCRIPTION_PREFIX } from "@/lib/scanner/access-refusal";
 
 export interface OwnedDomain {
   id: number;
@@ -74,6 +76,8 @@ export interface DomainScan {
   isPublic: boolean;
   /** An unlisted share link exists for this scan. */
   hasShareLink: boolean;
+  /** The scan is in the /public-scans directory right now. */
+  listed: boolean;
   /** The caller ran this one. Nothing else is said about who did. */
   isOwnScan: boolean;
 }
@@ -119,11 +123,16 @@ export async function listDomainScans(
     summary: Record<string, number> | null;
     is_public: boolean;
     has_share_link: boolean;
+    listed: boolean;
     is_own_scan: boolean;
   }>(
     `SELECT sh.public_id, sh.url, sh.scanned_at, sh.findings_count, sh.summary,
             sh.is_public,
             (sh.share_token IS NOT NULL) AS has_share_link,
+            -- The directory's own test: revoking a link leaves the flag set.
+            (sh.share_token IS NOT NULL AND sh.share_publicly_listed = true
+             AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())
+             AND sh.status = 'completed') AS listed,
             (sh.user_id = $2) AS is_own_scan
        FROM scan_history sh
       WHERE (sh.is_public = true OR sh.share_token IS NOT NULL)
@@ -143,6 +152,7 @@ export async function listDomainScans(
     summary: row.summary ?? {},
     isPublic: row.is_public,
     hasShareLink: row.has_share_link,
+    listed: row.listed,
     isOwnScan: row.is_own_scan,
   }));
 }
@@ -180,11 +190,15 @@ export interface DomainScanActionResult {
  *
  * `publicIds` narrows it to specific scans; omitting it applies to every
  * covered scan, which is the "take my domain out of public view" case.
+ *
+ * This changes other accounts' data, so it is audited: one row with the count,
+ * however many scans it touched, and none when it touched nothing.
  */
 export async function applyDomainScanAction(
   domain: string,
   action: DomainScanAction,
   publicIds: string[] | null,
+  actorUserId: number,
 ): Promise<DomainScanActionResult> {
   const setClause =
     action === "unpublish" ? "is_public = false" : "share_token = NULL";
@@ -231,7 +245,15 @@ export async function applyDomainScanAction(
     params,
   );
 
-  return { affected: result.rows[0]?.affected ?? 0 };
+  const affected: number = result.rows[0]?.affected ?? 0;
+  if (affected > 0) {
+    await recordAuditEvent({
+      event: "domain.scans_unpublished",
+      adminId: actorUserId,
+      metadata: { domain, action, count: affected },
+    });
+  }
+  return { affected };
 }
 
 export interface DomainBlock {
@@ -314,7 +336,7 @@ export async function blockDomain(
   userId: number,
   reason: string,
 ): Promise<DomainBlock | null> {
-  await pool.query(
+  const written = await pool.query(
     `INSERT INTO access_rules
        (rule_type, value_type, value, description, reason, created_by)
      VALUES ('blacklist', 'url', LOWER($1), $2, $3, $4)
@@ -324,9 +346,19 @@ export async function blockDomain(
            reason = EXCLUDED.reason
      WHERE access_rules.is_active = false
         OR access_rules.expires_at <= NOW()`,
-    [domain, `Blocked by the verified owner of ${domain}.`, reason, userId],
+    [domain, `${OWNER_BLOCK_DESCRIPTION_PREFIX}${domain}.`, reason, userId],
   );
   clearAccessRulesCache();
+  // Only a block that came into force: pressing the button on a domain that
+  // is already blocked changes nothing and would otherwise log a second row.
+  if ((written.rowCount ?? 0) > 0) {
+    await recordAuditEvent({
+      event: "domain.block_created",
+      adminId: userId,
+      targetUserId: userId,
+      metadata: { domain },
+    });
+  }
   return readDomainBlock(domain, userId);
 }
 
@@ -351,5 +383,14 @@ export async function unblockDomain(
     [domain, userId],
   );
   clearAccessRulesCache();
-  return (result.rowCount ?? 0) > 0;
+  const lifted = (result.rowCount ?? 0) > 0;
+  if (lifted) {
+    await recordAuditEvent({
+      event: "domain.block_lifted",
+      adminId: userId,
+      targetUserId: userId,
+      metadata: { domain },
+    });
+  }
+  return lifted;
 }

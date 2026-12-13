@@ -11,7 +11,7 @@ vi.mock("@/lib/teams/scan-teams", () => ({
     mockGetScanResourceAccess(...args),
 }));
 
-const { resolvePublicIdForCaller } =
+const { resolvePublicIdForCaller, resolveScanForCaller } =
   await import("@/lib/history/resolve-public-id");
 
 const PUBLIC_ID = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";
@@ -108,5 +108,35 @@ describe("resolvePublicIdForCaller", () => {
 
     expect(await resolvePublicIdForCaller(7, PUBLIC_ID)).toBe(PUBLIC_ID);
     expect(mockResolveScanRow).toHaveBeenCalledWith(PUBLIC_ID);
+  });
+});
+
+describe("resolveScanForCaller", () => {
+  it("says the caller owns their own scan", async () => {
+    mockResolveScanRow.mockResolvedValue(row());
+    mockGetScanResourceAccess.mockResolvedValue({
+      canRead: true,
+      canWrite: true,
+    });
+
+    expect(await resolveScanForCaller(7, "456")).toEqual({
+      id: PUBLIC_ID,
+      owned: true,
+      canWrite: true,
+    });
+  });
+
+  it("says a team reader does not", async () => {
+    mockResolveScanRow.mockResolvedValue(row({ user_id: 9, team_id: 4 }));
+    mockGetScanResourceAccess.mockResolvedValue({
+      canRead: true,
+      canWrite: false,
+    });
+
+    expect(await resolveScanForCaller(7, "456")).toEqual({
+      id: PUBLIC_ID,
+      owned: false,
+      canWrite: false,
+    });
   });
 });

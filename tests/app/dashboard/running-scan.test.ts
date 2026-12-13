@@ -19,6 +19,8 @@ function memoryStorage() {
   };
 }
 
+const ID = "0123456789abcdef0123456789abcdef";
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -28,13 +30,13 @@ describe("remembering the running scan", () => {
     vi.stubGlobal("sessionStorage", memoryStorage());
 
     rememberRunningScan({
-      scanId: 42,
+      scanId: ID,
       url: "https://example.com",
       mode: "deep",
       isCrawl: true,
     });
     expect(readRememberedScan()).toEqual({
-      scanId: 42,
+      scanId: ID,
       url: "https://example.com",
       mode: "deep",
       isCrawl: true,
@@ -42,6 +44,19 @@ describe("remembering the running scan", () => {
 
     rememberRunningScan(null);
     expect(readRememberedScan()).toBeNull();
+  });
+
+  it("clears a scan remembered by its numeric row id, which the status route refuses", () => {
+    const store = memoryStorage();
+    vi.stubGlobal("sessionStorage", store);
+
+    store.setItem(
+      "vulnradar:running-scan",
+      JSON.stringify({ scanId: 42, url: "https://example.com", mode: "quick" }),
+    );
+
+    expect(readRememberedScan()).toBeNull();
+    expect(store.getItem("vulnradar:running-scan")).toBeNull();
   });
 
   it("ignores a stored value that is not a scan", () => {
@@ -72,7 +87,7 @@ describe("remembering the running scan", () => {
 
     expect(() =>
       rememberRunningScan({
-        scanId: 1,
+        scanId: ID,
         url: "https://example.com",
         mode: "quick",
         isCrawl: false,

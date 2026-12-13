@@ -123,6 +123,17 @@ export function isAnthropicProvider(baseUrl: string | null): boolean {
 }
 
 /**
+ * The base the Messages API path is appended to. MiniMax's docs give
+ * https://api.minimax.io/anthropic, the base Anthropic's own SDKs extend with
+ * /v1/messages, but every caller here appends /messages only, so that address
+ * answered 404 until /v1 was added by hand.
+ */
+export function anthropicMessagesBase(baseUrl: string): string {
+  const trimmed = baseUrl.replace(/\/+$/, "");
+  return urlPath(trimmed) === "/anthropic" ? `${trimmed}/v1` : trimmed;
+}
+
+/**
  * Base URLs for the AI_PROVIDER shorthand env var. Single source of truth —
  * every caller resolves its endpoint through resolveAiBaseUrl() /
  * resolveAiDefaultModel() below instead of keeping its own copy. Keeping

@@ -28,7 +28,7 @@ const EXTRA_DDL = [
 ];
 
 const USER_LINKED_COLUMN =
-  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email)$/;
+  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email)$/;
 
 /**
  * Columns where leaving the row behind with a null person is the intended
@@ -42,6 +42,14 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
     "the platform's record of what staff did; de-identified in place by the deletion path rather than erased, so an admin action still has a trail",
   ],
   [
+    "admin_audit_log.admin_id",
+    "detached on purpose: the staff member's rows are the record of what was done to other people's accounts, so the deletion path relabels them \"Former staff member\" (no address, no id, owner decision D4) and nulls admin_id, which the boot schema also makes ON DELETE SET NULL; the account's own user-kind rows are deleted, as the old cascade did",
+  ],
+  [
+    "admin_user_notes.admin_id",
+    "a note about another account outlives the staff member who wrote it (bug-db-1); the FK is SET NULL and the note carries nothing about its author once the id is gone",
+  ],
+  [
     "admin_notifications.created_by",
     "a service-wide notice authored by staff; the notice outlives its author and carries no personal data of theirs",
   ],
@@ -52,6 +60,14 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
   [
     "promoted_auto_tag_rules.created_by",
     "a scanner rule promoted by staff; the rule is the product, the authorship is not personal content",
+  ],
+  [
+    "check_overrides.created_by",
+    "an expiring switch on a scanner check that applies to every user; the override and its reason are the product's, the person who set it is recorded in the audit log",
+  ],
+  [
+    "backup_targets.created_by",
+    "an off-site backup destination for the whole instance; the target is the product's and outlives the admin who added it, who is recorded in the audit log, and the row holds no personal data of theirs",
   ],
   [
     "broadcast_messages.created_by",
@@ -76,6 +92,10 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
   [
     "security_alerts.resolved_by",
     "the alert belongs to its subject, whose own rows are deleted; the resolver is staff",
+  ],
+  [
+    "billing_events.user_id",
+    "the payment ledger, kept for accounting (owner decision D5, and said so in the privacy policy). The table never holds a name, an email, card details or a raw Stripe payload, and `detail` carries only decline codes, dispute dates and discount counts, so with the person nulled a row is amount, currency, dates, plan and the Stripe object ids",
   ],
   [
     "sessions.impersonated_by",

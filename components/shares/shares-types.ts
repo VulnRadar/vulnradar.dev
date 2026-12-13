@@ -1,9 +1,10 @@
 import type { Vulnerability } from "@/lib/scanner/types";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
-import { AlertTriangle, ShieldAlert, CheckCircle2 } from "lucide-react";
 
 export interface Share {
   id: number;
+  /** The id the history routes call the scan by; id stays the row key. */
+  public_id?: string | null;
   url: string;
   scannedAt: string;
   token: string;
@@ -36,15 +37,27 @@ export interface Share {
 export function formatExpiry(expiresAt: string | null | undefined): {
   label: string;
   spoken: string;
+  /** Three days or fewer: the pill turns warning-coloured (shares.html). */
+  soon: boolean;
 } {
-  if (!expiresAt) return { label: "Never", spoken: "This link never expires" };
+  if (!expiresAt)
+    return {
+      label: "Never expires",
+      spoken: "This link never expires",
+      soon: false,
+    };
   const diffMs = new Date(expiresAt).getTime() - Date.now();
   const diffDays = Math.ceil(diffMs / 86400000);
   if (diffDays <= 1)
-    return { label: "Today", spoken: "This link expires today" };
+    return {
+      label: "Expires today",
+      spoken: "This link expires today",
+      soon: true,
+    };
   return {
-    label: `in ${diffDays}d`,
+    label: `Expires in ${diffDays} days`,
     spoken: `This link expires in ${diffDays} days`,
+    soon: diffDays <= 3,
   };
 }
 
@@ -65,22 +78,19 @@ export function getSeverityInfo(share: Share) {
       color: "text-[hsl(var(--severity-critical))]",
       bg: "bg-[hsl(var(--severity-critical))]/10",
       rail: "bg-[hsl(var(--severity-critical))]",
-      icon: ShieldAlert,
     };
   if (rating === "caution")
     return {
-      label: "Caution",
+      label: "Warnings",
       color: "text-[hsl(var(--severity-medium))]",
       bg: "bg-[hsl(var(--severity-medium))]/10",
       rail: "bg-[hsl(var(--severity-medium))]",
-      icon: AlertTriangle,
     };
   return {
     label: "Clean",
     color: "text-[hsl(var(--success))]",
     bg: "bg-[hsl(var(--success))]/10",
     rail: "bg-[hsl(var(--success))]",
-    icon: CheckCircle2,
   };
 }
 

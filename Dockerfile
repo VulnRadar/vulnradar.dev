@@ -56,7 +56,7 @@ ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 # That turns out not to matter, for a different reason than the old comment
 # gave: nothing in the production tree needs an install script. sharp 0.35
 # ships its binaries as @img/* optional dependencies rather than building at
-# install time, and the Next SWC binaries are prebuilt the same way. Four
+# install time, and the Next SWC binaries are prebuilt the same way. Six
 # lockfile entries have hasInstallScript, and
 # tests/repo/package-deps-guard.test.ts fails when that list changes:
 #   @parcel/watcher (under next-intl): prebuilt binaries as optional
@@ -65,6 +65,10 @@ ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 #     checks that a binding loads
 #   core-js: a donation banner
 #   fsevents: macOS only, optional
+#   ssh2 (the SFTP backup target): tries to compile a faster crypto binding
+#     and falls back to its pure JavaScript implementation without it
+#   cpu-features (optional, under ssh2): a native helper ssh2 loads only if
+#     it was built, and does without otherwise
 #
 # If a future dependency genuinely needs its install script, add a targeted
 # `npm rebuild <pkg>` after this line. Do not drop --ignore-scripts.
@@ -124,6 +128,15 @@ RUN rm -rf .next/cache
 # cannot resolve a different tree than the one the build was verified
 # against. --ignore-scripts for the same reason as the install above.
 RUN npm prune --omit=dev --ignore-scripts
+
+# infra: and the glibc builds of the native packages, which Alpine cannot load.
+# The lockfile npm 10.9 writes has no libc fields, so `npm ci` installs the
+# glibc and the musl builds side by side (about 160 MB more per image), and
+# `npm ci --libc=musl` cannot help: npm filters on the lockfile, which does
+# not say. The script reads each package's own package.json instead. After the
+# prune, so the prune cannot reinstall from the lockfile what it removed. The
+# Self-host smoke test runs it with --check against the image.
+RUN node scripts/ci/prune-glibc-natives.mjs
 
 # ── Production stage ───────────────────────────────────────────
 FROM node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner

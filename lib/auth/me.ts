@@ -8,6 +8,8 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { getPlanLimitsForPlan, planRank } from "@/lib/billing/plan-limits";
 import { resolveEffectivePlan } from "@/lib/rate-limiting/daily-limits";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
+import { logError } from "@/lib/logging/log";
+import { readUiState } from "@/lib/account/ui-state";
 
 /**
  * GET /auth/me answers two audiences with two bodies: an API key (the
@@ -107,7 +109,15 @@ export async function meForApiKey(request: Request) {
       "SELECT plan FROM gifted_subscriptions WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()",
       [keyData.userId],
     ),
-    cachedQuotaBlock(keyData),
+    // The extension and the CLI run this identity check before anything
+    // else, so a slow api_usage aggregate must not fail it once the identity
+    // reads worked. The block is left out instead, as scan creation does.
+    cachedQuotaBlock(keyData).catch((err: unknown) => {
+      logError("auth-me", "could not read the quota for the response", err, {
+        userId: keyData.userId,
+      });
+      return undefined;
+    }),
   ]);
   const user = userResult.rows[0];
   // Higher of the gift and the user's own plan, matching getUserPlan. A gift
@@ -144,7 +154,8 @@ export async function meForApiKey(request: Request) {
     // what it may do without a second call.
     key: { id: keyData.keyId, name: keyData.keyName, scopes: keyData.scopes },
     // Where the caller stands on the daily scans and on this key's request
-    // budget. Reading it spends neither.
+    // budget. Reading it spends neither. Undefined when the read failed, which
+    // JSON leaves out.
     quota,
   });
 }
@@ -173,9 +184,8 @@ export async function meForSession() {
                 backup_codes, plan, subscription_status,
                 discord_id, discord_username, discord_avatar_url,
                 (password_hash IS NOT NULL) AS has_password,
-                google_id, google_email, google_name, google_avatar_url,
                 github_id, github_email, github_name, github_avatar_url, github_login,
-                scans_private_by_default
+                scans_private_by_default, ui_state
            FROM users WHERE id = $1`,
         [session.userId],
       ),
@@ -261,11 +271,14 @@ export async function meForSession() {
     twoFactorMethod: user?.two_factor_method || null,
     role: user?.role || STAFF_ROLES.USER,
     avatarUrl: user?.avatar_url || null,
-    // False only for an OAuth-only account (Google/GitHub/Discord sign-up)
+    // False only for an OAuth-only account (GitHub/Discord sign-up)
     // that never set a password. Drives the "Set a password" vs "Change
     // password" wording in the profile Security tab.
     hasPassword: user?.has_password ?? true,
     onboardingCompleted: user?.onboarding_completed || false,
+    // Tours finished or dismissed, hints seen and the getting-started list,
+    // so they read it without a request of their own.
+    uiState: readUiState(user?.ui_state),
     backupCodesInvalid,
     // Discord. Two distinct flows land here and only one of them writes to
     // discord_connections: signing in with Discord writes discord_id,
@@ -281,14 +294,10 @@ export async function meForSession() {
     // users row stores a whole URL instead, so the two cannot share a field.
     discordAvatar: discordConnection?.discord_avatar || null,
     discordAvatarUrl: user?.discord_avatar_url || null,
-    // Google/GitHub account links (see instrumentation.ts's users columns
+    // GitHub account links (see instrumentation.ts's users columns
     // and app/api/v3/auth/oauth/[provider]/callback/route.ts's
     // handleOAuthLink()). Unlike Discord, no separate `_connections` table
     // -- everything shown for a linked identity lives on this same row.
-    googleId: user?.google_id || null,
-    googleEmail: user?.google_email || null,
-    googleName: user?.google_name || null,
-    googleAvatarUrl: user?.google_avatar_url || null,
     githubId: user?.github_id || null,
     githubEmail: user?.github_email || null,
     githubName: user?.github_name || null,

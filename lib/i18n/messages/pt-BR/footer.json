@@ -3,8 +3,6 @@
   "product": "Produto",
   "resources": "Recursos",
   "legal": "Jurídico",
-  "company": "Empresa",
-  "builtWith": "Feito com",
   "support": "Apoiar o {app}",
   "copyright": "© {year} {app}. Somente para testes de segurança autorizados.",
   "hostedBy": "Hospedado por <link>{provider}</link>",
@@ -29,5 +27,12 @@
   "acceptableUse": "Uso aceitável",
   "disclaimer": "Aviso legal",
   "dmca": "Política de DMCA",
-  "accessibility": "Acessibilidade"
+  "accessibility": "Acessibilidade",
+  "gdpr": "LGPD e GDPR / Solicitação de dados",
+  "navLabel": "Navegação do rodapé",
+  "contactUs": "Fale conosco",
+  "logoAlt": "Logotipo do {app}",
+  "appNavLabel": "Rodapé do aplicativo",
+  "madeBy": "Feito por RejectModders, hospedado por <link>{provider}</link>",
+  "madeByOnly": "Feito por RejectModders"
 }

@@ -2,28 +2,38 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonRegion, SkeletonRow } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
   AlertTriangle,
-  ArrowLeft,
+  ChevronLeft,
   ChevronRight,
   Loader2,
   Lock,
   RefreshCw,
-  ShieldAlert,
 } from "lucide-react";
 import { API } from "@/lib/config/client-constants";
 import { ScanSummary } from "@/components/scanner/scan-summary";
 import { ResultsList } from "@/components/scanner/results-list";
 import { IssueDetail } from "@/components/scanner/issue-detail";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
-import { mapHistoryDetailResponse } from "@/lib/scanner/history-detail";
+import type { V4Scan } from "@/lib/api/v4/public-types";
+import { parseHistoryDetail } from "@/lib/history/detail";
+import { isLegacyScanId, resolveScanAccess } from "@/lib/history/scan-access";
 import { formatDateTime } from "@/lib/ui/format-date";
+import { focus } from "@/lib/ui/animations";
+import { pluralize } from "@/lib/ui/plural";
+import { cn } from "@/lib/ui/utils";
+import { severityTone } from "@/components/scanner/severity-badge";
+import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import type { GithubRepo, GithubScanOutcome } from "./types";
 import { GithubIcon } from "./github-icon";
 import { createLatestRequest } from "./latest-request";
+import { FileRepoIssueDialog } from "./file-issue-dialog";
 import {
   aiReviewNotice,
   historyAiReviewNotice,
@@ -64,22 +74,50 @@ function LoadFailure({
 
 interface RepoScanRow {
   id: number;
+  /** Null for a scan saved a moment ago on this page, until the list reloads. */
+  public_id: string | null;
   summary: ScanResult["summary"];
   findingsCount: number;
   duration: number;
   scannedAt: string;
+  /** The AI review coverage the scan stored, as the route names it. */
+  aiReview?: Record<string, unknown>;
+  /** Parsed from aiReview, or set from the response of a scan run here. */
+  notice?: AiReviewNotice | null;
+}
+
+/**
+ * The dot colour of a timeline row: the worst severity the scan found, green
+ * when it came back clean. The shield this row used to carry said nothing the
+ * count beside it did not.
+ */
+function worstDot(summary: ScanResult["summary"]): string {
+  const worst = SEVERITY_ORDER.find((s) => (summary[s] ?? 0) > 0);
+  return worst ? severityTone(worst).solid : "bg-[hsl(var(--success))]";
+}
+
+/**
+ * The id a timeline row opens by: the public id v4 takes, or the numeric one
+ * for a scan saved a moment ago, which loadScanDetail turns into one.
+ */
+function scanKey(row: RepoScanRow): string {
+  return row.public_id ?? String(row.id);
 }
 
 interface RepoDetailProps {
   repo: GithubRepo;
   onBack: () => void;
-  onScan: (repoFullName: string) => Promise<GithubScanOutcome | null>;
+  /** `ref` is a branch, tag or commit; undefined scans the default branch. */
+  onScan: (
+    repoFullName: string,
+    ref?: string,
+  ) => Promise<GithubScanOutcome | null>;
   scanning: boolean;
 }
 
 /**
  * Per-repo scan history: a timeline of past scans of this one repo,
- * separate from the main URL-scan History page (GET /api/v3/scan/github/
+ * separate from the main URL-scan History page (GET /api/internal/scan/github/
  * history?repo=... only ever returns scan_type = 'github' rows, see that
  * route's comment). Replaces the old Developer-tab behavior of an
  * expandable row showing only the LAST scan's result -- this shows every
@@ -92,10 +130,12 @@ export function RepoDetail({
   scanning,
 }: RepoDetailProps) {
   const [scans, setScans] = useState<RepoScanRow[] | null>(null);
+  const [scanRef, setScanRef] = useState("");
+  const [filingIssue, setFilingIssue] = useState(false);
   const [loadingScans, setLoadingScans] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [selectedScanId, setSelectedScanId] = useState<number | null>(null);
+  const [selectedScanId, setSelectedScanId] = useState<string | null>(null);
   const [scanDetail, setScanDetail] = useState<ScanResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
@@ -107,7 +147,7 @@ export function RepoDetail({
   // timeline takes it from what the route stored with the row, so a partly
   // AI-reviewed scan reads the same either way and never as a complete review.
   const [scanNotice, setScanNotice] = useState<{
-    scanId: number;
+    scanId: string;
     notice: AiReviewNotice;
   } | null>(null);
 
@@ -129,7 +169,12 @@ export function RepoDetail({
         );
         return;
       }
-      setScans(data.scans);
+      setScans(
+        (data.scans as RepoScanRow[]).map((row) => ({
+          ...row,
+          notice: historyAiReviewNotice(row.aiReview ?? {}),
+        })),
+      );
     } catch {
       setLoadError(
         "Could not reach the server to load this repo's scan history.",
@@ -157,23 +202,36 @@ export function RepoDetail({
 
   useEffect(() => detailRequest.cancel, [detailRequest]);
 
-  const loadScanDetail = async (id: number) => {
+  const loadScanDetail = async (id: string) => {
     setSelectedScanId(id);
     setSelectedIssue(null);
     setDetailLoading(true);
     setScanNotice(null);
     const { signal, isCurrent } = detailRequest.begin();
     try {
-      const res = await fetch(API.HISTORY_ITEM(id), { signal });
+      // v4 stores the AI review coverage nowhere a Scan carries it, so the
+      // notice comes from the timeline row, which the route fills from the
+      // scan's own record.
+      const notice = scans?.find((row) => scanKey(row) === id)?.notice ?? null;
+      let publicId = id;
+      if (isLegacyScanId(id)) {
+        const access = await resolveScanAccess(id, signal);
+        if (!isCurrent()) return;
+        if (access.kind !== "ok") {
+          setScanDetail(null);
+          return;
+        }
+        publicId = access.id;
+      }
+      const res = await fetch(API.HISTORY_ITEM(publicId), { signal });
       if (!isCurrent()) return;
       if (!res.ok) {
         setScanDetail(null);
         return;
       }
-      const data = await res.json();
+      const data = (await res.json()) as V4Scan;
       if (!isCurrent()) return;
-      setScanDetail(mapHistoryDetailResponse(data));
-      const notice = historyAiReviewNotice(data);
+      setScanDetail(parseHistoryDetail(data).result);
       setScanNotice(notice ? { scanId: id, notice } : null);
     } catch {
       if (isCurrent()) setScanDetail(null);
@@ -192,7 +250,7 @@ export function RepoDetail({
   };
 
   const handleScanClick = async () => {
-    const outcome = await onScan(repo.fullName);
+    const outcome = await onScan(repo.fullName, scanRef.trim() || undefined);
     if (!outcome) return;
     // The fresh result takes the pane; a timeline row still loading must not
     // land on top of it.
@@ -204,25 +262,26 @@ export function RepoDetail({
     // also skipped the jump). The detail still shows below regardless.
     const scanHistoryId = outcome.scanHistoryId;
     const notice = aiReviewNotice(outcome);
+    const freshId = scanHistoryId != null ? String(scanHistoryId) : null;
     setScanNotice(
-      scanHistoryId != null && notice
-        ? { scanId: scanHistoryId, notice }
-        : null,
+      freshId !== null && notice ? { scanId: freshId, notice } : null,
     );
-    if (scanHistoryId != null) {
+    if (scanHistoryId != null && freshId !== null) {
       setScans((prev) => [
         {
           id: scanHistoryId,
+          public_id: null,
           summary: outcome.result.summary,
           findingsCount: outcome.result.summary.total,
           duration: outcome.result.duration,
           scannedAt: outcome.result.scannedAt,
+          notice,
         },
         ...(prev ?? []),
       ]);
       // Jump straight to the fresh result instead of making the user find it
       // in the timeline they just watched grow.
-      setSelectedScanId(scanHistoryId);
+      setSelectedScanId(freshId);
     } else {
       // Unsaved scan: clear any prior selection so an old timeline row isn't
       // left highlighted while this fresh (un-openable) result renders.
@@ -243,68 +302,91 @@ export function RepoDetail({
       ? selectedIssue
       : null;
 
+  const titleClass =
+    "font-mono text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate min-w-0";
+  const scanCount = scans?.length;
+
   return (
     <div className="flex flex-col gap-4">
-      {/* flex-wrap: the back button, the visibility glyph, the repo name and
-          the Run scan button together needed more than a 320px screen has, so
-          the H1 was down to about 180px and a normal org/repo pair clipped in
-          the page's own title. The scan button drops to its own line first. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
-          onClick={selectedScanId !== null ? backToTimeline : onBack}
-          aria-label={
-            selectedScanId !== null ? "Back to timeline" : "Back to repos"
-          }
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        {repo.private ? (
-          <Lock
-            className="h-4 w-4 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-        ) : (
-          <GithubIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+      <button
+        type="button"
+        onClick={selectedScanId !== null ? backToTimeline : onBack}
+        className={cn(
+          "-my-1.5 inline-flex min-h-11 items-center gap-1 self-start rounded-sm text-[13.5px] font-medium text-primary hover:underline sm:min-h-0 sm:py-1.5",
+          focus.ring,
         )}
-        {/* Tier B, the same size the repo list's own H1 uses. At text-lg the
-            title shrank the moment you drilled into a repo. */}
-        {/* No text-balance: it is a no-op next to truncate's nowrap.
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        {selectedScanId !== null ? "Back to timeline" : "Back to repos"}
+      </button>
 
-            The repo name is the page's h1 until a finding opens. A finding's
+      <div className="min-w-0">
+        {/* The repo name is the page's h1 until a finding opens. A finding's
             title is an h1 of its own (IssueDetail), and the other result
             pages drop their header when one is open; this header has to stay,
-            because it carries the back button and the rescan action, so the
+            because it carries the back link and the rescan action, so the
             name is demoted to a paragraph of the same look rather than left
-            as a second h1. */}
-        {openIssue ? (
-          <p
-            title={repo.fullName}
-            className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate flex-1 min-w-0"
-          >
-            {repo.fullName}
-          </p>
-        ) : (
-          <h1
-            title={repo.fullName}
-            className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate flex-1 min-w-0"
-          >
-            {repo.fullName}
-          </h1>
-        )}
+            as a second h1. No text-balance: it is a no-op next to truncate's
+            nowrap. */}
+        <div className="flex items-center gap-2">
+          {repo.private && (
+            <Lock
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+              aria-label="Private repository"
+            />
+          )}
+          {openIssue ? (
+            <p title={repo.fullName} className={titleClass}>
+              {repo.fullName}
+            </p>
+          ) : (
+            <h1 title={repo.fullName} className={titleClass}>
+              {repo.fullName}
+            </h1>
+          )}
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {repo.description ?? "No description"}
+          {scanCount !== undefined &&
+            `. ${pluralize(scanCount, "scan")} on record.`}
+        </p>
+      </div>
+
+      {/* A form, so Enter in the ref field starts the scan. Empty means the
+          default branch (owner decision D26). */}
+      <form
+        className="flex w-full flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!scanning) handleScanClick();
+        }}
+      >
+        <Label htmlFor="repo-scan-ref" className="sr-only">
+          Ref
+        </Label>
+        <div className="relative min-w-0 flex-1 sm:max-w-xs sm:flex-none sm:basis-80">
+          <GithubIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="repo-scan-ref"
+            value={scanRef}
+            onChange={(e) => setScanRef(e.target.value)}
+            placeholder="Default branch"
+            maxLength={255}
+            autoComplete="off"
+            spellCheck={false}
+            className="pl-9"
+          />
+        </div>
         <Button
-          size="sm"
-          variant="outline"
-          onClick={handleScanClick}
+          type="submit"
           disabled={scanning}
-          className="gap-1.5 shrink-0"
+          data-primary-action
+          className="h-11 shrink-0 gap-1.5 sm:h-10"
         >
           {scanning ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
           )}
           {/* This sits outside the loadingScans branch below, so `scans` is
               still null while the timeline skeleton is up. The old
@@ -314,7 +396,7 @@ export function RepoDetail({
               for a history we have not read yet, and claims neither. */}
           {scans === null ? "Run scan" : scans.length > 0 ? "Rescan" : "Scan"}
         </Button>
-      </div>
+      </form>
 
       {selectedScanId !== null ? (
         <div className="flex flex-col gap-3">
@@ -346,11 +428,26 @@ export function RepoDetail({
                     ))}
                   </InlineAlert>
                 )}
-                <ScanSummary result={scanDetail} hideHeader />
+                {/* The same action a saved URL scan has in its menu (owner
+                    decision D27). This page only renders for a connected
+                    account, so it needs no connection check of its own. */}
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setFilingIssue(true)}
+                    className="gap-1.5"
+                  >
+                    <GithubIcon className="h-3.5 w-3.5" />
+                    File as GitHub issue
+                  </Button>
+                </div>
+                <ScanSummary result={scanDetail} hideHeader filterFindings />
                 {scanDetail.findings.length > 0 ? (
                   <ResultsList
                     findings={scanDetail.findings}
                     onSelectIssue={setSelectedIssue}
+                    severityFilter="none"
                   />
                 ) : (
                   <EmptyState
@@ -371,11 +468,24 @@ export function RepoDetail({
           )}
         </div>
       ) : loadingScans ? (
-        <div className="space-y-2">
-          <Skeleton className="h-14 w-full rounded-lg" />
-          <Skeleton className="h-14 w-full rounded-lg" />
-          <Skeleton className="h-14 w-full rounded-lg" />
-        </div>
+        <SkeletonRegion label="Loading this repo's scans">
+          <div
+            data-skeleton-section="timeline"
+            className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card"
+          >
+            {[0, 1, 2].map((i) => (
+              <SkeletonRow
+                key={i}
+                lineHeight={16}
+                lines={["8rem", "10rem"]}
+                lineGap={6}
+                lead={8}
+                trailing={[28, 16]}
+                className="px-4 py-3"
+              />
+            ))}
+          </div>
+        </SkeletonRegion>
       ) : loadError ? (
         <LoadFailure message={loadError} onRetry={loadScans} />
       ) : !scans || scans.length === 0 ? (
@@ -404,17 +514,23 @@ export function RepoDetail({
           }
         />
       ) : (
-        <div className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden">
+        <div
+          data-skeleton-section="timeline"
+          className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card"
+        >
           {scans.map((scan) => (
             <button
               key={scan.id}
               type="button"
-              onClick={() => loadScanDetail(scan.id)}
+              onClick={() => loadScanDetail(scanKey(scan))}
               className="flex items-center gap-3 w-full px-4 py-3 text-left hover:bg-muted/30 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
-              <ShieldAlert
-                className="h-4 w-4 text-muted-foreground shrink-0"
-                aria-hidden="true"
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  worstDot(scan.summary),
+                )}
               />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">
@@ -435,6 +551,14 @@ export function RepoDetail({
             </button>
           ))}
         </div>
+      )}
+
+      {filingIssue && selectedScanId !== null && (
+        <FileRepoIssueDialog
+          onOpenChange={(open) => !open && setFilingIssue(false)}
+          scanId={selectedScanId}
+          defaultRepo={repo.fullName}
+        />
       )}
     </div>
   );

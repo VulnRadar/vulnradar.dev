@@ -17,23 +17,30 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-const SHELL = read("components/profile/tabs/profile-developer-tab.tsx");
+// The handlers moved from the Profile developer tab to the Alerts page's hook.
+const SHELL = read("components/profile/tabs/developer/use-webhooks-manager.ts");
 const SECTION = read("components/profile/tabs/developer/webhooks-section.tsx");
+const SHEET = read(
+  "components/profile/tabs/developer/webhook-deliveries-sheet.tsx",
+);
+const DISPLAY = read("components/profile/tabs/developer/webhook-display.ts");
+const COPY = read("components/profile/tabs/developer/confirm-copy.ts");
 const TYPES = read("components/profile/tabs/developer/types.ts");
 
 describe("every webhook endpoint is reachable from the UI", () => {
   it("rotates the signing secret", () => {
-    expect(SHELL).toContain("/rotate-secret");
+    expect(SHELL).toContain("API.WEBHOOK_ROTATE_SECRET(");
     expect(SHELL).toContain('method: "POST"');
-    expect(SECTION).toMatch(/aria-label=\{`Rotate the signing secret for/);
+    expect(SECTION).toContain('label: "Rotate signing secret"');
   });
 
   it("puts the rotate behind the shared confirmation, not a bare click", () => {
     // Every receiver verifying signatures starts rejecting deliveries the
     // instant this lands, and there is no undo.
     expect(TYPES).toContain('kind: "rotate-webhook-secret"');
-    expect(SHELL).toContain('case "rotate-webhook-secret":');
-    expect(SHELL).toContain("destructive: true");
+    expect(COPY).toContain('case "rotate-webhook-secret":');
+    expect(COPY).toContain("destructive: true");
+    expect(SHELL).toContain('kind: "rotate-webhook-secret"');
     expect(SECTION).toContain("onRotateWebhookSecret(wh)");
   });
 
@@ -43,14 +50,14 @@ describe("every webhook endpoint is reachable from the UI", () => {
     const rotate = SHELL.slice(
       SHELL.indexOf("async function handleRotateWebhookSecret"),
     ).slice(0, 1200);
-    expect(rotate).toContain("setNewlyCreatedWebhookSecret(data.secret");
+    expect(rotate).toContain("setNewSecret(data.secret");
     expect(rotate).not.toContain("setWebhooks(");
   });
 
   it("lists recent deliveries", () => {
-    expect(SHELL).toContain("/deliveries");
+    expect(SHELL).toContain("API.WEBHOOK_DELIVERIES(");
     expect(SECTION).toMatch(/recent deliveries for/);
-    expect(SECTION).toContain("aria-expanded={showingDeliveries}");
+    expect(SECTION).toContain("<WebhookDeliveriesSheet");
   });
 
   it("loads the delivery log on demand rather than with the page", () => {
@@ -63,21 +70,25 @@ describe("every webhook endpoint is reachable from the UI", () => {
   it("tells a missing response apart from a failing one", () => {
     // http_status is null when the request never got a response at all, which
     // is a different problem from "the endpoint returned 500".
-    expect(SECTION).toContain("function deliveryTone");
-    expect(SECTION).toContain('label: "No response"');
+    expect(DISPLAY).toContain("export function deliveryChip");
+    expect(DISPLAY).toContain('label: "No response"');
   });
 
   it("keeps a long delivery log from scrolling the page sideways", () => {
-    const panel = SECTION.slice(SECTION.indexOf("showingDeliveries && ("));
-    expect(panel).toContain("overflow-x-auto");
+    // The log scrolls inside its own sheet and truncates what does not fit,
+    // so nothing in it can widen the page.
+    expect(SHEET).toContain("overflow-y-auto");
+    expect(SHEET).toContain("truncate");
   });
 
   it("says in the docs that the UI can do both", () => {
     // The webhooks doc used to send people to the API reference for these two
     // because that was the only place they existed.
     const docs = read("app/docs/webhooks/page.tsx");
-    expect(docs).toContain("dtab=webhooks");
-    expect(docs).toMatch(/rotate and history buttons/);
+    expect(docs).toContain('<DocsUiPath to="profile.developer.webhooks" />');
+    expect(docs.replace(/\s+/g, " ")).toContain(
+      "rotate its secret and read its delivery history",
+    );
   });
 });
 
@@ -98,20 +109,29 @@ describe("a shared webhook only offers what the server will accept", () => {
   it("keeps rotate-secret to the owner alone", () => {
     // The rotate route is scoped `AND user_id = $2` and answers 404 to anyone
     // else, including a co-member who may edit and pause the same webhook.
-    const rotateBlock = SECTION.slice(
-      SECTION.indexOf("onRotateWebhookSecret(wh)") - 400,
-      SECTION.indexOf("onRotateWebhookSecret(wh)"),
+    const rotateItem = SECTION.slice(
+      SECTION.indexOf('key: "rotate"'),
+      SECTION.indexOf("{ separator: true }"),
     );
-    expect(rotateBlock).toContain("{isOwner && (");
+    expect(rotateItem).toContain("hidden: !isOwner");
   });
 
   it("leaves the delivery history open to anyone who can see the row", () => {
     // Reading what was delivered is not a write, and the endpoint gates on
     // canRead.
-    const historyIdx = SECTION.indexOf("onToggleDeliveries(wh.id)");
-    const before = SECTION.slice(historyIdx - 300, historyIdx);
-    expect(before).not.toContain("{isWritable && (");
-    expect(before).not.toContain("{isOwner && (");
+    const item = SECTION.slice(
+      SECTION.indexOf('key: "deliveries"'),
+      SECTION.indexOf('key: "rotate"'),
+    );
+    expect(item).toContain("onToggleDeliveries(wh.id)");
+    expect(item).not.toContain("!isWritable");
+    expect(item).not.toContain("!isOwner");
+    // ...and so does the button beside the menu on a wide screen.
+    const button = SECTION.slice(
+      SECTION.indexOf("onClick={() => onToggleDeliveries(wh.id)}") - 300,
+      SECTION.indexOf("onClick={() => onToggleDeliveries(wh.id)}"),
+    );
+    expect(button).not.toContain("{isWritable && (");
   });
 
   it("does not hide controls merely because teams are still loading", () => {
@@ -125,17 +145,22 @@ describe("a shared webhook only offers what the server will accept", () => {
 
 describe("editing a webhook opens a dialog", () => {
   it("gates the pencil on write access, as the inline editor was", () => {
-    const pencil = SECTION.slice(
-      SECTION.indexOf("setEditingWebhook(wh)") - 400,
-      SECTION.indexOf("setEditingWebhook(wh)"),
+    const button = SECTION.slice(
+      SECTION.lastIndexOf("setEditingWebhook(wh)") - 400,
+      SECTION.lastIndexOf("setEditingWebhook(wh)"),
     );
-    expect(pencil).toContain("{isWritable && (");
+    expect(button).toContain("{isWritable && (");
+    const item = SECTION.slice(
+      SECTION.indexOf('key: "edit"'),
+      SECTION.indexOf('key: "test"'),
+    );
+    expect(item).toContain("hidden: !isWritable");
     expect(SECTION).toMatch(/aria-label=\{`Edit webhook \$\{wh\.name\}`\}/);
   });
 
   it("hands the dialog's draft to the shell as one call", () => {
     expect(SECTION).toContain("<WebhookEditDialog");
-    expect(SHELL).toContain("onSaveWebhookEdit={handleSaveWebhookEdit}");
+    expect(SHELL).toContain("onSaveWebhookEdit: handleSaveWebhookEdit");
     expect(SECTION).toContain("onSave(webhook.id, {");
   });
 });

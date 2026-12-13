@@ -5,7 +5,7 @@ import { describeIntegration, createUser } from "./_db";
 import {
   makeCookieStore,
   makeHeaderStore,
-} from "../app/api/v3/auth/_test-harness";
+} from "../app/api/internal/auth/_test-harness";
 
 /**
  * Backup-code sign-in against the real schema (perf-server-6).
@@ -65,7 +65,7 @@ vi.mock("@/lib/auth", async (importOriginal) => {
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { signPendingToken } = await import("@/lib/auth/pending-2fa");
 const { AUTH_2FA_PENDING_COOKIE } = await import("@/lib/config/constants");
-const { POST } = await import("@/app/api/v3/auth/2fa/verify/route");
+const { POST } = await import("@/app/api/internal/auth/2fa/verify/route");
 
 const CODES = ["AAAAABBBBBCCCCCDDDDD", "EEEEEFFFFFGGGGGHHHHH"];
 let hashes: string[];

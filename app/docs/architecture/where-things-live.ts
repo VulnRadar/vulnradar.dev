@@ -53,6 +53,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "tests/README.md",
   },
 
+  "lib/account": {
+    what: "Per-account state the web app keeps: which tours are done and the getting-started list.",
+    doc: "/docs/architecture",
+  },
   "lib/admin": {
     what: "Admin panel data: audit queries, usage reports, staff gates, the alert webhook.",
     doc: "/docs/administration",
@@ -76,6 +80,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
   "lib/backup": {
     what: "Database backup jobs and the scheduled worker.",
     doc: "/docs/administration",
+  },
+  "lib/badge": {
+    what: "The embeddable badge: its saved options, the SVG renderer and the lookup behind the badge image.",
+    doc: "/docs/sharing",
   },
   "lib/billing": {
     what: "Stripe, the plan catalog, credits and usage.",
@@ -133,6 +141,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Locales, the message catalog and the translation guide.",
     doc: "lib/i18n/README.md",
   },
+  "lib/jobs": {
+    what: "The one-at-a-time job record that backups and updates share.",
+    doc: "/docs/self-hosting",
+  },
   "lib/logging": {
     what: "Logging, path and value redaction, request errors.",
     doc: "/docs/troubleshooting",
@@ -173,6 +185,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Page metadata and the content of the /checks pages.",
     doc: "/docs/architecture",
   },
+  "lib/shared": {
+    what: "Share links and badges: which scan a token is allowed to publish.",
+    doc: "/docs/sharing",
+  },
   "lib/support": {
     what: "Support tickets and contact submissions.",
     doc: "/docs/administration",
@@ -186,7 +202,7 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "/docs/teams",
   },
   "lib/tour": {
-    what: "The product tour's steps and positioning.",
+    what: "The page tours: their steps, which page each belongs to, and what the account remembers about them.",
     doc: "/docs/architecture",
   },
   "lib/ui": {
@@ -200,6 +216,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
   "lib/uploads": {
     what: "Avatar validation and storage.",
     doc: "/docs/account-security",
+  },
+  "lib/utils": {
+    what: "Escaping for LIKE patterns and regular expressions.",
+    doc: "/docs/architecture",
   },
   "lib/webhooks": {
     what: "Webhook delivery, signing and scan notifications.",
@@ -247,7 +267,7 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "/docs/sharing",
   },
   "components/contact": {
-    what: "The contact form and the support ticket dialog.",
+    what: "The contact form, and the Support Ticket category that opens the new-ticket dialog.",
     doc: "/docs/troubleshooting",
   },
   "components/dashboard": {
@@ -286,6 +306,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Dialogs used across surfaces: profile cards, image crop, terms.",
     doc: "/docs/architecture",
   },
+  "components/notifications": {
+    what: "The /notifications page and the bell's shared feed.",
+    doc: "/docs/account-security#notifications",
+  },
   "components/pricing": {
     what: "The /pricing page.",
     doc: "/docs/billing",
@@ -323,8 +347,8 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "/docs/sharing",
   },
   "components/support": {
-    what: "Translated messages in support conversations.",
-    doc: "/docs/administration",
+    what: "The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation.",
+    doc: "/docs/support",
   },
   "components/teams": {
     what: "Team management screens.",

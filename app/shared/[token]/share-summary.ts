@@ -1,7 +1,17 @@
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { countSeverities } from "@/lib/scanner/host-reputation";
+import {
+  getSiteGrade,
+  isSiteGrade,
+  type SiteGrade,
+} from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
+import {
+  BADGE_SCAN_JOIN_SQL,
+  LIVE_BADGE_SQL,
+  LIVE_SHARE_LINK_SQL,
+} from "@/lib/shared/publishable-scan-sql";
 
 /**
  * The little bit of a shared report that the head and the social card need:
@@ -30,6 +40,8 @@ export interface ShareSummary {
   info: number;
   total: number;
   scannedAt: Date | null;
+  /** result_meta.siteGrade, which is what the shared page prints. Null when absent. */
+  grade: SiteGrade | null;
 }
 
 function countOf(summary: unknown, key: string): number {
@@ -58,26 +70,21 @@ export async function getShareSummary(
 
   try {
     let result = await pool.query(
-      `SELECT sh.url, sh.summary, sh.scanned_at
+      `SELECT sh.url, sh.summary, sh.scanned_at, sh.result_meta->>'siteGrade' AS site_grade
          FROM scan_history sh
-        WHERE sh.share_token_hash = $1
-          AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())`,
+        WHERE ${LIVE_SHARE_LINK_SQL}`,
       [tokenHash],
     );
 
-    // Falls back to the auto-updating host_badges token for the same reason
-    // the API route does: a badge link resolves to the latest scan of that
-    // host, and the card has to describe the scan the page will show.
+    // Falls back to the auto-updating host_badges token by the same join the
+    // API route uses: the card has to describe the scan the page will show.
     if (result.rows.length === 0) {
       result = await pool.query(
         `SELECT sh.url, sh.summary, sh.findings, sh.scanned_at, sh.user_id,
+                sh.result_meta->>'siteGrade' AS site_grade,
                 hb.user_id AS badge_owner_id
-           FROM host_badges hb
-           JOIN scan_history sh ON sh.url = hb.url
-             AND (sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.is_public = true))
-          WHERE hb.badge_token_hash = $1
-            AND hb.revoked_at IS NULL
-            AND sh.status = 'completed'
+           FROM ${BADGE_SCAN_JOIN_SQL}
+          WHERE ${LIVE_BADGE_SQL}
           ORDER BY sh.scanned_at DESC
           LIMIT 1`,
         [tokenHash],
@@ -90,16 +97,21 @@ export async function getShareSummary(
     // A global badge can resolve to a public scan someone else ran, and that
     // row's stored summary carries its owner's false-positive marks. The page
     // body recounts such a scan from its findings (app/api/v3/shared/[token]/
-    // route.ts), so the description and the card recount it too, or a
-    // stranger's verdicts would be published as the site's numbers.
+    // route.ts), so the description and the card recount it too, grade
+    // included, or a stranger's verdicts would be published as the site's
+    // numbers.
     const isForeignScan =
       row.badge_owner_id != null && row.user_id !== row.badge_owner_id;
     let summary: unknown = row.summary;
+    let grade: SiteGrade | null = isSiteGrade(row.site_grade)
+      ? row.site_grade
+      : null;
     if (isForeignScan) {
       const findings: Vulnerability[] = Array.isArray(row.findings)
         ? row.findings
         : [];
       summary = { ...countSeverities(findings), total: findings.length };
+      grade = getSiteGrade(findings);
     }
 
     const url = String(row.url ?? "");
@@ -113,6 +125,7 @@ export async function getShareSummary(
       info: countOf(summary, "info"),
       total: countOf(summary, "total"),
       scannedAt: row.scanned_at ? new Date(row.scanned_at) : null,
+      grade,
     };
   } catch {
     // A database problem must not turn a share link into a 500. Both callers

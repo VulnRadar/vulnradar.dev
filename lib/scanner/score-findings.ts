@@ -82,6 +82,16 @@ export function scoreFindings(
 }
 
 /**
+ * Which grade curve produced a stored danger score and grade. Version 2 is the
+ * curve that uses the whole A+ to F range (lib/scanner/safety-rating.ts); a
+ * scan with no version was graded by the one before it. A percentile or a
+ * "Grade C to B" line compares only scores of the same version, so a change of
+ * curve never reads as a change of site. Old rows are not rewritten: a scan
+ * moves to the current curve on its next scan or its next recompute.
+ */
+export const SCORE_VERSION = 2;
+
+/**
  * The result_meta keys a score owns. Spread into a scan's result_meta at
  * finalise, and merged over it by the recompute, so the two write the same
  * keys under the same names.
@@ -91,12 +101,14 @@ export function scoreMeta(score: FindingsScore): {
   siteGrade: SiteGrade;
   safetyRating: SafetyRating;
   engineConfidence: number;
+  scoreVersion: typeof SCORE_VERSION;
 } {
   return {
     dangerScore: score.dangerScore,
     siteGrade: score.siteGrade,
     safetyRating: score.safetyRating,
     engineConfidence: score.engineConfidence,
+    scoreVersion: SCORE_VERSION,
   };
 }
 

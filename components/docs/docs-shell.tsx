@@ -83,7 +83,9 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
         <LandingNav />
 
         <div className="flex-1 max-w-360 w-full mx-auto">
-          <div className="flex">
+          {/* pb-14: the rails end this far above the footer instead of running
+              into it. */}
+          <div className="flex pb-14">
             <DocsSidebar />
 
             <DocsMobileNav

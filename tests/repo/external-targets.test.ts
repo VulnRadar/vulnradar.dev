@@ -216,6 +216,34 @@ describe("Lighthouse", () => {
     }
   });
 
+  it("renders the sitemap in Chrome, then Firefox, on the container it just booted", () => {
+    const steps = files
+      .find((f) => f.file === "site-checks.yml")!
+      .jobs.find((j) => j.id === "lighthouse")!.steps;
+    const boot = steps.find(
+      (s) =>
+        s.name === "Boot the image on the host network and wait for health",
+    )!;
+    const render = steps.find(
+      (s) => s.name === "Render the sitemap in Chrome and Firefox",
+    );
+    expect(render?.index).toBe(boot.index + 1);
+    const runs = commandsOf(render!.code)
+      .map((c) => c.trim())
+      .filter((c) => c.includes("render-sitemap.mjs"));
+    expect(runs).toEqual([
+      "node scripts/ci/site-checks/render-sitemap.mjs --base http://localhost:3000 --browser chrome",
+      "node scripts/ci/site-checks/render-sitemap.mjs --base http://localhost:3000 --browser firefox",
+    ]);
+    expect(render!.code).toMatch(/^\s+set -euo pipefail$/m);
+  });
+
+  it("runs on a pull request that changes only the render script", () => {
+    expect(readWorkflow("site-checks.yml")).toMatch(
+      /^ {6}- scripts\/ci\/site-checks\/render-sitemap\.mjs$/m,
+    );
+  });
+
   it("matches every audited URL with exactly one group", () => {
     for (const u of urls) {
       const matching = rc.ci.assert.assertMatrix.filter((g) =>

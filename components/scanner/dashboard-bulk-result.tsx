@@ -4,7 +4,8 @@ import { ROUTES } from "@/lib/config/constants";
 
 interface DashboardBulkResultProps {
   result: {
-    total: number;
+    /** Every URL the request sent, the refused and the skipped included. */
+    submitted: number;
     successful: number;
     failed: number;
     skipped: number;
@@ -23,7 +24,7 @@ export function DashboardBulkResult({
 }: DashboardBulkResultProps) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3">
-      {/* "Scanned" was a lie. POST /api/v3/scan/bulk queues background jobs
+      {/* "Scanned" was a lie. POST /api/v4/scan/bulk queues background jobs
           and returns immediately, so this count is scans accepted, not scans
           finished: it hit its total the instant the request was
           acknowledged, while every scan was still running server-side, and
@@ -37,7 +38,7 @@ export function DashboardBulkResult({
             <span className="font-semibold tabular-nums">
               {result.successful}
             </span>{" "}
-            of <span className="tabular-nums">{result.total}</span> scans
+            of <span className="tabular-nums">{result.submitted}</span> scans
             queued. They appear in your history as each one finishes.
           </>
         )}

@@ -14,8 +14,8 @@
  * stopped before the support address. An admin composing a broadcast was
  * previewing a message that was not the one recipients received.
  *
- * The body blocks (heading, lead, button, callout, detail rows, code block,
- * severity chips) moved here for the same reason: they were private to
+ * The body blocks (heading, lead, button, note, detail rows, code block,
+ * severity strip) moved here for the same reason: they were private to
  * email.ts, so the admin preview hand-rolled an `<h1>` at a different font
  * weight than every real message used.
  *
@@ -40,11 +40,13 @@
  *  - The blue top bar is gone. A hairline border is the only card edge, and
  *    the brand shows up where it means something: the button, the links, the
  *    logo.
- *  - Detail rows have no gridlines and no outer border. They are a muted
- *    surface with a quiet label column and generous vertical rhythm, which is
- *    how the same information is drawn in the app.
- *  - Callouts are a tinted box with a hairline edge of the same hue, not a
- *    grey box with a coloured stripe down the side.
+ *  - Detail rows are a bordered panel with a hairline between rows and a quiet
+ *    label column, which is how the same information is drawn in the app.
+ *  - Notes are that same panel with a 3px rail in the message's tone, not a
+ *    box tinted red or amber from edge to edge.
+ *  - Severity counts are a proportional bar with a dot, a number and a word
+ *    per severity (never colour alone), and findings are stacked rows with a
+ *    rail, not a row of outlined chips and a bulleted list.
  *  - The footer is one sentence and one row of quiet links, not a weak
  *    outlined button over three lines of grey text.
  *
@@ -160,10 +162,11 @@ const PALETTE = {
   textMuted: BRAND.textMuted,
   textFaint: BRAND.textFaint,
   // The button is the app's own primary button: --primary (#60a5fa) under
-  // near-black text, 7.6:1. It was white on #3b82f6 (3.68:1) and, for the
-  // "bad" accent, white on #fca5a5 (1.9:1), both under AA for 15px text.
+  // near-black text, 7.6:1, and it is the only fill a button ever has. A
+  // salmon "danger" variant used to exist for the critical-findings mail; it
+  // was off-brand, and the owner's rule is one button text on every filled
+  // button.
   button: BRAND.primaryLight,
-  buttonBad: BRAND.dangerLight,
   onButton: BRAND.bg,
   primaryText: BRAND.primaryLight,
   success: BRAND.successLight,
@@ -171,24 +174,23 @@ const PALETTE = {
   warning: BRAND.warningLight,
   danger: BRAND.dangerLight,
   dangerBg: BRAND.dangerBg,
-  callout: BRAND.callout,
   severity: BRAND.severity,
 } as const;
 
 /**
  * The spacing and radius scale, in one place so a block cannot invent a
  * seventh value. STYLE.md's radius ladder in email terms: the card is the
- * panel (12), a detail group or callout is the card (8), the button is a
- * control (6), a chip is a pill. Nothing nested ever gets a larger radius
+ * panel (12), a detail group, note or finding list is the card (10), the
+ * button is a control (6), the severity bar is a pill. Nothing nested ever gets a larger radius
  * than what contains it.
  */
-const R = { card: "12px", block: "8px", control: "6px", pill: "999px" };
+const R = { card: "12px", block: "10px", control: "6px", pill: "999px" };
 
 /** Vertical rhythm between blocks, and the card's own padding. */
 const SPACE = {
   /** Gap under a block that another block follows. */
-  block: "22px",
-  cardPad: "32px 36px 34px 36px",
+  block: "20px",
+  cardPad: "30px 36px 32px 36px",
   shellPad: "32px 16px",
 };
 
@@ -203,6 +205,9 @@ const C = {
   card: "v-card",
   panel: "v-panel",
   heading: "v-h",
+  // Bright body text that is not a heading. The heading class carries the
+  // phone font-size, so a lead or a value that wore it would shrink with it.
+  text: "v-tx",
   body: "v-t",
   faint: "v-t2",
   link: "v-a",
@@ -245,9 +250,32 @@ function accentClass(name: string): string {
   return `v-ac-${name}`;
 }
 
-/** The tinted-surface class for a callout, which dark mode repaints. */
-function calloutClass(accent: EmailAccent): string {
-  return `v-cl-${accent}`;
+/**
+ * The colour of a filled edge bar (a note's left edge, a finding row's
+ * severity rail). A bar is a cell background, so Outlook.com's rewrite
+ * repaints it through its own class rather than the text-colour one above.
+ */
+function fillClass(name: string): string {
+  return `v-fl-${name}`;
+}
+
+/**
+ * A note's edge. It is a bar of fill, not text, so it takes the severity ramp's
+ * red and amber (the same two the findings' rails use) instead of the paler
+ * text accents: a salmon block is exactly what the owner called off-brand on
+ * the button. Neutral is a rule, not a hue.
+ */
+function noteEdge(accent: EmailAccent): string {
+  switch (accent) {
+    case "bad":
+      return BRAND.severityCriticalOnRaised;
+    case "warn":
+      return BRAND.severity.medium;
+    case "neutral":
+      return PALETTE.borderStrong;
+    default:
+      return ACCENTS[accent].light;
+  }
 }
 
 /** Class + inline colour for an accent, ready to drop into an element. */
@@ -283,35 +311,31 @@ function darkRules(prefix: string): string {
         `${p(accentClass(name))}{color:${v.dark}!important;border-color:${v.dark}!important}`,
     )
     .join("");
-  const calloutRules = (
-    Object.entries(BRAND.callout) as [
-      EmailAccent,
-      { bg: string; edge: string },
-    ][]
-  )
-    .map(
+  const fillRules = [
+    ...(Object.keys(ACCENTS) as EmailAccent[]).map(
+      (name) =>
+        `${p(fillClass(name))}{background-color:${noteEdge(name)}!important}`,
+    ),
+    ...(Object.entries(SEVERITIES) as [EmailSeverity, { dark: string }][]).map(
       ([name, v]) =>
-        `${p(calloutClass(name))}{background-color:${v.bg}!important;border-color:${v.edge}!important}`,
-    )
-    .join("");
+        `${p(fillClass(name))}{background-color:${v.dark}!important}`,
+    ),
+  ].join("");
   return [
     `${prefix}body,${p(C.canvas)}{background-color:${BRAND.bg}!important}`,
     `${p(C.card)}{background-color:${BRAND.surface}!important;border-color:${BRAND.border}!important}`,
     `${p(C.panel)}{background-color:${BRAND.surfaceRaised}!important;border-color:${BRAND.border}!important}`,
-    `${p(C.heading)}{color:${BRAND.text}!important}`,
+    `${p(C.heading)},${p(C.text)}{color:${BRAND.text}!important}`,
     `${p(C.body)}{color:${BRAND.textMuted}!important}`,
     `${p(C.faint)}{color:${BRAND.textFaint}!important}`,
     `${p(C.link)}{color:${BRAND.primaryLight}!important}`,
     `${p(C.rule)}{border-color:${BRAND.border}!important}`,
-    // The quote rule is the one edge that has to stay visible on its own,
-    // with no fill behind it, so it takes the stronger of the two.
-    `${p("v-qr")}{border-color:${BRAND.borderStrong}!important}`,
     `${p(C.button)}{background-color:${BRAND.primaryLight}!important;color:${BRAND.bg}!important}`,
     `${p("v-tint-ok")}{background-color:${BRAND.successBg}!important}`,
     `${p("v-tint-bad")}{background-color:${BRAND.dangerBg}!important}`,
     accentRules,
     severityRules,
-    calloutRules,
+    fillRules,
   ].join("");
 }
 
@@ -333,21 +357,26 @@ function styleBlock(): string {
     // they were set to.
     "a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font-size:inherit!important;font-family:inherit!important;font-weight:inherit!important;line-height:inherit!important}",
     "@media only screen and (max-width:600px){",
-    ".v-shell{padding:20px 10px!important}",
-    ".v-card{padding:26px 22px 28px 22px!important}",
+    ".v-shell{padding:12px 8px!important}",
+    ".v-card{padding:24px 20px 26px 20px!important}",
     ".v-w{width:100%!important}",
-    // A 132px label column next to a long value is unreadable at 320px, so
+    "h1.v-h{font-size:21px!important}",
+    // A 128px label column next to a long value is unreadable at 320px, so
     // label and value stack instead. The value loses its own top padding so
-    // it sits under its label rather than a row-gap away from it.
-    ".v-dt,.v-dd{display:block!important;width:100%!important;padding-left:0!important;padding-right:0!important}",
-    ".v-dt{padding-bottom:2px!important}",
-    ".v-dd{padding-top:0!important}",
+    // it sits under its label rather than a row-gap away from it, and the
+    // row divider moves to the label (the top of the stacked pair).
+    ".v-dt,.v-dd{box-sizing:border-box;display:block!important;width:100%!important;padding-left:16px!important;padding-right:16px!important}",
+    ".v-dt{padding-top:12px!important;padding-bottom:0!important}",
+    ".v-dd{padding-top:2px!important;padding-bottom:12px!important;border-top:0!important}",
     // Full-bleed button on a phone. `display:block` on the anchor alone did
     // nothing here, which is what shipped: the anchor filled a cell inside a
     // shrink-to-fit table, so it stayed exactly as wide as its own label. The
     // wrapper table has to be told to span first.
     ".v-btnw{width:100%!important}",
-    ".v-btn a{display:block!important;text-align:center!important}",
+    ".v-btn a{display:block!important;text-align:center!important;padding-left:0!important;padding-right:0!important}",
+    // A severity count and its word sit on one line on a desktop and stack on
+    // a phone, where five columns of "N Critical" do not fit in 280px.
+    ".sv-l{display:block!important;margin-top:1px}",
     "}",
     // No prefers-color-scheme block: the baseline is already dark, so it
     // would emit every rule a second time to no effect.
@@ -371,27 +400,23 @@ function styleBlock(): string {
  * wordmark below is 600 for the same reason.
  */
 export function emailHeading(text: string): string {
-  return `<h1 class="${C.heading}" style="margin:0 0 12px 0;font-family:${SANS_STACK};font-size:22px;line-height:1.32;font-weight:600;color:${PALETTE.text};letter-spacing:-0.3px;word-break:break-word;mso-line-height-rule:exactly;">${text}</h1>`;
+  return `<h1 class="${C.heading}" style="margin:0 0 12px 0;font-family:${SANS_STACK};font-size:22px;line-height:1.28;font-weight:600;color:${PALETTE.text};letter-spacing:-0.3px;word-break:break-word;mso-line-height-rule:exactly;">${text}</h1>`;
 }
 
 /**
- * The sentence under the heading. A step larger than body copy, which is the
- * only thing separating it from a paragraph: both are muted, so a lead set at
- * the same size as what follows it was not leading anything.
+ * The sentence under the heading, in the foreground colour: it is the one
+ * sentence that says what happened, and the muted paragraphs after it are the
+ * detail. It was a muted 16px, which read as a second paragraph and left the
+ * heading with nothing to lead into.
  */
 export function emailLead(text: string): string {
-  return `<p class="${C.body}" style="margin:0 0 ${SPACE.block} 0;font-family:${SANS_STACK};font-size:16px;color:${PALETTE.textMuted};line-height:1.62;word-break:break-word;mso-line-height-rule:exactly;">${text}</p>`;
+  return `<p class="${C.text}" style="margin:0 0 22px 0;font-family:${SANS_STACK};font-size:15px;color:${PALETTE.text};line-height:1.6;word-break:break-word;mso-line-height-rule:exactly;">${text}</p>`;
 }
 
 export function emailParagraph(text: string): string {
-  return `<p class="${C.body}" style="margin:0 0 20px 0;font-family:${SANS_STACK};font-size:15px;color:${PALETTE.textMuted};line-height:1.65;word-break:break-word;mso-line-height-rule:exactly;">${text}</p>`;
+  return `<p class="${C.body}" style="margin:0 0 18px 0;font-family:${SANS_STACK};font-size:14px;color:${PALETTE.textMuted};line-height:1.65;word-break:break-word;mso-line-height-rule:exactly;">${text}</p>`;
 }
 
-/**
- * A block of already-built HTML in body-copy styling. The admin broadcast
- * composer's only content block: an admin writes markup, and this gives it the
- * same colour, size and dark-mode behaviour as a real template's prose.
- */
 /**
  * A plain bulleted list in body-copy styling: the colour, dark-mode class hook
  * and word breaking every other body block has. The campaign builder
@@ -400,27 +425,45 @@ export function emailParagraph(text: string): string {
  */
 export function emailBulletList(items: string[]): string {
   if (items.length === 0) return "";
-  return `<ul class="${C.body}" style="margin:0 0 20px 0;padding-left:20px;font-family:${SANS_STACK};color:${PALETTE.textMuted};">${items
+  return `<ul class="${C.body}" style="margin:0 0 ${SPACE.block} 0;padding-left:20px;font-family:${SANS_STACK};color:${PALETTE.textMuted};">${items
     .map(
       (item) =>
-        `<li class="${C.body}" style="margin:0 0 8px 0;font-size:15px;line-height:1.65;color:${PALETTE.textMuted};word-break:break-word;">${escapeHtml(item)}</li>`,
+        `<li class="${C.body}" style="margin:0 0 6px 0;font-size:14px;line-height:1.6;color:${PALETTE.textMuted};word-break:break-word;">${escapeHtml(item)}</li>`,
     )
     .join("")}</ul>`;
 }
 
-export function emailProse(html: string): string {
-  return `<div class="${C.body}" style="font-family:${SANS_STACK};font-size:15px;color:${PALETTE.textMuted};line-height:1.65;word-break:break-word;">${html}</div>`;
+/**
+ * A block of already-built HTML in body-copy styling. The admin broadcast
+ * composer's only content block: an admin writes markup, and this gives it the
+ * same colour, size and dark-mode behaviour as a real template's prose.
+ */
+export function emailProse(
+  html: string,
+  tone: "muted" | "bright" = "muted",
+): string {
+  const bright = tone === "bright";
+  return `<div class="${bright ? C.text : C.body}" style="font-family:${SANS_STACK};font-size:${bright ? "14.5px" : "15px"};color:${bright ? PALETTE.text : PALETTE.textMuted};line-height:1.65;word-break:break-word;">${html}</div>`;
 }
 
 /**
- * Emphasis inside a lead or paragraph, in the heading colour.
+ * Emphasis inside a lead or paragraph, in the foreground colour.
  *
  * The blocks it sits in break long words (word-break:break-word) because this
  * is usually a URL, hostname or email address: a scanned URL with no break
  * point held the whole message wider than a 320px phone.
  */
 export function emailStrong(text: string): string {
-  return `<strong class="${C.heading}" style="color:${PALETTE.text};font-weight:600;">${text}</strong>`;
+  return `<strong class="${C.text}" style="color:${PALETTE.text};font-weight:600;">${text}</strong>`;
+}
+
+/**
+ * A hostname or URL inside a sentence or a heading, in the monospace stack at
+ * a hair under the surrounding size so it does not look larger than the words
+ * around it. Already-escaped HTML in, like the other inline blocks.
+ */
+export function emailMono(html: string): string {
+  return `<span style="font-family:${MONO_STACK};font-size:0.93em;">${html}</span>`;
 }
 
 /**
@@ -442,13 +485,15 @@ export function emailQuiet(text: string): string {
  * one more field of exported data. A blockquote rule is the oldest convention
  * there is for "this text is not ours" and it costs no surface.
  *
- * The rule is `border`, the neutral container colour, not an accent: this is
- * not the coloured stripe the callouts used to carry.
+ * The rule is a 3px cell of the neutral edge colour rather than a border, the
+ * same construction as a note's edge: Word paints a cell background reliably
+ * and a one-sided cell border only sometimes.
  */
 export function emailQuote(label: string, inner: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
       <tr>
-        <td class="v-qr" style="border-left:2px solid ${PALETTE.borderStrong};padding:1px 0 1px 16px;">
+        <td width="3" class="${fillClass("neutral")}" bgcolor="${PALETTE.borderStrong}" style="width:3px;background-color:${PALETTE.borderStrong};font-size:0;line-height:0;">&nbsp;</td>
+        <td style="padding:2px 0 2px 16px;">
           <p class="${C.faint}" style="margin:0 0 8px 0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};letter-spacing:0.2px;">${label}</p>
           ${inner}
         </td>
@@ -466,7 +511,7 @@ export function emailQuote(label: string, inner: string): string {
  * attribute anyway.
  */
 export function emailLink(href: string, text: string): string {
-  return `<a href="${escapeHtml(href)}" class="${C.link}" style="color:${PALETTE.primaryText};text-decoration:underline;">${text}</a>`;
+  return `<a href="${escapeHtml(href)}" class="${C.link}" style="color:${PALETTE.primaryText};text-decoration:underline;text-underline-offset:2px;">${text}</a>`;
 }
 
 /**
@@ -474,6 +519,11 @@ export function emailLink(href: string, text: string): string {
  *
  * Left-aligned with the body copy on purpose: it reads like a next step in a
  * sentence, not a centered marketing banner.
+ *
+ * There is one fill, the brand blue under near-black text. The critical
+ * findings mail used to ask for a salmon one with white text (1.9:1); every
+ * filled button in the product now shares one text colour, so the mail has no
+ * second variant to ask for.
  *
  * Two renderings, and only one of them is ever shown. Word (Outlook 2016-2021)
  * drops `border-radius` on an anchor and will not paint a background on an
@@ -485,22 +535,16 @@ export function emailLink(href: string, text: string): string {
  * horizontal padding. Being a few pixels wide is invisible; being narrow would
  * clip the label, so the estimate rounds up and floors at 168.
  */
-export function emailButton(
-  href: string,
-  label: string,
-  accent: "brand" | "bad" = "brand",
-): string {
-  const bg = accent === "bad" ? PALETTE.buttonBad : PALETTE.button;
-  // The dark override belongs on the cell and the label, which are the two
-  // things that actually paint, and only on the brand button: the danger red
-  // reads correctly on both grounds and does not want repainting. The wrapper
-  // table carried the class and the cell did not, which left the cell on the
-  // light blue behind an anchor that had switched to the dark one.
-  const cls = accent === "bad" ? "" : ` class="${C.button}"`;
+export function emailButton(href: string, label: string): string {
+  const bg = PALETTE.button;
   const safeHref = escapeHtml(href);
   const vmlWidth = Math.max(168, Math.ceil(label.length * 8.6) + 56);
+  // The dark override belongs on the cell and the label, the two things that
+  // actually paint. The wrapper table carried the class and the cell did not,
+  // which left the cell on the light blue behind an anchor that had switched
+  // to the dark one.
   return `
-    <div style="margin:6px 0 24px 0;">
+    <div style="margin:6px 0 22px 0;">
       <!--[if mso]>
       <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${safeHref}" style="height:46px;v-text-anchor:middle;width:${vmlWidth}px;" arcsize="14%" stroke="f" fillcolor="${bg}">
         <w:anchorlock/>
@@ -510,8 +554,8 @@ export function emailButton(
       <!--[if !mso]><!-->
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="v-btnw" style="border-collapse:separate;">
         <tr>
-          <td bgcolor="${bg}"${cls} style="border-radius:${R.control};background-color:${bg};">
-            <a href="${safeHref}"${cls} style="display:inline-block;padding:13px 28px;background-color:${bg};color:${PALETTE.onButton};font-family:${SANS_STACK};font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;border-radius:${R.control};">${label}</a>
+          <td bgcolor="${bg}" class="${C.button}" style="border-radius:${R.control};background-color:${bg};">
+            <a href="${safeHref}" class="${C.button}" style="display:inline-block;padding:13px 24px;background-color:${bg};color:${PALETTE.onButton};font-family:${SANS_STACK};font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;border-radius:${R.control};">${label}</a>
           </td>
         </tr>
       </table>
@@ -535,29 +579,31 @@ export function emailFallbackLink(
   label: string = enEmail.layout.fallbackLink,
 ): string {
   return `
-    <p class="${C.faint}" style="margin:0 0 5px 0;font-family:${SANS_STACK};font-size:13px;color:${PALETTE.textFaint};line-height:1.6;">${label}</p>
-    <p class="${C.link}" style="margin:0;font-family:${MONO_STACK};font-size:12px;color:${PALETTE.primaryText};word-break:break-all;line-height:1.6;">${escapeHtml(url)}</p>`;
+    <p class="${C.faint}" style="margin:0 0 4px 0;font-family:${SANS_STACK};font-size:12.5px;color:${PALETTE.textFaint};line-height:1.6;">${label}</p>
+    <p class="${C.body}" style="margin:0 0 18px 0;font-family:${MONO_STACK};font-size:12px;color:${PALETTE.textMuted};word-break:break-all;line-height:1.6;">${escapeHtml(url)}</p>`;
 }
 
 /**
- * A quiet callout: a tinted box with a hairline edge of the same hue, and
- * prose, no bold question label. Use it for the genuinely useful aside
- * (expiry, "you can ignore this"), not a platitude.
+ * A quiet aside: a neutral panel with a 3px edge in the message's tone, and
+ * prose. Use it for the genuinely useful aside (expiry, "you can ignore
+ * this"), not a platitude.
  *
- * It used to be a grey box with a 3px accent bar down its left edge. On a
- * security notice that bar was `warning`, a dark orange that sat next to the
- * brand blue in the same message and matched nothing else in the product. A
- * tint plus an edge is how the in-app UI draws the same thing, and it lets the
- * hue read as a temperature rather than as a stripe.
+ * The tone lives on the edge only. It was a tinted box with a hairline of the
+ * same hue, and on a warning or a critical alert that read as a red block
+ * shouting from the middle of an otherwise calm message; the in-app UI draws
+ * the same thing as a panel with a coloured rail, and so does this.
+ *
+ * The rail is its own `<td>` with a background rather than a border on the
+ * panel cell: Word paints a cell background reliably and a one-sided border
+ * only sometimes. The panel cell has no left border, and its left corners are
+ * square so it meets the rail.
  */
 export function emailNote(text: string, accent: EmailAccent = "brand"): string {
-  const tint = PALETTE.callout[accent];
-  // Fill and edge live on the `<td>`, not on the `<table>`: Word paints a cell
-  // background and a cell border reliably and a table's only sometimes. The
-  // `bgcolor` attribute is the belt to that brace for the oldest clients.
+  const edge = noteEdge(accent);
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
       <tr>
-        <td class="${calloutClass(accent)}" bgcolor="${tint.bg}" style="background-color:${tint.bg};border:1px solid ${tint.edge};border-radius:${R.block};padding:14px 16px;">
+        <td width="3" class="${fillClass(accent)}" bgcolor="${edge}" style="width:3px;background-color:${edge};border-radius:3px 0 0 3px;font-size:0;line-height:0;">&nbsp;</td>
+        <td class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="background-color:${PALETTE.surfaceRaised};border:1px solid ${PALETTE.border};border-left:0;border-radius:0 ${R.block} ${R.block} 0;padding:13px 16px;">
           <span class="${C.body}" style="font-family:${SANS_STACK};font-size:14px;color:${PALETTE.textMuted};line-height:1.6;">${text}</span>
         </td>
       </tr>
@@ -587,13 +633,19 @@ function rowAccent(
   return { cls: accentClass(accent), color: sev.light };
 }
 
+/** A hairline above every row but the first. */
+function rowRule(index: number): string {
+  return index === 0 ? "" : `border-top:1px solid ${PALETTE.border};`;
+}
+
 /**
- * Label/value rows on a muted surface.
+ * Label/value rows in a bordered panel, a hairline between rows.
  *
- * No outer border and no row rules. The first version drew a 1px box with a
- * divider above every row after the first, which is a spreadsheet: three of
- * those stacked in one message read as exported data pasted into a mail rather
- * than as part of a written message. What separates rows now is space.
+ * The rules came back after a version without them: with only space between
+ * rows, a panel of six short facts ran together into one paragraph of
+ * label-shaped words, and the eye had no row to follow from a label to its
+ * value. They are hairlines in the panel's own border colour, not the
+ * spreadsheet grid the first version drew around every cell.
  *
  * Padding lives on a `<td>` and not on the `<table>`, because Word ignores
  * the latter and every Outlook was rendering these rows flush to the edge.
@@ -603,37 +655,32 @@ function rowAccent(
 export function emailDetailPanel(rows: EmailDetailRow[]): string {
   const body = rows
     .map((r, i) => {
-      const top = i === 0 ? "0" : "14px";
       const font = r.mono ? MONO_STACK : SANS_STACK;
       const a = rowAccent(r.accent);
+      const rule = rowRule(i);
       const hint = r.hint
         ? `<div class="${C.faint}" style="margin-top:4px;font-family:${MONO_STACK};font-size:11px;line-height:1.5;color:${PALETTE.textFaint};word-break:break-all;">${r.hint}</div>`
         : "";
       return `
         <tr>
-          <td class="v-dt ${C.faint}" style="padding:${top} 16px 0 0;color:${PALETTE.textFaint};font-family:${SANS_STACK};font-size:13px;line-height:1.5;width:132px;vertical-align:top;">${r.label}</td>
-          <td class="v-dd ${a ? a.cls : C.heading}" style="padding:${top} 0 0 0;color:${a ? a.color : PALETTE.text};font-family:${font};font-size:14px;font-weight:500;line-height:1.5;word-break:break-word;vertical-align:top;">${r.value}${hint}</td>
+          <td class="v-dt ${C.body} ${C.rule}" valign="top" width="128" style="width:128px;padding:10px 0 10px 16px;${rule}color:${PALETTE.textMuted};font-family:${SANS_STACK};font-size:13px;line-height:1.5;">${r.label}</td>
+          <td class="v-dd ${C.rule} ${a ? a.cls : C.text}" valign="top" style="padding:10px 16px 10px 8px;${rule}color:${a ? a.color : PALETTE.text};font-family:${font};font-size:${r.mono ? "13px" : "14px"};line-height:1.5;word-break:break-word;">${r.value}${hint}</td>
         </tr>`;
     })
     .join("");
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
-      <tr>
-        <td class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="background-color:${PALETTE.surfaceRaised};border-radius:${R.block};padding:18px 20px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${body}</table>
-        </td>
-      </tr>
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="margin:0 0 ${SPACE.block} 0;background-color:${PALETTE.surfaceRaised};border:1px solid ${PALETTE.border};border-radius:${R.block};">${body}
     </table>`;
 }
 
 /**
- * A titled panel wrapping arbitrary block content: the finding lists and the
- * admin change table. One shape for all three, which previously each built
- * their own panel with slightly different padding.
+ * A titled panel wrapping arbitrary block content: the admin change table and
+ * the campaign key lists. One shape for all of them, which previously each
+ * built their own panel with slightly different padding.
  */
 export function emailPanel(label: string, inner: string): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="margin:0 0 ${SPACE.block} 0;background-color:${PALETTE.surfaceRaised};border:1px solid ${PALETTE.border};border-radius:${R.block};">
       <tr>
-        <td class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="background-color:${PALETTE.surfaceRaised};border-radius:${R.block};padding:18px 20px;">
+        <td style="padding:16px 18px;">
           <p class="${C.faint}" style="margin:0 0 12px 0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};letter-spacing:0.2px;">${label}</p>
           ${inner}
         </td>
@@ -641,69 +688,189 @@ export function emailPanel(label: string, inner: string): string {
     </table>`;
 }
 
+/** One line of an `emailRowList`. Plain text: the block escapes it. */
+export interface EmailListRow {
+  /** Monospace, left: a hostname or a URL. */
+  name: string;
+  /** Muted, right-aligned: what happened to it. */
+  value: string;
+  /** The row did not produce a result, so its name is muted too. */
+  dim?: boolean;
+}
+
+/**
+ * Items with a result beside each, in one bordered panel with hairlines: the
+ * URLs of a bulk batch and what each came to. A bullet list gave the host and
+ * the count the same weight and the same line, so the counts could not be
+ * scanned down a column.
+ */
+export function emailRowList(rows: EmailListRow[]): string {
+  if (rows.length === 0) return "";
+  const body = rows
+    .map((r, i) => {
+      const rule = rowRule(i);
+      return `
+        <tr>
+          <td class="${r.dim ? C.body : C.text} ${C.rule}" style="padding:11px 16px;${rule}font-family:${MONO_STACK};font-size:13px;color:${r.dim ? PALETTE.textMuted : PALETTE.text};word-break:break-all;">${escapeHtml(r.name)}</td>
+          <td align="right" class="${C.body} ${C.rule}" style="padding:11px 16px;${rule}font-family:${SANS_STACK};font-size:13px;color:${PALETTE.textMuted};white-space:nowrap;">${escapeHtml(r.value)}</td>
+        </tr>`;
+    })
+    .join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="margin:0 0 ${SPACE.block} 0;background-color:${PALETTE.surfaceRaised};border:1px solid ${PALETTE.border};border-radius:${R.block};">${body}
+    </table>`;
+}
+
 /**
  * A one-time code, rendered big, centered, and letter-spaced so it's easy to
- * read off the screen and copy. The `text-indent` cancels the trailing gap
- * letter-spacing leaves after the last glyph, keeping the run visually
- * centered.
+ * read off the screen and copy, with an optional line under it for how long
+ * it works. The `padding-left` cancels the trailing gap letter-spacing leaves
+ * after the last glyph, keeping the run visually centered.
  */
-export function emailCodeBlock(code: string): string {
+export function emailCodeBlock(code: string, caption?: string): string {
+  const note = caption
+    ? `<div class="${C.body}" style="margin-top:10px;font-family:${SANS_STACK};font-size:12.5px;color:${PALETTE.textMuted};">${caption}</div>`
+    : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
       <tr>
-        <td align="center" class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="background-color:${PALETTE.surfaceRaised};border-radius:${R.block};padding:26px 16px;">
-          <div class="${C.link}" style="font-family:${MONO_STACK};font-size:30px;font-weight:600;letter-spacing:9px;text-indent:9px;color:${PALETTE.primaryText};line-height:1.2;mso-line-height-rule:exactly;">${escapeHtml(code)}</div>
+        <td align="center" class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="background-color:${PALETTE.surfaceRaised};border:1px solid ${PALETTE.border};border-radius:${R.block};padding:20px 12px;">
+          <div class="${C.text}" style="font-family:${MONO_STACK};font-size:32px;font-weight:600;letter-spacing:8px;padding-left:8px;color:${PALETTE.text};line-height:1.1;mso-line-height-rule:exactly;">${escapeHtml(code)}</div>
+          ${note}
         </td>
       </tr>
     </table>`;
 }
 
+const SEVERITY_ORDER: EmailSeverity[] = [
+  "critical",
+  "high",
+  "medium",
+  "low",
+  "info",
+];
+
+const SEVERITY_LABEL: Record<EmailSeverity, string> = {
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  info: "Info",
+};
+
 /**
- * One severity pill: an outlined chip. Empty when the count is zero, so a
- * chip row only shows the severities actually present.
+ * Severity counts as a proportional bar and a row of dot, number and word.
+ * The bar is the shape of the scan, and the row is what it is made of: the
+ * colour is never the only carrier, because every dot sits next to its own
+ * word and count. This replaced a row of outlined chips, which put a coloured
+ * border and a coloured word on every severity and so read as five alarms.
+ *
+ * It draws the severities present in `counts`, so a message that only knows
+ * about critical and high (a regression alert) shows those two columns rather
+ * than inventing zeros for the three it was never told about. A severity at
+ * zero is drawn hollow and faint, and gets no segment in the bar.
+ *
+ * `label` is the line above the bar ("12 findings in this scan"), already
+ * escaped. Under 600px the word drops under its number (`.sv-l`), because
+ * five "N Critical" columns do not fit in 280px.
  */
-function severityChip(severity: EmailSeverity, count: number): string {
-  if (count <= 0) return "";
-  const { light } = SEVERITIES[severity];
-  return `<span class="${accentClass(severity)}" style="display:inline-block;margin:0 2px 6px 0;padding:5px 11px;border:1px solid ${light};border-radius:${R.pill};font-family:${SANS_STACK};font-size:12px;font-weight:600;color:${light};white-space:nowrap;">${count} ${severity}</span>`;
-}
-
-export function severityChipRow(counts: {
-  critical?: number;
-  high?: number;
-  medium?: number;
-  low?: number;
-  info?: number;
-}): string {
-  const chips = (
-    ["critical", "high", "medium", "low", "info"] as EmailSeverity[]
-  )
-    .map((s) => severityChip(s, counts[s] ?? 0))
-    .filter(Boolean)
-    .join(" ");
-  // One cell of inline chips separated by spaces, so the row wraps. It was a
-  // cell per chip, and a table row never wraps: five chips held the message
-  // at about 410px, so a 320px or 360px phone scrolled sideways.
-  return chips
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;"><tr><td style="line-height:1.9;">${chips}</td></tr></table>`
-    : "";
-}
-
-/** One line of a finding list: a severity tag, a title, and optional context. */
-export function emailFindingItem(
-  severity: string,
-  title: string,
-  context?: string,
+export function severityStrip(
+  counts: Partial<Record<EmailSeverity, number>>,
+  label: string,
 ): string {
-  const key = (severity in SEVERITIES ? severity : "info") as EmailSeverity;
-  const { light } = SEVERITIES[key];
-  const trailer = context
-    ? ` <span class="${C.faint}" style="color:${PALETTE.textFaint};font-size:11px;">${context}</span>`
-    : "";
-  return `<li class="${C.body}" style="margin:0 0 8px 0;font-family:${SANS_STACK};font-size:13px;color:${PALETTE.textMuted};line-height:1.6;"><span class="${accentClass(key)}" style="display:inline-block;min-width:56px;font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:0.4px;color:${light};">${escapeHtml(severity)}</span> ${title}${trailer}</li>`;
+  const shown = SEVERITY_ORDER.filter((s) => counts[s] !== undefined);
+  const total = shown.reduce((sum, s) => sum + Math.max(0, counts[s] ?? 0), 0);
+
+  const present = shown.filter((s) => (counts[s] ?? 0) > 0);
+  // Whole percentages with a floor of 1, the last segment taking what is
+  // left, so the bar always sums to the track instead of being a pixel short.
+  let used = 0;
+  const segments = present.map((s, i) => {
+    const pct =
+      i === present.length - 1
+        ? Math.max(1, 100 - used)
+        : Math.max(1, Math.floor(((counts[s] ?? 0) / total) * 100));
+    used += pct;
+    return `<td width="${pct}%" height="6" class="${fillClass(s)}" bgcolor="${SEVERITIES[s].light}" style="height:6px;background-color:${SEVERITIES[s].light};font-size:0;line-height:0;">&nbsp;</td>`;
+  });
+  const bar =
+    present.length > 0
+      ? `<tr><td style="padding:0 0 11px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PALETTE.border}" style="background-color:${PALETTE.border};border-radius:${R.pill};"><tr>${segments.join(`<td width="2" style="width:2px;font-size:0;line-height:0;">&nbsp;</td>`)}</tr></table></td></tr>`
+      : "";
+
+  const cellWidth = Math.floor(100 / Math.max(1, shown.length));
+  const cells = shown.map((s) => {
+    const n = counts[s] ?? 0;
+    const empty = n <= 0;
+    const dotColor = empty ? PALETTE.textFaint : SEVERITIES[s].light;
+    const dotClass = empty ? C.faint : accentClass(s);
+    return `<td width="${cellWidth}%" valign="top" style="padding:0;font-family:${SANS_STACK};white-space:nowrap;"><span class="${dotClass}" style="font-size:14px;color:${dotColor};">${empty ? "&#9675;" : "&#9679;"}</span> <span class="${empty ? C.faint : C.text}" style="font-size:16px;font-weight:600;color:${empty ? PALETTE.textFaint : PALETTE.text};">${n}</span><span class="sv-l ${empty ? C.faint : C.body}" style="font-size:12.5px;color:${empty ? PALETTE.textFaint : PALETTE.textMuted};"> ${SEVERITY_LABEL[s]}</span></td>`;
+  });
+
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
+      <tr><td class="${C.body}" style="padding:0 0 9px 0;font-family:${SANS_STACK};font-size:13px;color:${PALETTE.textMuted};">${label}</td></tr>
+      ${bar}
+      <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cells.join("")}</tr></table></td></tr>
+    </table>`;
 }
 
-export function emailFindingList(items: string): string {
-  return `<ul style="margin:0;padding-left:18px;">${items}</ul>`;
+/** One finding in an `emailFindingRows` list. */
+export interface EmailFindingRow {
+  severity: string;
+  /** Already-escaped HTML. */
+  title: string;
+  /** Already-escaped HTML: the URL or host it was found on. Shown in mono. */
+  context?: string;
+}
+
+/**
+ * Findings as stacked rows in one bordered panel, under a title with the
+ * count. Each row has a 3px rail in its severity colour, the title, and one
+ * quiet line: a dot, the severity word and, when there is one, where it was
+ * found. The word is there so the rail is never the only thing that says how
+ * bad it is.
+ *
+ * It replaced a bulleted list inside a grey panel, whose severity tag was ten
+ * pixels of uppercase text and whose "context" was eleven pixels of faint grey
+ * trailing off the end of the title.
+ */
+export function emailFindingRows(
+  label: string,
+  count: number | string,
+  rows: EmailFindingRow[],
+): string {
+  const body = rows
+    .map((r, i) => {
+      const known = (SEVERITY_ORDER as string[]).includes(r.severity);
+      const key = (known ? r.severity : "info") as EmailSeverity;
+      const { light } = SEVERITIES[key];
+      const word = known ? SEVERITY_LABEL[key] : escapeHtml(r.severity);
+      const where = r.context
+        ? `&nbsp;&nbsp;<span style="font-family:${MONO_STACK};font-size:12px;">${r.context}</span>`
+        : "";
+      return `
+        <tr>
+          <td${i === 0 ? "" : ` style="border-top:1px solid ${PALETTE.border};"`} class="${C.rule}">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td width="3" class="${fillClass(key)}" bgcolor="${light}" style="width:3px;background-color:${light};font-size:0;line-height:0;">&nbsp;</td>
+                <td style="padding:12px 16px;">
+                  <div class="${C.text}" style="font-family:${SANS_STACK};font-size:14.5px;line-height:1.4;font-weight:600;color:${PALETTE.text};word-break:break-word;">${r.title}</div>
+                  <div class="${C.body}" style="margin-top:3px;font-family:${SANS_STACK};font-size:12.5px;line-height:1.5;color:${PALETTE.textMuted};word-break:break-word;"><span class="${accentClass(key)}" style="color:${light};font-size:14px;">&#9679;</span> ${word}${where}</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>`;
+    })
+    .join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
+      <tr><td class="${C.text}" style="padding:0 0 8px 0;font-family:${SANS_STACK};font-size:13px;font-weight:600;color:${PALETTE.text};">${label} ${emailQuiet(String(count))}</td></tr>
+      <tr>
+        <td>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${C.panel}" bgcolor="${PALETTE.surfaceRaised}" style="background-color:${PALETTE.surfaceRaised};border:1px solid ${PALETTE.border};border-radius:${R.block};">${body}
+          </table>
+        </td>
+      </tr>
+    </table>`;
 }
 
 /**
@@ -746,6 +913,12 @@ export interface EmailFooterCopy {
   /** Security and billing notices, which carry no opt-out. */
   reasonService: string;
   managePreferences: string;
+  /**
+   * "Sent to", before the recipient's address. Optional: it is new copy that
+   * has no catalog entry yet, so a caller that cannot translate it leaves it
+   * out and the line is not drawn in a language it was not written in.
+   */
+  sentTo?: string;
 }
 
 /** The English footer, for a caller with no translator (the admin preview). */
@@ -757,6 +930,7 @@ function englishFooter(appName: string): EmailFooterCopy {
     reasonAccount: withApp(enEmail.layout.reasonAccount),
     reasonService: withApp(enEmail.layout.reasonService),
     managePreferences: enEmail.layout.managePreferences,
+    sentTo: "Sent to",
   };
 }
 
@@ -785,6 +959,19 @@ export interface EmailLayoutInput {
   lang?: string;
   /** Defaults to English. */
   footer?: EmailFooterCopy;
+  /**
+   * What kind of message this is, shown right-aligned across from the logo
+   * ("Scan alert", "Billing"). Already-escaped HTML; none when empty.
+   */
+  label?: string;
+  /**
+   * Replaces the footer's generic reason with the one that names this
+   * message's own preference ("scan reports are on for your account").
+   * Already-escaped HTML; only used on mail that has a preferences link.
+   */
+  reasonHtml?: string;
+  /** The address it was sent to, printed under the links. Plain text. */
+  recipient?: string;
 }
 
 export function emailLayout({
@@ -798,13 +985,18 @@ export function emailLayout({
   title,
   lang = "en",
   footer = englishFooter(appName),
+  label = "",
+  reasonHtml,
+  recipient,
 }: EmailLayoutInput): string {
   const hostname = new URL(appUrl).hostname;
 
   // One style for every footer link, so the row reads as a row rather than as
-  // four differently-weighted things that happen to be blue.
+  // four differently-weighted things. They are the brand blue, underlined: a
+  // grey link in grey text was the one place in the message a reader could not
+  // tell what was clickable.
   const footLink = (href: string, text: string) =>
-    `<a href="${escapeHtml(href)}" class="${C.faint}" style="color:${PALETTE.textFaint};text-decoration:underline;white-space:nowrap;">${text}</a>`;
+    `<a href="${escapeHtml(href)}" class="${C.link}" style="color:${PALETTE.primaryText};text-decoration:underline;text-underline-offset:2px;white-space:nowrap;">${text}</a>`;
   // A gap and no separator glyph. Non-breaking spaces make it, because Word
   // drops padding on an inline element and a flex gap is not available here.
   // The ordinary spaces on either side are the row's only break opportunities:
@@ -821,8 +1013,16 @@ export function emailLayout({
   // opens a page about them would be the one-click opt-out they are
   // deliberately kept away from.
   const reasonLine = unsubscribeUrl
-    ? footer.reasonAccount
+    ? (reasonHtml ?? footer.reasonAccount)
     : footer.reasonService;
+  const sentToLine =
+    recipient && footer.sentTo
+      ? `
+              <p class="${C.faint}" style="margin:8px 0 0 0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};line-height:1.7;word-break:break-all;">${escapeHtml(footer.sentTo)} ${escapeHtml(recipient)}</p>`
+      : "";
+  const labelCell = label
+    ? `<td align="right" class="${C.faint}" style="font-family:${SANS_STACK};font-size:12.5px;color:${PALETTE.textFaint};">${label}</td>`
+    : "";
 
   // The preferences affordance used to be an outlined pseudo-button above
   // three lines of grey text carrying four links. It is a link in the link
@@ -859,7 +1059,7 @@ export function emailLayout({
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="v-w" style="width:600px;max-width:600px;">
           <tr>
             <td class="${C.card}" bgcolor="${PALETTE.surface}" style="background-color:${PALETTE.surface};border:1px solid ${PALETTE.border};border-radius:${R.card};padding:${SPACE.cardPad};">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px 0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px 0;">
                 <tr>
                   <td>
                     <a href="${appUrl}" class="${C.heading}" style="text-decoration:none;color:${PALETTE.text};">
@@ -867,6 +1067,7 @@ export function emailLayout({
                       <span class="${C.heading}" style="display:inline-block;vertical-align:middle;margin-left:9px;font-family:${MONO_STACK};font-size:16px;font-weight:600;letter-spacing:-0.3px;color:${PALETTE.text};">${escapeHtml(appName)}</span>
                     </a>
                   </td>
+                  ${labelCell}
                 </tr>
               </table>
               ${content}
@@ -874,12 +1075,12 @@ export function emailLayout({
           </tr>
           <tr>
             <td style="padding:22px 12px 0 12px;text-align:center;">
-              <p class="${C.faint}" style="margin:0 0 9px 0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};line-height:1.6;">
+              <p class="${C.faint}" style="margin:0 0 8px 0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};line-height:1.7;">
                 ${reasonLine}
               </p>
               <p class="${C.faint}" style="margin:0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};line-height:1.9;">
                 ${links}
-              </p>
+              </p>${sentToLine}
             </td>
           </tr>
         </table>

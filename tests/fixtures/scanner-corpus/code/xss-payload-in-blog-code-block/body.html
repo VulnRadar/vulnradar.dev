@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reflected XSS, explained</title>
+</head>
+<body>
+<main>
+<article><h1>Reflected XSS, explained</h1>
+<p>The classic proof is a search box that echoes its input:</p>
+<pre><code>https://shop.example/search?q=&lt;script&gt;alert(1)&lt;/script&gt;</code></pre>
+<p>If the page renders the parameter unescaped, the browser runs it. The same works with an attribute break-out:</p>
+<pre><code class="language-html">"&gt;&lt;img src=x onerror=alert(document.domain)&gt;</code></pre>
+<p>Escape on output, and set a CSP that refuses inline script.</p></article>
+</main>
+</body>
+</html>

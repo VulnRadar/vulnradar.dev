@@ -1,7 +1,7 @@
 /**
  * A provider button is a full-page navigation to the start route, so anything
  * that should survive the round trip has to be on that URL. Without
- * `&redirect=` every Google, GitHub or Discord sign-in landed on the dashboard
+ * `&redirect=` every GitHub or Discord sign-in landed on the dashboard
  * no matter which invitation or report sent the person to /login.
  *
  * OAuthButtons holds no state, so it can be called as a function and the real

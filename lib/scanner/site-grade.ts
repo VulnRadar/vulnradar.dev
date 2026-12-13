@@ -16,23 +16,32 @@
  * DERIVATION. Deliberately a pure function of `getDangerScore`, not a second
  * scoring system: a grade that could disagree with the danger score and the
  * safety rating shown next to it would be worse than no grade. The danger
- * score is already anchored to the safety tier (see its tierBase/tierCap in
+ * score is already anchored to the safety tier (see band() in
  * lib/scanner/safety-rating.ts), so the mapping below inherits that anchoring
  * exactly:
  *
- *   score  grade   what produces it
+ *   score  grade   what produces it (the golden rows in site-grade.test.ts)
  *   ─────  ─────   ────────────────────────────────────────────────────────
- *     0     A+     No findings at all.
- *    1-2    A      Informational or low findings only.
- *    3-4    B      Hardening gaps: missing best-practice headers and the like.
- *    5-6    C      Significant hardening gaps, or one exploitable medium.
- *    7-8    D      Exploitable high-severity issues.
- *    9-10   F      Critical exploitable vulnerabilities.
+ *     0     A+     Nothing above informational.
+ *    1-2    A      Low, informational or unclassified findings, or a few
+ *                  hardening gaps.
+ *    3-4    B      One or two exploitable mediums the scanner is sure of, or
+ *                  many hardening gaps.
+ *    5-6    C      Caution without a sure high or critical exploitable
+ *                  finding: several exploitable mediums, or the
+ *                  high-hardening count.
+ *    7-8    D      One sure high exploitable finding (caution), or two or more
+ *                  with no critical (unsafe).
+ *    9-10   F      A critical exploitable finding the scanner is sure of.
  *
  * Because the danger score caps a "safe" site at 4 and floors an "unsafe" one
  * at 8, a safe site can only ever grade A+, A or B; a caution site C or D; an
  * unsafe site D or F. No separate rule enforces that, and none should: it
  * falls out of the one score both surfaces already use.
+ *
+ * The curve is versioned (SCORE_VERSION in lib/scanner/score-findings.ts): a
+ * grade stored under an older curve is never compared with one from this
+ * curve.
  */
 
 import { getDangerScore } from "./safety-rating";
@@ -40,14 +49,17 @@ import type { Vulnerability } from "@/lib/scanner/types";
 
 export type SiteGrade = "A+" | "A" | "B" | "C" | "D" | "F";
 
-type GradeableFinding = Pick<Vulnerability, "aiVerdict" | "aiConfidence"> & {
+type GradeableFinding = Pick<
+  Vulnerability,
+  "aiVerdict" | "aiConfidence" | "confidenceFactors"
+> & {
+  id: string;
   severity: string;
-  title: string;
   confidence?: number;
 };
 
 /** Highest danger score each grade covers, in order. */
-const GRADE_THRESHOLDS: { maxScore: number; grade: SiteGrade }[] = [
+export const GRADE_THRESHOLDS: { maxScore: number; grade: SiteGrade }[] = [
   { maxScore: 0, grade: "A+" },
   { maxScore: 2, grade: "A" },
   { maxScore: 4, grade: "B" },
@@ -69,12 +81,12 @@ export function getSiteGrade(findings: GradeableFinding[]): SiteGrade {
  * host report. Kept beside the table above so the two cannot drift.
  */
 export const SITE_GRADE_SUMMARY: Record<SiteGrade, string> = {
-  "A+": "No issues found.",
-  A: "Informational findings only.",
-  B: "Hardening gaps: best-practice headers or settings are missing.",
-  C: "Significant hardening gaps, or one exploitable medium-severity issue.",
+  "A+": "No findings above informational.",
+  A: "Low-severity findings or a few hardening gaps only.",
+  B: "One or two exploitable medium-severity issues, or many hardening gaps.",
+  C: "Several exploitable medium-severity issues, or many high hardening gaps.",
   D: "Exploitable high-severity issues found.",
-  F: "Critical exploitable vulnerabilities found.",
+  F: "A critical exploitable vulnerability the scanner is sure of.",
 };
 
 /**

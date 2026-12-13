@@ -32,12 +32,12 @@ export default async function Layout({
         items={[
           { name: "Home", path: "/" },
           { name: "Docs", path: "/docs" },
-          { name: "GitHub Scanning", path: "/docs/github" },
+          { name: "Scanning a GitHub repo", path: "/docs/github" },
         ]}
         nonce={nonce}
       />
       <TechArticleStructuredData
-        title={"GitHub Scanning"}
+        title={"Scanning a GitHub repo"}
         description={DESCRIPTION}
         path="/docs/github"
         nonce={nonce}

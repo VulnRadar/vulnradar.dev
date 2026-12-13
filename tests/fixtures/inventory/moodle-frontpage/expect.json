@@ -1,0 +1,16 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Moodle",
+      "minConfidence": 95
+    },
+    {
+      "name": "PHP",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["WordPress", "Drupal", "Joomla"]
+}

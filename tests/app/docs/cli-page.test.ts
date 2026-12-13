@@ -63,7 +63,12 @@ describe("the example run", () => {
   })();
 
   it("uses the lines the CLI prints", () => {
-    expect(block).toContain(CLI_FACTS.startedLine(4821, "https://example.com"));
+    expect(block).toContain(
+      CLI_FACTS.startedLine(
+        "3f9a1c07b2d84e65a0c1d9e8f7b6a523",
+        "https://example.com",
+      ),
+    );
     expect(block.some((l) => l.startsWith("Scanning: "))).toBe(true);
     expect(block).toContain(CLI_FACTS.completeLine(counts));
   });
@@ -164,5 +169,22 @@ describe("the areas the app reports and the ones the CLI can name", () => {
       Object.keys(INCOMPLETE_LABELS).sort(),
       "update the CLI's INCOMPLETE_LABELS (VulnRadar/vulnradar-cli) and tests/fixtures/cli/facts.ts",
     ).toEqual([...CLI_FACTS.incompleteLabelKeys].sort());
+  });
+});
+
+describe("the CI section", () => {
+  const section = page.slice(page.indexOf('<DocsSection id="ci"'));
+  const flat = section.replace(/\s+/g, " ");
+
+  it("is one paragraph and a link to the CI guide", () => {
+    expect(section.match(/<p[ >]/g)).toHaveLength(1);
+    expect(section).not.toContain("<CodeBlock");
+    expect(section).toContain('href="/docs/ci"');
+  });
+
+  it("no longer sends the reader to a plain curl script in the API reference", () => {
+    expect(flat).not.toMatch(/plain curl script/);
+    expect(page).not.toContain('href="/docs/api"');
+    expect(page).not.toContain("upload-sarif");
   });
 });

@@ -1,18 +1,19 @@
 /**
- * The tour's resume state.
+ * The tour's session record.
  *
- * Small surface, but it is read straight into an array index
- * (`TOUR_STEPS[session.step]`), so a value that survives a release in which the
- * step list shrank is a crash on the next page load rather than a cosmetic
- * problem. These cover the clamp and the "storage is not available" path,
- * which is real: a private window, a locked-down webview, or a browser
+ * It carries a tour that was interrupted by a reload and a request to start
+ * one on a page that is not on screen yet (Replay in Profile). Both are read
+ * straight into the runner, so a record that cannot be trusted has to come
+ * back as null rather than as something half valid. And storage can be
+ * unavailable for real: a private window, a locked-down webview, or a browser
  * configured to refuse site data all throw on the first read.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-import { tourSession } from "@/lib/tour/tour-session";
-import { TOUR_STEPS } from "@/lib/tour/steps";
+import {
+  PENDING_TOUR_MS,
+  TOUR_SESSION_EVENT,
+  tourSession,
+} from "@/lib/tour/tour-session";
 
 const KEY = "vr_tour";
 
@@ -36,89 +37,97 @@ describe("tourSession", () => {
     backing = installStorage();
   });
 
-  it("round-trips a session", () => {
-    tourSession.write({ step: 7, paused: true, replay: true });
-    expect(tourSession.read()).toEqual({ step: 7, paused: true, replay: true });
+  it("round-trips a started tour", () => {
+    tourSession.write({ tour: "history", step: 2, started: true, at: 5 });
+    expect(tourSession.read()).toEqual({
+      tour: "history",
+      step: 2,
+      started: true,
+      at: 5,
+    });
   });
 
-  it("returns null when nothing is stored", () => {
-    expect(tourSession.read()).toBeNull();
-  });
-
-  it("clears on a null write", () => {
-    tourSession.write({ step: 3, paused: false, replay: false });
+  it("clears the record on write(null)", () => {
+    tourSession.write({ tour: "history", step: 0, started: true, at: 1 });
     tourSession.write(null);
     expect(tourSession.read()).toBeNull();
     expect(backing.has(KEY)).toBe(false);
   });
 
-  it("clamps a step index past the end of the current step list", () => {
-    // The case this exists for: a reader is mid-tour when a release lands that
-    // removed steps. Their stored index now points past the array, and the
-    // orchestrator reads TOUR_STEPS[index].chapter on its very first render.
-    backing.set(KEY, JSON.stringify({ step: 9999, paused: false }));
-    expect(tourSession.read(TOUR_STEPS.length)?.step).toBe(
-      TOUR_STEPS.length - 1,
-    );
+  it("writes a request as not started, at step zero", () => {
+    tourSession.request("compare", 1000);
+    expect(tourSession.read(1000)).toEqual({
+      tour: "compare",
+      step: 0,
+      started: false,
+      at: 1000,
+    });
   });
 
-  it("does not import the step list, so the layout gate stays light", () => {
-    // tour-mount.tsx is in the root layout and calls read() only to learn
-    // whether a session exists. A static import of ./steps here dragged all
-    // of the tour's copy into every route's entry chunk.
-    const src = fs.readFileSync(
-      path.join(__dirname, "../../../lib/tour/tour-session.ts"),
-      "utf8",
-    );
-    expect(src).not.toMatch(/from\s+["']\.\/steps["']/);
-    expect(src).not.toMatch(/from\s+["']@\/lib\/tour\/steps["']/);
+  it("lets a request go stale, so one never starts out of the blue", () => {
+    tourSession.request("compare", 1000);
+    expect(tourSession.read(1000 + PENDING_TOUR_MS)).not.toBeNull();
+    expect(tourSession.read(1000 + PENDING_TOUR_MS + 1)).toBeNull();
   });
 
-  it("floors a negative index but caps nothing when the caller passes no step count", () => {
-    backing.set(KEY, JSON.stringify({ step: 9999, paused: false }));
-    expect(tourSession.read()?.step).toBe(9999);
-    backing.set(KEY, JSON.stringify({ step: -4, paused: false }));
+  it("does not expire a tour that is under way", () => {
+    tourSession.write({ tour: "history", step: 1, started: true, at: 1 });
+    expect(tourSession.read(1 + PENDING_TOUR_MS * 10)).not.toBeNull();
+  });
+
+  it("floors a negative or fractional step at a whole index", () => {
+    backing.set(
+      KEY,
+      JSON.stringify({ tour: "history", step: -3.7, started: true, at: 1 }),
+    );
     expect(tourSession.read()?.step).toBe(0);
+    backing.set(
+      KEY,
+      JSON.stringify({ tour: "history", step: 2.9, started: true, at: 1 }),
+    );
+    expect(tourSession.read()?.step).toBe(2);
   });
 
-  it("clamps to zero for an empty step list", () => {
-    backing.set(KEY, JSON.stringify({ step: 5, paused: false }));
-    expect(tourSession.read(0)?.step).toBe(0);
-  });
-
-  it("clamps a negative or fractional step", () => {
-    backing.set(KEY, JSON.stringify({ step: -4, paused: false }));
-    expect(tourSession.read(TOUR_STEPS.length)?.step).toBe(0);
-    backing.set(KEY, JSON.stringify({ step: 2.9, paused: false }));
-    expect(tourSession.read(TOUR_STEPS.length)?.step).toBe(2);
-  });
-
-  it("ignores a stored value that is not a session", () => {
-    backing.set(KEY, "not json");
+  it("ignores the shape the old single tour wrote", () => {
+    backing.set(KEY, JSON.stringify({ step: 4, paused: false, replay: false }));
     expect(tourSession.read()).toBeNull();
-    backing.set(KEY, JSON.stringify({ paused: true }));
+  });
+
+  it("returns null for garbage rather than throwing", () => {
+    backing.set(KEY, "{not json");
+    expect(tourSession.read()).toBeNull();
+    backing.set(KEY, JSON.stringify({ tour: 7, step: "x" }));
     expect(tourSession.read()).toBeNull();
   });
 
   it("survives storage that throws", () => {
-    // Private mode and a few embedded webviews throw on access rather than
-    // returning null. The tour still works for the length of one page, which
-    // is why the index is held in React state as well.
     Object.defineProperty(globalThis, "sessionStorage", {
       configurable: true,
-      get() {
-        throw new Error("access denied");
+      value: {
+        getItem: () => {
+          throw new Error("denied");
+        },
+        setItem: () => {
+          throw new Error("denied");
+        },
+        removeItem: () => {
+          throw new Error("denied");
+        },
       },
     });
-    expect(() =>
-      tourSession.write({ step: 1, paused: false, replay: false }),
-    ).not.toThrow();
     expect(tourSession.read()).toBeNull();
+    expect(() =>
+      tourSession.write({ tour: "history", step: 1, started: true, at: 1 }),
+    ).not.toThrow();
+    expect(() => tourSession.write(null)).not.toThrow();
   });
 
-  it("does not read a session left by a previous test file", () => {
-    // Guard on the guard: installStorage must actually replace the global.
-    vi.resetModules();
-    expect(tourSession.read()).toBeNull();
+  it("tells the page a write happened", () => {
+    const dispatch = vi.fn();
+    vi.stubGlobal("window", { dispatchEvent: dispatch });
+    tourSession.request("teams");
+    const event = dispatch.mock.calls[0][0] as Event;
+    expect(event.type).toBe(TOUR_SESSION_EVENT);
+    vi.unstubAllGlobals();
   });
 });

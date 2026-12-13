@@ -42,7 +42,14 @@ import {
   scoreFindings,
   scoreMeta,
 } from "./score-findings";
-import type { Vulnerability } from "./types";
+import { chosenTarget, splitNotApplicable } from "./scan-profile";
+import type {
+  Category,
+  NotApplicableFinding,
+  ScanTarget,
+  TargetType,
+  Vulnerability,
+} from "./types";
 
 function parseFindings(raw: unknown): Vulnerability[] {
   if (Array.isArray(raw)) return raw as Vulnerability[];
@@ -133,7 +140,12 @@ export async function recomputeScanScore(
     const score = scoreFindings(allFindings, suppressed, {
       incomplete: resultMetaIsIncomplete(result_meta),
     });
-    const meta = scoreMeta(score);
+    // A scan whose findings carry no reasons was scored on the registry's old
+    // per-type numbers; stamping it with the current curve would let it into
+    // the benchmark and the previous-grade line as if it were comparable.
+    const { scoreVersion, ...meta } = scoreMeta(score);
+    const current = allFindings.some((f) => f.confidenceFactors?.length);
+    const merged = current ? { ...meta, scoreVersion } : meta;
 
     await pool.query(
       `UPDATE scan_history
@@ -148,7 +160,7 @@ export async function recomputeScanScore(
       // shows "5 findings" over a breakdown summing to 4.
       [
         JSON.stringify(score.summary),
-        JSON.stringify(meta),
+        JSON.stringify(merged),
         scanHistoryId,
         score.findingsCount,
         callerUserId,
@@ -176,7 +188,7 @@ export async function recomputeScanScore(
         JSON.stringify(score.activeFindings),
         JSON.stringify(computeAutoTags(score.activeFindings)),
         scanHistoryId,
-        JSON.stringify(meta),
+        JSON.stringify(merged),
       ],
     );
   } catch (err) {
@@ -184,5 +196,157 @@ export async function recomputeScanScore(
       "[recompute-scan-score] Failed to recompute (non-fatal):",
       err instanceof Error ? err.message : err,
     );
+  }
+}
+
+/**
+ * One entry per finding id, the pages of both merged. A crawl merges its
+ * counted findings and its set-aside ones separately, page by page, and the
+ * merged id is page-neutral, so a header missing on an HTML page (kept) and
+ * on a JSON page (set aside) arrives in both lists under one id.
+ * shortcut: two single-page instances carry no affectedPages to merge, so the
+ * first page's instance stands for both; upgrade if a crawl ever stores the
+ * page on a merged finding.
+ */
+function oncePerId(list: readonly Vulnerability[]): Vulnerability[] {
+  const byId = new Map<string, Vulnerability>();
+  for (const finding of list) {
+    const seen = byId.get(finding.id);
+    if (!seen) {
+      byId.set(finding.id, finding);
+      continue;
+    }
+    const pages = [
+      ...new Set([
+        ...(seen.affectedPages ?? []),
+        ...(finding.affectedPages ?? []),
+      ]),
+    ];
+    if (pages.length > 0)
+      byId.set(finding.id, { ...seen, affectedPages: pages });
+  }
+  return [...byId.values()];
+}
+
+export interface ApplyTargetTypeResult {
+  /**
+   * Categories the scan skipped under the type it ran as, which the new type
+   * would run. Only a new scan can run them, so the result can offer one.
+   */
+  notRun: Category[];
+}
+
+/**
+ * Grades a finished scan as another kind of target, for a person who knows
+ * better than the classifier (lib/scanner/target-type.ts). The findings and
+ * result_meta.notApplicable are split again with the new type's profile and
+ * the score recomputed with the current curve, so a framing header set aside
+ * on a scan read as an API counts again once the person calls it a website,
+ * without a new scan. The classifier's own answer is kept as `detected`.
+ *
+ * One transaction, with the row locked, so two changes cannot interleave and
+ * leave the findings and the set-aside list each holding half. Only the
+ * caller's own row changes: host_reputation keeps what the scan found until
+ * the next scan, as a public verdict is not one account's call.
+ *
+ * Null when the scan is not the caller's or not completed.
+ */
+export async function applyTargetType(
+  scanHistoryId: number,
+  type: TargetType,
+  callerUserId: number,
+): Promise<ApplyTargetTypeResult | null> {
+  const tx = await pool.connect();
+  try {
+    await tx.query("BEGIN");
+    const { rows } = await tx.query<{
+      findings: unknown;
+      result_meta: Record<string, unknown> | null;
+    }>(
+      `SELECT findings, result_meta FROM scan_history
+        WHERE id = $1 AND user_id = $2 AND status = 'completed'
+        FOR UPDATE`,
+      [scanHistoryId, callerUserId],
+    );
+    if (rows.length === 0) {
+      await tx.query("ROLLBACK");
+      return null;
+    }
+    const meta = rows[0].result_meta ?? {};
+    const previous = meta.target as ScanTarget | undefined;
+    const setAside = Array.isArray(meta.notApplicable)
+      ? (meta.notApplicable as NotApplicableFinding[])
+      : [];
+    const detected = previous
+      ? (previous.detected ?? {
+          type: previous.type,
+          confidence: previous.confidence,
+        })
+      : undefined;
+    const { target, profile } = chosenTarget(type, detected);
+    const { findings, notApplicable } = splitNotApplicable(
+      oncePerId([
+        ...parseFindings(rows[0].findings),
+        ...setAside.map((na) => na.finding),
+      ]),
+      profile,
+    );
+
+    // What the scan really left out, as execute-scan recorded it. The
+    // classifier's answer cannot say: a type chosen at scan time ran its own
+    // profile, a crawl never skips a category, and a host first read as
+    // unreachable ran everything before DNS called it mail-only.
+    const skipped = Array.isArray(meta.skippedCategories)
+      ? (meta.skippedCategories as Category[])
+      : [];
+    const notRun = skipped.filter((c) => !profile.skipCategories.includes(c));
+
+    const fpRes = await tx.query<{ finding_id: string }>(
+      `SELECT finding_id FROM scan_finding_feedback
+       WHERE user_id = $1 AND verdict = 'false_positive'
+         AND ${HUMAN_FEEDBACK_SQL}`,
+      [callerUserId],
+    );
+    const score = scoreFindings(
+      findings,
+      new Set(fpRes.rows.map((r) => r.finding_id)),
+      { incomplete: resultMetaIsIncomplete(meta) },
+    );
+    const { scoreVersion, ...scored } = scoreMeta(score);
+    const merged = {
+      ...scored,
+      ...(findings.some((f) => f.confidenceFactors?.length)
+        ? { scoreVersion }
+        : {}),
+      target,
+      ...(notApplicable.length > 0 ? { notApplicable } : {}),
+    };
+
+    await tx.query(
+      `UPDATE scan_history
+          SET findings = $1,
+              summary = $2,
+              findings_count = $3,
+              target_type = $4,
+              target_type_source = 'user',
+              result_meta = (COALESCE(result_meta, '{}'::jsonb) - 'notApplicable') || $5::jsonb
+        WHERE id = $6 AND user_id = $7`,
+      [
+        JSON.stringify(findings),
+        JSON.stringify(score.summary),
+        score.findingsCount,
+        type,
+        JSON.stringify(merged),
+        scanHistoryId,
+        callerUserId,
+      ],
+    );
+    await tx.query("COMMIT");
+    return { notRun };
+  } catch (err) {
+    await tx.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    tx.release();
   }
 }

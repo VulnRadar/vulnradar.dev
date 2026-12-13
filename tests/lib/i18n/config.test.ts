@@ -2,8 +2,8 @@
  * Which language a reader gets (lib/i18n/config.ts).
  *
  * There are no locale-prefixed URLs, so this negotiation IS the routing: the
- * account's saved setting, then the browser's cookie, then Accept-Language,
- * then English.
+ * browser's cookie (which carries the account's saved setting), then
+ * Accept-Language, then English.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -46,26 +46,16 @@ describe("negotiateLocale", () => {
 });
 
 describe("resolveLocale", () => {
-  it("prefers the account's own setting over everything else", () => {
-    expect(
-      resolveLocale({ saved: "ja", cookie: "fr", acceptLanguage: "de" }),
-    ).toBe("ja");
-  });
-
-  it("uses the cookie for a reader with no account setting", () => {
-    expect(
-      resolveLocale({ saved: null, cookie: "fr", acceptLanguage: "de" }),
-    ).toBe("fr");
+  it("uses the cookie, which is where the account's setting arrives", () => {
+    expect(resolveLocale({ cookie: "fr", acceptLanguage: "de" })).toBe("fr");
   });
 
   it("asks the browser when nothing has been chosen", () => {
     expect(resolveLocale({ acceptLanguage: "de-AT,de;q=0.9" })).toBe("de");
   });
 
-  it("ignores a saved or stored value that is not a language we have", () => {
-    expect(
-      resolveLocale({ saved: "klingon", cookie: "nope", acceptLanguage: "es" }),
-    ).toBe("es");
+  it("ignores a cookie that is not a language we have", () => {
+    expect(resolveLocale({ cookie: "nope", acceptLanguage: "es" })).toBe("es");
   });
 });
 

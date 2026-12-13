@@ -38,6 +38,17 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 
+// The hint keeps its own useState, and it renders after the section's, so
+// without this stub "the section's last useState" below would be the hint's.
+vi.mock("@/components/shared/info-hint", () => ({
+  InfoHint: () => null,
+}));
+
+// The presets row keeps its own state too, and renders after the section's.
+vi.mock("@/components/profile/tabs/developer/webhook-presets", () => ({
+  WebhookPresets: () => null,
+}));
+
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {
@@ -123,7 +134,9 @@ describe("the dialog opens on the saved webhook", () => {
     expect(html).toContain('for="edit-webhook-url"');
     expect(html).toContain('type="url"');
     expect(html).toContain('value="https://discord.com/api/webhooks/1/abc"');
-    expect(html).toContain("Discord and Slack URLs are detected from the");
+    expect(html).toContain(
+      "Discord, Slack and Teams URLs are detected from the",
+    );
     expect(html).toContain('aria-describedby="edit-webhook-url-hint"');
     expect(html).toContain('id="edit-webhook-url-hint"');
     // The dialog's fieldset has no gap of its own, so the fields bring one.
@@ -419,7 +432,9 @@ describe("the pencil in the list", () => {
   it("keeps its name, its tap target and its writable gate", () => {
     const html = render(<WebhooksSection {...sectionProps()} />);
     expect(html).toContain('aria-label="Edit webhook Discord Alerts"');
-    expect(html).toContain("h-11 w-11 sm:h-7 sm:w-7");
+    // The row's More menu is the tap target on a phone.
+    expect(html).toContain("h-11 w-11");
+    expect(html).toContain("sm:h-8 sm:w-8");
     // Closed: the row still shows the saved name, not an input.
     expect(html).not.toContain("edit-webhook-name");
     expect(captured).toHaveLength(0);
@@ -456,10 +471,13 @@ describe("the pencil in the list", () => {
   });
 });
 
-describe("the wiring in the Developer tab", () => {
+describe("the wiring on the Alerts page", () => {
   const ROOT = path.resolve(__dirname, "../../../../..");
   const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
-  const SHELL = read("components/profile/tabs/profile-developer-tab.tsx");
+  const SHELL = read(
+    "components/profile/tabs/developer/use-webhooks-manager.ts",
+  );
+  const TAB = read("components/profile/tabs/profile-developer-tab.tsx");
   const SECTION = read(
     "components/profile/tabs/developer/webhooks-section.tsx",
   );
@@ -472,7 +490,7 @@ describe("the wiring in the Developer tab", () => {
 
   it("PATCHes the webhook with the name, the URL and type auto, and no teamId", () => {
     const save = body(SHELL, "async function handleSaveWebhookEdit", 900);
-    expect(save).toContain("`${API.WEBHOOKS}/${id}`");
+    expect(save).toContain("API.WEBHOOK(id)");
     expect(save).toContain('method: "PATCH"');
     expect(save).toContain('name: draft.name || "Default"');
     expect(save).toContain("url: draft.url");
@@ -486,7 +504,7 @@ describe("the wiring in the Developer tab", () => {
     expect(save).toContain('return "Failed to update webhook."');
     expect(save).not.toContain("setError");
     expect(save).toContain("{ ...w, ...data }");
-    expect(save).toContain('setSuccess("Webhook updated.")');
+    expect(save).toContain('title: "Webhook updated"');
     expect(save).toContain("return null;");
   });
 
@@ -500,6 +518,7 @@ describe("the wiring in the Developer tab", () => {
       "handleCancelEditWebhook",
     ]) {
       expect(SHELL, gone).not.toContain(gone);
+      expect(TAB, gone).not.toContain(gone);
       expect(SECTION, gone).not.toContain(gone);
     }
   });

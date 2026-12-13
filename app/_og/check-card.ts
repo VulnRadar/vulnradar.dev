@@ -23,6 +23,7 @@ export function checkOgImagePath(check: SeoCheck): string {
         check.description,
         check.severity,
         check.category,
+        check.fixSteps.length > 0,
         OG_CARD_VERSION,
       ]),
     )

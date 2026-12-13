@@ -19,7 +19,7 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 /**
  * Linking a sign-in provider adds a permanent way into the account, so it asks
  * who is at the keyboard first: an attacker holding a stolen session would
- * otherwise attach their own Google account and keep access after the owner
+ * otherwise attach their own GitHub account and keep access after the owner
  * resets the password.
  *
  * A navigation cannot carry a password, so the start routes take it from a POST

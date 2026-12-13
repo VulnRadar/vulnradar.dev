@@ -1,0 +1,10 @@
+{
+  "url": "https://rpc.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/grpc-web+proto",
+    "grpc-status": "12",
+    "grpc-message": "unknown service"
+  },
+  "body": "\u0000\u0000\u0000\u0000\u0000"
+}

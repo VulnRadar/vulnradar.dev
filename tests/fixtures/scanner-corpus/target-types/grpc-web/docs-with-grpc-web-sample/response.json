@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/grpc",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html"
+  },
+  "bodyFile": "body.html"
+}

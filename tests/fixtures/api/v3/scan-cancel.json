@@ -1,0 +1,11 @@
+{
+  "cancelled": {
+    "status": 200,
+    "body": {
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "failed",
+      "cancelled": true,
+      "failureKind": "cancelled"
+    }
+  }
+}

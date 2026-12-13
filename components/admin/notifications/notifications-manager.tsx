@@ -1,5 +1,24 @@
 "use client";
 
+import {
+  Bell,
+  Plus,
+  Pencil,
+  Trash2,
+  Loader2,
+  AlertTriangle,
+  Info,
+  CheckCircle,
+  XCircle,
+  ExternalLink,
+  Megaphone,
+  Eye,
+  EyeOff,
+  Clock,
+  Users,
+  Layers,
+  RefreshCw,
+} from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,35 +39,18 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   AdminPanelHeader,
-  StatBar,
-  AdminPanelSkeleton,
+  StatCards,
   StatusPill,
 } from "@/components/admin/shared";
-import {
-  Bell,
-  Plus,
-  Pencil,
-  Trash2,
-  Loader2,
-  AlertTriangle,
-  Info,
-  CheckCircle,
-  XCircle,
-  ExternalLink,
-  Megaphone,
-  Eye,
-  EyeOff,
-  Clock,
-  Users,
-  Layers,
-  RefreshCw,
-} from "lucide-react";
+import { NotificationsSkeleton } from "@/components/admin/panel-skeletons";
+
 import { cn } from "@/lib/ui/utils";
 import { formatTimestamp } from "@/components/admin/utils";
 import { toLocalDatetimeInputValue } from "@/lib/notifications/local-datetime";
 import { API } from "@/lib/config/client-constants";
 import { firstActionUrlProblem } from "@/lib/notifications/admin-input";
 import { useConfirm } from "@/components/shared/use-confirm";
+import { InfoHint } from "@/components/shared/info-hint";
 
 interface AdminNotification {
   id: number;
@@ -179,23 +181,28 @@ function FieldRow({
   htmlFor,
   label,
   help,
+  hint,
   children,
 }: {
   htmlFor?: string;
   label: string;
   help?: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="px-4 sm:px-5 py-3.5 hover:bg-muted/20 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <Label
-            htmlFor={htmlFor}
-            className="text-sm font-medium text-foreground"
-          >
-            {label}
-          </Label>
+          <div className="flex items-center gap-1.5">
+            <Label
+              htmlFor={htmlFor}
+              className="text-sm font-medium text-foreground"
+            >
+              {label}
+            </Label>
+            {hint && <InfoHint label={`About ${label}`}>{hint}</InfoHint>}
+          </div>
           {help && (
             <p className="text-xs text-muted-foreground mt-1 max-w-[48ch]">
               {help}
@@ -385,7 +392,7 @@ export function NotificationsManager() {
         priority: parseInt(formData.priority) || 0,
       };
       const url = editingNotification
-        ? `${API.ADMIN}/notifications/${editingNotification.id}`
+        ? API.ADMIN_NOTIFICATION(editingNotification.id)
         : `${API.ADMIN}/notifications`;
       let res: Response;
       try {
@@ -427,10 +434,9 @@ export function NotificationsManager() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      const res = await fetch(
-        `${API.ADMIN}/notifications/${pendingDelete.id}`,
-        { method: "DELETE" },
-      );
+      const res = await fetch(API.ADMIN_NOTIFICATION(pendingDelete.id), {
+        method: "DELETE",
+      });
       if (!res.ok) throw new Error("Failed to delete");
       await fetchNotifications();
       setPendingDelete(null);
@@ -446,7 +452,7 @@ export function NotificationsManager() {
 
   const handleToggleActive = async (notif: AdminNotification) => {
     try {
-      const res = await fetch(`${API.ADMIN}/notifications/${notif.id}`, {
+      const res = await fetch(API.ADMIN_NOTIFICATION(notif.id), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...notif, is_active: !notif.is_active }),
@@ -476,12 +482,10 @@ export function NotificationsManager() {
   });
 
   if (loading) {
-    // The tab's own entry in ADMIN_PANEL_SHAPES, so this and the dynamic()
-    // fallback that precedes it are the same picture rather than two guesses.
-    // This branch replaces the panel header too, which the hand-rolled version
-    // left out entirely: a stat strip over a padded, double-bordered table,
-    // and then a header appeared above it all.
-    return <AdminPanelSkeleton tab="notifications" />;
+    // The two regions below: four stat cards, then the Site Notifications
+    // panel with its header and the tall rows (variant tile, title, chip row,
+    // two-line message, id line, the three row buttons).
+    return <NotificationsSkeleton />;
   }
 
   return (
@@ -489,43 +493,46 @@ export function NotificationsManager() {
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
       {/* Stats */}
-      <StatBar
-        items={[
-          { label: "Total", value: stats.total, icon: Bell, tone: "primary" },
-          {
-            label: "Active",
-            value: stats.active,
-            icon: Eye,
-            tone: "success",
-            onClick: () =>
-              setStatusFilter(statusFilter === "active" ? "all" : "active"),
-            active: statusFilter === "active",
-          },
-          {
-            label: "Inactive",
-            value: stats.inactive,
-            icon: EyeOff,
-            tone: "muted",
-            onClick: () =>
-              setStatusFilter(statusFilter === "inactive" ? "all" : "inactive"),
-            active: statusFilter === "inactive",
-          },
-          {
-            label: "Expiring Soon",
-            value: stats.expiring,
-            icon: Clock,
-            tone: "orange",
-            onClick: () =>
-              setStatusFilter(statusFilter === "expiring" ? "all" : "expiring"),
-            active: statusFilter === "expiring",
-          },
-        ]}
-      />
+      <div data-skeleton-section="stats">
+        <StatCards
+          items={[
+            { label: "Total", value: stats.total },
+            {
+              label: "Active",
+              value: stats.active,
+              onClick: () =>
+                setStatusFilter(statusFilter === "active" ? "all" : "active"),
+              active: statusFilter === "active",
+            },
+            {
+              label: "Inactive",
+              value: stats.inactive,
+              onClick: () =>
+                setStatusFilter(
+                  statusFilter === "inactive" ? "all" : "inactive",
+                ),
+              active: statusFilter === "inactive",
+            },
+            {
+              label: "Expiring Soon",
+              value: stats.expiring,
+              onClick: () =>
+                setStatusFilter(
+                  statusFilter === "expiring" ? "all" : "expiring",
+                ),
+              active: statusFilter === "expiring",
+            },
+          ]}
+        />
+      </div>
 
       {/* Notifications list. A hand-rolled rounded-xl pane rather than a
           <Card>: the StatBar directly above is rounded-xl and the two are the
           same width, so a rounded-lg card under it visibly disagreed. */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div
+        data-skeleton-section="list"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <AdminPanelHeader
           icon={Bell}
           tone={stats.expiring > 0 ? "warn" : "info"}
@@ -829,7 +836,7 @@ export function NotificationsManager() {
                       value={formData.title}
                       onChange={(e) => set({ title: e.target.value })}
                       placeholder="Notification title"
-                      className="bg-background/50 border-border/40 focus:border-primary/50 h-9"
+                      className="bg-background/50 border-border/40 focus:border-foreground/35 h-9"
                     />
                   </div>
                   <div className="px-4 sm:px-5 py-3.5 space-y-1.5">
@@ -845,7 +852,7 @@ export function NotificationsManager() {
                       onChange={(e) => set({ message: e.target.value })}
                       placeholder="Notification message…"
                       rows={3}
-                      className="bg-background/50 border-border/40 focus:border-primary/50 resize-none"
+                      className="bg-background/50 border-border/40 focus:border-foreground/35 resize-none"
                     />
                   </div>
                 </div>
@@ -858,7 +865,7 @@ export function NotificationsManager() {
                   <FieldRow
                     htmlFor="notif-type"
                     label="Type"
-                    help="Where this shows up: the bell dropdown, a top-of-page banner, a popup modal, or a corner toast."
+                    hint="Where this shows up: the bell dropdown, a top-of-page banner, a popup modal, or a corner toast."
                   >
                     <select
                       id="notif-type"
@@ -868,7 +875,7 @@ export function NotificationsManager() {
                           type: e.target.value as AdminNotification["type"],
                         })
                       }
-                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-primary/50"
+                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
                     >
                       <option value="bell">Bell Notification</option>
                       <option value="banner">Banner</option>
@@ -891,7 +898,7 @@ export function NotificationsManager() {
                         })
                       }
                       className={cn(
-                        "w-36 h-9 rounded-md border px-2.5 text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-ring",
+                        "w-36 h-9 rounded-md border px-2.5 text-sm font-medium focus:outline-hidden",
                         activeVariant.bg,
                         activeVariant.text,
                         activeVariant.border,
@@ -930,7 +937,7 @@ export function NotificationsManager() {
                             .value as AdminNotification["audience"],
                         })
                       }
-                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-primary/50"
+                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
                     >
                       <option value="all">Everyone</option>
                       <option value="authenticated">Logged In Users</option>
@@ -942,7 +949,7 @@ export function NotificationsManager() {
                   <FieldRow
                     htmlFor="priority"
                     label="Priority"
-                    help="Higher numbers are shown first when more than one notification is active."
+                    hint="Higher numbers are shown first when more than one notification is active."
                   >
                     <Input
                       id="priority"
@@ -950,20 +957,20 @@ export function NotificationsManager() {
                       value={formData.priority}
                       onChange={(e) => set({ priority: e.target.value })}
                       placeholder="0"
-                      className="w-24 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-24 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow
                     htmlFor="path_pattern"
                     label="Page filter"
-                    help="Only shows on matching pages. * is a wildcard, e.g. /dashboard*. Leave empty to show on every page."
+                    hint="Only shows on matching pages. * is a wildcard, e.g. /dashboard*. Leave empty to show on every page."
                   >
                     <Input
                       id="path_pattern"
                       value={formData.path_pattern}
                       onChange={(e) => set({ path_pattern: e.target.value })}
                       placeholder="/dashboard*"
-                      className="w-48 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-48 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                 </div>
@@ -983,7 +990,7 @@ export function NotificationsManager() {
                       type="datetime-local"
                       value={formData.starts_at}
                       onChange={(e) => set({ starts_at: e.target.value })}
-                      className="h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow
@@ -996,7 +1003,7 @@ export function NotificationsManager() {
                       type="datetime-local"
                       value={formData.ends_at}
                       onChange={(e) => set({ ends_at: e.target.value })}
-                      className="h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow
@@ -1025,7 +1032,7 @@ export function NotificationsManager() {
                     <FieldRow
                       htmlFor="dismiss_duration_hours"
                       label="Re-show after dismiss"
-                      help="Hours until a dismissed notification reappears. Leave empty to dismiss it permanently."
+                      hint="Hours until a dismissed notification reappears. Leave empty to dismiss it permanently."
                     >
                       <Input
                         id="dismiss_duration_hours"
@@ -1035,7 +1042,7 @@ export function NotificationsManager() {
                           set({ dismiss_duration_hours: e.target.value })
                         }
                         placeholder="Permanent"
-                        className="w-32 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                        className="w-32 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                       />
                     </FieldRow>
                   )}
@@ -1052,7 +1059,7 @@ export function NotificationsManager() {
                       value={formData.action_label}
                       onChange={(e) => set({ action_label: e.target.value })}
                       placeholder="Learn more"
-                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow htmlFor="action_url" label="URL / path">
@@ -1061,7 +1068,7 @@ export function NotificationsManager() {
                       value={formData.action_url}
                       onChange={(e) => set({ action_url: e.target.value })}
                       placeholder="https:// or /path"
-                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   {formData.action_url && (
@@ -1083,14 +1090,14 @@ export function NotificationsManager() {
                   <FieldRow
                     htmlFor="action_label_2"
                     label="Button label"
-                    help="E.g. two install links: Add to Chrome and Add to Firefox."
+                    hint="E.g. two install links: Add to Chrome and Add to Firefox."
                   >
                     <Input
                       id="action_label_2"
                       value={formData.action_label_2}
                       onChange={(e) => set({ action_label_2: e.target.value })}
                       placeholder="Add to Firefox"
-                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow htmlFor="action_url_2" label="URL / path">
@@ -1099,7 +1106,7 @@ export function NotificationsManager() {
                       value={formData.action_url_2}
                       onChange={(e) => set({ action_url_2: e.target.value })}
                       placeholder="https:// or /path"
-                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   {formData.action_url_2 && (

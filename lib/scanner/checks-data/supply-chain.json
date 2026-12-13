@@ -53,7 +53,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Configuration_Security",
+      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
       "https://pip.pypa.io/en/stable/reference/requirements-file-format/"
     ],
     "cwe": "CWE-200",
@@ -89,37 +89,6 @@
     "cwe": "CWE-200",
     "owasp": "A05:2021",
     "_idx": 2
-  },
-  {
-    "id": "supply-chain-sri-external-script",
-    "type": "body-pattern",
-    "title": "External CDN Script Without SRI Hash",
-    "category": "supply-chain",
-    "severity": "medium",
-    "description": "A pinned script on cdnjs, jsDelivr, unpkg, Google Hosted Libraries, the jQuery CDN or BootstrapCDN has no integrity attribute. A versioned URL should never change, so a hash costs nothing.",
-    "evidence": "Pinned library CDN script without an integrity attribute, with its URL.",
-    "riskImpact": "CDN compromises (Polyfill.io 2024, event-stream 2018, ua-parser-js 2021) have injected malicious code into millions of sites. SRI is the primary defense: it makes CDN tampering immediately detectable and blocks execution of modified scripts.",
-    "explanation": "A script at a versioned library URL is supposed to be immutable, which is exactly the case SRI is built for. The hash makes the browser refuse the file if the CDN, the package or a mirror serves different bytes. Scripts on your own origin, on the same site, from vendors that update their files on purpose (tag managers, analytics, payment and CAPTCHA scripts), and from unpinned or unknown hosts are not reported by this check.",
-    "fixSteps": [
-      "Generate the hash: curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A.",
-      "Add integrity=\"sha384-...\" and crossorigin=\"anonymous\" to the script tag.",
-      "Keep the exact version in the URL, so the hash stays valid.",
-      "Consider self-hosting the file if you would rather not depend on the CDN at all."
-    ],
-    "codeExamples": [
-      {
-        "label": "SRI-protected script tag",
-        "language": "html",
-        "code": "<script\n  src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js\"\n  integrity=\"sha512-WFN04846sdKMIP5LKNphMaWzU7YpMyCU245etK3g/2ARYbPK9Ub18eG+ljU96qKRCWh+quCY7yefSmlkQw1ANQ==\"\n  crossorigin=\"anonymous\"\n  referrerpolicy=\"no-referrer\"\n></script>"
-      }
-    ],
-    "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
-      "https://www.srihash.org/"
-    ],
-    "cwe": "CWE-353",
-    "owasp": "A08:2021",
-    "_idx": 3
   },
   {
     "id": "supply-chain-http-script-on-https",
@@ -176,7 +145,7 @@
       }
     ],
     "references": [
-      "https://getcomposer.org/doc/faqs/how-do-i-install-composer-programmatically.md",
+      "https://getcomposer.org/doc/faqs/how-to-install-composer-programmatically.md",
       "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
     ],
     "cwe": "CWE-200",
@@ -238,7 +207,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Configuration_Security",
+      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
       "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
     ],
     "cwe": "CWE-538",
@@ -1386,5 +1355,67 @@
     "cwe": "CWE-540",
     "owasp": "A06:2021",
     "_idx": 41
+  },
+  {
+    "id": "page-script-missing-sri",
+    "type": "dom-structure",
+    "title": "Third-party script loaded without Subresource Integrity",
+    "category": "supply-chain",
+    "severity": "low",
+    "description": "A <script> tag loads JavaScript from another site's origin without an integrity attribute. A script at an exact version on a public library CDN is reported at medium, because a hash would hold. Any other third-party script is reported at low.",
+    "evidence": "Third-party script loaded without an integrity attribute, with the script URLs named (three at most, then a count of the rest).",
+    "riskImpact": "If the host serving the script is compromised, or the response is changed in transit, the browser runs whatever it receives with no check. A hash turns that into a blocked request. For a library pinned at an exact version, such as lodash@4.17.21 on jsDelivr, the file is supposed never to change, so the hash costs nothing and the finding is medium. For an unpinned third-party script it is low: most vendors change their files on purpose, so a hash would break the integration.",
+    "explanation": "The integrity attribute holds a hash of the file you expect, and the browser refuses to run a file that does not match. The check compares each script's resolved origin with the page's own site, so your own assets, other subdomains of your site and vendors that update scripts on purpose (tag managers, analytics, payment and CAPTCHA scripts, Google Maps) are not reported, and a protocol-relative URL is resolved against the page instead of being missed. It replaces three older checks that each saw part of this problem (sri-missing, third-party-script-no-sri and supply-chain-sri-external-script), so one missing hash is one finding.",
+    "fixSteps": [
+      "Generate the hash: curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A.",
+      "Add integrity=\"sha384-...\" and crossorigin=\"anonymous\" to the script tag.",
+      "Keep the exact version in the URL, not latest or a major alias, so the hash stays valid.",
+      "Or self-host the file and drop the third-party dependency."
+    ],
+    "codeExamples": [
+      {
+        "label": "Script tag with SRI",
+        "language": "html",
+        "code": "<script\n  src=\"https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js\"\n  integrity=\"sha384-...\"\n  crossorigin=\"anonymous\"></script>"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/353.html"
+    ],
+    "cwe": "CWE-353",
+    "owasp": "A08:2021",
+    "seoDescription": "A third-party script has no integrity hash. Pinned library CDN scripts are medium, other vendors low. How the check decides, and the fix."
+  },
+  {
+    "id": "page-stylesheet-missing-sri",
+    "type": "dom-structure",
+    "title": "Third-party stylesheet without Subresource Integrity",
+    "category": "supply-chain",
+    "severity": "low",
+    "description": "A <link rel=\"stylesheet\"> tag loads CSS from another site's origin without an integrity attribute.",
+    "evidence": "Third-party stylesheet loaded without an integrity attribute, with the stylesheet URLs named (three at most, then a count of the rest).",
+    "riskImpact": "A compromised stylesheet host can serve CSS that reads attribute values through selectors and background-image requests, or restyles the page to enable phishing, without any JavaScript. That is a narrower attack surface than a compromised script, which can run arbitrary code.",
+    "explanation": "The integrity attribute lets the browser compare the fetched stylesheet with a hash you wrote down before it applies the CSS. The check resolves each stylesheet against the page, so your own files, other subdomains of your site and providers that answer each browser with different CSS for the same URL (Google Fonts, Adobe Fonts) are not reported. It replaces sri-stylesheet-missing, which fired on a site's own absolute URLs and on Google Fonts.",
+    "fixSteps": [
+      "Generate the hash: curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A.",
+      "Add integrity=\"sha384-...\" and crossorigin=\"anonymous\" to the link element.",
+      "Pin the stylesheet URL to an exact version so the hash stays valid, or self-host the file."
+    ],
+    "codeExamples": [
+      {
+        "label": "Stylesheet with SRI",
+        "language": "html",
+        "code": "<link\n  rel=\"stylesheet\"\n  href=\"https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css\"\n  integrity=\"sha384-...\"\n  crossorigin=\"anonymous\" />"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
+      "https://cwe.mitre.org/data/definitions/353.html"
+    ],
+    "cwe": "CWE-353",
+    "owasp": "A08:2021",
+    "seoDescription": "A third-party stylesheet has no integrity hash. How the check decides which stylesheets count, and the fix."
   }
 ]

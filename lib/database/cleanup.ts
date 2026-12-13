@@ -6,8 +6,12 @@ import pool from "@/lib/database/db";
 import { DB_CLEANUP_INTERVAL } from "@/lib/config/constants";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { RATE_LIMIT_MAX_WINDOW_SECONDS } from "@/lib/config/registry";
-import { purgeExpiredAdminAuditLog } from "@/lib/database/audit-log-archive";
+import {
+  purgeExpiredAdminAuditLog,
+  pruneExpiredAuditEvents,
+} from "@/lib/database/audit-log-archive";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
+import { emitAuditEvent } from "@/lib/audit/record";
 import { AI_USAGE_WINDOWS_SHOWN } from "@/lib/admin/ai-usage-report";
 import { recordBrowserbaseSeconds } from "@/lib/billing/browserbase-usage";
 import { releaseConcurrencySlot } from "@/lib/browserbase/concurrency-queue";
@@ -55,6 +59,13 @@ const BROWSERBASE_USAGE_MIN_RETENTION_DAYS = 62;
  */
 const PROCESSED_STRIPE_EVENTS_RETENTION_DAYS = 30;
 
+/** The `old*` stats that are TTL expiries rather than a retention window. */
+const TTL_EXPIRY_STATS = new Set([
+  "oldBrowserSessions",
+  "oldRateLimits",
+  "oldSubdomainCache",
+]);
+
 export interface CleanupStats {
   expiredSessions: number;
   oldApiUsage: number;
@@ -70,6 +81,11 @@ export interface CleanupStats {
   expiredNotifications: number;
   expiredGiftedSubs: number;
   oldAuditLogs: number;
+  /** System, user and integration audit events, deleted without an archive. */
+  oldSystemEvents: number;
+  oldSecurityAlerts: number;
+  /** access_rules rows whose hit counters were reset, not deleted. */
+  resetAccessRules: number;
   oldAdminNotes: number;
   oldStaffActivity: number;
   oldSubdomainCache: number;
@@ -184,7 +200,8 @@ async function pruneScanHistory(
  */
 function trueUpExpiredBrowserSessions(
   rows: { user_id: number; created_at: string; expires_at: string | null }[],
-): void {
+): number {
+  let total = 0;
   for (const row of rows) {
     const end = row.expires_at
       ? new Date(row.expires_at).getTime()
@@ -193,6 +210,7 @@ function trueUpExpiredBrowserSessions(
       0,
       Math.round((end - new Date(row.created_at).getTime()) / 1000),
     );
+    total += elapsedSeconds;
     if (elapsedSeconds > 0) {
       // Swallowed on purpose (a usage write must not fail the cleanup pass)
       // but NOT silent: browserbase seconds are what the account is metered
@@ -221,6 +239,7 @@ function trueUpExpiredBrowserSessions(
       ),
     );
   }
+  return total;
 }
 
 /**
@@ -270,6 +289,9 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     expiredNotifications: 0,
     expiredGiftedSubs: 0,
     oldAuditLogs: 0,
+    oldSystemEvents: 0,
+    oldSecurityAlerts: 0,
+    resetAccessRules: 0,
     oldAdminNotes: 0,
     oldStaffActivity: 0,
     oldSubdomainCache: 0,
@@ -303,6 +325,7 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     "CLEANUP_REVOKED_API_KEYS_RETENTION_DAYS",
     "CLEANUP_DATA_REQUESTS_RETENTION_DAYS",
     "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+    "CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
     "CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS",
     "CLEANUP_SECURITY_ALERTS_RETENTION_DAYS",
     "CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
@@ -536,11 +559,11 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
   });
 
   // AUDIT-010 admin-feature-gap: admin_audit_log is the one table whose
-  // expired rows are copied somewhere before they go. One statement deletes
-  // them and writes the archive batch from what that delete returned, so a row
-  // cannot be purged unarchived, and two overlapping passes (the timer and the
-  // admin's on-demand run) cannot both archive it. See
-  // lib/database/audit-log-archive.ts.
+  // expired rows are copied somewhere before they go. Each statement deletes
+  // a batch and writes the archive batch from what that delete returned, so a
+  // row cannot be purged unarchived, and two overlapping passes (the timer and
+  // the admin's on-demand run) cannot both archive it. Only staff actions are
+  // archived (owner decision D4); see lib/database/audit-log-archive.ts.
   await runPrune("admin_audit_log", async () => {
     const purged = await purgeExpiredAdminAuditLog(
       pool,
@@ -548,6 +571,17 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     );
     stats.archivedAuditLogs = purged;
     stats.oldAuditLogs = purged;
+  });
+
+  // The rest of the audit log: what the system, users and integrations did.
+  // Never archived, and routine (info) rows go much sooner than the ones that
+  // needed attention, which keep the staff window.
+  await runPrune("admin_audit_log events", async () => {
+    stats.oldSystemEvents = await pruneExpiredAuditEvents(
+      pool,
+      cleanupRetention.CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS,
+      cleanupRetention.CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS,
+    );
   });
 
   // Delete old admin user notes (admin-configurable retention)
@@ -604,7 +638,7 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
       "DELETE FROM security_alerts WHERE created_at < NOW() - ($1 * INTERVAL '1 day')",
       [cleanupRetention.CLEANUP_SECURITY_ALERTS_RETENTION_DAYS],
     );
-    stats.expiredNotifications += res.rowCount || 0;
+    stats.oldSecurityAlerts = res.rowCount || 0;
   });
 
   // access_rules: drop hit_count and last_hit_at on stale rows so
@@ -615,7 +649,7 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
        SET hit_count = 0, last_hit_at = NULL
        WHERE last_hit_at < NOW() - INTERVAL '90 days'`,
     );
-    stats.expiredNotifications += res.rowCount || 0;
+    stats.resetAccessRules = res.rowCount || 0;
   });
 
   // scan_finding_feedback: admin-configurable retention, defaulting to
@@ -721,7 +755,13 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
        RETURNING user_id, created_at, expires_at`,
     );
     stats.oldBrowserSessions = res.rowCount || 0;
-    trueUpExpiredBrowserSessions(res.rows);
+    const seconds = trueUpExpiredBrowserSessions(res.rows);
+    if (res.rows.length > 0) {
+      emitAuditEvent({
+        event: "browser.session_reclaimed",
+        metadata: { count: res.rows.length, seconds },
+      });
+    }
   });
 
   // cve_kev_cache: whole-feed cache of CISA's Known Exploited
@@ -785,6 +825,27 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     stats.oldWebhookDeliveries = res.rowCount || 0;
   });
 
+  // The durable record of what the retention windows aged out, which the
+  // console line is not. TTL expiries (sessions, tokens, codes, rate-limit
+  // buckets, the subdomain cache) are not part of it, and reclaimed browser
+  // sessions have their own event above, so a pass that only expired those
+  // writes nothing; the event's dedupe keeps it to one row an hour. Revoked
+  // keys are renamed because the audit sanitiser drops any key named like a
+  // credential.
+  const counts: Record<string, number> = {};
+  for (const [key, n] of Object.entries(stats)) {
+    if (n > 0 && key.startsWith("old") && !TTL_EXPIRY_STATS.has(key)) {
+      counts[key] = n;
+    }
+  }
+  if (stats.revokedApiKeys > 0) counts.revokedKeys = stats.revokedApiKeys;
+  if (Object.keys(counts).length > 0) {
+    emitAuditEvent({
+      event: "retention.pruned",
+      metadata: { counts, archivedAuditRows: stats.archivedAuditLogs },
+    });
+  }
+
   if (failures.length > 0) {
     // Thrown only after every prune has had its turn, so the caller's failure
     // escalation still fires on a pass that did most of its work. Each
@@ -841,6 +902,12 @@ export function formatCleanupStats(stats: CleanupStats): string {
   if (stats.expiredGiftedSubs > 0)
     items.push(`${stats.expiredGiftedSubs} gifted subs`);
   if (stats.oldAuditLogs > 0) items.push(`${stats.oldAuditLogs} audit logs`);
+  if (stats.oldSystemEvents > 0)
+    items.push(`${stats.oldSystemEvents} system events`);
+  if (stats.oldSecurityAlerts > 0)
+    items.push(`${stats.oldSecurityAlerts} security alerts`);
+  if (stats.resetAccessRules > 0)
+    items.push(`${stats.resetAccessRules} access rule counters reset`);
   if (stats.oldAdminNotes > 0) items.push(`${stats.oldAdminNotes} admin notes`);
   if (stats.oldStaffActivity > 0)
     items.push(`${stats.oldStaffActivity} staff activity`);

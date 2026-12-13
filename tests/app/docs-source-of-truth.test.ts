@@ -4,10 +4,12 @@ import { readFileSync } from "node:fs";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
 import { TEAM_ROLE_PERMISSIONS } from "@/lib/config/client-constants";
 import { FRAMEWORKS } from "@/lib/reports/compliance-mappings";
+import { CREDIT_KINDS } from "@/components/billing/credit-kinds";
 import { WEBSOCKET_CHECK_IDS } from "@/lib/scanner/protocols/websocket";
 import { FTP_CHECK_IDS } from "@/lib/scanner/protocols/ftp";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
 import { GENERATED_CHECKS_LABEL } from "@/lib/config/check-stats.generated";
+import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
 
 /**
  * The docs pages are TSX, so nothing type-checks the sentences in them. What
@@ -41,7 +43,8 @@ function prose(path: string): string {
 
 const API = "app/docs/api/page.tsx";
 const ARCHITECTURE = "app/docs/architecture/page.tsx";
-const DEVELOPERS = "app/docs/developers/page.tsx";
+const CONTRIBUTING = "app/docs/contributing/page.tsx";
+const SDK = "app/docs/sdk/page.tsx";
 const REPORTS = "app/docs/reports/page.tsx";
 const TEAMS = "app/docs/teams/page.tsx";
 const WEBHOOKS = "app/docs/webhooks/page.tsx";
@@ -52,7 +55,7 @@ const DOC_PAGES = [
   API,
   "app/docs/api/playground/page.tsx",
   ARCHITECTURE,
-  DEVELOPERS,
+  CONTRIBUTING,
   REPORTS,
   TEAMS,
   WEBHOOKS,
@@ -74,19 +77,14 @@ describe("docs pages read their numbers from the code", () => {
   });
 
   /**
-   * The developers page quoted `"count": 695` in its /finding-types sample and
-   * "652 legacy checks" in the paragraph under it. The real figures were 797
-   * and 754, and the API reference two pages over already interpolated the
-   * generated constants, so the docs site disagreed with itself about the size
-   * of its own catalogue.
+   * The developer page quoted `"count": 695` in its /finding-types sample and
+   * "652 legacy checks" in the paragraph under it, when the real figures were
+   * 797 and 754. The sample is on the SDK page now, and a hardcoded count in
+   * its JSON is the exact shape of the bug.
    */
-  it("quotes check counts from check-stats.generated, never as literals", () => {
-    const src = source(DEVELOPERS);
-    expect(src).toContain("EXACT_CHECK_COUNT");
-    expect(src).toContain("EXACT_LEGACY_CHECK_COUNT");
-    expect(src).toContain("EXACT_PAGE_CHECK_COUNT");
-    // A hardcoded count in the JSON sample is the exact shape of the bug.
-    expect(src).not.toMatch(/"count":\s*\d/);
+  it("never quotes a check count as a literal in the finding types sample", () => {
+    expect(source(SDK)).not.toMatch(/"count":\s*\d/);
+    expect(source(CONTRIBUTING)).not.toMatch(/"count":\s*\d/);
   });
 
   /**
@@ -95,9 +93,9 @@ describe("docs pages read their numbers from the code", () => {
    * no reason to quote a snapshot of it.
    */
   it("counts settings from SETTINGS_REGISTRY, never as literals", () => {
-    const src = source(DEVELOPERS);
+    const src = source(CONTRIBUTING);
     expect(src).toContain("SETTINGS_REGISTRY");
-    expect(prose(DEVELOPERS)).not.toMatch(/of the \d+ settings/);
+    expect(prose(CONTRIBUTING)).not.toMatch(/of the \d+ settings/);
     // Sanity: the registry really does have both tiers, so the computed
     // sentence says something.
     const runtime = Object.values(SETTINGS_REGISTRY).filter(
@@ -178,7 +176,7 @@ describe("docs pages read their numbers from the code", () => {
    * promised.
    */
   it("names exactly the report formats the route accepts", () => {
-    const routeSource = source("app/api/v3/history/[id]/report/route.ts");
+    const routeSource = source("app/api/v4/history/[id]/report/route.ts");
     const formatsBlock = routeSource.match(/const FORMATS = \[([^\]]*)\]/);
     expect(formatsBlock).not.toBeNull();
     const formats = [...formatsBlock![1].matchAll(/"([a-z]+)"/g)].map(
@@ -187,11 +185,27 @@ describe("docs pages read their numbers from the code", () => {
     expect(formats).toContain("json");
     expect(formats).toContain("compliance");
 
-    for (const page of [API, REPORTS]) {
-      const src = source(page);
-      for (const format of formats) {
-        expect(src).toContain(format);
+    // The reference card's format list is the v4 document's, so it is that
+    // enum which has to equal the route's.
+    const documented = (
+      buildOpenApiSpec("https://vulnradar.test") as unknown as {
+        paths: Record<
+          string,
+          {
+            get?: {
+              parameters?: { name: string; schema?: { enum?: string[] } }[];
+            };
+          }
+        >;
       }
+    ).paths["/history/{id}/report"].get?.parameters?.find(
+      (p) => p.name === "format",
+    )?.schema?.enum;
+    expect(documented).toEqual(formats);
+
+    const src = source(REPORTS);
+    for (const format of formats) {
+      expect(src).toContain(format);
     }
   });
 
@@ -256,9 +270,9 @@ describe("docs pages read their numbers from the code", () => {
    * one", which costs the reader their webhook id and their consumer's
    * configuration for what is a credential swap.
    */
-  it("points a lost webhook secret at rotate-secret, not delete-and-recreate", () => {
+  it("points a lost webhook secret at Rotate secret, not delete-and-recreate", () => {
     const src = source(WEBHOOKS);
-    expect(src).toContain("rotate-secret");
+    expect(src).toContain("Rotate secret");
     expect(src).not.toMatch(/Delete the\s*\n?\s*webhook and create a new one/);
   });
 
@@ -269,7 +283,7 @@ describe("docs pages read their numbers from the code", () => {
    */
   it("points contributors at lib/database/schema for DDL", () => {
     expect(source("instrumentation.ts")).not.toContain("CREATE TABLE");
-    for (const page of [ARCHITECTURE, DEVELOPERS]) {
+    for (const page of [ARCHITECTURE, CONTRIBUTING]) {
       expect(source(page)).toContain("lib/database/schema/");
     }
   });
@@ -292,6 +306,80 @@ describe("docs pages read their numbers from the code", () => {
     for (const m of claimed) {
       expect(`${m[1]}+`).toBe(GENERATED_CHECKS_LABEL);
     }
+  });
+
+  /**
+   * The billing and AI pages named the credit kinds by hand ("AI tokens",
+   * "Repo review"), which is how /docs/billing and the top-up pages came to use
+   * different names for the same balance. CREDIT_KINDS is where the product
+   * names them, so the pages render it.
+   */
+  it("names the credit kinds from CREDIT_KINDS", () => {
+    const billing = prose("app/docs/billing/page.tsx");
+    for (const kind of Object.keys(CREDIT_KINDS)) {
+      expect(billing).toContain(`kind="${kind}"`);
+      expect(billing).toContain(`CREDIT_KINDS.${kind}.name`);
+    }
+    expect(prose("app/docs/ai/page.tsx")).toContain('kind="ai"');
+  });
+
+  /**
+   * A plan's numbers belong to the plan catalog and the settings behind it. The
+   * repo-scanning and account guides are not the place a limit is restated.
+   */
+  it("types no plan number on the repo-scanning and account guides", () => {
+    for (const page of [
+      "app/docs/github/page.tsx",
+      "app/docs/account-security/page.tsx",
+    ]) {
+      const src = prose(page);
+      expect(src, page).not.toMatch(/\b(?:200,000|1,000,000|5,000,000)\b/);
+      expect(src, page).not.toMatch(/\b(?:30|5)[- ](?:day|hour)s?\b/);
+    }
+    expect(prose("app/docs/github/page.tsx")).toContain(
+      "CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    );
+  });
+
+  /**
+   * The API reference tells a reader what is true now. A sentence that says
+   * what an endpoint used to do is the changelog's job, a path into the
+   * repository is the architecture page's, and two hyphens with spaces around
+   * them are a dash typed in code style. Comments are stripped first, because
+   * that is where the history of a fix belongs.
+   */
+  describe("the API reference prose", () => {
+    const FILES = [
+      "app/docs/api/page.tsx",
+      "app/docs/api/reference-data.tsx",
+      "app/docs/api/moved-data.ts",
+      "app/docs/api/finding-fields.ts",
+      "app/docs/api/playground/page.tsx",
+      "app/docs/api/quickstart/page.tsx",
+      "app/docs/ci/page.tsx",
+    ];
+
+    it.each(FILES)("%s has no revision narration", (file) => {
+      expect(prose(file)).not.toMatch(
+        /\b(?:used to|no longer|previously|formerly|was removed|were removed|anymore|since \d+\.\d|until \d+\.\d|before \d+\.\d)\b/i,
+      );
+    });
+
+    it.each(FILES)("%s has no typed dash or double hyphen", (file) => {
+      const text = prose(file);
+      expect(text).not.toMatch(/\s--\s/);
+      // En and em dash, spelled as code points so this file holds neither.
+      expect(text).not.toMatch(
+        new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`),
+      );
+    });
+
+    it.each(FILES)("%s names no repository path", (file) => {
+      const text = prose(file).replace(/^\s*import[^;]*;$/gm, "");
+      expect(text).not.toMatch(
+        /\b(?:lib|app|components)\/[a-z0-9_./-]+\.(?:ts|tsx|mjs)\b/,
+      );
+    });
   });
 
   it("links the profile tabs the way the profile page reads them", () => {

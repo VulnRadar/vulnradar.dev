@@ -29,6 +29,8 @@ import {
 } from "@/lib/scanner/safe-fetch";
 import { safeReadBody } from "@/lib/scanner/read-bounded-body";
 import { getSetting } from "@/lib/config/runtime-config";
+import { escapeRegExp } from "@/lib/utils/escape";
+import { withDeadline } from "@/lib/scanner/_helpers";
 import { setDiscoveryStage } from "@/lib/scanner/discovery-progress";
 import { SCANNER_UA, SCANNER_UA_DISCOVERY } from "@/lib/scanner/user-agent";
 import type {
@@ -603,9 +605,7 @@ async function fetchRapidDns(domain: string): Promise<string[]> {
     if (!res?.ok) return [];
 
     const html = await readPassiveText(res);
-    // Properly escape all regex special characters in domain
-    const escapedDomain = domain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(`([a-z0-9._-]+\\.${escapedDomain})`, "gi");
+    const regex = new RegExp(`([a-z0-9._-]+\\.${escapeRegExp(domain)})`, "gi");
     const matches = html.match(regex) || [];
     const names = new Set<string>();
     for (const m of matches) {
@@ -824,12 +824,9 @@ async function runPassiveSource(
   domain: string,
 ): Promise<{ label: string; hosts: string[] }> {
   try {
-    const hosts = await Promise.race<string[]>([
-      fn(domain),
-      new Promise<string[]>((resolve) =>
-        setTimeout(() => resolve([]), PASSIVE_SOURCE_CEILING_MS),
-      ),
-    ]);
+    // withDeadline clears its timer when the source answers; the race it
+    // replaced left one pending timer per source for the full ceiling.
+    const hosts = await withDeadline(fn(domain), PASSIVE_SOURCE_CEILING_MS);
     return { label, hosts: Array.isArray(hosts) ? hosts : [] };
   } catch {
     return { label, hosts: [] };

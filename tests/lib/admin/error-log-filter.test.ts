@@ -23,7 +23,7 @@ describe("buildErrorLogWhere", () => {
   it("groups the two search columns so they cannot swallow the other filters", () => {
     // Without the parentheses `a OR b AND c` reads as `a OR (b AND c)`, and a
     // request filter would stop narrowing anything the search matched.
-    const { clause } = buildErrorLogWhere({ search: "x", scanId: 1 });
+    const { clause } = buildErrorLogWhere({ search: "x y", scanId: 1 });
     expect(clause).toBe(
       "WHERE (message ILIKE $1 ESCAPE '\\' OR detail ILIKE $1 ESCAPE '\\') AND scan_id = $2",
     );
@@ -36,13 +36,39 @@ describe("buildErrorLogWhere", () => {
 
   it("numbers parameters in the order the conditions appear", () => {
     const { clause, params } = buildErrorLogWhere({
-      search: "boom",
+      search: "boom now",
       requestId: RID,
       scanId: 9,
+      errorId: "1234567",
     });
     expect(clause).toContain("request_id = $2");
     expect(clause).toContain("scan_id = $3");
-    expect(params).toEqual(["%boom%", RID, 9]);
+    expect(clause).toContain("error_digest = $4");
+    expect(params).toEqual(["%boom now%", RID, 9, "1234567"]);
+  });
+
+  it("also matches a search that could be an Error ID on error_digest", () => {
+    // What a user sends is the ID off the 500 page; it is in its own column,
+    // not in the message text, so a substring search alone finds nothing.
+    const { clause, params } = buildErrorLogWhere({ search: " 1234567 " });
+    expect(clause).toBe(
+      "WHERE (message ILIKE $1 ESCAPE '\\' OR detail ILIKE $1 ESCAPE '\\' OR error_digest = $2)",
+    );
+    expect(params).toEqual(["%1234567%", "1234567"]);
+  });
+
+  it("also matches a pasted request id on both id columns", () => {
+    const { clause, params } = buildErrorLogWhere({ search: RID });
+    expect(clause).toBe(
+      "WHERE (message ILIKE $1 ESCAPE '\\' OR detail ILIKE $1 ESCAPE '\\' OR error_digest = $2 OR request_id = $2)",
+    );
+    expect(params).toEqual([`%${RID}%`, RID]);
+  });
+
+  it("keeps prose searches on the text alone", () => {
+    expect(buildErrorLogWhere({ search: "connection reset" }).params).toEqual([
+      "%connection reset%",
+    ]);
   });
 
   it("numbers from $1 when the search is absent", () => {
@@ -64,17 +90,26 @@ describe("buildErrorLogWhere", () => {
 describe("parseErrorLogFilter", () => {
   const parse = (qs: string) => parseErrorLogFilter(new URLSearchParams(qs));
 
-  it("reads all three filters", () => {
-    expect(parse(`search=%20boom%20&requestId=${RID}&scanId=42`)).toEqual({
+  it("reads all four filters", () => {
+    expect(
+      parse(
+        `search=%20boom%20&requestId=${RID}&scanId=42&errorId=%20abc_12-3%20`,
+      ),
+    ).toEqual({
       ok: true,
-      filter: { search: "boom", requestId: RID, scanId: 42 },
+      filter: {
+        search: "boom",
+        requestId: RID,
+        scanId: 42,
+        errorId: "abc_12-3",
+      },
     });
   });
 
   it("accepts nothing at all", () => {
     expect(parse("")).toEqual({
       ok: true,
-      filter: { search: "", requestId: null, scanId: null },
+      filter: { search: "", requestId: null, scanId: null, errorId: null },
     });
   });
 
@@ -87,6 +122,24 @@ describe("parseErrorLogFilter", () => {
       });
     },
   );
+
+  it.each(["has space", "semi;colon", "a.b", "x".repeat(65)])(
+    "refuses %j as an Error ID",
+    (bad) => {
+      expect(parse(`errorId=${encodeURIComponent(bad)}`)).toEqual({
+        ok: false,
+        error: "That is not an Error ID.",
+      });
+    },
+  );
+
+  it("accepts a 64-character Error ID", () => {
+    const id = "a".repeat(64);
+    expect(parse(`errorId=${id}`)).toMatchObject({
+      ok: true,
+      filter: { errorId: id },
+    });
+  });
 
   it.each(["abc", "-1", "0", "1.5", "1e3", "1234567890"])(
     "refuses %j as a scan id",

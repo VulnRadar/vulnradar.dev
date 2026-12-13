@@ -5,25 +5,38 @@ import Link from "next/link";
 import { ChevronDown, Send, Loader2, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { cn } from "@/lib/ui/utils";
+import { pluralize } from "@/lib/ui/plural";
 import { API, APP_NAME } from "@/lib/config/client-constants";
-import {
-  DocsHero,
-  DocsSection,
-  DocsCallout,
-  CodeBlock,
-  InlineCode,
-  METHOD_COLORS,
-} from "@/components/docs";
+import { apiPath } from "@/lib/api/api-path";
+import { DocsHero } from "@/components/docs/docs-hero";
+import { DocsSection, DocsSubSection } from "@/components/docs/docs-section";
+import { DocsUiPath } from "@/components/docs/docs-ui-path";
+import { DocsCallout } from "@/components/docs/docs-callout";
+import { CodeBlockFrame } from "@/components/docs/docs-code-frame";
+import { InlineCode } from "@/components/docs/docs-inline-code";
+import { METHOD_COLORS } from "@/components/docs/docs-types";
 import { PasswordToggle } from "@/components/auth/password-toggle";
 import { useDocsContext } from "@/components/docs/docs-shell";
 import { toc } from "@/components/docs/toc/api-playground";
 import {
+  absoluteBaseUrl,
   buildRequestUrl,
-  pathParamNames,
   buildExample,
+  findOperationBySlug,
+  hasRequestBody,
+  operationAuth,
+  operationSlug,
+  pathParamNames,
+  resolveRef,
 } from "@/lib/api/playground";
-import { CODE_LANGUAGES, buildCodeSample } from "@/lib/api/code-samples";
+import {
+  CODE_LANGUAGES,
+  buildCodeSample,
+  type OperationAuth,
+} from "@/lib/api/code-samples";
 
 interface Param {
   name: string;
@@ -35,14 +48,38 @@ interface Param {
 interface Operation {
   method: string;
   path: string;
+  slug: string;
+  tag: string;
+  auth: OperationAuth;
   summary?: string;
   description?: string;
   params: Param[];
   requestExample?: string;
+  /** Set for an operation whose path item names its own server. */
+  baseUrl?: string;
+}
+
+interface Group {
+  name: string;
+  description?: string;
+  ops: Operation[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the OpenAPI doc is an untyped JSON document walked structurally.
 type Spec = any;
+
+const AUTH_LABEL: Record<OperationAuth, string> = {
+  key: "API key",
+  session: "Session only",
+  public: "Public",
+};
+
+const AUTH_TONE: Record<OperationAuth, string> = {
+  key: "border-primary/30 bg-primary/10 text-primary",
+  session: "border-border bg-muted text-muted-foreground",
+  public:
+    "border-[hsl(var(--success))]/30 bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]",
+};
 
 /**
  * The playground carried its own method palette, and it did not agree with
@@ -58,19 +95,38 @@ function methodTone(method: string): string {
   return METHOD_COLORS[key] ?? "border-border bg-muted text-foreground";
 }
 
-function flattenOperations(spec: Spec): { baseUrl: string; ops: Operation[] } {
-  const baseUrl: string = spec?.servers?.[0]?.url ?? "";
+function flattenOperations(spec: Spec): {
+  baseUrl: string;
+  groups: Group[];
+  ops: Operation[];
+} {
+  const rawBase: string = spec?.servers?.[0]?.url ?? "";
+  // The spec's own server is relative, which is right for fetch() and useless
+  // in a snippet someone copies out of the page.
+  const baseUrl = rawBase
+    ? absoluteBaseUrl(rawBase, window.location.origin)
+    : "";
   const ops: Operation[] = [];
   const paths = (spec?.paths ?? {}) as Record<string, Spec>;
   for (const [path, item] of Object.entries(paths)) {
+    // A parameter may be a $ref to components.parameters, as the scan id is.
+    const resolveParam = (p: Spec): Param =>
+      p?.$ref ? ((resolveRef(spec, p.$ref) as Param) ?? p) : p;
     const pathParams: Param[] = Array.isArray(item.parameters)
-      ? item.parameters
+      ? item.parameters.map(resolveParam)
       : [];
+    // The permanent URLs sit outside /api/v4, so their path item names the
+    // server they answer on. Sending them to the document's own server asks
+    // /api/v4 for a path it does not have.
+    const ownServer: string | undefined = item.servers?.[0]?.url;
+    const opBase = ownServer
+      ? absoluteBaseUrl(ownServer, window.location.origin)
+      : undefined;
     for (const method of ["get", "post", "put", "patch", "delete"]) {
       const op = item[method];
       if (!op) continue;
       const opParams: Param[] = Array.isArray(op.parameters)
-        ? op.parameters
+        ? op.parameters.map(resolveParam)
         : [];
       const declared = [...pathParams, ...opParams];
       const declaredNames = new Set(declared.map((p) => p.name));
@@ -93,14 +149,50 @@ function flattenOperations(spec: Spec): { baseUrl: string; ops: Operation[] } {
       ops.push({
         method,
         path,
+        slug: operationSlug(method, path),
+        tag: op.tags?.[0] ?? "Other",
+        auth: operationAuth(op, spec?.security),
         summary: op.summary,
         description: op.description,
         params,
         requestExample,
+        baseUrl: opBase,
       });
     }
   }
-  return { baseUrl, ops };
+
+  // The spec's tags are the groups, in the order the spec lists them, so this
+  // page and the reference agree on what belongs together.
+  const declaredTags: { name: string; description?: string }[] = Array.isArray(
+    spec?.tags,
+  )
+    ? spec.tags
+    : [];
+  const names = [
+    ...declaredTags.map((t) => t.name),
+    ...ops
+      .map((o) => o.tag)
+      .filter((t) => !declaredTags.some((d) => d.name === t)),
+  ];
+  const groups = [...new Set(names)]
+    .map((name) => ({
+      name,
+      description: declaredTags.find((t) => t.name === name)?.description,
+      ops: ops.filter((o) => o.tag === name),
+    }))
+    .filter((g) => g.ops.length > 0);
+  return { baseUrl, groups, ops };
+}
+
+function matchesFilter(op: Operation, needle: string): boolean {
+  if (!needle) return true;
+  const hay =
+    `${op.method} ${op.path} ${op.summary ?? ""} ${op.tag} ${AUTH_LABEL[op.auth]}`.toLowerCase();
+  return needle
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => hay.includes(word));
 }
 
 export default function ApiPlaygroundPage() {
@@ -109,10 +201,12 @@ export default function ApiPlaygroundPage() {
   const [error, setError] = useState<string | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
+  const [filter, setFilter] = useState("");
   // The language the code samples render in, shared across every endpoint so
   // picking "Python" once shows Python everywhere.
   const [lang, setLang] = useState<string>(CODE_LANGUAGES[0].id);
   const observerRef = useRef<IntersectionObserver | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
 
   useEffect(() => {
     let cancelled = false;
@@ -150,15 +244,70 @@ export default function ApiPlaygroundPage() {
     return () => observerRef.current?.disconnect();
   }, [setActiveSection]);
 
-  const { baseUrl, ops } = useMemo(
-    () => (spec ? flattenOperations(spec) : { baseUrl: "", ops: [] }),
+  const { baseUrl, groups, ops } = useMemo(
+    () =>
+      spec
+        ? flattenOperations(spec)
+        : { baseUrl: "", groups: [] as Group[], ops: [] as Operation[] },
     [spec],
   );
+
+  // ?op=<id> is how a reference card links here. The spec only exists once the
+  // client has fetched it, so this never runs during the server render.
+  const focused = useMemo(
+    () =>
+      ops.length > 0
+        ? findOperationBySlug(
+            ops,
+            new URLSearchParams(window.location.search).get("op"),
+          )
+        : undefined,
+    [ops],
+  );
+
+  const visibleGroups = groups
+    .map((g) => ({ ...g, ops: g.ops.filter((o) => matchesFilter(o, filter)) }))
+    .filter((g) => g.ops.length > 0);
+  const visibleCount = visibleGroups.reduce((n, g) => n + g.ops.length, 0);
+
+  function askBeforeSending(op: Operation, send: () => Promise<void>) {
+    if (op.method === "delete") {
+      confirm({
+        title: "Send this DELETE?",
+        description: (
+          <>
+            <InlineCode>DELETE {op.path}</InlineCode> runs against your real
+            account{op.summary ? `: ${op.summary.toLowerCase()}` : ""}. What it
+            removes does not come back.
+          </>
+        ),
+        confirmLabel: "Send DELETE",
+        danger: true,
+        onConfirm: send,
+      });
+      return;
+    }
+    if (op.method === "post" && op.path === "/scan") {
+      confirm({
+        title: "Start a real scan?",
+        description: (
+          <>
+            <InlineCode>POST /scan</InlineCode> starts an actual scan of the URL
+            in the body and counts one scan against your daily quota, the same
+            as scanning from the dashboard.
+          </>
+        ),
+        confirmLabel: "Start scan",
+        onConfirm: send,
+      });
+      return;
+    }
+    void send();
+  }
 
   return (
     <div className="space-y-12 sm:space-y-16">
       <DocsHero
-        badge="v3 API"
         title="API Playground"
         description={`Send real requests to the ${APP_NAME} API from your browser and copy the same call as ready-to-run code in your language. Driven by the live OpenAPI spec, so it never drifts from the real API.`}
       />
@@ -166,11 +315,14 @@ export default function ApiPlaygroundPage() {
       <DocsSection id="setup" title="Setup">
         <div className="flex flex-col gap-4">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Paste an API key to send live calls (create one under{" "}
-            <strong className="text-foreground">Profile &gt; API Keys</strong>).
-            The key stays in this browser tab, is sent only to{" "}
-            <InlineCode>{baseUrl || "/api/v3"}</InlineCode>, and is never stored
-            or logged. Prefer the raw contract? The{" "}
+            Paste an API key to send calls that take one. Make it under{" "}
+            <DocsUiPath to="profile.developer.apiKeys" /> with{" "}
+            <strong className="text-foreground">Create key</strong>. The key
+            stays in this browser tab, is sent only to{" "}
+            <InlineCode>{baseUrl || apiPath("")}</InlineCode>, and is never
+            stored or logged. Operations marked{" "}
+            <strong className="text-foreground">Public</strong> need no key and
+            are sent without one. Prefer the raw contract? The{" "}
             <Link
               href={API.OPENAPI}
               className="text-primary underline-offset-2 hover:underline"
@@ -184,7 +336,8 @@ export default function ApiPlaygroundPage() {
             <p>
               Requests run against your own account. A{" "}
               <InlineCode>POST /scan</InlineCode> starts an actual scan and
-              counts against your quota.
+              counts against your quota, and a <InlineCode>DELETE</InlineCode>{" "}
+              removes real data, so both ask before they send.
             </p>
           </DocsCallout>
 
@@ -205,7 +358,7 @@ export default function ApiPlaygroundPage() {
                 placeholder="vr_live_..."
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="px-9 font-mono text-xs"
+                className="px-9 font-mono text-base sm:text-sm"
               />
               <PasswordToggle
                 shown={showKey}
@@ -241,21 +394,76 @@ export default function ApiPlaygroundPage() {
         )}
 
         {spec && (
-          <div className="flex flex-col gap-2.5">
-            {ops.map((op) => (
-              <OperationCard
-                key={`${op.method}:${op.path}`}
-                op={op}
-                baseUrl={baseUrl}
-                apiKey={apiKey}
-                lang={lang}
-                onLangChange={setLang}
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <ListSearchInput
+                value={filter}
+                onChange={setFilter}
+                placeholder="Filter by path, method, group or auth"
+                label="Filter operations"
+                className="max-w-md flex-none"
               />
+              <p
+                role="status"
+                className="text-xs text-muted-foreground tabular-nums"
+              >
+                {filter
+                  ? `${visibleCount} of ${pluralize(ops.length, "operation")}`
+                  : pluralize(ops.length, "operation")}
+              </p>
+            </div>
+
+            {visibleGroups.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Nothing matches that filter.
+              </p>
+            )}
+
+            {visibleGroups.map((group) => (
+              <DocsSubSection
+                key={group.name}
+                id={`group-${group.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                title={group.name}
+              >
+                {group.description && (
+                  <p className="text-xs text-muted-foreground">
+                    {group.description}
+                  </p>
+                )}
+                <div className="flex flex-col gap-2.5">
+                  {group.ops.map((op) => (
+                    <OperationCard
+                      key={op.slug}
+                      op={op}
+                      baseUrl={op.baseUrl ?? baseUrl}
+                      apiKey={apiKey}
+                      lang={lang}
+                      onLangChange={setLang}
+                      focused={focused?.slug === op.slug}
+                      askBeforeSending={askBeforeSending}
+                    />
+                  ))}
+                </div>
+              </DocsSubSection>
             ))}
           </div>
         )}
       </DocsSection>
+      {confirmDialog}
     </div>
+  );
+}
+
+function AuthBadge({ auth }: { auth: OperationAuth }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-medium",
+        AUTH_TONE[auth],
+      )}
+    >
+      {AUTH_LABEL[auth]}
+    </span>
   );
 }
 
@@ -265,14 +473,18 @@ function OperationCard({
   apiKey,
   lang,
   onLangChange,
+  focused,
+  askBeforeSending,
 }: {
   op: Operation;
   baseUrl: string;
   apiKey: string;
   lang: string;
   onLangChange: (lang: string) => void;
+  focused: boolean;
+  askBeforeSending: (op: Operation, send: () => Promise<void>) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(focused);
   const [pathParams, setPathParams] = useState<Record<string, string>>({});
   const [queryParams, setQueryParams] = useState<Record<string, string>>({});
   const [body, setBody] = useState(op.requestExample ?? "");
@@ -281,16 +493,19 @@ function OperationCard({
     null,
   );
   const [sendError, setSendError] = useState<string | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   // Every card renders its own body textarea, so the label's htmlFor needs an
   // id unique to this card rather than a shared literal.
   const bodyId = useId();
 
+  useEffect(() => {
+    if (focused) cardRef.current?.scrollIntoView({ block: "start" });
+  }, [focused]);
+
   const pathP = op.params.filter((p) => p.in === "path");
   const queryP = op.params.filter((p) => p.in === "query");
-  const hasBody =
-    op.method !== "get" &&
-    op.method !== "delete" &&
-    op.requestExample !== undefined;
+  const hasBody = hasRequestBody(op.method, op.requestExample !== undefined);
+  const needsKey = op.auth === "key";
 
   const url = buildRequestUrl(baseUrl, op.path, pathParams, queryParams);
   const sample = buildCodeSample(lang, {
@@ -298,6 +513,7 @@ function OperationCard({
     url,
     body: hasBody ? body : undefined,
     apiKey,
+    auth: op.auth,
   });
   const sampleLang =
     CODE_LANGUAGES.find((l) => l.id === lang)?.highlight ?? "bash";
@@ -308,12 +524,16 @@ function OperationCard({
     setResult(null);
     try {
       const headers: Record<string, string> = {};
-      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      // A key goes only to the operations that take one. A session operation
+      // reads the cookie, and a stray Bearer header would make it answer for
+      // the key (and refuse it) instead.
+      if (needsKey && apiKey) headers.Authorization = `Bearer ${apiKey}`;
       if (hasBody) headers["Content-Type"] = "application/json";
       const res = await fetch(url, {
         method: op.method.toUpperCase(),
         headers,
         body: hasBody ? body : undefined,
+        credentials: op.auth === "session" ? "same-origin" : "omit",
       });
       const raw = await res.text();
       let text = raw;
@@ -331,7 +551,11 @@ function OperationCard({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div
+      ref={cardRef}
+      id={op.slug}
+      className="scroll-mt-4 overflow-hidden rounded-lg border border-border bg-card"
+    >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -361,6 +585,7 @@ function OperationCard({
             {op.summary}
           </span>
         )}
+        <AuthBadge auth={op.auth} />
         <ChevronDown
           aria-hidden
           className={cn(
@@ -417,7 +642,7 @@ function OperationCard({
                     onChange={(e) => setBody(e.target.value)}
                     spellCheck={false}
                     rows={Math.min(12, body.split("\n").length + 1)}
-                    className="rounded-md border border-input bg-background px-2.5 py-2 font-mono text-xs text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-md border border-input bg-background px-2.5 py-2 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
                   />
                 </div>
               )}
@@ -455,15 +680,15 @@ function OperationCard({
                 </button>
               ))}
             </div>
-            <CodeBlock code={sample} language={sampleLang} />
+            <CodeBlockFrame code={sample} language={sampleLang} />
           </div>
 
           <div className="flex items-center gap-2">
             <Button
               type="button"
               size="sm"
-              onClick={send}
-              disabled={sending || !apiKey}
+              onClick={() => askBeforeSending(op, send)}
+              disabled={sending || (needsKey && !apiKey)}
               className="h-8 gap-1.5"
             >
               {sending ? (
@@ -473,9 +698,14 @@ function OperationCard({
               )}
               Send request
             </Button>
-            {!apiKey && (
+            {needsKey && !apiKey && (
               <span className="text-xs text-muted-foreground">
                 Enter an API key above to send.
+              </span>
+            )}
+            {op.auth === "session" && (
+              <span className="text-xs text-muted-foreground">
+                Sent with your signed-in session. Signed out, it comes back 401.
               </span>
             )}
           </div>
@@ -542,7 +772,7 @@ function ParamField({
         className="h-8 text-xs"
       />
       {hint && (
-        <p id={hintId} className="text-[11px] text-muted-foreground/70">
+        <p id={hintId} className="text-[11px] text-muted-foreground">
           {hint}
         </p>
       )}

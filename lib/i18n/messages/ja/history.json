@@ -1,0 +1,20 @@
+{
+  "typeColumn": "種類",
+  "typeWebsite": "サイト",
+  "typeSpa": "アプリ",
+  "typeStaticSite": "静的",
+  "typeRestApi": "API",
+  "typeGraphql": "GraphQL",
+  "typeOpenapiApi": "OpenAPI",
+  "typeGrpcWeb": "gRPC",
+  "typeMailOnly": "メール",
+  "typeDnsOnly": "DNS",
+  "typeRedirectOnly": "リダイレクト",
+  "typeRepo": "リポジトリ",
+  "typeNone": "未分類",
+  "typeFilterLabel": "スキャン履歴を種類で絞り込む",
+  "typeFilterAny": "すべての種類",
+  "typeFilterUnclassified": "未分類",
+  "sourceWeb": "Web アプリから開始",
+  "sourceApi": "API キーで開始"
+}

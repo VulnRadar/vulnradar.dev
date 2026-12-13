@@ -98,4 +98,25 @@ describe("sendEmailVerification", () => {
     expect(insert?.[1]?.[0]).toBe(7);
     expect(insert?.[1]?.[3]).toBe("alex@example.com");
   });
+
+  // The email-change path spends a per-address allowance before this runs and
+  // has to give it back when no mail left, so it asks to see the failure
+  // instead of the swallowed log line every other caller gets.
+  it("lets a send failure reach a caller that waits for it", async () => {
+    mockSendEmail.mockRejectedValueOnce(new Error("smtp down"));
+    await expect(
+      sendEmailVerification(7, "Alex", "alex@example.com", undefined, {
+        awaitSend: true,
+      }),
+    ).rejects.toThrow("smtp down");
+  });
+
+  it("swallows a send failure for a caller that does not wait", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockSendEmail.mockRejectedValueOnce(new Error("smtp down"));
+    await sendEmailVerification(7, "Alex", "alex@example.com");
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(quiet).toHaveBeenCalled();
+    quiet.mockRestore();
+  });
 });

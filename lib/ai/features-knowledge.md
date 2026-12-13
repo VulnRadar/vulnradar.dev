@@ -20,7 +20,16 @@ Route: /
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 855+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+
+### Webhooks
+Route: /alerts
+Access: signed in (or a share token)
+Page title: Alerts and webhooks
+In-app navigation label: Webhooks
+Also known as: callback notify integration slack
+
+This page exists at /alerts. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Open-Source Scanner Alternatives Compared
 Route: /alternatives
@@ -28,7 +37,7 @@ Access: public, no account needed
 Page title: Open-Source Scanner Alternatives Compared
 Heading on the page: How VulnRadar compares
 
-VulnRadar is an open-source, GPL-3.0 web vulnerability scanner you can self-host. Here is an honest look at where it fits next to the better-known commercial tools. No invented competitor prices, no disparagement.
+VulnRadar is an open-source, GPL-3.0 web vulnerability scanner you can self-host. Here is an honest look at where it fits next to the better-known commercial tools and the free ones. No invented competitor prices, no disparagement.
 
 ### Assets
 Route: /assets
@@ -47,7 +56,7 @@ Heading on the page: Attack surface
 In-app navigation label: Attack Surface
 Also known as: domains verified portfolio
 
-Your verified domain portfolio. Verifying a domain proves you own it: a verified apex covers every subdomain beneath it and unlocks active probing, port sweeps, authenticated scans, and subdomain discovery across those assets.
+The domains you have proven you own.
 
 ### Status badge
 Route: /badge
@@ -57,7 +66,7 @@ Heading on the page: Badge
 In-app navigation label: Status badge
 Also known as: embed snippet readme svg
 
-Pick a scan and get an image that links back to the full report. The badge is tied to that URL, not that one scan: every time you scan it again, the badge updates on its own. Paste the embed code once and forget it.
+Pick a scan, choose what the badge says, and get an image that links back to the full report. Paste the embed code once, it keeps itself current.
 
 ### Brand kit
 Route: /brand
@@ -76,12 +85,22 @@ This page exists at /browser/[id]. Its source states no description in a form th
 ### Changelog
 Route: /changelog
 Access: public, no account needed
-Page title: Changelog: New Checks and Fixed Detectors
-Heading on the page: Changelog
 In-app navigation label: Changelog
 Also known as: releases versions what is new
 
-Every release in order, including the security fixes, not just the features. Each release is grouped by what kind of change it is, so you can read only the part you came for.
+This page exists at /changelog. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
+### /changelog/[version]
+Route: /changelog/[version]
+Access: public, no account needed
+
+This page exists at /changelog/[version]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
+### /changelog/page/[page]
+Route: /changelog/page/[page]
+Access: public, no account needed
+
+This route holds no content of its own: it redirects to /changelog.
 
 ### Every Web Vulnerability Check, With Fixes
 Route: /checks
@@ -89,7 +108,7 @@ Access: public, no account needed
 Page title: Every Web Vulnerability Check, With Fixes
 Heading on the page: Every check VulnRadar runs
 
-The 855+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
+The 845+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
 
 ### Compare scans
 Route: /compare
@@ -99,15 +118,15 @@ Heading on the page: Compare
 In-app navigation label: Compare scans
 Also known as: diff difference regression
 
-Diff two scans of the same host. Because finding IDs do not change between runs, the difference is real: what appeared, what you closed, and what has been sitting there the whole time.
+Two scans of one host: what appeared, what you closed, what has been there the whole time.
 
-### Contact and support tickets
+### Contact
 Route: /contact
 Access: public, no account needed
 Page title: Contact: Bugs, False Positives, and Support
 Heading on the page: Contact
-In-app navigation label: Contact and support tickets
-Also known as: help ticket email support
+In-app navigation label: Contact
+Also known as: help email support message
 
 Bugs, false positives, feature ideas, security disclosures, or enterprise deployments: pick a category and it goes to the right place.
 
@@ -161,12 +180,21 @@ Page title: Host Report
 
 This page exists at /host/[hostname]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
-### VulnRadar: Open-Source Website Security Scanner
+### VulnRadar: Open-Source Website Security Scanner (/landing)
 Route: /landing
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 855+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+
+### Notifications
+Route: /notifications
+Access: signed in (or a share token)
+Page title: Notifications
+In-app navigation label: Notifications
+Also known as: inbox unread alerts replies
+
+This page exists at /notifications. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Pricing
 Route: /pricing
@@ -181,11 +209,11 @@ Billing is switched off on this VulnRadar deployment. Every account gets the ful
 Route: /profile
 Access: signed in (or a share token)
 Page title: Profile
-Heading on the page: Account Settings
+Heading on the page: Account settings
 In-app navigation label: Profile and account settings
 Also known as: name email avatar general
 
-Manage your account settings and preferences
+Manage your account settings and preferences.
 
 ### Public Scans
 Route: /public-scans
@@ -195,7 +223,7 @@ Heading on the page: Public Scans
 In-app navigation label: Public Scans
 Also known as: directory listed
 
-Every scan someone chose to list here, most recent first. Each one links to the full read-only report. Sharing a scan lists it by default, unless you or your account settings say otherwise.
+Every scan someone chose to list here, most recent first.
 
 ### Repos
 Route: /repos
@@ -204,7 +232,16 @@ Page title: Repos
 In-app navigation label: Repos
 Also known as: github repositories code
 
-Run a security review on your repo source: any kind of repo, not just web apps. Bots, games, CLIs, libraries, whatever. Not URL/HTTP problems, actual code-level issues.
+Run a security review on your repo source: bots, games, CLIs, libraries, not only web apps. Code-level issues, not URL or HTTP problems.
+
+### Scheduled scans
+Route: /schedules
+Access: signed in (or a share token)
+Page title: Scheduled scans
+In-app navigation label: Scheduled scans
+Also known as: recurring cron monitoring daily weekly
+
+This page exists at /schedules. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Security & Responsible Disclosure
 Route: /security
@@ -218,8 +255,9 @@ VulnRadar is a security scanner, so we hold our own code to the same bar. If you
 Route: /shared/[token]
 Access: signed in (or a share token)
 Page title: Shared Scan Report
+Heading on the page: This link no longer works
 
-This page exists at /shared/[token]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+The person who shared it may have revoked it or let it expire, or the link was copied wrong.
 
 ### Shared links
 Route: /shares
@@ -229,7 +267,16 @@ Heading on the page: Shared reports
 In-app navigation label: Shared links
 Also known as: share report link
 
-Anyone with a link below can read that report without logging in. Revoke a link and it stops working immediately.
+Anyone with a link below can read that report without logging in. Revoke it and it stops working at once.
+
+### Support tickets
+Route: /support
+Access: signed in (or a share token)
+Page title: Support
+In-app navigation label: Support tickets
+Also known as: help ticket new thread shared reply
+
+This page exists at /support. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Teams
 Route: /teams
@@ -238,7 +285,7 @@ Page title: Teams
 In-app navigation label: Teams
 Also known as: members invite organisation
 
-A team shares its scans. Everyone in one can open every report run under it, and the role you give someone decides whether they can also start scans or invite people.
+This page exists at /teams. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Join a Team
 Route: /teams/join
@@ -324,7 +371,7 @@ Route: /credits
 Access: signed in (or a share token)
 Page title: Credits
 
-Three separate balances, one for each metered feature. A balance is spent only after that feature's free allowance for the period runs out, and none of them expires.
+Three separate balances, one for each metered feature.
 
 ### GitHub Review Credits
 Route: /github-credits

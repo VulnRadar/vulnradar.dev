@@ -38,7 +38,7 @@ function props(over: Record<string, unknown> = {}) {
     searchQuery: "",
     onSearchQueryChange: () => {},
     searchLoading: false,
-    filters: { status: "all", role: "all", plan: "all" },
+    filters: { status: "all", role: "all", plan: "all", billing: "all" },
     onFiltersChange: () => {},
     sort: { column: null, direction: null },
     onToggleSort: () => {},
@@ -60,6 +60,24 @@ const render = (over: Record<string, unknown> = {}) =>
 describe("User Directory", () => {
   it("badges the rows behind the current filters, not the site total", () => {
     expect(render({ total: 3 })).toMatch(/tabular-nums[^>]*>3<\/div>/);
+  });
+
+  it("marks a past-due row and a leaving row beside the plan, on both layouts", () => {
+    const html = render({
+      users: [
+        { ...user, plan: "core_supporter", subscription_status: "past_due" },
+        {
+          ...user,
+          id: 8,
+          plan: "pro_supporter",
+          subscription_status: "active",
+          cancel_at_period_end: true,
+        },
+      ],
+    });
+    // The desktop table and the mobile list each draw the row once.
+    expect(html.match(/>Past due<\/span>/g)).toHaveLength(2);
+    expect(html.match(/>Leaving<\/span>/g)).toHaveLength(2);
   });
 
   it("singular counts read as singular", () => {

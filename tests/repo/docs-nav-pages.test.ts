@@ -42,32 +42,8 @@ const PAGE_FILES = walk("app/docs", (name) => name === "page.tsx");
 const ROUTES_ON_DISK = new Set(PAGE_FILES.map(routeOfPage));
 const REDIRECT_SOURCES = new Set(DOCS_REDIRECTS.map((row) => row.source));
 
-/**
- * The renames of spec 1.3 that land on the pages before the navigation
- * switches: until then a page's H1 may equal either its nav label or the name
- * below. The switch sets the labels and deletes this map.
- */
-const PENDING_H1_RENAMES: Record<string, string> = {
-  "/docs/cli": "Command-line interface (CLI)",
-  "/docs/github": "Scanning a GitHub repo",
-  "/docs/account-security": "Account and sign-in",
-  "/docs/sharing": "Sharing and public pages",
-  "/docs/reports": "Reports and exports",
-  "/docs/triage": "Fixing and tracking findings",
-};
-
-/** The H1 /docs/cli carries until its rename lands. Goes with the map above. */
-const H1_BEFORE_RENAME: Record<string, string> = {
-  "/docs/cli": "Command-Line Interface",
-};
-
-/** The page's own local array duplicates the ids, so it cannot be the proof. */
-function withoutLocalToc(source: string): string {
-  return source.replace(/const (?:tocItems|TOC)\b[^=]*=\s*\[[\s\S]*?\n\];/, "");
-}
-
 function pageSource(route: string): string {
-  return withoutLocalToc(read(`app${route}/page.tsx`));
+  return read(`app${route}/page.tsx`);
 }
 
 function hasAnchor(source: string, id: string): boolean {
@@ -131,7 +107,7 @@ describe("every /docs link resolves", () => {
    * Pages a constant already names, ahead of the wave that builds them. Delete
    * a row when its page lands; a new row here is a link to nowhere.
    */
-  const NOT_BUILT_YET = new Set(["/docs/api/migrate-v4"]);
+  const NOT_BUILT_YET = new Set<string>();
 
   const resolvable = new Set([
     ...ROUTES_ON_DISK,
@@ -232,29 +208,19 @@ describe("every moved anchor lands somewhere", () => {
 });
 
 describe("nav labels equal page titles", () => {
-  it("lists exactly the six pending renames", () => {
-    expect(Object.keys(PENDING_H1_RENAMES).sort()).toEqual(
-      [
-        "/docs/account-security",
-        "/docs/cli",
-        "/docs/github",
-        "/docs/reports",
-        "/docs/sharing",
-        "/docs/triage",
-      ].sort(),
-    );
-  });
-
   const pages = DOCS_PAGES.filter((page) => page.href !== "/docs");
 
   it.each(pages.map((page) => [page.href, page]))("%s", (href, page) => {
     const title = read(page.source).match(/<DocsHero[\s\S]*?title="([^"]+)"/);
     expect(title, `${href} has no literal DocsHero title`).not.toBeNull();
-    const accepted = [
-      page.label,
-      PENDING_H1_RENAMES[href as string],
-      H1_BEFORE_RENAME[href as string],
-    ].filter(Boolean);
-    expect(accepted).toContain(title![1]);
+    expect(title![1], href as string).toBe(page.label);
+  });
+
+  it("leaves no page with a local contents list", () => {
+    // A page that keeps its own array of contents ids has two lists to drift.
+    const local = PAGE_FILES.filter((file) =>
+      /const (?:tocItems|TOC)\b[^=]*=\s*\[/.test(read(file)),
+    );
+    expect(local).toEqual([]);
   });
 });

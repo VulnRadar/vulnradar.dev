@@ -82,39 +82,11 @@ describe("Where things live", () => {
   });
 });
 
-describe("the CI/CD block", () => {
-  // Job ids at two spaces, each followed by its display name.
-  const ci = read(".github/workflows/ci.yml");
-  const allJobs = [
-    ...ci.matchAll(/^ {2}([a-z][a-z0-9_-]*):\n {4}name: (.+)$/gm),
-  ].map((m) => ({ id: m[1], name: m[2].trim() }));
-  // A matrix job's name carries an expression, one check per leg. The page
-  // names the aggregate job that needs it instead, the one stable name.
-  const isMatrix = (name: string) => name.includes("${{");
-  const ciJobs = allJobs.filter((j) => !isMatrix(j.name)).map((j) => j.name);
-
-  it("parsed the workflow", () => {
-    expect(ciJobs).toContain("Integration");
-    expect(ciJobs.length).toBeGreaterThan(4);
-  });
-
-  it("leaves out only matrix jobs that a listed job needs", () => {
-    for (const job of allJobs.filter((j) => isMatrix(j.name))) {
-      expect(ci, `a job named on the page needs ${job.id}`).toMatch(
-        new RegExp(`^ {4}needs: \\[${job.id}\\]$`, "m"),
-      );
-    }
-  });
-
-  it("names exactly the jobs ci.yml runs, in order", () => {
-    const start = page.indexOf("On push to main / PR");
-    const end = page.indexOf("\n\n", start);
-    expect(start).toBeGreaterThan(-1);
-    const named = [
-      ...page
-        .slice(start, end)
-        .matchAll(/[├└]── ([A-Za-z][A-Za-z -]*?)(?: \(|$)/gm),
-    ].map((m) => m[1]);
-    expect(named).toEqual(ciJobs);
+describe("the CI/CD section", () => {
+  // The job list moved to /docs/contributing, where
+  // tests/app/docs/contributing-guide.test.ts holds it against ci.yml.
+  it("is a link to the contributing page, which lists the jobs", () => {
+    expect(page).toContain('href="/docs/contributing#ci"');
+    expect(page).not.toContain("On push to main / PR");
   });
 });

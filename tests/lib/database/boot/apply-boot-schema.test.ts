@@ -11,6 +11,7 @@ const {
   BOOT_LOCK_TIMEOUT,
   BOOT_QUERY_TIMEOUT_MS,
   BOOT_STATEMENT_TIMEOUT,
+  takeBootSchemaReport,
 } = await import("@/lib/database/boot/apply-boot-schema");
 
 /**
@@ -120,5 +121,36 @@ describe("applyBootSchema", () => {
       expect.stringContaining("Failed to add users.locale (non-fatal)"),
       "permission denied",
     );
+  });
+
+  // runBootSafetyNets writes these as boot.schema_changed and
+  // boot.schema_step_failed once the audit table is certain to take them.
+  it("hands over the guarded migrations it ran and the steps that failed, once", async () => {
+    const { SCHEMA_STEPS } = await import("@/lib/database/schema/index.mjs");
+    const withNotice = new Set(
+      (SCHEMA_STEPS as { id: string; notice?: string }[])
+        .filter((step) => step.notice)
+        .map((step) => step.id),
+    );
+    const { pool } = fakePool();
+    (pool.connect as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      query: vi.fn(async (config: Config) => {
+        if (config.text.includes("ADD COLUMN IF NOT EXISTS locale")) {
+          throw new Error("permission denied");
+        }
+        return { rows: [] };
+      }),
+      release: () => {},
+    });
+
+    await applyBootSchema(pool, "VulnRadar");
+    const report = takeBootSchemaReport();
+
+    expect(report.failed).toContainEqual(
+      expect.objectContaining({ message: "permission denied" }),
+    );
+    expect(report.changed.length).toBeGreaterThan(0);
+    expect(report.changed.every((id) => withNotice.has(id))).toBe(true);
+    expect(takeBootSchemaReport()).toEqual({ changed: [], failed: [] });
   });
 });

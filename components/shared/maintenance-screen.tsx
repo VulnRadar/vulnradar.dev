@@ -46,19 +46,16 @@ export function MaintenanceScreen({ message }: { message: string }) {
           </p>
         </div>
 
-        <div className="flex gap-4 text-xs">
+        <div className="flex gap-6 text-xs">
           <Link
             href={ROUTES.LOGIN}
-            className={`text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
+            className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
           >
             Sign in
           </Link>
-          <span aria-hidden="true" className="text-muted-foreground">
-            ·
-          </span>
           <Link
             href={ROUTES.CHANGELOG}
-            className={`text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
+            className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
           >
             Changelog
           </Link>

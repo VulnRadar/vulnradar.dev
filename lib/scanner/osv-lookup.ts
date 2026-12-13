@@ -24,6 +24,7 @@ import { APP_NAME } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { versionBelow } from "./library-fingerprints";
 import type { Severity } from "./types";
+import { SCANNER_UA_PRODUCT } from "./user-agent";
 
 const OSV_QUERY_URL = "https://api.osv.dev/v1/query";
 
@@ -213,7 +214,7 @@ export async function queryOsv(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "User-Agent": `${APP_NAME}/1.0 (Dependency Vulnerability Lookup)`,
+        "User-Agent": `${SCANNER_UA_PRODUCT} (Dependency Vulnerability Lookup)`,
       },
       body: JSON.stringify({
         version,

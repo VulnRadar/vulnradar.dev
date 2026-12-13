@@ -198,6 +198,13 @@ vi.mock("@/lib/browserbase/concurrency-queue", () => ({
     mockReleaseConcurrencySlot(...args),
 }));
 
+// The writer has its own tests (tests/lib/audit/record.test.ts); here only
+// what the pass hands it matters.
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const {
   performDatabaseCleanup,
   CleanupPassError,
@@ -206,6 +213,8 @@ const {
   stopPeriodicCleanup,
 } = await import("@/lib/database/cleanup");
 const { DB_CLEANUP_INTERVAL } = await import("@/lib/config/constants");
+const { getAuditEventDef } = await import("@/lib/audit/registry");
+const { sanitiseAuditMetadata } = await import("@/lib/audit/redact");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
 
@@ -229,6 +238,7 @@ beforeEach(() => {
   mockRecordBrowserbaseSeconds.mockImplementation(async () => {
     events.push("record browserbase usage");
   });
+  mockEmitAuditEvent.mockReset();
   mockReleaseConcurrencySlot.mockReset();
   mockReleaseConcurrencySlot.mockImplementation(async () => {
     events.push("release concurrency slot");
@@ -276,8 +286,12 @@ describe("performDatabaseCleanup", () => {
     expect(stats.expired2FACodes).toBe(1);
     expect(stats.expiredBillingCodes).toBe(1);
     expect(stats.expiredDeviceTrust).toBe(1);
-    // admin_notifications(1) + security_alerts(1) + access_rules(1)
-    expect(stats.expiredNotifications).toBe(3);
+    // F17: security_alerts and access_rules used to be added to this one,
+    // so a cleanup run reported deleted alerts and reset counters as
+    // "notifications". Each has its own field now.
+    expect(stats.expiredNotifications).toBe(1);
+    expect(stats.oldSecurityAlerts).toBe(1);
+    expect(stats.resetAccessRules).toBe(1);
     expect(stats.expiredGiftedSubs).toBe(1);
     expect(stats.oldAuditLogs).toBe(1);
     expect(stats.oldAdminNotes).toBe(1);
@@ -305,9 +319,14 @@ describe("performDatabaseCleanup", () => {
     const stats = await performDatabaseCleanup();
 
     const statements = calls.filter((c) => c.sql.includes("admin_audit_log"));
-    expect(statements).toHaveLength(1);
+    expect(statements).toHaveLength(2);
     expect(statements[0].sql).toMatch(/^WITH purged AS/);
-    expect(statements[0].params).toEqual([365]);
+    expect(statements[0].params?.[0]).toBe(365);
+    // Then the events that are never archived: info after 90 days, warning
+    // and critical on the staff window (owner decision D4).
+    expect(statements[1].sql).toMatch(/^DELETE FROM admin_audit_log/);
+    expect(statements[1].params?.slice(1, 3)).toEqual([90, 365]);
+    expect(stats.oldSystemEvents).toBe(0);
 
     expect(stats.archivedAuditLogs).toBe(2);
     expect(stats.oldAuditLogs).toBe(2);
@@ -479,6 +498,97 @@ describe("performDatabaseCleanup", () => {
     expiredBrowserSessionRows = [];
     await performDatabaseCleanup();
     expect(mockRecordBrowserbaseSeconds).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ event: "browser.session_reclaimed" }),
+    );
+  });
+
+  it("records the reclaimed sessions and their seconds in the audit log", async () => {
+    expiredBrowserSessionRows = [
+      {
+        user_id: 1,
+        created_at: "2026-08-16T20:00:00.000Z",
+        expires_at: "2026-08-16T20:02:00.000Z",
+      },
+      {
+        user_id: 2,
+        created_at: "2026-08-16T20:00:00.000Z",
+        expires_at: "2026-08-16T20:05:00.000Z",
+      },
+    ];
+    await performDatabaseCleanup();
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "browser.session_reclaimed",
+      metadata: { count: 2, seconds: 420 },
+    });
+  });
+
+  // The console line was the only record of what a pass removed, and the
+  // archive count is what a compliance question gets answered from.
+  it("records what the retention windows removed as one retention.pruned event", async () => {
+    auditPurgedRows = 2;
+    await performDatabaseCleanup();
+    const pruned = mockEmitAuditEvent.mock.calls
+      .map(([input]) => input)
+      .filter((input) => input.event === "retention.pruned");
+    expect(pruned).toHaveLength(1);
+    const { metadata } = pruned[0];
+    expect(metadata.archivedAuditRows).toBe(2);
+    expect(metadata.counts).toMatchObject({
+      oldApiUsage: 5,
+      oldAuditLogs: 2,
+      oldErrorLogs: 5,
+      revokedKeys: 2,
+    });
+    // TTL expiries and reset counters are not retention, and reclaimed
+    // browser sessions have their own event.
+    for (const key of [
+      "expiredSessions",
+      "expiredTokens",
+      "resetAccessRules",
+      "archivedAuditLogs",
+      "oldBrowserSessions",
+      "oldRateLimits",
+      "oldSubdomainCache",
+      "oldScans",
+    ]) {
+      expect(metadata.counts).not.toHaveProperty(key);
+    }
+    // Every key survives the writer's sanitiser, which drops credential-like names.
+    const def = getAuditEventDef("retention.pruned")!;
+    expect(sanitiseAuditMetadata(def.fields, metadata)).toEqual(metadata);
+  });
+
+  it("writes no retention.pruned event when only TTL expiries ran", async () => {
+    auditPurgedRows = 0;
+    const ttl = [
+      "DELETE FROM sessions",
+      "DELETE FROM rate_limits",
+      "DELETE FROM subdomain_cache",
+      "DELETE FROM password_reset_tokens",
+      "DELETE FROM email_verification_tokens",
+      "DELETE FROM email_2fa_codes",
+    ];
+    mockPoolQuery.mockImplementation(
+      async (sql: string, params?: unknown[]) => {
+        const result = await scriptedQuery(sql, params);
+        const s = String(sql).trim();
+        if (!s.startsWith("DELETE FROM") || ttl.some((p) => s.startsWith(p))) {
+          return result;
+        }
+        return { ...result, rowCount: 0, rows: [] };
+      },
+    );
+    try {
+      const stats = await performDatabaseCleanup();
+      expect(stats.expiredSessions).toBe(3);
+      expect(stats.expiredTokens).toBe(3);
+      expect(mockEmitAuditEvent).not.toHaveBeenCalledWith(
+        expect.objectContaining({ event: "retention.pruned" }),
+      );
+    } finally {
+      mockPoolQuery.mockImplementation(scriptedQuery);
+    }
   });
 
   it("caps the CVE KEV cache at 7 days -- a performance cache, not user data", async () => {
@@ -947,6 +1057,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -983,6 +1096,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1023,6 +1139,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1061,6 +1180,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1099,6 +1221,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 6,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1140,6 +1265,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1182,6 +1310,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,

@@ -110,7 +110,8 @@ export function AiVerifyResultModal({
         ? "The AI provider is refusing requests because a usage limit has been reached, so nothing here has been checked. Your findings are unchanged. That limit belongs to the provider's plan and resets on their schedule, so waiting a few minutes may not be enough."
         : outcome.budgetExhausted
           ? "Your AI allowance ran out before a finding could be checked against this page, so nothing here has been checked. Your findings are unchanged. Upgrade your plan, wait for the window to reset, connect your own AI provider key in Profile > AI settings, or buy AI credits in Profile > Billing."
-          : "The AI service did not answer for any finding, so nothing here has been checked by it. Your findings are unchanged. Try again in a minute.";
+          : (outcome.message ??
+            "The AI service did not answer for any finding, so nothing here has been checked by it. Your findings are unchanged. Try again in a minute.");
   }
 
   // Some findings were judged before the provider started refusing or the

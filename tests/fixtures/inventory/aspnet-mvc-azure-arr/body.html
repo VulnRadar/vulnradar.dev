@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title> Home : The Official Microsoft IIS Site </title>
+    <link type="image/ico" href="/favicon.ico" />
+    <link href="/Content/downloads.css" rel="stylesheet" />
+
+    <script
+      type="text/javascript"
+      src="https://consentdeliveryfd.azurefd.net/mscc/lib/v2/wcp-consent.js"
+    ></script>
+    <script
+      type="text/javascript"
+      src="https://js.monitor.azure.com/scripts/c/ms.analytics-web-4.min.js"
+    ></script>
+    <script id="uhf-footer-ccpa">
+      // Cross-domain iframe to read 3PAdsOptOut cookie from the microsoft.com domain.
+      (function () {
+        const PRIVACY_ORIGIN = "https://iisprivacy.microsoft.com";
+        const RESPONSE_TIMEOUT_MS = 3000;
+
+        const iFrame = document.createElement("iframe");
+        iFrame.style.width = "0";
+        iFrame.style.height = "0";
+        iFrame.style.position = "absolute";
+        iFrame.style.border = "none";
+        iFrame.setAttribute("aria-hidden", "true");
+        iFrame.src = PRIVACY_ORIGIN;
+
+        window.optOutPromise = new Promise(function (resolve) {
+          let settled = false;
+          const finish = function (isOptedOut) {
+            if (settled) return;
+            settled = true;
+            window.removeEventListener("message", messageEventListener);
+            iFrame.remove();
+            resolve(isOptedOut);
+          };
+
+          const messageEventListener = function (event) {
+            if (event.origin !== PRIVACY_ORIGIN) return;
+            const optOutEventData = event.data && event.data["3PAdsOptOut"];
+            finish(optOutEventData === "1");
+          };
+          window.addEventListener("message", messageEventListener);
+
+          iFrame.addEventListener("load", function () {
+            try {
+              iFrame.contentWindow.postMessage("cookie-query", PRIVACY_ORIGIN);
+            } catch (e) {
+              // If we can't post for any reason, fall back to privacy-safe default.
+              finish(false);
+            }
+          });
+          iFrame.addEventListener("error", function () {
+            finish(false);
+          });
+
+          // Hard timeout so analytics initialization is never blocked indefinitely.
+          setTimeout(function () {
+            finish(false);
+          }, RESPONSE_TIMEOUT_MS);
+        });
+
+        // Defer the actual append until the body exists. The promise is already created
+        // (synchronously) so downstream code can await it immediately.
+        const appendIframe = function () {
+          (document.body || document.documentElement).appendChild(iFrame);
+        };
+        if (document.body) {
+          appendIframe();
+        } else {
+          document.addEventListener("DOMContentLoaded", appendIframe, {
+            once: true,
+          });
+        }
+      })();
+    </script>
+    <script>
+      var siteConsent = null;
+      const analytics = new oneDS.ApplicationInsights();
+      var config = {
+        instrumentationKey:
+          "4181d76f98054ec6a4a9b8e669b3d510-a9e74d90-c641-41b4-8498-056decd0ac58-7286",
+        channelConfiguration: {
+          // Post channel configuration
+          eventsLimitInMem: 5000,
+        },
+        propertyConfiguration: {
+          // Properties Plugin configuration
+          env: "PROD", // Environment can be set to PPE or PROD as needed.
+          gpcDataSharingOptIn: false, // Include the CCPA "GPC_DataSharingOptIn" property as false
+          callback: {
+            userConsentDetails:
+              typeof WcpConsent !== "undefined" &&
+              WcpConsent.siteConsent &&
+              typeof WcpConsent.siteConsent.getConsent === "function"
+                ? WcpConsent.siteConsent.getConsent
+                : undefined,
+          },
+        },
+        webAnalyticsConfiguration: {
+          // Web Analytics Plugin configuration
+          //urlCollectQuery:true,
+          autoCapture: {
+            scroll: true,
+            pageView: true,
+            onLoad: true,
+            onUnload: true,
+            click: true,
+            resize: true,
+            jsError: true,
+          },
+        },
+      };
+
+      // Defer SDK initialization until the AMC/GPC opt-out signal is known so that
+      // auto-captured events (pageView/onLoad/click/...) are sent with the correct
+      // gpcDataSharingOptIn value from the very first event.
+      window.analyticsReady = (async function () {
+        try {
+          if (navigator.globalPrivacyControl) {
+            config.propertyConfiguration.gpcDataSharingOptIn = false;
+          } else {
+            const isOptedOut = await window.optOutPromise;
+            config.propertyConfiguration.gpcDataSharingOptIn = !isOptedOut;
+          }
+        } catch (e) {
+          // Fail closed: keep privacy-safe default.
+          config.propertyConfiguration.gpcDataSharingOptIn = false;
+        }
+        analytics.initialize(config, []);
+      })();
+
+      window.addEventListener("DOMContentLoaded", function () {
+        manageCaliforniaPrivacy();
+        function onConsentChanged(categoryPreferences) {
+          console.log("onConsentChanged", categoryPreferences);
+        }
+        WcpConsent.init("en-US", "cookie-banner", function (err, _siteConsent) {
+          if (err != undefined) {
+            return err;
+          } else {
+            siteConsent = _siteConsent; //siteConsent is used to get the current consent
+
+            siteConsent.onConsentChanged(watchConsentChanges);
+
+            if (siteConsent.isConsentRequired) {
+              document.getElementsByClassName(
+                "manageCookieChoice",
+              )[0].style.display = "inline-block";
+            } else {
+              document.getElementsByClassName(
+                "manageCookieChoice",
+              )[0].style.display = "none";
+            }
+          }
+        });
+
+        function getUserConsent() {
+          var userConsent = siteConsent.getConsent();
+          //response will look like this
+          //{"Required":true,"Analytics":true,"SocialMedia":false,"Advertising":false}
+        }
+        function dropSocialMediaCookies() {
+          if (
+            siteConsent.getConsentFor(WcpConsent.consentCategories.SocialMedia)
+          ) {
+            //Drop social media cookies
+          }
+        }
+        function watchConsentChanges(consents) {
+          //scan through the categories and take action based on user consent.
+          if (siteConsent.isConsentRequired) {
+            document.getElementsByClassName(
+              "manageCookieChoice",
+            )[0].style.display = "inline-block";
+          } else {
+            document.getElementsByClassName(
+              "manageCookieChoice",
+            )[0].style.display = "none";
+          }
+        }
+      });
+      function manageConsent() {
+        if (siteConsent.isConsentRequired) {
+          siteConsent.manageConsent();
+        }
+      }
+
+      function manageCaliforniaPrivacy() {
+        //Link is required in the footer to comply with the California Privacy Rights Act
+        let tZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tZone.toLowerCase() == "america/los_angeles") {
+          document.getElementsByClassName(
+            "managePrivacyChoice",
+          )[0].style.display = "inline-block";
+        } else {
+          document.getElementsByClassName(
+            "managePrivacyChoice",
+          )[0].style.display = "none";
+        }
+      }
+
+      function clearCookie(name, domain, path) {
+        try {
+          function Get_Cookie(check_name) {
+            // first we'll split this cookie up into name/value pairs
+            // note: document.cookie only returns name=value, not the other components
+            var a_all_cookies = document.cookie.split(";"),
+              a_temp_cookie = "",
+              cookie_name = "",
+              cookie_value = "",
+              b_cookie_found = false;
+
+            for (let i = 0; i < a_all_cookies.length; i++) {
+              // now we'll split apart each name=value pair
+              a_temp_cookie = a_all_cookies[i].split("=");
+
+              // and trim left/right whitespace while we're at it
+              cookie_name = a_temp_cookie[0].replace(/^\s+|\s+$/g, "");
+
+              // if the extracted name matches passed check_name
+              if (cookie_name == check_name) {
+                b_cookie_found = true;
+                // we need to handle case where cookie has no value but exists (no = sign, that is):
+                if (a_temp_cookie.length > 1) {
+                  cookie_value = unescape(
+                    a_temp_cookie[1].replace(/^\s+|\s+$/g, ""),
+                  );
+                }
+                // note that in cases where cookie is initialized but no value, null is returned
+                return cookie_value;
+                break;
+              }
+              a_temp_cookie = null;
+              cookie_name = "";
+            }
+            if (!b_cookie_found) {
+              return null;
+            }
+          }
+
+          if (Get_Cookie(name)) {
+            var domain = domain || document.domain;
+            var path = path || "/";
+            var today = new Date();
+            var expiryDate = new Date();
+            expiryDate.setDate(today.getDate() - 2);
+            document.cookie =
+              name +
+              "=; expires=" +
+              expiryDate +
+              "; domain=" +
+              domain +
+              "; path=" +
+              path;
+          }
+        } catch (err) {}
+      }
+    </script>
+    <script src="/Scripts/jquery-3.7.1.js"></script>
+    <script src="/Scripts/main.js"></script>
+  </head>
+<body>
+
+    <div id="skiptocontent">
+      <a href="#hero" class="skip-content">skip to main content</a>
+    </div>
+    <div id="cookie-banner"></div>
+    <div class="container">
+      <main role="main" class="pb-3">
+
+<link href="/Content/home.css" rel="stylesheet" />
+<header id="header-site" class="full-width single-nav">
+    <div class="ms-logo">
+        <a aria-label="Expand to view navigation menu" class="icon-menu" href="javascript:0">
+            <span class="icon-bar">
+                <span class="icon-bar">
+                    <span class="icon-bar"></span>
+                </span>
+            </span>
+        </a>
+        <a href="https://www.microsoft.com" id="logo">
+            Microsoft
+        </a>
+    </div>
+    <nav id="nav-primary" aria-label="Primary navigation menu">
+        <a href="/" class="iis-logo">IIS</a>
+        <ul class="menu">
+            <li>
+                <a href="/" class="current">
+                    Home
+                </a>
+            </li>
+            <li>
+                <a href="https://docs.microsoft.com/en-us/IIS-Administration/">
+                    Manage
+                </a>
+            </li>
+            <li>
+                <a href="/downloads">
+                    Downloads
+                </a>
+
+
+            </li>
+            <li>
+                <a href="https://docs.microsoft.com/iis/" target="_blank" rel="noopener noreferrer">
+                    Learn
+                </a>
+            </li>
+            <li>
+                <a href="https://docs.microsoft.com/en-us/iis/configuration/" target="_blank" rel="noopener noreferrer">
+                    Reference
+                </a>
+            </li>
+            <li id="solutions-menu">
+                <a href="javascript:;" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Solutions
+                    <span></span></a>
+                    <div>
+                        <ul>
+                            <li>Technologies</li>
+                            <li>
+</body>
+</html>

@@ -50,53 +50,22 @@ function walkTsx(rel: string): string[] {
   return out;
 }
 
-/**
- * Pages whose loading state includes the joined stat strip. All three used to
- * hand-roll a copy of it, and all three copies drew the container at
- * rounded-md with a rounded-lg icon nested inside: a child at a larger radius
- * than its own container, matching neither each other nor the rounded-xl
- * StatStrip that actually arrives. /shares was fixed first and the other two
- * were left behind for a release, which is the whole argument for the shared
- * placeholder.
- */
-const STAT_STRIP_SKELETONS = [
-  "components/shares/shares-skeleton.tsx",
-  "components/history/history-skeleton.tsx",
-  "components/assets/assets-skeleton.tsx",
-  // /repos grew the strip last, when the account's list pages were brought
-  // onto one vocabulary. It is listed here from the start so its placeholder
-  // can never become the sixth hand-rolled copy.
+/** Pages whose loading state includes the stat cards. */
+const STAT_CARD_SKELETONS = [
   "components/repos/repos-skeleton.tsx",
-  "components/scanner/dashboard.tsx",
   "components/admin/shared/skeleton.tsx",
 ];
 
-describe("stat-strip placeholders come from the strip itself", () => {
-  it.each(STAT_STRIP_SKELETONS)("%s imports StatStripSkeleton", (rel) => {
-    expect(code(rel)).toContain("StatStripSkeleton");
+describe("stat-card placeholders come from the cards themselves", () => {
+  it.each(STAT_CARD_SKELETONS)("%s imports StatCardsSkeleton", (rel) => {
+    expect(code(rel)).toContain("StatCardsSkeleton");
   });
 
-  it("StatStripSkeleton mirrors StatStrip's own bordered prop", () => {
-    // The dashboard renders the strip unbordered inside a card. Without the
-    // matching prop on the placeholder there was no way to draw that, so it
-    // drew a second border the loaded state does not have.
-    const src = code("components/shared/stat-strip.tsx");
-    expect(src).toContain("export function StatStripSkeleton");
-    const skeleton = src.slice(
-      src.indexOf("export function StatStripSkeleton"),
-    );
-    expect(skeleton).toContain("bordered");
+  it("StatCardsSkeleton lives beside StatCards", () => {
+    const src = code("components/shared/stat-cards.tsx");
+    expect(src).toContain("export function StatCards(");
+    expect(src).toContain("export function StatCardsSkeleton");
   });
-
-  it.each(STAT_STRIP_SKELETONS)(
-    "%s does not hand-roll a stat cell at rounded-md",
-    (rel) => {
-      // The exact container class every hand-rolled copy used.
-      expect(code(rel)).not.toContain(
-        "gap-px bg-border overflow-hidden rounded-md",
-      );
-    },
-  );
 });
 
 describe("the scan-result body has one skeleton, not two", () => {
@@ -116,8 +85,8 @@ describe("the scan-result body has one skeleton, not two", () => {
   });
 
   it("neither keeps its own copy of the verdict panel", () => {
-    // The grid template is the panel's signature and was the duplicated block.
-    const GRID = "lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]";
+    // The tab strip placeholder is the body's signature.
+    const GRID = "data-skeleton-tabs";
     expect(code(SHARED)).toContain(GRID);
     expect(code("components/scanner/shared-scan-skeleton.tsx")).not.toContain(
       GRID,
@@ -127,14 +96,16 @@ describe("the scan-result body has one skeleton, not two", () => {
     ).not.toContain(GRID);
   });
 
-  it("the readout strip reserves every cell ScanSummary can render", () => {
-    // Risk score, SSL grade, confidence, checks run, duration, scanned. It
-    // reserved three, which on a phone is one wrapped row against two.
-    expect(code(SHARED)).toContain("READOUT_COUNT = 6");
-  });
-
-  it("the right column carries the divider the loaded panel has", () => {
-    expect(code(SHARED)).toContain("lg:border-l");
+  it("names its sections as the loaded renderer does, in its order", () => {
+    // The renderer re-exports this as ScanResultSkeleton, so the result page
+    // and the surfaces that wrap it draw one placeholder.
+    const sections = [
+      ...code(SHARED).matchAll(/data-skeleton-section="([a-z-]+)"/g),
+    ].map((m) => m[1]);
+    expect(sections).toEqual(["verdict", "findings"]);
+    expect(code("components/scanner/scan-result-detail.tsx")).toContain(
+      "ScanDetailSkeleton as ScanResultSkeleton",
+    );
   });
 });
 
@@ -228,6 +199,18 @@ describe("every admin section reserves the shape it arrives in", () => {
       ].pop();
       if (spec) add(m[1], spec[1]);
     }
+    // A prop-taking panel with its own loading picture names that picture
+    // instead of the tab (`<NotificationsSkeleton />` for notifications).
+    for (const m of PAGE.matchAll(/loading: \(\) => <(\w+)Skeleton \/>/g)) {
+      const tab = m[1].toLowerCase();
+      if (!(VALID_TABS as readonly string[]).includes(tab)) continue;
+      const spec = [
+        ...PAGE.slice(0, m.index).matchAll(
+          /import\("(@\/components\/admin[^"]+)"\)/g,
+        ),
+      ].pop();
+      if (spec) add(tab, spec[1]);
+    }
     return out;
   }
 
@@ -245,10 +228,10 @@ describe("every admin section reserves the shape it arrives in", () => {
     expect(FILES.size).toBe(VALID_TABS.length);
   });
 
-  /** Cells in each `<StatBar items={[...]} />` the panel renders, in order. */
+  /** Cells in each `<StatCards items={[...]} />` the panel renders, in order. */
   function realStripCells(src: string): number[] {
     const out: number[] = [];
-    for (const m of src.matchAll(/<StatBar\b/g)) {
+    for (const m of src.matchAll(/<StatCards\b/g)) {
       const from = src.indexOf("items={[", m.index);
       if (from === -1) continue;
       let depth = 0;
@@ -285,7 +268,9 @@ describe("every admin section reserves the shape it arrives in", () => {
   it.each([...FILES.keys()])(
     "%s reserves the stat strip the panel renders",
     (tab) => {
-      const src = code(FILES.get(tab)!);
+      const src = [FILES.get(tab)!, ...(CHILD_PANEL_FILES[tab] ?? [])]
+        .map(code)
+        .join("\n");
       expect(shapedStripCells(SHAPES.get(tab)!)).toEqual(realStripCells(src));
     },
   );
@@ -305,6 +290,10 @@ describe("every admin section reserves the shape it arrives in", () => {
   // Feedback's fourth card was missed exactly that way.
   const CHILD_PANEL_FILES: Record<string, string[]> = {
     "engine-feedback": ["components/admin/features/promoted-rules-panel.tsx"],
+    // Revenue is a composition: the headline strip lives in its own file.
+    "billing-overview": [
+      "components/admin/features/revenue/revenue-headline.tsx",
+    ],
   };
 
   it.each([...FILES.keys()])("%s reserves one card per panel header", (tab) => {

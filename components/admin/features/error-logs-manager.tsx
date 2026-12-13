@@ -19,6 +19,7 @@ import {
   AdminPanelHeader,
   EmptyState,
   LogListSkeleton,
+  listViewState,
   StatusPill,
   Toast,
 } from "@/components/admin/shared";
@@ -51,9 +52,11 @@ interface ErrorLogEntry {
 interface LogFilters {
   requestId: string | null;
   scanId: number | null;
+  /** The Error ID a visitor read off the 500 page. */
+  errorId: string | null;
 }
 
-const NO_FILTERS: LogFilters = { requestId: null, scanId: null };
+const NO_FILTERS: LogFilters = { requestId: null, scanId: null, errorId: null };
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -63,7 +66,10 @@ const REQUEST_ID_CHIP_LENGTH = 8;
 const CHIP_CLASSES =
   "inline-flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-[11px] leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
-/** A deep link such as /admin?tab=error-logs&scanId=4812 seeds the filters. */
+/**
+ * A deep link such as /admin?tab=error-logs&scanId=4812 or &errorId=1234567
+ * seeds the filters.
+ */
 function filtersFromLocation(): LogFilters {
   if (typeof window === "undefined") return NO_FILTERS;
   const params = new URLSearchParams(window.location.search);
@@ -71,6 +77,7 @@ function filtersFromLocation(): LogFilters {
   return {
     requestId: params.get("requestId")?.trim() || null,
     scanId: Number.isSafeInteger(scan) && scan > 0 ? scan : null,
+    errorId: params.get("errorId")?.trim() || null,
   };
 }
 
@@ -98,6 +105,10 @@ export function ErrorLogsManager() {
 
   const [logs, setLogs] = useState<ErrorLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  // Why the list is empty, when a failed request is the reason: an outage is
+  // when an operator opens this panel, and an empty-list message over it reads
+  // as a clean bill of health.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -120,6 +131,7 @@ export function ErrorLogsManager() {
     ) => {
       if (isInitial) setLoading(true);
       else setRefreshing(true);
+      setLoadError(null);
       try {
         const params = new URLSearchParams({
           page: String(p),
@@ -128,6 +140,7 @@ export function ErrorLogsManager() {
         if (s.trim()) params.set("search", s.trim());
         if (f.requestId) params.set("requestId", f.requestId);
         if (f.scanId !== null) params.set("scanId", String(f.scanId));
+        if (f.errorId) params.set("errorId", f.errorId);
         const res = await fetch(`${API.ADMIN}/error-logs?${params}`);
         if (res.ok) {
           const data = await res.json();
@@ -137,17 +150,20 @@ export function ErrorLogsManager() {
           setTotal(data.total || 0);
         } else {
           // A 400 names what was wrong with a filter; anything else is ours.
+          // The rows go too: the old ones belong to a different query.
           const data = await res.json().catch(() => null);
-          setToast({
-            message:
-              res.status === 400 && data?.error
-                ? data.error
-                : "Failed to load error logs.",
-            type: "error",
-          });
+          setLogs([]);
+          setTotal(0);
+          setLoadError(
+            res.status === 400 && data?.error
+              ? data.error
+              : "The error log request failed.",
+          );
         }
       } catch {
-        setToast({ message: "Failed to load error logs.", type: "error" });
+        setLogs([]);
+        setTotal(0);
+        setLoadError("The error log request failed.");
       }
       setLoading(false);
       setRefreshing(false);
@@ -215,11 +231,19 @@ export function ErrorLogsManager() {
     }
   };
 
-  const filtered = filters.requestId !== null || filters.scanId !== null;
+  const view = listViewState({
+    loading,
+    error: loadError,
+    count: logs.length,
+  });
+  const filtered =
+    filters.requestId !== null ||
+    filters.scanId !== null ||
+    filters.errorId !== null;
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={Bug}
           // Amber rather than the permanent red tile this panel used to
@@ -276,7 +300,7 @@ export function ErrorLogsManager() {
           <ListSearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search error message or detail"
+            placeholder="Search messages, or paste an Error ID or request ID"
             label="Search error logs"
           />
         </AdminPanelHeader>
@@ -313,17 +337,51 @@ export function ErrorLogsManager() {
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}
+              {filters.errorId && (
+                <button
+                  type="button"
+                  onClick={() => applyFilters({ ...filters, errorId: null })}
+                  className={cn(
+                    CHIP_CLASSES,
+                    "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15",
+                  )}
+                  aria-label={`Remove the Error ID filter ${filters.errorId}`}
+                >
+                  Error ID {filters.errorId}
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
 
-          {loading ? (
+          {view === "loading" ? (
             // The list's own shape, not DataTableSkeleton: this panel has no
             // table header and no avatar column, so that skeleton drew a
             // layout the loaded panel never shows.
             <SkeletonRegion label="Loading error logs">
               <LogListSkeleton rows={pageSize} />
             </SkeletonRegion>
-          ) : logs.length === 0 ? (
+          ) : view === "error" ? (
+            <EmptyState
+              icon={AlertTriangle}
+              tone="error"
+              title="Could not load the error log"
+              description={loadError ?? undefined}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-2"
+                  onClick={() =>
+                    fetchLogs(page, search, pageSize, filters, true)
+                  }
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Try again
+                </Button>
+              }
+            />
+          ) : view === "empty" ? (
             <EmptyState
               icon={Bug}
               title="No errors captured"
@@ -372,12 +430,6 @@ export function ErrorLogsManager() {
                         >
                           {formatRelativeTime(log.created_at)}
                         </time>
-                        <span
-                          aria-hidden="true"
-                          className="text-muted-foreground/40"
-                        >
-                          ·
-                        </span>
                         <span className="tabular-nums text-muted-foreground">
                           {formatTimestamp(log.created_at)}
                         </span>

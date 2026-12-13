@@ -4,13 +4,11 @@ import { useEffect, useState } from "react";
 import { API } from "@/lib/config/client-constants";
 
 export interface OAuthProvidersConfig {
-  google: boolean;
   github: boolean;
   discord: boolean;
 }
 
 const DEFAULT_CONFIG: OAuthProvidersConfig = {
-  google: false,
   github: false,
   discord: false,
 };
@@ -34,7 +32,6 @@ export function useOAuthProviders(): OAuthProvidersConfig {
       .then((data) => {
         if (!cancelled && data) {
           setConfig({
-            google: Boolean(data.google),
             github: Boolean(data.github),
             discord: Boolean(data.discord),
           });

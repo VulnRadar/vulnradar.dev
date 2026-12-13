@@ -1,0 +1,12 @@
+{
+  "url": "https://www.example.test/",
+  "status": 403,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "server": "cloudflare",
+    "cf-ray": "8a1b2c3d4e5f6a7b-AMS",
+    "cf-mitigated": "challenge",
+    "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate"
+  },
+  "bodyFile": "body.html"
+}

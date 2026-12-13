@@ -15,6 +15,11 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 // sendAdminAlert, but importing the real modules would still construct a
 // real Pool at module-load time, so they're mocked the same way
 // tests/lib/webhooks/delivery.test.ts mocks them.
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
@@ -44,6 +49,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
 const { sendAdminAlert } = await import("@/lib/admin/alert-webhook");
 
 beforeEach(() => {
+  mockEmitAuditEvent.mockReset();
   mockSafeFetch.mockReset();
   mockSafeFetch.mockResolvedValue({ ok: true, status: 200 });
   mockValidateScanTarget.mockReset();
@@ -303,5 +309,83 @@ describe("sendAdminAlert", () => {
 
     expect(result.delivered).toBe(false);
     expect(mockSafeFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("sendAdminAlert: the audit log", () => {
+  const alert = {
+    event: "stale_scans_swept",
+    severity: "warning" as const,
+    message: "3 scans were left running by a previous process.",
+  };
+
+  it("records the alert even when no webhook URL is configured", async () => {
+    await sendAdminAlert(alert);
+
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "alert.raised",
+      severity: "warning",
+      targetRef: "stale_scans_swept",
+      targetUserId: null,
+      metadata: {
+        alertEvent: "stale_scans_swept",
+        message: alert.message,
+        delivered: false,
+        reason: "No admin alert webhook URL is configured.",
+      },
+    });
+  });
+
+  it("records a delivered alert without a reason", async () => {
+    SETTINGS.ADMIN_ALERT_WEBHOOK_URL = "https://hooks.example.com/alerts";
+    await sendAdminAlert({ ...alert, severity: "critical" });
+
+    const [input] = mockEmitAuditEvent.mock.calls[0];
+    expect(input.severity).toBe("critical");
+    expect(input.metadata).toEqual({
+      alertEvent: "stale_scans_swept",
+      message: alert.message,
+      delivered: true,
+    });
+  });
+
+  it("records a refused target and an endpoint error", async () => {
+    SETTINGS.ADMIN_ALERT_WEBHOOK_URL = "https://hooks.example.com/alerts";
+    mockValidateScanTarget.mockResolvedValue({ safe: false, reason: "nope" });
+    await sendAdminAlert(alert);
+    mockValidateScanTarget.mockResolvedValue({ safe: true });
+    mockSafeFetch.mockResolvedValue({ ok: false, status: 500 });
+    await sendAdminAlert(alert);
+
+    const reasons = mockEmitAuditEvent.mock.calls.map(
+      ([input]) => input.metadata.reason,
+    );
+    expect(reasons).toEqual([
+      "The configured URL was blocked: nope",
+      "The endpoint responded with HTTP 500.",
+    ]);
+  });
+
+  it("records a thrown delivery", async () => {
+    SETTINGS.ADMIN_ALERT_WEBHOOK_URL = "https://hooks.example.com/alerts";
+    mockSafeFetch.mockRejectedValue(new Error("socket hang up"));
+    await sendAdminAlert(alert);
+
+    expect(mockEmitAuditEvent.mock.calls[0][0].metadata).toMatchObject({
+      delivered: false,
+      reason: "socket hang up",
+    });
+  });
+
+  it("files a positive integer userId under the target user, and nothing else", async () => {
+    await sendAdminAlert({ ...alert, context: { userId: 17 } });
+    await sendAdminAlert({ ...alert, context: { userId: "17" } });
+    await sendAdminAlert({ ...alert, context: { userId: -3 } });
+    await sendAdminAlert({ ...alert, context: { userId: 1.5 } });
+
+    expect(
+      mockEmitAuditEvent.mock.calls.map(([input]) => input.targetUserId),
+    ).toEqual([17, null, null, null]);
   });
 });

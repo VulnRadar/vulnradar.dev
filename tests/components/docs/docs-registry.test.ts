@@ -55,8 +55,8 @@ describe("docsPageContext", () => {
     expect(next).toBe(section.items[2]);
   });
 
-  it("has no step number off a numbered path", () => {
-    expect(DOCS_NAV.every((section) => !section.path)).toBe(true);
+  it("has a step number only on a numbered path", () => {
+    expect(docsPageContext("/docs/results").stepIndex).toBe(2);
     expect(docsPageContext("/docs/teams").stepIndex).toBeUndefined();
   });
 

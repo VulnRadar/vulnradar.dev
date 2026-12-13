@@ -1,0 +1,69 @@
+{
+  "_about": "Parity cases for the slash commands that 4.0.0 removed (owner decision D36). Each case is the plain question that does a removed command's job, and the tool calls a competent model writes for it, run by tests/lib/ai/chat/tool-plan-eval.test.ts. /history, /me and /stats are in cases-account.json, because they need the account fixtures. The command each case replaces is in its note.",
+  "cases": [
+    {
+      "id": "cmd-changelog",
+      "question": "What changed in the latest release?",
+      "plan": [{ "tool": "get_release_notes", "args": {} }],
+      "mustInclude": ["version"],
+      "note": "Was /changelog, which pasted the release notes. get_release_notes returns the latest published release in a bounded part."
+    },
+    {
+      "id": "cmd-checks-overview",
+      "question": "How many scanner checks are there, and what categories?",
+      "plan": [{ "tool": "get_product_facts", "args": { "topic": "scanner" } }],
+      "mustInclude": ["scanner categories", "| Category | Checks |"],
+      "note": "Was /checks, which pasted the category summary. The same table now comes from get_product_facts, computed from the registry."
+    },
+    {
+      "id": "cmd-checks-topic",
+      "question": "Which checks look at cookies?",
+      "plan": [{ "tool": "find_checks", "args": { "query": "cookies" } }],
+      "mustInclude": ["cookie"],
+      "note": "Was /checks. find_checks lists the matching checks with id, title and severity."
+    },
+    {
+      "id": "cmd-finding",
+      "question": "Explain csp-missing.",
+      "plan": [{ "tool": "get_check", "args": { "id": "csp-missing" } }],
+      "mustInclude": ["csp-missing"],
+      "note": "Was /finding csp-missing."
+    },
+    {
+      "id": "cmd-docs",
+      "question": "Where do I read about the API?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": { "query": "API reference authentication", "source": "docs" }
+        }
+      ],
+      "mustInclude": ["docs/"],
+      "note": "Was /docs, which pasted an outline of the docs. search_knowledge returns the matching pages with refs."
+    },
+    {
+      "id": "cmd-features",
+      "question": "Does VulnRadar have a page for comparing two scans?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": { "query": "compare two scans", "source": "features" }
+        }
+      ],
+      "mustInclude": ["compare"],
+      "note": "Was /features, which pasted the whole 18,900 character inventory. A search over the features source answers the same question in a few hundred characters."
+    },
+    {
+      "id": "cmd-legal",
+      "question": "What do the terms say about acceptable use?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": { "query": "acceptable use", "source": "legal" }
+        }
+      ],
+      "mustInclude": ["legal/"],
+      "note": "Was /legal, which pasted 37,142 characters of policy text. The search returns the matching section with a ref, and the prompt tells the model to quote only what it returns."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://blog.example.test/graphql-tutorial",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html"
+  },
+  "bodyFile": "body.html"
+}

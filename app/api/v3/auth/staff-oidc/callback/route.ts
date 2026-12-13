@@ -14,6 +14,7 @@ import { cookies } from "next/headers";
 import pool from "@/lib/database/db";
 import { createSession } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { STAFF_ROLE_HIERARCHY } from "@/lib/config/constants";
 import { logAuditAction } from "@/lib/auth/authorization";
 import { getClientIp } from "@/lib/api/request-utils";
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
 
   try {
     const doc = await getDiscoveryDocument(config.issuerUrl);
-    const redirectUri = `${baseUrl}/api/v3/auth/staff-oidc/callback`;
+    const redirectUri = `${baseUrl}${FROZEN.STAFF_OIDC_CALLBACK}`;
     const { idToken } = await exchangeStaffOidcCode(
       doc,
       config,

@@ -25,13 +25,16 @@ import { hashAuthToken } from "@/lib/auth/token-hash";
  * so the link proves control of one inbox and cannot vouch for any other.
  *
  * Pass `client` to run the token write inside a caller's transaction; omit it
- * to use the shared pool.
+ * to use the shared pool. `awaitSend` waits for the mail server and lets a
+ * send failure reach the caller, for a caller that has spent a rate-limit
+ * allowance on the send and has to give it back when no mail left.
  */
 export async function sendEmailVerification(
   userId: number,
   name: string | null,
   email: string,
   client?: PoolClient,
+  options: { awaitSend?: boolean } = {},
 ): Promise<void> {
   const db = client ?? pool;
   const to = email.toLowerCase().trim();
@@ -57,6 +60,10 @@ export async function sendEmailVerification(
     await getUserLocale(userId),
     emailVerificationHours,
   );
+  if (options.awaitSend) {
+    await sendEmail({ to, ...emailContent });
+    return;
+  }
   setImmediate(() => {
     sendEmail({
       to,

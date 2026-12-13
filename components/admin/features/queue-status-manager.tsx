@@ -1,22 +1,22 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
   ListOrdered,
   RefreshCw,
   AlertTriangle,
-  Clock,
   ChevronDown,
   XCircle,
   Activity,
 } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
 import {
   SkeletonRegion,
   AdminPanelHeader,
-  StatBar,
+  StatCards,
   QueueBodySkeleton,
   StatusPill,
   StatusValue,
@@ -303,7 +303,7 @@ export function QueueStatusManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={ListOrdered}
           tone={backedUp ? "crit" : "info"}
@@ -359,32 +359,19 @@ export function QueueStatusManager() {
             </SkeletonRegion>
           ) : (
             <>
-              <StatBar
+              <StatCards
                 items={[
                   {
                     label: "Pending",
                     value: data.counts.pending,
-                    icon: Clock,
-                    tone: pendingStale
-                      ? "orange"
-                      : data.counts.pending > 0
-                        ? "primary"
-                        : "muted",
                   },
                   {
                     label: "Running",
                     value: data.counts.running,
-                    icon: RefreshCw,
-                    tone: runningStuck
-                      ? "destructive"
-                      : data.counts.running > 0
-                        ? "primary"
-                        : "muted",
                   },
                   {
                     label: `Completed (${data.recentWindowHours}h)`,
                     value: data.counts.completedLast24h,
-                    tone: "success",
                   },
                   {
                     // The engine's own failures only. A cancel, a limit that
@@ -392,7 +379,6 @@ export function QueueStatusManager() {
                     // the scanner breaking; they are counted just below.
                     label: `Failed (${data.recentWindowHours}h)`,
                     value: engineFailed,
-                    tone: engineFailed > 0 ? "destructive" : "muted",
                   },
                 ]}
               />
@@ -552,14 +538,15 @@ export function QueueStatusManager() {
                                       ? ` in ${scan.currentCategory}`
                                       : ""}
                                     {scan.startedAt
-                                      ? ` · started ${formatRelativeTime(new Date(scan.startedAt))}`
-                                      : ""}{" "}
-                                    &middot;{" "}
+                                      ? `, started ${formatRelativeTime(new Date(scan.startedAt))}`
+                                      : ""}
+                                    {", "}
                                     <UserRef
                                       userId={scan.userId}
                                       linked={canOpenUsers}
-                                    />{" "}
-                                    &middot; {scan.source}
+                                    />
+                                    {", "}
+                                    {scan.source}
                                   </span>
                                 </div>
                                 {canIntervene && (
@@ -572,6 +559,7 @@ export function QueueStatusManager() {
                                         title: `Cancel scan #${scan.id}?`,
                                         description: `This stops the scan for user #${scan.userId}. They see it fail with "Cancelled by an administrator.", whatever it had found so far is discarded, and there is no action that undoes this.`,
                                         confirmLabel: "Cancel scan",
+                                        cancelLabel: "Keep running",
                                         danger: true,
                                         onConfirm: () => cancelScan(scan.id),
                                       })
@@ -651,8 +639,8 @@ export function QueueStatusManager() {
                         : `No scanner failures in the last ${data.recentWindowHours}h`}
                       {otherEnded > 0 && (
                         <span className="font-normal text-muted-foreground">
-                          {" "}
-                          &middot; {otherEnded} more ended without a result
+                          {", "}
+                          {otherEnded} more ended without a result
                         </span>
                       )}
                     </span>
@@ -760,12 +748,13 @@ export function QueueStatusManager() {
                                               <UserRef
                                                 userId={scan.userId}
                                                 linked={canOpenUsers}
-                                              />{" "}
-                                              &middot; {scan.source}
+                                              />
+                                              {", "}
+                                              {scan.source}
                                               {scan.failedAt
-                                                ? ` · ${formatRelativeTime(new Date(scan.failedAt))}`
+                                                ? `, ${formatRelativeTime(new Date(scan.failedAt))}`
                                                 : ""}
-                                              {ran ? ` · ${ran}` : ""}
+                                              {ran ? `, ${ran}` : ""}
                                             </span>
                                           </li>
                                         );

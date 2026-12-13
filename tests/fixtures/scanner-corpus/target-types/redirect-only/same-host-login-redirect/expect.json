@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "type": "website",
+  "note": "classifyRedirect calls this a login redirect; the page it landed on is the site's own."
+}

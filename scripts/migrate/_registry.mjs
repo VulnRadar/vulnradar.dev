@@ -196,7 +196,7 @@ export const VERSIONS = [
   },
   {
     name: "3.0.0",
-    label: "v3.0 / production schema (71 tables)",
+    label: "v3.0 / production schema (77 tables)",
     // Squashed target: this used to be reached via nine intermediate
     // schema versions (3.0.0 through 5.9.0 under the old numbering), none
     // of which ever ran in production. This fingerprint is the exact NET
@@ -223,7 +223,13 @@ export const VERSIONS = [
       introducedThisRelease: new Set([
         "ai_chat_events",
         "ai_message_feedback",
+        "backup_targets",
+        "billing_events",
         "broadcast_templates",
+        "check_overrides",
+        "finding_translations",
+        "lifecycle_emails",
+        "mrr_snapshots",
       ]),
       tables: new Set([
         // AUDIT-013 migrate-01 / migrate-09: this list is no longer
@@ -246,7 +252,9 @@ export const VERSIONS = [
         "api_keys",
         "api_usage",
         "auto_tag_dismissals",
+        "backup_targets",
         "badges",
+        "billing_events",
         "billing_history",
         "billing_verification_codes",
         "broadcast_messages",
@@ -255,6 +263,7 @@ export const VERSIONS = [
         "browser_sessions",
         "browserbase_credit_purchases",
         "browserbase_usage",
+        "check_overrides",
         "contact_submissions",
         "cve_kev_cache",
         "data_requests",
@@ -265,12 +274,15 @@ export const VERSIONS = [
         "email_logs",
         "email_verification_tokens",
         "finding_remediation",
+        "finding_translations",
         "gifted_subscriptions",
         "github_connections",
         "github_credit_purchases",
         "github_review_usage",
         "host_badges",
         "host_reputation",
+        "lifecycle_emails",
+        "mrr_snapshots",
         "notification_preferences",
         "password_reset_tokens",
         "processed_stripe_events",

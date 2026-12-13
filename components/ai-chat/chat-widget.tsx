@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useRef,
   useEffect,
   useState,
@@ -10,7 +11,6 @@ import {
   KeyboardEvent,
 } from "react";
 import {
-  MessageCircle,
   X,
   Send,
   Loader2,
@@ -55,15 +55,23 @@ import {
   TOOL_ACTIVITY_FALLBACK,
   TOOL_ACTIVITY_LABELS,
 } from "@/lib/ai/chat/stream-protocol";
-import {
-  SLASH_COMMANDS,
-  buildHelpText,
-  type SlashCommand,
-} from "@/lib/ai/commands";
 import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
-import { copyToClipboard } from "@/lib/ui/clipboard";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { fetchAiInfo } from "@/components/shared/ai-info";
+import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
+import {
+  LAUNCHER_CLASS,
+  LauncherFace,
+  launcherStyle,
+} from "@/components/ai-chat/chat-launcher";
+import { useFooterStop } from "@/components/ai-chat/footer-stop";
+import { usePublishLauncherBottom } from "@/components/ai-chat/launcher-bottom";
+import { trapTabKey } from "@/components/ai-chat/focus-trap";
+import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
 
 type ProviderInfo = {
   configured: boolean;
@@ -74,6 +82,9 @@ type ProviderInfo = {
 
 const STORAGE_KEY = "vulnradar_ai_chat_v1";
 const PANEL_SIZE_KEY = "vulnradar_chat_size_v1";
+// Where the chat stops being a floating panel and becomes a full-screen sheet.
+// 639px is the line the sm breakpoint (640px) draws.
+const SHEET_QUERY = "(max-width: 639px)";
 const MAX_AGE_MS = AI_CHAT_HISTORY_DAYS * 24 * 60 * 60 * 1000;
 // Read from config rather than declared here, because the product tour names
 // the assistant too and a second literal is how a rename gets half-applied.
@@ -160,9 +171,6 @@ function makeWelcome(): ChatMessage {
   return {
     id: "welcome",
     role: "assistant",
-    // The command hint that used to be a second paragraph here is now the row
-    // of real, clickable commands under the starters below, so the greeting is
-    // one line instead of a third of the panel.
     content: `Hi, I'm ${BOT_NAME}. Ask me about a scan finding, how to fix it, the API, or self-hosting ${APP_NAME}.`,
   };
 }
@@ -243,9 +251,7 @@ function saveHistory(sessionId: string, messages: ChatMessage[]) {
   if (typeof window === "undefined") return;
   try {
     // Strip context messages: they are large and should not linger in storage
-    const filtered = messages.filter(
-      (m) => !m.contextCmd || m.contextCmd === "help",
-    );
+    const filtered = messages.filter((m) => !m.contextCmd);
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ sessionId, messages: filtered, savedAt: Date.now() }),
@@ -322,34 +328,32 @@ function ReplyFeedback({
 }
 
 function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = useCallback(async () => {
-    if (await copyToClipboard(text)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    }
-  }, [text]);
+  const { copied: copiedKey, copy } = useCopyFeedback();
+  const copied = copiedKey !== null;
 
   return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      // Hover-gated from sm up only, same reasoning as the copy control in
-      // components/scanner/dns-records-panel.tsx: a touch device never
-      // produces hover, so below that this button was permanently invisible
-      // and copying a reply was impossible on a phone. The after: overlay
-      // widens the tap area from 20px to 44px without moving the 20px icon
-      // box, which would otherwise sit on top of the first line of the reply.
-      className="absolute top-1 right-1 h-6 w-6 flex items-center justify-center rounded text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted after:absolute after:-inset-3 sm:after:hidden sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all touch-manipulation"
-      title={copied ? "Copied" : "Copy"}
-      aria-label={copied ? "Copied" : "Copy message"}
-    >
-      {copied ? (
-        <Check className="h-2.5 w-2.5 text-[hsl(var(--success))]" />
-      ) : (
-        <Copy className="h-2.5 w-2.5" />
-      )}
-    </button>
+    <Fragment>
+      <button
+        type="button"
+        onClick={() => void copy(text)}
+        // Hover-gated from sm up only, same reasoning as the copy control in
+        // components/scanner/dns-records-panel.tsx: a touch device never
+        // produces hover, so below that this button was permanently invisible
+        // and copying a reply was impossible on a phone. The after: overlay
+        // widens the tap area from 20px to 44px without moving the 20px icon
+        // box, which would otherwise sit on top of the first line of the reply.
+        className="absolute top-1 right-1 h-6 w-6 flex items-center justify-center rounded text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted after:absolute after:-inset-3 sm:after:hidden sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all touch-manipulation"
+        title={copied ? "Copied" : "Copy"}
+        aria-label={copied ? "Copied" : "Copy message"}
+      >
+        {copied ? (
+          <Check className="h-2.5 w-2.5 text-[hsl(var(--success))]" />
+        ) : (
+          <Copy className="h-2.5 w-2.5" />
+        )}
+      </button>
+      <CopiedAnnouncement copied={copied} noun="message" />
+    </Fragment>
   );
 }
 
@@ -444,7 +448,10 @@ function MessageBubble({
             // sideways inside a box inside a panel. The brand-filled bubble
             // sitting opposite says which side is which without a second box.
             // pr-6 keeps the hover copy button off the first line.
-            "mr-auto w-full pr-6 text-foreground",
+            // max-w-full and min-w-0: a wide code block or table scrolls
+            // sideways inside its own block (message-content.tsx) instead of
+            // stretching this column and with it the sheet.
+            "mr-auto w-full max-w-full min-w-0 pr-6 text-foreground",
       )}
     >
       {isUser ? displayContent : <MarkdownContent content={displayContent} />}
@@ -453,36 +460,28 @@ function MessageBubble({
   );
 }
 
-// Three, not five. Five full-width chips filled the empty panel from the
+// Four, not five. Five full-width chips filled the empty panel from the
 // greeting to the composer, so the first thing the assistant showed was a menu
-// rather than a conversation.
+// rather than a conversation. They are plain questions, because that is all the
+// chat takes: each one is answered by a lookup the assistant makes for itself,
+// the scan list, the release notes, the docs.
 const QUICK_PROMPTS = [
-  "What security headers should every site have?",
+  "Show my recent scans",
+  "What changed in the latest release?",
   "How do I fix a Content Security Policy issue?",
   `How do I self-host ${APP_NAME}?`,
 ];
 
-// The commands worth putting in front of someone who has never typed one. The
-// full list is still one "/" away, and lib/ai/commands.ts stays the source of
-// truth for what each one does.
-const STARTER_COMMANDS = ["features", "docs", "changelog"] as const;
-
-function ConversationStarters({
-  onSelect,
-  onCommand,
-}: {
-  onSelect: (p: string) => void;
-  onCommand: (cmd: string) => void;
-}) {
+function ConversationStarters({ onSelect }: { onSelect: (p: string) => void }) {
   return (
-    <div className="mt-3 w-full space-y-3">
+    <div className="mt-3 w-full">
       <div className="space-y-1.5">
         {QUICK_PROMPTS.map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => onSelect(p)}
-            className="group/starter w-full flex items-center gap-2 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5 sm:py-2 text-left text-sm sm:text-xs leading-snug text-muted-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-foreground transition-colors"
+            className="group/starter w-full flex items-center gap-2 rounded-md border border-border/50 bg-muted/30 px-3 py-3 sm:py-2 text-left text-sm sm:text-xs leading-snug text-muted-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-foreground transition-colors"
           >
             <span className="min-w-0 flex-1">{p}</span>
             <ArrowUpRight
@@ -491,29 +490,6 @@ function ConversationStarters({
             />
           </button>
         ))}
-      </div>
-      {/* These were 10px type in a 20px-tall chip. That is a fine density for
-          a chip you glance at with a mouse, and on a phone it is the first
-          thing the assistant shows: unreadable, and under half the size a
-          thumb can reliably hit. Sized for the touch target below sm and left
-          exactly as it was above it. */}
-      <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
-        <span className="text-[11px] sm:text-[10px] text-muted-foreground/60">
-          Or load context:
-        </span>
-        {STARTER_COMMANDS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => onCommand(c)}
-            className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 font-mono text-xs sm:text-[10px] text-primary/80 hover:bg-primary/10 hover:text-primary transition-colors touch-manipulation"
-          >
-            /{c}
-          </button>
-        ))}
-        <span className="text-[11px] sm:text-[10px] text-muted-foreground/40">
-          type / for the rest
-        </span>
       </div>
     </div>
   );
@@ -543,26 +519,19 @@ function ThinkingBubble({ activity }: { activity?: string }) {
   );
 }
 
-function getUniqueSuggestions(input: string): SlashCommand[] {
-  const typed = input.slice(1).toLowerCase();
-  const seen = new Set<string>();
-  return SLASH_COMMANDS.filter((c) => {
-    const full = c.args ? `${c.cmd} ${c.args}` : c.cmd;
-    if (!full.startsWith(typed)) return false;
-    const key = full;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).slice(0, 8);
-}
-
-export function ChatWidget() {
+export function ChatWidget({
+  defaultOpen = false,
+}: {
+  /** Set by ChatWidgetMount when the visitor clicked its static launcher, so
+   *  the click that loaded this chunk opens the panel too. */
+  defaultOpen?: boolean;
+}) {
   const { me, isLoading: authLoading } = useAuth();
   const isLoggedIn = !!me?.userId;
   const viewerId = me?.userId ?? null;
   const pathname = usePathname();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   // The product tour hides this launcher for every step that is not about it,
   // and shows it for the ones that are. Read as a boolean from a module-level
   // store so this widget needs to know nothing about the tour beyond "somebody
@@ -581,11 +550,19 @@ export function ChatWidget() {
     top: number;
     height: number;
   } | null>(null);
-  // Same test the mobile bottom-sheet body-scroll-lock effect below uses:
-  // narrow viewport or coarse (touch) pointer. Drives the render-time
-  // decision to skip the desktop drag-resize dimensions and let the
-  // full-screen CSS classes take over instead.
-  const [isMobile, setIsMobile] = useState(false);
+  // Below 640px, the same line the sm classes below switch on. This used to
+  // also count a coarse pointer, so a 768px iPad was mobile here while the
+  // sm: classes had already turned the sheet into the floating panel: the
+  // inline top and height of the sheet then overrode the panel placement.
+  // One breakpoint decides all of it now. Read once at mount rather than in an
+  // effect: this file only ever runs in the browser (ChatWidgetMount imports
+  // it after hydration), and a first render as desktop put the panel
+  // pixel width on a phone for a frame.
+  const [isMobile, setIsMobile] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !!window.matchMedia?.(SHEET_QUERY).matches,
+  );
   const [sessionId, setSessionId] = useState<string>(
     () => loadStored().sessionId,
   );
@@ -595,8 +572,6 @@ export function ChatWidget() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [provider, setProvider] = useState<ProviderInfo | null>(null);
-  const [cmdSuggestions, setCmdSuggestions] = useState<SlashCommand[]>([]);
-  const [cmdHighlight, setCmdHighlight] = useState(0);
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   // The size the user dragged the panel to, kept as typed. What gets rendered
   // is this clamped to `panelRoom` below, so a window that shrinks does not
@@ -615,9 +590,12 @@ export function ChatWidget() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [isPinnedToBottom, setIsPinnedToBottom] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const logContentRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  // The control that asked for the chat to open, for returning focus to it.
+  const openerRef = useRef<HTMLElement | null>(null);
   // Aborts the in-flight chat stream (see streamToMessage) so clearChat doesn't
   // leave an orphaned stream wedging isStreaming=true (which no-ops the next send).
   const streamAbortRef = useRef<AbortController | null>(null);
@@ -630,7 +608,7 @@ export function ChatWidget() {
   );
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px), (pointer: coarse)");
+    const mq = window.matchMedia(SHEET_QUERY);
     const update = () => setIsMobile(mq.matches);
     update();
     mq.addEventListener("change", update);
@@ -671,8 +649,15 @@ export function ChatWidget() {
   // mutation. Same reason it re-measures from the base each time rather than
   // adjusting the value it already has.
   const barLiftRef = useRef(0);
+  // How far a footer on this page has pushed the launcher up (footer-stop.ts).
+  const footerLift = useFooterStop(!isMobile);
+  usePublishLauncherBottom(
+    isMobile || chatHiddenOn(pathname)
+      ? null
+      : String(launcherStyle(barLift, isOpen ? 0 : footerLift).bottom),
+  );
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen || isMobile) {
       barLiftRef.current = 0;
       // oxlint-disable-next-line react/set-state-in-effect -- resets the measurement when the panel opens and the probe stops running; gated on isOpen so it fires on the state change, not every render
       setBarLift(0);
@@ -685,6 +670,13 @@ export function ChatWidget() {
       frame = 0;
       const applied = barLiftRef.current;
       const r = el.getBoundingClientRect();
+      // Below sm the launcher is display: none, so there is nothing to lift
+      // and no point probing what is painted at the top-left corner.
+      if (r.width === 0) {
+        barLiftRef.current = 0;
+        setBarLift((prev) => (prev === 0 ? prev : 0));
+        return;
+      }
       // The launcher's unlifted box: what it would cover with barLift at 0.
       const baseBottom = r.bottom + applied;
       const stack = document.elementsFromPoint(
@@ -746,7 +738,7 @@ export function ChatWidget() {
       window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [isOpen, pathname]);
+  }, [isOpen, isMobile, pathname]);
 
   // Deliberately does NOT reflow the page.
   //
@@ -910,6 +902,26 @@ export function ChatWidget() {
     if (isPinnedToBottom) scrollToBottom();
   }, [messages, isPinnedToBottom, scrollToBottom]);
 
+  // The messages array stops changing before the reply stops growing: the
+  // typewriter reveals it a word at a time after the last chunk has arrived,
+  // and a table or code block can lay out taller a frame later. Watching the
+  // column height keeps the newest line in view for as long as the reader is
+  // at the bottom, and drops out the moment they scroll up to read.
+  useEffect(() => {
+    const content = logContentRef.current;
+    if (
+      !isOpen ||
+      !isLoggedIn ||
+      !isPinnedToBottom ||
+      !content ||
+      typeof ResizeObserver === "undefined"
+    )
+      return;
+    const observer = new ResizeObserver(() => scrollToBottom());
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [isOpen, isLoggedIn, isPinnedToBottom, scrollToBottom]);
+
   useEffect(() => {
     if (!isOpen) return;
     const t = window.setTimeout(() => scrollToBottom(), 60);
@@ -944,6 +956,16 @@ export function ChatWidget() {
       else panelRef.current?.focus();
     }, 80);
 
+    return () => window.clearTimeout(focusTimer);
+  }, [isOpen]);
+
+  // The page behind the full-screen sheet, and the visible area the sheet is
+  // sized to. Its own effect, keyed on isMobile as well, so turning a phone
+  // sideways past 640px releases the lock instead of leaving a desktop panel
+  // over a page that cannot scroll.
+  useEffect(() => {
+    if (!isOpen) return;
+
     // The body scroll lock exists for the mobile bottom sheet: iOS Safari
     // rubber-bands the page behind a fixed sheet and moves the viewport under
     // the keyboard. On a pointer device it is not only unnecessary, it is
@@ -951,11 +973,10 @@ export function ChatWidget() {
     // `position: fixed` on <body> collapses the document height, which
     // removes that gutter and shifts the whole page sideways as the panel
     // opens. So: only lock where the sheet actually needs it.
-    const isSheet =
-      window.matchMedia("(max-width: 639px)").matches ||
-      window.matchMedia("(pointer: coarse)").matches;
+    const isSheet = isMobile;
 
     const scrollY = window.scrollY;
+    const startPath = window.location.pathname;
     if (isSheet) {
       const s = document.body.style;
       s.position = "fixed";
@@ -984,7 +1005,6 @@ export function ChatWidget() {
     }
 
     return () => {
-      window.clearTimeout(focusTimer);
       if (isSheet) {
         // Clear only the properties this effect set, so an inline style put
         // on <body> by anything else survives.
@@ -994,14 +1014,64 @@ export function ChatWidget() {
         s.left = "";
         s.right = "";
         s.width = "";
-        window.scrollTo(0, scrollY);
+        // instant, because app/globals.css sets scroll-behavior: smooth on
+        // <html>: a plain scrollTo here would glide back to where the reader
+        // was instead of being there when the sheet is gone.
+        // Not after a link in a reply has changed the page: the new page
+        // starts at the top, and the offset of the old page would carry over.
+        if (window.location.pathname === startPath)
+          window.scrollTo({ top: scrollY, left: 0, behavior: "instant" });
         vv?.removeEventListener("resize", update);
         vv?.removeEventListener("scroll", update);
       }
       setKbOffset(0);
       setVisualRect(null);
     };
-  }, [isOpen]);
+  }, [isOpen, isMobile]);
+
+  // The system back gesture closes the sheet instead of leaving the page.
+  //
+  // One history entry is pushed when the sheet opens, and popstate closes it.
+  // When it is closed some other way (the close control, Escape, a link inside
+  // a reply) the entry is taken back off, so the next Back does what the
+  // reader expects instead of spending a press on a sheet that is already
+  // gone. The push waits a tick: React strict mode runs this effect, tears it
+  // down and runs it again before paint, and a back() issued by that first
+  // teardown would land after the second push and close the sheet.
+  useEffect(() => {
+    if (!isOpen || !isMobile) return;
+    let pushed = false;
+    let popped = false;
+    const timer = window.setTimeout(() => {
+      window.history.pushState({ vrAiChat: true }, "");
+      pushed = true;
+    }, 0);
+    const onPop = () => {
+      popped = true;
+      setIsOpen(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", onPop);
+      // Only while the entry is still on top: after a link inside a reply the
+      // top entry is the new page, and going back would leave it.
+      if (pushed && !popped && window.history.state?.vrAiChat) {
+        window.history.back();
+      }
+    };
+  }, [isOpen, isMobile]);
+
+  // A link in a reply takes the reader to another page. The sheet covers the
+  // whole screen, so it has to get out of the way or the page they asked for
+  // loads underneath it. The desktop panel sits beside the page and stays.
+  const lastPathname = useRef(pathname);
+  useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    // oxlint-disable-next-line react/set-state-in-effect -- closes the sheet when the route changes, gated on the pathname actually differing from the last one
+    if (isMobile) setIsOpen(false);
+  }, [pathname, isMobile]);
 
   // Scroll messages to bottom whenever the keyboard appears
   useEffect(() => {
@@ -1023,10 +1093,13 @@ export function ChatWidget() {
       }
     };
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // The slash-command list owns Escape while it is open.
-      if (cmdSuggestions.length > 0) return;
-      setIsOpen(false);
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        return;
+      }
+      // Only the sheet is modal. The desktop panel is a companion beside the
+      // page and Tab is meant to leave it.
+      if (isMobile && panelRef.current) trapTabKey(e, panelRef.current);
     };
     document.addEventListener("mousedown", handler);
     document.addEventListener("keydown", onKey);
@@ -1034,18 +1107,39 @@ export function ChatWidget() {
       document.removeEventListener("mousedown", handler);
       document.removeEventListener("keydown", onKey);
     };
-  }, [isOpen, cmdSuggestions.length]);
+  }, [isOpen, isMobile]);
+
+  // aria-modal on the sheet promises the page behind it is inert. The trap
+  // above only closes the keyboard half: a swipe or a virtual cursor still
+  // reached the page. The sheet is its own body child, so the shared helper
+  // hides every other one for as long as it is up. Not for the desktop
+  // panel, which is a companion beside the page.
+  useInertBackground(isOpen && isMobile, panelRef);
 
   // Opens the panel and, once signed in, sends a pre-seeded prompt on
   // behalf of another component (see lib/ai/chat-bridge.ts) -- the "Ask
   // about this" button under an AI scan summary dispatches this instead of
   // duplicating chat UI of its own.
+  //
+  // An empty prompt is the plain open-the-chat request
+  // (components/ai-chat/open-chat.ts): below 640px there is no launcher, so the
+  // More sheet and the public phone menu open it this way, and nothing is sent.
   useEffect(() => {
     function onAsk(e: Event) {
       const detail = (e as CustomEvent<AiChatAskDetail>).detail;
-      if (!detail?.prompt) return;
+      if (!detail) return;
+      // Whatever had the focus when the request came in is where it goes back
+      // to on close. A control that has since unmounted (the public menu
+      // closes itself first) falls back to the launcher.
+      // Not when it is already open: the active element is then inside the
+      // panel and would replace the real opener.
+      const from = document.activeElement;
+      if (!panelRef.current?.contains(from))
+        openerRef.current =
+          from instanceof HTMLElement && from !== document.body ? from : null;
       setIsOpen(true);
-      if (isLoggedIn) void sendMessageRef.current(detail.prompt);
+      if (detail.prompt && isLoggedIn)
+        void sendMessageRef.current(detail.prompt);
     }
     window.addEventListener(AI_CHAT_ASK_EVENT, onAsk);
     return () => window.removeEventListener(AI_CHAT_ASK_EVENT, onAsk);
@@ -1053,14 +1147,18 @@ export function ChatWidget() {
 
   // Focus goes back to the control that opened the panel, but only after it
   // has actually been opened once, so the launcher does not steal focus on
-  // first paint.
+  // first paint. The launcher itself is the fallback, and on a phone it is not
+  // displayed, so there focus simply stays where it landed.
   const hasOpenedRef = useRef(false);
   useEffect(() => {
     if (isOpen) {
       hasOpenedRef.current = true;
       return;
     }
-    if (hasOpenedRef.current) toggleRef.current?.focus();
+    if (!hasOpenedRef.current) return;
+    const opener = openerRef.current;
+    openerRef.current = null;
+    (opener?.isConnected ? opener : toggleRef.current)?.focus();
   }, [isOpen]);
 
   const clearChat = useCallback(() => {
@@ -1103,20 +1201,6 @@ export function ChatWidget() {
 
   const handleInputChange = useCallback((val: string) => {
     setInput(val.slice(0, AI_CHAT_MAX_INPUT_LENGTH));
-    if (val.startsWith("/")) {
-      const suggestions = getUniqueSuggestions(val);
-      setCmdSuggestions(suggestions);
-      setCmdHighlight(0);
-    } else {
-      setCmdSuggestions([]);
-    }
-  }, []);
-
-  const applySuggestion = useCallback((cmd: SlashCommand) => {
-    const text = cmd.args ? `/${cmd.cmd} ` : `/${cmd.cmd}`;
-    setInput(text);
-    setCmdSuggestions([]);
-    setTimeout(() => inputRef.current?.focus(), 0);
   }, []);
 
   function updateMessage(id: string, patch: (m: ChatMessage) => ChatMessage) {
@@ -1248,45 +1332,7 @@ export function ChatWidget() {
     }
   }
 
-  /** /help is the one command the widget answers itself: it is a list of what
-   *  can be typed, and the model has nothing to add to it. */
-  function showHelp(): void {
-    const helpMsg: ChatMessage = {
-      id: uid(),
-      role: "assistant",
-      content: buildHelpText(),
-      contextCmd: "help",
-    };
-    setMessages((prev) => [
-      ...prev.filter((m) => m.contextCmd !== "help"),
-      helpMsg,
-    ]);
-  }
-
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (cmdSuggestions.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setCmdHighlight((h) => Math.min(h + 1, cmdSuggestions.length - 1));
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setCmdHighlight((h) => Math.max(h - 1, 0));
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        applySuggestion(cmdSuggestions[cmdHighlight]);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setCmdSuggestions([]);
-        return;
-      }
-    }
-
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       if (canSend) handleSubmit(e);
@@ -1298,18 +1344,9 @@ export function ChatWidget() {
     if (!trimmed || isStreaming) return;
 
     setInput("");
-    setCmdSuggestions([]);
     autoResize();
     inputRef.current?.focus();
 
-    if (/^\/help\s*$/i.test(trimmed)) {
-      showHelp();
-      return;
-    }
-
-    // Every other slash command goes to the server as typed, which runs it
-    // for this turn (lib/ai/chat/slash.ts). The reader sees what they typed,
-    // the same as any other message.
     const userMsg: ChatMessage = {
       id: uid(),
       role: "user",
@@ -1321,7 +1358,7 @@ export function ChatWidget() {
     const replyIndex = persistableMessages([...messages, userMsg]).length;
 
     setMessages((prev) => [
-      ...prev.filter((m) => m.contextCmd !== "help"),
+      ...prev,
       userMsg,
       { id: aiMsgId, role: "assistant", content: "", index: replyIndex },
     ]);
@@ -1376,28 +1413,11 @@ export function ChatWidget() {
   const appliedWidth = Math.min(panelWidth, panelRoom?.width ?? panelWidth);
   const appliedHeight = Math.min(panelHeight, panelRoom?.height ?? panelHeight);
 
-  // The composer's "/" affordance. Slash commands are a real feature and the
-  // only thing advertising them was placeholder text, which a touch keyboard
-  // covers and a returning user stops reading. It opens the command list on an
-  // empty composer; with something already typed it just puts the caret back,
-  // rather than throwing away a half-written question to insert a slash.
-  function openCommands() {
-    if (input.trim() === "") handleInputChange("/");
-    inputRef.current?.focus();
-  }
-
   if (provider?.aiDisabled) return null;
-  // The live browser session viewer has its own focused UI; a floating
-  // chat button on top of it is a distraction, not a feature.
-  if (pathname?.startsWith("/browser/")) return null;
-  // Docs pages have their own floating "Contents" trigger in the same
-  // bottom-right corner (see components/docs/docs-mobile-nav.tsx) -- a
-  // second floating button there is clutter, not help, and readers digging
-  // through reference material are already self-serving. Admin pages are
-  // for staff operating the platform, not the audience this support widget
-  // is built for.
-  if (pathname?.startsWith("/docs") || pathname?.startsWith("/admin"))
-    return null;
+  // Why these areas have no chat button: see chat-visibility.ts. The mount
+  // already skips loading this file there; this covers a client-side
+  // navigation into one of them after it loaded.
+  if (chatHiddenOn(pathname)) return null;
 
   return (
     <>
@@ -1414,9 +1434,17 @@ export function ChatWidget() {
                 // Safari's toolbars showing, the panel still ran under them and
                 // the composer was unreachable. innerHeight was also read
                 // during render, so it never updated on rotation.
-                visualRect
-                ? { top: visualRect.top, height: visualRect.height }
-                : undefined
+                {
+                  ...(visualRect
+                    ? { top: visualRect.top, height: visualRect.height }
+                    : undefined),
+                  // The notch edges in landscape. The header and the composer
+                  // pad themselves for the top and bottom; the sides belong to
+                  // the sheet, so a line of text never runs under a camera
+                  // cut-out.
+                  paddingLeft: "env(safe-area-inset-left, 0px)",
+                  paddingRight: "env(safe-area-inset-right, 0px)",
+                }
               : { width: appliedWidth, height: appliedHeight }
           }
           className={cn(
@@ -1434,16 +1462,20 @@ export function ChatWidget() {
             // rounded-lg per the radius ladder, a bare --border edge, shadow-lg.
             // It was rounded-xl with a border-border/60 hairline and
             // `shadow-2xl shadow-black/50`, which in the light theme painted a
-            // heavy black halo around a light panel. This widget is not a modal
-            // (no scrim, no focus trap, the page stays usable behind it), but it
-            // is a floating surface over the app and it should be made of the
-            // same material as one.
+            // heavy black halo around a light panel. On desktop this widget is
+            // not a modal (no scrim, no focus trap, the page stays usable
+            // behind it), but it is a floating surface over the app and it
+            // should be made of the same material as one. Below sm it is the
+            // full-screen sheet and is modal: focus trapped, page locked.
             "sm:rounded-lg",
             "border bg-card",
             "shadow-lg",
             "overflow-hidden",
           )}
           role="dialog"
+          // Modal only as the full-screen sheet, where the page behind it is
+          // locked and unreachable. The desktop panel leaves the page usable.
+          aria-modal={isMobile ? true : undefined}
           aria-label={`${BOT_NAME} AI assistant`}
           tabIndex={-1}
           {...tourAnchor("chatPanel")}
@@ -1558,15 +1590,17 @@ export function ChatWidget() {
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 ))}
-              {/* Mobile only: the panel is a full-width bottom sheet here, so
-                  this is the top-right close a user expects on that layout.
-                  Desktop closes via the launcher button, which becomes an X
-                  while the panel is open, so this is redundant there. */}
+              {/* Mobile only: the panel is a full-screen sheet here and there
+                  is no launcher to close it with, so this is the top-right
+                  close a user expects on that layout, 44px. Desktop closes
+                  via the launcher button, which becomes an X while the panel
+                  is open, so this is redundant there. Not dimmed: it is the
+                  only visible way out of a screen that covers the page. */}
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsOpen(false)}
-                className="h-11 w-11 p-0 text-muted-foreground/50 hover:text-foreground touch-manipulation sm:hidden"
+                className="h-11 w-11 p-0 text-muted-foreground hover:text-foreground touch-manipulation sm:hidden"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
@@ -1587,12 +1621,9 @@ export function ChatWidget() {
                   to set up {APP_NAME}.
                 </p>
               </div>
-              <a
-                href="/login"
-                className="inline-flex items-center justify-center h-9 px-5 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                Sign in
-              </a>
+              <Button asChild size="sm" className="px-5">
+                <a href="/login">Sign in</a>
+              </Button>
             </div>
           ) : (
             <>
@@ -1614,67 +1645,77 @@ export function ChatWidget() {
                   aria-relevant="additions text"
                   aria-busy={isStreaming}
                   aria-label={`Conversation with ${BOT_NAME}`}
-                  className="h-full overflow-y-auto overscroll-contain px-4 sm:px-3 py-4 space-y-4 sm:space-y-3"
+                  className="h-full overflow-y-auto overscroll-contain"
                   style={
                     { WebkitOverflowScrolling: "touch" } as React.CSSProperties
                   }
                 >
-                  {messages
-                    .filter((m) => !m.contextCmd || m.contextCmd === "help")
-                    .map((m) => (
-                      <div
-                        key={m.id}
-                        className={cn(
-                          "flex flex-col",
-                          m.role === "user" ? "items-end" : "items-start",
-                        )}
-                      >
-                        {/* Which side is which is carried by alignment and
+                  {/* The padded column the messages sit in. Its height is what
+                      the resize observer above watches, so a reply growing
+                      word by word keeps the newest line in view while the
+                      reader is at the bottom. min-w-0 keeps a wide code block
+                      or table scrolling inside its own bubble instead of
+                      stretching the sheet. */}
+                  <div
+                    ref={logContentRef}
+                    className="min-w-0 px-4 sm:px-3 py-4 space-y-4 sm:space-y-3"
+                  >
+                    {messages
+                      .filter((m) => !m.contextCmd)
+                      .map((m) => (
+                        <div
+                          key={m.id}
+                          className={cn(
+                            "flex flex-col",
+                            m.role === "user" ? "items-end" : "items-start",
+                          )}
+                        >
+                          {/* Which side is which is carried by alignment and
                             colour, neither of which a screen reader reads. */}
-                        <span className="sr-only">
-                          {m.role === "user" ? "You:" : `${BOT_NAME}:`}
-                        </span>
-                        {(() => {
-                          // A few words in is when a reply reads as one; before
-                          // that the dots (and what Vera is looking up) stay.
-                          const words = m.content.trim()
-                            ? m.content.trim().split(/\s+/).length
-                            : 0;
-                          const showDots =
+                          <span className="sr-only">
+                            {m.role === "user" ? "You:" : `${BOT_NAME}:`}
+                          </span>
+                          {(() => {
+                            // A few words in is when a reply reads as one; before
+                            // that the dots (and what Vera is looking up) stay.
+                            const words = m.content.trim()
+                              ? m.content.trim().split(/\s+/).length
+                              : 0;
+                            const showDots =
+                              m.role === "assistant" &&
+                              !m.failed &&
+                              (m.content === "" ||
+                                (m.id === streamingMsgId && words < 6));
+                            return showDots ? (
+                              <ThinkingBubble activity={m.activity} />
+                            ) : (
+                              <MessageBubble
+                                content={m.content}
+                                role={m.role}
+                                isTyping={m.id === streamingMsgId}
+                                failed={m.failed}
+                              />
+                            );
+                          })()}
+                          {isLoggedIn &&
                             m.role === "assistant" &&
+                            m.index !== undefined &&
                             !m.failed &&
-                            (m.content === "" ||
-                              (m.id === streamingMsgId && words < 6));
-                          return showDots ? (
-                            <ThinkingBubble activity={m.activity} />
-                          ) : (
-                            <MessageBubble
-                              content={m.content}
-                              role={m.role}
-                              isTyping={m.id === streamingMsgId}
-                              failed={m.failed}
-                            />
-                          );
-                        })()}
-                        {isLoggedIn &&
-                          m.role === "assistant" &&
-                          m.index !== undefined &&
-                          !m.failed &&
-                          m.content.trim() !== "" &&
-                          m.id !== streamingMsgId && (
-                            <ReplyFeedback
-                              rating={m.rating}
-                              onRate={(r) => void rateReply(m, r)}
+                            m.content.trim() !== "" &&
+                            m.id !== streamingMsgId && (
+                              <ReplyFeedback
+                                rating={m.rating}
+                                onRate={(r) => void rateReply(m, r)}
+                              />
+                            )}
+                          {m.id === "welcome" && messages.length === 1 && (
+                            <ConversationStarters
+                              onSelect={(p) => sendMessage(p)}
                             />
                           )}
-                        {m.id === "welcome" && messages.length === 1 && (
-                          <ConversationStarters
-                            onSelect={(p) => sendMessage(p)}
-                            onCommand={(c) => sendMessage(`/${c}`)}
-                          />
-                        )}
-                      </div>
-                    ))}
+                        </div>
+                      ))}
+                  </div>
                 </div>
 
                 {/* Reappears once you scroll away from the live edge, so
@@ -1683,7 +1724,7 @@ export function ChatWidget() {
                   <button
                     type="button"
                     onClick={() => scrollToBottom(true)}
-                    className="absolute bottom-3 right-3 flex items-center gap-1 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium bg-card border border-border/60 text-foreground shadow-md hover:bg-muted transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/60"
+                    className="absolute bottom-3 right-3 flex items-center gap-1 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium bg-card border border-border/60 text-foreground shadow-md hover:bg-muted transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                     Latest
@@ -1691,92 +1732,22 @@ export function ChatWidget() {
                 )}
               </div>
 
-              {/* Input area with autocomplete */}
+              {/* Input area */}
               <div className="relative shrink-0">
-                {/* Slash command autocomplete */}
-                {/* The slash-command autocomplete is a real combobox popup:
-                    typing filters it and the arrow keys move a highlight
-                    that only existed as a background colour, so a screen
-                    reader was told nothing about the list, its length, or
-                    which entry was selected. listbox/option plus the
-                    aria-activedescendant on the textarea below is the
-                    documented pairing for exactly this control. */}
-                {cmdSuggestions.length > 0 && (
-                  <div
-                    id="chat-cmd-list"
-                    role="listbox"
-                    aria-label="Slash commands"
-                    {...tourAnchor("chatCommands")}
-                    className="absolute bottom-full left-3 right-3 mb-1 bg-card border border-border/60 rounded-lg shadow-lg shadow-black/30 overflow-hidden z-10"
-                  >
-                    {cmdSuggestions.map((c, i) => {
-                      const needsAuth = c.requiresAuth && !isLoggedIn;
-                      return (
-                        <button
-                          key={`${c.cmd}-${c.args ?? ""}-${i}`}
-                          type="button"
-                          id={`chat-cmd-option-${i}`}
-                          role="option"
-                          aria-selected={i === cmdHighlight}
-                          aria-disabled={needsAuth || undefined}
-                          onClick={() => {
-                            if (needsAuth) return;
-                            applySuggestion(c);
-                          }}
-                          className={cn(
-                            "w-full flex items-center gap-2 px-3 py-2 text-left transition-colors text-xs",
-                            i === cmdHighlight
-                              ? "bg-primary/10 text-foreground"
-                              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                            needsAuth && "opacity-50 cursor-not-allowed",
-                          )}
-                        >
-                          <span className="font-mono text-primary/80 shrink-0">
-                            /{c.cmd}
-                            {c.args ? ` ${c.args}` : ""}
-                          </span>
-                          {/* Wraps rather than clips. These are our own
-                              sentences and the longest ("List your recent
-                              scans, or load a specific one with an id") needs
-                              roughly 350px, so next to the shrink-0 command
-                              itself it clipped in the panel at every width,
-                              and on a phone, where the panel is inset-0, it
-                              was cut after about four words. */}
-                          <span className="min-w-0 leading-snug text-muted-foreground/70">
-                            {c.description}
-                          </span>
-                          {needsAuth && (
-                            <Lock className="h-2.5 w-2.5 ml-auto shrink-0 text-muted-foreground/40" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
                 <form
                   onSubmit={handleSubmit}
                   className="px-3 pt-2 pb-2 border-t border-border/40 bg-card/80 backdrop-blur-xs"
                   style={{
+                    // The home-indicator inset only while the keyboard is
+                    // down: with it up the keyboard sits where the indicator
+                    // was, and the inset left a gap under the composer.
                     paddingBottom:
-                      "calc(0.5rem + env(safe-area-inset-bottom, 0px))",
+                      kbOffset > 0
+                        ? "0.5rem"
+                        : "calc(0.5rem + env(safe-area-inset-bottom, 0px))",
                   }}
                 >
                   <div className="flex items-end gap-2">
-                    <button
-                      type="button"
-                      onClick={openCommands}
-                      disabled={isStreaming}
-                      title="Slash commands"
-                      aria-label="Show slash commands"
-                      // Same trick the message copy button uses: a 36px control
-                      // next to a 36px composer looks right and is well under a
-                      // thumb's reach, so the target is grown past the box with
-                      // a pseudo-element instead of growing the box.
-                      className="relative h-9 w-9 shrink-0 rounded-md border border-border/40 bg-muted/40 font-mono text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 touch-manipulation after:absolute after:-inset-1.5 sm:after:hidden"
-                    >
-                      /
-                    </button>
                     <textarea
                       ref={inputRef}
                       value={input}
@@ -1785,24 +1756,15 @@ export function ChatWidget() {
                         autoResize();
                       }}
                       onKeyDown={handleKeyDown}
-                      placeholder="Ask a question or type / for commands..."
+                      placeholder="Ask a question..."
                       aria-label={`Message ${BOT_NAME}`}
                       {...tourAnchor("chatComposer")}
-                      role="combobox"
-                      aria-expanded={cmdSuggestions.length > 0}
-                      aria-controls="chat-cmd-list"
-                      aria-autocomplete="list"
-                      aria-activedescendant={
-                        cmdSuggestions.length > 0
-                          ? `chat-cmd-option-${cmdHighlight}`
-                          : undefined
-                      }
                       // Not disabled while a reply streams: disabling it threw
                       // focus out of the composer on every send. Only sending
                       // is gated (canSend).
                       maxLength={AI_CHAT_MAX_INPUT_LENGTH}
                       rows={1}
-                      style={{ minHeight: "36px", maxHeight: "140px" }}
+                      style={{ maxHeight: "140px" }}
                       className={cn(
                         // iOS Safari auto-zooms the whole page on focus for any
                         // input/textarea with a computed font-size under 16px.
@@ -1811,9 +1773,11 @@ export function ChatWidget() {
                         // rounded-md, not rounded-xl: a control, and it sat
                         // inside a rounded-lg panel with a larger radius than
                         // the surface holding it.
-                        "flex-1 min-w-0 text-base sm:text-sm bg-muted/40 border rounded-md px-3 py-2 resize-none overflow-y-hidden",
+                        // min-h-11 (44px) on a phone to match the send button,
+                        // 36px from sm up.
+                        "flex-1 min-w-0 min-h-11 sm:min-h-9 text-base sm:text-sm bg-muted/40 border rounded-md px-3 py-2 resize-none overflow-y-hidden",
                         "placeholder:text-muted-foreground/40 leading-snug outline-hidden",
-                        "transition-colors focus:border-primary/50 focus:bg-muted/60",
+                        "transition-colors focus:border-foreground/35 focus:bg-muted/60",
                         "disabled:opacity-50",
                         atLimit ? "border-destructive/40" : "border-border/40",
                       )}
@@ -1823,7 +1787,7 @@ export function ChatWidget() {
                       type="submit"
                       size="sm"
                       disabled={!canSend}
-                      className="relative h-9 w-9 p-0 shrink-0 rounded-md touch-manipulation after:absolute after:-inset-1.5 sm:after:hidden"
+                      className="relative h-11 w-11 sm:h-9 sm:w-9 p-0 shrink-0 rounded-md touch-manipulation"
                       aria-label="Send"
                     >
                       {isStreaming ? (
@@ -1879,10 +1843,13 @@ export function ChatWidget() {
       )}
 
       {/* Launcher. Mounted so it can double as the desktop close control: once
-          open, it swaps to an X in the same spot rather than disappearing. On
-          mobile the panel is a full-width bottom sheet with its own top-right
-          close button, so the launcher just gets out of the way there instead
-          of sitting on top of the sheet.
+          open, it swaps to an X in the same spot rather than disappearing.
+          Below sm it is not rendered at all (LAUNCHER_CLASS is `hidden
+          sm:flex`): the panel is a full-screen sheet with its own close
+          control there, and the chat is opened from the More sheet or the
+          public phone menu through openAiChat(), so no button floats over
+          the page on a phone. Its look, offset and footer stop are in
+          chat-launcher.tsx and footer-stop.ts.
 
           The one thing that takes it away entirely is the product tour, and
           only while the tour is on a step about something else: a filled brand
@@ -1896,43 +1863,21 @@ export function ChatWidget() {
         <button
           ref={toggleRef}
           onClick={() => setIsOpen((v) => !v)}
-          style={{
-            // 1.25rem is bottom-5. --vr-cookie-h is the cookie notice's measured
-            // height (components/shared/cookie-notice.tsx), the same offset the
-            // docs "Contents" trigger uses; barLift clears a page's own bottom
-            // action bar. Inline rather than an arbitrary Tailwind value because
-            // barLift is a runtime measurement.
-            bottom: `calc(1.25rem + var(--vr-cookie-h, 0px) + ${barLift}px)`,
-          }}
-          className={cn(
-            // vr-chat-launcher: the hook app/globals.css uses to stand this
-            // down while the cookie notice is up at phone width.
-            "vr-chat-launcher fixed right-5 z-50",
-            "h-14 w-14 rounded-full flex items-center justify-center",
-            "bg-primary text-primary-foreground",
-            "hover:bg-primary/90",
-            "shadow-lg",
-            "transition-colors touch-manipulation",
-            // a11y (SC 2.4.7): no ring colour of its own. This was
-            // focus-visible:ring-primary/60, a utility-layer rule that beat the
-            // base-layer remap in app/globals.css and drew a 60%-opacity
-            // --primary ring, inset, on a --primary fill: about 1.0:1 in both
-            // themes, i.e. no visible focus at all on the support launcher that
-            // sits on every page. Dropping it lets .bg-primary:focus-visible
-            // re-point --ring to --primary-foreground (7.06:1 / 7.65:1) the way
-            // it already does for every other primary button.
-            "focus:outline-hidden",
-            isOpen && "hidden sm:flex",
-          )}
+          // barLift clears the bottom action bar of a page and footerLift stops
+          // the launcher at a footer; inline because both are runtime
+          // measurements. Open, it stays put: the panel is anchored to the
+          // viewport, and a launcher that had ridden up with the footer would
+          // be drawn across it.
+          style={launcherStyle(barLift, isOpen ? 0 : footerLift)}
+          className={LAUNCHER_CLASS}
           aria-label={isOpen ? "Close chat" : `Open ${BOT_NAME}`}
           aria-expanded={isOpen}
           {...tourAnchor("chatLauncher")}
         >
-          {isOpen ? (
-            <X className="h-6 w-6" />
-          ) : (
-            <MessageCircle className="h-6 w-6" />
-          )}
+          <LauncherFace
+            open={isOpen}
+            label={isOpen ? "Close chat" : undefined}
+          />
         </button>
       )}
     </>

@@ -1,0 +1,27 @@
+{
+  "verified": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "findings": [
+        {
+          "id": "missing-csp",
+          "title": "Missing Content-Security-Policy header",
+          "severity": "medium",
+          "category": "headers",
+          "description": "No Content-Security-Policy header was sent.",
+          "evidence": "content-security-policy: (absent)",
+          "riskImpact": "Injected scripts run with the page's privileges.",
+          "explanation": "A CSP limits where scripts may load from.",
+          "fixSteps": ["Send a Content-Security-Policy header."],
+          "codeExamples": [],
+          "aiVerdict": {
+            "verdict": "confirmed",
+            "reason": "No CSP header on the HTML response."
+          }
+        }
+      ],
+      "ai": { "configured": true, "verdicts": 1, "attempted": 1 }
+    }
+  }
+}

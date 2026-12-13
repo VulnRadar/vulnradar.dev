@@ -26,7 +26,7 @@ vi.mock("@/lib/notifications/notifications", () => ({
   sendNotificationEmail: async () => {},
 }));
 
-const { GET, POST } = await import("@/app/api/v3/data-request/route");
+const { GET, POST } = await import("@/app/api/internal/data-request/route");
 const { encryptStoredDataExports } =
   await import("@/lib/database/boot/backfills");
 

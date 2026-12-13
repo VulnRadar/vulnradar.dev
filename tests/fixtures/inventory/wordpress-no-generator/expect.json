@@ -1,0 +1,18 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "WordPress",
+      "minConfidence": 95,
+      "version": "7.2",
+      "versionKind": "exact"
+    },
+    {
+      "name": "PHP",
+      "minConfidence": 95
+    }
+  ],
+  "mustNot": ["Drupal", "Joomla", "WooCommerce"]
+}

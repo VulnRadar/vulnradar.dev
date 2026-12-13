@@ -249,6 +249,23 @@ What does NOT confirm: a switch that flips straight back and destroys nothing
 (pause a webhook or a schedule, a notification preference, a display toggle).
 A confirmation on those is how people learn to click through confirmations.
 
+### Focus
+
+Focus is never the brand blue and a text field never draws a ring. `--ring` is
+a neutral (light 220 12% 30%, dark 210 10% 60%, both over 5:1 on the page), so
+the 2px ring that buttons, links, tabs, switches and checkboxes show to the
+keyboard reads as grey, not as a blue box. Browsers only show `:focus-visible`
+on those for keyboard use, so mouse users never see it.
+
+Text entry (input, textarea, select, contenteditable, the command search) is
+excluded from the base rule in `app/globals.css` and shows focus with its own
+border instead: `focus-visible:border-foreground/35`, plus the caret. A frame
+that IS the field (the docs search dialog, the home hero pill, a list search
+box) brightens its own border with `focus-within:border-foreground/35` and the
+input inside shows nothing. Do not write `focus:ring-*`, `focus-within:ring-*`,
+`ring-primary` or `focus:border-primary` on a field;
+`tests/components/shared/field-focus.test.ts` fails on it.
+
 ### Target size
 
 A control's tappable area is at least 24x24 CSS pixels (WCAG 2.2 SC 2.5.8),
@@ -298,7 +315,7 @@ writes its own version is the drift coming back.
 | List search box                                | `ListSearchInput` from `components/shared/list-filter-bar.tsx`                                                                                                                                                             |
 | Icon beside text that may wrap                 | `LeadingIcon` (never inside a `Button`: the primitive already centres its icon)                                                                                                                                            |
 | Error / warning / success box                  | `InlineAlert` from `components/shared/inline-alert.tsx`                                                                                                                                                                    |
-| API path                                       | the `API` map in `lib/config/client-constants.ts`, never a literal `/api/v3/...`                                                                                                                                           |
+| API path                                       | the `API` map in `lib/config/client-constants.ts`, never a literal `/api/v4/...` or `/api/internal/...`                                                                                                                    |
 | An explanation the reader can skip             | `InfoHint` from `components/shared/info-hint.tsx`, beside the heading, never inside it. Text only, and `label` names the subject. Never for a warning, an error, a consequence or anything that must be read before acting |
 
 Base-layer rules in `app/globals.css` set plain `line-height`, never

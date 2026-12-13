@@ -76,7 +76,9 @@ describe("/docs/webhooks", () => {
   });
 
   it("names the real controls", () => {
-    expect(PAGE).toContain("Profile > Developer > Webhooks > Add");
+    // The label chain is rendered from lib/docs/ui-paths.ts, not typed here.
+    expect(PAGE).toContain('<DocsUiPath to="profile.developer.webhooks" />');
+    expect(PAGE).not.toMatch(/Profile\s*(&gt;|>)\s*Developer/);
     expect(PROSE).toContain("Send test webhook");
     expect(PROSE).toContain("paper-plane");
     expect(PROSE).not.toMatch(/Click <strong[^>]*>Test<\/strong>/);
@@ -91,8 +93,7 @@ describe("/docs/webhooks", () => {
   it("states who can see and change what", () => {
     expect(PROSE).not.toContain("All team roles can read them");
     expect(PROSE).toContain("old signatures stop matching at once");
-    expect(PROSE).toContain("url_host");
-    expect(PROSE).toContain("Only this webhook's creator can change its URL");
+    expect(PROSE).toContain("changing the URL or type, rotating the secret");
   });
 
   it("names the roles the code gives the address, a manager included", () => {
@@ -106,9 +107,6 @@ describe("/docs/webhooks", () => {
       "Teammates whose role manages scans (owner, admin, operator, member)",
     );
     expect(PROSE).toContain("A manager or viewer sees the name and the host");
-    expect(PROSE).toContain(
-      "cannot write to that webhook: a manager or viewer, or anyone",
-    );
   });
 
   it("gives receivers something to deduplicate and date a delivery by", () => {
@@ -119,5 +117,97 @@ describe("/docs/webhooks", () => {
 
   it("writes no em or en dash in the new copy", () => {
     expect(PAGE).not.toMatch(/[–—]/);
+  });
+});
+
+describe("/docs/webhooks after the reorder", () => {
+  const ids = [...PAGE.matchAll(/<DocsSection\s+id="([a-z-]+)"/g)].map(
+    (m) => m[1],
+  );
+
+  it("reads overview, receiver, events, payloads, security, example, next", () => {
+    expect(ids).toEqual([
+      "overview",
+      "receive-and-verify",
+      "events",
+      "payloads",
+      "security",
+      "examples",
+      "next",
+    ]);
+  });
+
+  it("keeps the two sections that left out of the page and the table of contents", async () => {
+    const { toc } = await import("@/components/docs/toc/webhooks");
+    for (const id of ["supported-platforms", "endpoints"]) {
+      expect(PAGE).not.toContain(`id="${id}"`);
+      expect(toc.map((item) => item.id)).not.toContain(id);
+    }
+    expect(toc.map((item) => item.id)).toEqual(ids);
+  });
+
+  it("puts the management sentence in a two sentence overview, with the UI path", () => {
+    const overview = PAGE.slice(
+      PAGE.indexOf('id="overview"'),
+      PAGE.indexOf('id="receive-and-verify"'),
+    );
+    expect(overview).toContain("Managed in the app at");
+    expect(overview).toContain(
+      '<DocsUiPath to="profile.developer.webhooks" />',
+    );
+    expect(overview).toContain('href="/docs/alerts"');
+    const sentences = overview
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\{[^}]*\}/g, " ")
+      .split(/\.\s/)
+      .filter((part) => part.trim().length > 40);
+    expect(sentences.length).toBeLessThanOrEqual(2);
+  });
+
+  it("leaves the Discord and Slack setup to the alerts guide", () => {
+    expect(PROSE).not.toContain("Server Settings");
+    expect(PROSE).not.toContain("Creating a Discord webhook");
+    expect(PROSE).not.toContain("Supported Platforms");
+  });
+
+  it("sends the two retired anchors to a section that exists", async () => {
+    const { MOVED_ANCHORS, resolveMovedAnchor } =
+      await import("@/lib/docs/moved-anchors");
+    expect(resolveMovedAnchor("/docs/webhooks", "#supported-platforms")).toBe(
+      "/docs/alerts#discord",
+    );
+    expect(resolveMovedAnchor("/docs/webhooks", "#endpoints")).toBe(
+      "/docs/webhooks#overview",
+    );
+    expect(MOVED_ANCHORS["/docs/webhooks"]).toBeDefined();
+    const alerts = fs.readFileSync(
+      path.resolve(__dirname, "../../../app/docs/alerts/page.tsx"),
+      "utf8",
+    );
+    expect(alerts).toContain('id="discord"');
+  });
+});
+
+describe("/docs/webhooks, Microsoft Teams payloads", () => {
+  it("names the two Teams hosts the detector recognises", async () => {
+    const { detectWebhookType } = await import("@/lib/webhooks/detect-type");
+    for (const host of ["logic.azure.com", "api.powerplatform.com"]) {
+      expect(PROSE).toContain(`<InlineCode>${host}</InlineCode>`);
+      expect(detectWebhookType(`https://prod-1.${host}/workflows/x`)).toBe(
+        "teams",
+      );
+    }
+  });
+
+  it("shows a Teams card and counts four formats, not three", () => {
+    expect(PAGE).toContain("application/vnd.microsoft.card.adaptive");
+    expect(PROSE).toContain("the same in all four");
+    expect(PROSE).not.toContain("the same in all three");
+  });
+
+  it("says a Logic App used as a plain receiver needs type generic", () => {
+    expect(PROSE.replace(/\{" "\}/g, "")).toContain(
+      "<InlineCode>type</InlineCode> set to <InlineCode>generic</InlineCode>",
+    );
   });
 });

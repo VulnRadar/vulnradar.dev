@@ -18,8 +18,8 @@ import { compareSemver } from "@/lib/updater/semver";
  * Returns 200 when the database answers and its schema is new enough,
  * 503 otherwise, so an orchestrator can act on the status code alone.
  *
- * Deliberately terse in what it reveals. The app version is already
- * public via /api/version, and the schema version tells an operator
+ * Deliberately terse in what it reveals. The release number is not a secret
+ * (every page footer prints it), and the schema version tells an operator
  * whether a migration is pending, but connection strings, hostnames, and
  * driver error text stay in the server log.
  */

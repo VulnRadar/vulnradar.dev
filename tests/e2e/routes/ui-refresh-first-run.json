@@ -1,0 +1,68 @@
+{
+  "cluster": "ui-refresh-first-run",
+  "routes": [
+    {
+      "path": "/dashboard",
+      "auth": "user",
+      "seed": "A brand-new account (onboarding not completed, no scans, no watched sites, ui_state empty): the dashboard tour starts by itself and the getting-started list shows the Start the tour row.",
+      "states": [
+        {
+          "name": "first sign-in tour step",
+          "open": "[role=dialog][aria-labelledby] button[data-primary-action]:last-of-type",
+          "mockup": "tour-first.html"
+        },
+        {
+          "name": "tour callout on a phone, spotlight not covered",
+          "open": "[role=dialog][aria-labelledby]",
+          "mockup": "tour-step.html"
+        },
+        {
+          "name": "getting-started checklist with the tour row",
+          "open": "#getting-started-title",
+          "mockup": "getting-started.html"
+        }
+      ]
+    },
+    {
+      "path": "/dashboard",
+      "auth": "user",
+      "seed": "An account with one finished scan of a single host, no schedule for it, onboarding completed: the result shows the watch card with Watch weekly and Not now.",
+      "states": [
+        {
+          "name": "watch this site card",
+          "open": "[data-primary-action]:is(button)",
+          "mockup": "watch-site.html"
+        }
+      ]
+    },
+    {
+      "path": "/dashboard",
+      "auth": "user",
+      "seed": "An account with three watched sites (one paused, one failing) and three scans: the Watched sites panel lists them with grade, next run and last scan.",
+      "states": [
+        {
+          "name": "watched sites panel",
+          "open": "#watched-sites",
+          "mockup": "watch-site.html"
+        }
+      ]
+    },
+    {
+      "path": "/history",
+      "auth": "user",
+      "seed": "An account with a saved scan that has a medium finding the account owns: open the scan, then the finding, to reach Re-check this finding.",
+      "states": [
+        {
+          "name": "re-check idle",
+          "open": "button[data-primary-action][aria-busy=false]",
+          "mockup": "recheck-finding.html"
+        },
+        {
+          "name": "re-check running, still there, fixed",
+          "open": "button[data-primary-action][aria-busy=true]",
+          "mockup": "recheck-finding.html"
+        }
+      ]
+    }
+  ]
+}

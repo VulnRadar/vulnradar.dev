@@ -43,7 +43,7 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
   const coverage = Math.round((present.length / SECURITY_HEADERS.length) * 100);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -55,7 +55,7 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
         <span className="flex-1 text-sm font-medium text-foreground">
           Response headers
         </span>
-        <span className="hidden h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted sm:block">
+        <span className="hidden h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted @xl:block">
           <span
             className={cn(
               "block h-full rounded-full",
@@ -69,7 +69,8 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
           />
         </span>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {present.length}/{SECURITY_HEADERS.length} security headers
+          {present.length} of {SECURITY_HEADERS.length}
+          <span className="sr-only"> security headers set</span>
         </span>
         <ChevronDown
           aria-hidden

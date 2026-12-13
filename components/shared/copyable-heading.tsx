@@ -50,7 +50,7 @@ export function CopyableHeading({
           title={value}
           className="group flex min-w-0 items-center gap-2 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="truncate text-xl font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">
+          <span className="break-all text-xl font-semibold sm:truncate tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">
             {display ?? value}
           </span>
           <span className="sr-only">, copy {noun}</span>

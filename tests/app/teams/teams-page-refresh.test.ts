@@ -124,27 +124,59 @@ describe("a refused create", () => {
   });
 });
 
-describe("the withdraw-invite dialog", () => {
+describe("the confirm copy", () => {
   const copy = PAGE.slice(
-    PAGE.indexOf("const CONFIRM_COPY"),
+    PAGE.indexOf("function confirmCopy"),
     PAGE.indexOf("function confirmDescription"),
   );
 
-  it("withdraws, and keeps, instead of cancelling a cancel", () => {
+  it("withdraws an invite rather than cancelling a cancel", () => {
     expect(copy).toContain('confirmLabel: "Withdraw invite"');
-    expect(copy).toContain('cancelLabel: "Keep invite"');
     expect(copy).not.toContain('confirmLabel: "Cancel invite"');
-    expect(PAGE).toContain("cancelLabel: CONFIRM_COPY[c.kind].cancelLabel");
   });
 
-  it("no dialog's confirm button repeats the default dismiss verb", () => {
-    // ConfirmDialog's dismiss button is "Cancel" unless a cancelLabel is given.
-    const entries = copy.match(/\{\s*title: "[^}]*\}/g) ?? [];
-    expect(entries.length).toBe(4);
-    for (const entry of entries) {
-      if (entry.includes("cancelLabel")) continue;
-      expect(entry).not.toMatch(/confirmLabel: "[^"]*Cancel/);
-    }
+  it("no confirm button repeats the default dismiss verb, Cancel", () => {
+    const labels = copy.match(/confirmLabel: "[^"]*"/g) ?? [];
+    expect(labels).toHaveLength(5);
+    for (const label of labels) expect(label).not.toMatch(/Cancel/);
+  });
+
+  it("names what each title acts on (team-delete-confirm and siblings)", () => {
+    expect(copy).toContain("title: `Delete ${c.teamName}?`");
+    expect(copy).toContain("title: `Leave ${c.teamName}?`");
+    expect(copy).toContain("title: `Withdraw the invite to ${c.label}?`");
+    expect(copy).toContain("title: `Decline the ${c.teamName} invitation?`");
+  });
+});
+
+describe("deleting a team", () => {
+  it("waits for the team's name to be typed", () => {
+    expect(PAGE).toContain('<Label htmlFor="delete-team-confirm">');
+    expect(PAGE).toContain("confirmDisabled: typed.trim() !== teamName.trim()");
+    // Each keystroke updates the open dialog. Re-asking with confirm() reset
+    // the busy state mid-delete and dropped the outcome of the request.
+    expect(PAGE).toContain(
+      "updateConfirm(deleteTeamGuard(teamName, e.target.value))",
+    );
+    expect(PAGE).not.toMatch(/onChange=\{[^}]*askConfirmation/);
+  });
+});
+
+describe("declining an invitation", () => {
+  it("asks first, and lets a refusal throw so the dialog keeps the reason", () => {
+    expect(PAGE).toMatch(/askConfirmation\(\{\s*kind: "declineInvite"/);
+    const body = handler("handleDeclineInvite");
+    expect(body).toContain("sendTeamsRequest(");
+    expect(body).toContain("API.TEAMS_INVITATIONS");
+    expect(body).toContain('"DELETE"');
+    expect(body).not.toContain("catch");
+  });
+});
+
+describe("a ?team= that is not in the list", () => {
+  it("says the team is gone instead of silently showing the list", () => {
+    expect(PAGE).toContain("You are no longer in this team");
+    expect(PAGE).toMatch(/const missingTeam =\s*!loading &&\s*!loadError &&/);
   });
 });
 

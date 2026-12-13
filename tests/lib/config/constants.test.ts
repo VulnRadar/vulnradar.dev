@@ -7,8 +7,10 @@ import {
   API,
   API_CURRENT_VERSION,
 } from "@/lib/config/constants";
+import * as constants from "@/lib/config/constants";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
-import { isLegacyPublicApi } from "@/lib/api/route-registry";
+import { resolveApiPath } from "@/lib/api/route-registry";
+import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 
 /**
  * The four functions in lib/config/constants.ts, as opposed to its several
@@ -96,15 +98,12 @@ describe("ERROR_MESSAGES.REQUIRED_FIELD", () => {
 describe("API.SCAN_DISCOVER_PROGRESS", () => {
   it("builds the progress path under the same version prefix as its siblings", () => {
     expect(API.SCAN_DISCOVER_PROGRESS("abc123")).toBe(
-      "/api/v3/scan/discover/progress/abc123",
+      "/api/v4/scan/discover/progress/abc123",
     );
     // The point of building routes from one map is that they cannot drift
-    // apart. API_CURRENT_VERSION is the single declaration of "v3"; a path
-    // that stopped matching it would be a route the client asks for and the
-    // server does not serve.
-    expect(API.SCAN_DISCOVER_PROGRESS("abc123")).toContain(
-      `/api/${API_CURRENT_VERSION}/`,
-    );
+    // apart: the poll shares its prefix with the request it polls, and both
+    // sit on the advertised API_CURRENT_VERSION.
+    expect(API_CURRENT_VERSION).toBe("v4");
     expect(API.SCAN_DISCOVER_PROGRESS("abc123")).toContain(API.SCAN_DISCOVER);
   });
 
@@ -112,18 +111,51 @@ describe("API.SCAN_DISCOVER_PROGRESS", () => {
     // The map encodes, so callers pass the raw id and never encode it
     // themselves (tests/repo/history-paths-encoded.test.ts).
     expect(API.SCAN_DISCOVER_PROGRESS("a/b")).toBe(
-      "/api/v3/scan/discover/progress/a%2Fb",
+      "/api/v4/scan/discover/progress/a%2Fb",
     );
   });
 });
 
+// Nothing imported these, and each described a way of doing it that no route
+// uses: a regex table for validation (routes read their body with
+// readJsonObject and check fields by hand) and a "Bearer " literal that the
+// one case-insensitive parser in lib/api/bearer.ts replaced.
+describe("exports with no importer stay deleted", () => {
+  it.each(["PATTERNS", "BEARER_PREFIX"])("%s is not exported", (name) => {
+    expect(name in constants).toBe(false);
+  });
+});
+
+/**
+ * Whether the registry lets a path through with no credential, decided the
+ * way middleware decides it: a permalink, an internal route on the exact
+ * anonymous list, a v4 operation that takes no credential, and an alias
+ * judged on its target.
+ */
+function anonymousInRegistry(path: string): boolean {
+  const r = resolveApiPath(path, false, CONFIG_API_SUPPORTED_VERSIONS);
+  switch (r.kind) {
+    case "permalink":
+      return true;
+    case "internal":
+      return r.anonymous;
+    case "v4":
+      return r.route?.bearer === "none";
+    case "alias":
+      return r.target === "v4"
+        ? r.route?.bearer === "none"
+        : anonymousInRegistry(r.to);
+    default:
+      return false;
+  }
+}
+
 // Which API routes need no session is the route registry's question now
-// (PUBLIC_PATHS holds pages only). While the v3 files have not moved, the
-// registry decides them with the 3.9.1 prefixes in LEGACY_PUBLIC_API, so this
-// asserts that the routes the web app calls signed out are still on it: a
-// missing one is answered with a 401 instead of the handler.
+// (PUBLIC_PATHS holds pages only), so this asserts that the routes the web app
+// calls signed out are anonymous there: a missing one is answered with a 401
+// instead of the handler.
 describe("the API map's public routes stay anonymous", () => {
-  it("are on the legacy public list", () => {
+  it("are anonymous in the route registry", () => {
     for (const route of [
       API.AUTH.LOGIN,
       API.AUTH.SIGNUP,
@@ -138,7 +170,7 @@ describe("the API map's public routes stay anonymous", () => {
       // English.
       API.ACCOUNT_LANGUAGE,
     ]) {
-      expect(isLegacyPublicApi(route), route).toBe(true);
+      expect(anonymousInRegistry(route), route).toBe(true);
       expect(PUBLIC_PATHS).not.toContain(route);
     }
   });

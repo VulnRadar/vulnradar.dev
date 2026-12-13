@@ -18,6 +18,24 @@ afterEach(() => {
 });
 
 describe("queryOsv", () => {
+  it("names the scanner in its User-Agent", async () => {
+    vi.mocked(fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ vulns: [] }),
+    });
+
+    await queryOsv("npm", "jquery", "1.8.2");
+
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.osv.dev/v1/query",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "User-Agent": "VulnRadar/1.0 (Dependency Vulnerability Lookup)",
+        }),
+      }),
+    );
+  });
+
   it("posts the package + version to OSV.dev's query endpoint", async () => {
     vi.mocked(fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,

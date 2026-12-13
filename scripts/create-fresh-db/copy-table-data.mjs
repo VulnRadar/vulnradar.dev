@@ -7,6 +7,68 @@
 
 import pg from "pg";
 import { success, warn } from "../_lib/_lib.output.mjs";
+import { getExistingTables } from "../_lib/_lib.schema.mjs";
+import { planTableCopy } from "../_lib/_lib.table-copy.mjs";
+
+/**
+ * The tables a list of schema statements leaves behind, in the order they
+ * are created. The dry run's preview and the real run's progress list both
+ * come from here.
+ *
+ * Every CREATE TABLE in a statement counts, not only the first: one schema
+ * step is one SQL string that may create several tables, and reading only the
+ * first lost email_2fa_codes, team_invites and support_ticket_messages from
+ * the list the copy was planned against. Comments are skipped, so a comment
+ * mentioning "CREATE TABLE above" is not a table called "above". A later
+ * DROP TABLE takes its table back out.
+ */
+export function schemaTableNames(statements) {
+  const names = new Set();
+  const create =
+    /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?/gi;
+  const drop = /DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?/gi;
+  for (const stmt of statements) {
+    const sql = stmt
+      .replace(/\/\*[\s\S]*?\*\//g, " ")
+      .replace(/--[^\n]*/g, " ");
+    for (const m of sql.matchAll(create)) names.add(m[1]);
+    for (const m of sql.matchAll(drop)) names.delete(m[1]);
+  }
+  return [...names];
+}
+
+/**
+ * What a clone copies into `newPool`, planned against the tables the new
+ * database really has, read from its own catalog once the schema is applied.
+ * The list used to be parsed out of the statements that were run, and a table
+ * the parse missed was reported as "not in the target schema" and its rows
+ * were left behind although the table existed.
+ */
+export async function planCloneCopy(source, newPool, fkEdges = []) {
+  return planTableCopy({
+    sourceTables: source.tables,
+    targetTables: await getExistingTables(newPool),
+    counts: source.counts,
+    fkEdges,
+  });
+}
+
+/**
+ * Why `name` cannot be the new database, or null when it can. The same rule
+ * for the prompt's answer and for --target. The name goes into CREATE and DROP
+ * DATABASE as a quoted identifier, so it is held to characters that need no
+ * escaping there, and to PostgreSQL's 63-byte identifier limit.
+ */
+export function newDatabaseNameProblem(name, sourceName) {
+  if (!name) return "The new database needs a name.";
+  if (!/^[A-Za-z_][A-Za-z0-9_-]{0,62}$/.test(name)) {
+    return `'${name}' is not a usable database name: start with a letter or underscore, then letters, digits, underscores or hyphens, 63 characters at most.`;
+  }
+  if (sourceName !== undefined && name === sourceName) {
+    return "New database name cannot be the same as the source.";
+  }
+  return null;
+}
 
 // Hard-coded defaults for v1 -> v2 columns that are NOT NULL but missing in
 // source. Values, not SQL: they are bound as parameters like every copied value.

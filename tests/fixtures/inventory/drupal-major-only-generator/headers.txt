@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Server: Apache
+Content-Type: text/html; charset=UTF-8
+X-Drupal-Dynamic-Cache: MISS
+X-Drupal-Cache: HIT
+X-Generator: Drupal 10 (https://www.drupal.org)

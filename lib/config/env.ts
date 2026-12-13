@@ -102,14 +102,8 @@ const OptionalSchema = z.object({
   DISCORD_BOT_TOKEN: optional(z.string()),
   DISCORD_GUILD_ID: optional(z.string()),
 
-  // Google OAuth sign-up/sign-in (app/api/v3/auth/oauth/google/). Optional --
-  // the "Sign in with Google" button only renders once both are set (see
-  // lib/auth/oauth-providers.ts).
-  GOOGLE_CLIENT_ID: optional(z.string()),
-  GOOGLE_CLIENT_SECRET: optional(z.string()),
-
   // GitHub OAuth sign-up/sign-in (app/api/v3/auth/oauth/github/). Optional --
-  // same "inert until configured" shape as Google/Discord above.
+  // same "inert until configured" shape as Discord above.
   GITHUB_CLIENT_ID: optional(z.string()),
   GITHUB_CLIENT_SECRET: optional(z.string()),
 
@@ -233,5 +227,20 @@ export function validateEnv(): Env {
     );
   }
   cached = result.data;
+  warnUnusedGoogleOAuth();
   return cached;
+}
+
+/**
+ * Google sign-in was removed in 4.0. A deployment that still sets its two
+ * variables boots as normal; this says once that they do nothing now.
+ */
+function warnUnusedGoogleOAuth(): void {
+  const set = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"].filter(
+    (name) => process.env[name],
+  );
+  if (set.length === 0) return;
+  console.warn(
+    `[env] ${set.join(" and ")} ${set.length === 1 ? "is" : "are"} set but unused: Google sign-in was removed in 4.0. Delete them from the environment.`,
+  );
 }

@@ -3,15 +3,16 @@
  * (spec 12.2, invariants S1 to S6, S9 to S11).
  *
  * Each space is probed with a path no route serves, so what is proven is the
- * middleware's own decision and not a handler's. /api/v4 is dark by default;
- * the rows that need it on push "v4" onto CONFIG_API_SUPPORTED_VERSIONS, and
- * the rows that need the finished Move empty LEGACY_V3_TAILS, both of which
- * the middleware reads on every request. Both are restored after each test.
+ * middleware's own decision and not a handler's. /api/v4 is live, as the
+ * release ships it; the rows that prove an instance without it stays shut take
+ * "v4" off CONFIG_API_SUPPORTED_VERSIONS, which the middleware reads on every
+ * request, and it is restored after each test. The v3 aliases work either way:
+ * a rewrite reaches the v4 file even while /api/v4 itself answers 404.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-import { LEGACY_V3_TAILS } from "@/lib/api/route-registry";
+import { PERMALINKS, resolveApiPath } from "@/lib/api/route-registry";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 import { readPre40Routes } from "../_helpers/api-routes";
 
@@ -21,17 +22,16 @@ const APP = "https://vulnradar.dev";
 const COOKIE = "vulnradar_session=abc123";
 const BEARER = "Bearer vr_live_probe";
 
-const legacyTails = LEGACY_V3_TAILS as string[];
-const savedTails = [...legacyTails];
 const versions = CONFIG_API_SUPPORTED_VERSIONS as string[];
 const savedVersions = [...versions];
 
 function enableV4() {
   if (!versions.includes("v4")) versions.push("v4");
 }
-function finishMove() {
-  legacyTails.length = 0;
-  enableV4();
+
+function disableV4() {
+  const at = versions.indexOf("v4");
+  if (at !== -1) versions.splice(at, 1);
 }
 
 beforeEach(() => {
@@ -46,7 +46,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  legacyTails.splice(0, legacyTails.length, ...savedTails);
   versions.splice(0, versions.length, ...savedVersions);
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -117,15 +116,14 @@ const SPACES = {
   "v4 (live)": { path: "/api/v4/__probe", setup: enableV4 },
   internal: { path: "/api/internal/__probe", setup: () => {} },
   "v3 alias to internal": { path: "/api/v3/__probe", setup: () => {} },
-  "v3 alias to v4": { path: "/api/v3/history", setup: finishMove },
-  "v3 legacy": { path: "/api/v3/history", setup: () => {} },
-  "v4 (dark)": { path: "/api/v4/__probe", setup: () => {} },
+  "v3 alias to v4": { path: "/api/v3/history", setup: () => {} },
+  "v4 (dark)": { path: "/api/v4/__probe", setup: disableV4 },
   "unsupported version": { path: "/api/v9/__probe", setup: () => {} },
   "other /api": { path: "/api/__probe", setup: () => {} },
 } as const;
 type Space = keyof typeof SPACES;
 const ALL = Object.keys(SPACES) as Space[];
-const BEARER_SPACES: Space[] = ["v4 (live)", "v3 alias to v4", "v3 legacy"];
+const BEARER_SPACES: Space[] = ["v4 (live)", "v3 alias to v4"];
 
 function probe(space: Space): string {
   SPACES[space].setup();
@@ -154,7 +152,7 @@ describe("S1, S10: CSRF on every /api path", () => {
   );
 
   it.each(ALL)(
-    "%s: a Bearer without an Origin waives CSRF only in v4, its aliases and legacy v3",
+    "%s: a Bearer without an Origin waives CSRF only in v4 and its aliases",
     (space) => {
       const res = call(probe(space), { method: "POST", bearer: BEARER });
       if (BEARER_SPACES.includes(space)) expect(passed(res)).toBe(true);
@@ -163,7 +161,7 @@ describe("S1, S10: CSRF on every /api path", () => {
   );
 
   it.each(ALL)(
-    "%s: a Bearer from an extension origin is waived only in v4, its aliases and legacy v3",
+    "%s: a Bearer from an extension origin is waived only in v4 and its aliases",
     (space) => {
       for (const origin of ["chrome-extension://abc", "moz-extension://abc"]) {
         const res = call(probe(space), {
@@ -215,7 +213,6 @@ describe("S1, S10: CSRF on every /api path", () => {
   });
 
   it("still exempts the demo scan once its v3 URL is an alias", () => {
-    finishMove();
     expect(passed(call("/api/v3/demo-scan", { method: "POST" }))).toBe(true);
   });
 });
@@ -231,7 +228,6 @@ describe("S9: the credential-less API call is JSON 401, navigations keep the red
   });
 
   it("an alias to v4: 401 with the same challenge", async () => {
-    finishMove();
     const res = call("/api/v3/scan/status/abc");
     await expectEnvelope(res, 401, "UNAUTHENTICATED");
     expect(res.headers.get("www-authenticate")).toBe(
@@ -258,7 +254,7 @@ describe("S9: the credential-less API call is JSON 401, navigations keep the red
     await expectEnvelope(res, 401, "UNAUTHENTICATED");
   });
 
-  it("challenges a legacy v3 path that becomes a v4 operation", () => {
+  it("challenges an alias of a v4 operation, and not an internal one", () => {
     const res = call("/api/v3/scan/status/abc");
     expect(res.status).toBe(401);
     expect(res.headers.get("www-authenticate")).toBe(
@@ -271,7 +267,7 @@ describe("S9: the credential-less API call is JSON 401, navigations keep the red
     ["sec-fetch-mode", "navigate"],
     ["sec-fetch-dest", "document"],
   ])(
-    "redirects a navigation (%s: %s) on internal, alias-to-internal and legacy paths",
+    "redirects a navigation (%s: %s) on internal and alias-to-internal paths",
     (name, value) => {
       for (const path of [
         "/api/internal/__probe",
@@ -282,8 +278,8 @@ describe("S9: the credential-less API call is JSON 401, navigations keep the red
         expect(res.status, path).toBe(307);
         const location = new URL(res.headers.get("location") ?? "");
         expect(location.pathname).toBe("/login");
-        const decision =
-          path === "/api/v3/__probe" ? "/api/internal/__probe" : path;
+        const resolved = resolveApiPath(path, false, versions);
+        const decision = resolved.kind === "alias" ? resolved.to : path;
         expect(location.searchParams.get("redirect")).toBe(
           `${decision}?next=1`,
         );
@@ -355,7 +351,6 @@ describe("S3: the anonymous list is exact", () => {
   });
 
   it("judges an alias on its target, so a v3 path of an anonymous internal route is anonymous", () => {
-    finishMove();
     expect(passed(call("/api/v3/auth/login"))).toBe(true);
     expect(passed(call("/api/v3/finding-types"))).toBe(true);
     expect(call("/api/v3/badge/scans").status).toBe(401);
@@ -384,7 +379,6 @@ describe("S8: break-glass maintenance on the decision path", () => {
   });
 
   it("judges an alias as its target: /api/v3/auth/login is /api/internal/auth/login", () => {
-    finishMove();
     expect(call("/api/v3/auth/login").status).not.toBe(503);
     expect(call("/api/v3/admin/x", { cookie: true }).status).not.toBe(503);
   });
@@ -431,20 +425,19 @@ describe("S4: the version marker", () => {
     expect(forwarded(res, MARKER)).toBe("v4");
   });
 
-  it("writes v3 for an alias to v4 and for a legacy path", () => {
-    expect(
-      forwarded(
-        call("/api/v3/history", { cookie: true, headers: { [MARKER]: "v4" } }),
-        MARKER,
-      ),
-    ).toBe("v3");
-    finishMove();
-    expect(
-      forwarded(
-        call("/api/v3/history", { cookie: true, headers: { [MARKER]: "v4" } }),
-        MARKER,
-      ),
-    ).toBe("v3");
+  it("writes v3 for an alias to v4, whether or not v4 is live", () => {
+    for (const live of [false, true]) {
+      if (live) enableV4();
+      expect(
+        forwarded(
+          call("/api/v3/history", {
+            cookie: true,
+            headers: { [MARKER]: "v4" },
+          }),
+          MARKER,
+        ),
+      ).toBe("v3");
+    }
   });
 
   it("writes internal for internal paths and permalink for permalinks", () => {
@@ -473,11 +466,11 @@ describe("S4: the version marker", () => {
   );
 });
 
-describe("S2: Authorization reaches only v4, its aliases and legacy v3", () => {
+describe("S2: Authorization reaches only v4 and its aliases", () => {
   const removed: Array<[string, string, () => void]> = [
     ["internal", "/api/internal/__probe", () => {}],
     ["alias to internal", "/api/v3/__probe", () => {}],
-    ["alias to internal (Move done)", "/api/v3/admin", finishMove],
+    ["alias to internal", "/api/v3/admin", () => {}],
     ["permalink", "/api/v3/health", () => {}],
     ["permalink (unversioned)", "/api/version", () => {}],
     ["other /api", "/api/__probe", () => {}],
@@ -497,8 +490,7 @@ describe("S2: Authorization reaches only v4, its aliases and legacy v3", () => {
 
   const kept: Array<[string, string, () => void]> = [
     ["v4", "/api/v4/history", enableV4],
-    ["alias to v4", "/api/v3/history", finishMove],
-    ["legacy v3", "/api/v3/history", () => {}],
+    ["alias to v4", "/api/v3/history", () => {}],
   ];
 
   it.each(kept)("%s: Authorization arrives intact", (_, path, setup) => {
@@ -512,10 +504,10 @@ describe("S2: Authorization reaches only v4, its aliases and legacy v3", () => {
 describe("S5, S6, S11: aliases are same-origin rewrites decided on their target", () => {
   const sample = (template: string) =>
     template.replace(/:(\w+)/g, (_, name: string) => `${name}-1`);
+  const permalinks = new Set(PERMALINKS.map((link) => link.template));
   const v3Rows = readPre40Routes().filter(
     (row) =>
-      row.template.startsWith("/api/v3/") &&
-      savedTails.includes(row.template.slice("/api/v3".length)),
+      row.template.startsWith("/api/v3/") && !permalinks.has(row.template),
   );
 
   it("covers every route that becomes an alias", () => {
@@ -531,7 +523,6 @@ describe("S5, S6, S11: aliases are same-origin rewrites decided on their target"
   ])(
     "rewrites every alias row and method on the request's own origin (%s)",
     (_, hostile: Record<string, string>) => {
-      finishMove();
       for (const row of v3Rows) {
         for (const method of row.methods) {
           const path = `${sample(row.template)}?q=a%20b`;
@@ -560,7 +551,6 @@ describe("S5, S6, S11: aliases are same-origin rewrites decided on their target"
   );
 
   it("sends auth/me to v4 with a Bearer and to internal without one", () => {
-    finishMove();
     const withKey = call("/api/v3/auth/me", { bearer: BEARER });
     expect(
       new URL(withKey.headers.get("x-middleware-rewrite") ?? "").pathname,
@@ -572,18 +562,11 @@ describe("S5, S6, S11: aliases are same-origin rewrites decided on their target"
   });
 
   it("forwards the canonical path as x-pathname", () => {
-    finishMove();
     const res = call("/api/v3/history/abc", { cookie: true });
     expect(forwarded(res, "x-pathname")).toBe("/api/v4/history/abc");
   });
 
-  it("never rewrites a permalink or a legacy path", () => {
-    expect(
-      call("/api/v3/history", { cookie: true }).headers.get(
-        "x-middleware-rewrite",
-      ),
-    ).toBeNull();
-    finishMove();
+  it("never rewrites a permalink", () => {
     for (const path of ["/api/v3/health", "/api/v3/webhooks/stripe"]) {
       expect(call(path).headers.get("x-middleware-rewrite"), path).toBeNull();
     }
@@ -624,6 +607,7 @@ describe("S10: request id and body cap in every space", () => {
       404,
       "UNSUPPORTED_API_VERSION",
     );
+    disableV4();
     await expectEnvelope(
       call("/api/v4/__probe", { cookie: true }),
       404,
@@ -713,7 +697,7 @@ describe("percent-encoded unreserved characters", () => {
       await expectEnvelope(call(path), 401, "UNAUTHENTICATED", {});
       const res = call(path, { cookie: true });
       expect(forwarded(res, "x-vr-api-version")).toBe("v3");
-      expect(forwarded(res, "x-pathname")).toBe("/api/v3/scan");
+      expect(forwarded(res, "x-pathname")).toBe("/api/v4/scan");
     },
   );
 

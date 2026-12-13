@@ -1,4 +1,8 @@
 import type { PoolClient } from "pg";
+import {
+  findBlockingTeams,
+  TeamOwnershipBlockedError,
+} from "@/lib/auth/team-ownership-guard";
 
 /**
  * The single, exhaustive list of DELETEs that make up "permanently erase
@@ -14,10 +18,15 @@ import type { PoolClient } from "pg";
  * path defines "what gets deleted," so admin-delete and self-delete are
  * identical by construction, not by two lists staying in sync by hand.
  *
+ * Throws TeamOwnershipBlockedError, before it deletes anything, while the
+ * account owns a team with other members (lib/auth/team-ownership-guard.ts).
+ * The caller rolls back and answers with teamOwnershipResponse.
+ *
  * Caller owns the transaction (BEGIN/COMMIT/ROLLBACK) and any
  * caller-specific steps before/after: cancelling the Stripe subscription
  * (cancelSubscriptionsBeforeDeletion, before the transaction, because this
- * removes the only link to the customer), capturing the user's email for a
+ * removes the link from the account to the Stripe customer; billing_events
+ * keeps the customer id on purpose, owner decision D5), capturing the user's email for a
  * notification, re-verifying a password, destroying the caller's own
  * session, writing an audit log entry, deleting on-disk avatar files
  * (not part of this SQL transaction -- filesystem writes don't roll
@@ -56,6 +65,14 @@ export async function deleteUserAccountData(
   client: PoolClient,
   userId: number,
 ): Promise<void> {
+  // First, before any DELETE: a team this account owns that other people are
+  // in would go with it (DELETE FROM teams below, and the owner_id cascade),
+  // taking their membership and shared scans. Here rather than in each route,
+  // so every path that deletes an account inherits it. The guard's row lock
+  // holds a join to one of these teams until the caller's transaction ends.
+  const blocking = await findBlockingTeams(client, userId);
+  if (blocking.length > 0) throw new TeamOwnershipBlockedError(blocking);
+
   // Sessions & auth
   await client.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
   await client.query("DELETE FROM password_reset_tokens WHERE user_id = $1", [
@@ -113,6 +130,8 @@ export async function deleteUserAccountData(
   await client.query("DELETE FROM team_invites WHERE invited_by = $1", [
     userId,
   ]);
+  // Only teams nobody else is in reach this line: the guard above refused the
+  // rest.
   await client.query("DELETE FROM teams WHERE owner_id = $1", [userId]);
 
   // Notifications / prefs
@@ -265,6 +284,44 @@ export async function deleteUserAccountData(
     await client.query("DELETE FROM staff_invites WHERE LOWER(email) = $1", [
       email.toLowerCase(),
     ]);
+  }
+
+  // The audit rows this account wrote as staff stay: they are the record of
+  // what was done to other people's accounts. They name "Former staff member"
+  // and nothing else (owner decision D4: no address, no id), and admin_id goes
+  // NULL, which ON DELETE SET NULL also does. The explicit detach is the belt
+  // for a database where that relaxation has not applied yet: there the column
+  // is still NOT NULL, the UPDATE fails with 23502, the savepoint takes it
+  // back, and the old cascade removes the rows as it always did, so the
+  // erasure itself never fails because of the audit table.
+  //
+  // What the account did as a user (a team invite, an authenticated scan, a
+  // key change) is its own data, not a record of staff power, and the cascade
+  // always erased it. Under SET NULL it would outlive the account with its IP
+  // address and nobody's name, so it goes here as it went before. The one
+  // exception is the account.self_deleted row the delete route writes in this
+  // same transaction: it is the record that the deletion happened, and it
+  // carries no address.
+  await client.query(
+    "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user' AND action <> 'account.self_deleted'",
+    [userId],
+  );
+  // The staff rows lose the IP address too: the policy promises no name,
+  // address or id, and the address is the last thing that points at them.
+  await client.query(
+    "UPDATE admin_audit_log SET actor_label = 'Former staff member', ip_address = NULL WHERE admin_id = $1 AND actor_kind = 'staff'",
+    [userId],
+  );
+  await client.query("SAVEPOINT audit_detach");
+  try {
+    await client.query(
+      "UPDATE admin_audit_log SET admin_id = NULL WHERE admin_id = $1",
+      [userId],
+    );
+    await client.query("RELEASE SAVEPOINT audit_detach");
+  } catch (err) {
+    await client.query("ROLLBACK TO SAVEPOINT audit_detach");
+    if ((err as { code?: string }).code !== "23502") throw err;
   }
 
   // Finally, the user row itself. Every FK above either points at a row

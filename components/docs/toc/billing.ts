@@ -10,4 +10,5 @@ export const toc: TocItem[] = [
   { id: "lapses", label: "Failed payments and lapses" },
   { id: "refunds", label: "Refunds" },
   { id: "self-hosted", label: "Self-hosted instances" },
+  { id: "see-also", label: "See also" },
 ];

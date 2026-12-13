@@ -19,6 +19,10 @@ const armed = vi.hoisted(() => ({
   schedulePeriodicPostureDigest: vi.fn(),
   schedulePeriodicDomainReverify: vi.fn(),
   schedulePeriodicBackup: vi.fn(),
+  schedulePeriodicApiKeyExpiryWarnings: vi.fn(),
+  schedulePeriodicLifecycleMail: vi.fn(),
+  schedulePeriodicCertExpiryWarnings: vi.fn(),
+  schedulePeriodicGoogleRemovedNotice: vi.fn(),
 }));
 
 vi.mock("@/lib/config/constants", async (importOriginal) => ({
@@ -31,6 +35,10 @@ const stopped = vi.hoisted(() => ({
   stopPeriodicPostureDigest: vi.fn(),
   stopPeriodicDomainReverify: vi.fn(),
   stopPeriodicBackup: vi.fn(),
+  stopPeriodicApiKeyExpiryWarnings: vi.fn(),
+  stopPeriodicLifecycleMail: vi.fn(),
+  stopPeriodicCertExpiryWarnings: vi.fn(),
+  stopPeriodicGoogleRemovedNotice: vi.fn(),
 }));
 const performDatabaseCleanup = vi.hoisted(() => vi.fn());
 
@@ -86,6 +94,24 @@ vi.mock("@/lib/database/boot/app-url-drift", () => ({
   reportAppUrlDrift: vi.fn(async () => {}),
 }));
 
+vi.mock("@/lib/api/api-key-expiry", () => ({
+  schedulePeriodicApiKeyExpiryWarnings:
+    armed.schedulePeriodicApiKeyExpiryWarnings,
+  stopPeriodicApiKeyExpiryWarnings: stopped.stopPeriodicApiKeyExpiryWarnings,
+}));
+vi.mock("@/lib/notifications/lifecycle-mail", () => ({
+  schedulePeriodicLifecycleMail: armed.schedulePeriodicLifecycleMail,
+  stopPeriodicLifecycleMail: stopped.stopPeriodicLifecycleMail,
+}));
+vi.mock("@/lib/notifications/cert-expiry", () => ({
+  schedulePeriodicCertExpiryWarnings: armed.schedulePeriodicCertExpiryWarnings,
+  stopPeriodicCertExpiryWarnings: stopped.stopPeriodicCertExpiryWarnings,
+}));
+vi.mock("@/lib/notifications/google-removed-notice", () => ({
+  schedulePeriodicGoogleRemovedNotice:
+    armed.schedulePeriodicGoogleRemovedNotice,
+  stopPeriodicGoogleRemovedNotice: stopped.stopPeriodicGoogleRemovedNotice,
+}));
 vi.mock("@/lib/backup/scheduled-backup-worker", () => ({
   schedulePeriodicBackup: armed.schedulePeriodicBackup,
   stopPeriodicBackup: stopped.stopPeriodicBackup,

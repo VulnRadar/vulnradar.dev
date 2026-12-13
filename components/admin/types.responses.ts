@@ -43,6 +43,8 @@ export interface AdminAuditResponse {
   logs: AuditEntry[];
   /** Rows the request's filters leave, across every page. */
   total: number;
+  /** True when `total` stopped counting at the cap: the log is longer than it says. */
+  totalCapped?: boolean;
   page: number;
   totalPages: number;
   /** Counted over the whole log by the server, whatever the filters. */
@@ -131,6 +133,12 @@ export interface AdminActionResponse {
    * wants, so the confirmation can switch to it (lib/auth/staff-step-up.ts).
    */
   secondFactor?: unknown;
+  /**
+   * On a 403 for an account with no password: the mailed first-factor step-up
+   * is missing or has run out (lib/auth/reauth.ts), so the confirmation has to
+   * ask for a new code.
+   */
+  stepUp?: boolean;
 }
 
 export interface TeamRenameResponse {

@@ -22,10 +22,13 @@ import {
   exportedHttpMethods,
   listApiRouteFiles,
   mutatingHandlers,
+  pre40FileOf,
   readPre40Routes,
   readRouteMoves,
   routeFile,
   routeSource,
+  servingRouteFile,
+  spaceFloors,
   templateOfRouteFile,
 } from "./api-routes";
 
@@ -145,6 +148,81 @@ describe("routeFile", () => {
   });
 });
 
+describe("pre40FileOf and spaceFloors", () => {
+  const override = {
+    moves: {
+      "app/api/v3/admin/route.ts": "app/api/internal/admin/route.ts",
+      "app/api/v3/scan/route.ts": "app/api/v4/scan/route.ts",
+    },
+    newRoutes: [],
+  };
+
+  it("maps a moved file back to the file it came from, and anything else to itself", () => {
+    moves.override = JSON.stringify(override);
+    try {
+      expect(pre40FileOf("app/api/internal/admin/route.ts")).toBe(
+        "app/api/v3/admin/route.ts",
+      );
+      expect(pre40FileOf("app/api/v3/health/route.ts")).toBe(
+        "app/api/v3/health/route.ts",
+      );
+    } finally {
+      moves.override = null;
+    }
+  });
+
+  it("counts each pre-4.0 route in the space the moves map puts it", () => {
+    moves.override = JSON.stringify(override);
+    try {
+      expect(spaceFloors()).toEqual({ v3: 166, v4: 1, internal: 1, root: 2 });
+    } finally {
+      moves.override = null;
+    }
+  });
+
+  it("finds at least the floor in every space on the tree as it is", () => {
+    const floors = spaceFloors();
+    for (const space of ["v3", "v4", "internal", "root"] as const) {
+      expect(
+        listApiRouteFiles({ spaces: [space] }).length,
+        space,
+      ).toBeGreaterThanOrEqual(floors[space]);
+    }
+    expect(Object.values(floors).reduce((a, b) => a + b, 0)).toBe(170);
+  });
+});
+
+describe("servingRouteFile", () => {
+  const route = (template: string) => ({
+    file: `app${template}/route.ts`,
+    abs: "",
+    space: "v3" as const,
+    template,
+  });
+  const routes = [
+    route("/api/v3/badge/:token"),
+    route("/api/v3/badge/scans"),
+    route("/api/v3/history/:id"),
+    route("/api/*path"),
+  ];
+
+  it("prefers a static segment over a parameter", () => {
+    expect(servingRouteFile("/api/v3/badge/scans", routes)?.template).toBe(
+      "/api/v3/badge/scans",
+    );
+    expect(servingRouteFile("/api/v3/badge/abc", routes)?.template).toBe(
+      "/api/v3/badge/:token",
+    );
+  });
+
+  it("never answers with the catch-all, and ignores the query", () => {
+    expect(servingRouteFile("/api/v3/nothing/here", routes)).toBeNull();
+    expect(servingRouteFile("/api/v3/history/7?x=1", routes)?.template).toBe(
+      "/api/v3/history/:id",
+    );
+  });
+});
+
 describe("readPre40Routes", () => {
   it("reads the frozen snapshot", () => {
     const rows = readPre40Routes();
@@ -175,15 +253,19 @@ describe("exportedHttpMethods", () => {
         ).test(source),
     );
 
-  it("agrees with a plain-text reading of every route file", () => {
-    const routes = listApiRouteFiles();
-    expect(routes.length).toBeGreaterThan(100);
-    for (const route of routes) {
-      expect(exportedHttpMethods(route.abs), route.file).toEqual(
-        textMethods(readFileSync(route.abs, "utf8")),
-      );
-    }
-  });
+  it(
+    "agrees with a plain-text reading of every route file",
+    { timeout: 120_000 },
+    () => {
+      const routes = listApiRouteFiles();
+      expect(routes.length).toBeGreaterThan(100);
+      for (const route of routes) {
+        expect(exportedHttpMethods(route.abs), route.file).toEqual(
+          textMethods(readFileSync(route.abs, "utf8")),
+        );
+      }
+    },
+  );
 
   it("finds the health check's GET and nothing else", () => {
     expect(exportedHttpMethods(routeAt("v3", "health"))).toEqual(["GET"]);

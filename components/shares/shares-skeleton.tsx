@@ -1,61 +1,92 @@
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { StatStripSkeleton } from "@/components/shared/stat-strip";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { StatSummarySkeleton } from "@/components/shared/stat-summary";
 
-const ROW_COUNT = 6;
-
-/** The six-track layout SharesTable's header and SharesRow both key off. */
-const GRID = "sm:grid-cols-[1fr_110px_100px_110px_120px_80px]";
+const ROW_COUNT = 5;
 
 /**
- * The rows carry SharesRow's own container classes verbatim. The flat
- * `flex items-center` copy that used to live here was right on desktop and
- * badly wrong on a phone, where the real row stacks six blocks (target,
- * status, findings, shared, expires, actions) into a column roughly three
- * times the height this drew.
+ * A picture of what arrives, section for section with the loaded page
+ * (data-skeleton-section on both): the summary, the filters and the table. The
+ * measurements are the real ones: a 28px total beside a 6px bar and a legend,
+ * a 40px search field, a 36px grade tile on a 64px row.
  */
-function SharesTableSkeleton() {
+function SummarySkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      {/* The desktop column-header band, which this skeleton did not have, so
-          every row sat ~37px too high until the table arrived. */}
-      <div
-        className={`hidden sm:grid ${GRID} gap-4 border-b border-border bg-muted/30 px-4 py-2.5`}
-      >
-        <Skeleton className="h-3.5 w-14" />
-        <Skeleton className="h-3.5 w-12" />
-        <Skeleton className="h-3.5 w-14" />
-        <Skeleton className="h-3.5 w-12" />
-        <Skeleton className="h-3.5 w-14" />
-        <Skeleton className="h-3.5 w-12 justify-self-end" />
-      </div>
+    <div data-skeleton-section="summary">
+      <StatSummarySkeleton />
+    </div>
+  );
+}
 
+function FiltersSkeleton() {
+  return (
+    <div
+      data-skeleton-section="filters"
+      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <SkeletonBlock height={40} className="min-w-[12rem] flex-1" />
+      <div className="flex flex-wrap items-center gap-2">
+        <SkeletonBlock width={128} height={40} />
+        <SkeletonBlock width={144} height={40} />
+      </div>
+    </div>
+  );
+}
+
+/** SharesRow's own grid tracks, so the columns land where the real ones do. */
+function RowSkeleton() {
+  return (
+    <div className="grid max-sm:[grid-template-columns:36px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 py-3 pl-4 pr-3 sm:grid-cols-[36px_minmax(0,1fr)_130px_76px] sm:gap-3 sm:gap-y-0.5 sm:py-3.5 sm:pr-4 lg:grid-cols-[36px_minmax(0,1fr)_190px_110px_150px_76px]">
+      <SkeletonBlock
+        width={36}
+        height={36}
+        className="sm:col-start-1 sm:row-span-2 sm:row-start-1 lg:row-span-1"
+      />
+      <div className="flex min-w-0 flex-col sm:col-start-2 sm:row-start-1">
+        <SkeletonBlock width="55%" height={20} />
+        <SkeletonBlock width="30%" height={16} className="mt-0.5" />
+      </div>
+      <div className="flex justify-end gap-0.5 max-sm:col-start-3 max-sm:row-start-1 max-sm:self-start sm:col-start-4 sm:row-span-2 sm:row-start-1 lg:col-start-6 lg:row-span-1">
+        <SkeletonBlock width={32} height={32} className="max-sm:size-11" />
+        <SkeletonBlock width={32} height={32} className="max-sm:size-11" />
+      </div>
+      <SkeletonBlock
+        width={96}
+        height={20}
+        className="max-sm:col-start-2 sm:col-start-2 sm:row-start-2 lg:col-start-3 lg:row-start-1"
+      />
+      <div className="flex items-center gap-3 max-sm:col-start-2 sm:contents">
+        <SkeletonBlock
+          width={96}
+          height={20}
+          className="sm:hidden lg:block lg:col-start-4 lg:row-start-1"
+        />
+        <SkeletonBlock
+          width={132}
+          height={28}
+          className="max-sm:h-11 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center lg:col-start-5 lg:row-span-1"
+        />
+      </div>
+    </div>
+  );
+}
+
+function TableSkeleton() {
+  return (
+    <div
+      data-skeleton-section="table"
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
+      <div className="hidden grid-cols-[36px_minmax(0,1fr)_130px_76px] gap-3 border-b border-border px-4 py-2 sm:grid lg:grid-cols-[36px_minmax(0,1fr)_190px_110px_150px_76px]">
+        <span />
+        <SkeletonBlock width={48} height={16} />
+        <SkeletonBlock width={48} height={16} className="hidden lg:block" />
+        <SkeletonBlock width={56} height={16} className="hidden lg:block" />
+        <SkeletonBlock width={48} height={16} />
+      </div>
       <div className="divide-y divide-border">
         {Array.from({ length: ROW_COUNT }).map((_, i) => (
-          <div
-            key={i}
-            // border-l-2 is the severity rail the loaded row carries, drawn
-            // transparent so the content keeps the same 2px inset.
-            className={`flex flex-col gap-2 border-l-2 border-transparent py-3 pl-4 pr-4 sm:grid ${GRID} sm:items-center sm:gap-4 sm:py-3.5`}
-          >
-            <div className="min-w-0 space-y-1.5">
-              <Skeleton className="h-4 w-44 max-w-full" />
-              <Skeleton className="h-3 w-28" />
-            </div>
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-20" />
-            {/* Expires is a 44px touch target below sm and a compact link
-                above it, so the wrapper carries that height, not the bar. */}
-            <div className="flex min-h-11 items-center sm:min-h-0">
-              <Skeleton className="h-4 w-16" />
-            </div>
-            <div className="flex items-center justify-end gap-2 sm:gap-1">
-              <Skeleton className="h-11 w-11 rounded-md sm:h-8 sm:w-8" />
-              <Skeleton className="h-11 w-11 rounded-md sm:h-8 sm:w-8" />
-            </div>
-          </div>
+          <RowSkeleton key={i} />
         ))}
       </div>
     </div>
@@ -63,38 +94,18 @@ function SharesTableSkeleton() {
 }
 
 /**
- * Two exports over one shape, because a skeleton has two callers that want
- * opposite things.
- *
- * app/shares/loading.tsx renders before the page component exists, so it needs
- * the whole chrome. The page's own loading branch renders while that chrome is
- * already on screen, so drawing it again would tear down a Header the user can
- * see. The old single export did the second thing in both places.
+ * Two exports over one shape. app/shares/loading.tsx renders before the page
+ * component exists, so it needs the title block too; the page's own loading
+ * branch renders while that block is already on screen.
  */
 export function SharesDataSkeleton() {
   return (
     <SkeletonRegion label="Loading your shared reports">
-      {/* The real stat strip's own placeholder, not a second hand-rolled copy
-          of it: the old local SharesStatsSkeleton drew the strip at rounded-md
-          with a rounded-lg icon nested inside it, so the placeholder had a
-          larger radius than its own container and neither matched the
-          rounded-xl strip that replaced it. */}
-      <StatStripSkeleton />
-      {/* Search plus the verdict and sort triggers. SharesFilters only renders
-          above three links, so this bar is a bet either way: drawn, it costs
-          the smallest accounts a small upward shift; left out, every account
-          with a filter row gets the same shift downward. Drawn, because the
-          page paginates at ten rows and an account that has bothered to mint
-          share links usually has more than three. Same bet, same reasoning as
-          components/badge/badge-skeleton.tsx. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <Skeleton className="h-10 min-w-[12rem] flex-1 rounded-md" />
-        <div className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-11 w-32 rounded-md sm:h-10" />
-          <Skeleton className="h-11 w-36 rounded-md sm:h-10" />
-        </div>
+      <div className="flex flex-col gap-5">
+        <SummarySkeleton />
+        <FiltersSkeleton />
+        <TableSkeleton />
       </div>
-      <SharesTableSkeleton />
     </SkeletonRegion>
   );
 }
@@ -102,14 +113,14 @@ export function SharesDataSkeleton() {
 export function SharesSkeleton() {
   return (
     <AppPageShell className="flex flex-col gap-5">
-      {/* The page's title block is static, so the page itself renders it for
-          real. Here it is bars, because the page component has not mounted. */}
+      {/* The title block is static on the real page. Here it is bars, because
+          the page component has not mounted. */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-2 pt-2 sm:pt-4">
         <div className="min-w-0 space-y-2">
-          <Skeleton className="h-7 w-44 sm:h-8" />
-          <Skeleton className="h-5 w-full max-w-2xl" />
+          <SkeletonBlock width={176} height={32} />
+          <SkeletonBlock width="100%" height={20} className="max-w-2xl" />
         </div>
-        <Skeleton className="h-10 w-44 shrink-0" />
+        <SkeletonBlock width={176} height={40} className="shrink-0" />
       </div>
       <SharesDataSkeleton />
     </AppPageShell>

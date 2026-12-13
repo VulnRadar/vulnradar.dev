@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { AppPageShell } from "@/components/shared/app-page-shell";
@@ -25,7 +25,6 @@ import {
   getQueryParamInt,
   QUERY_CHANGE_EVENT,
   LOCATION_CHANGE_EVENT,
-  removeQueryParam,
   setQueryParam,
   setQueryParams,
   useQuerySeededState,
@@ -33,12 +32,17 @@ import {
 import { useAuth } from "@/components/providers/auth-provider";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import type { FindingRemediation } from "@/lib/scanner/remediation";
-import { mapHistoryDetailResponse } from "@/lib/scanner/history-detail";
+import type { V4Scan } from "@/lib/api/v4/public-types";
+import { parseHistoryDetail } from "@/lib/history/detail";
+import { isLegacyScanId, resolveScanAccess } from "@/lib/history/scan-access";
 import {
   historyItemPath,
   parseScanId,
   type ScanId,
 } from "@/lib/history/scan-id";
+import { useHistoryList } from "@/lib/history/use-history-list";
+import { writePageParam } from "@/lib/history/url-writes";
+import { singleHostOfList } from "@/lib/history/single-host";
 
 import {
   type ScanRecord,
@@ -66,15 +70,14 @@ import {
 import { HistoryDetailSkeleton } from "@/components/history/history-detail-skeleton";
 import {
   createScanParamTracker,
+  scanScopedParamsReset,
   type ScanParamTracker,
 } from "@/components/history/scan-param-sync";
-import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
-
-/** Same key results-list.tsx / issue-detail.tsx read and write. */
-const FINDING_QUERY_PARAM = "finding";
-
 import type { CrawlInfo } from "@/components/scanner/crawl-pages-info";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { HistorySelectBar } from "@/components/history/history-select-bar";
+import { HistoryBulkTagDialog } from "@/components/history/history-bulk-tag-dialog";
+import { useHistorySelection } from "@/components/history/use-history-selection";
 import { EmptyState } from "@/components/shared/empty-state";
 
 // Both render only once a scan (or a finding in it) is open, and the default
@@ -96,6 +99,13 @@ const IssueDetail = dynamic(
     })),
   { loading: () => <HistoryDetailSkeleton /> },
 );
+const DangerScoreTrend = dynamic(
+  () =>
+    import("@/components/host/danger-score-trend").then((m) => ({
+      default: m.DangerScoreTrend,
+    })),
+  { loading: () => null },
+);
 const SubdomainDiscovery = dynamic(
   () =>
     import("@/components/scanner/subdomain-discovery").then((m) => ({
@@ -111,21 +121,18 @@ const SubdomainDiscovery = dynamic(
   },
 );
 
+const SCAN_NOT_FOUND =
+  "This scan could not be found. It may have been deleted, or fallen outside your retention window.";
+const SCAN_LOAD_FAILED =
+  "This scan could not be loaded. The server returned an error.";
+
 export default function HistoryPage() {
   const router = useRouter();
   const { me, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
 
-  // List state
-  const [scans, setScans] = useState<ScanRecord[]>([]);
-  // The list endpoint caps rows at HISTORY_LIST_MAX_ROWS, so scans.length is a
-  // page size. totalScans is the real account total and is what every
-  // user-facing count must use, above all the delete-everything confirmation.
-  const [totalScans, setTotalScans] = useState(0);
-  // How many scans the server-side search and tag filter matched across the
-  // whole retention window, which is a different number from totalScans the
-  // moment either is set. Equal to totalScans when neither is.
-  const [matchedScans, setMatchedScans] = useState(0);
+  // List state. The rows, their counts and every way they are refreshed live
+  // in useHistoryList, below the query they depend on.
   const [loading, setLoading] = useState(true);
   const [clearing, setClearing] = useState(false);
   // Seeded from the URL like ?page=, and written back below, so a reload or a
@@ -147,19 +154,6 @@ export default function HistoryPage() {
     1,
   );
   const [pageSize, setPageSize] = useState(10);
-  /**
-   * Whether the server said there are rows after the ones we hold.
-   *
-   * The fetch below never sent limit or offset, so it always got page one of
-   * a hundred and the pagination underneath it walked that window in tens.
-   * A scan at position 101 was therefore unreachable from the product
-   * entirely, and the notice shown in its place told the reader to "narrow
-   * the search to reach the older ones", which does not reach them either:
-   * the cap applies to the filtered set too. The response has carried a
-   * truncated flag for exactly this all along.
-   */
-  const [hasOlder, setHasOlder] = useState(false);
-  const [loadingOlder, setLoadingOlder] = useState(false);
   const [rescanning, setRescanning] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirm();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -169,24 +163,22 @@ export default function HistoryPage() {
   // confirmation asks for the word rather than a second click. Same shape as
   // the account-deletion guard on the profile Privacy tab.
   const [clearConfirmText, setClearConfirmText] = useState("");
-  // "The list failed to load" and "you have no scans" are completely
-  // different facts and used to render as the same empty state, so a 500
-  // told a user with 200 scans that they had none. That reads as data loss.
-  const [listError, setListError] = useState<string | null>(null);
-
   // Detail state. selectedScanId is the opaque public_id used for routing and
-  // the history/scan routes; scanNumericId is the internal numeric id the
-  // out-of-band feedback route still needs (see IssueDetail below). Typed
-  // ScanId so no request path can be built from an unchecked ?scan=.
+  // every per-scan route; it is a legacy numeric id only until the resolver has
+  // answered for an old ?scan= link. Typed ScanId so no request path can be
+  // built from an unchecked ?scan=.
   const [selectedScanId, setSelectedScanId] = useState<ScanId | null>(null);
-  const [scanNumericId, setScanNumericId] = useState<number | null>(null);
   const [scanDetail, setScanDetail] = useState<ScanResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
   );
-  const [scanOwnerId, setScanOwnerId] = useState<number | null>(null);
+  // Whether the caller owns the open scan. v4's Scan names no owner, so this
+  // comes from the resolver, which also tells an owner from a team reader.
+  const [scanOwned, setScanOwned] = useState(false);
+  // Owner or a teammate with a write role: who the re-check route accepts.
+  const [scanCanWrite, setScanCanWrite] = useState(false);
   const [scanNotes, setScanNotes] = useState("");
   const [scanIsPublic, setScanIsPublic] = useState(true);
   const [scanDetailTags, setScanDetailTags] = useState<ScanTag[]>([]);
@@ -235,7 +227,11 @@ export default function HistoryPage() {
   const handlePageChange = useCallback(
     (page: number) => {
       setCurrentPage(page);
-      setQueryParam("page", page > 1 ? String(page) : null, { replace: true });
+      // A filter change goes back to page 1 on every keystroke pause, and the
+      // URL already says so in almost every case.
+      writePageParam(page, getQueryParamInt("page"), (value) =>
+        setQueryParam("page", value, { replace: true }),
+      );
     },
     [setCurrentPage],
   );
@@ -254,10 +250,10 @@ export default function HistoryPage() {
   scanParamRef.current ??= createScanParamTracker();
   const scanParam = scanParamRef.current;
   const loadScanDetail = useCallback(
-    async (scanId: ScanId) => {
+    async (requested: ScanId) => {
       const reqId = ++scanDetailReqRef.current;
       const isStale = () => reqId !== scanDetailReqRef.current;
-      scanParam.claim(scanId);
+      scanParam.claim(requested);
       setDetailLoading(true);
       setCrawlInfo(null);
       // Clear the previous scan's data up front, otherwise a failed switch from
@@ -265,7 +261,31 @@ export default function HistoryPage() {
       setScanDetail(null);
       setDetailError(null);
       try {
-        const res = await fetch(historyItemPath(scanId));
+        // v4 takes only the public id. An old all-digit ?scan= is turned into
+        // one first, and the address bar follows, so a bookmark opens once
+        // through the resolver and is a public-id link from then on.
+        let id: ScanId = requested;
+        let access = isLegacyScanId(requested)
+          ? await resolveScanAccess(requested)
+          : null;
+        if (isStale()) return;
+        if (access) {
+          if (access.kind !== "ok") {
+            setDetailError(
+              access.kind === "notFound" ? SCAN_NOT_FOUND : SCAN_LOAD_FAILED,
+            );
+            return;
+          }
+          id = access.id as ScanId;
+          scanParam.adopt(id);
+          setSelectedScanId(id);
+          updateUrlWithScan(id, true);
+        }
+        const [res, resolved] = await Promise.all([
+          fetch(historyItemPath(id)),
+          access ?? resolveScanAccess(id),
+        ]);
+        access = resolved;
         if (isStale()) return;
         if (!res.ok) {
           // Keep selectedScanId set. Nulling it here bounced the user straight
@@ -274,29 +294,19 @@ export default function HistoryPage() {
           // on every failure path: a dead deep link, a deleted scan and a 500
           // all looked like the click had simply been ignored.
           setDetailError(
-            res.status === 404
-              ? "This scan could not be found. It may have been deleted, or fallen outside your retention window."
-              : "This scan could not be loaded. The server returned an error.",
+            res.status === 404 ? SCAN_NOT_FOUND : SCAN_LOAD_FAILED,
           );
           return;
         }
-        const data = await res.json();
+        const detail = parseHistoryDetail((await res.json()) as V4Scan);
         if (isStale()) return;
-        setScanDetail(mapHistoryDetailResponse(data));
-        // Internal numeric id for the feedback route (keyed on the numeric PK).
-        setScanNumericId(typeof data.id === "number" ? data.id : null);
-        // Also a crawl that read no page at all, when it can say which
-        // pages it could not read and why.
-        if (
-          data.crawl &&
-          (data.crawl.pages?.length > 0 || hasUnreadPages(data.crawl))
-        ) {
-          setCrawlInfo(data.crawl);
-        }
-        setScanOwnerId(data.userId || null);
-        setScanNotes(data.notes || "");
-        setScanIsPublic(data.isPublic !== false);
-        setScanDetailTags(Array.isArray(data.tags) ? data.tags : []);
+        setScanDetail(detail.result);
+        setCrawlInfo(detail.crawl);
+        setScanOwned(access.kind === "ok" && access.owned);
+        setScanCanWrite(access.kind === "ok" && access.canWrite);
+        setScanNotes(detail.notes);
+        setScanIsPublic(detail.isPublic);
+        setScanDetailTags(detail.tags);
       } catch {
         if (!isStale()) {
           setDetailError("Couldn't reach the server to load this scan.");
@@ -305,7 +315,7 @@ export default function HistoryPage() {
         if (!isStale()) setDetailLoading(false);
       }
     },
-    [scanParam],
+    [scanParam, updateUrlWithScan],
   );
 
   // Runs on mount and then on every URL change, including LOCATION_CHANGE_EVENT,
@@ -336,12 +346,11 @@ export default function HistoryPage() {
 
     if (clearFinding) {
       setSelectedIssue(null);
-      // Only write when there is actually a param to remove: an unconditional
-      // removeQueryParam still calls replaceState, and so still re-enters this
-      // handler, for a URL that would not change.
-      if (getQueryParam(FINDING_QUERY_PARAM) !== null) {
-        removeQueryParam(FINDING_QUERY_PARAM, { replace: true });
-      }
+      // setQueryParams writes nothing for a URL that would not change, so
+      // the replaceState that re-enters this handler only happens when there
+      // was a param to drop. The findings filters go with the finding: they
+      // belong to the scan that is being left.
+      setQueryParams(scanScopedParamsReset(), { replace: true });
     }
   }, [loadScanDetail, scanParam]);
 
@@ -391,71 +400,46 @@ export default function HistoryPage() {
     };
   }, [setCurrentPage]);
 
-  // Debounced projection of the search box onto the request. The list refetches
-  // on every change to these two, so they lag the input by a keystroke pause
-  // rather than firing a query per character. filterHistory still runs over the
-  // rows already on screen, so typing narrows the list immediately and the
+  // The search box commits to `query` after a pause (HistoryFilters keeps the
+  // keystrokes), so the request follows query.search directly: a second
+  // debounce here only delayed it. filterHistory still runs over the rows
+  // already on screen, so the list narrows as soon as the box commits and the
   // server's answer (which sees scans this page never loaded) replaces it.
-  const [serverSearch, setServerSearch] = useState("");
-  useEffect(() => {
-    const trimmed = query.search.trim();
-    const timer = setTimeout(() => setServerSearch(trimmed), 250);
-    return () => clearTimeout(timer);
-  }, [query.search]);
+  const serverSearch = query.search.trim();
   const serverTag = query.tag;
-  const serverFiltering = serverSearch !== "" || serverTag !== null;
+  const serverType = query.type === "any" ? null : query.type;
+  const serverFiltering =
+    serverSearch !== "" || serverTag !== null || serverType !== null;
 
-  const fetchHistory = useCallback(
-    async (appendFrom?: number) => {
-      try {
-        // Search and tag run in SQL over the whole retention window. They used to
-        // run in the browser over the capped page this endpoint returns, so a
-        // scan still inside retention could not be found once it had scrolled
-        // past that page. ref: AUDIT-014#qolf-01
-        const params = new URLSearchParams();
-        if (serverSearch) params.set("q", serverSearch);
-        if (serverTag) params.set("tag", serverTag);
-        if (appendFrom !== undefined) params.set("offset", String(appendFrom));
-        const qs = params.toString();
-        const res = await fetch(qs ? `${API.HISTORY}?${qs}` : API.HISTORY);
-        if (!res.ok) {
-          if (res.status === 401 || res.status === 403) {
-            router.push("/login");
-            return;
-          }
-          setListError("Couldn't load your history.");
-          return;
-        }
-        const data = await res.json();
-        const rows = Array.isArray(data.scans) ? data.scans : [];
-        setListError(null);
-        // Appending rather than replacing keeps every client-side filter
-        // working the way it already does: severity and date have no server
-        // side and read whatever is loaded, so growing that set is what makes
-        // them able to see an older scan at all.
-        setScans((prev) =>
-          appendFrom === undefined ? rows : [...prev, ...rows],
-        );
-        setHasOlder(data.truncated === true);
-        setTotalScans(
-          typeof data.total === "number" ? data.total : rows.length,
-        );
-        // Older responses (a cached deploy mid-rollout) have no `matched`, so
-        // fall back to the account total rather than to 0, which would render
-        // the "showing N of 0" line over a full list.
-        setMatchedScans(
-          typeof data.matched === "number"
-            ? data.matched
-            : typeof data.total === "number"
-              ? data.total
-              : rows.length,
-        );
-      } catch {
-        setListError("Couldn't reach the server to load your history.");
-      }
-    },
-    [router, serverSearch, serverTag],
-  );
+  // `query` renders as the default once and takes the URL's value in a layout
+  // effect (useQuerySeededState). Fetching on that first render asked for the
+  // unfiltered list and then for ?q=foo, two requests where the first was
+  // wrong. The list waits for the seed instead.
+  const [querySeeded, setQuerySeeded] = useState(false);
+  useIsomorphicLayoutEffect(() => {
+    setQuerySeeded(true);
+  }, []);
+
+  const onUnauthorized = useCallback(() => router.push("/login"), [router]);
+  const {
+    scans,
+    setScans,
+    totalScans,
+    setTotalScans,
+    matchedScans,
+    setMatchedScans,
+    hasOlder,
+    loadingOlder,
+    listError,
+    fetchHistory,
+    loadOlder,
+  } = useHistoryList({
+    search: serverSearch,
+    tag: serverTag,
+    type: serverType,
+    paused: selectedScanId !== null,
+    onUnauthorized,
+  });
 
   // A failure here is silent on purpose: the tag filter is one control in a
   // row of four and its absence says everything it needs to.
@@ -490,23 +474,24 @@ export default function HistoryPage() {
 
   // First pass loads both and waits for both, for the reveal reason above.
   // Every later pass is a search or tag change, which only the list cares
-  // about: refetching the tag vocabulary on each keystroke pause would be a
-  // second request for an answer that cannot have changed, and swapping the
-  // list into its skeleton mid-search would throw away the rows the user is
-  // reading while they type.
+  // about: refetching the tag vocabulary on each commit would be a second
+  // request for an answer that cannot have changed, and swapping the list into
+  // its skeleton mid-search would throw away the rows the user is reading
+  // while they type.
   //
   // Neither call needs the react-hooks/set-state-in-effect suppression the
   // single-call version carried: both are async, so their setState calls fire
   // after the request settles rather than synchronously in this effect.
   const listLoadedOnce = useRef(false);
   useEffect(() => {
+    if (!querySeeded) return;
     if (listLoadedOnce.current) {
       fetchHistory();
       return;
     }
     listLoadedOnce.current = true;
     loadList();
-  }, [loadList, fetchHistory]);
+  }, [querySeeded, loadList, fetchHistory]);
 
   // Handlers
   const handleViewScan = (scan: ScanRecord) => {
@@ -526,7 +511,7 @@ export default function HistoryPage() {
     updateUrlWithScan(null);
   };
 
-  // POST /api/v3/scan queues a background job and returns immediately, so the
+  // POST /scan queues a background job and answers 202 straight away, so the
   // refetch that used to follow it fired milliseconds after the job started
   // and could never contain the finished scan: the list came back identical
   // and nothing said a scan had begun, been refused, or been rate-limited.
@@ -545,13 +530,14 @@ export default function HistoryPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast({
+          variant: "success",
           title: "Rescan started",
-          description: `${getDomain(scan.url)} is scanning now. It will appear at the top of this list when it finishes, in a minute or so.`,
+          description: `${getDomain(scan.url)} is scanning now. It shows at the top of this list and fills in when it finishes, in a minute or so.`,
         });
         await fetchHistory();
       } else {
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Rescan not started",
           description:
             data.error ||
@@ -562,7 +548,7 @@ export default function HistoryPage() {
       }
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Rescan not started",
         description: "Couldn't reach the scanner. Check your connection.",
       });
@@ -656,6 +642,8 @@ export default function HistoryPage() {
     }
   };
 
+  const [bulkTagOpen, setBulkTagOpen] = useState(false);
+
   const handleFindingsUpdated = useCallback((findings: Vulnerability[]) => {
     setScanDetail((prev) => (prev ? { ...prev, findings } : prev));
   }, []);
@@ -670,8 +658,7 @@ export default function HistoryPage() {
     try {
       const res = await fetch(historyItemPath(selectedScanId));
       if (!res.ok) return;
-      const data = await res.json();
-      const mapped = mapHistoryDetailResponse(data);
+      const mapped = parseHistoryDetail((await res.json()) as V4Scan).result;
       setScanDetail((prev) =>
         prev
           ? {
@@ -684,6 +671,24 @@ export default function HistoryPage() {
     } catch {
       // Best-effort: the score is correct server-side either way and will
       // show up next time this scan is reopened.
+    }
+  }, [selectedScanId]);
+
+  // A target type change regrades the scan and moves findings in and out of
+  // the not-applicable list server-side, so the whole result is read again.
+  const handleTargetTypeChanged = useCallback(async () => {
+    if (!selectedScanId) return;
+    try {
+      const res = await fetch(historyItemPath(selectedScanId));
+      if (!res.ok) return;
+      const mapped = parseHistoryDetail((await res.json()) as V4Scan).result;
+      setScanDetail((prev) =>
+        prev
+          ? { ...prev, ...mapped, notApplicable: mapped.notApplicable }
+          : prev,
+      );
+    } catch {
+      // Best-effort, like handleVerdictChanged: reopening the scan shows it.
     }
   }, [selectedScanId]);
 
@@ -740,8 +745,12 @@ export default function HistoryPage() {
 
   // Filtering, ordering & pagination. The predicate and the comparator live
   // in history-filter-utils.ts as plain .ts so they are unit-testable.
-  const filtered = filterHistory(scans, query);
+  const filtered = useMemo(() => filterHistory(scans, query), [scans, query]);
   const hasFilters = activeFilterCount(query) > 0;
+  const trendHost = useMemo(
+    () => singleHostOfList(query.search, scans),
+    [query.search, scans],
+  );
 
   // Skip the very first run: it fires on mount too, and resetting there
   // would immediately wipe out a deep-linked ?page=N before it ever renders.
@@ -786,6 +795,18 @@ export default function HistoryPage() {
   const effectivePage = Math.min(currentPage, Math.max(1, totalPages));
   const paginatedScans = getPage(effectivePage);
 
+  // Selection only ever acts on rows that are on screen: a row ticked on
+  // another page or filtered out of view is not counted, so Delete cannot
+  // remove something the person cannot see.
+  const selection = useHistorySelection({
+    scans: paginatedScans,
+    setScans,
+    setTotalScans,
+    setMatchedScans,
+    fetchHistory,
+    addTag: handleAddTag,
+  });
+
   return (
     <AppPageShell className="flex flex-col gap-5">
       {selectedScanId !== null ? (
@@ -805,8 +826,7 @@ export default function HistoryPage() {
                     The API re-checks ownership regardless, so this only gates
                     the UI. */}
               {(() => {
-                const isOwner =
-                  currentUserId != null && scanOwnerId === currentUserId;
+                const isOwner = currentUserId != null && scanOwned;
                 return (
                   <>
                     {selectedIssue ? (
@@ -814,7 +834,12 @@ export default function HistoryPage() {
                         issue={selectedIssue}
                         onBack={() => setSelectedIssue(null)}
                         findingUrl={isOwner ? scanDetail.url : undefined}
-                        scanHistoryId={scanNumericId}
+                        recheckUrl={
+                          currentUserId != null && scanCanWrite
+                            ? scanDetail.url
+                            : undefined
+                        }
+                        scanHistoryId={selectedScanId}
                         onVerdictChanged={handleVerdictChanged}
                         onRemediationChanged={handleRemediationChanged}
                       />
@@ -843,10 +868,12 @@ export default function HistoryPage() {
                         <ScanResultDetail
                           result={scanDetail}
                           onSelectIssue={setSelectedIssue}
+                          onTargetTypeChanged={handleTargetTypeChanged}
                           canRemediate={isOwner}
                           crawlInfo={crawlInfo}
+                          compareScanId={selectedScanId}
                           screenshotSrc={
-                            scanDetail.screenshot && scanNumericId
+                            scanDetail.screenshot
                               ? API.SCAN_SCREENSHOT(selectedScanId)
                               : undefined
                           }
@@ -859,6 +886,11 @@ export default function HistoryPage() {
                             )
                           }
                           refreshScanId={isOwner ? selectedScanId : undefined}
+                          targetTypeScanId={
+                            currentUserId != null && scanCanWrite
+                              ? selectedScanId
+                              : undefined
+                          }
                           onDnsRefreshed={(dnsRecords) =>
                             setScanDetail((prev) =>
                               prev ? { ...prev, dnsRecords } : prev,
@@ -954,7 +986,7 @@ export default function HistoryPage() {
                     they have none, which is the same lie the listError panel
                     below exists to avoid. */}
               {loading ? (
-                <Skeleton className="mt-1 h-5 w-64 max-w-full" />
+                <SkeletonBlock className="mt-1 h-5 w-64 max-w-full" />
               ) : (
                 <p className="mt-1 text-sm text-muted-foreground">
                   {pluralize(totalScans, "scan")} on record
@@ -978,7 +1010,7 @@ export default function HistoryPage() {
                   button is a second row, so its arrival would move the stats,
                   the filters and the list down with it. */}
             {loading ? (
-              <Skeleton className="h-9 w-40 shrink-0 self-start" />
+              <SkeletonBlock className="h-9 w-40 shrink-0 self-start" />
             ) : (
               scans.length > 0 && (
                 <Button
@@ -1060,58 +1092,58 @@ export default function HistoryPage() {
                   // /shares. Search stays up regardless: it costs one row and
                   // is still useful on a short list.
                   showDropdowns={worthFiltering(scans.length)}
+                  selecting={selection.selecting}
+                  onToggleSelect={selection.toggleMode}
                 />
               )}
 
-              {/* Two different situations, and they used to share one line
-                that described the worse of them.
+              {/* The owner's own score history for the host the search names,
+                  private scans included: the public report has nothing to show
+                  for a host the owner keeps private. */}
+              {trendHost && (
+                <DangerScoreTrend hostname={trendHost} scope="mine" />
+              )}
 
-                Search and tag now run in SQL across the whole retention
-                window, so a match is a match no matter how far back it sits;
-                the only thing the page can still be missing is matches beyond
-                the row cap, which is what the first notice says.
+              {/* What the loaded rows are a window onto, and the way past it.
 
-                Severity and date have no server side, so they really do only
-                look at the loaded rows, and the second notice is the old
-                warning kept for exactly that case. */}
-              {serverFiltering && scans.length < matchedScans && (
-                <InlineAlert tone="warning">
+                Search and tag run in SQL across the whole retention window,
+                so a match is a match no matter how far back it sits; the
+                only thing the page can still be missing is matches beyond
+                the row cap. Severity and date have no server side, so they
+                really do only look at the loaded rows, and the notice says
+                so while one is on.
+
+                The button is tied to hasOlder and nothing else. It used to
+                exist only inside the search notice, so an account past the
+                row cap with no search on had scans no control could reach. */}
+              {(hasOlder ||
+                (serverFiltering && scans.length < matchedScans) ||
+                (!serverFiltering &&
+                  hasFilters &&
+                  scans.length < totalScans)) && (
+                <InlineAlert
+                  tone={serverFiltering || hasFilters ? "warning" : "info"}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      {matchedScans} scans match. Showing the {scans.length}{" "}
-                      most recent of them.
+                      {serverFiltering
+                        ? `${matchedScans} scans match. Showing the ${scans.length} most recent of them.`
+                        : hasFilters
+                          ? `Filtering the ${scans.length} most recent scans, not all ${totalScans} on this account. Search by URL or tag to look through all of them, or load older scans.`
+                          : `Showing the ${scans.length} most recent of ${totalScans} scans.`}
                     </span>
-                    {/* A button, where the copy used to say "narrow the
-                        search to reach the older ones". That advice could
-                        not work: the row cap applies to the filtered set
-                        too, so an older scan stayed out of reach however
-                        precise the search got. */}
                     {hasOlder && (
                       <Button
                         size="sm"
                         variant="outline"
                         className="h-7 shrink-0 text-xs"
                         disabled={loadingOlder}
-                        onClick={async () => {
-                          setLoadingOlder(true);
-                          try {
-                            await fetchHistory(scans.length);
-                          } finally {
-                            setLoadingOlder(false);
-                          }
-                        }}
+                        onClick={loadOlder}
                       >
                         {loadingOlder ? "Loading..." : "Load older scans"}
                       </Button>
                     )}
                   </div>
-                </InlineAlert>
-              )}
-              {!serverFiltering && hasFilters && scans.length < totalScans && (
-                <InlineAlert tone="warning">
-                  Filtering the {scans.length} most recent scans, not all{" "}
-                  {totalScans} on this account. Search by URL or tag to look
-                  through all of them.
                 </InlineAlert>
               )}
 
@@ -1137,6 +1169,40 @@ export default function HistoryPage() {
                   onAddTag={handleAddTag}
                   onRemoveTag={handleRemoveTag}
                   rescanningScanId={rescanning}
+                  selectedIds={selection.selectedIds}
+                  onSelectedChange={selection.setOne}
+                  selectBar={
+                    selection.selecting && (
+                      <HistorySelectBar
+                        count={selection.selected.length}
+                        pageCount={paginatedScans.length}
+                        busy={selection.busy}
+                        onSelectAll={() => selection.selectAll(paginatedScans)}
+                        onClearSelection={selection.clear}
+                        onCancel={selection.cancel}
+                        onExport={selection.exportSelected}
+                        onAddTag={() => setBulkTagOpen(true)}
+                        onRescan={() =>
+                          confirm({
+                            title: `Scan ${pluralize(selection.selected.length, "site")} again?`,
+                            description: `Each one is scanned fresh and spends one of today's scans. The results you already have are kept.`,
+                            confirmLabel: "Scan again",
+                            onConfirm: selection.rescanSelected,
+                          })
+                        }
+                        onDelete={() =>
+                          confirm({
+                            title: `Delete ${pluralize(selection.selected.length, "scan")}?`,
+                            description:
+                              "Their findings and notes are deleted with them. This cannot be undone.",
+                            confirmLabel: "Delete",
+                            danger: true,
+                            onConfirm: selection.deleteSelected,
+                          })
+                        }
+                      />
+                    )
+                  }
                 />
               )}
 
@@ -1159,6 +1225,14 @@ export default function HistoryPage() {
       )}
 
       {confirmDialog}
+
+      {bulkTagOpen && (
+        <HistoryBulkTagDialog
+          count={selection.selected.length}
+          onSave={selection.tagSelected}
+          onClose={() => setBulkTagOpen(false)}
+        />
+      )}
 
       <ConfirmDialog
         open={showClearConfirm}

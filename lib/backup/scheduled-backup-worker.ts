@@ -25,7 +25,12 @@ import { CONFIG_SCHEDULED_BACKUP_INTERVAL_MS } from "@/lib/config/config-values"
 import { APP_NAME } from "@/lib/config/constants";
 
 export type ScheduledBackupOutcome =
-  "disabled" | "skipped_job_active" | "skipped_recent" | "started" | "failed";
+  | "disabled"
+  | "skipped_job_active"
+  | "skipped_recent"
+  | "started"
+  | "failed"
+  | "offsite_failed";
 
 /** How often to ask the disk whether a backup is due. */
 export const BACKUP_TICK_MS = 15 * 60 * 1000;
@@ -95,8 +100,9 @@ export async function runScheduledBackupPass(
   // unconditionally (the old shape) meant a backup that failed on every run
   // still looked like a clean pass to the escalator below, so the alert built
   // for a broken backup could never fire. Surface the failure instead.
-  const result = await runBackupJob(job.id);
-  return result.ok ? "started" : "failed";
+  const result = await runBackupJob(job.id, process.cwd(), "scheduled");
+  if (!result.ok) return "failed";
+  return result.offsiteFailed ? "offsite_failed" : "started";
 }
 
 let activeBackupTimer: NodeJS.Timeout | null = null;
@@ -121,6 +127,12 @@ export function schedulePeriodicBackup(
       if (outcome === "failed") {
         escalator.recordFailure(
           "Automatic database backups are failing -- the scheduled pg_dump exited with an error",
+        );
+      } else if (outcome === "offsite_failed") {
+        // The local file exists, but the copy that survives losing this
+        // server does not: the same alert, since that is what a backup is for.
+        escalator.recordFailure(
+          "Off-site backup copies are failing: a scheduled backup was taken but did not reach an enabled target",
         );
       } else {
         escalator.recordSuccess();

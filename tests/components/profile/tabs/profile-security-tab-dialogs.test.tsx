@@ -201,6 +201,16 @@ function byText(tree: unknown, text: string): El | undefined {
   );
 }
 
+/** A control found by its accessible name, for one whose text is shorter. */
+function byLabel(tree: unknown, label: string): El | undefined {
+  return find(
+    tree,
+    (el) =>
+      typeof el.props.onClick === "function" &&
+      el.props["aria-label"] === label,
+  );
+}
+
 function byId(tree: unknown, id: string): El {
   const el = find(tree, (e) => e.props.id === id);
   if (!el) throw new Error(`no element with id ${id}`);
@@ -663,7 +673,7 @@ describe("RegenerateBackupCodesDialog", () => {
   it("opens from New codes and is compact, small and destructive", () => {
     const props = baseProps(appUser);
     const tree = direct(ProfileSecurityTab, props);
-    const trigger = byText(tree, "New codes")!;
+    const trigger = byText(tree, "Generate new codes")!;
     expect(clearsTargetFloor(trigger.props.className)).toBe(true);
     (trigger.props.onClick as () => void)();
     expect(
@@ -709,7 +719,7 @@ describe("RegenerateBackupCodesDialog", () => {
     const parent = baseProps({ ...appUser, setSuccess: success });
     hooks.states = [];
     (
-      byText(direct(ProfileSecurityTab, parent), "New codes")!.props
+      byText(direct(ProfileSecurityTab, parent), "Generate new codes")!.props
         .onClick as () => void
     )();
     const dialog = ofType(
@@ -1000,7 +1010,7 @@ describe("EnableEmailCodesDialog", () => {
     )();
     const after = direct(ProfileSecurityTab, parent);
     expect(ofType(after, EnableEmailCodesDialog)).toBeUndefined();
-    expect(byText(after, "Turn off email codes")).toBeDefined();
+    expect(byLabel(after, "Turn off email codes")).toBeDefined();
     expect(refreshAuthCache).toHaveBeenCalledTimes(1);
     expect(success).toHaveBeenCalledWith("Email codes are on.");
   });
@@ -1038,19 +1048,12 @@ describe("TurnOffTwoFactorDialog", () => {
       "Turn off email codes",
     ],
   ] as const)(
-    "opens for %s from a text link with a 24px target and no aria-expanded",
+    "opens for %s from the row's Turn off, named for its method, with a 24px target and no aria-expanded",
     (method, user, label) => {
       const props = baseProps({ user });
-      const link = byText(direct(ProfileSecurityTab, props), label)!;
-      expect(link.type).toBe("button");
+      const link = byLabel(direct(ProfileSecurityTab, props), label)!;
+      expect(textOf(link)).toBe("Turn off");
       expect(link.props["aria-expanded"]).toBeUndefined();
-      expect(tokens(link.props.className)).toEqual(
-        expect.arrayContaining([
-          "underline",
-          "focus-visible:ring-2",
-          "rounded-sm",
-        ]),
-      );
       expect(clearsTargetFloor(link.props.className)).toBe(true);
       (link.props.onClick as () => void)();
       const dialog = ofType(
@@ -1135,7 +1138,7 @@ describe("TurnOffTwoFactorDialog", () => {
       setSuccess: success,
     });
     (
-      byText(direct(ProfileSecurityTab, parent), "Turn off email codes")!.props
+      byLabel(direct(ProfileSecurityTab, parent), "Turn off email codes")!.props
         .onClick as () => void
     )();
     (
@@ -1372,7 +1375,7 @@ describe("an account with no password confirms with the mailed step-up", () => {
       user: { hasPassword: false, totpEnabled: true, twoFactorMethod: "app" },
     });
     (
-      byText(direct(ProfileSecurityTab, props), "New codes")!.props
+      byText(direct(ProfileSecurityTab, props), "Generate new codes")!.props
         .onClick as () => void
     )();
     const dialog = ofType(
@@ -1400,7 +1403,7 @@ describe("email codes on a server that cannot send mail", () => {
       ProfileSecurityTab,
       baseProps({ user: { totpEnabled: true, twoFactorMethod: "email" } }),
     );
-    expect(byText(tree, "Turn off email codes")).toBeDefined();
+    expect(byLabel(tree, "Turn off email codes")).toBeDefined();
   });
 
   it("offers them on a server that sends mail", () => {
@@ -1501,7 +1504,8 @@ describe("a failed save marks the dialog's fields", () => {
     const html = renderToStaticMarkup(
       <RegenerateBackupCodesDialog onClose={() => {}} onIssued={() => {}} />,
     );
-    expect(html).not.toContain("aria-invalid");
+    // The attribute, not the substring: the field primitives carry an aria-invalid: style variant.
+    expect(html).not.toContain('aria-invalid="');
     expect(html).not.toContain("edit-dialog-error");
   });
 });

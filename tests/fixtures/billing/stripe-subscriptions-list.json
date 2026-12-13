@@ -1,0 +1,146 @@
+{
+  "description": "F4: one page of stripe.subscriptions.list against the local users it is compared with. Expected drift: stripe_only sub_4 (no account holds cus_4), local_only cus_5 (live locally, absent in Stripe), status_mismatch cus_2 (past_due in Stripe, active here), amount_mismatch cus_3 (Stripe bills 4800 a year, 400 a month; the account stores 500 a month). Stripe MRR 500 + 1000 + 400 + 500 = 2400; local MRR 500 + 1000 + 500 + 500 = 2500.",
+  "stripe": {
+    "object": "list",
+    "has_more": false,
+    "data": [
+      {
+        "id": "sub_1",
+        "customer": "cus_1",
+        "status": "active",
+        "cancel_at_period_end": false,
+        "items": {
+          "data": [
+            {
+              "quantity": 1,
+              "price": {
+                "unit_amount": 500,
+                "recurring": { "interval": "month", "interval_count": 1 },
+                "metadata": { "vulnradar_id": "core_supporter_monthly" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sub_2",
+        "customer": "cus_2",
+        "status": "past_due",
+        "cancel_at_period_end": false,
+        "items": {
+          "data": [
+            {
+              "quantity": 1,
+              "price": {
+                "unit_amount": 1000,
+                "recurring": { "interval": "month", "interval_count": 1 },
+                "metadata": { "vulnradar_id": "pro_supporter_monthly" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sub_3",
+        "customer": "cus_3",
+        "status": "active",
+        "cancel_at_period_end": false,
+        "items": {
+          "data": [
+            {
+              "quantity": 1,
+              "price": {
+                "unit_amount": 4800,
+                "recurring": { "interval": "year", "interval_count": 1 },
+                "metadata": { "vulnradar_id": "core_supporter_yearly" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sub_4",
+        "customer": "cus_4",
+        "status": "active",
+        "cancel_at_period_end": false,
+        "items": {
+          "data": [
+            {
+              "quantity": 1,
+              "price": {
+                "unit_amount": 500,
+                "recurring": { "interval": "month", "interval_count": 1 },
+                "metadata": { "vulnradar_id": "core_supporter_monthly" }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sub_old",
+        "customer": "cus_6",
+        "status": "canceled",
+        "cancel_at_period_end": false,
+        "items": {
+          "data": [
+            {
+              "quantity": 1,
+              "price": {
+                "unit_amount": 1000,
+                "recurring": { "interval": "month", "interval_count": 1 },
+                "metadata": { "vulnradar_id": "pro_supporter_monthly" }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "local": [
+    {
+      "userId": 1,
+      "stripeCustomerId": "cus_1",
+      "stripeSubscriptionId": "sub_1",
+      "plan": "core_supporter",
+      "subscription_status": "active",
+      "billing_interval": "month",
+      "subscription_amount_cents": null
+    },
+    {
+      "userId": 2,
+      "stripeCustomerId": "cus_2",
+      "stripeSubscriptionId": "sub_2",
+      "plan": "pro_supporter",
+      "subscription_status": "active",
+      "billing_interval": "month",
+      "subscription_amount_cents": null
+    },
+    {
+      "userId": 3,
+      "stripeCustomerId": "cus_3",
+      "stripeSubscriptionId": "sub_3",
+      "plan": "core_supporter",
+      "subscription_status": "active",
+      "billing_interval": "month",
+      "subscription_amount_cents": 500
+    },
+    {
+      "userId": 5,
+      "stripeCustomerId": "cus_5",
+      "stripeSubscriptionId": "sub_5",
+      "plan": "core_supporter",
+      "subscription_status": "active",
+      "billing_interval": "month",
+      "subscription_amount_cents": null
+    },
+    {
+      "userId": 6,
+      "stripeCustomerId": "cus_6",
+      "stripeSubscriptionId": null,
+      "plan": "free",
+      "subscription_status": "canceled",
+      "billing_interval": null,
+      "subscription_amount_cents": null
+    }
+  ]
+}

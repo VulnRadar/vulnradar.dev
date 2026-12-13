@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "type": "unknown",
+  "note": "An HPE_* parse error (HPE_INVALID_HEADER_TOKEN here) means a server answered HTTP, so the host is not mail-only.",
+  "url": "https://badheaders.example.test/"
+}

@@ -45,6 +45,11 @@ export interface TargetFailure {
   code: TargetFailureCode;
   kind: FailureKind;
   redirectHost?: string;
+  /**
+   * An HTTP parse error (HPE_*): reported as unreachable, but something did
+   * answer HTTP, so the target classifier must not read it as no web server.
+   */
+  answered?: true;
 }
 
 const KIND_BY_CODE: Record<TargetFailureCode, FailureKind> = {
@@ -181,6 +186,7 @@ export function classifyTargetFailure(err: unknown): TargetFailure | null {
     ...(classified === "cross_host_redirect" && redirectHost
       ? { redirectHost }
       : {}),
+    ...(code?.startsWith("HPE_") ? { answered: true as const } : {}),
   };
 }
 

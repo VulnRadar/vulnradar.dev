@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   APP_NAME,
@@ -12,7 +11,7 @@ import {
 } from "@/lib/config/client-constants";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
-import { PLANS as LIB_PLANS } from "@/lib/billing/plans";
+import { PLANS as LIB_PLANS } from "@/lib/billing/catalog";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { PricingHero } from "@/components/pricing/pricing-hero";
@@ -20,6 +19,7 @@ import { PricingCards } from "@/components/pricing/pricing-cards";
 import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PricingFaq } from "@/components/pricing/pricing-faq";
 import { PricingCta } from "@/components/pricing/pricing-cta";
+import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 // Retention is a per-plan config value that happens to be -1 (unlimited) on
 // every tier here. Claimed only while that is actually true: the card copy this
 // replaced hard-coded "30-day" and "90-day" retention that had not been real
@@ -120,6 +120,9 @@ function buildPlans(limits: AllPlanLimits) {
 export default function PricingPage() {
   const { me, isStaff } = useAuth();
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
+  // The plan a phone shows, in the rail and in the line-by-line list. Starts
+  // on the popular one; from sm up every plan is on screen and this is unused.
+  const [selectedPlanId, setSelectedPlanId] = useState(DEFAULT_PHONE_PLAN_ID);
   const PLANS = buildPlans(usePlanLimits());
 
   const currentPlan = me?.plan || "free";
@@ -169,7 +172,7 @@ export default function PricingPage() {
 
   if (!BILLING_ENABLED) {
     return (
-      <PublicPageShell maxWidth="max-w-3xl" padding="py-20 sm:py-28">
+      <PublicPageShell maxWidth="max-w-3xl" padding="py-8 sm:py-24">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
           There is nothing to pay for here
         </h1>
@@ -179,7 +182,7 @@ export default function PricingPage() {
         </p>
         <p className="text-muted-foreground leading-relaxed mb-8">
           If you are running this yourself, the switch is{" "}
-          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-muted border border-border/60 text-foreground">
+          <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-muted border border-border text-foreground">
             CONFIG_BILLING_ENABLED
           </code>{" "}
           in the deployment config.
@@ -190,12 +193,11 @@ export default function PricingPage() {
                 This link goes to /signup, so say that. */}
           <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
             {isLoggedIn ? "Go to Scanner" : "Create an account"}
-            <ArrowRight className="h-4 w-4" />
           </Link>
         </Button>
 
         <section className="mt-16 pt-10 border-t border-border/50">
-          <h2 className="text-2xl font-semibold tracking-tight mb-3">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
             How {APP_NAME} is priced
           </h2>
           <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl">
@@ -212,14 +214,14 @@ export default function PricingPage() {
               >
                 <span className="font-medium text-foreground">{plan.name}</span>
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {plan.price === 0 ? "Free" : `$${plan.price}/mo`} ·{" "}
+                  {plan.price === 0 ? "Free" : `$${plan.price}/mo`},{" "}
                   {plan.scansPerDay} scans/day
                 </span>
               </li>
             ))}
           </ul>
 
-          <h2 className="text-2xl font-semibold tracking-tight mb-6">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-6 text-balance">
             Pricing questions
           </h2>
           <dl className="divide-y divide-border/50 border-t border-border/50">
@@ -252,9 +254,14 @@ export default function PricingPage() {
         isLoggedIn={isLoggedIn}
         isStaff={isStaff}
         universal={UNIVERSAL}
+        selectedPlanId={selectedPlanId}
+        onSelectPlan={setSelectedPlanId}
       />
 
-      <PricingFeatures />
+      <PricingFeatures
+        selectedPlanId={selectedPlanId}
+        onSelectPlan={setSelectedPlanId}
+      />
       <PricingFaq />
       <PricingCta isLoggedIn={isLoggedIn} />
     </PublicPageShell>

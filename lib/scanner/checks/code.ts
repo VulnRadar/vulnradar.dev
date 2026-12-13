@@ -25,6 +25,12 @@ import { openTags, hasTagWith } from "./_tag-scan";
 import { plainSlashView } from "./_plain-slashes";
 import { leadingHost } from "./_url-hosts";
 import {
+  UNTRUSTED_SOURCE,
+  endOfStringLiteral,
+  isLiteralArgument,
+  looksBundled,
+} from "./_sinks";
+import {
   discordWebhookPattern,
   isDiscordHost,
 } from "@/lib/net/discord-webhook";
@@ -76,6 +82,132 @@ function sessionLikeCookieWrites(
     }
   }
   return writes;
+}
+
+/**
+ * The arguments of the call whose `(` is at `openParen`, split on the commas
+ * that sit at depth zero and outside strings, and the offset just past the
+ * closing `)`. Capped, so a call that never closes cannot run to the end of a
+ * megabyte body; what was read by then is returned as the argument list.
+ */
+function callArguments(
+  src: string,
+  openParen: number,
+  cap = 400,
+): { args: string[]; end: number } {
+  const args: string[] = [];
+  const limit = Math.min(src.length, openParen + 1 + cap);
+  let depth = 0;
+  let start = openParen + 1;
+  for (let i = start; i < limit; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === "`") {
+      // A quote that does not close (one in a comment or a regex, or a
+      // string the cap cuts) is read as code rather than swallowing the rest.
+      const after = endOfStringLiteral(src, i, { interpolated: true, limit });
+      if (after !== -1) i = after - 1;
+    } else if (c === "(" || c === "[" || c === "{") {
+      depth++;
+    } else if (c === ")" || c === "]" || c === "}") {
+      if (depth === 0) {
+        args.push(src.slice(start, i));
+        return { args, end: i + 1 };
+      }
+      depth--;
+    } else if (c === "," && depth === 0) {
+      args.push(src.slice(start, i));
+      start = i + 1;
+    }
+  }
+  args.push(src.slice(start, limit));
+  return { args, end: limit };
+}
+
+/** The contents of `expr` when it is one complete constant string, else null. */
+function constantString(expr: string): string | null {
+  const start = expr.search(/\S/);
+  if (start === -1) return null;
+  const end = endOfStringLiteral(expr, start);
+  return end !== -1 && expr.slice(end).trim() === ""
+    ? expr.slice(start + 1, end - 1)
+    : null;
+}
+
+/** The right-hand sides `name` is assigned in `script`, one statement each. */
+function assignmentsOf(script: string, name: string): string[] {
+  const escaped = name.replace(/\$/g, "\\$");
+  return Array.from(
+    script.matchAll(
+      new RegExp(`(?<![\\w$.])${escaped}\\s*=(?![=>])([^;\\n]{0,200})`, "g"),
+    ),
+    (m) => m[1],
+  );
+}
+
+/**
+ * Whether `expr` reads a browser-controlled value (UNTRUSTED_SOURCE), either
+ * written in it or in the one assignment that gave a variable in it its value.
+ * `var next = withReferral(href, code)` is the page's own value; one more hop
+ * back is not followed, which keeps a miss quiet and a hit explainable.
+ */
+function readsUntrustedSource(script: string, expr: string): boolean {
+  if (UNTRUSTED_SOURCE.test(expr)) return true;
+  const names = new Set(expr.match(/[A-Za-z_$][\w$]*/g) ?? []);
+  let checked = 0;
+  for (const name of names) {
+    if (++checked > 4) break;
+    if (assignmentsOf(script, name).some((rhs) => UNTRUSTED_SOURCE.test(rhs)))
+      return true;
+  }
+  return false;
+}
+
+/**
+ * Sinks judged per script. Each one looks its variables up with a pass over
+ * the script, so a script of nothing but `a.innerHTML = b;` has to be bounded
+ * or the pass count grows with the square of the page.
+ */
+const MAX_SINKS_PER_SCRIPT = 50;
+
+/** A variable the page only ever sets to a constant string: not an input. */
+function isConstantVariable(script: string, expr: string): boolean {
+  const name = /^\s*([A-Za-z_$][\w$]*)\s*$/.exec(expr)?.[1];
+  if (!name) return false;
+  const rhs = assignmentsOf(script, name);
+  return rhs.length > 0 && rhs.every((r) => constantString(r) !== null);
+}
+
+/**
+ * The words in a stretch of code that say its value is a secret. camelCase
+ * and snake_case are split first so `authToken` and `session_id` count and
+ * `keydown`, `tokenizer` and `author` do not; a bare "key" is not here at all.
+ */
+const SECRET_WORD =
+  /\b(?:tokens?|passwords?|passwd|secrets?|nonces?|salts?|otp|csrf|session(?: ?id)?|api ?-?keys?)\b/;
+
+function namesASecret(text: string): boolean {
+  return SECRET_WORD.test(
+    text
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/_/g, " ")
+      .toLowerCase(),
+  );
+}
+
+/** How far either side of a call the secret's name may sit. */
+const CRYPTO_CONTEXT_CHARS = 80;
+const CRYPTO_MAX_CALLS = 200;
+
+/** Whether any call of `callPattern` has a secret named within the window. */
+function weakCallProtectingSecret(body: string, callPattern: RegExp): boolean {
+  let seen = 0;
+  for (const m of body.matchAll(callPattern)) {
+    if (++seen > CRYPTO_MAX_CALLS) return false;
+    const from = Math.max(0, m.index - CRYPTO_CONTEXT_CHARS);
+    const to = m.index + m[0].length + CRYPTO_CONTEXT_CHARS;
+    if (namesASecret(body.slice(from, to))) return true;
+  }
+  return false;
 }
 
 // ── Hardcoded-secrets pattern tiers ─────────────────────────────────────
@@ -500,24 +632,45 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── DOM XSS sinks ─────────────────────────────────────────────────────────
 
   "innerhtml-xss-sink": (_url, _headers, body) => {
-    const pattern = /\.innerHTML\s*=(?!\s*["'])/g;
-    const matches: string[] = [];
-    for (const m of body.matchAll(pattern)) {
-      // el.innerHTML = DOMPurify.sanitize(x) is the documented, secure fix
-      // for this exact sink -- not the vulnerability. Only count assignments
-      // that aren't immediately handed to a sanitizer.
-      const after = body.slice(
-        m.index + m[0].length,
-        m.index + m[0].length + 40,
-      );
-      if (
-        /DOMPurify\.sanitize|sanitize-html|purify\(|\.sanitize\(/i.test(after)
-      )
-        continue;
-      matches.push(m[0]);
+    // An assignment whose value reads a browser-controlled source counts
+    // alone. One that does not is the site's own markup being placed, and
+    // counts (two or more, as before) only in code the site wrote: a vendor
+    // blob's `styleTag.innerHTML = theme.css` is not something to act on.
+    let tainted = 0;
+    let plain = 0;
+    for (const script of extractScriptContents(body)) {
+      const bundled = looksBundled(script);
+      let sinks = 0;
+      for (const m of script.matchAll(/\.innerHTML\s*\+?=(?!=)/g)) {
+        if (++sinks > MAX_SINKS_PER_SCRIPT) break;
+        const rhs = splitAtLineBreak(
+          script
+            .slice(m.index + m[0].length, m.index + m[0].length + 200)
+            .trimStart(),
+        ).split(";", 1)[0];
+        // el.innerHTML = DOMPurify.sanitize(x) is the documented, secure fix
+        // for this exact sink -- not the vulnerability. Only count assignments
+        // that aren't immediately handed to a sanitizer.
+        if (
+          /DOMPurify\.sanitize|sanitize-html|purify\(|\.sanitize\(/i.test(rhs)
+        )
+          continue;
+        // `'<p>' + location.hash` is the classic sink, so a literal start
+        // is still read for taint; a bare literal is not an input.
+        if (readsUntrustedSource(script, rhs)) tainted++;
+        else if (
+          !bundled &&
+          !/^["'`]/.test(rhs) &&
+          !isConstantVariable(script, rhs)
+        )
+          plain++;
+      }
     }
-    if (matches.length < 2) return null;
-    return `Found ${matches.length} innerHTML assignments that may be XSS sinks.`;
+    if (tainted > 0) {
+      return `Found ${tainted} innerHTML ${tainted === 1 ? "assignment" : "assignments"} fed from the URL, storage or a message, which is an XSS sink.`;
+    }
+    if (plain < 2) return null;
+    return `Found ${plain} innerHTML assignments that may be XSS sinks.`;
   },
 
   "outerhtml-xss-sink": (_url, _headers, body) => {
@@ -543,24 +696,43 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "unsafe-setattribute": (_url, _headers, body) => {
-    // The `\s*` guarding the literal-value exclusion has to live INSIDE the
-    // lookahead, not before it -- a shared `\s*` ahead of a negative
-    // lookahead lets the regex engine backtrack to consuming zero
-    // whitespace, land on the space itself (not the quote), and slip past
-    // the exclusion for any value with a space after the comma.
-    if (
-      /\.setAttribute\s*\(\s*["']on\w+["']\s*,(?!\s*(["'])(?:(?!\1).)*\1\s*\))/i.test(
-        body,
-      )
-    ) {
-      return "setAttribute() used to set an event handler from a computed value - XSS risk.";
-    }
-    if (
-      /\.setAttribute\s*\(\s*["'](?:href|src|action)["']\s*,(?!\s*(["'])(?:(?!\1).)*\1\s*\))/i.test(
-        body,
-      )
-    ) {
-      return "setAttribute() used with href/src/action and a computed value - XSS risk.";
+    // An event-handler attribute set from anything but a literal is code the
+    // page builds as a string, so authored code reports it. href, src and
+    // action are a sink only when the value can come from outside: a
+    // lazy-loader swapping data-src into src, or a link rebuilt from its own
+    // href plus a referral code, is the page talking to itself.
+    for (const script of extractScriptContents(body)) {
+      const bundled = looksBundled(script);
+      let sinks = 0;
+      for (const m of script.matchAll(
+        /\.setAttribute\s*\(\s*(["'])(on\w+|href|src|action)\1\s*,/gi,
+      )) {
+        if (++sinks > MAX_SINKS_PER_SCRIPT) break;
+        const open = m.index + m[0].indexOf("(");
+        if (isLiteralArgument(script, open)) continue;
+        const attribute = m[2].toLowerCase();
+        const value = callArguments(script, open).args[1] ?? "";
+        const tainted = readsUntrustedSource(script, value);
+        if (attribute.startsWith("on")) {
+          if (tainted || !bundled) {
+            return "setAttribute() used to set an event handler from a computed value - XSS risk.";
+          }
+          continue;
+        }
+        if (!tainted) continue;
+        const receiver = /[\w$]*$/.exec(
+          script.slice(Math.max(0, m.index - 40), m.index),
+        )?.[0];
+        if (
+          attribute === "src" &&
+          /(?:img|image|pic|photo|thumb|avatar|logo|icon)\w*$/i.test(
+            receiver ?? "",
+          )
+        ) {
+          continue;
+        }
+        return "setAttribute() used with href/src/action and a value read from the URL, storage or a message - XSS risk.";
+      }
     }
     return null;
   },
@@ -612,27 +784,19 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "insecure-crypto": (_url, _headers, body) => {
+    // The secret's name has to sit within a short window of the call, either
+    // side. The old patterns ran `.*` to the end of the line, so Math.random()
+    // in a minified one-line script matched a "key" 685 characters later (a
+    // keydown handler), while `var token = Math.random()`, the canonical bad
+    // code, never matched because the word came first.
     const patterns = [
-      {
-        name: "MD5",
-        pattern:
-          /(?:CryptoJS\.)?MD5\s*\(.*(?:token|password|key|secret|nonce|salt)/i,
-      },
-      {
-        name: "SHA-1",
-        pattern:
-          /(?:CryptoJS\.)?SHA1?\s*\(.*(?:token|password|key|secret|nonce|salt)/i,
-      },
-      {
-        name: "Math.random for crypto",
-        pattern:
-          /Math\.random\s*\(\s*\).*(?:token|password|key|secret|nonce|salt)/i,
-      },
+      { name: "MD5", pattern: /(?:CryptoJS\.)?MD5\s*\(/gi },
+      { name: "SHA-1", pattern: /(?:CryptoJS\.)?SHA1?\s*\(/gi },
+      { name: "Math.random for a secret", pattern: /Math\.random\s*\(\s*\)/g },
     ];
-    const found: string[] = [];
-    for (const { name, pattern } of patterns) {
-      if (pattern.test(body)) found.push(name);
-    }
+    const found = patterns
+      .filter(({ pattern }) => weakCallProtectingSecret(body, pattern))
+      .map(({ name }) => name);
     return found.length > 0
       ? `Insecure crypto usage: ${found.join(", ")}`
       : null;
@@ -1659,18 +1823,24 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-cookie-missing-secure-http": (_url, headers, body) => {
-    if (
-      /document\.cookie\s*=[^;]*(?:token|password|session)/i.test(body) &&
-      !/;\s*Secure/i.test(body)
-    ) {
-      return "document.cookie write missing Secure flag - cookie can travel over HTTP.";
+    // Session-like cookies only, as the HttpOnly and SameSite twins judge: a
+    // locale or consent cookie over plain HTTP is not a hijack. A
+    // document.cookie write is judged by its own statement, not by a
+    // "; Secure" written anywhere else on the page.
+    const write = sessionLikeCookieWrites(body).find(
+      (w) => !/;\s*Secure/i.test(w.assignment),
+    );
+    if (write) {
+      return `The script's write of the session-like cookie "${write.name}" has no Secure flag, so the cookie can travel over plain HTTP.`;
     }
     // Per cookie. headers.get("set-cookie") comma-joins every Set-Cookie, so
     // one Secure cookie anywhere in the response hid every insecure one next
     // to it. code-cookie-samesite-none-http already made this fix.
     for (const cookie of getSetCookies(headers)) {
+      const name = cookie.split("=")[0]?.trim() ?? "";
+      if (!isSessionLikeName(name)) continue;
       if (!/;\s*Secure(?:\s*;|\s*$)/i.test(cookie)) {
-        return `Set-Cookie for '${cookie.split("=")[0]?.trim()}' lacks the Secure flag - sent on plaintext connections.`;
+        return `Set-Cookie for '${name}' lacks the Secure flag - sent on plaintext connections.`;
       }
     }
     return null;
@@ -1693,22 +1863,6 @@ const rawDetectors: Record<string, DetectFn> = {
         return "Anchor with javascript: href and target=_blank - executes in new tab.";
       }
       return "javascript: href in source - even with noopener it executes.";
-    }
-    return null;
-  },
-
-  "code-clickjack-x-frame-options": (_url, headers, _body) => {
-    if (
-      headers.has("x-frame-options") &&
-      /ALLOWALL/i.test(headers.get("x-frame-options") || "")
-    ) {
-      return "X-Frame-Options: ALLOWALL - defeats clickjacking protection.";
-    }
-    if (
-      !headers.has("x-frame-options") &&
-      !/frame-ancestors/i.test(headers.get("content-security-policy") || "")
-    ) {
-      return "Missing X-Frame-Options header and no frame-ancestors CSP directive - page can be embedded and clickjacked.";
     }
     return null;
   },
@@ -1830,13 +1984,43 @@ const rawDetectors: Record<string, DetectFn> = {
     return `A script writes the session-like cookie "${write.name}" with document.cookie and the write sets no SameSite attribute.`;
   },
 
-  "code-window-open-without-noopener": (_url, _headers, body) => {
-    if (/window\.open\s*\([^)]*\)/i.test(body) && !/noopener/i.test(body)) {
+  "code-window-open-without-noopener": (url, _headers, body) => {
+    // Each call is read on its own. The old test was "a window.open( and no
+    // 'noopener' anywhere on the page", so one unrelated rel="noopener" link
+    // hid every call, and `[^)]*` ended a call at the first ")" inside it.
+    let pageHost = "";
+    try {
+      pageHost = new URL(url).hostname;
+    } catch {
+      // a page URL that does not parse has no same-host exemption
+    }
+    let calls = 0;
+    for (const m of body.matchAll(/\bwindow\.open\s*\(/g)) {
+      if (++calls > 200) break;
+      const { args, end } = callArguments(body, m.index + m[0].length - 1);
+      const [target = "", name = "", features = ""] = args.map((a) => a.trim());
+      // A blank window to write into, or one that replaces this one, hands
+      // nothing to another page.
+      if (target === "" || /^["'](?:about:blank)?["']$/i.test(target)) continue;
+      if (/^["'](?:_self|_parent|_top)["']$/i.test(name)) continue;
+      // A features string built elsewhere cannot be read here.
+      if (features !== "" && constantString(features) === null) continue;
+      if (/noopener|noreferrer/i.test(features)) continue;
+      const literal = constantString(target);
+      if (literal !== null) {
+        let sameHost = !/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(literal);
+        if (!sameHost) {
+          try {
+            sameHost = new URL(literal, url).hostname === pageHost;
+          } catch {
+            // an unparseable literal is left to report
+          }
+        }
+        if (sameHost) continue;
+      }
+      if (/\.opener\s*=\s*null/.test(body.slice(end, end + 200))) continue;
       return "window.open() without noopener - reverse tabnabbing risk.";
     }
-    // Removed: "window.open usage - confirm features string includes noopener."
-    // The first branch already handles the case where noopener is absent.
-    // The fallback fired when noopener WAS present, which is correct behaviour.
     return null;
   },
 

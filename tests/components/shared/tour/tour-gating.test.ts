@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  autoStartTour,
   termsGateOpen,
+  tourMayShow,
   tourWanted,
 } from "@/components/shared/tour/tour-gating";
 
@@ -103,6 +105,87 @@ describe("tourWanted", () => {
   });
 });
 
+function signedIn(over: Record<string, unknown> = {}) {
+  return {
+    ...account(),
+    uiState: { tours: {}, tourHints: {}, checklistDismissed: false },
+    ...over,
+  };
+}
+
+describe("autoStartTour", () => {
+  it("starts the dashboard tour on the dashboard when onboarding is not completed", () => {
+    expect(autoStartTour(signedIn(), "/dashboard", "", false)?.id).toBe(
+      "dashboard",
+    );
+  });
+
+  it("starts nothing once onboarding is completed", () => {
+    expect(
+      autoStartTour(
+        signedIn({ onboardingCompleted: true }),
+        "/dashboard",
+        "",
+        false,
+      ),
+    ).toBeNull();
+  });
+
+  it("waits for the dashboard rather than starting on another page", () => {
+    for (const path of ["/history", "/profile", "/compare", "/teams"]) {
+      expect(autoStartTour(signedIn(), path, "", false)).toBeNull();
+    }
+  });
+
+  it("starts no tour but the dashboard's, whatever the page", () => {
+    const paths: [string, string][] = [
+      ["/history", ""],
+      ["/compare", ""],
+      ["/profile", "?tab=developer&dtab=webhooks"],
+      ["/teams", ""],
+      ["/admin", ""],
+    ];
+    for (const [path, search] of paths) {
+      expect(autoStartTour(signedIn(), path, search, true)).toBeNull();
+    }
+  });
+
+  it("does not restart a dashboard tour the account already finished", () => {
+    const done = signedIn({
+      uiState: {
+        tours: { dashboard: "done" },
+        tourHints: {},
+        checklistDismissed: false,
+      },
+    });
+    expect(autoStartTour(done, "/dashboard", "", false)).toBeNull();
+  });
+
+  it("waits behind the terms gate and the backup-code reminder", () => {
+    expect(
+      autoStartTour(signedIn({ tosAcceptedAt: null }), "/dashboard", "", false),
+    ).toBeNull();
+    expect(
+      autoStartTour(
+        signedIn({ backupCodesInvalid: true }),
+        "/dashboard",
+        "",
+        false,
+      ),
+    ).toBeNull();
+    expect(autoStartTour(null, "/dashboard", "", false)).toBeNull();
+  });
+});
+
+describe("tourMayShow", () => {
+  it("is the same gate the tour waits on", () => {
+    expect(tourMayShow(account())).toBe(true);
+    expect(tourMayShow(account({ tosAcceptedAt: null }))).toBe(false);
+    expect(tourMayShow(account({ backupCodesInvalid: true }))).toBe(false);
+    expect(tourMayShow(null)).toBe(false);
+  });
+});
+
 describe("TourMount asks tourWanted", () => {
   it("decides from the shared gate and loads through the lazy hook", () => {
     const src = fs.readFileSync(
@@ -113,6 +196,8 @@ describe("TourMount asks tourWanted", () => {
       "utf8",
     );
     expect(src).toContain("tourWanted(me, resumable)");
+    // No hint any more: the mount asks only whether a tour is owed or asked for.
+    expect(src).not.toContain("hintMayShow");
     expect(src).toContain("<LazyMount");
     // It used to carry its own copy of the terms comparison.
     expect(src).not.toContain("function termsGateOpen");

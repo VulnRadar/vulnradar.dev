@@ -198,14 +198,14 @@ const SHAPES: Record<string, string> = {
   // meta-refresh, cms-fingerprinting, meta-referrer-unsafe
   unterminatedMeta: rep('<meta name="viewport" content="'),
   unterminatedMetaProperty: rep('<meta property="og:image" content="'),
-  // sri-stylesheet-missing
+  // the stylesheet integrity detector (retired; its page check reads parsed tags)
   unterminatedLink: rep('<link rel="stylesheet" href="http://x/a"'),
-  // open-form-action, sensitive-form-no-csrf, form-action-* , cache-control
+  // open-form-action, form-action-* , cache-control
   unterminatedForm: rep('<form method="post" action="https://x.com/a"'),
   // autocomplete-sensitive, password-input-no-name, weak-password-policy,
   // hidden-password-field, input-maxlength-short, password-no-paste
   unterminatedPasswordInput: rep('<input type="password" '),
-  // sri-missing, outdated-js-libs, cdn-fallback-missing, third-party-script-no-sri
+  // outdated-js-libs, cdn-fallback-missing and the script integrity detectors
   unterminatedScript: rep('<script src="https://cdnjs.cloudflare.com/x"'),
   // iframe-sandbox-missing, srcdoc-iframe, iframe-third-party-without-sandbox
   unterminatedIframe: rep('<iframe src="https://x.com/a"'),
@@ -552,8 +552,8 @@ const LARGE_SHAPES: Record<string, string> = (() => {
   return {
     // form-method-get-sensitive
     formOpenNoClose: big("<form>"),
-    // inline-style-attr, target-blank-no-noopener,
-    // code-clickjack-target-blank-js-href: `<` with no `>` anywhere
+    // inline-style-attr, code-clickjack-target-blank-js-href: `<` with no `>`
+    // anywhere
     bareOpenAngleRun: big("<a"),
     // open-redirect-meta-refresh-confirmed
     metaRefreshDistinct: distinctMeta,

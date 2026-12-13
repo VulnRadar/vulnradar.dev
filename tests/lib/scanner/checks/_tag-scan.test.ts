@@ -9,8 +9,9 @@
  * `<tag[^>]{0,2000}ATTR[^>]{0,2000}>` shape, and it is also what stopped one
  * tag's name pairing with a later tag's attribute.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
+  anyOpenTags,
   hasTagWith,
   openTags,
   openingTagOf,
@@ -66,5 +67,53 @@ describe("_tag-scan helpers", () => {
   it("returns nothing for an empty body", () => {
     expect(openTags("", "form")).toEqual([]);
     expect(tagElements("", "form")).toEqual([]);
+  });
+
+  describe("one-entry body cache", () => {
+    /** How many times a scan went looking for a `<` in any string. */
+    function countLtScans(run: () => void): number {
+      const original = String.prototype.indexOf;
+      let n = 0;
+      const spy = vi
+        .spyOn(String.prototype, "indexOf")
+        .mockImplementation(function (this: string, ...args) {
+          if (args[0] === "<") n++;
+          return original.apply(this, args as [string, number?]);
+        });
+      try {
+        run();
+      } finally {
+        spy.mockRestore();
+      }
+      return n;
+    }
+
+    it("walks a body once however many detectors ask about it", () => {
+      const body = `<a href="/x"><form><input type="password"></form></a>`;
+      const sweep = () => {
+        openTags(body, "a");
+        tagsWith(body, "input", /password/i);
+        hasTagWith(body, "form", /./);
+        tagElements(body, "form");
+        anyOpenTags(body);
+      };
+      expect(countLtScans(sweep)).toBeGreaterThan(0);
+      expect(countLtScans(sweep)).toBe(0);
+    });
+
+    it("re-indexes when the body changes, and again when it changes back", () => {
+      const one = `<a href="1">`;
+      const two = `<a href="2"><a href="3">`;
+      expect(openTags(one, "a")).toEqual([`<a href="1">`]);
+      expect(openTags(two, "a")).toEqual([`<a href="2">`, `<a href="3">`]);
+      expect(openTags(one, "a")).toEqual([`<a href="1">`]);
+    });
+
+    it("answers a different tag name from the same cached body", () => {
+      const body = `<a href="1"><img src="2">`;
+      openTags(body, "a");
+      expect(openTags(body, "IMG")).toEqual([`<img src="2">`]);
+      expect(openTags(body, "p")).toEqual([]);
+    });
   });
 });

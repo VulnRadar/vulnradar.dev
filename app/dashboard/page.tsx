@@ -12,6 +12,7 @@ import {
   LOCATION_CHANGE_EVENT,
 } from "@/lib/ui/url-state";
 import { AppPageShell } from "@/components/shared/app-page-shell";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { ScanHero } from "@/components/scanner/scan-hero";
 import {
   ScanForm,
@@ -19,6 +20,7 @@ import {
   type ScanFormPayload,
   type InlineAuthValue,
 } from "@/components/scanner/scan-form";
+import { discoverUrl } from "@/components/scanner/scan-target";
 import { ScanningIndicator } from "@/components/scanner/scanning-indicator";
 import { Dashboard } from "@/components/scanner/dashboard";
 import {
@@ -27,6 +29,7 @@ import {
   type ErrorKind,
 } from "@/components/scanner/dashboard-error-state";
 import { errorKindForFailure } from "@/components/scanner/scan-failure";
+import type { AccessRuleDetail } from "@/components/scanner/dashboard-error-state";
 import { DashboardBulkResult } from "@/components/scanner/dashboard-bulk-result";
 import { DashboardResults } from "@/components/scanner/dashboard-results";
 import type { ScanAuthReport } from "@/lib/scanner/auth/types";
@@ -44,13 +47,15 @@ import {
   maxWaitMs,
   PollAbortedError,
   PollGaveUpError,
-  type ScanStatusResponse,
-  type ScanStatusResult,
   type ScanProgressState,
 } from "./poll-scan-status";
-import { buildScanRequest } from "./scan-request";
+import { buildScanRequest, createdScanId } from "./scan-request";
+import { readCreateRefusal } from "./v4-scan";
+import { scanResultFromV4, summaryWithCounts } from "@/lib/history/detail";
+import { readErrorEnvelope } from "@/lib/api/client";
 import { announcementMessage, currentAnnouncement } from "./scan-announcement";
 import {
+  scanAgainPayload,
   scanParamIsTarget,
   scanParamPrefill,
   scanParamToStart,
@@ -63,9 +68,15 @@ import type {
   ScanStatus,
   Vulnerability,
 } from "@/lib/scanner/types";
+import type {
+  V4ApiError,
+  V4AuthenticatedScan,
+  V4BulkResult,
+  V4Scan,
+  V4ScanStatus,
+} from "@/lib/api/v4/public-types";
 import { DEFAULT_SCAN_NOTE } from "@/lib/config/client-constants";
 import { API } from "@/lib/config/client-constants";
-import { mapHistoryDetailResponse } from "@/lib/scanner/history-detail";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { DashboardDataSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import {
@@ -73,7 +84,10 @@ import {
   PREMIUM_FEATURES,
 } from "@/components/modals/premium-upgrade-modal";
 import { useAuth } from "@/components/providers/auth-provider";
-import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
+import {
+  crawlInfoFromV4,
+  hasUnreadPages,
+} from "@/components/scanner/crawl-pages-utils";
 
 /** Gap between retries of a bulk URL that was refused for concurrency, and the
  *  ceiling on how long one URL is allowed to wait for a slot before it is
@@ -105,6 +119,7 @@ function DashboardContent() {
   const searchParams = useSearchParams();
   const { me } = useAuth();
   const t = useTranslations("dashboard");
+  const tScan = useTranslations("scan");
   const {
     scanStatusPollIntervalMs,
     scanTimeoutSeconds,
@@ -120,6 +135,7 @@ function DashboardContent() {
         isPublic?: boolean,
         captureScreenshot?: boolean,
         portScan?: boolean,
+        targetType?: ScanFormPayload["targetType"],
       ) => Promise<void>)
     | null
   >(null);
@@ -142,27 +158,28 @@ function DashboardContent() {
   const [status, setStatus] = useState<ScanStatus>("idle");
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
-  const [scanHistoryId, setScanHistoryId] = useState<number | null>(null);
-  // Opaque public id for the completed scan, mirrored alongside scanHistoryId.
-  // Used for the screenshot URL and its refresh route so neither exposes the
-  // internal numeric id. Falls back to the numeric id only for a record that
-  // predates it (e.g. the ephemeral authenticated path, which has no public id
-  // here yet).
-  const [scanPublicId, setScanPublicId] = useState<string | null>(null);
-  // The in-flight job's id, tracked separately from scanHistoryId (which
-  // only gets set once a scan actually finishes) -- this is what "Cancel
-  // scan" targets while status === "scanning". Cleared whenever the poll
-  // loop exits for any reason, so a stale id can never be cancelled after
-  // its own run already ended.
-  const [runningScanId, setRunningScanId] = useState<number | null>(null);
+  // The completed scan's public id: the one id every v4 and history route
+  // takes, and the one that goes in the ?scan= URL. Null for a result the
+  // server did not save (the authenticated route answers id: null then).
+  const [scanId, setScanId] = useState<string | null>(null);
+  // The in-flight job's id, tracked separately from scanId (which only gets
+  // set once a scan actually finishes) -- this is what "Cancel scan" targets
+  // while status === "scanning". Cleared whenever the poll loop exits for any
+  // reason, so a stale id can never be cancelled after its own run already
+  // ended.
+  const [runningScanId, setRunningScanId] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirm();
   const [scanTags, setScanTags] = useState<ScanTag[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
-  // The server's name for a refusal, so the failure screen does not have to
+  // The server's code for a refusal, so the failure screen does not have to
   // tell three kinds of 429 apart by reading their sentences.
-  const [errorStatusCode, setErrorStatusCode] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [errorRefusal, setErrorRefusal] = useState<{
+    reasonCode: string | null;
+    rule: AccessRuleDetail | null;
+  } | null>(null);
   const [errorUrl, setErrorUrl] = useState<string | null>(null);
   const [errorForcedKind, setErrorForcedKind] = useState<ErrorKind | undefined>(
     undefined,
@@ -189,6 +206,15 @@ function DashboardContent() {
   );
   // Set by Stop, which returns to the form with nothing on screen to say why.
   const [cancelledNotice, setCancelledNotice] = useState(false);
+  // Whether the result on screen has a ?scan= address of its own. A result the
+  // server could not save has none, and the URL-sync effect below takes a
+  // finished result with no ?scan= to mean "the person navigated away" and
+  // clears it: the only copy of a scan they waited for, gone without a word.
+  const resultHasUrlRef = useRef(false);
+  const [notSaved, setNotSaved] = useState(false);
+  // "Scan this site again" on a scan that signed in lands on the form with the
+  // site filled in, because the login is never kept to repeat it with.
+  const [scanAgainNeedsLogin, setScanAgainNeedsLogin] = useState(false);
   const [crawlInfo, setCrawlInfo] = useState<CrawlInfo | null>(null);
   const [crawlDiscoveryUrls, setCrawlDiscoveryUrls] = useState<string[]>([]);
   const [crawlDiscovering, setCrawlDiscovering] = useState(false);
@@ -202,12 +228,14 @@ function DashboardContent() {
   // to scan (handleCrawlConfirm runs runScan after the selector closes).
   const [pendingScreenshot, setPendingScreenshot] = useState(false);
   const [pendingPortScan, setPendingPortScan] = useState(false);
+  const [pendingTargetType, setPendingTargetType] =
+    useState<ScanFormPayload["targetType"]>(undefined);
   // Same carry-across, for the check families and active probes the user
   // picked. This was missing entirely, so handleCrawlConfirm passed undefined
   // as the categoryFilter and every deep scan silently ran the full set:
   // unticking a family or ticking an active probe had no effect at all, with
   // nothing to say the configuration had been dropped. POST
-  // /api/v3/scan/crawl accepts `scanners` and the extension already sends it.
+  // /api/v4/scan/crawl accepts `scanners` and the extension already sends it.
   const [pendingScanners, setPendingScanners] = useState<string[] | undefined>(
     undefined,
   );
@@ -227,7 +255,7 @@ function DashboardContent() {
     { current: number; total: number } | undefined
   >(undefined);
   const [bulkResult, setBulkResult] = useState<{
-    total: number;
+    submitted: number;
     successful: number;
     failed: number;
     skipped: number;
@@ -294,11 +322,10 @@ function DashboardContent() {
       const params = new URLSearchParams(window.location.search);
       const scan = params.get("scan");
       if (!scan) {
-        if (status === "done") {
+        if (status === "done" && resultHasUrlRef.current) {
           setStatus("idle");
           setResult(null);
-          setScanHistoryId(null);
-          setScanPublicId(null);
+          setScanId(null);
           setError(null);
           setErrorDetails(null);
           setSelectedIssue(null);
@@ -343,12 +370,11 @@ function DashboardContent() {
   // the currently-open live scan view picks it up instead of showing a
   // stale score until the scan is reopened from history.
   const handleVerdictChanged = useCallback(async () => {
-    if (!scanHistoryId) return;
+    if (!scanId) return;
     try {
-      const res = await fetch(API.HISTORY_ITEM(scanHistoryId));
+      const res = await fetch(API.HISTORY_ITEM(scanId));
       if (!res.ok) return;
-      const data = await res.json();
-      const mapped = mapHistoryDetailResponse(data);
+      const mapped = scanResultFromV4((await res.json()) as V4Scan);
       setResult((prev) =>
         prev
           ? {
@@ -362,15 +388,33 @@ function DashboardContent() {
       // Best-effort: the score is correct server-side either way and will
       // show up next time this scan is reopened.
     }
-  }, [scanHistoryId]);
+  }, [scanId]);
+
+  // A target type change regrades the scan and moves findings in and out of
+  // the not-applicable list server-side, so the whole result is read again.
+  const handleTargetTypeChanged = useCallback(async () => {
+    if (!scanId) return;
+    try {
+      const res = await fetch(API.HISTORY_ITEM(scanId));
+      if (!res.ok) return;
+      const mapped = scanResultFromV4((await res.json()) as V4Scan);
+      setResult((prev) =>
+        prev
+          ? { ...prev, ...mapped, notApplicable: mapped.notApplicable }
+          : prev,
+      );
+    } catch {
+      // Best-effort, like handleVerdictChanged: reopening the scan shows it.
+    }
+  }, [scanId]);
 
   // Returns null on success, the message to show on failure. The catch used
   // to swallow the failure outright, so the notes editor closed and the text
   // was gone with nothing said about it.
   async function handleSaveNotes(notes: string): Promise<string | null> {
-    if (!scanHistoryId) return "This scan is not saved yet.";
+    if (!scanId) return "This scan is not saved yet.";
     try {
-      const res = await fetch(API.HISTORY_ITEM(scanHistoryId), {
+      const res = await fetch(API.HISTORY_ITEM(scanId), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notes }),
@@ -379,7 +423,7 @@ function DashboardContent() {
         setScanNotes(notes);
         return null;
       }
-      const data = await res.json().catch(() => ({}));
+      const data = readErrorEnvelope(await res.json().catch(() => null));
       return data.error || "Couldn't save these notes.";
     } catch {
       return "Couldn't reach the server to save these notes.";
@@ -389,7 +433,7 @@ function DashboardContent() {
   // Return null on success, the message to show on failure. Same silent-write
   // problem the history page had: no !res.ok branch and no catch at all.
   const handleAddTag = async (
-    scanId: string | number,
+    taggedScanId: string | number,
     tag: string,
   ): Promise<string | null> => {
     if (!tag.trim()) return null;
@@ -397,7 +441,7 @@ function DashboardContent() {
       const res = await fetch(API.SCAN_TAGS, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scanId, tag: tag.trim() }),
+        body: JSON.stringify({ scanId: taggedScanId, tag: tag.trim() }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -412,14 +456,18 @@ function DashboardContent() {
   };
 
   const handleRemoveTag = async (
-    scanId: string | number,
+    taggedScanId: string | number,
     tag: string,
   ): Promise<string | null> => {
     try {
       const res = await fetch(API.SCAN_TAGS, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scanId, tag, action: "remove" }),
+        body: JSON.stringify({
+          scanId: taggedScanId,
+          tag,
+          action: "remove",
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -438,17 +486,26 @@ function DashboardContent() {
     // rather than dumping the user back on an empty form to retype the URL
     // and re-pick every option (see handleRetryScan below).
     lastScanPayloadRef.current = payload;
-    const { url, mode, scanners, auth, isPublic, captureScreenshot, portScan } =
-      payload;
+    const {
+      url,
+      mode,
+      scanners,
+      auth,
+      isPublic,
+      captureScreenshot,
+      portScan,
+      targetType,
+    } = payload;
     setPendingIsPublic(isPublic);
     setPendingScreenshot(!!captureScreenshot);
     setPendingPortScan(!!portScan);
+    setPendingTargetType(targetType);
     setScanningMode(mode);
     // "Deep" always crawls, with or without a login. This used to read
     // `mode === "deep" && !auth`, which sent every auth-carrying request to
     // the single-page endpoint: asking for a crawl AND supplying credentials
     // silently produced a one-page scan, with nothing on screen to say the
-    // crawl had been dropped. POST /api/v3/scan/crawl takes the same `auth`
+    // crawl had been dropped. POST /api/v4/scan/crawl takes the same `auth`
     // block as the single-page route (it establishes the session once and
     // threads it through every page fetch), so the login is carried through
     // discovery and into the crawl instead. AUDIT-011#drift-21.
@@ -468,7 +525,7 @@ function DashboardContent() {
           // picker would only ever list the pages a signed-out visitor can
           // reach and an "authenticated crawl" would cover the marketing site.
           body: JSON.stringify({
-            url: `https://${url}`,
+            url: discoverUrl(url),
             ...(auth ? { auth } : {}),
           }),
         });
@@ -492,6 +549,7 @@ function DashboardContent() {
       isPublic,
       captureScreenshot,
       portScan,
+      targetType,
     );
   }, []);
 
@@ -503,20 +561,20 @@ function DashboardContent() {
    */
   const followScan = useCallback(
     async (
-      scanId: number,
+      jobId: string,
       url: string,
       isCrawl: boolean,
       mode: ScanMode,
-    ): Promise<ScanStatusResult | null> => {
-      setRunningScanId(scanId);
-      rememberRunningScan({ scanId, url, mode, isCrawl });
+    ): Promise<V4Scan | null> => {
+      setRunningScanId(jobId);
+      rememberRunningScan({ scanId: jobId, url, mode, isCrawl });
       pollAbortRef.current?.abort();
       const pollAbort = new AbortController();
       pollAbortRef.current = pollAbort;
-      let statusData: ScanStatusResponse;
+      let statusData: V4ScanStatus;
       try {
         statusData = await pollScanStatus(
-          scanId,
+          jobId,
           // The server's own budget plus a minute, read live: an admin can
           // raise either, and a fixed wait made the dashboard call a scan that
           // was still inside its budget failed.
@@ -562,14 +620,15 @@ function DashboardContent() {
       if (cancelledRef.current) {
         // Same reasoning as above: the cancel already reset the UI,
         // this resolved poll is just the DELETE's own "status: failed,
-        // error: Cancelled" response arriving after the fact.
+        // failureKind: cancelled" answer arriving after the fact.
         cancelledRef.current = false;
         return null;
       }
       if (statusData.status === "failed" || !statusData.result) {
-        setError(statusData.error || "The scan failed.");
+        setError(statusData.errorMessage || "The scan failed.");
         // The status route says why it failed, which beats guessing from its
-        // sentence; undefined (an older server) falls back to the guess.
+        // sentence; undefined (a kind this build does not know) falls back to
+        // the guess.
         setErrorForcedKind(errorKindForFailure(statusData.failureKind));
         setErrorUrl(url);
         setStatus("failed");
@@ -582,38 +641,33 @@ function DashboardContent() {
 
   /** Put a finished scan on screen. Shared by runScan and the reload path. */
   const showScanResult = useCallback(
-    (payload: ScanStatusResult) => {
-      // The scan routes return a whole ScanResult; ScanStatusResult only
-      // names the fields the poller itself reads.
-      const finalData = payload as ScanStatusResult & ScanResult;
+    (finalData: V4Scan | V4AuthenticatedScan) => {
+      const scanResult = scanResultFromV4(finalData);
       let effectiveFindings: Vulnerability[] = [];
       if (finalData.crawl && finalData.crawl.pages?.length > 0) {
         const mainPage = finalData.crawl.pages[0];
         effectiveFindings = mainPage.findings || [];
         setResult({
-          ...finalData,
+          ...scanResult,
           findings: effectiveFindings,
-          summary: mainPage.summary as ScanResult["summary"],
+          summary: summaryWithCounts(mainPage.summary),
           duration: mainPage.duration,
         });
-        setCrawlInfo(finalData.crawl);
+        setCrawlInfo(crawlInfoFromV4(finalData.crawl));
       } else {
         effectiveFindings = finalData.findings || [];
         // A crawl that read no page still has a "not read" list to show.
         if (finalData.crawl && hasUnreadPages(finalData.crawl))
-          setCrawlInfo(finalData.crawl);
-        setResult({ ...finalData, findings: effectiveFindings });
+          setCrawlInfo(crawlInfoFromV4(finalData.crawl));
+        setResult({ ...scanResult, findings: effectiveFindings });
       }
       setAuthReport(finalData.authReport ?? null);
-      const historyId = finalData.scanHistoryId || null;
-      setScanHistoryId(historyId);
-      setScanPublicId(
-        typeof finalData.scanPublicId === "string"
-          ? finalData.scanPublicId
-          : null,
-      );
+      // The authenticated route answers id: null for a result it could not
+      // save, which is also the only result with no address of its own.
+      const savedId = finalData.id;
+      setScanId(savedId);
       // Populated for a regular scan/crawl (its result comes from
-      // GET /api/v3/scan/status/[id], which includes tags once auto-
+      // GET /api/v4/scan/status/{id}, which includes tags once auto-
       // tagging has run). The ephemeral authenticated-scan path (runScan
       // passes its POST response straight here) has no tags yet -- that route
       // saves them fire-and-forget after already responding, so they
@@ -621,19 +675,16 @@ function DashboardContent() {
       setScanTags(Array.isArray(finalData.tags) ? finalData.tags : []);
       setScanNotes(DEFAULT_SCAN_NOTE);
       setCompletedFindings(effectiveFindings.length);
+      resultHasUrlRef.current = !!savedId;
+      // Nothing to link to means nothing was saved: the authenticated route
+      // answers persisted: false when its write failed, and the result on
+      // screen is all there is.
+      setNotSaved(!savedId);
       setStatus("done");
 
-      if (historyId) {
-        // Prefer the opaque public id for the URL; fall back to the numeric
-        // id only if the response predates it (e.g. the ephemeral auth path).
-        updateUrlWithScan(
-          typeof finalData.scanPublicId === "string"
-            ? finalData.scanPublicId
-            : historyId,
-        );
-      }
+      if (savedId) updateUrlWithScan(savedId);
 
-      if (aiAvailableRef.current && historyId) {
+      if (aiAvailableRef.current && savedId) {
         // Opens on completion rather than offering an inline banner: the
         // owner wants this as a modal. AUDIT-014#scan-08 argued the other
         // way, that a modal at the end of a scan interrupts the read, and
@@ -655,7 +706,7 @@ function DashboardContent() {
     const remembered = readRememberedScan();
     if (!remembered) return;
     void (async () => {
-      let data: ScanStatusResponse;
+      let data: V4ScanStatus;
       try {
         const res = await fetch(API.SCAN_STATUS(remembered.scanId));
         if (!res.ok) {
@@ -701,15 +752,16 @@ function DashboardContent() {
       isPublic?: boolean,
       captureScreenshot?: boolean,
       portScan?: boolean,
+      targetType?: ScanFormPayload["targetType"],
     ) => {
       setStatus("scanning");
       setResult(null);
-      setScanHistoryId(null);
-      setScanPublicId(null);
+      setScanId(null);
       setError(null);
       setErrorDetails(null);
       setErrorStatus(null);
-      setErrorStatusCode(null);
+      setErrorCode(null);
+      setErrorRefusal(null);
       setErrorUrl(null);
       setErrorForcedKind(undefined);
       setAuthReport(null);
@@ -725,6 +777,8 @@ function DashboardContent() {
       setScanNotes("");
       setCompletedFindings(null);
       setCancelledNotice(false);
+      setNotSaved(false);
+      setScanAgainNeedsLogin(false);
       setCrawlInfo(null);
       setShowAiModal(false);
       setAiSummary(undefined);
@@ -743,6 +797,7 @@ function DashboardContent() {
         isPublic,
         captureScreenshot,
         portScan,
+        targetType,
       });
 
       try {
@@ -755,58 +810,54 @@ function DashboardContent() {
         const data = await response.json();
 
         if (!response.ok) {
-          if (
-            response.status === 429 &&
-            (data.remaining === 0 ||
-              data.error?.toLowerCase().includes("daily scan limit") ||
-              data.error?.toLowerCase().includes("scan limit"))
-          ) {
+          // Branched on the code the envelope names, never on its sentence.
+          const refusal = readCreateRefusal(response.status, data);
+          if (refusal.kind === "daily_limit") {
             setStatus("idle");
             setShowLimitModal(true);
             return;
           }
-          // Authenticated scan: 422 means login itself failed before any
-          // check ran. Nothing partial to show, so this gets its own
-          // blocking state instead of the generic scan-failed one.
-          if (response.status === 422 && data.authReport) {
-            setError(
-              data.authReport.reason ||
-                data.error ||
-                "The login could not sign in.",
-            );
+          // Authenticated scan: a 422 with the login report means login
+          // itself failed before any check ran. Nothing partial to show, so
+          // this gets its own blocking state instead of the generic
+          // scan-failed one.
+          if (refusal.kind === "auth_failed") {
+            setError(refusal.reason);
             setErrorForcedKind("auth_failed");
             setErrorUrl(url);
             setStatus("failed");
             return;
           }
-          setError(data.error || "An unexpected error occurred.");
-          setErrorDetails(data.details || null);
-          setErrorStatus(response.status);
-          setErrorStatusCode(
-            typeof data.statusCode === "string" ? data.statusCode : null,
-          );
+          setError(refusal.message);
+          setErrorDetails(refusal.reason);
+          setErrorStatus(refusal.status);
+          setErrorCode(refusal.code);
+          setErrorRefusal({
+            reasonCode: refusal.reasonCode,
+            rule: refusal.rule,
+          });
           setErrorUrl(url);
           setStatus("failed");
           return;
         }
 
-        // POST /api/v3/scan and /api/v3/scan/crawl now run as background
-        // jobs (see those route files): this response is only
-        // { scanId, status: "running" }, not the final result, so it has
-        // to be polled from /api/v3/scan/status/[id]. That includes an
+        // POST /api/v4/scan and /api/v4/scan/crawl run as background jobs
+        // (see those route files): the answer is a 202 with
+        // { id, status: "pending", quota }, not the final result, so it has
+        // to be polled from /api/v4/scan/status/{id}. That includes an
         // AUTHENTICATED crawl. Only the single-page ephemeral endpoint
         // (isInlineAuthScan) replies synchronously with the finished scan.
-        let finalData = data;
+        let finalData: V4Scan | V4AuthenticatedScan = data;
         if (!isInlineAuthScan) {
-          const scanId = data.scanId;
-          if (!scanId) {
+          const jobId = createdScanId(data);
+          if (!jobId) {
             setError("The scanner did not return a job to track.");
             setErrorStatus(response.status);
             setErrorUrl(url);
             setStatus("failed");
             return;
           }
-          const followed = await followScan(scanId, url, isCrawl, mode);
+          const followed = await followScan(jobId, url, isCrawl, mode);
           if (!followed) return;
           finalData = followed;
         }
@@ -817,7 +868,7 @@ function DashboardContent() {
           "Failed to connect to the scanner. Please check your connection and try again.",
         );
         setErrorStatus(null);
-        setErrorStatusCode(null);
+        setErrorCode(null);
         setErrorUrl(url);
         setStatus("failed");
       }
@@ -845,6 +896,7 @@ function DashboardContent() {
       pendingIsPublic,
       pendingScreenshot,
       pendingPortScan,
+      pendingTargetType,
     );
     // runScan already has the value by argument, so the state copy is dropped
     // immediately: login material never outlives the request it was typed for.
@@ -873,7 +925,7 @@ function DashboardContent() {
       // rather than a fabricated per-URL tick this request can't produce.
       setBulkProgress({ current: 0, total: urls.length });
 
-      // POST /api/v3/scan/bulk, not a loop of POST /api/v3/scan. The batch
+      // POST /api/v4/scan/bulk, not a loop of POST /api/v4/scan. The batch
       // endpoint was fully built (quota slicing, per-URL SSRF and access-rule
       // gates, one locked batch reservation, detached execution) and had no
       // caller: the dashboard paid N round trips for what the server does in
@@ -891,7 +943,7 @@ function DashboardContent() {
 
       const refuse = (error: string) => {
         setBulkResult({
-          total: urls.length,
+          submitted: urls.length,
           successful: 0,
           failed: urls.length,
           skipped: 0,
@@ -901,11 +953,7 @@ function DashboardContent() {
 
       try {
         while (true) {
-          // Derived from API.SCAN rather than written out, so the api version
-          // segment still has exactly one definition. The API map lost its
-          // SCAN_BULK entry while the endpoint had no caller; it should get
-          // one back now that it has.
-          const res = await fetch(`${API.SCAN}/bulk`, {
+          const res = await fetch(API.SCAN_BULK, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -913,18 +961,12 @@ function DashboardContent() {
               ...(typeof isPublic === "boolean" ? { isPublic } : {}),
             }),
           });
-          const data = (await res.json().catch(() => null)) as {
-            total?: number;
-            queued?: number;
-            failed?: number;
-            skipped?: number;
-            error?: string;
-            statusCode?: string;
-          } | null;
+          const data = (await res.json().catch(() => null)) as
+            (Partial<V4BulkResult> & Partial<V4ApiError>) | null;
 
           if (
             res.status === 429 &&
-            data?.statusCode === "CONCURRENT_SCAN_LIMIT" &&
+            data?.code === "CONCURRENT_SCAN_LIMIT" &&
             Date.now() < deadline
           ) {
             await new Promise((resolve) =>
@@ -934,13 +976,13 @@ function DashboardContent() {
           }
 
           if (!res.ok) {
-            // Only the daily cap has an upgrade path to offer. The route now
-            // names it rather than leaving the client to tell two 429s apart
-            // by their message text.
-            if (data?.statusCode === "DAILY_LIMIT") {
+            // Only the daily cap has an upgrade path to offer. The envelope
+            // names it, so the client never tells two 429s apart by their
+            // message text.
+            if (data?.code === "DAILY_LIMIT") {
               setShowLimitModal(true);
               setBulkResult({
-                total: urls.length,
+                submitted: urls.length,
                 successful: 0,
                 failed: 0,
                 skipped: urls.length,
@@ -957,6 +999,8 @@ function DashboardContent() {
           // `failed` from the route counts every non-success entry, the
           // quota-skipped ones included. The summary prints refused and
           // skipped as separate numbers, so take the skipped ones back out.
+          // `submitted` counts every entry the request sent, which is the
+          // number the person typed.
           const skipped = Number(data?.skipped ?? 0);
           const failed = Number(data?.failed ?? 0);
           if (skipped > 0) setShowLimitModal(true);
@@ -965,7 +1009,7 @@ function DashboardContent() {
           // arrived one at a time.
           setBulkProgress({ current: urls.length, total: urls.length });
           setBulkResult({
-            total: Number(data?.total ?? urls.length),
+            submitted: Number(data?.submitted ?? urls.length),
             successful: Number(data?.queued ?? 0),
             failed: Math.max(0, failed - skipped),
             skipped,
@@ -991,20 +1035,28 @@ function DashboardContent() {
     // (see scan-param.ts). Any state but a scan already running qualifies:
     // "Scan this site again" pushes a target onto a dashboard showing a
     // finished (or failed) result, and an idle-only check ignored it.
-    const scanUrl = scanParamToStart(
+    const start = scanParamToStart(
       searchParams.get("scan"),
       status === "scanning",
       consumeScanAgain,
     );
-    if (scanUrl) {
+    if (start?.grant.authenticated) {
+      // The scan being repeated signed in, and the login is not kept anywhere:
+      // an anonymous run would look like the same scan and find less. Leave the
+      // form filled in, say why, and let the person enter the login again.
+      // oxlint-disable-next-line react/set-state-in-effect -- reacts once to a one-time grant read from sessionStorage
+      setScanAgainNeedsLogin(true);
+    } else if (start) {
+      // The options travel with the grant, so a scan the person kept private
+      // is not repeated as a public one.
       // oxlint-disable-next-line react/set-state-in-effect -- triggers an async scan; setState only fires after its own awaited network calls resolve, not synchronously here
-      handleScan({ url: scanUrl, mode: "quick" });
+      handleScan(scanAgainPayload(start.url, start.grant));
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   // Best-effort: fires the server-side cancel (DELETE, see
-  // app/api/v3/scan/status/[id]/route.ts) and returns to idle immediately
+  // app/api/v4/scan/status/[id]/route.ts) and returns to idle immediately
   // rather than waiting for the in-flight pollScanStatus loop to notice.
   // A failure here is fine to ignore -- the scan keeps running server-side
   // either way, and the user is already back at the form to start a new
@@ -1015,11 +1067,15 @@ function DashboardContent() {
   // from nothing. Worth a question, since the button sits next to a progress
   // bar people watch.
   function confirmCancelScan() {
+    // "Cancel" is the word for the scan everywhere else (the button, the
+    // announcement, the server's own status), and the dialog's dismiss button
+    // is the one that must not say it: "Cancel" next to "Stop the scan" was a
+    // mis-click waiting to happen.
     confirm({
-      title: "Stop this scan?",
-      description:
-        "Everything it has checked so far is thrown away and no result is saved. Starting again runs the whole scan from the beginning.",
-      confirmLabel: "Stop the scan",
+      title: tScan("cancelTitle"),
+      description: tScan("cancelBody"),
+      confirmLabel: tScan("cancelScan"),
+      cancelLabel: tScan("keepScanning"),
       danger: true,
       onConfirm: handleCancelScan,
     });
@@ -1042,14 +1098,14 @@ function DashboardContent() {
   // upgrade path) was thrown away. The modal now stays open and says which
   // one happened.
   async function handleDeepScan() {
-    if (!scanHistoryId) return;
+    if (!scanId) return;
     setAiDeepLoading(true);
     setAiError(null);
     try {
       const res = await fetch(API.SCAN_VERIFY, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scanHistoryId }),
+        body: JSON.stringify({ scanId }),
       });
       if (res.ok) {
         const data = await res.json();
@@ -1071,20 +1127,14 @@ function DashboardContent() {
           );
         }
       } else {
-        const data = await res.json().catch(() => ({}));
+        const data = readErrorEnvelope(await res.json().catch(() => null));
         const message =
           data.error || "The AI service refused the request. Try again later.";
-        // A credits/quota 429 is the one case with a real remedy, so route it
-        // into the upgrade modal this page already mounts instead of leaving
-        // the user to work out what to do about it.
-        if (
-          res.status === 429 &&
-          /credit|quota|limit/i.test(String(data.error || ""))
-        ) {
-          setShowAiModal(false);
-          setShowLimitModal(true);
-          return;
-        }
+        // An AI allowance 429 used to open the scan-limit modal, which has
+        // nothing to do with AI: a paying customer was told they had used
+        // their free scans and offered a cheaper plan, and the sentence the
+        // server wrote about their allowance was thrown away. The message the
+        // route sent is the right text, so it is shown as it is.
         setAiError(message);
       }
     } catch {
@@ -1105,10 +1155,12 @@ function DashboardContent() {
   function handleReset() {
     setStatus("idle");
     setCancelledNotice(false);
+    setNotSaved(false);
+    setScanAgainNeedsLogin(false);
+    resultHasUrlRef.current = false;
     setCompletedFindings(null);
     setResult(null);
-    setScanHistoryId(null);
-    setScanPublicId(null);
+    setScanId(null);
     setScanTags([]);
     setError(null);
     setErrorDetails(null);
@@ -1161,7 +1213,7 @@ function DashboardContent() {
         ? describeFailure(
             error,
             errorStatus ?? undefined,
-            errorStatusCode ?? undefined,
+            errorCode ?? undefined,
             errorForcedKind,
           )
         : null,
@@ -1187,6 +1239,15 @@ function DashboardContent() {
       {status === "idle" && (
         <>
           <ScanHero />
+          {scanAgainNeedsLogin && (
+            <InlineAlert
+              tone="info"
+              className="mb-4"
+              onDismiss={() => setScanAgainNeedsLogin(false)}
+            >
+              {t("scanAgainNeedsLogin")}
+            </InlineAlert>
+          )}
           <ScanForm
             onScan={handleScan}
             initialUrl={scanParamPrefill(searchParams.get("scan"))}
@@ -1211,18 +1272,16 @@ function DashboardContent() {
 
       {/* In progress */}
       {status === "scanning" && (
-        <div className="flex justify-center pt-10 sm:pt-16">
-          <ScanningIndicator
-            url={scanningUrl ?? undefined}
-            mode={scanningMode}
-            categories={scanningCategories}
-            currentCategory={scanProgress?.currentCategory ?? null}
-            categoriesCompleted={scanProgress?.categoriesCompleted ?? 0}
-            categoriesTotal={scanProgress?.categoriesTotal ?? 0}
-            partialFindings={scanProgress?.partialFindings}
-            onCancel={runningScanId ? confirmCancelScan : undefined}
-          />
-        </div>
+        <ScanningIndicator
+          url={scanningUrl ?? undefined}
+          mode={scanningMode}
+          categories={scanningCategories}
+          currentCategory={scanProgress?.currentCategory ?? null}
+          categoriesCompleted={scanProgress?.categoriesCompleted ?? 0}
+          categoriesTotal={scanProgress?.categoriesTotal ?? 0}
+          partialFindings={scanProgress?.partialFindings}
+          onCancel={runningScanId ? confirmCancelScan : undefined}
+        />
       )}
 
       {/* Failed */}
@@ -1232,7 +1291,9 @@ function DashboardContent() {
           details={errorDetails || undefined}
           url={errorUrl ?? undefined}
           status={errorStatus ?? undefined}
-          statusCode={errorStatusCode ?? undefined}
+          code={errorCode ?? undefined}
+          reasonCode={errorRefusal?.reasonCode ?? undefined}
+          rule={errorRefusal?.rule ?? undefined}
           forcedKind={errorForcedKind}
           onRetry={handleRetryScan}
           onBack={handleReset}
@@ -1240,13 +1301,17 @@ function DashboardContent() {
       )}
 
       {/* Complete */}
+      {status === "done" && result && notSaved && (
+        <InlineAlert tone="warning" className="mb-4">
+          {t("resultNotSaved")}
+        </InlineAlert>
+      )}
       {status === "done" && result && (
         <DashboardResults
           result={result}
           selectedIssue={selectedIssue}
           onSelectIssue={setSelectedIssue}
-          scanHistoryId={scanHistoryId}
-          scanPublicId={scanPublicId}
+          scanId={scanId}
           scanNotes={scanNotes}
           scanTags={scanTags}
           onAddTag={handleAddTag}
@@ -1261,6 +1326,7 @@ function DashboardContent() {
           onSaveNotes={handleSaveNotes}
           onFindingsUpdated={handleFindingsUpdated}
           onVerdictChanged={handleVerdictChanged}
+          onTargetTypeChanged={handleTargetTypeChanged}
         />
       )}
 

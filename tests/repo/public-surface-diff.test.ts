@@ -8,9 +8,9 @@
  * of the pre-4.0 inventory through both, and fails on any difference that is
  * not listed below with its reason.
  *
- * It runs twice: on the tree as it is (every v3 tail still decided by the
- * legacy rules) and with the Move simulated (no legacy tails, v4 served), so
- * the alias rows are checked against 3.9.1 before a single file moves.
+ * It runs twice: with /api/v4 dark, as it ships until the release switches
+ * it on, and with v4 served, so switching it on cannot change what the old
+ * URLs do. Every v3 route is an alias of a moved file in both.
  *
  * The copies are frozen. Never edit them to make a difference go away: a new
  * difference is either a bug or a decision, and a decision is a new line in
@@ -19,7 +19,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-import { LEGACY_PUBLIC_API, LEGACY_V3_TAILS } from "@/lib/api/route-registry";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
 import { readPre40Routes } from "../_helpers/api-routes";
@@ -148,13 +147,10 @@ function maintenanceAllowed391(pathname: string): boolean {
 
 // ---- the permitted differences ---------------------------------------------
 
-/** Paths whose anonymous answer may differ from 3.9.1, and why. */
-const ANONYMOUS_NOW: Record<string, string> = {
+/** Paths whose anonymous answer differs from 3.9.1, and why. */
+const ANONYMOUS: Record<string, string> = {
   "/api/v3/account/language":
     "made public after 3.9.1 so a signed-out visitor can change the site language",
-};
-const ANONYMOUS_AFTER_MOVE: Record<string, string> = {
-  ...ANONYMOUS_NOW,
   "/api/v3/badge/scans":
     "session JSON that sat under the public /badge prefix; the handler refused it anyway",
   "/api/v3/badge/site":
@@ -183,13 +179,10 @@ const rows = readPre40Routes().map((row) => ({
   methods: row.methods,
 }));
 
-const legacyTails = LEGACY_V3_TAILS as string[];
-const savedTails = [...legacyTails];
 const versions = CONFIG_API_SUPPORTED_VERSIONS as string[];
 const savedVersions = [...versions];
 
-function simulateMove() {
-  legacyTails.length = 0;
+function enableV4() {
   if (!versions.includes("v4")) versions.push("v4");
 }
 
@@ -205,7 +198,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  legacyTails.splice(0, legacyTails.length, ...savedTails);
   versions.splice(0, versions.length, ...savedVersions);
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -258,64 +250,39 @@ describe("the frozen 3.9.1 copies", () => {
     expect(rows).toHaveLength(170);
   });
 
-  it("are the lists the legacy rules still read, apart from two recorded changes", () => {
-    const api391: string[] = PUBLIC_PATHS_3_9_1.filter((p) =>
-      p.startsWith("/api/"),
-    );
-    // landing-contact: the route and its entry were deleted after 3.9.1.
-    // account/language: added after 3.9.1 (ANONYMOUS_NOW says why).
-    const expected = api391.filter((p) => p !== "/api/v3/landing-contact");
-    expected.splice(
-      expected.indexOf("/api/v3/whoami-ip") + 1,
-      0,
-      "/api/v3/account/language",
-    );
-    expect([...LEGACY_PUBLIC_API]).toEqual(expected);
-  });
-
-  it("keep their pages in PUBLIC_PATHS, which gained only the brand kit", () => {
+  it("keep their pages in PUBLIC_PATHS, which gained only the brand kit and the sitemap stylesheet", () => {
     const pages391 = PUBLIC_PATHS_3_9_1.filter((p) => !p.startsWith("/api/"));
-    expect([...PUBLIC_PATHS].filter((p) => p !== "/brand")).toEqual(pages391);
+    expect(
+      [...PUBLIC_PATHS].filter((p) => p !== "/brand" && p !== "/sitemap.css"),
+    ).toEqual(pages391);
   });
 });
 
 describe.each([
-  ["on the tree as it is", () => {}, ANONYMOUS_NOW],
-  ["with the Move simulated", simulateMove, ANONYMOUS_AFTER_MOVE],
-] as const)("against 3.9.1, %s", (_, setup, anonymousPermitted) => {
-  it("lets the same routes through without a credential", () => {
-    setup();
-    const diff = differences(anonymousNow, isPublic391);
-    expect(
-      diff.filter((p) => !sampled(anonymousPermitted).includes(p)),
-    ).toEqual([]);
-  });
+  ["with v4 dark", () => {}],
+  ["with v4 served", enableV4],
+] as const)(
+  "against 3.9.1, %s, the differences are exactly the recorded ones",
+  (_, setup) => {
+    it("for the anonymous surface", () => {
+      setup();
+      expect(differences(anonymousNow, isPublic391)).toEqual(
+        sampled(ANONYMOUS),
+      );
+    });
 
-  it("Origin-checks the same writes", () => {
-    setup();
-    const diff = differences(csrfCheckedNow, csrfChecked391);
-    expect(diff.filter((p) => !sampled(CSRF).includes(p))).toEqual([]);
-  });
+    it("for the Origin check", () => {
+      setup();
+      expect(differences(csrfCheckedNow, csrfChecked391)).toEqual(
+        sampled(CSRF),
+      );
+    });
 
-  it("keeps the same routes up during break-glass maintenance", () => {
-    setup();
-    const diff = differences(maintenanceAllowedNow, maintenanceAllowed391);
-    expect(diff.filter((p) => !sampled(MAINTENANCE).includes(p))).toEqual([]);
-  });
-});
-
-describe("with the Move simulated, the permitted differences are exactly the recorded ones", () => {
-  it("for the anonymous surface", () => {
-    simulateMove();
-    expect(differences(anonymousNow, isPublic391)).toEqual(
-      sampled(ANONYMOUS_AFTER_MOVE),
-    );
-  });
-
-  it("for maintenance", () => {
-    simulateMove();
-    expect(differences(maintenanceAllowedNow, maintenanceAllowed391)).toEqual(
-      sampled(MAINTENANCE),
-    );
-  });
-});
+    it("for break-glass maintenance", () => {
+      setup();
+      expect(differences(maintenanceAllowedNow, maintenanceAllowed391)).toEqual(
+        sampled(MAINTENANCE),
+      );
+    });
+  },
+);

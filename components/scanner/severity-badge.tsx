@@ -49,7 +49,7 @@ export const SEVERITY_TONE: Record<Severity, SeverityTone> = {
     label: SEVERITY_LABELS.critical,
     solid: "bg-[hsl(var(--severity-critical))]",
     text: "text-[hsl(var(--severity-critical))]",
-    surface: "bg-[hsl(var(--severity-critical))]/15",
+    surface: "bg-[hsl(var(--severity-critical))]/10",
     panel: "bg-[hsl(var(--severity-critical))]/5",
     border: "border-[hsl(var(--severity-critical))]/40",
     emphasis: "loud",
@@ -58,7 +58,7 @@ export const SEVERITY_TONE: Record<Severity, SeverityTone> = {
     label: SEVERITY_LABELS.high,
     solid: "bg-[hsl(var(--severity-high))]",
     text: "text-[hsl(var(--severity-high))]",
-    surface: "bg-[hsl(var(--severity-high))]/15",
+    surface: "bg-[hsl(var(--severity-high))]/10",
     panel: "bg-[hsl(var(--severity-high))]/5",
     border: "border-[hsl(var(--severity-high))]/40",
     emphasis: "loud",
@@ -67,7 +67,7 @@ export const SEVERITY_TONE: Record<Severity, SeverityTone> = {
     label: SEVERITY_LABELS.medium,
     solid: "bg-[hsl(var(--severity-medium))]",
     text: "text-[hsl(var(--severity-medium))]",
-    surface: "bg-[hsl(var(--severity-medium))]/10",
+    surface: "bg-[hsl(var(--severity-medium))]/8",
     panel: "bg-[hsl(var(--severity-medium))]/5",
     border: "border-[hsl(var(--severity-medium))]/30",
     emphasis: "normal",
@@ -76,7 +76,7 @@ export const SEVERITY_TONE: Record<Severity, SeverityTone> = {
     label: SEVERITY_LABELS.low,
     solid: "bg-[hsl(var(--severity-low))]",
     text: "text-[hsl(var(--severity-low))]",
-    surface: "bg-[hsl(var(--severity-low))]/10",
+    surface: "bg-[hsl(var(--severity-low))]/8",
     panel: "bg-[hsl(var(--severity-low))]/5",
     border: "border-[hsl(var(--severity-low))]/30",
     emphasis: "normal",
@@ -111,28 +111,51 @@ interface SeverityBadgeProps {
   className?: string;
   /** "sm" for dense rows, "md" for detail headers. */
   size?: "sm" | "md";
+  /**
+   * `strong` is the tinted chip for a finding's header and a table cell.
+   * `quiet` is the dot and the word with no surface, for lists and filters
+   * where five chips in a row would shout. Both always carry the word: colour
+   * alone is never the severity.
+   */
+  variant?: "strong" | "quiet";
 }
 
 export function SeverityBadge({
   severity,
   className,
   size = "sm",
+  variant = "strong",
 }: SeverityBadgeProps) {
   const tone = SEVERITY_TONE[severity] ?? SEVERITY_TONE.info;
+  const strong = variant === "strong";
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border font-semibold uppercase tracking-wide tabular-nums",
-        size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs",
-        tone.surface,
-        tone.border,
-        tone.text,
+        "inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums",
+        strong
+          ? cn(
+              "rounded-md px-2 font-semibold",
+              size === "sm" ? "h-6 text-xs" : "h-7 text-[13px]",
+              tone.surface,
+              tone.text,
+            )
+          : cn(
+              // The dot carries the colour and the word stays foreground, so
+              // the quiet form can never fail contrast on a card in either
+              // theme.
+              "font-medium text-foreground",
+              size === "sm" ? "text-[13px]" : "text-sm",
+            ),
         className,
       )}
     >
       <span
         aria-hidden
-        className={cn("h-1.5 w-1.5 rounded-full shrink-0", tone.solid)}
+        className={cn(
+          "shrink-0 rounded-full",
+          strong ? "size-1.5" : "size-2",
+          tone.solid,
+        )}
       />
       {tone.label}
     </span>
@@ -187,7 +210,7 @@ export function SeverityDistribution({
               key={s}
               className={cn(
                 "inline-flex items-center gap-1.5 text-xs",
-                count > 0 ? "text-foreground" : "text-muted-foreground/50",
+                count > 0 ? "text-foreground" : "text-muted-foreground",
               )}
             >
               <span

@@ -65,7 +65,7 @@ vi.mock("@/lib/browserbase/concurrency-queue", () => ({
 process.env.BROWSERBASE_API_KEY = "test-key";
 process.env.BROWSERBASE_PROJECT_ID = "test-project";
 
-const { POST } = await import("@/app/api/v3/browser/sessions/route");
+const { POST } = await import("@/app/api/internal/browser/sessions/route");
 
 const realFetch = globalThis.fetch;
 const fetchMock = vi.fn();

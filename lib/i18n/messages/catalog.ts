@@ -6,126 +6,570 @@
  *
  * tests/lib/i18n/catalog.test.ts fails while this file is out of date.
  */
+import deAiChat from "./de/aiChat.json";
+import deAttackSurface from "./de/attackSurface.json";
+import deAuth from "./de/auth.json";
+import deBadge from "./de/badge.json";
+import deBilling from "./de/billing.json";
+import deBrowser from "./de/browser.json";
 import deCommon from "./de/common.json";
+import deCompare from "./de/compare.json";
+import deCookie from "./de/cookie.json";
 import deDashboard from "./de/dashboard.json";
+import deDemo from "./de/demo.json";
+import deDomains from "./de/domains.json";
 import deEmail from "./de/email.json";
+import deEmailAccount from "./de/emailAccount.json";
+import deEmailBilling from "./de/emailBilling.json";
+import deEmailDigest from "./de/emailDigest.json";
+import deEmailScan from "./de/emailScan.json";
+import deEmailSupport from "./de/emailSupport.json";
+import deEmailTeam from "./de/emailTeam.json";
+import deErrors from "./de/errors.json";
+import deFindingTranslation from "./de/findingTranslation.json";
 import deFooter from "./de/footer.json";
+import deHistory from "./de/history.json";
+import deHost from "./de/host.json";
+import deLanding from "./de/landing.json";
 import deLanguage from "./de/language.json";
 import deLegal from "./de/legal.json";
+import deMarketing from "./de/marketing.json";
+import deModals from "./de/modals.json";
 import deNav from "./de/nav.json";
+import deNotifications from "./de/notifications.json";
+import deOffline from "./de/offline.json";
+import dePricing from "./de/pricing.json";
+import deProfile from "./de/profile.json";
+import deProfileDeveloper from "./de/profileDeveloper.json";
+import dePublicScans from "./de/publicScans.json";
+import deRepos from "./de/repos.json";
 import deResult from "./de/result.json";
 import deScan from "./de/scan.json";
+import deScanForm from "./de/scanForm.json";
+import deShares from "./de/shares.json";
+import deSupport from "./de/support.json";
+import deTeams from "./de/teams.json";
+import deTheme from "./de/theme.json";
+import deTour from "./de/tour.json";
+import deUnsubscribe from "./de/unsubscribe.json";
+import enAiChat from "./en/aiChat.json";
+import enAttackSurface from "./en/attackSurface.json";
+import enAuth from "./en/auth.json";
+import enBadge from "./en/badge.json";
+import enBilling from "./en/billing.json";
+import enBrowser from "./en/browser.json";
 import enCommon from "./en/common.json";
+import enCompare from "./en/compare.json";
+import enCookie from "./en/cookie.json";
 import enDashboard from "./en/dashboard.json";
+import enDemo from "./en/demo.json";
+import enDomains from "./en/domains.json";
 import enEmail from "./en/email.json";
+import enEmailAccount from "./en/emailAccount.json";
+import enEmailBilling from "./en/emailBilling.json";
+import enEmailDigest from "./en/emailDigest.json";
+import enEmailScan from "./en/emailScan.json";
+import enEmailSupport from "./en/emailSupport.json";
+import enEmailTeam from "./en/emailTeam.json";
+import enErrors from "./en/errors.json";
+import enFindingTranslation from "./en/findingTranslation.json";
 import enFooter from "./en/footer.json";
+import enHistory from "./en/history.json";
+import enHost from "./en/host.json";
+import enLanding from "./en/landing.json";
 import enLanguage from "./en/language.json";
 import enLegal from "./en/legal.json";
+import enMarketing from "./en/marketing.json";
+import enModals from "./en/modals.json";
 import enNav from "./en/nav.json";
+import enNotifications from "./en/notifications.json";
+import enOffline from "./en/offline.json";
+import enPricing from "./en/pricing.json";
+import enProfile from "./en/profile.json";
+import enProfileDeveloper from "./en/profileDeveloper.json";
+import enPublicScans from "./en/publicScans.json";
+import enRepos from "./en/repos.json";
 import enResult from "./en/result.json";
 import enScan from "./en/scan.json";
+import enScanForm from "./en/scanForm.json";
+import enShares from "./en/shares.json";
+import enSupport from "./en/support.json";
+import enTeams from "./en/teams.json";
+import enTheme from "./en/theme.json";
+import enTour from "./en/tour.json";
+import enUnsubscribe from "./en/unsubscribe.json";
+import esAiChat from "./es/aiChat.json";
+import esAttackSurface from "./es/attackSurface.json";
+import esAuth from "./es/auth.json";
+import esBadge from "./es/badge.json";
+import esBilling from "./es/billing.json";
+import esBrowser from "./es/browser.json";
 import esCommon from "./es/common.json";
+import esCompare from "./es/compare.json";
+import esCookie from "./es/cookie.json";
 import esDashboard from "./es/dashboard.json";
+import esDemo from "./es/demo.json";
+import esDomains from "./es/domains.json";
 import esEmail from "./es/email.json";
+import esEmailAccount from "./es/emailAccount.json";
+import esEmailBilling from "./es/emailBilling.json";
+import esEmailDigest from "./es/emailDigest.json";
+import esEmailScan from "./es/emailScan.json";
+import esEmailSupport from "./es/emailSupport.json";
+import esEmailTeam from "./es/emailTeam.json";
+import esErrors from "./es/errors.json";
+import esFindingTranslation from "./es/findingTranslation.json";
 import esFooter from "./es/footer.json";
+import esHistory from "./es/history.json";
+import esHost from "./es/host.json";
+import esLanding from "./es/landing.json";
 import esLanguage from "./es/language.json";
 import esLegal from "./es/legal.json";
+import esMarketing from "./es/marketing.json";
+import esModals from "./es/modals.json";
 import esNav from "./es/nav.json";
+import esNotifications from "./es/notifications.json";
+import esOffline from "./es/offline.json";
+import esPricing from "./es/pricing.json";
+import esProfile from "./es/profile.json";
+import esProfileDeveloper from "./es/profileDeveloper.json";
+import esPublicScans from "./es/publicScans.json";
+import esRepos from "./es/repos.json";
 import esResult from "./es/result.json";
 import esScan from "./es/scan.json";
+import esScanForm from "./es/scanForm.json";
+import esShares from "./es/shares.json";
+import esSupport from "./es/support.json";
+import esTeams from "./es/teams.json";
+import esTheme from "./es/theme.json";
+import esTour from "./es/tour.json";
+import esUnsubscribe from "./es/unsubscribe.json";
+import frAiChat from "./fr/aiChat.json";
+import frAttackSurface from "./fr/attackSurface.json";
+import frAuth from "./fr/auth.json";
+import frBadge from "./fr/badge.json";
+import frBilling from "./fr/billing.json";
+import frBrowser from "./fr/browser.json";
 import frCommon from "./fr/common.json";
+import frCompare from "./fr/compare.json";
+import frCookie from "./fr/cookie.json";
 import frDashboard from "./fr/dashboard.json";
+import frDemo from "./fr/demo.json";
+import frDomains from "./fr/domains.json";
 import frEmail from "./fr/email.json";
+import frEmailAccount from "./fr/emailAccount.json";
+import frEmailBilling from "./fr/emailBilling.json";
+import frEmailDigest from "./fr/emailDigest.json";
+import frEmailScan from "./fr/emailScan.json";
+import frEmailSupport from "./fr/emailSupport.json";
+import frEmailTeam from "./fr/emailTeam.json";
+import frErrors from "./fr/errors.json";
+import frFindingTranslation from "./fr/findingTranslation.json";
 import frFooter from "./fr/footer.json";
+import frHistory from "./fr/history.json";
+import frHost from "./fr/host.json";
+import frLanding from "./fr/landing.json";
 import frLanguage from "./fr/language.json";
 import frLegal from "./fr/legal.json";
+import frMarketing from "./fr/marketing.json";
+import frModals from "./fr/modals.json";
 import frNav from "./fr/nav.json";
+import frNotifications from "./fr/notifications.json";
+import frOffline from "./fr/offline.json";
+import frPricing from "./fr/pricing.json";
+import frProfile from "./fr/profile.json";
+import frProfileDeveloper from "./fr/profileDeveloper.json";
+import frPublicScans from "./fr/publicScans.json";
+import frRepos from "./fr/repos.json";
 import frResult from "./fr/result.json";
 import frScan from "./fr/scan.json";
+import frScanForm from "./fr/scanForm.json";
+import frShares from "./fr/shares.json";
+import frSupport from "./fr/support.json";
+import frTeams from "./fr/teams.json";
+import frTheme from "./fr/theme.json";
+import frTour from "./fr/tour.json";
+import frUnsubscribe from "./fr/unsubscribe.json";
+import jaAiChat from "./ja/aiChat.json";
+import jaAttackSurface from "./ja/attackSurface.json";
+import jaAuth from "./ja/auth.json";
+import jaBadge from "./ja/badge.json";
+import jaBilling from "./ja/billing.json";
+import jaBrowser from "./ja/browser.json";
 import jaCommon from "./ja/common.json";
+import jaCompare from "./ja/compare.json";
+import jaCookie from "./ja/cookie.json";
 import jaDashboard from "./ja/dashboard.json";
+import jaDemo from "./ja/demo.json";
+import jaDomains from "./ja/domains.json";
 import jaEmail from "./ja/email.json";
+import jaEmailAccount from "./ja/emailAccount.json";
+import jaEmailBilling from "./ja/emailBilling.json";
+import jaEmailDigest from "./ja/emailDigest.json";
+import jaEmailScan from "./ja/emailScan.json";
+import jaEmailSupport from "./ja/emailSupport.json";
+import jaEmailTeam from "./ja/emailTeam.json";
+import jaErrors from "./ja/errors.json";
+import jaFindingTranslation from "./ja/findingTranslation.json";
 import jaFooter from "./ja/footer.json";
+import jaHistory from "./ja/history.json";
+import jaHost from "./ja/host.json";
+import jaLanding from "./ja/landing.json";
 import jaLanguage from "./ja/language.json";
 import jaLegal from "./ja/legal.json";
+import jaMarketing from "./ja/marketing.json";
+import jaModals from "./ja/modals.json";
 import jaNav from "./ja/nav.json";
+import jaNotifications from "./ja/notifications.json";
+import jaOffline from "./ja/offline.json";
+import jaPricing from "./ja/pricing.json";
+import jaProfile from "./ja/profile.json";
+import jaProfileDeveloper from "./ja/profileDeveloper.json";
+import jaPublicScans from "./ja/publicScans.json";
+import jaRepos from "./ja/repos.json";
 import jaResult from "./ja/result.json";
 import jaScan from "./ja/scan.json";
+import jaScanForm from "./ja/scanForm.json";
+import jaShares from "./ja/shares.json";
+import jaSupport from "./ja/support.json";
+import jaTeams from "./ja/teams.json";
+import jaTheme from "./ja/theme.json";
+import jaTour from "./ja/tour.json";
+import jaUnsubscribe from "./ja/unsubscribe.json";
+import ptBRAiChat from "./pt-BR/aiChat.json";
+import ptBRAttackSurface from "./pt-BR/attackSurface.json";
+import ptBRAuth from "./pt-BR/auth.json";
+import ptBRBadge from "./pt-BR/badge.json";
+import ptBRBilling from "./pt-BR/billing.json";
+import ptBRBrowser from "./pt-BR/browser.json";
 import ptBRCommon from "./pt-BR/common.json";
+import ptBRCompare from "./pt-BR/compare.json";
+import ptBRCookie from "./pt-BR/cookie.json";
 import ptBRDashboard from "./pt-BR/dashboard.json";
+import ptBRDemo from "./pt-BR/demo.json";
+import ptBRDomains from "./pt-BR/domains.json";
 import ptBREmail from "./pt-BR/email.json";
+import ptBREmailAccount from "./pt-BR/emailAccount.json";
+import ptBREmailBilling from "./pt-BR/emailBilling.json";
+import ptBREmailDigest from "./pt-BR/emailDigest.json";
+import ptBREmailScan from "./pt-BR/emailScan.json";
+import ptBREmailSupport from "./pt-BR/emailSupport.json";
+import ptBREmailTeam from "./pt-BR/emailTeam.json";
+import ptBRErrors from "./pt-BR/errors.json";
+import ptBRFindingTranslation from "./pt-BR/findingTranslation.json";
 import ptBRFooter from "./pt-BR/footer.json";
+import ptBRHistory from "./pt-BR/history.json";
+import ptBRHost from "./pt-BR/host.json";
+import ptBRLanding from "./pt-BR/landing.json";
 import ptBRLanguage from "./pt-BR/language.json";
 import ptBRLegal from "./pt-BR/legal.json";
+import ptBRMarketing from "./pt-BR/marketing.json";
+import ptBRModals from "./pt-BR/modals.json";
 import ptBRNav from "./pt-BR/nav.json";
+import ptBRNotifications from "./pt-BR/notifications.json";
+import ptBROffline from "./pt-BR/offline.json";
+import ptBRPricing from "./pt-BR/pricing.json";
+import ptBRProfile from "./pt-BR/profile.json";
+import ptBRProfileDeveloper from "./pt-BR/profileDeveloper.json";
+import ptBRPublicScans from "./pt-BR/publicScans.json";
+import ptBRRepos from "./pt-BR/repos.json";
 import ptBRResult from "./pt-BR/result.json";
 import ptBRScan from "./pt-BR/scan.json";
+import ptBRScanForm from "./pt-BR/scanForm.json";
+import ptBRShares from "./pt-BR/shares.json";
+import ptBRSupport from "./pt-BR/support.json";
+import ptBRTeams from "./pt-BR/teams.json";
+import ptBRTheme from "./pt-BR/theme.json";
+import ptBRTour from "./pt-BR/tour.json";
+import ptBRUnsubscribe from "./pt-BR/unsubscribe.json";
 
 export const CATALOG = {
   de: {
+    aiChat: deAiChat,
+    attackSurface: deAttackSurface,
+    auth: deAuth,
+    badge: deBadge,
+    billing: deBilling,
+    browser: deBrowser,
     common: deCommon,
+    compare: deCompare,
+    cookie: deCookie,
     dashboard: deDashboard,
+    demo: deDemo,
+    domains: deDomains,
     email: deEmail,
+    emailAccount: deEmailAccount,
+    emailBilling: deEmailBilling,
+    emailDigest: deEmailDigest,
+    emailScan: deEmailScan,
+    emailSupport: deEmailSupport,
+    emailTeam: deEmailTeam,
+    errors: deErrors,
+    findingTranslation: deFindingTranslation,
     footer: deFooter,
+    history: deHistory,
+    host: deHost,
+    landing: deLanding,
     language: deLanguage,
     legal: deLegal,
+    marketing: deMarketing,
+    modals: deModals,
     nav: deNav,
+    notifications: deNotifications,
+    offline: deOffline,
+    pricing: dePricing,
+    profile: deProfile,
+    profileDeveloper: deProfileDeveloper,
+    publicScans: dePublicScans,
+    repos: deRepos,
     result: deResult,
     scan: deScan,
+    scanForm: deScanForm,
+    shares: deShares,
+    support: deSupport,
+    teams: deTeams,
+    theme: deTheme,
+    tour: deTour,
+    unsubscribe: deUnsubscribe,
   },
   en: {
+    aiChat: enAiChat,
+    attackSurface: enAttackSurface,
+    auth: enAuth,
+    badge: enBadge,
+    billing: enBilling,
+    browser: enBrowser,
     common: enCommon,
+    compare: enCompare,
+    cookie: enCookie,
     dashboard: enDashboard,
+    demo: enDemo,
+    domains: enDomains,
     email: enEmail,
+    emailAccount: enEmailAccount,
+    emailBilling: enEmailBilling,
+    emailDigest: enEmailDigest,
+    emailScan: enEmailScan,
+    emailSupport: enEmailSupport,
+    emailTeam: enEmailTeam,
+    errors: enErrors,
+    findingTranslation: enFindingTranslation,
     footer: enFooter,
+    history: enHistory,
+    host: enHost,
+    landing: enLanding,
     language: enLanguage,
     legal: enLegal,
+    marketing: enMarketing,
+    modals: enModals,
     nav: enNav,
+    notifications: enNotifications,
+    offline: enOffline,
+    pricing: enPricing,
+    profile: enProfile,
+    profileDeveloper: enProfileDeveloper,
+    publicScans: enPublicScans,
+    repos: enRepos,
     result: enResult,
     scan: enScan,
+    scanForm: enScanForm,
+    shares: enShares,
+    support: enSupport,
+    teams: enTeams,
+    theme: enTheme,
+    tour: enTour,
+    unsubscribe: enUnsubscribe,
   },
   es: {
+    aiChat: esAiChat,
+    attackSurface: esAttackSurface,
+    auth: esAuth,
+    badge: esBadge,
+    billing: esBilling,
+    browser: esBrowser,
     common: esCommon,
+    compare: esCompare,
+    cookie: esCookie,
     dashboard: esDashboard,
+    demo: esDemo,
+    domains: esDomains,
     email: esEmail,
+    emailAccount: esEmailAccount,
+    emailBilling: esEmailBilling,
+    emailDigest: esEmailDigest,
+    emailScan: esEmailScan,
+    emailSupport: esEmailSupport,
+    emailTeam: esEmailTeam,
+    errors: esErrors,
+    findingTranslation: esFindingTranslation,
     footer: esFooter,
+    history: esHistory,
+    host: esHost,
+    landing: esLanding,
     language: esLanguage,
     legal: esLegal,
+    marketing: esMarketing,
+    modals: esModals,
     nav: esNav,
+    notifications: esNotifications,
+    offline: esOffline,
+    pricing: esPricing,
+    profile: esProfile,
+    profileDeveloper: esProfileDeveloper,
+    publicScans: esPublicScans,
+    repos: esRepos,
     result: esResult,
     scan: esScan,
+    scanForm: esScanForm,
+    shares: esShares,
+    support: esSupport,
+    teams: esTeams,
+    theme: esTheme,
+    tour: esTour,
+    unsubscribe: esUnsubscribe,
   },
   fr: {
+    aiChat: frAiChat,
+    attackSurface: frAttackSurface,
+    auth: frAuth,
+    badge: frBadge,
+    billing: frBilling,
+    browser: frBrowser,
     common: frCommon,
+    compare: frCompare,
+    cookie: frCookie,
     dashboard: frDashboard,
+    demo: frDemo,
+    domains: frDomains,
     email: frEmail,
+    emailAccount: frEmailAccount,
+    emailBilling: frEmailBilling,
+    emailDigest: frEmailDigest,
+    emailScan: frEmailScan,
+    emailSupport: frEmailSupport,
+    emailTeam: frEmailTeam,
+    errors: frErrors,
+    findingTranslation: frFindingTranslation,
     footer: frFooter,
+    history: frHistory,
+    host: frHost,
+    landing: frLanding,
     language: frLanguage,
     legal: frLegal,
+    marketing: frMarketing,
+    modals: frModals,
     nav: frNav,
+    notifications: frNotifications,
+    offline: frOffline,
+    pricing: frPricing,
+    profile: frProfile,
+    profileDeveloper: frProfileDeveloper,
+    publicScans: frPublicScans,
+    repos: frRepos,
     result: frResult,
     scan: frScan,
+    scanForm: frScanForm,
+    shares: frShares,
+    support: frSupport,
+    teams: frTeams,
+    theme: frTheme,
+    tour: frTour,
+    unsubscribe: frUnsubscribe,
   },
   ja: {
+    aiChat: jaAiChat,
+    attackSurface: jaAttackSurface,
+    auth: jaAuth,
+    badge: jaBadge,
+    billing: jaBilling,
+    browser: jaBrowser,
     common: jaCommon,
+    compare: jaCompare,
+    cookie: jaCookie,
     dashboard: jaDashboard,
+    demo: jaDemo,
+    domains: jaDomains,
     email: jaEmail,
+    emailAccount: jaEmailAccount,
+    emailBilling: jaEmailBilling,
+    emailDigest: jaEmailDigest,
+    emailScan: jaEmailScan,
+    emailSupport: jaEmailSupport,
+    emailTeam: jaEmailTeam,
+    errors: jaErrors,
+    findingTranslation: jaFindingTranslation,
     footer: jaFooter,
+    history: jaHistory,
+    host: jaHost,
+    landing: jaLanding,
     language: jaLanguage,
     legal: jaLegal,
+    marketing: jaMarketing,
+    modals: jaModals,
     nav: jaNav,
+    notifications: jaNotifications,
+    offline: jaOffline,
+    pricing: jaPricing,
+    profile: jaProfile,
+    profileDeveloper: jaProfileDeveloper,
+    publicScans: jaPublicScans,
+    repos: jaRepos,
     result: jaResult,
     scan: jaScan,
+    scanForm: jaScanForm,
+    shares: jaShares,
+    support: jaSupport,
+    teams: jaTeams,
+    theme: jaTheme,
+    tour: jaTour,
+    unsubscribe: jaUnsubscribe,
   },
   "pt-BR": {
+    aiChat: ptBRAiChat,
+    attackSurface: ptBRAttackSurface,
+    auth: ptBRAuth,
+    badge: ptBRBadge,
+    billing: ptBRBilling,
+    browser: ptBRBrowser,
     common: ptBRCommon,
+    compare: ptBRCompare,
+    cookie: ptBRCookie,
     dashboard: ptBRDashboard,
+    demo: ptBRDemo,
+    domains: ptBRDomains,
     email: ptBREmail,
+    emailAccount: ptBREmailAccount,
+    emailBilling: ptBREmailBilling,
+    emailDigest: ptBREmailDigest,
+    emailScan: ptBREmailScan,
+    emailSupport: ptBREmailSupport,
+    emailTeam: ptBREmailTeam,
+    errors: ptBRErrors,
+    findingTranslation: ptBRFindingTranslation,
     footer: ptBRFooter,
+    history: ptBRHistory,
+    host: ptBRHost,
+    landing: ptBRLanding,
     language: ptBRLanguage,
     legal: ptBRLegal,
+    marketing: ptBRMarketing,
+    modals: ptBRModals,
     nav: ptBRNav,
+    notifications: ptBRNotifications,
+    offline: ptBROffline,
+    pricing: ptBRPricing,
+    profile: ptBRProfile,
+    profileDeveloper: ptBRProfileDeveloper,
+    publicScans: ptBRPublicScans,
+    repos: ptBRRepos,
     result: ptBRResult,
     scan: ptBRScan,
+    scanForm: ptBRScanForm,
+    shares: ptBRShares,
+    support: ptBRSupport,
+    teams: ptBRTeams,
+    theme: ptBRTheme,
+    tour: ptBRTour,
+    unsubscribe: ptBRUnsubscribe,
   },
 };

@@ -12,10 +12,9 @@ import { ROUTES } from "./client-constants";
  * ("/api/v3/badge" also made the session routes badge/scans and badge/site
  * public), and middleware applied them before asking which space a path
  * belonged to. Which API paths need no credential is the route registry's
- * question (lib/api/route-registry.ts): exact templates for the new spaces,
- * and LEGACY_PUBLIC_API, the 3.9.1 entries verbatim, for the v3 routes that
- * have not moved yet. tests/lib/config/public-paths.test.ts keeps every
- * "/api" string out of this list.
+ * question (lib/api/route-registry.ts), answered with exact templates, and a
+ * v3 URL is judged as the route it aliases. tests/lib/config/public-paths.test.ts
+ * keeps every "/api" string out of this list.
  */
 export const PUBLIC_PATHS = [
   // ─── Root & Landing ────────────────────────────────────────────
@@ -93,6 +92,11 @@ export const PUBLIC_PATHS = [
   // Search Console then reports the sitemap as "is HTML" because it
   // followed the redirect and got the login page back instead of XML.
   "/sitemap.xml",
+  // seo-honest-lastmod serves the sitemap's stylesheet from public/. It is a
+  // file for a machine that the middleware matcher does not skip, so without
+  // this entry an anonymous request, every crawler's included, gets a 307 to
+  // /login: the bug this list has fixed four times.
+  "/sitemap.css",
   "/robots.txt",
 
   // ─── AEO / GEO Files ─────────────────────────────────────────────

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { pageMetadata } from "@/lib/seo/metadata";
+import { clampText, pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { SeoPageShell, Breadcrumbs, ScanCta } from "@/lib/seo/seo-ui";
 import { CHEAPEST_PAID, getAllAlternatives } from "@/lib/seo/alternatives";
@@ -24,7 +23,10 @@ const NAMES =
 
 export const metadata: Metadata = pageMetadata({
   title: "Open-Source Scanner Alternatives Compared",
-  description: `How ${APP_NAME}, an open-source GPL-3.0 scanner, compares to ${NAMES}. Honest, factual comparisons.`,
+  // Clamped because the name list grows with the data.
+  description: clampText(
+    `How ${APP_NAME}, an open-source GPL-3.0 scanner, compares to ${NAMES}.`,
+  ),
   path: "/alternatives",
   keywords: [
     "vulnerability scanner alternatives",
@@ -35,7 +37,6 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function AlternativesIndexPage() {
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Alternatives", path: "/alternatives" },
@@ -43,7 +44,7 @@ export default async function AlternativesIndexPage() {
 
   return (
     <SeoPageShell>
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <Breadcrumbs items={breadcrumb} />
@@ -55,8 +56,8 @@ export default async function AlternativesIndexPage() {
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
             {APP_NAME} is an open-source, GPL-3.0 web vulnerability scanner you
             can self-host. Here is an honest look at where it fits next to the
-            better-known commercial tools. No invented competitor prices, no
-            disparagement.
+            better-known commercial tools and the free ones. No invented
+            competitor prices, no disparagement.
           </p>
           {/* Its own paragraph on purpose: the features-knowledge compiler
               quotes the one under the h1, and discards it whole if it holds an
@@ -80,13 +81,13 @@ export default async function AlternativesIndexPage() {
                 key={alt.slug}
                 href={`/alternatives/${alt.slug}`}
                 className={cn(
-                  "group flex items-start justify-between gap-4 rounded-lg border border-border/60 bg-card p-5 hover:border-primary/40 transition-colors",
+                  "group flex items-start justify-between gap-4 rounded-xl border border-border bg-card p-5 hover:border-primary/40 transition-colors",
                   focus.ring,
                 )}
               >
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-2 flex-wrap">
-                    <h2 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                    <h2 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
                       {APP_NAME} vs {alt.name}
                     </h2>
                     <span className="text-xs text-muted-foreground">

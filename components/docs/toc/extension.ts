@@ -13,4 +13,5 @@ export const toc: TocItem[] = [
   { id: "signed-in-pages", label: "Pages you're signed into" },
   { id: "settings", label: "Settings" },
   { id: "permissions", label: "Permissions and privacy" },
+  { id: "next", label: "Next" },
 ];

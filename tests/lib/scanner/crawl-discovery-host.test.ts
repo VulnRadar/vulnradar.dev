@@ -12,6 +12,7 @@ import {
   discoverPages,
   collectSitemapUrls,
 } from "@/lib/scanner/crawl-discovery";
+import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 
 /**
  * A response that reports `finalUrl` as where it landed. `Response.url` is a
@@ -180,5 +181,49 @@ describe("collectSitemapUrls: the host a response reports", () => {
       "https://example.com/pricing",
       "https://example.com/docs",
     ]);
+  });
+});
+
+describe("discoverPages: the start page's spelling", () => {
+  it.each([
+    [
+      "a trailing slash",
+      "https://example.com/blog/",
+      "https://example.com/blog",
+    ],
+    ["a fragment", "https://example.com/blog#top", "https://example.com/blog"],
+    ["a bare root", "https://example.com", "https://example.com/"],
+  ])("lists a start URL with %s once", async (_label, start, canonical) => {
+    // A link back to the start page is canonicalised on the way in, so the raw
+    // start spelling listed beside it was the same page twice: scanned,
+    // charged and saved twice.
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith("/robots.txt") || url.endsWith("/sitemap.xml")) {
+        return reply("", url, { status: 404 });
+      }
+      return reply(
+        '<a href="/blog/">Blog</a><a href="/blog">Blog</a><a href="/blog#x">Blog</a><a href="/about">About</a>',
+        url,
+      );
+    });
+
+    const pages = await discoverPages(start, SETTINGS);
+
+    expect(pages[0]).toBe(canonical);
+    expect(new Set(pages).size).toBe(pages.length);
+    expect(pages).toContain("https://example.com/about");
+  });
+
+  it("sends the crawler User-Agent built from the scanner's product token", async () => {
+    mockSafeFetch.mockImplementation(async (url: string) =>
+      reply("", url, { status: 404 }),
+    );
+    await discoverPages("https://example.com/", SETTINGS);
+    const sent = mockSafeFetch.mock.calls.map(
+      ([, init]) =>
+        new Headers((init as RequestInit).headers).get("user-agent") ?? "",
+    );
+    expect(sent.length).toBeGreaterThan(0);
+    for (const ua of sent) expect(ua).toBe(`${SCANNER_UA_PRODUCT} (Crawler)`);
   });
 });

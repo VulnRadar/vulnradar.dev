@@ -13,8 +13,12 @@ vi.mock("@/lib/ui/clipboard", () => ({
   copyToClipboard: (text: string) => copyToClipboard(text),
 }));
 
-import { CodeBlock, stripShellPrompt } from "@/components/docs/docs-code-block";
+import {
+  CodeBlockFrame as CodeBlock,
+  stripShellPrompt,
+} from "@/components/docs/docs-code-frame";
 import { DocsCodeTabs } from "@/components/docs/docs-code-tabs";
+import { DocsCodeTabsShell } from "@/components/docs/docs-code-tabs-shell";
 import { DocsTabs } from "@/components/docs/docs-tabs";
 
 afterEach(cleanup);
@@ -89,13 +93,21 @@ describe("CodeBlock", () => {
 });
 
 const tabs = [
-  { id: "curl", label: "cURL", language: "bash", code: "curl it" },
-  { id: "python", label: "py", language: "python", code: "python it" },
+  {
+    id: "curl",
+    label: "curl",
+    content: <CodeBlock code="curl it" language="bash" />,
+  },
+  {
+    id: "python",
+    label: "Python",
+    content: <CodeBlock code="python it" language="python" />,
+  },
 ];
 
-describe("DocsCodeTabs", () => {
+describe("DocsCodeTabsShell", () => {
   it("renders every panel, hiding the inactive ones", () => {
-    const { container } = render(<DocsCodeTabs tabs={tabs} />);
+    const { container } = render(<DocsCodeTabsShell tabs={tabs} />);
     const panels = [...container.querySelectorAll('[role="tabpanel"]')];
     expect(panels).toHaveLength(2);
     expect(panels[0].hasAttribute("hidden")).toBe(false);
@@ -103,8 +115,8 @@ describe("DocsCodeTabs", () => {
     expect(container.textContent).toContain("python it");
   });
 
-  it("uses the fixed language labels, whatever the call site typed", () => {
-    render(<DocsCodeTabs tabs={tabs} />);
+  it("names its tabs as given", () => {
+    render(<DocsCodeTabsShell tabs={tabs} />);
     expect(screen.getByRole("tab", { name: "curl" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Python" })).toBeTruthy();
   });
@@ -112,8 +124,8 @@ describe("DocsCodeTabs", () => {
   it("switches every tab set in the group and remembers it", () => {
     const { container } = render(
       <>
-        <DocsCodeTabs tabs={tabs} group="lang" />
-        <DocsCodeTabs tabs={tabs} group="lang" />
+        <DocsCodeTabsShell tabs={tabs} group="lang" />
+        <DocsCodeTabsShell tabs={tabs} group="lang" />
       </>,
     );
     fireEvent.click(screen.getAllByRole("tab", { name: "Python" })[0]);
@@ -131,7 +143,7 @@ describe("DocsCodeTabs", () => {
       .mockImplementation(() => {
         throw new Error("blocked");
       });
-    render(<DocsCodeTabs tabs={tabs} group="blocked-group" />);
+    render(<DocsCodeTabsShell tabs={tabs} group="blocked-group" />);
     expect(() =>
       fireEvent.click(screen.getByRole("tab", { name: "curl" })),
     ).not.toThrow();
@@ -139,7 +151,7 @@ describe("DocsCodeTabs", () => {
   });
 
   it("moves with the arrow keys", () => {
-    render(<DocsCodeTabs tabs={tabs} />);
+    render(<DocsCodeTabsShell tabs={tabs} />);
     fireEvent.keyDown(screen.getByRole("tab", { name: "curl" }), {
       key: "ArrowRight",
     });
@@ -164,5 +176,20 @@ describe("DocsTabs", () => {
     expect(
       container.querySelectorAll('[role="tabpanel"][hidden]'),
     ).toHaveLength(1);
+  });
+});
+
+describe("DocsCodeTabs", () => {
+  it("uses the fixed language labels, whatever the call site typed", () => {
+    const element = DocsCodeTabs({
+      tabs: [
+        { id: "curl", label: "cURL", language: "bash", code: "curl it" },
+        { id: "python", label: "py", language: "python", code: "python it" },
+      ],
+    });
+    const labels = element.props.tabs.map(
+      (tab: { label: string }) => tab.label,
+    );
+    expect(labels).toEqual(["curl", "Python"]);
   });
 });

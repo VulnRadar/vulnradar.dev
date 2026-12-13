@@ -1,5 +1,6 @@
 import type { ScanResult } from "@/lib/scanner/types";
 import { pluralize } from "@/lib/ui/plural";
+import { UNREADABLE_AI_KEY_MESSAGE } from "@/lib/ai/unreadable-key";
 import type { AiReviewCoverage, GithubScanOutcome } from "./types";
 
 /**
@@ -15,8 +16,10 @@ export function parseGithubScanResponse(
     ref,
     filesScanned,
     filesSkippedByCaps,
+    treeTruncated,
     aiTokensUsed,
     aiReviewSkipped,
+    aiReviewKeyUnreadable,
     aiReviewDisabled,
     aiReviewStoppedAtBudget,
     aiReviewStoppedAtRunCap,
@@ -29,9 +32,15 @@ export function parseGithubScanResponse(
     scanHistoryId: typeof scanHistoryId === "number" ? scanHistoryId : null,
     ref: typeof ref === "string" ? ref : "",
     filesScanned: Number(filesScanned) || 0,
-    filesSkippedByCaps: Number(filesSkippedByCaps) || 0,
+    // A number only: 3.9.x sent a boolean here, which Number() reads as 1.
+    filesSkippedByCaps:
+      typeof filesSkippedByCaps === "number" && filesSkippedByCaps > 0
+        ? filesSkippedByCaps
+        : 0,
+    treeTruncated: treeTruncated === true,
     aiTokensUsed: Number(aiTokensUsed) || 0,
     aiReviewSkipped: aiReviewSkipped === true,
+    aiReviewKeyUnreadable: aiReviewKeyUnreadable === true,
     aiReviewDisabled: aiReviewDisabled === true,
     aiReviewStoppedAtBudget: aiReviewStoppedAtBudget === true,
     aiReviewStoppedAtRunCap: aiReviewStoppedAtRunCap === true,
@@ -160,7 +169,9 @@ export function aiReviewNotice(
       kind: "skipped",
       title: "AI review did not run",
       paragraphs: [
-        "No AI provider is configured, yours or this server's, so no file got an AI review.",
+        outcome.aiReviewKeyUnreadable
+          ? UNREADABLE_AI_KEY_MESSAGE
+          : "No AI provider is configured, yours or this server's, so no file got an AI review.",
         patternLine,
       ],
       filesReviewed: 0,

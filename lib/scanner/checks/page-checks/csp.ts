@@ -274,7 +274,7 @@ export const cspChecks: PageCheck[] = [
     title:
       "X-Frame-Options and CSP frame-ancestors give contradictory framing rules",
     category: "headers",
-    severity: "high",
+    severity: "low",
     method: "header-value",
     confidence: 90,
     description:
@@ -282,7 +282,7 @@ export const cspChecks: PageCheck[] = [
     riskImpact:
       "Every browser that supports CSP frame-ancestors (all current major browsers) ignores X-Frame-Options entirely once frame-ancestors is present, per the Content Security Policy specification. A restrictive X-Frame-Options paired with a permissive frame-ancestors looks protected to a header-only scanner but is actually framable in every modern browser.",
     explanation:
-      "Detected by comparing the two values directly: X-Frame-Options is read as restrictive when it is DENY or SAMEORIGIN, and frame-ancestors is read as permissive when it names an origin other than the page's own (a wildcard, or a specific third-party origin either one contradicts a DENY/SAMEORIGIN promise). 'self' and the page's own origin written out in full are the same policy, so neither counts as a contradiction.",
+      "Detected by comparing the two values directly: X-Frame-Options is read as restrictive when it is DENY or SAMEORIGIN, and frame-ancestors is read as permissive when it names an origin other than the page's own (a wildcard, or a specific third-party origin either one contradicts a DENY/SAMEORIGIN promise). 'self' and the page's own origin written out in full are the same policy, so neither counts as a contradiction. When every other source is a named https origin the finding is informational, since that is a deliberate partner allow-list with X-Frame-Options kept as a legacy fallback; a wildcard, a bare scheme or a plain http origin is reported as low.",
     fixSteps: [
       "Make frame-ancestors the source of truth and set it to the intended policy ('none' or 'self').",
       "Keep X-Frame-Options as a fallback for the small number of legacy browsers without frame-ancestors support, but state the same policy there, not a stricter one that CSP silently overrides.",
@@ -321,7 +321,7 @@ export const cspChecks: PageCheck[] = [
       // and this check used to call every one of them a high-severity
       // contradiction because it only recognised the literal token 'self'.
       const ownHost = ctx.hostname.toLowerCase();
-      const foreign = faValues.filter((s) => {
+      const foreignSources = faValues.filter((s) => {
         if (s === "'self'") return false;
         const host = s
           .replace(/^'|'$/g, "")
@@ -330,8 +330,15 @@ export const cspChecks: PageCheck[] = [
           .replace(/\/.*$/, "");
         return host !== ownHost;
       });
-      if (foreign.length === 0) return null;
+      if (foreignSources.length === 0) return null;
+      // A partner allow-list of named https origins is a deliberate policy
+      // with XFO kept as a legacy fallback, so it is a note. A wildcard, a
+      // bare scheme or an http origin is the real contradiction.
+      const namedHttpsOnly = foreignSources.every((s) =>
+        /^https:\/\/[a-z0-9.-]+(:\d+)?(\/.*)?$/.test(s),
+      );
       return {
+        severity: namedHttpsOnly ? "info" : "low",
         evidence: `X-Frame-Options: ${xfo} looks restrictive, but CSP frame-ancestors permits ${frameAncestors.join(" ")}, and frame-ancestors is what browsers actually enforce.`,
         excerpts: [
           excerpt("X-Frame-Options", xfo),

@@ -133,8 +133,9 @@ export const ApiResponse = {
   tooManyRequests: (
     message = "Rate limit exceeded. Please slow down your requests.",
     retryAfter?: number,
+    meta?: Record<string, unknown>,
   ) => {
-    const response = legacyError(message, 429);
+    const response = legacyError(message, 429, meta);
     if (retryAfter) {
       response.headers.set("Retry-After", String(retryAfter));
     }
@@ -163,7 +164,11 @@ export function isValidEmailAddress(email: unknown): email is string {
     // NEL is not in the whitespace class and would otherwise pass as part of
     // an address.
     // oxlint-disable-next-line no-control-regex -- refusing control characters is the point
-    /[\s\u0000-\u001f\u007f-\u009f]/.test(email)
+    /[\s\u0000-\u001f\u007f-\u009f]/.test(email) ||
+    // RFC 5322 allows these only inside a quoted local part. Unquoted, a
+    // mailer that splits address lists reads "a,b@x.test" as two recipients
+    // and "<a@x.test>" as a display name, so a quoted local part goes too.
+    /[()<>[\]:;,"\\]/.test(email)
   ) {
     return false;
   }

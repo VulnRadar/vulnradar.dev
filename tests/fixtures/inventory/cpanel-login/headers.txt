@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+Date: Sat, 31 Oct 2026 20:00:00 GMT
+Server: cpsrvd/11.110.0.97
+Content-Type: text/html; charset="utf-8"
+Set-Cookie: cprelogin=no; HttpOnly; path=/; port=2083; secure
+Set-Cookie: cpsession=%3aexample%3axxxxxxxxxxxxxxxx; HttpOnly; path=/; port=2083; secure
+Cache-Control: no-cache, no-store, must-revalidate

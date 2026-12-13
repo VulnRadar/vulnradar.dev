@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { X, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { PaginationControl } from "@/components/ui/pagination-control";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { pluralize } from "@/lib/ui/plural";
 import {
   type Member,
   type MemberScan,
@@ -27,6 +28,32 @@ interface TeamMemberScansProps {
   onPageSizeChange: (s: number) => void;
 }
 
+// /history opens either id, but the public one is what it keeps in the address
+// bar, so links carry it when they can.
+const scanParam = (scan: MemberScan): string | number =>
+  scan.public_id ?? scan.id;
+
+/** One scan row's box, shared by the row and its skeleton. */
+const ROW = "flex min-h-[60px] items-center gap-3 px-4 py-2.5";
+
+function ScansSkeleton() {
+  return (
+    <SkeletonRegion label="Loading scans">
+      <div className="divide-y divide-border/50">
+        {["55%", "40%", "62%"].map((w, i) => (
+          <div key={i} className={ROW}>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <SkeletonBlock width={w} height={20} />
+              <SkeletonBlock width="30%" height={16} />
+            </div>
+            <SkeletonBlock width={72} height={32} />
+          </div>
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}
+
 export function TeamMemberScans({
   member,
   scans,
@@ -40,19 +67,25 @@ export function TeamMemberScans({
   onPageChange,
   onPageSizeChange,
 }: TeamMemberScansProps) {
-  // bg-muted/20, not bg-card: this panel is a drill-down opened from a row of
-  // the members panel above it, so it reads as subordinate to it rather than
-  // as a fourth peer of identical weight.
+  const label = member.name || member.email;
+  // The nested tone: this panel is a drill-down opened from a row of the
+  // members panel above it, so it reads as subordinate rather than as a peer.
   return (
-    <div className="overflow-hidden rounded-xl border border-border/50 bg-muted/20">
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
+    <section
+      data-skeleton-section="member-scans"
+      className="overflow-hidden rounded-xl border border-border/50 bg-card/50"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-border/50 px-4 py-3.5">
         <div className="min-w-0">
-          <p className="text-sm font-medium truncate">
-            {member.name || member.email}&apos;s scans
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {scans.length} scan{scans.length !== 1 && "s"} total
-          </p>
+          <h2 className="truncate text-base font-semibold tracking-tight text-foreground">
+            {label}&apos;s scans
+          </h2>
+          {/* While loading the count is not known yet, so it is not stated. */}
+          {!loading && !loadError && (
+            <p className="text-xs text-muted-foreground">
+              {pluralize(scans.length, "scan")} total
+            </p>
+          )}
         </div>
         <Button
           variant="ghost"
@@ -61,27 +94,12 @@ export function TeamMemberScans({
           onClick={onClose}
           aria-label="Close member scans"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
       {loading ? (
-        <div
-          className="divide-y divide-border"
-          role="status"
-          aria-live="polite"
-          aria-label="Loading scans"
-        >
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 px-5 py-3">
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-              <Skeleton className="h-8 w-16 rounded-md shrink-0" />
-            </div>
-          ))}
-        </div>
+        <ScansSkeleton />
       ) : loadError ? (
         <div className="py-12 text-center px-5" role="alert">
           <p className="text-sm text-destructive">{loadError}</p>
@@ -89,50 +107,41 @@ export function TeamMemberScans({
       ) : scans.length === 0 ? (
         <div className="py-12 text-center px-5">
           <p className="text-sm text-muted-foreground">
-            {member.name || member.email} has not run a scan under this team
-            yet. Scans they start while signed in show up here.
+            {label} has not run a scan under this team yet. Scans they start
+            while signed in show up here.
           </p>
         </div>
       ) : (
         <>
-          <div className="divide-y divide-border">
+          <ul className="divide-y divide-border/50">
             {paginatedScans.map((scan) => (
-              <div
-                key={scan.id}
-                className="flex items-center gap-3 px-5 py-3 hover:bg-muted/30 transition-colors"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate font-mono">
+              <li key={scan.id} className={ROW}>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-mono text-sm font-semibold text-foreground">
                     {scan.url}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatRelativeTime(new Date(scan.scanned_at))} ·{" "}
-                    {scan.findings_count} issue
-                    {scan.findings_count !== 1 && "s"}
+                    {formatRelativeTime(new Date(scan.scanned_at))},{" "}
+                    {pluralize(scan.findings_count, "issue")}
                   </p>
                 </div>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  className="gap-1.5 shrink-0"
+                  className="h-11 gap-1.5 shrink-0 sm:h-8"
                   asChild
                 >
-                  {/* /history selects a scan from ?scan=, never from the
-                        hash: the old `#${scan.id}` link dropped the user on
-                        the unfiltered history list with no indication of what
-                        had happened. The numeric primary key is fine here,
-                        because lib/history/resolve-scan.ts matches an
-                        all-digits param against the legacy id as well as the
-                        opaque public_id. */}
-                  <Link href={`/history?scan=${scan.id}`}>
+                  {/* /history selects a scan from ?scan=, by the public id it
+                      keeps in its address bar. */}
+                  <Link href={`/history?scan=${scanParam(scan)}`}>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     View
-                    <ExternalLink className="h-3 w-3" />
                   </Link>
                 </Button>
-              </div>
+              </li>
             ))}
-          </div>
-          <div className="p-4 border-t border-border">
+          </ul>
+          <div className="border-t border-border/50 p-4">
             <PaginationControl
               currentPage={page}
               totalPages={totalPages}
@@ -147,6 +156,6 @@ export function TeamMemberScans({
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }

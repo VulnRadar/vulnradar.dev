@@ -1,42 +1,32 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import {
   Loader2,
   Search,
-  ArrowRight,
-  Zap,
-  Globe,
   ListChecks,
-  Check,
   X,
-  ListFilter,
-  Crosshair,
-  Lock,
-  Camera,
-  Network,
   FileJson,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { cn } from "@/lib/ui/utils";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 import { toggles } from "@/lib/ui/animations";
 import { tourAnchor } from "@/lib/tour/anchors";
 import type { Category, ScanStatus } from "@/lib/scanner/types";
-import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import {
-  ACTIVE_PROBE_OPTIONS,
-  ACTIVE_PROBE_IDS,
-  activeProbeScanner,
+  CHECK_FAMILIES,
+  autoDisableFamilies,
+  buildScanSelection,
+  isProbeOnlyTarget,
+  looksLikeDomain,
+  looksLikeIp,
+} from "@/components/scanner/scan-target";
+import {
   parseActiveProbeIds,
   type ActiveProbeId,
 } from "@/lib/scanner/active-probe-catalog";
@@ -47,14 +37,31 @@ import {
 } from "@/lib/ui/url-state";
 import { buildScanFormQuery } from "@/components/scanner/scan-form-query";
 import {
+  TARGET_TYPES,
+  isTargetType,
+  type TargetType,
+} from "@/components/scanner/target-type";
+import { useTargetTypeName } from "@/components/scanner/use-target-type-name";
+import { parsePrefillUrl } from "@/components/scanner/scan-form-prefill";
+import {
   InlineAuthForm,
   type InlineAuthFormHandle,
   type InlineAuthValue,
 } from "@/components/scanner/inline-auth-form";
 import {
+  changedOptions,
+  OPTIONS_COPY,
+  type ChangedOptionId,
+} from "@/components/scanner/scan-options";
+import { ScanOptionsPanel } from "@/components/scanner/scan-options-panel";
+import {
+  PHONE_QUERY,
+  useMediaQuery,
+} from "@/components/shared/use-media-query";
+import {
   API,
   BULK_SCAN_CLIENT_URL_LIMIT,
-  ROUTES,
+  SCAN_AUTH,
 } from "@/lib/config/client-constants";
 import { classifyScanTarget } from "@/lib/scanner/scan-target-classify";
 import { scanFormPrivacy } from "@/lib/scanner/scan-form-privacy";
@@ -65,125 +72,12 @@ import { useVerifiedDomains } from "@/lib/hooks/use-verified-domains";
 import { hostFromScanTarget } from "@/lib/domains/covering";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { plural } from "@/lib/ui/plural";
 export type ScanMode = "quick" | "deep" | "bulk";
 export type { InlineAuthValue };
 
-interface CheckFamily {
-  id: Category;
-  label: string;
-  shortLabel: string;
-  /** Small subheading the popover groups this row under. Consecutive
-   *  entries sharing a group render one heading, not one per row. */
-  group: string;
-  /** Categories that are auto-disabled when URL is plain HTTP */
-  requiresTls?: boolean;
-}
-
-const CHECK_FAMILIES: readonly CheckFamily[] = [
-  {
-    id: "headers",
-    label: "Security headers",
-    shortLabel: "Headers",
-    group: "Transport",
-  },
-  {
-    id: "ssl",
-    label: "SSL certificate",
-    shortLabel: "SSL",
-    group: "Transport",
-    requiresTls: true,
-  },
-  {
-    id: "tls",
-    label: "TLS details",
-    shortLabel: "TLS",
-    group: "Transport",
-    requiresTls: true,
-  },
-  {
-    id: "cookies",
-    label: "Cookie security",
-    shortLabel: "Cookies",
-    group: "Transport",
-  },
-  {
-    id: "content",
-    label: "Content analysis",
-    shortLabel: "Content",
-    group: "Content & config",
-  },
-  {
-    id: "information-disclosure",
-    label: "Info disclosure",
-    shortLabel: "Info",
-    group: "Content & config",
-  },
-  {
-    id: "configuration",
-    label: "Configuration",
-    shortLabel: "Config",
-    group: "Content & config",
-  },
-  { id: "dns", label: "DNS records", shortLabel: "DNS", group: "Network" },
-  {
-    id: "email",
-    label: "Email security",
-    shortLabel: "Email",
-    group: "Network",
-  },
-  { id: "api", label: "API surface", shortLabel: "API", group: "Network" },
-  {
-    id: "code",
-    label: "Code (SAST)",
-    shortLabel: "Code",
-    group: "Code & supply chain",
-  },
-  {
-    id: "secrets-extended",
-    label: "Secrets",
-    shortLabel: "Secrets",
-    group: "Code & supply chain",
-  },
-  {
-    id: "vibe-code",
-    label: "AI code patterns",
-    shortLabel: "AI code",
-    group: "Code & supply chain",
-  },
-  {
-    id: "client-side",
-    label: "Client-side JS security",
-    shortLabel: "Client-side",
-    group: "Code & supply chain",
-  },
-  {
-    id: "supply-chain",
-    label: "Supply chain artifacts",
-    shortLabel: "Supply chain",
-    group: "Code & supply chain",
-  },
-  {
-    id: "host-validation",
-    label: "Host validation checks",
-    shortLabel: "Host validation",
-    group: "Code & supply chain",
-  },
-  {
-    id: "reputation",
-    label: "Threat reputation",
-    shortLabel: "Reputation",
-    group: "Network",
-  },
-];
-
-/** Copy shown above the nine active-probe toggles. These submit real
- *  requests to the target rather than only reading its responses, so they are
- *  their own opt-in group (never in CHECK_FAMILIES, never on by default) and
- *  the API holds every one of them to the verified-domain-ownership gate. */
-const ACTIVE_PROBE_GROUP = "Active probing (writes to target)";
-
 export interface ScanFormPayload {
+  /** As typed, minus any scheme the scanner does not speak. An explicit
+   *  http:// or https:// is kept: it decides which one the scan uses. */
   url: string;
   mode: ScanMode;
   /** Selected check-family category ids plus any `active-probes:<id>` probe
@@ -211,6 +105,10 @@ export interface ScanFormPayload {
    *  same verified-domain-ownership gate as active probing. Single-target
    *  scans only (quick/deep). */
   portScan?: boolean;
+  /** From the "Target type" choice. Only present when the person picked a
+   *  type: Auto-detect (the default) sends nothing, so the scanner classifies
+   *  the target itself. Quick and deep scans only; a bulk run never has one. */
+  targetType?: TargetType;
 }
 
 interface ScanFormProps {
@@ -256,68 +154,6 @@ const FOCUS_RING =
  *  not a spec, and JSON.parse on it would lock the tab up. */
 const SPEC_MAX_BYTES = 5 * 1024 * 1024;
 
-const DOMAIN_REGEX =
-  /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*(\.[a-zA-Z]{2,})?(:\d+)?(\/.*)?$/;
-
-const IPV4_REGEX =
-  /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d?\d)(?::\d+)?(?:\/.*)?$/;
-
-function normalizeInput(input: string): string {
-  return input
-    .trim()
-    .replace(/^(?:https?|wss?|ftps?|sftp):\/\//i, "")
-    .replace(/\/+$/, "");
-}
-
-function looksLikeDomain(input: string): boolean {
-  if (!input) return false;
-  const cleaned = normalizeInput(input);
-  if (!cleaned) return false;
-  if (!cleaned.includes(".")) return false;
-  return DOMAIN_REGEX.test(cleaned);
-}
-
-function looksLikeIp(input: string): boolean {
-  if (!input) return false;
-  const cleaned = normalizeInput(input);
-  return IPV4_REGEX.test(cleaned);
-}
-
-/**
- * Inspect the URL and decide which check families are auto-disabled.
- *
- *   http://example.com     -> no TLS, no SSL
- *   example.com (no scheme) -> assume https -> all on
- *   raw IPv4                -> no HTTP checks (DNS/email only)
- */
-function autoDisableFamilies(rawUrl: string): Set<Category> {
-  const disabled = new Set<Category>();
-  if (/^http:\/\//i.test(rawUrl.trim())) {
-    disabled.add("ssl");
-    disabled.add("tls");
-  }
-  if (looksLikeIp(rawUrl)) {
-    // Raw IPs: web checks (headers, ssl, tls, cookies, content, info,
-    // configuration, code, secrets, api) all need a hostname + HTTP
-    // context. Leave dns + email as best-effort.
-    disabled.add("headers");
-    disabled.add("ssl");
-    disabled.add("tls");
-    disabled.add("cookies");
-    disabled.add("content");
-    disabled.add("information-disclosure");
-    disabled.add("configuration");
-    disabled.add("code");
-    disabled.add("secrets-extended");
-    disabled.add("api");
-  }
-  return disabled;
-}
-
-function isProbeOnlyTarget(rawUrl: string): boolean {
-  return looksLikeIp(rawUrl);
-}
-
 function parseModeFromQuery(raw: string | null): ScanMode {
   if (raw === "deep" || raw === "bulk") return raw;
   return "quick";
@@ -334,7 +170,7 @@ export function ScanForm({
 }: ScanFormProps) {
   const { me, isLoading: authLoading } = useAuth();
   // The caller's real, admin-configurable bulk-scan cap (see
-  // app/api/v3/auth/me/route.ts), not a flat constant -- this is exactly
+  // app/api/internal/auth/me/route.ts), not a flat constant -- this is exactly
   // the number the pricing page advertises per plan (5/10/25/100), so it
   // must be the one the UI actually enforces.
   // Whether that real cap has actually arrived. The fallback below is a safe
@@ -349,7 +185,21 @@ export function ScanForm({
       ? BULK_URL_UNLIMITED_CEILING
       : me.bulkScanUrls;
   const t = useTranslations("scan");
-  const [url, setUrl] = useState(initialUrl ?? "");
+  const tf = useTranslations("scanForm");
+  // ?scan= (initialUrl) wins; otherwise ?url=, which the demo's sign-up link
+  // carries. Read after mount like the params below, so hydration matches.
+  const [url, setUrl] = useQuerySeededState<string>(
+    () => initialUrl ?? parsePrefillUrl(getQueryParam("url")) ?? "",
+    initialUrl ?? "",
+  );
+  const submitRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // A target handed over by link puts the next action under the cursor
+    // instead of starting it.
+    if (!initialUrl && parsePrefillUrl(getQueryParam("url"))) {
+      submitRef.current?.focus();
+    }
+  }, [initialUrl]);
   const [error, setError] = useState("");
   // Set when the entered URL isn't a useful target (a search engine / results
   // page). We don't block -- the user can scan anyway -- we just warn first.
@@ -363,7 +213,7 @@ export function ScanForm({
     () => parseModeFromQuery(getQueryParam("mode")),
     parseModeFromQuery(null),
   );
-  // POST /api/v3/scan/bulk refuses every request when FEATURE_BULK_SCANS is
+  // POST /api/v4/scan/bulk refuses every request when FEATURE_BULK_SCANS is
   // off, so the Bulk tab was a mode you could select, paste a hundred URLs
   // into, and only then be told about. The flag stands in at its compiled
   // build-time default until the live config lands, which is the value the
@@ -394,17 +244,13 @@ export function ScanForm({
     () => new Set(parseActiveProbeIds(getQueryParam("active_probes"))),
     new Set(),
   );
-  const [scannersOpen, setScannersOpen] = useState(false);
-  const [activeProbesOpen, setActiveProbesOpen] = useState(false);
-
-  // Close-on-page-scroll (the iOS momentum-scroll hitch fix these two panels
-  // originally needed) now lives in the shared Popover wrapper
-  // (components/ui/popover.tsx via lib/ui/use-close-on-scroll.ts), so every
-  // popover in the app behaves this way and this no longer needs a bespoke
-  // effect here.
+  // The Options panel: inline under the form from sm up, a bottom sheet on a
+  // phone. One flag drives whichever one this screen shows.
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [bulkUrls, setBulkUrls] = useState("");
   const [bulkError, setBulkError] = useState("");
-  // POST /api/v3/scan/import-spec turns an OpenAPI 3, Swagger 2, or Postman
+  // POST /api/internal/scan/import-spec turns an OpenAPI 3, Swagger 2, or Postman
   // document into a list of scan targets. It shipped with no caller at all, so
   // the only way to reach it was curl (AUDIT-011#drift-21). The bulk tab is
   // where its output belongs: it produces exactly the one-URL-per-line list
@@ -477,6 +323,18 @@ export function ScanForm({
     false,
   );
 
+  // "Target type": null is Auto-detect. Seeded from ?type= so "Scan again as
+  // <type>" on a result lands here with the type already picked. Not mirrored
+  // back into the URL like the options above: it is a one-off hand-over.
+  const [targetType, setTargetType] = useQuerySeededState<TargetType | null>(
+    () => {
+      const raw = getQueryParam("type");
+      return isTargetType(raw) ? raw : null;
+    },
+    null,
+  );
+  const typeName = useTargetTypeName();
+
   // Whether the target typed above is covered by a domain this account has
   // verified. A hint, not a gate: the API re-checks against the database and
   // that is what actually refuses the work. It exists because the refusal
@@ -523,7 +381,7 @@ export function ScanForm({
 
   useEffect(() => {
     // Authenticated scanning is single-URL only (see
-    // app/api/v3/scan/authenticated/route.ts), so it has no business
+    // app/api/v4/scan/authenticated/route.ts), so it has no business
     // living on past a switch to bulk mode. Collapsing wipes every field,
     // not just the parent's copy of the built payload.
     if (mode === "bulk") authFormRef.current?.reset();
@@ -540,7 +398,6 @@ export function ScanForm({
   );
   const totalFamilies = CHECK_FAMILIES.length;
   const activeProbeCount = selectedActiveProbes.size;
-  const totalActiveProbes = ACTIVE_PROBE_OPTIONS.length;
 
   useEffect(() => {
     // scanner: always set ?mode=... so the URL reflects the current
@@ -604,7 +461,7 @@ export function ScanForm({
     e.preventDefault();
     setError("");
     if (!looksLikeDomain(url) && !looksLikeIp(url)) {
-      setError("Enter a valid domain or IPv4 address.");
+      setError(tf("errInvalidTarget"));
       return;
     }
     // Warn (but don't block) before scanning a non-target like a search engine
@@ -612,9 +469,7 @@ export function ScanForm({
     // directly, so reaching here with a warning already showing still proceeds.
     const classification = classifyScanTarget(url);
     if (!classification.scannable && targetWarning === null) {
-      setTargetWarning(
-        classification.reason ?? "This may not be a useful scan target.",
-      );
+      setTargetWarning(classification.reason ?? tf("warnFallback"));
       return;
     }
     dispatchScan();
@@ -622,28 +477,13 @@ export function ScanForm({
 
   function dispatchScan() {
     setTargetWarning(null);
-    const familyList = CHECK_FAMILIES.map((f) => f.id).filter(
-      (id) => enabledFamilies.has(id) && !autoDisabled.has(id),
-    );
-    // Each selected active probe rides in `scanners` as its own
-    // `active-probes:<id>` selector, so the engine runs exactly the probes
-    // picked (see lib/scanner/active-probe-catalog.ts). These are opt-in and
-    // never implied by an omitted filter.
-    const activeProbeSelectors = ACTIVE_PROBE_IDS.filter((id) =>
-      selectedActiveProbes.has(id),
-    ).map(activeProbeScanner);
-    // Omitting `scanners` means "run every default category" server-side (see
-    // async-checks.ts's buildBranches), which never includes any active
-    // probe. So the filter can only be omitted when every family is enabled
-    // AND no active probe is selected -- any active-probe pick needs an
-    // explicit list to tell the server to run it.
-    const scanners: string[] | undefined =
-      activeProbeSelectors.length === 0 &&
-      familyList.length === CHECK_FAMILIES.length
-        ? undefined
-        : [...familyList, ...activeProbeSelectors];
+    const { url: target, scanners } = buildScanSelection({
+      rawUrl: url,
+      enabledFamilies,
+      selectedActiveProbes,
+    });
     onScan({
-      url: normalizeInput(url),
+      url: target,
       mode,
       scanners,
       auth: authValue ?? undefined,
@@ -652,6 +492,7 @@ export function ScanForm({
       isPublic: privacy.isPublic,
       captureScreenshot,
       portScan,
+      ...(targetType && !authScanDropsExtras ? { targetType } : {}),
     });
     // The one request this login material was for has just been built and
     // handed off above. Wipe it immediately: nothing here survives a
@@ -667,23 +508,23 @@ export function ScanForm({
       .map((u) => u.trim())
       .filter(Boolean);
     if (lines.length === 0) {
-      setBulkError("Enter at least one URL.");
+      setBulkError(tf("bulkErrNone"));
       return;
     }
     if (lines.length > bulkUrlLimit) {
       setBulkError(
-        `${lines.length} URLs entered. A bulk run takes at most ${bulkUrlLimit}.`,
+        tf("bulkErrTooMany", { count: lines.length, limit: bulkUrlLimit }),
       );
       return;
     }
     const invalid = lines.filter(
-      (u) =>
-        !u.match(/^https?:\/\//i) ||
-        !looksLikeDomain(u.replace(/^https?:\/\//i, "")),
+      (u) => !u.match(/^https?:\/\//i) || !looksLikeDomain(u),
     );
     if (invalid.length > 0) {
       setBulkError(
-        `Every line needs a full URL starting with http:// or https://. Fix: ${invalid.slice(0, 2).join(", ")}${invalid.length > 2 ? " and others" : ""}`,
+        tf(invalid.length > 2 ? "bulkErrFormatMore" : "bulkErrFormat", {
+          examples: invalid.slice(0, 2).join(", "),
+        }),
       );
       return;
     }
@@ -692,7 +533,7 @@ export function ScanForm({
 
   /**
    * Read a spec file the user picked, hand the parsed document to
-   * /api/v3/scan/import-spec, and merge the URLs it finds into the bulk list.
+   * /api/internal/scan/import-spec, and merge the URLs it finds into the bulk list.
    *
    * The document is parsed here and POSTed as JSON rather than sending a URL
    * for the server to fetch: that is the route's own reason for taking the
@@ -704,7 +545,7 @@ export function ScanForm({
     // A spec is a text document; anything this size is not one, and parsing it
     // would just freeze the tab.
     if (file.size > SPEC_MAX_BYTES) {
-      setBulkError("That file is too large to be an API spec (over 5 MB).");
+      setBulkError(tf("specTooLarge"));
       return;
     }
     setSpecImporting(true);
@@ -713,9 +554,7 @@ export function ScanForm({
       try {
         spec = JSON.parse(await file.text());
       } catch {
-        setBulkError(
-          "That file is not valid JSON. Export the spec as JSON (a YAML spec has to be converted first).",
-        );
+        setBulkError(tf("specNotJson"));
         return;
       }
       const res = await fetch(API.SCAN_IMPORT_SPEC, {
@@ -725,12 +564,12 @@ export function ScanForm({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBulkError(data?.error || "Could not read that spec.");
+        setBulkError(data?.error || tf("specFailed"));
         return;
       }
       const targets: string[] = Array.isArray(data.targets) ? data.targets : [];
       if (targets.length === 0) {
-        setBulkError("That spec declared no scannable URLs.");
+        setBulkError(tf("specEmpty"));
         return;
       }
       // Merged, not replaced: someone importing a second spec, or adding one
@@ -744,16 +583,16 @@ export function ScanForm({
       const added = merged.length - existing.length;
       setSpecNote(
         added === 0
-          ? `${data.format} spec read: every URL in it was already listed.`
-          : `Added ${added} URL${added === 1 ? "" : "s"} from a ${data.format} spec.`,
+          ? tf("specAllListed", { format: data.format })
+          : tf("specAdded", { added, format: data.format }),
       );
       if (merged.length > bulkUrlLimit) {
         setBulkError(
-          `That is ${merged.length} URLs. A bulk run takes at most ${bulkUrlLimit}, so trim the list before scanning.`,
+          tf("specTooMany", { count: merged.length, limit: bulkUrlLimit }),
         );
       }
     } catch {
-      setBulkError("Could not reach the server to read that spec.");
+      setBulkError(tf("specNetwork"));
     } finally {
       setSpecImporting(false);
       // Clear the input so picking the SAME file again still fires a change.
@@ -761,141 +600,138 @@ export function ScanForm({
     }
   }
 
-  const allFamiliesSelected = effectiveFamilies === totalFamilies;
   const trimmedUrl = url.trim();
   const isHttpScheme = /^http:\/\//i.test(trimmedUrl);
   const bulkCount = bulkUrls.split("\n").filter((u) => u.trim()).length;
 
+  const privacyHint = privacy.forcedByLogin
+    ? tf("privacyLogin")
+    : privacyPending
+      ? tf("privacyPending")
+      : privacy.keepPrivate === null
+        ? tf("privacyDefault")
+        : privacy.keepPrivate
+          ? tf("privacyPrivate")
+          : t("keepPrivateHint");
+
+  const modeHint =
+    mode === "quick"
+      ? t("modeQuickHint")
+      : mode === "deep"
+        ? t("modeDeepHint")
+        : bulkLimitKnown
+          ? tf("bulkHintLimit", { limit: bulkUrlLimit })
+          : tf("bulkHintNoLimit");
+
   let targetNote: string | null = null;
   if (probeOnly) {
-    targetNote = "IPv4 target. DNS runs, web checks need a hostname.";
+    targetNote = tf("noteIp");
   } else if (isHttpScheme) {
-    targetNote =
-      "Plain HTTP target. Certificate and TLS checks are skipped for this run.";
+    targetNote = tf("noteHttp");
   } else if (trimmedUrl && looksLikeDomain(trimmedUrl)) {
-    const extras: string[] = [];
-    if (activeProbeCount > 0) {
-      extras.push(
-        `${activeProbeCount} active ${plural(activeProbeCount, "probe")}`,
-      );
-    }
-    targetNote = `${effectiveFamilies} of ${totalFamilies} check families will run${
-      extras.length > 0 ? `, plus ${extras.join(" and ")}.` : "."
-    }`;
+    targetNote =
+      activeProbeCount > 0
+        ? tf("noteFamiliesProbes", {
+            enabled: effectiveFamilies,
+            total: totalFamilies,
+            probes: activeProbeCount,
+          })
+        : tf("noteFamilies", {
+            enabled: effectiveFamilies,
+            total: totalFamilies,
+          });
   }
+
+  // A bulk run takes the privacy choice and nothing else (no screenshot, no
+  // port sweep, no family list, no login), so only that one can be "changed"
+  // while Bulk is selected.
+  const optionState = {
+    keepPrivate: privacy.keepPrivate,
+    defaultPrivate,
+    forcedByLogin: privacy.forcedByLogin,
+    screenshot: mode !== "bulk" && captureScreenshot && !authScanDropsExtras,
+    ports: mode !== "bulk" && portScan && !portScanBlocked,
+    enabledFamilies: mode === "bulk" ? totalFamilies : enabledFamilies.size,
+    totalFamilies,
+    activeProbes: mode === "bulk" ? 0 : activeProbeCount,
+    signedIn: mode !== "bulk" && !!authValue,
+  };
+  const changed = changedOptions(optionState);
+  const resetOption = (id: ChangedOptionId) => {
+    if (id === "privacy") setPrivacyChoice(null);
+    else if (id === "screenshot") setCaptureScreenshot(false);
+    else if (id === "ports") setPortScan(false);
+    else if (id === "families") enableAllFamilies();
+    else if (id === "probes") setSelectedActiveProbes(new Set());
+    else authFormRef.current?.reset();
+  };
+
+  const optionsPanel = (
+    <ScanOptionsPanel
+      bulk={mode === "bulk"}
+      disabled={isScanning || isBulkScanning}
+      keepPrivate={privacy.keepPrivate ?? false}
+      onKeepPrivate={setPrivacyChoice}
+      privacyDisabled={privacyPending}
+      privacyHint={privacyHint}
+      screenshot={captureScreenshot}
+      onScreenshot={setCaptureScreenshot}
+      authDropsExtras={authScanDropsExtras}
+      ports={portScan}
+      onPorts={setPortScan}
+      portsBlocked={portScanBlocked}
+      portsHost={portScanHost}
+      enabledFamilies={enabledFamilies}
+      autoDisabledFamilies={autoDisabled}
+      effectiveFamilies={effectiveFamilies}
+      probeOnly={probeOnly}
+      onToggleFamily={toggleFamily}
+      onEnableAllFamilies={enableAllFamilies}
+      onDisableAllFamilies={resetAllFamilies}
+      selectedProbes={selectedActiveProbes}
+      onToggleProbe={toggleActiveProbe}
+    />
+  );
+
+  const bulkSubmit = (className: string) => (
+    <Button
+      type="submit"
+      form="scan-form-bulk"
+      size="lg"
+      disabled={isBulkScanning || !bulkUrls.trim()}
+      className={cn("h-11 gap-2 px-6", FOCUS_RING, className)}
+    >
+      {isBulkScanning ? (
+        <>
+          <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+          {tf("bulkQueuingButton", {
+            progress: bulkProgress
+              ? `${bulkProgress.current}/${bulkProgress.total}`
+              : "",
+          })}
+        </>
+      ) : (
+        <>
+          <ListChecks aria-hidden className="h-4 w-4" />
+          {tf("bulkStart")}
+        </>
+      )}
+    </Button>
+  );
 
   return (
     <div className="w-full">
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {/* Mode strip */}
-        <div
-          {...tourAnchor("scanModes")}
-          className="flex items-center gap-1 border-b border-border bg-muted/30 px-2 py-1.5"
-        >
-          {[
-            { id: "quick" as const, label: t("modeQuick"), icon: Zap },
-            { id: "deep" as const, label: t("modeDeep"), icon: Globe },
-            ...(featureBulkScans
-              ? [
-                  {
-                    id: "bulk" as const,
-                    label: t("modeBulk"),
-                    icon: ListChecks,
-                  },
-                ]
-              : []),
-          ].map(({ id, label, icon: Icon }) => {
-            const active = mode === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setMode(id)}
-                disabled={isScanning}
-                aria-pressed={active}
-                className={cn(
-                  `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium ${toggles.control}`,
-                  active
-                    ? "bg-card text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                  isScanning && "cursor-not-allowed opacity-50",
-                  FOCUS_RING,
-                )}
-              >
-                <Icon aria-hidden className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            );
-          })}
-          <span className="ml-auto hidden pr-1 text-[11px] text-muted-foreground sm:block">
-            {mode === "quick" && t("modeQuickHint")}
-            {mode === "deep" && t("modeDeepHint")}
-            {mode === "bulk" &&
-              (bulkLimitKnown
-                ? `Up to ${bulkUrlLimit} URLs, one per line`
-                : "One URL per line")}
-          </span>
-        </div>
-
-        {/* Privacy toggle -- applies to whichever mode is active (quick,
-            deep, or bulk), so it lives outside the two mode-specific forms
-            below rather than being duplicated in each. Seeded from the
-            account's "scans are private by default" setting (Profile ->
-            Privacy) via the defaultPrivate prop. */}
-        <div
-          {...tourAnchor("scanPrivacy")}
-          className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border bg-muted/10 px-3 py-2"
-        >
-          <Lock
-            aria-hidden
-            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-          />
-          <label
-            htmlFor="scan-keep-private"
-            className="text-xs font-medium text-foreground"
-          >
-            {t("keepPrivate")}
-          </label>
-          {/* Three states, not two. Saying "Findings go to the public host
-              page" before the account default has loaded is a claim about
-              where this scan's results end up, and it was the wrong one for
-              every private-by-default account. */}
-          <span className="hidden text-[11px] text-muted-foreground sm:block">
-            {privacyPending
-              ? "Reading your account default..."
-              : privacy.keepPrivate === null
-                ? "Uses your account default."
-                : privacy.keepPrivate
-                  ? "Skips the public host page."
-                  : t("keepPrivateHint")}
-          </span>
-          <Switch
-            id="scan-keep-private"
-            checked={privacy.keepPrivate ?? false}
-            onCheckedChange={setPrivacyChoice}
-            disabled={isScanning || isBulkScanning || privacyPending}
-            aria-label={t("keepPrivate")}
-            className={cn("ml-auto", privacyPending && "opacity-50")}
-          />
-          {/* The hint above is hidden on a phone to keep the row on one
-              line, but "this will be public" is the one state nobody should
-              have to discover afterwards, so it gets its own line there. */}
-          {privacy.keepPrivate === false && (
-            <p className="basis-full text-[11px] text-muted-foreground sm:hidden">
-              {t("keepPrivateHint")}
-            </p>
-          )}
-        </div>
-
-        {/* Single-target form */}
+      <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+        {/* Single-target form: the field and the one action, nothing else. */}
         <form
+          id="scan-form-single"
           onSubmit={handleSubmit}
-          className={cn("flex flex-col", mode === "bulk" && "hidden")}
+          className={cn(mode === "bulk" && "hidden")}
         >
           <label htmlFor="scan-url-input" className="sr-only">
             {t("urlLabel")}
           </label>
-          <div className="flex flex-col gap-2 p-2 sm:flex-row sm:p-2.5">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <Search
                 aria-hidden
@@ -922,445 +758,129 @@ export function ScanForm({
                 aria-describedby={error ? "url-error" : undefined}
               />
             </div>
-
-            <div className="flex items-center gap-2">
-              <Popover open={scannersOpen} onOpenChange={setScannersOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isScanning}
-                    {...tourAnchor("scanFamilies")}
-                    className={cn(
-                      "h-11 shrink-0 gap-1.5 bg-transparent px-3 text-sm",
-                      !allFamiliesSelected && "border-primary/40 text-primary",
-                      FOCUS_RING,
-                    )}
-                    aria-label={`Check families, ${effectiveFamilies} of ${totalFamilies} enabled`}
-                  >
-                    <ListFilter aria-hidden className="h-4 w-4" />
-                    <span className="font-mono tabular-nums">
-                      {effectiveFamilies}/{totalFamilies}
-                    </span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  sideOffset={6}
-                  className="w-72 overflow-hidden p-0"
-                >
-                  <div className="border-b border-border bg-muted/30 px-3 pb-2 pt-3">
-                    <div className="mb-0.5 flex items-center justify-between gap-2">
-                      <h3 className="text-xs font-semibold text-foreground">
-                        Check families
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={
-                          effectiveFamilies === 0
-                            ? enableAllFamilies
-                            : resetAllFamilies
-                        }
-                        className={cn(
-                          "rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10",
-                          FOCUS_RING,
-                        )}
-                      >
-                        {effectiveFamilies === 0 ? "Enable all" : "Disable all"}
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">
-                      {effectiveFamilies}/{totalFamilies} enabled
-                      {probeOnly && ". Web checks are off for a raw IP"}
-                    </p>
-                  </div>
-                  <div className="max-h-72 space-y-0.5 overflow-y-auto p-1">
-                    {CHECK_FAMILIES.map(
-                      ({ id, shortLabel, group, requiresTls }, i) => {
-                        const autoOff = requiresTls && autoDisabled.has(id);
-                        const active = !autoOff && enabledFamilies.has(id);
-                        const blurb = CATEGORY_META[id]?.blurb ?? "";
-                        const newGroup =
-                          i === 0 || CHECK_FAMILIES[i - 1].group !== group;
-                        return (
-                          <Fragment key={id}>
-                            {newGroup && (
-                              <p
-                                className={cn(
-                                  "px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60",
-                                  i > 0 && "pt-2",
-                                )}
-                              >
-                                {group}
-                              </p>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => toggleFamily(id)}
-                              disabled={isScanning || autoOff}
-                              aria-pressed={active}
-                              className={cn(
-                                `group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left ${toggles.control}`,
-                                active && "bg-primary/5 hover:bg-primary/10",
-                                !active && !autoOff && "hover:bg-muted/60",
-                                autoOff && "cursor-not-allowed opacity-40",
-                                isScanning && "cursor-not-allowed opacity-50",
-                                FOCUS_RING,
-                              )}
-                            >
-                              <span className="flex min-w-0 flex-col gap-0.5">
-                                <span
-                                  className={cn(
-                                    "text-xs font-medium",
-                                    active
-                                      ? "text-foreground"
-                                      : "text-muted-foreground",
-                                    autoOff && "line-through",
-                                  )}
-                                >
-                                  {shortLabel}
-                                </span>
-                                {blurb && (
-                                  <span className="text-[11px] font-normal leading-snug text-muted-foreground/70">
-                                    {blurb}
-                                  </span>
-                                )}
-                              </span>
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  `ml-auto flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-md border ${toggles.control}`,
-                                  active
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border bg-transparent group-hover:border-muted-foreground/50",
-                                  autoOff && "opacity-30",
-                                )}
-                              >
-                                {active && (
-                                  <Check
-                                    className="h-2.5 w-2.5"
-                                    strokeWidth={3}
-                                  />
-                                )}
-                              </span>
-                            </button>
-                          </Fragment>
-                        );
-                      },
-                    )}
-                  </div>
-                </PopoverContent>
-              </Popover>
-
-              <Popover
-                open={activeProbesOpen}
-                onOpenChange={setActiveProbesOpen}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isScanning}
-                    className={cn(
-                      "h-11 shrink-0 gap-1.5 bg-transparent px-3 text-sm",
-                      activeProbeCount > 0 && "border-primary/40 text-primary",
-                      FOCUS_RING,
-                    )}
-                    aria-label={`Active probing, ${activeProbeCount} of ${totalActiveProbes} enabled`}
-                  >
-                    <Crosshair aria-hidden className="h-4 w-4" />
-                    <span className="font-mono tabular-nums">
-                      {activeProbeCount}/{totalActiveProbes}
-                    </span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  sideOffset={6}
-                  className="w-72 overflow-hidden p-0"
-                >
-                  <div className="border-b border-border bg-muted/30 px-3 pb-2 pt-3">
-                    <div className="mb-0.5 flex items-center justify-between gap-2">
-                      <h3 className="text-xs font-semibold text-foreground">
-                        {ACTIVE_PROBE_GROUP}
-                      </h3>
-                      <span className="font-mono text-[11px] tabular-nums text-primary/70">
-                        {activeProbeCount}/{totalActiveProbes}
-                      </span>
-                    </div>
-                    <p className="text-[11px] leading-snug text-muted-foreground">
-                      Each sends real payloads to the target and needs a
-                      verified domain. Off by default.
-                    </p>
-                  </div>
-                  <div className="max-h-72 space-y-0.5 overflow-y-auto p-1">
-                    {ACTIVE_PROBE_OPTIONS.map(({ id, label, description }) => {
-                      const active = selectedActiveProbes.has(id);
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => toggleActiveProbe(id)}
-                          disabled={isScanning}
-                          aria-pressed={active}
-                          className={cn(
-                            `group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left ${toggles.control}`,
-                            active && "bg-primary/5 hover:bg-primary/10",
-                            !active && "hover:bg-muted/60",
-                            isScanning && "cursor-not-allowed opacity-50",
-                            FOCUS_RING,
-                          )}
-                        >
-                          <span className="flex min-w-0 flex-col gap-0.5">
-                            <span
-                              className={cn(
-                                "text-xs font-medium",
-                                active
-                                  ? "text-foreground"
-                                  : "text-muted-foreground",
-                              )}
-                            >
-                              {label}
-                            </span>
-                            <span className="text-[11px] font-normal leading-snug text-muted-foreground/70">
-                              {description}
-                            </span>
-                          </span>
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "ml-auto flex h-3.5 w-3.5 shrink-0 items-center justify-center self-start rounded-md border",
-                              active
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-transparent group-hover:border-muted-foreground/50",
-                            )}
-                          >
-                            {active && (
-                              <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </PopoverContent>
-              </Popover>
-
-              <Button
-                type="submit"
-                size="lg"
-                disabled={isScanning}
-                {...tourAnchor("scanSubmit")}
-                className={cn(
-                  "h-11 flex-1 gap-2 px-6 sm:flex-none",
-                  FOCUS_RING,
-                )}
-              >
-                {isScanning ? (
-                  <>
-                    <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-                    Scanning
-                  </>
-                ) : (
-                  <>
-                    Scan
-                    <ArrowRight aria-hidden className="h-4 w-4" />
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-
-          <InlineAuthForm
-            ref={authFormRef}
-            disabled={isScanning}
-            onChange={setAuthValue}
-          />
-
-          {/* Opt-in page screenshot. Its own row (not in either popover)
-              because it's a single boolean, not a set of families/probes.
-              Off by default: a capture opens a real, metered live-browser
-              session, so the helper text says so plainly. */}
-          <div className="flex items-center gap-2.5 border-t border-border px-3 py-2">
-            <Camera
-              aria-hidden
-              className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-            />
-            <label
-              htmlFor="scan-capture-screenshot"
-              className="text-xs font-medium text-foreground"
+            <Button
+              ref={submitRef}
+              type="submit"
+              size="lg"
+              disabled={isScanning}
+              {...tourAnchor("scanSubmit")}
+              className={cn("h-11 gap-2 px-6", FOCUS_RING)}
             >
-              {t("captureScreenshot")}
-            </label>
-            <span
-              id="scan-capture-screenshot-reason"
-              className="hidden text-[11px] text-muted-foreground sm:block"
-            >
-              {authScanDropsExtras
-                ? "Not available on a scan that signs in first."
-                : "Opens a real browser once. Uses your live-browser minutes."}
-            </span>
-            <Switch
-              id="scan-capture-screenshot"
-              checked={captureScreenshot && !authScanDropsExtras}
-              onCheckedChange={setCaptureScreenshot}
-              disabled={isScanning || authScanDropsExtras}
-              aria-label={t("captureScreenshot")}
-              aria-describedby={
-                authScanDropsExtras
-                  ? "scan-capture-screenshot-reason"
-                  : undefined
-              }
-              className="ml-auto"
-            />
-          </div>
-
-          {/* Opt-in port sweep. Its own row like the screenshot toggle. A port
-              sweep makes the server a scan source, so it needs a verified
-              domain, and the API refuses the whole scan without one. The row
-              works that out here rather than letting the submit discover it:
-              the switch goes unavailable and says which host it could not
-              match, with a link to the page that fixes it. */}
-          <div className="flex items-center gap-2.5 border-t border-border px-3 py-2">
-            <Network
-              aria-hidden
-              className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-            />
-            <label
-              htmlFor="scan-port-scan"
-              className={cn(
-                "text-xs font-medium",
-                portScanBlocked ? "text-muted-foreground" : "text-foreground",
-              )}
-            >
-              {t("scanPorts")}
-            </label>
-            <span className="hidden min-w-0 text-[11px] text-muted-foreground sm:block">
-              {authScanDropsExtras ? (
-                // Two different reasons the switch is off, and telling
-                // somebody to verify a domain when the real problem is the
-                // login would send them to do work that changes nothing.
-                <>Not available on a scan that signs in first.</>
-              ) : portScanBlocked ? (
+              {isScanning ? (
                 <>
-                  <span className="font-mono">{portScanHost}</span> is not a
-                  domain you have verified.{" "}
-                  <Link
-                    href={ROUTES.ATTACK_SURFACE}
-                    className={cn(
-                      "rounded-sm underline underline-offset-2 hover:text-foreground",
-                      FOCUS_RING,
-                    )}
-                  >
-                    Verify it
-                  </Link>
+                  <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                  <span className="max-w-[14rem] truncate">
+                    {t("scanning", { host: portScanHost ?? "" })}
+                  </span>
                 </>
               ) : (
-                "Sweeps ~130 well-known ports. Needs a verified domain."
+                t("submit")
               )}
-            </span>
-            <Switch
-              id="scan-port-scan"
-              checked={portScan && !portScanBlocked}
-              onCheckedChange={setPortScan}
-              disabled={isScanning || portScanBlocked}
-              aria-label="Scan common ports"
-              aria-describedby={
-                portScanBlocked ? "scan-port-scan-blocked" : undefined
-              }
-              className="ml-auto"
-            />
+            </Button>
           </div>
-          {/* The desktop note above is `hidden sm:block`, so on a phone the
-              switch would simply be unavailable with nothing saying why. */}
-          {portScanBlocked && (
-            <p
-              id="scan-port-scan-blocked"
-              className="border-t border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground sm:hidden"
-            >
-              {authScanDropsExtras ? (
-                // Same two-reason split as the desktop copy above: a scan
-                // that signs in first is not fixed by verifying a domain.
-                <>Not available on a scan that signs in first.</>
-              ) : (
-                <>
-                  Port scanning needs a verified domain, and{" "}
-                  <span className="font-mono">{portScanHost}</span> is not one
-                  yet.{" "}
-                  <Link
-                    href={ROUTES.ATTACK_SURFACE}
-                    className={cn(
-                      "rounded-sm underline underline-offset-2 hover:text-foreground",
-                      FOCUS_RING,
-                    )}
-                  >
-                    Verify it
-                  </Link>
-                </>
-              )}
-            </p>
-          )}
-
-          {targetWarning && (
-            <div className="border-t border-border px-3 py-2.5">
-              <InlineAlert tone="warning">
-                <p>{targetWarning}</p>
-                <div className="mt-2 flex items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs"
-                    onClick={dispatchScan}
-                  >
-                    Scan anyway
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 text-xs"
-                    onClick={() => setTargetWarning(null)}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </InlineAlert>
-            </div>
-          )}
-
-          {(error || targetNote) && (
-            <div className="border-t border-border px-3 py-2">
-              {error ? (
-                <p
-                  id="url-error"
-                  role="alert"
-                  className="flex items-center gap-1.5 text-xs text-destructive"
-                >
-                  <X aria-hidden className="h-3.5 w-3.5 shrink-0" />
-                  {error}
-                </p>
-              ) : (
-                <p className="text-xs leading-snug text-muted-foreground">
-                  {targetNote}
-                </p>
-              )}
-            </div>
-          )}
         </form>
 
-        {/* Bulk form */}
+        {mode !== "bulk" && targetWarning && (
+          <div className="mt-3">
+            <InlineAlert tone="warning">
+              <p>{targetWarning}</p>
+              <div className="mt-2 flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={dispatchScan}
+                >
+                  {tf("scanAnyway")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 text-xs"
+                  onClick={() => setTargetWarning(null)}
+                >
+                  {tf("cancel")}
+                </Button>
+              </div>
+            </InlineAlert>
+          </div>
+        )}
+
+        {mode !== "bulk" && (error || targetNote) && (
+          <div className="mt-2">
+            {error ? (
+              <p
+                id="url-error"
+                role="alert"
+                className="flex items-center gap-1.5 text-xs text-destructive"
+              >
+                <X aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                {error}
+              </p>
+            ) : (
+              <p className="text-xs leading-snug text-muted-foreground">
+                {targetNote}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Not offered where it is not sent: the single-page scan that signs
+            in first goes to an endpoint that takes no target type, the same
+            gap authScanDropsExtras covers for the screenshot and ports. */}
+        {mode !== "bulk" && !authScanDropsExtras && (
+          <div data-target-type-choice className="mt-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <label
+                htmlFor="scan-target-type"
+                className="text-xs text-muted-foreground"
+              >
+                {tf("targetTypeLabel")}
+              </label>
+              <select
+                id="scan-target-type"
+                value={targetType ?? ""}
+                disabled={isScanning}
+                onChange={(e) =>
+                  setTargetType(
+                    isTargetType(e.target.value) ? e.target.value : null,
+                  )
+                }
+                aria-describedby="scan-target-type-hint"
+                className="h-11 min-w-[11rem] rounded-md border border-input bg-background px-2 text-base text-foreground sm:text-sm outline-hidden focus-visible:border-foreground/35 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9"
+              >
+                <option value="">{tf("targetTypeAuto")}</option>
+                {TARGET_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {typeName(type)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p
+              id="scan-target-type-hint"
+              className="mt-1 text-xs leading-snug text-muted-foreground"
+            >
+              {tf("targetTypeHint")}
+            </p>
+          </div>
+        )}
+
+        {/* Bulk form: the list, its status line, and on a phone its action. */}
         <form
+          id="scan-form-bulk"
           onSubmit={handleBulkSubmit}
-          className={cn("flex flex-col", mode !== "bulk" && "hidden")}
+          className={cn(mode !== "bulk" && "hidden")}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+          <div className="mb-2 flex items-center justify-between gap-2">
             <label
               htmlFor="bulk-urls-input"
               className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
             >
               <ListChecks aria-hidden className="h-3.5 w-3.5" />
-              One full URL per line
+              {tf("bulkLabel")}
             </label>
             <div className="flex items-center gap-2">
               <span
@@ -1393,12 +913,12 @@ export function ScanForm({
                 onClick={() => specInputRef.current?.click()}
                 disabled={isBulkScanning || specImporting}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
+                  "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-6",
                   FOCUS_RING,
                 )}
               >
                 <FileJson aria-hidden className="h-3 w-3" />
-                {specImporting ? "Reading..." : "Import spec"}
+                {specImporting ? tf("readingSpec") : tf("importSpec")}
               </button>
               {bulkUrls && (
                 <button
@@ -1408,12 +928,12 @@ export function ScanForm({
                     setSpecNote("");
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-6",
                     FOCUS_RING,
                   )}
                 >
                   <X aria-hidden className="h-3 w-3" />
-                  Clear
+                  {tf("clear")}
                 </button>
               )}
             </div>
@@ -1435,28 +955,28 @@ export function ScanForm({
             rows={4}
             disabled={isBulkScanning}
             className={cn(
-              "w-full resize-y bg-transparent px-3 py-2.5 font-mono text-base sm:text-xs text-foreground placeholder:text-muted-foreground/60 disabled:opacity-50",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "w-full resize-y rounded-md border border-border bg-background px-3 py-2.5 font-mono text-base sm:text-xs text-foreground placeholder:text-muted-foreground disabled:opacity-50",
+              FOCUS_RING,
             )}
-            aria-label="URLs to bulk scan, one per line"
+            aria-label={tf("bulkAria")}
             aria-invalid={!!bulkError}
             aria-describedby={bulkError ? "bulk-error" : undefined}
           />
 
           {specNote && !bulkError && (
-            <p
-              role="status"
-              className="border-t border-border px-3 py-2 text-xs text-muted-foreground"
-            >
+            <p role="status" className="mt-2 text-xs text-muted-foreground">
               {specNote}
             </p>
           )}
 
           {isBulkScanning && bulkProgress && (
-            <div className="flex flex-col gap-1.5 border-t border-border px-3 py-2.5">
+            <div className="mt-2 flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground">
-                  Queuing scan {bulkProgress.current} of {bulkProgress.total}
+                  {tf("bulkQueuing", {
+                    current: bulkProgress.current,
+                    total: bulkProgress.total,
+                  })}
                 </span>
                 <span className="font-mono tabular-nums text-muted-foreground">
                   {Math.round(
@@ -1471,7 +991,7 @@ export function ScanForm({
                 aria-valuemin={0}
                 aria-valuemax={bulkProgress.total}
                 aria-valuenow={bulkProgress.current}
-                aria-label="Bulk scan queueing progress"
+                aria-label={tf("bulkProgressAria")}
               >
                 <div
                   className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
@@ -1487,57 +1007,166 @@ export function ScanForm({
             <p
               id="bulk-error"
               role="alert"
-              className="flex items-start gap-1.5 border-t border-border px-3 py-2 text-xs text-destructive"
+              className="mt-2 flex items-start gap-1.5 text-xs text-destructive"
             >
               <LeadingIcon icon={X} line="xs" size="sm" />
               {bulkError}
             </p>
           )}
 
-          {/* The summary sits in the footer rather than above the button so the
-              bar has a subject: this row used to be a full-width rule with one
-              right-aligned control and nothing else on it. */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border p-2 sm:p-2.5">
-            <p className="min-w-0 pl-1 text-xs text-muted-foreground">
+          {/* The summary has a subject on desktop too, where the action sits in
+              the row under it; on a phone the action follows it here. */}
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="min-w-0 text-xs text-muted-foreground">
               {bulkCount === 0 ? (
-                "Each URL is scanned separately and counts against today's quota."
+                tf("bulkEmpty")
               ) : bulkLimitKnown && bulkCount > bulkUrlLimit ? (
                 <span className="text-destructive">
-                  {bulkCount} URLs pasted, {bulkUrlLimit} allowed on your plan.
-                  Remove {bulkCount - bulkUrlLimit} to continue.
+                  {tf("bulkOver", {
+                    count: bulkCount,
+                    limit: bulkUrlLimit,
+                    excess: bulkCount - bulkUrlLimit,
+                  })}
                 </span>
               ) : (
-                <>
-                  {bulkCount} {plural(bulkCount, "URL")} ready.{" "}
-                  {bulkCount === 1 ? "It counts" : "Each counts"} as one scan
-                  against today&apos;s quota.
-                </>
+                tf("bulkReady", { count: bulkCount })
               )}
             </p>
-            <Button
-              type="submit"
-              size="lg"
-              disabled={isBulkScanning || !bulkUrls.trim()}
-              className={cn("h-11 gap-2 px-6", FOCUS_RING)}
-            >
-              {isBulkScanning ? (
-                <>
-                  <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-                  Queuing{" "}
-                  {bulkProgress
-                    ? `${bulkProgress.current}/${bulkProgress.total}`
-                    : ""}
-                </>
-              ) : (
-                <>
-                  <ListChecks aria-hidden className="h-4 w-4" />
-                  Start bulk scan
-                </>
-              )}
-            </Button>
+            {bulkSubmit("w-full sm:hidden")}
           </div>
         </form>
+
+        {/* One row for the mode and the options. The mode names what runs;
+            the button says how many of the rest were changed. */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div
+            {...tourAnchor("scanModes")}
+            role="group"
+            aria-label={t("heading")}
+            className="inline-flex items-center gap-0.5 rounded-lg bg-muted/70 p-[3px]"
+          >
+            {[
+              { id: "quick" as const, label: t("modeQuick") },
+              { id: "deep" as const, label: t("modeDeep") },
+              ...(featureBulkScans
+                ? [{ id: "bulk" as const, label: t("modeBulk") }]
+                : []),
+            ].map(({ id, label }) => {
+              const active = mode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setMode(id)}
+                  disabled={isScanning}
+                  aria-pressed={active}
+                  className={cn(
+                    `inline-flex h-10 items-center rounded-md px-3.5 text-sm font-medium sm:h-8 sm:px-3 ${toggles.control}`,
+                    active
+                      ? "bg-card text-foreground shadow-xs ring-1 ring-border"
+                      : "text-muted-foreground hover:text-foreground",
+                    isScanning && "cursor-not-allowed opacity-50",
+                    FOCUS_RING,
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOptionsOpen((open) => !open)}
+              aria-expanded={optionsOpen}
+              aria-controls={isPhone ? undefined : "scan-options-panel"}
+              aria-haspopup={isPhone ? "dialog" : undefined}
+              {...tourAnchor("scanPrivacy")}
+              className={cn(
+                "h-11 gap-2 bg-transparent px-3.5 sm:h-9",
+                optionsOpen && !isPhone && "bg-muted",
+                FOCUS_RING,
+              )}
+            >
+              <SlidersHorizontal aria-hidden className="h-4 w-4" />
+              {changed.length > 0
+                ? OPTIONS_COPY.changed(changed.length)
+                : OPTIONS_COPY.button}
+            </Button>
+            {mode === "bulk" && bulkSubmit("hidden sm:inline-flex h-9 px-5")}
+          </div>
+        </div>
+        <p className="mt-2.5 text-sm text-muted-foreground">{modeHint}</p>
+
+        {changed.length > 0 && (
+          <ul
+            aria-label={OPTIONS_COPY.chipsLabel}
+            className="mt-2.5 flex flex-wrap gap-1.5"
+          >
+            {changed.map(({ id, label }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => resetOption(id)}
+                  aria-label={OPTIONS_COPY.reset(label)}
+                  disabled={isScanning || isBulkScanning}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 pl-2.5 pr-2 text-xs text-foreground transition-colors hover:bg-primary/15 disabled:opacity-50",
+                    FOCUS_RING,
+                  )}
+                >
+                  {label}
+                  <X aria-hidden className="h-3 w-3 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {!isPhone && optionsOpen && (
+          <div
+            id="scan-options-panel"
+            className="mt-3 overflow-hidden rounded-xl border border-border/50 bg-card/50"
+          >
+            {optionsPanel}
+          </div>
+        )}
+
+        {SCAN_AUTH.ENABLED && (
+          <div
+            className={cn(
+              "mt-3 overflow-hidden rounded-xl border border-border/50 bg-card/50 [&>div]:border-t-0",
+              mode === "bulk" && "hidden",
+            )}
+          >
+            <InlineAuthForm
+              ref={authFormRef}
+              disabled={isScanning}
+              onChange={setAuthValue}
+            />
+          </div>
+        )}
       </div>
+
+      {isPhone && (
+        <BottomSheet
+          open={optionsOpen}
+          onOpenChange={setOptionsOpen}
+          title={OPTIONS_COPY.title}
+          description={modeHint}
+        >
+          {optionsPanel}
+          <Button
+            type="button"
+            data-primary-action
+            className="mt-2 h-11 w-full"
+            onClick={() => setOptionsOpen(false)}
+          >
+            {OPTIONS_COPY.done}
+          </Button>
+        </BottomSheet>
+      )}
     </div>
   );
 }

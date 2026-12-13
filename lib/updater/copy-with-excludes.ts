@@ -24,6 +24,11 @@ export interface CopyExcludeOptions {
   excludePrefixes?: string[];
   /** Called after each file is copied, with its path relative to srcRoot. */
   onFile?: (relPath: string) => void;
+  /**
+   * Contents to write in place of the release's copy, keyed by posix relative
+   * path: the operator's edits merged into it (operator-edits.ts).
+   */
+  overrides?: ReadonlyMap<string, string>;
 }
 
 export interface CopyResult {
@@ -32,7 +37,9 @@ export interface CopyResult {
   skipped: string[];
 }
 
-const DOTENV_PATTERN = /^\.env(\..+)?$/;
+// .env and .env.*, except .env.example: that is the release's template, which
+// the docs tell operators to copy, and it has to arrive with new settings.
+const DOTENV_PATTERN = /^\.env(?!\.example$)(\..+)?$/;
 
 function toPosix(relPath: string): string {
   return relPath.split(path.sep).join("/");
@@ -92,7 +99,9 @@ export async function copyTreeOverlay(
         await walk(relPath);
       } else if (entry.isFile()) {
         await fs.mkdir(path.dirname(destPath), { recursive: true });
-        await fs.copyFile(srcPath, destPath);
+        const override = options.overrides?.get(toPosix(relPath));
+        if (override === undefined) await fs.copyFile(srcPath, destPath);
+        else await fs.writeFile(destPath, override);
         filesCopied++;
         options.onFile?.(toPosix(relPath));
       }
@@ -123,6 +132,13 @@ export interface PruneOptions {
    * running install has no reason to keep.
    */
   stripPrefixes?: string[];
+  /**
+   * The extracted tree of the release that is running now. Only a path that
+   * release shipped is ever pruned as stale: anything else in the install is
+   * the operator's own (a logo in public/, a script of theirs) and the new
+   * release not shipping it says nothing about it.
+   */
+  previousRoot: string;
   /** Called with the posix relative path of each deleted top-level entry. */
   onDelete?: (relPath: string) => void;
 }
@@ -159,7 +175,10 @@ async function pathExists(p: string): Promise<boolean> {
  *
  * A destination entry is deleted when it is NOT protected and either:
  *   - it is in `stripPrefixes` (a dev-only path we always strip), or
- *   - it does not exist in `srcRoot` (stale: removed in the new release).
+ *   - it is a file the previous release shipped and the new one does not
+ *     (stale: removed in the new release).
+ * A directory the new release does not ship is emptied of the previous
+ * release's files and removed only if nothing else is left in it.
  *
  * Protected entries (`.env*`, `protectedNames`, `protectedPrefixes`) are never
  * touched and never recursed into. Symlinks are left alone (never deleted,
@@ -172,7 +191,7 @@ async function pathExists(p: string): Promise<boolean> {
 export async function pruneExtraneous(
   srcRoot: string,
   destRoot: string,
-  options: PruneOptions = {},
+  options: PruneOptions,
 ): Promise<PruneResult> {
   const srcEntries = await fs.readdir(srcRoot).catch(() => [] as string[]);
   if (srcEntries.length === 0) {
@@ -181,6 +200,7 @@ export async function pruneExtraneous(
     );
   }
 
+  const { previousRoot } = options;
   let filesDeleted = 0;
   let dirsDeleted = 0;
   const deleted: string[] = [];
@@ -205,27 +225,39 @@ export async function pruneExtraneous(
       // Leave symlinks entirely alone (don't delete, don't follow).
       if (entry.isSymbolicLink()) continue;
 
-      const stripped = matchesPrefix(posixRel, options.stripPrefixes);
-      const inSource =
-        !stripped && (await pathExists(path.join(srcRoot, relPath)));
-
-      if (stripped || !inSource) {
-        // Stale (gone from the release) or a dev-only path we strip: remove it.
-        await fs.rm(path.join(destRoot, relPath), {
-          recursive: true,
-          force: true,
-        });
-        if (entry.isDirectory()) dirsDeleted++;
-        else filesDeleted++;
-        deleted.push(posixRel);
-        options.onDelete?.(posixRel);
+      const destPath = path.join(destRoot, relPath);
+      if (matchesPrefix(posixRel, options.stripPrefixes)) {
+        await remove(destPath, posixRel, entry.isDirectory());
         continue;
       }
 
-      // Present in the release: recurse into directories to prune their
-      // stale contents; keep files (the overlay copy already refreshed them).
-      if (entry.isDirectory()) await walk(relPath);
+      const inSource = await pathExists(path.join(srcRoot, relPath));
+      if (entry.isDirectory()) {
+        if (!inSource && !(await pathExists(path.join(previousRoot, relPath))))
+          continue;
+        // Recurse to prune stale contents. A directory the release dropped
+        // goes too once that leaves it empty.
+        await walk(relPath);
+        if (!inSource && (await fs.readdir(destPath)).length === 0) {
+          await remove(destPath, posixRel, true);
+        }
+      } else if (
+        !inSource &&
+        (await pathExists(path.join(previousRoot, relPath)))
+      ) {
+        await remove(destPath, posixRel, false);
+      }
+      // Otherwise the overlay copy already refreshed it, or it is the
+      // operator's own file.
     }
+  }
+
+  async function remove(destPath: string, posixRel: string, isDir: boolean) {
+    await fs.rm(destPath, { recursive: true, force: true });
+    if (isDir) dirsDeleted++;
+    else filesDeleted++;
+    deleted.push(posixRel);
+    options.onDelete?.(posixRel);
   }
 
   await walk("");

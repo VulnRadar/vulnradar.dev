@@ -36,6 +36,7 @@ import {
   CONFIG_SEO_OG_IMAGE,
   CONFIG_SEO_OG_IMAGE_WIDTH,
   CONFIG_SEO_OG_IMAGE_HEIGHT,
+  CONFIG_SEO_OG_IMAGE_ALT,
   CONFIG_SEO_TWITTER_HANDLE,
   CONFIG_SEO_GITHUB_URL,
   CONFIG_SEO_GOOGLE_VERIFICATION,
@@ -187,6 +188,7 @@ export const SEO_KEYWORDS = CONFIG_SEO_KEYWORDS;
 export const SEO_OG_IMAGE = CONFIG_SEO_OG_IMAGE;
 export const SEO_OG_IMAGE_WIDTH = CONFIG_SEO_OG_IMAGE_WIDTH;
 export const SEO_OG_IMAGE_HEIGHT = CONFIG_SEO_OG_IMAGE_HEIGHT;
+export const SEO_OG_IMAGE_ALT = CONFIG_SEO_OG_IMAGE_ALT;
 /**
  * `twitter:site`, the "@handle" attribution line on an X card.
  *
@@ -217,12 +219,26 @@ export const SEO_TWITTER_HANDLE =
 export const SEO_GITHUB_URL = CONFIG_SEO_GITHUB_URL;
 // Verification tokens are per-deployment, so env wins over the checked-in
 // default. A self-hoster sets these without touching the source.
-export const SEO_GOOGLE_VERIFICATION =
-  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
-  CONFIG_SEO_GOOGLE_VERIFICATION;
-export const SEO_BING_VERIFICATION =
-  process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ||
-  CONFIG_SEO_BING_VERIFICATION;
+//
+// Read when called, not when the module loads, and from server-only names
+// first. NEXT_PUBLIC_* values are inlined into the bundle at build time and the
+// Docker image passes no build arguments for them, so a self-hoster on the
+// image could never emit the tag. The root layout renders per request (it
+// awaits headers() for the CSP nonce), so GOOGLE_SITE_VERIFICATION and
+// BING_SITE_VERIFICATION set on the running container take effect without a
+// rebuild. The public names stay as a fallback for a build that bakes them in.
+export function getSiteVerification(): { google: string; bing: string } {
+  return {
+    google:
+      process.env.GOOGLE_SITE_VERIFICATION ||
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      CONFIG_SEO_GOOGLE_VERIFICATION,
+    bing:
+      process.env.BING_SITE_VERIFICATION ||
+      process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ||
+      CONFIG_SEO_BING_VERIFICATION,
+  };
+}
 export const SEO_LOCALE = CONFIG_SEO_LOCALE;
 export const SEO_LANGUAGE = CONFIG_SEO_LANGUAGE;
 export const SEO_ORG_FOUNDING_YEAR = CONFIG_SEO_ORG_FOUNDING_YEAR;
@@ -347,24 +363,6 @@ export const SUCCESS_MESSAGES = {
   TWO_FA_DISABLED: "Two-factor authentication disabled",
   DEVICE_REMEMBERED: "Device will be remembered for 30 days",
   DELETED: "Resource deleted successfully",
-};
-
-// REGEX PATTERNS
-//
-// LEGACY DEFAULT ONLY -- zero importers. A route reads its body with
-// parseBody and checks fields with Validate (lib/api/api-utils.ts), and a few
-// use zod schemas; these were the older shapes. Do not reach for
-// PATTERNS.EMAIL over z.string().email(): the regex here accepts addresses
-// zod rejects, so a route validating with this one would let through what the
-// zod routes will not (AUDIT-011#drift-24).
-export const PATTERNS = {
-  EMAIL: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-  URL: /^https?:\/\/.+/i,
-  DOMAIN:
-    /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i,
-  PASSWORD: /^.{8,}$/, // At least 8 characters
-  BACKUP_CODE: /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/,
-  TOTP_CODE: /^\d{6}$/,
 };
 
 // RATE LIMIT CONFIGS (from config-values.ts)
@@ -609,7 +607,6 @@ export const DEFAULT_API_KEY_DAILY_LIMIT = CONFIG_DEFAULT_API_KEY_DAILY_LIMIT;
 
 // Auth / headers
 export const AUTH_HEADER = "authorization";
-export const BEARER_PREFIX = "Bearer ";
 
 // TOTP issuer
 export const TOTP_ISSUER = APP_NAME;

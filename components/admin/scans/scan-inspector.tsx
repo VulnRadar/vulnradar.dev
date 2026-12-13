@@ -230,10 +230,10 @@ function Findings({ scan }: { scan: AdminScanDetail }) {
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 <span className="font-mono">{finding.id || "no id"}</span>
-                {finding.category ? ` · ${finding.category}` : ""}
-                {finding.cwe ? ` · ${finding.cwe}` : ""}
+                {finding.category ? `, ${finding.category}` : ""}
+                {finding.cwe ? `, ${finding.cwe}` : ""}
                 {finding.confidence !== null
-                  ? ` · ${finding.confidence}% confidence`
+                  ? `, ${finding.confidence}% confidence`
                   : ""}
               </p>
               {finding.evidence && (

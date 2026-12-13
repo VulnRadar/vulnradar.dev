@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/v1/ping",
+  "status": 204,
+  "headers": {
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload"
+  },
+  "body": ""
+}

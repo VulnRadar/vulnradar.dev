@@ -42,9 +42,9 @@ function render(canOpenUsers: boolean) {
       auditTotal={1}
       filters={EMPTY_AUDIT_FILTERS}
       onFiltersChange={() => {}}
-      canExport={false}
       canOpenUsers={canOpenUsers}
-      onNotify={() => {}}
+      filterBar={null}
+      exportMenu={null}
     />,
   );
 }

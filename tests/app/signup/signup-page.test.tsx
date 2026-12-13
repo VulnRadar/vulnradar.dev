@@ -75,8 +75,12 @@ describe("/signup ?error= copy", () => {
   });
 
   it("names the provider only from the fixed list", () => {
+    expect(attr("error", "error=oauth_already_exists&provider=github")).toBe(
+      "A VulnRadar account already uses this GitHub account. Sign in with GitHub instead.",
+    );
+    // Google sign-in was removed in 4.0, so it is no longer a name to print.
     expect(attr("error", "error=oauth_already_exists&provider=google")).toBe(
-      "A VulnRadar account already uses this Google account. Sign in with Google instead.",
+      FIXED,
     );
     expect(attr("error", "error=oauth_already_exists&provider=evil")).toBe(
       FIXED,

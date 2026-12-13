@@ -1,15 +1,15 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, LayoutDashboard } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
-import {
-  ResponseReadout,
-  type ResponseReadoutRow,
-} from "@/components/shared/response-readout";
+import { LandingHeroCard } from "./landing-hero-card";
+import { HERO_URL_MAX_LENGTH, heroScanHref } from "./hero-scan";
 
 interface LandingHeroProps {
   /** Real count from the scanner registry, not a marketing label. */
@@ -17,126 +17,116 @@ interface LandingHeroProps {
   categoryCount: number;
 }
 
-/**
- * One illustrative pass of the header checks. Real header names, real
- * severities (pulled from lib/scanner/checks-data/headers.json), a generic
- * host, not the real scan target, so nothing here reads as a live claim
- * about a specific site.
- */
-const HERO_READOUT_ROWS: ResponseReadoutRow[] = [
-  { header: "strict-transport-security", state: "pass", detail: "present" },
-  {
-    header: "content-security-policy",
-    state: "fail",
-    detail: "missing",
-    severity: "medium",
-  },
-  { header: "x-frame-options", state: "pass", detail: "present" },
-  {
-    header: "x-content-type-options",
-    state: "fail",
-    detail: "missing",
-    severity: "medium",
-  },
-  {
-    header: "set-cookie",
-    state: "warn",
-    detail: "missing Secure flag",
-    severity: "high",
-  },
-  {
-    header: "referrer-policy",
-    state: "fail",
-    detail: "missing",
-    severity: "low",
-  },
-];
+const fineLink =
+  "inline-flex min-h-6 items-center rounded-sm text-primary hover:underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
+/**
+ * The scan field is the hero: a headline, one sentence, the field and its
+ * button, all above the fold on a 375px phone, with a real result card as the
+ * picture. Where the field goes is decided in hero-scan.ts.
+ */
 export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
   const { me } = useAuth();
+  const router = useRouter();
   // Read without `loaded`: the pre-fetch value is the build-time FEATURES
   // default, so a correctly configured deployment never sees this row change.
   const { featureDemoMode } = useClientConfig();
   const isLoggedIn = !!me?.userId;
+  const [url, setUrl] = useState("");
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    router.push(
+      heroScanHref(url, { signedIn: isLoggedIn, demoMode: featureDemoMode }),
+    );
+  }
 
   const stats: [string, string][] = [
     [checkCount, "checks"],
     [String(categoryCount), "categories"],
-    ["GPL-3.0", "licensed"],
+    ["GPL-3.0", "self-hostable"],
   ];
 
   return (
-    <section className="pt-12 pb-14 sm:pt-20 sm:pb-20">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-10 lg:gap-16 items-start">
+    <section className="pt-8 pb-10 sm:pt-16 sm:pb-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-14">
           <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-tight leading-[1.06] mb-6 text-balance">
-              Scan any website
-              <br />
-              for security issues.
+            <h1 className="max-w-[14ch] text-4xl font-semibold leading-[1.06] tracking-tight text-balance sm:text-5xl lg:text-[3.25rem]">
+              Scan any website for security issues.
             </h1>
-
-            {/* Two paragraphs, not one. The first names who this is for,
-                which the page did not answer until section six, and the
-                second answers "why not the free header checkers", which it
-                did not answer at all. */}
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-4 max-w-xl text-pretty">
-              For the developer who wants to know whether what they just shipped
-              has a hole in it, and for whoever is responsible for every domain
-              the company owns, including the four nobody remembers. Paste a URL
-              and the request goes out from our servers, not your browser:{" "}
-              {checkCount} checks come back with the response evidence behind
-              each one, a finding ID that does not change between runs, and a
-              copyable snippet in the language the fix needs.
+            <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
+              Paste a URL. {checkCount} checks run from our servers and come
+              back with the evidence behind each finding and the fix for your
+              stack.
             </p>
 
-            <p className="text-sm text-muted-foreground leading-relaxed mb-8 max-w-xl text-pretty">
-              The free header checkers give you a letter grade and stop. This
-              gives you the rule that fired, the bytes it fired on, and the fix.
-              The whole engine is GPL-3.0 in the public repo, so you can read
-              every check or run the lot yourself.
-            </p>
+            <form
+              onSubmit={onSubmit}
+              role="search"
+              className="mt-6 flex max-w-[520px] flex-col gap-2 rounded-xl border border-border bg-card p-2 focus-within:border-foreground/35 sm:mt-7 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
+            >
+              <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
+                <Search
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-muted-foreground"
+                />
+                <span className="sr-only">Website to scan</span>
+                <input
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={HERO_URL_MAX_LENGTH}
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="yoursite.com"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-base placeholder:text-muted-foreground focus-visible:outline-hidden sm:text-sm"
+                />
+              </label>
+              <Button
+                type="submit"
+                size="lg"
+                shape="pill"
+                className="h-11 px-6"
+              >
+                {isLoggedIn ? "Go to dashboard" : "Scan it"}
+              </Button>
+            </form>
 
-            <div className="flex flex-wrap gap-3 mb-10">
+            <p className="mt-3 text-sm text-muted-foreground">
               {isLoggedIn ? (
-                <Button
-                  asChild
-                  size="lg"
-                  shape="pill"
-                  className="h-11 px-6 gap-2"
-                >
-                  <Link href={ROUTES.DASHBOARD}>
-                    <LayoutDashboard className="h-4 w-4" />
-                    Go to Dashboard
+                <>
+                  You are signed in.{" "}
+                  <Link href={ROUTES.DASHBOARD} className={fineLink}>
+                    Open the scanner
                   </Link>
-                </Button>
+                  {featureDemoMode && (
+                    <>
+                      {" "}
+                      or{" "}
+                      <Link href={ROUTES.DEMO} className={fineLink}>
+                        try the demo
+                      </Link>
+                    </>
+                  )}
+                  .
+                </>
+              ) : featureDemoMode ? (
+                <>
+                  The demo needs no account. Or{" "}
+                  <Link href={ROUTES.SIGNUP} className={fineLink}>
+                    create a free one
+                  </Link>
+                  .
+                </>
               ) : (
-                <Button
-                  asChild
-                  size="lg"
-                  shape="pill"
-                  className="h-11 px-6 gap-2"
-                >
-                  <Link href={ROUTES.SIGNUP}>
-                    Start scanning free
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
+                <>Free, no card.</>
               )}
-              {featureDemoMode && (
-                <Button
-                  asChild
-                  size="lg"
-                  shape="pill"
-                  variant="outline"
-                  className="h-11 px-6"
-                >
-                  <Link href={ROUTES.DEMO}>Try the demo</Link>
-                </Button>
-              )}
-            </div>
+            </p>
 
-            <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-border/50 pt-5">
+            <dl className="mt-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 sm:mt-9">
               {stats.map(([value, label]) => (
                 <div key={label} className="flex items-baseline gap-1.5">
                   <dt className="sr-only">{label}</dt>
@@ -154,27 +144,7 @@ export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
             </dl>
           </div>
 
-          <div className="lg:pt-1.5">
-            <ResponseReadout
-              size="lg"
-              host="example.com"
-              rows={HERO_READOUT_ROWS}
-              leadCheckId="csp-missing"
-              className="shadow-xs shadow-black/5 dark:shadow-black/20"
-            />
-            {/* Was "no rendering, no screenshot, just the response", which
-                described a headers-only scanner and was also untrue: the
-                engine takes page screenshots and drives a real browser for
-                authenticated logins. Naming the breadth is both accurate and
-                the stronger claim, since the free tools this competes with
-                each cover one slice of it. */}
-            <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
-              Six lines out of {checkCount} checks. The same request grades the
-              certificate and the TLS handshake, reads SPF, DKIM and DMARC,
-              checks every cookie attribute, and looks through what the page
-              ships for exposed secrets.
-            </p>
-          </div>
+          <LandingHeroCard />
         </div>
       </div>
     </section>

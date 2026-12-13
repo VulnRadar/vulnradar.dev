@@ -1,0 +1,26 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-hc5x-x2vx-497g",
+      "aliases": ["CVE-2024-6827", "PYSEC-2026-1433"],
+      "summary": "Gunicorn HTTP Request/Response Smuggling vulnerability",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-w3h3-4rj7-4ph4",
+      "aliases": ["CVE-2024-1135", "PYSEC-2026-1434"],
+      "summary": "Request smuggling leading to endpoint restriction bypass in Gunicorn",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:N"
+        }
+      ]
+    }
+  ]
+}

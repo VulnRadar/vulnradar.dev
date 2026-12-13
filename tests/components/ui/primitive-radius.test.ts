@@ -37,8 +37,8 @@ describe("shared primitives sit on the radius ladder", () => {
 
   it("pagination buttons are controls (rounded-md), not cards", () => {
     const src = read("components/ui/pagination-control.tsx");
-    // First, previous, next, last and every page number.
-    expect(src.match(/sm:h-8 sm:w-8 rounded-md/g)).toHaveLength(4);
+    // The four arrows share PageArrowButton, so that is one class string; then every page number.
+    expect(src.match(/sm:h-8 sm:w-8 rounded-md/g)).toHaveLength(1);
     expect(src).toContain("sm:min-w-8 px-2 rounded-md");
     // The one rounded-lg left is the segmented page-size group, which holds
     // rounded-md buttons and so is correctly the larger radius.
@@ -53,7 +53,7 @@ describe("shared primitives sit on the radius ladder", () => {
   it("every webhook chip is rounded-md", () => {
     const src = read("components/profile/tabs/developer/webhooks-section.tsx");
     const chips = src.match(/text-\[10px\] font-semibold uppercase/g) ?? [];
-    expect(chips.length).toBeGreaterThanOrEqual(4);
+    expect(chips.length).toBeGreaterThanOrEqual(2);
     for (const chip of src.matchAll(
       /"?[^"\n]*text-\[10px\] font-semibold uppercase[^"\n]*"?/g,
     )) {

@@ -25,6 +25,12 @@ import {
   type CheckHit,
 } from "./check-types";
 import { buildPageContext } from "./page-context";
+import {
+  runsNoPageChecks,
+  scopeApplies,
+  scopeOf,
+  type ResponseInfo,
+} from "./response-scope";
 import { dedupeFindings } from "./dedupe";
 import { generateId, hitDistinguisher } from "./_helpers";
 import { logError } from "@/lib/logging/log";
@@ -178,6 +184,7 @@ export function runSyncChecks(
   categories?: Category[] | null,
   onProgress?: ScanProgressHook,
   fetchedUrl?: string,
+  responseInfo?: ResponseInfo,
 ): SyncCheckResult {
   const pass = checkPasses(
     url,
@@ -186,6 +193,7 @@ export function runSyncChecks(
     categories,
     onProgress,
     fetchedUrl,
+    responseInfo,
   );
   let step = pass.next();
   while (!step.done) step = pass.next();
@@ -241,6 +249,7 @@ export async function runSyncChecksYielding(
   categories?: Category[] | null,
   onProgress?: ScanProgressHook,
   fetchedUrl?: string,
+  responseInfo?: ResponseInfo,
 ): Promise<SyncCheckResult> {
   const pass = checkPasses(
     url,
@@ -249,6 +258,7 @@ export async function runSyncChecksYielding(
     categories,
     onProgress,
     fetchedUrl,
+    responseInfo,
   );
   let step = pass.next();
   while (!step.done) {
@@ -285,7 +295,14 @@ function* checkPasses(
    * and regression baselines, so a redirect never changes a finding's id.
    */
   fetchedUrl?: string,
+  /**
+   * What the response was (status, media type, verdict). Decides which checks
+   * are meaningful on it: see response-scope.ts. Absent means a bare page, so
+   * every check runs, as before.
+   */
+  responseInfo?: ResponseInfo,
 ): Generator<void, SyncCheckResult, void> {
+  if (runsNoPageChecks(responseInfo)) return noPageChecks();
   const detectUrl = fetchedUrl ?? url;
   const allowedCategories =
     categories && categories.length > 0 ? new Set(categories) : null;
@@ -335,6 +352,10 @@ function* checkPasses(
     const categoryFindingsFrom = findings.length;
 
     for (const check of catLegacyChecks) {
+      if (!scopeApplies(scopeOf(check.checkId ?? "", category), responseInfo)) {
+        checksSkipped++;
+        continue;
+      }
       try {
         const result = check(detectUrl, headers, body, url);
         if (result) findings.push(result);
@@ -366,7 +387,10 @@ function* checkPasses(
         sinceYield = 0;
         yield;
       }
-      if (!requirementsMet(check, ctx!)) {
+      if (
+        !scopeApplies(scopeOf(check.id, check.category), responseInfo) ||
+        !requirementsMet(check, ctx!)
+      ) {
         checksSkipped++;
         continue;
       }

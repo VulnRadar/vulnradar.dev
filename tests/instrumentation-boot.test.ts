@@ -66,6 +66,11 @@ vi.mock("@/lib/scanner/scan-jobs", () => ({
   staleScanGraceSeconds: vi.fn(async () => 1800),
 }));
 vi.mock("@/lib/admin/alert-webhook", () => ({ sendAdminAlert: vi.fn() }));
+vi.mock("@/lib/audit/record", () => ({
+  flushAuditEvents: vi.fn(async (timeoutMs?: number) => {
+    h.order.push(`flushAuditEvents(${timeoutMs})`);
+  }),
+}));
 
 const { register } = await import("@/instrumentation");
 
@@ -189,6 +194,73 @@ describe("register()", () => {
       expect(h.order.indexOf("stopBackgroundWorkers")).toBeLessThan(
         h.order.indexOf("pool.end"),
       );
+    });
+
+    it("writes the queued audit rows before it ends the pool", async () => {
+      process.env.NEXT_MANUAL_SIG_HANDLE = "1";
+      const exit = vi
+        .spyOn(process, "exit")
+        .mockImplementation(
+          (() => undefined) as unknown as typeof process.exit,
+        );
+      await register();
+
+      const handler = added.find(([event]) => event === "SIGTERM")![1];
+      handler();
+      await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+
+      const flushed = h.order.indexOf("flushAuditEvents(2000)");
+      expect(flushed).toBeGreaterThanOrEqual(0);
+      expect(flushed).toBeLessThan(h.order.indexOf("pool.end"));
+    });
+  });
+
+  // server.mjs replaces a forged X-Forwarded-For before Next sees the
+  // request. Started any other way in production, nothing does, and the
+  // operator is told how to fix it.
+  describe("the warning for a server started without server.mjs", () => {
+    const SERVER_SLOT = Symbol.for("vulnradar.httpServer");
+    const WARNED = Symbol.for("vulnradar.instrumentation.noFrontWarned");
+    const slots = globalThis as Record<symbol, unknown>;
+    const warnings = () =>
+      vi
+        .mocked(console.error)
+        .mock.calls.filter((c) => /without server\.mjs/.test(String(c[0])));
+
+    beforeEach(() => {
+      delete slots[SERVER_SLOT];
+      delete slots[WARNED];
+      vi.stubEnv("NODE_ENV", "production");
+    });
+    afterEach(() => {
+      delete slots[SERVER_SLOT];
+      delete slots[WARNED];
+      vi.unstubAllEnvs();
+    });
+
+    it("is logged once, naming the fix, when production runs without it", async () => {
+      await register();
+      await register();
+      expect(warnings()).toHaveLength(1);
+      expect(String(warnings()[0][0])).toMatch(/npm start.*node server\.mjs/);
+    });
+
+    it("is not logged when server.mjs is in front", async () => {
+      slots[SERVER_SLOT] = { close: () => undefined };
+      await register();
+      expect(warnings()).toHaveLength(0);
+    });
+
+    it("is not logged under next dev", async () => {
+      vi.stubEnv("NODE_ENV", "development");
+      await register();
+      expect(warnings()).toHaveLength(0);
+    });
+
+    it("is not logged during next build", async () => {
+      vi.stubEnv("NEXT_PHASE", "phase-production-build");
+      await register();
+      expect(warnings()).toHaveLength(0);
     });
   });
 

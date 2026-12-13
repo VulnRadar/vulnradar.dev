@@ -32,6 +32,14 @@ const BROADCAST_ONLY: Partial<Record<NotificationType, string>> = {
   tips_guides: "email_tips_guides",
 };
 
+/**
+ * Categories whose preference column and switch land one wave ahead of the
+ * mail itself, so the sender is built against a column that already exists.
+ * An entry may only stay while nothing sends under it: the cluster that adds
+ * the sender removes it here, which the last test below enforces.
+ */
+const SENDER_BUILT_LATER: Partial<Record<NotificationType, string>> = {};
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(join(process.cwd(), dir), {
     recursive: true,
@@ -104,12 +112,13 @@ describe("notification producers", () => {
     expect(producers.has("login_alerts")).toBe(true);
   });
 
-  it.each(types.filter((type) => !(type in BROADCAST_ONLY)))(
-    "%s has a sender in app/ or lib/",
-    (type) => {
-      expect(producers.has(type)).toBe(true);
-    },
-  );
+  it.each(
+    types.filter(
+      (type) => !(type in BROADCAST_ONLY) && !(type in SENDER_BUILT_LATER),
+    ),
+  )("%s has a sender in app/ or lib/", (type) => {
+    expect(producers.has(type)).toBe(true);
+  });
 
   it("keeps broadcast-only categories on the composer's audience list", () => {
     const composer = readFileSync(
@@ -119,6 +128,15 @@ describe("notification producers", () => {
     for (const [type, column] of Object.entries(BROADCAST_ONLY)) {
       expect(NOTIFICATION_COLUMNS[type as NotificationType]).toBe(column);
       expect(composer).toContain(`value: "${column}"`);
+    }
+  });
+
+  // A loop rather than it.each, so the check keeps running while the list is
+  // empty instead of becoming an empty table.
+  it("lists only categories that still wait for their sender", () => {
+    for (const type of Object.keys(SENDER_BUILT_LATER)) {
+      expect(types as string[], type).toContain(type);
+      expect(producers.has(type), type).toBe(false);
     }
   });
 

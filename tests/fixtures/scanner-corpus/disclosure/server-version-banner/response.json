@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "server": "Apache/2.4.29 (Ubuntu)",
+    "x-powered-by": "PHP/7.2.24"
+  },
+  "bodyFile": "body.html"
+}

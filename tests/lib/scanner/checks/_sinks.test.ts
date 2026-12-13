@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  endOfStringLiteral,
   isLiteralArgument,
   looksBundled,
   UNTRUSTED_SOURCE,
@@ -50,6 +51,30 @@ describe("isLiteralArgument", () => {
     const src = `eval(x); eval("y")`;
     expect(isLiteralArgument(src, src.lastIndexOf("("))).toBe(true);
     expect(isLiteralArgument(src, src.indexOf("("))).toBe(false);
+  });
+});
+
+describe("endOfStringLiteral", () => {
+  it("ends just past the closing quote, stepping over an escaped one", () => {
+    const src = `x = "a\\"b" + y`;
+    expect(src.slice(endOfStringLiteral(src, 4))).toBe(" + y");
+  });
+
+  it("refuses an interpolated template unless asked to read through it", () => {
+    const src = "`a ${b}, c` + d";
+    expect(endOfStringLiteral(src, 0)).toBe(-1);
+    expect(src.slice(endOfStringLiteral(src, 0, { interpolated: true }))).toBe(
+      " + d",
+    );
+  });
+
+  it("does not let a quoted string run onto the next line, but a template may", () => {
+    expect(endOfStringLiteral("'a\nb'", 0)).toBe(-1);
+    expect(endOfStringLiteral("`a\nb`", 0)).toBe(5);
+  });
+
+  it("stops at the limit", () => {
+    expect(endOfStringLiteral(`"abcdef"`, 0, { limit: 4 })).toBe(-1);
   });
 });
 

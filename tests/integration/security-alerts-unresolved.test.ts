@@ -39,7 +39,7 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => {
   return { ...actual, getClientIp: async () => "127.0.0.1" };
 });
 
-const { POST } = await import("@/app/api/v3/admin/features/route");
+const { POST } = await import("@/app/api/internal/admin/features/route");
 
 async function list(body: Record<string, unknown>) {
   const res = await POST(

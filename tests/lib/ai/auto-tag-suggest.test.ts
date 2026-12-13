@@ -645,3 +645,71 @@ describe("generateAutoTagSuggestions: an endpoint that refuses the reasoning fie
     errors.mockRestore();
   });
 });
+
+describe("auto-tags: reasoning is never a tag", () => {
+  it("takes nothing from a reply cut off inside its reasoning", () => {
+    expect(
+      sanitizeAiTagSuggestions(
+        "<think>\nWeak TLS Cipher Suite\nCookie Missing SameSite",
+      ),
+    ).toEqual([]);
+  });
+
+  it("takes the answer after a closed reasoning block and nothing from inside it", () => {
+    expect(
+      sanitizeAiTagSuggestions(
+        "<think>\nCookie Missing SameSite\nMaybe Not\n</think>\nWeak TLS Cipher Suite",
+      ),
+    ).toEqual(["Weak TLS Cipher Suite"]);
+  });
+
+  it("gives a reasoning model room to answer after it thinks", async () => {
+    process.env.AI_BASE_URL = "https://api.openai.com/v1";
+    process.env.AI_MODEL = "gpt-5.4";
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      openAiResponse("Weak Redirect Chain"),
+    );
+
+    await generateAutoTagSuggestions([makeFinding()], 1);
+
+    const init = (global.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0][1] as RequestInit;
+    const body = JSON.parse(init.body as string);
+    expect(body.max_tokens).toBeGreaterThanOrEqual(2048);
+  });
+
+  it("keeps the small cap for a model that answers without reasoning", async () => {
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      openAiResponse("Weak Redirect Chain"),
+    );
+
+    await generateAutoTagSuggestions([makeFinding()], 1);
+
+    const init = (global.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0][1] as RequestInit;
+    expect(JSON.parse(init.body as string).max_tokens).toBe(120);
+  });
+});
+
+describe("auto-tags: a saved key that does not decrypt", () => {
+  it("suggests nothing and never calls the instance's AI in its place", async () => {
+    const { encryptApiKey } = await import("@/lib/auth/crypto");
+    process.env.API_KEY_ENCRYPTION_KEY = "a".repeat(64);
+    const row = {
+      ai_disabled: false,
+      use_vulnradar_ai: false,
+      model_id: "gpt-4o-mini",
+      api_key_encrypted: encryptApiKey("sk-user-own-key"),
+      base_url: "https://api.user-llm.test/v1",
+    };
+    process.env.API_KEY_ENCRYPTION_KEY = "b".repeat(64);
+    mockQuery.mockResolvedValue({ rows: [row] });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await generateAutoTagSuggestions([makeFinding()], 9301);
+
+    expect(result).toEqual([]);
+    expect(global.fetch).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+});

@@ -1,0 +1,20 @@
+{
+  "comment": "The cookie value and the CSRF token are made up.",
+  "url": "https://www.example.test/admin/login/?next=/admin/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "content-security-policy": "default-src 'self'; script-src 'nonce-k2Jx9vQ4mT7pW1sZ8bN3cA==' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests; require-trusted-types-for 'script'",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "cross-origin-embedder-policy": "require-corp",
+    "cache-control": "no-cache",
+    "set-cookie": "csrftoken=Q2fakeFAKEfakeCsrfTokenValue0123456789Ab; Max-Age=31449600; Path=/; SameSite=Lax; Secure"
+  },
+  "bodyFile": "body.html"
+}

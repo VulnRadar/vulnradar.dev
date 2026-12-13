@@ -33,22 +33,38 @@ describe("docs: GitHub scanning", () => {
     }
   });
 
-  it("does not offer a branch field the Scan button does not have", () => {
+  it("describes the Ref field /repos really sends (owner decision D26)", () => {
     const repos = readFileSync(path.join(ROOT, "app/repos/page.tsx"), "utf8");
-    // If /repos starts sending a ref, the sentence below has to change with it.
-    expect(repos).toContain("body: JSON.stringify({ repoFullName })");
-    expect(flat).toContain("always reads the default branch");
+    const detail = readFileSync(
+      path.join(ROOT, "components/repos/repo-detail.tsx"),
+      "utf8",
+    );
+    expect(repos).toContain("ref ? { repoFullName, ref } : { repoFullName }");
+    expect(detail).toMatch(/<Label[\s\S]*?htmlFor="repo-scan-ref"[\s\S]*?Ref/);
+    expect(flat).not.toContain("always reads the default branch");
+    expect(flat).toContain("<strong>Ref</strong> field beside");
+  });
+
+  it("offers File as GitHub issue on a repo scan, as the repo page does (D27)", () => {
+    expect(flat).not.toContain("filing one goes through the endpoint");
+    const detail = readFileSync(
+      path.join(ROOT, "components/repos/repo-detail.tsx"),
+      "utf8",
+    );
+    expect(detail).toContain("File as GitHub issue");
+  });
+
+  it("leaves the session-only endpoints to the app", () => {
+    // Owner decision D6: v4 moves these routes under the internal prefix, so
+    // the guide stops tabulating them and says where to manage this instead.
+    expect(page).not.toContain("<EndpointCard");
+    expect(page).not.toContain("<EndpointTable");
+    expect(page).toContain("<InternalOnlyNote />");
+    expect(page).toContain('<DocsSection id="endpoints"');
   });
 
   it("says which issues carry a report link", () => {
     expect(flat).toContain("for public URL scans, a link to the host report");
     expect(flat).toContain("Repo scans and private scans carry no report link");
-  });
-
-  it("documents the selected-repos read and both timeouts", () => {
-    expect(flat).toContain("/account/github?include=selected-repos");
-    expect(flat).toContain("workingSetError");
-    expect(flat).toMatch(/code: 504/);
-    expect(flat).toContain("may have been created");
   });
 });

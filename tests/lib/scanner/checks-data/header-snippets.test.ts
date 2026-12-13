@@ -248,15 +248,6 @@ describe("wording from the engine research", () => {
     expect(check.evidence).toMatch(/blocks nothing/);
     expect(check.explanation).not.toMatch(/zero protection/);
   });
-
-  it("target-blank-no-noopener gives the three browser versions", () => {
-    const check = byId("target-blank-no-noopener");
-    for (const version of ["Chrome 88", "Firefox 79", "Safari 12.1"]) {
-      expect(check.description).toContain(version);
-    }
-    expect(check.explanation).not.toMatch(/classic reverse-tabnabbing/);
-    expect(check.fixSteps[0]).not.toMatch(/to all <a> tags/);
-  });
 });
 
 describe("calibration", () => {
@@ -274,12 +265,9 @@ describe("calibration", () => {
     expect(byId(id).severity).toBe(severity);
   });
 
-  it.each(["sri-missing", "sri-stylesheet-missing", "autocomplete-username"])(
-    "%s is typed as the body regex it is",
-    (id) => {
-      expect(byId(id).type).toBe("body-pattern");
-    },
-  );
+  it("autocomplete-username is typed as the body regex it is", () => {
+    expect(byId("autocomplete-username").type).toBe("body-pattern");
+  });
 
   it("did not retitle the checks whose severity moved", () => {
     expect(byId("hsts-missing").title).toBe(

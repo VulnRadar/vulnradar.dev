@@ -28,7 +28,7 @@ function LoadedBatch({ children }: { children: ReactNode }) {
     preventScroll: true,
   });
   return (
-    <div ref={ref} className="flex flex-col gap-6">
+    <div ref={ref} className="flex flex-col gap-5">
       {children}
     </div>
   );
@@ -94,7 +94,7 @@ export function ChangelogLoadMore({
   return (
     <>
       {batches.length > 0 && (
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="mt-5 flex flex-col gap-5">
           {batches.map((batch) => (
             <LoadedBatch key={batch.id}>{batch.nodes}</LoadedBatch>
           ))}
@@ -102,7 +102,7 @@ export function ChangelogLoadMore({
       )}
 
       {hasMore ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-10">
+        <div className="mt-7 flex flex-col items-center justify-center gap-3 border-t border-border/50 pt-6">
           <button
             type="button"
             onClick={loadMore}

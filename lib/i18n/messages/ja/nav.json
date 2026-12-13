@@ -1,5 +1,5 @@
 {
-  "scanner": "スキャナー",
+  "scanner": "スキャン",
   "history": "履歴",
   "repos": "リポジトリ",
   "compare": "比較",
@@ -10,7 +10,6 @@
   "logOut": "ログアウト",
   "logIn": "ログイン",
   "signUp": "アカウント作成",
-  "menu": "ナビゲーションメニュー",
   "openMenu": "メニューを開く",
   "goToScanner": "スキャナーへ",
   "pricing": "料金",
@@ -20,5 +19,18 @@
   "changelog": "変更履歴",
   "contact": "お問い合わせ",
   "dashboard": "ダッシュボード",
-  "startFree": "無料で始める"
+  "startFree": "無料で始める",
+  "main": "メイン",
+  "mobile": "モバイル",
+  "closeMenu": "メニューを閉じる",
+  "admin": "管理",
+  "logoAlt": "{app} のロゴ",
+  "tourThisPage": "このページのツアー",
+  "noTourHere": "このページにはツアーがありません",
+  "more": "その他",
+  "accountMenu": "アカウントメニュー",
+  "schedules": "スケジュール",
+  "alerts": "アラート",
+  "askAssistant": "{bot} に質問",
+  "theme": "テーマ"
 }

@@ -18,7 +18,6 @@ import {
   developerTabEnabled,
   isSurfaceEnabled,
   profileTabEnabled,
-  resolveDeveloperSection,
   resolveScanMode,
   visibleSurfaces,
   type FeatureFlags,
@@ -211,55 +210,6 @@ describe("profileTabEnabled", () => {
         off("featureApiKeys", "featureWebhooks", "featureScheduledScans"),
       ),
     ).toBe(false);
-  });
-});
-
-describe("resolveDeveloperSection", () => {
-  it("honours a requested section that is enabled", () => {
-    expect(resolveDeveloperSection("webhooks", ALL_ON)).toBe("webhooks");
-    expect(resolveDeveloperSection("schedules", ALL_ON)).toBe("schedules");
-  });
-
-  it("falls back to API keys when nothing is requested", () => {
-    expect(resolveDeveloperSection(null, ALL_ON)).toBe("api-keys");
-  });
-
-  it("does not fall back onto the disabled section", () => {
-    // The bug this exists to prevent: "api-keys" was the unconditional
-    // fallback, so with API keys off every visitor landed on the one section
-    // the deployment had turned off.
-    expect(resolveDeveloperSection(null, off("featureApiKeys"))).toBe(
-      "webhooks",
-    );
-    expect(
-      resolveDeveloperSection(null, off("featureApiKeys", "featureWebhooks")),
-    ).toBe("schedules");
-  });
-
-  it("redirects a bookmark pointing at a disabled section", () => {
-    expect(resolveDeveloperSection("webhooks", off("featureWebhooks"))).toBe(
-      "api-keys",
-    );
-  });
-
-  it("returns null when every section is off, so the caller can say so", () => {
-    const none = off(
-      "featureApiKeys",
-      "featureWebhooks",
-      "featureScheduledScans",
-    );
-    expect(resolveDeveloperSection(null, none)).toBe(null);
-    expect(resolveDeveloperSection("webhooks", none)).toBe(null);
-  });
-
-  it("keeps the ?dtab=domains pointer alive only while domain verification is on", () => {
-    // "domains" is not a real section: it renders a card pointing at
-    // /attack-surface so an old bookmark lands somewhere useful. With domain
-    // verification off there is nothing to point at.
-    expect(resolveDeveloperSection("domains", ALL_ON)).toBe("domains");
-    expect(
-      resolveDeveloperSection("domains", off("featureDomainVerification")),
-    ).toBe("api-keys");
   });
 });
 

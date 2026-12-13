@@ -23,6 +23,7 @@ const {
 } = await import("@/lib/database/error-log-capture");
 const { runWithRequestId, runWithScanId } =
   await import("@/lib/database/request-context");
+const { runWithErrorDigest } = await import("@/lib/logging/error-digest");
 
 const originalConsoleError = console.error;
 
@@ -352,6 +353,65 @@ describe("installErrorLogCapture: scan correlation id", () => {
     console.error("not part of a scan");
 
     expect(mockQuery.mock.calls[0][1][3]).toBeNull();
+  });
+});
+
+/**
+ * The Error ID the 500 page shows a visitor. It used to reach the row only
+ * inside the detail text, so the ID a user sent to support found nothing
+ * reliable in Admin > Error Logs.
+ */
+describe("installErrorLogCapture: Error ID", () => {
+  it("writes the ambient digest to error_digest", () => {
+    console.error = vi.fn();
+    installErrorLogCapture();
+
+    runWithErrorDigest("1234567", () => {
+      console.error("render failed");
+    });
+
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toContain("error_digest");
+    expect(params[4]).toBe("1234567");
+  });
+
+  it("trims the digest and cuts it to 64 characters rather than dropping it", () => {
+    console.error = vi.fn();
+    installErrorLogCapture();
+
+    runWithErrorDigest(`  ${"d".repeat(65)}  `, () => {
+      console.error("long digest");
+    });
+
+    expect(mockQuery.mock.calls[0][1][4]).toBe("d".repeat(64));
+  });
+
+  it("stores no digest that the lookup could never match", () => {
+    // A value carrying a path or spaces is left in the redacted detail text.
+    console.error = vi.fn();
+    installErrorLogCapture();
+
+    runWithErrorDigest("NEXT_REDIRECT;push;/reset?token=abc", () => {
+      console.error("odd digest");
+    });
+
+    expect(mockQuery.mock.calls[0][1][4]).toBeNull();
+  });
+
+  it("writes null outside one, and keeps the other ids beside it", () => {
+    console.error = vi.fn();
+    installErrorLogCapture();
+
+    runWithRequestId("99999999-9999-4999-8999-999999999999", () =>
+      runWithErrorDigest("42", () => console.error("both")),
+    );
+    console.error("neither");
+
+    expect(mockQuery.mock.calls[0][1][2]).toBe(
+      "99999999-9999-4999-8999-999999999999",
+    );
+    expect(mockQuery.mock.calls[0][1][4]).toBe("42");
+    expect(mockQuery.mock.calls[1][1][4]).toBeNull();
   });
 });
 

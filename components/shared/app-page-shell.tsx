@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Header } from "@/components/scanner/header";
-import { Footer } from "@/components/scanner/footer";
+import { AppFooter } from "@/components/scanner/footer";
+import { TAB_BAR_CLEARANCE } from "@/components/shared/app-nav";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -54,7 +55,14 @@ export function AppPageShell({
   fullBleed = false,
 }: AppPageShellProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    // TAB_BAR_CLEARANCE leaves room for the phone tab bar (Header mounts it),
+    // so the footer ends at the bar's top edge instead of behind it.
+    <div
+      className={cn(
+        "min-h-screen flex flex-col bg-background",
+        TAB_BAR_CLEARANCE,
+      )}
+    >
       <Header />
 
       <main
@@ -72,7 +80,7 @@ export function AppPageShell({
         {children}
       </main>
 
-      <Footer />
+      <AppFooter />
     </div>
   );
 }

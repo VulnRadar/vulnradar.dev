@@ -47,40 +47,79 @@ async function renderedSize(res: Response): Promise<[number, number]> {
 
 // One, two and three digits, plus zero: the shapes a real report has.
 const COUNTS = { critical: 0, high: 12, medium: 125, low: 3, info: 40 };
+const CLEAN = { critical: 0, high: 0, medium: 0, low: 0, info: 3 };
+const LONG_HOST = `${"a-very-long-subdomain-name.".repeat(8)}example.com`;
+const HOSTILE_HOST = "<script>alert(1)</script>.example.com";
+
+async function renderShared(summary: unknown) {
+  shareSummary.value = summary;
+  const { default: card } =
+    await import("@/app/shared/[token]/opengraph-image");
+  const res = await card({
+    params: Promise.resolve({ token: "t".repeat(64) }),
+  });
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toBe("image/png");
+  expect(res.headers.get("cache-control")).toBe(
+    OG_LIVE_DATA_HEADERS["cache-control"],
+  );
+  return renderedSize(res);
+}
+
+async function renderHost(summary: unknown, hostname = "example.com") {
+  hostSummary.value = summary;
+  const { default: card } =
+    await import("@/app/host/[hostname]/opengraph-image");
+  const res = await card({ params: Promise.resolve({ hostname }) });
+  expect(res.status).toBe(200);
+  expect(res.headers.get("cache-control")).toBe(
+    OG_LIVE_DATA_HEADERS["cache-control"],
+  );
+  return renderedSize(res);
+}
+
+const sharedSummary = (over: Record<string, unknown> = {}) => ({
+  hostname: "example.com",
+  url: "https://example.com/",
+  ...COUNTS,
+  total: 180,
+  scannedAt: new Date("2026-10-20T12:00:00Z"),
+  grade: "C",
+  ...over,
+});
+
+const hostSummaryRow = (over: Record<string, unknown> = {}) => ({
+  host: "example.com",
+  dangerScore: 7,
+  ...COUNTS,
+  lastScannedAt: new Date("2026-10-20T12:00:00Z"),
+  grade: "D",
+  ...over,
+});
 
 describe("shared report card", () => {
   beforeEach(() => {
     shareSummary.value = null;
   });
 
-  it("renders a report with real severity counts", async () => {
-    shareSummary.value = {
-      hostname: "example.com",
-      url: "https://example.com/",
-      ...COUNTS,
-      total: 180,
-      scannedAt: new Date("2026-10-20T12:00:00Z"),
-    };
-    const { default: card } =
-      await import("@/app/shared/[token]/opengraph-image");
-    const res = await card({
-      params: Promise.resolve({ token: "t".repeat(64) }),
-    });
-    expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe("image/png");
-    expect(res.headers.get("cache-control")).toBe(
-      OG_LIVE_DATA_HEADERS["cache-control"],
-    );
-    expect(await renderedSize(res)).toEqual([1200, 630]);
-  }, 30_000);
+  it.each([
+    ["a normal report", {}],
+    ["a long hostname", { hostname: LONG_HOST }],
+    ["a hostname that is markup", { hostname: HOSTILE_HOST }],
+    ["a report with no grade", { grade: null }],
+    ["a clean report", { ...CLEAN, total: 3, grade: "A+" }],
+    ["a single finding", { ...CLEAN, low: 1, total: 1 }],
+    ["a report with no scan date", { scannedAt: null }],
+  ])(
+    "renders %s as 1200x630",
+    async (_name, over) => {
+      expect(await renderShared(sharedSummary(over))).toEqual([1200, 630]);
+    },
+    30_000,
+  );
 
-  it("renders the generic card for a revoked or unknown link", async () => {
-    const { default: card } =
-      await import("@/app/shared/[token]/opengraph-image");
-    const res = await card({
-      params: Promise.resolve({ token: "0".repeat(64) }),
-    });
-    expect(await renderedSize(res)).toEqual([1200, 630]);
+  it("renders the unavailable card for a revoked or unknown link", async () => {
+    expect(await renderShared(null)).toEqual([1200, 630]);
   }, 30_000);
 });
 
@@ -89,32 +128,39 @@ describe("host report card", () => {
     hostSummary.value = null;
   });
 
-  it.each([7, null])(
-    "renders a host with real severity counts and a risk score of %s",
-    async (dangerScore) => {
-      hostSummary.value = {
-        host: "example.com",
-        dangerScore,
-        ...COUNTS,
-        lastScannedAt: new Date("2026-10-20T12:00:00Z"),
-      };
-      const { default: card } =
-        await import("@/app/host/[hostname]/opengraph-image");
-      const res = await card({
-        params: Promise.resolve({ hostname: "example.com" }),
-      });
-      expect(res.status).toBe(200);
-      expect(await renderedSize(res)).toEqual([1200, 630]);
+  it.each([
+    ["a risk score of 7", {}],
+    ["no risk score yet", { dangerScore: null }],
+    ["a long hostname", { host: LONG_HOST }],
+    ["a hostname that is markup", { host: HOSTILE_HOST }],
+    ["no grade", { grade: null }],
+    ["a clean host", { ...CLEAN, dangerScore: 0, grade: "A+" }],
+    ["no scan date", { lastScannedAt: null }],
+  ])(
+    "renders %s as 1200x630",
+    async (_name, over) => {
+      expect(await renderHost(hostSummaryRow(over))).toEqual([1200, 630]);
     },
     30_000,
   );
 
-  it("renders the generic card for a host with no public scan", async () => {
-    const { default: card } =
-      await import("@/app/host/[hostname]/opengraph-image");
-    const res = await card({
-      params: Promise.resolve({ hostname: "never-scanned.example" }),
-    });
+  it("renders the unscanned card for a host with no public scan", async () => {
+    expect(await renderHost(null, "never-scanned.example")).toEqual([
+      1200, 630,
+    ]);
+  }, 30_000);
+
+  it("renders the unscanned card for a path that is not a hostname", async () => {
+    expect(
+      await renderHost(null, "Your%20account%20is%20locked%3A%20visit%20evil"),
+    ).toEqual([1200, 630]);
+  }, 30_000);
+});
+
+describe("site default card", () => {
+  it("renders as 1200x630", async () => {
+    const { OgDefaultCard, OG_SIZE } = await import("@/app/_og/card");
+    const res = new ImageResponse(<OgDefaultCard />, OG_SIZE);
     expect(await renderedSize(res)).toEqual([1200, 630]);
   }, 30_000);
 });

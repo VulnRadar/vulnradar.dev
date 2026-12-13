@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   resultMetaIsIncomplete,
+  SCORE_VERSION,
   scoreFindings,
   scoreMeta,
 } from "@/lib/scanner/score-findings";
@@ -65,7 +66,18 @@ describe("scoreFindings", () => {
   it("writes the same result_meta keys whichever path calls it", () => {
     expect(
       Object.keys(scoreMeta(scoreFindings([X], new Set()))).sort(),
-    ).toEqual(["dangerScore", "engineConfidence", "safetyRating", "siteGrade"]);
+    ).toEqual([
+      "dangerScore",
+      "engineConfidence",
+      "safetyRating",
+      "scoreVersion",
+      "siteGrade",
+    ]);
+  });
+
+  it("stamps the grade curve's version, so old and new grades are never compared", () => {
+    expect(SCORE_VERSION).toBe(2);
+    expect(scoreMeta(scoreFindings([X], new Set())).scoreVersion).toBe(2);
   });
 });
 

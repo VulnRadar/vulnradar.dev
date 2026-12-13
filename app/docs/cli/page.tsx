@@ -1,4 +1,4 @@
-import type { TocItem } from "@/components/docs/docs-types";
+import Link from "next/link";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -9,6 +9,7 @@ import {
   CodeBlock,
   InlineCode,
 } from "@/components/docs";
+import { apiPath } from "@/lib/api/api-path";
 import {
   API_VERSION,
   APP_NAME,
@@ -24,25 +25,12 @@ import {
   CONFIG_CRAWL_SCAN_TIMEOUT_SECONDS,
 } from "@/lib/config/config-values";
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "install", label: "Install" },
-  { id: "usage", label: "Usage" },
-  { id: "options", label: "Options" },
-  { id: "exit-codes", label: "Exit codes" },
-  { id: "incomplete", label: "Incomplete scans" },
-  { id: "json", label: "JSON output" },
-  { id: "limits", label: "Rate limits and stopping" },
-  { id: "ci", label: "CI example" },
-];
-
 export default function CliPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="CLI"
         title="Command-line interface (CLI)"
         description={`Run a ${APP_NAME} scan from a terminal or a CI job and fail the build when findings cross a threshold you set. Run it with npx, no install required.`}
       />
@@ -56,9 +44,10 @@ export default function CliPage() {
           fails the build.
         </p>
         <DocsCallout variant="info" title="It is the scan API underneath">
-          Every flag maps to the same <InlineCode>POST /api/v3/scan</InlineCode>{" "}
-          the rest of these docs cover, so anything the CLI does you can also do
-          with a raw request. Authentication is the same Bearer API key.
+          Every flag maps to the same{" "}
+          <InlineCode>POST {apiPath("/scan")}</InlineCode> the rest of these
+          docs cover, so anything the CLI does you can also do with a raw
+          request. Authentication is the same Bearer API key.
         </DocsCallout>
       </DocsSection>
 
@@ -116,7 +105,11 @@ npm install -g .`}
           <InlineCode>--api-base</InlineCode> has the same env form,{" "}
           <InlineCode>VULNRADAR_API_BASE</InlineCode>, so a self-hosted CI does
           not repeat the flag on every invocation. An explicit flag beats the
-          variable in both cases.
+          variable in both cases. A self-hosted server older than 4.0 serves the
+          API under <InlineCode>/api/v3</InlineCode>: pass that as{" "}
+          <InlineCode>--api-base</InlineCode> and the CLI reads its replies too.
+          When a server says the API version you are calling is deprecated, the
+          CLI prints one notice on stderr and carries on.
         </p>
         <DocsSubSection id="example-run" title="Example run">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -127,7 +120,7 @@ npm install -g .`}
           <CodeBlock
             language="text"
             code={`$ VULNRADAR_TOKEN=vr_live_... npx vulnradar scan https://example.com --max-high 0
-Started scan 4821 for https://example.com
+Started scan 3f9a1c07b2d84e65a0c1d9e8f7b6a523 for https://example.com
 Scanning: headers (3/18)
 Scanning: dns (11/18)
 Scan complete: critical=0 high=2 medium=1 low=0 total=3
@@ -363,7 +356,7 @@ Page unreachable: <the reason>`}
           code={`{
   "ok": false,
   "error": "Scan failed: Could not reach the target. [target_unreachable]",
-  "scanId": 4821,
+  "scanId": "3f9a1c07b2d84e65a0c1d9e8f7b6a523",
   "failureKind": "target_unreachable"
 }`}
         />
@@ -421,45 +414,19 @@ exit $status`}
         </p>
       </DocsSection>
 
-      <DocsSection id="ci" title="CI example">
-        <p className="text-sm text-muted-foreground">
-          Once the CLI is on the runner (see Install), a GitHub Actions step
-          fails the build on any new critical or high:
-        </p>
-        <CodeBlock
-          language="yaml"
-          code={`- name: VulnRadar scan
-  env:
-    VULNRADAR_TOKEN: \${{ secrets.VULNRADAR_TOKEN }}
-  run: vulnradar scan https://staging.example.com --max-critical 0 --max-high 0`}
-        />
-        <p className="text-sm text-muted-foreground">
-          A report is downloaded before the thresholds are judged, so the run
-          that fails the build still leaves the file behind for the step that
-          uploads it:
-        </p>
-        <CodeBlock
-          language="yaml"
-          code={`- name: VulnRadar scan
-  env:
-    VULNRADAR_TOKEN: \${{ secrets.VULNRADAR_TOKEN }}
-  run: vulnradar scan https://staging.example.com --report sarif --out results.sarif
-- name: Upload to code scanning
-  if: always()
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: results.sarif`}
-        />
-        <p className="text-sm text-muted-foreground">
-          Want a gate with nothing to install? The{" "}
-          <a
-            href="/docs/api"
+      <DocsSection id="ci" title="In CI">
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          The exit codes above are all a pipeline needs: run{" "}
+          <InlineCode>npx vulnradar scan</InlineCode> with the limits you want
+          and the step fails when they are crossed. The GitHub Action, the
+          GitLab job, SARIF upload and the pinned install are on{" "}
+          <Link
+            href="/docs/ci"
             className="text-primary underline-offset-2 hover:underline"
           >
-            API docs
-          </a>{" "}
-          cover a GitHub Action, a GitLab template, and a plain curl script that
-          hit the same API.
+            Fail a build on findings
+          </Link>
+          .
         </p>
       </DocsSection>
     </div>

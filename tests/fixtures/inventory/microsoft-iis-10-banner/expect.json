@@ -1,0 +1,14 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Microsoft IIS",
+      "minConfidence": 95,
+      "version": "10.0",
+      "versionKind": "exact"
+    }
+  ],
+  "mustNot": []
+}

@@ -1,13 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { AlertTriangle, Share2, ExternalLink, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
 import { OG_INSPECT_URL_TEMPLATE } from "@/lib/config/client-constants";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { EmptyState } from "@/components/shared/empty-state";
+import { cn } from "@/lib/ui/utils";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useTranslations } from "next-intl";
+import { focus } from "@/lib/ui/animations";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScanSummary } from "./scan-summary";
+import { readScanDiff } from "./scan-diff";
 import { ResultsList } from "./results-list";
 import {
   CrawlPagesInfo,
@@ -16,10 +22,18 @@ import {
 } from "./crawl-pages-info";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
+import { NotApplicableList } from "./not-applicable-list";
+import { TargetTypeChip } from "./target-type-chip";
+import {
+  readNotApplicable,
+  readResultTarget,
+  type TargetType,
+  type TargetTypeChange,
+} from "./target-type";
 
 /**
- * Every panel in the "More about this host" block collapses to one row: a
- * rounded-xl card at px-4 py-3 around a 20px line, so 46px.
+ * Every host row collapses to one line at px-4 py-3 around a 20px
+ * line, so 46px.
  *
  * None of these code-split panels passed a `loading` fallback, and a dynamic()
  * without one renders nothing at all while its chunk is in flight. The block
@@ -33,7 +47,7 @@ function PanelRowFallback() {
   return (
     <div
       aria-hidden
-      className="h-[46px] w-full animate-pulse rounded-xl border border-border bg-card"
+      className="h-[46px] w-full animate-pulse motion-reduce:animate-none bg-muted/40"
     />
   );
 }
@@ -129,6 +143,10 @@ export interface ScanResultDetailProps {
    *  nothing at all when this is absent, which is what the public /host and
    *  /shared views want. */
   refreshScanId?: string | number;
+  /** Who may change the target type is the route's write rule (owner or a
+   *  team editor), wider than the owner-only refresh controls. Falls back to
+   *  refreshScanId so a surface that is always the owner passes one id. */
+  targetTypeScanId?: string | number;
   onDnsRefreshed?: (records: ScanResult["dnsRecords"]) => void;
   onPortRefreshed?: (portScan: ScanResult["portScan"]) => void;
   /** The <SubdomainDiscovery> element, whose owner/read-only mode differs per surface. */
@@ -141,46 +159,73 @@ export interface ScanResultDetailProps {
    *  bar. Set on the owner's own scan surfaces (dashboard, history); left off
    *  on the public host and shared-token views, which have no remediation. */
   canRemediate?: boolean;
+  /** Owner only: this scan's id as Compare takes it. Makes the "new since last
+   *  scan" line under the verdict a link to the comparison. */
+  compareScanId?: string | number | null;
+  /** The target type was changed in the dialog beside the type. The grade is
+   *  worked out again server-side, so the page loads the scan again to show it. */
+  onTargetTypeChanged?: (change: TargetTypeChange) => void;
 }
 
-const SECTION_HEADING =
-  "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
+type ResultTab = "findings" | "host" | "notes";
 
-/** Rule + label that opens each of the two sections under the verdict, so the
- *  page reads as "the answer, then its two bodies of evidence" rather than as
- *  one undifferentiated stack of cards. The findings section had no heading at
- *  all before, which left the host panels looking like the labelled part of
- *  the page and the actual security result looking like an afterthought. */
-function SectionRule({
+/**
+ * A titled panel of host rows: the panel draws the border and the rules, each
+ * row draws itself. Hidden when none of its rows rendered (every row panel
+ * returns null when it has nothing, and that check lives in the panel), unless
+ * the heading carries an action of its own. The @container lets a row decide
+ * what to show from the width of the panel rather than of the screen.
+ */
+function HostGroup({
   title,
-  hint,
-  aside,
+  action,
+  children,
 }: {
   title: string;
-  hint: string;
-  aside?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1 border-t border-border/50 pt-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 className={SECTION_HEADING}>{title}</h2>
-        {aside}
+    <section
+      data-host-group
+      className={cn(
+        "min-w-0 overflow-clip rounded-xl border border-border bg-card",
+        !action && "[&:not(:has([data-host-rows]>*))]:hidden",
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-3 pt-4">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        {action}
       </div>
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
+      <div
+        data-host-rows
+        className="@container divide-y divide-border/50 border-t border-border/50"
+      >
+        {children}
+      </div>
+    </section>
   );
 }
 
 /**
- * The body every scan-result surface shares: verdict summary, the "More about
- * this host" panel block, and the findings list. Rendered as a fragment so each
- * page's own flex container controls the spacing (and keeps its own header/CTA
- * chrome as siblings). Extracted from four hand-assembled copies
+ * The body every scan-result surface shares: the verdict strip, then the
+ * result's parts behind one tablist. Rendered as a fragment so each page's own
+ * flex container controls the spacing (and keeps its own header/CTA chrome as
+ * siblings). Extracted from four hand-assembled copies
  * (components/scanner/dashboard-results.tsx, app/history/page.tsx,
  * app/shared/[token]/page.tsx, app/host/[hostname]/page.tsx) that had drifted --
  * SSL grade, threat intel, and software inventory were showing on some and not
  * others. One assembly means a field added to ScanResult can't quietly go
  * missing on one surface again.
+ *
+ * Findings, Host and Notes are tabs at every width, Findings first. The host
+ * context used to sit in a 320px rail beside the findings from lg up, which
+ * made a scan with one finding as tall as its rail, and squeezed both. The
+ * owner asked for the phone's tabs on the desktop too. Every panel stays
+ * mounted (forceMount) and the inactive ones are hidden, so switching tabs
+ * keeps an open finding, a selection or a refreshed DNS panel as it was.
  */
 export function ScanResultDetail({
   result,
@@ -192,20 +237,39 @@ export function ScanResultDetail({
   screenshotRefreshScanId,
   onScreenshotRefreshed,
   refreshScanId,
+  targetTypeScanId = refreshScanId,
   onDnsRefreshed,
   onPortRefreshed,
   subdomain,
   panelFooter,
   emptyFindings,
   canRemediate,
+  compareScanId,
+  onTargetTypeChanged,
 }: ScanResultDetailProps) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const [tab, setTab] = useState<ResultTab>("findings");
+  // The type just saved in the dialog, shown until the page loads the scan
+  // again. Only a viewer with a refresh id can edit, so only they set it.
+  const [savedType, setSavedType] = useState<TargetType | null>(null);
+  const target = readResultTarget(result);
+  const notApplicable = readNotApplicable(result);
   const hasResponseHeaders =
     !!result.responseHeaders && Object.keys(result.responseHeaders).length > 0;
+  const hasNotes = !!panelFooter;
+  // A tab whose content is gone (the footer unmounted) falls back to findings.
+  const shownTab: ResultTab = tab === "notes" && !hasNotes ? "findings" : tab;
 
   // Branch keys the scanner records in ScanResult.incomplete, mapped to
   // words a user recognises. Anything unrecognised falls through as-is
   // rather than being dropped, so a new branch still surfaces.
   const incompleteAreas = describeIncompleteAreas(result.incomplete);
+  const diff = readScanDiff(result);
+
+  const tabClass = "min-h-11 flex-1 gap-2 sm:min-h-9 sm:flex-none sm:px-4";
+  // Inactive panels stay in the DOM so their state survives a switch.
+  const panelClass = "mt-0 data-[state=inactive]:hidden";
 
   return (
     <>
@@ -231,176 +295,241 @@ export function ScanResultDetail({
             <p className="text-xs leading-relaxed text-muted-foreground">
               {result.redirect.reason}
             </p>
-            <p className="break-all font-mono text-[11px] text-muted-foreground/70">
+            <p className="break-all font-mono text-[11px] text-muted-foreground">
               {result.redirect.requestedUrl} &rarr; {result.redirect.finalUrl}
             </p>
           </div>
         </div>
       )}
 
-      <ScanSummary result={result} hideHeader hideDuration={hideDuration} />
+      <ScanSummary
+        result={result}
+        hideHeader
+        hideDuration={hideDuration}
+        compareScanId={compareScanId}
+        filterFindings
+      />
 
+      {/* The watch card, the badge line and the grade-change lines stay with
+          the verdict, above the tabs. The host report's trend chart too. */}
       {afterSummary}
 
-      {/* Context first, findings second, on every surface. An earlier pass had
-          this the other way round (findings straight under the summary, the
-          panels last) on the theory that infrastructure detail is trivia in
-          front of the security result. The owner reads a report the opposite
-          way: what the host is, then what is wrong with it. Because all four
-          result surfaces render through this one component, the order only
-          has to be right here. The panels are all collapsed by default, so
-          this costs roughly one screen-line each before the findings start. */}
-      <div className="flex flex-col gap-3">
-        <SectionRule
-          title="More about this host"
-          hint="Infrastructure captured during this scan. The findings are below."
-          aside={
-            /* Social/OG preview lives off our engine: a link-out to a
-               third-party inspector rather than something we fetch. */
-            OG_INSPECT_URL_TEMPLATE && result.url ? (
-              <a
-                href={OG_INSPECT_URL_TEMPLATE.replace(
-                  "{url}",
-                  encodeURIComponent(result.url),
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-fit items-center gap-1.5 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Share2 aria-hidden className="h-3.5 w-3.5" />
-                Preview social cards
-                <ExternalLink aria-hidden className="h-3 w-3 opacity-70" />
-              </a>
-            ) : undefined
+      {target && (
+        <TargetTypeChip
+          target={
+            savedType ? { ...target, type: savedType, setByUser: true } : target
           }
+          scanId={targetTypeScanId}
+          url={result.url}
+          onChanged={(change) => {
+            setSavedType(change.type);
+            onTargetTypeChanged?.(change);
+          }}
         />
+      )}
 
-        {/* Two ways in: there is an image to show, or the viewer owns the scan
-            and may capture one. The second is why this is not gated on
-            `result.screenshot` any more: a scan run without ticking the
-            screenshot option rendered no panel at all, so the only route to a
-            screenshot was re-running the whole scan. /shared and /host pass no
-            refresh id, so they still show the panel only when an image exists. */}
-        {(screenshotSrc || screenshotRefreshScanId) && (
-          <ScreenshotPanel
-            src={screenshotSrc}
-            url={result.url}
-            width={result.screenshot?.width}
-            height={result.screenshot?.height}
-            capturedAt={result.screenshot?.capturedAt}
-            scanId={screenshotRefreshScanId}
-            onRefreshed={onScreenshotRefreshed}
-          />
-        )}
-
-        {hasResponseHeaders && (
-          <ResponseHeaders headers={result.responseHeaders!} />
-        )}
-
-        <DnsRecordsPanel
-          records={result.dnsRecords}
-          scanId={refreshScanId}
-          onRefreshed={onDnsRefreshed}
-        />
-
-        <PortScanPanel
-          portScan={result.portScan}
-          scanId={refreshScanId}
-          onRefreshed={onPortRefreshed}
-        />
-
-        <ThreatIntelPanel threatIntel={result.threatIntel} />
-
-        <SoftwareInventoryPanel softwareInventory={result.softwareInventory} />
-
-        {subdomain}
-
-        {/* Last in the section, because it is the one panel that answers a
-            question this scan did not: everything above is what we found, and
-            this is where to go next. Every entry is a link the reader's own
-            browser follows, so nothing here costs a request or stores a
-            verdict. */}
-        <ThirdPartyLookupsPanel url={result.url} />
-
-        {panelFooter}
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <SectionRule
-          title="Findings"
-          hint={
-            result.findings.length > 0
-              ? "Sorted most severe first. Open one for the evidence and the fix."
-              : "Nothing to triage on this scan."
-          }
-          aside={
-            result.findings.length > 0 ? (
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {result.findings.length}{" "}
-                {result.findings.length === 1 ? "finding" : "findings"}
-              </span>
-            ) : undefined
-          }
-        />
-
-        {/* Stays directly above the findings list: it selects whose findings you
-            are reading. */}
-        {/* Also when only the root page was read: the crawl stopped saving
-            rows for pages it could not fetch, so a crawl whose other pages
-            all failed has one page and a "not read" list worth showing. */}
-        {crawlInfo &&
-          (crawlInfo.pages.length > 1 || hasUnreadPages(crawlInfo)) && (
-            <CrawlPagesInfo
-              crawlInfo={crawlInfo}
-              onSelectIssue={onSelectIssue}
-            />
+      <Tabs
+        value={shownTab}
+        onValueChange={(v) => setTab(v as ResultTab)}
+        className="flex flex-col gap-4"
+      >
+        <TabsList
+          aria-label={t("resultSections")}
+          className="flex h-auto w-full sm:w-fit"
+        >
+          <TabsTrigger value="findings" className={tabClass}>
+            {t("findingsLabel")}
+            <span className="tabular-nums text-muted-foreground">
+              {fmt.number(result.findings.length) ?? result.findings.length}
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="host" className={tabClass}>
+            {t("hostTab")}
+          </TabsTrigger>
+          {hasNotes && (
+            <TabsTrigger value="notes" className={tabClass}>
+              {t("notesTab")}
+            </TabsTrigger>
           )}
+        </TabsList>
 
-        {result.findings.length > 0 ? (
-          <ResultsList
-            findings={result.findings}
-            onSelectIssue={onSelectIssue}
-            scanUrl={canRemediate ? result.url : undefined}
-          />
-        ) : (
-          (emptyFindings ??
-          (incompleteAreas.length > 0 ? (
-            /* A no-findings result is only a clean result if everything
-               actually ran. ScanResult.incomplete lists branches that did not
-               finish inside the time budget, and its contract (lib/scanner/
-               types.ts) is explicit that a listed area means "not checked",
-               not "checked and clean". Reporting a partial scan as clean is
-               the worst failure mode this product has, so say what is
-               missing and offer the rescan instead. */
-            <EmptyState
-              icon={AlertTriangle}
-              tone="warning"
-              title="No findings, but this scan did not finish"
-              description={
-                <>
-                  {incompleteAreas.join(", ")} did not complete, so{" "}
-                  {incompleteAreas.length === 1
-                    ? "that area was"
-                    : "those areas were"}{" "}
-                  not checked. Treat this as an incomplete result rather than a
-                  clean one, and run the scan again.
-                </>
-              }
+        <TabsContent
+          value="findings"
+          forceMount
+          data-skeleton-section="findings"
+          data-result-part="findings"
+          className={cn("flex min-w-0 flex-col gap-4", panelClass)}
+        >
+          {/* Stays directly above the findings list: it selects whose findings
+              you are reading, so it is not a host row. Also when only the
+              root page was read: the crawl stopped saving rows for pages it
+              could not fetch, so a crawl whose other pages all failed has one
+              page and a "not read" list worth showing. */}
+          {crawlInfo &&
+            (crawlInfo.pages.length > 1 || hasUnreadPages(crawlInfo)) && (
+              <CrawlPagesInfo
+                crawlInfo={crawlInfo}
+                onSelectIssue={onSelectIssue}
+              />
+            )}
+
+          {result.findings.length > 0 ? (
+            <ResultsList
+              findings={result.findings}
+              newIds={diff?.newIds}
+              onSelectIssue={onSelectIssue}
+              scanUrl={canRemediate ? result.url : undefined}
+              severityFilter="none"
             />
           ) : (
-            /* The best news this product delivers, and it used to render at
-               size="sm" with no icon: a small green sentence in a dashed box,
-               indistinguishable at a glance from "no assets yet". Full size
-               and the same shield the verdict above uses. */
-            <EmptyState
-              icon={ShieldCheck}
-              tone="success"
-              title="Nothing found on this scan"
-              description="Every enabled check ran against this host and none of them fired."
+            (emptyFindings ??
+            (incompleteAreas.length > 0 ? (
+              /* A no-findings result is only a clean result if everything
+                 actually ran. ScanResult.incomplete lists branches that did not
+                 finish inside the time budget, and its contract (lib/scanner/
+                 types.ts) is explicit that a listed area means "not checked",
+                 not "checked and clean". Reporting a partial scan as clean is
+                 the worst failure mode this product has, so say what is
+                 missing and offer the rescan instead. */
+              <EmptyState
+                icon={AlertTriangle}
+                tone="warning"
+                title="No findings, but this scan did not finish"
+                description={
+                  <>
+                    {incompleteAreas.join(", ")} did not complete, so{" "}
+                    {incompleteAreas.length === 1
+                      ? "that area was"
+                      : "those areas were"}{" "}
+                    not checked. Treat this as an incomplete result rather than
+                    a clean one, and run the scan again.
+                  </>
+                }
+              />
+            ) : (
+              /* The best news this product delivers, and it used to render at
+                 size="sm" with no icon: a small green sentence in a dashed
+                 box, indistinguishable at a glance from "no assets yet". Full
+                 size and the same shield the verdict uses. */
+              <EmptyState
+                icon={ShieldCheck}
+                tone="success"
+                title="Nothing found on this scan"
+                description="Every enabled check ran against this host and none of them fired."
+              />
+            )))
+          )}
+
+          <NotApplicableList checks={notApplicable} />
+        </TabsContent>
+
+        {/* The host context in headed panels, two columns where there is room.
+            Each row inside still collapses to one line behind its own
+            disclosure, so a long list (headers, records, ports) stays one
+            line until it is opened. */}
+        <TabsContent
+          value="host"
+          forceMount
+          data-result-part="host"
+          className={cn(
+            "grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start",
+            panelClass,
+          )}
+        >
+          <HostGroup title={t("hostGroupConnection")}>
+            {hasResponseHeaders && (
+              <ResponseHeaders headers={result.responseHeaders!} />
+            )}
+
+            {/* Two ways in: there is an image to show, or the viewer owns the
+                scan and may capture one. The second is why this is not gated
+                on 'result.screenshot' any more: a scan run without ticking the
+                screenshot option rendered no panel at all, so the only route
+                to a screenshot was re-running the whole scan. /shared and
+                /host pass no refresh id, so they still show the panel only
+                when an image exists. */}
+            {(screenshotSrc || screenshotRefreshScanId) && (
+              <ScreenshotPanel
+                src={screenshotSrc}
+                url={result.url}
+                width={result.screenshot?.width}
+                height={result.screenshot?.height}
+                capturedAt={result.screenshot?.capturedAt}
+                scanId={screenshotRefreshScanId}
+                onRefreshed={onScreenshotRefreshed}
+              />
+            )}
+          </HostGroup>
+
+          <HostGroup title={t("hostGroupDns")}>
+            <DnsRecordsPanel
+              records={result.dnsRecords}
+              scanId={refreshScanId}
+              onRefreshed={onDnsRefreshed}
             />
-          )))
+            {subdomain}
+          </HostGroup>
+
+          <HostGroup title={t("hostGroupPorts")}>
+            <PortScanPanel
+              portScan={result.portScan}
+              scanId={refreshScanId}
+              onRefreshed={onPortRefreshed}
+            />
+            <SoftwareInventoryPanel
+              softwareInventory={result.softwareInventory}
+            />
+          </HostGroup>
+
+          <HostGroup
+            title={t("hostGroupOutside")}
+            action={
+              /* Social/OG preview lives off our engine: a link-out to a
+                 third-party inspector rather than something we fetch. */
+              OG_INSPECT_URL_TEMPLATE && result.url ? (
+                <a
+                  href={OG_INSPECT_URL_TEMPLATE.replace(
+                    "{url}",
+                    encodeURIComponent(result.url),
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "-my-1 inline-flex min-h-6 w-fit items-center gap-1.5 rounded-sm py-1 text-xs text-muted-foreground transition-colors hover:text-foreground",
+                    focus.ring,
+                  )}
+                >
+                  Preview social cards
+                  <ExternalLink aria-hidden className="h-3 w-3 opacity-70" />
+                </a>
+              ) : undefined
+            }
+          >
+            {/* The one row that answers a question this scan did not:
+                everything else is what we found, and this is where to go
+                next. Every entry is a link the reader's own browser follows,
+                so nothing here costs a request or stores a verdict. */}
+            <ThirdPartyLookupsPanel url={result.url} />
+            <ThreatIntelPanel threatIntel={result.threatIntel} />
+          </HostGroup>
+        </TabsContent>
+
+        {hasNotes && (
+          <TabsContent
+            value="notes"
+            forceMount
+            data-result-part="notes"
+            className={cn(
+              "min-w-0 max-w-3xl divide-y divide-border overflow-clip rounded-xl border border-border bg-card",
+              panelClass,
+            )}
+          >
+            {panelFooter}
+          </TabsContent>
         )}
-      </div>
+      </Tabs>
     </>
   );
 }
+
+export { ScanDetailSkeleton as ScanResultSkeleton } from "@/components/scanner/scan-detail-skeleton";

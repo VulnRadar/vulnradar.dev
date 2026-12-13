@@ -23,12 +23,14 @@ async function seedScan(
     status?: string;
     scannedAt?: string;
     findings?: unknown[];
+    targetTypeSource?: "detected" | "user";
+    resultMeta?: Record<string, unknown>;
   } = {},
 ): Promise<{ id: number; publicId: string }> {
   const owner = await createUser();
   const { rows } = await pool.query<{ id: number; public_id: string }>(
-    `INSERT INTO scan_history (user_id, url, status, started_at, scanned_at, scan_type, is_public, findings)
-     VALUES ($1, $2, $3, NOW(), $4, 'web', $5, $6)
+    `INSERT INTO scan_history (user_id, url, status, started_at, scanned_at, scan_type, is_public, findings, target_type, target_type_source, result_meta)
+     VALUES ($1, $2, $3, NOW(), $4, 'web', $5, $6, $7, $8, $9)
      RETURNING id, public_id`,
     [
       owner.id,
@@ -37,6 +39,9 @@ async function seedScan(
       options.scannedAt ?? new Date().toISOString(),
       options.isPublic ?? true,
       JSON.stringify(options.findings ?? []),
+      options.targetTypeSource ? "dns-only" : null,
+      options.targetTypeSource ?? null,
+      options.resultMeta ? JSON.stringify(options.resultMeta) : null,
     ],
   );
   seeded.push(rows[0].id);
@@ -120,6 +125,34 @@ describeIntegration("exact-page reputation lookup", () => {
 
     expect(result?.scanId).toBe(newest.id);
     expect(result?.lastScannedAt).toBe("2026-03-01T00:00:00.000Z");
+  });
+
+  // Anyone can scan anyone's page as 'dns-only' or with one category picked;
+  // the popup must not take that narrowed answer as the page's verdict.
+  it("skips a newer scan a person narrowed, by chosen type or by picked categories", async () => {
+    const host = site("narrowed");
+    const whole = await seedScan(`https://${host}/`, {
+      scannedAt: "2026-01-01T00:00:00Z",
+      targetTypeSource: "detected",
+      resultMeta: { checksRun: 300 },
+    });
+    await seedScan(`https://${host}/`, {
+      scannedAt: "2026-02-01T00:00:00Z",
+      targetTypeSource: "user",
+    });
+    await seedScan(`https://${host}/`, {
+      scannedAt: "2026-03-01T00:00:00Z",
+      resultMeta: { scanners: ["dns"] },
+    });
+    // A crawl's page row has no target_type_source column value, only meta.
+    await seedScan(`https://${host}/`, {
+      scannedAt: "2026-04-01T00:00:00Z",
+      resultMeta: { target: { type: "dns-only", source: "user" } },
+    });
+
+    expect((await getExactUrlReputation(`https://${host}/`))?.scanId).toBe(
+      whole.id,
+    );
   });
 
   it("does not answer for a neighbouring page, a longer path or a private scan alone", async () => {

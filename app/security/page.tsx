@@ -1,6 +1,9 @@
-import Link from "next/link";
 import { APP_NAME, ROUTES, SEO_GITHUB_URL } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
+import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
+import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
+import { pluralize } from "@/lib/ui/plural";
+import { cn } from "@/lib/ui/utils";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import {
   LegalSection,
@@ -20,11 +23,15 @@ const SECTIONS = [
   { id: "disclosure", label: "Coordinated disclosure" },
 ];
 
-// The response times we actually commit to, taken from SECURITY.md so the
-// human page and the repo policy can't quietly disagree. Rendered as a plain
+// The response times we actually commit to. The acknowledgement window is the
+// same constant the contact form and the confirmation email read, so the three
+// cannot disagree; the rest follow SECURITY.md. Rendered as a plain
 // two-column list, not a row of identical status cards.
 const RESPONSE_PHASES: { label: string; time: string }[] = [
-  { label: "We acknowledge your report", time: "Within 48 hours" },
+  {
+    label: "We acknowledge your report",
+    time: `Within ${pluralize(SECURITY_ACK_HOURS, "hour")}`,
+  },
   { label: "We send an initial assessment", time: "Within 5 business days" },
   { label: "We ship a fix", time: "Depends on severity" },
   {
@@ -49,7 +56,7 @@ export default async function SecurityPage() {
               raw --primary at 70%, which does not clear AA at 11px in the
               light theme. */}
           <p className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-            Security · Responsible disclosure
+            Security: responsible disclosure
           </p>
           {/* Tier A page H1, the scale every marketing, docs, SEO and legal
               page uses (app/pricing/page.tsx is the reference). In-app working
@@ -79,12 +86,12 @@ export default async function SecurityPage() {
               address={securityEmail}
               subject={reportSubject}
               reveal
-              className="font-medium text-primary hover:underline"
+              className={cn(inlineLinkClass, "font-medium")}
             >
               our security team
             </EmailLink>
             . Start the subject line with{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+            <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">
               [SECURITY]
             </code>{" "}
             so it routes straight to the people who can act on it.
@@ -110,21 +117,16 @@ export default async function SecurityPage() {
               address={securityEmail}
               subject={reportSubject}
               reveal
-              className="text-primary hover:underline"
+              className={inlineLinkClass}
             >
               our security team
             </EmailLink>{" "}
             with enough detail for us to reproduce the problem. If you would
             rather not email, the{" "}
-            <Link
-              href={ROUTES.CONTACT}
-              className="text-primary hover:underline"
-            >
-              contact form
-            </Link>{" "}
-            reaches us too, but it delivers to the general support mailbox
-            rather than this address, and it cannot carry an attachment. Email
-            is faster and lets you send a proof of concept.
+            <InlineLink href={ROUTES.CONTACT}>contact form</InlineLink> reaches
+            us too, but it delivers to the general support mailbox rather than
+            this address, and it cannot carry an attachment. Email is faster and
+            lets you send a proof of concept.
           </p>
           <p>
             One report per issue is easier for both of us to track. If you found
@@ -238,21 +240,17 @@ export default async function SecurityPage() {
           </p>
           <p>
             The machine-readable version of this policy lives at{" "}
-            <a
-              href="/.well-known/security.txt"
-              className="text-primary hover:underline"
-            >
+            <InlineLink href="/.well-known/security.txt">
               /.well-known/security.txt
-            </a>
+            </InlineLink>
             , and the full written policy is in{" "}
-            <a
+            <InlineLink
               href={`${SEO_GITHUB_URL}/blob/main/SECURITY.md`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
             >
               SECURITY.md
-            </a>{" "}
+            </InlineLink>{" "}
             in the repo, where you will also find how to verify a signed
             release.
           </p>
@@ -262,22 +260,15 @@ export default async function SecurityPage() {
           <p className="text-xs text-muted-foreground">
             {APP_NAME} is open source. Read the code, file non-security bugs, or
             open a pull request on{" "}
-            <a
+            <InlineLink
               href={SEO_GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
             >
               GitHub
-            </a>
+            </InlineLink>
             . For anything that is not a security issue, use the{" "}
-            <Link
-              href={ROUTES.CONTACT}
-              className="text-primary hover:underline"
-            >
-              contact page
-            </Link>
-            .
+            <InlineLink href={ROUTES.CONTACT}>contact page</InlineLink>.
           </p>
         </div>
       </article>

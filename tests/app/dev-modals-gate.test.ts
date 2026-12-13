@@ -120,8 +120,8 @@ describe("app/dev is development only", () => {
   });
 
   it("is not in the sitemap", async () => {
-    const sitemap = (await import("@/app/sitemap")).default;
-    const entries = await sitemap();
+    const { sitemapEntries } = await import("@/lib/seo/sitemap-xml");
+    const entries = sitemapEntries("https://example.test");
     for (const entry of entries) {
       expect(new URL(entry.url).pathname.startsWith("/dev")).toBe(false);
     }

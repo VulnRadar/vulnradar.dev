@@ -32,8 +32,7 @@ import {
   APP_NAME,
 } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
-import { getPaidPlans } from "@/lib/billing/plans";
-import { getPlanById } from "@/lib/billing/catalog";
+import { getPaidPlans, getPlanById } from "@/lib/billing/catalog";
 import { createBillingPortalSession } from "@/app/actions/stripe";
 import { formatDate } from "@/lib/ui/format-date";
 import type { ProfileTabProps, BillingInfo } from "../types";
@@ -44,6 +43,7 @@ import {
 import { ModalShell } from "@/components/ui/modal-shell";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { networkFailure, serverFailure } from "@/lib/ui/failure-copy";
 
 /** Whole minutes, one decimal only when there's a fractional remainder worth
  *  showing (e.g. "1.5 min" for 90s, but "3 min" for 180s, not "3.0 min"). */
@@ -115,7 +115,8 @@ export function ProfileBillingTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ immediate }),
       });
-      const data = await res.json();
+      // A proxy error page is not JSON; it is still the server refusing.
+      const data: { error?: string } = await res.json().catch(() => ({}));
       if (res.ok) {
         if (immediate) {
           const gift = billingInfo?.giftedSubscription;
@@ -157,10 +158,12 @@ export function ProfileBillingTab({
         refreshAuthCache();
         setShowCancelDialog(false);
       } else {
-        setError(data.error || "Failed to cancel subscription.");
+        setError(
+          serverFailure("the subscription was not cancelled", data.error),
+        );
       }
     } catch {
-      setError("Failed to cancel subscription.");
+      setError(networkFailure("the subscription was not cancelled"));
     } finally {
       setCancelingSubscription(false);
     }
@@ -473,6 +476,7 @@ export function ProfileBillingTab({
                         setShowVerificationModal(true);
                       }
                     }}
+                    data-qa="billing-verify"
                     className="text-xs gap-1"
                   >
                     {sensitiveInfoVisible ? (
@@ -859,6 +863,7 @@ export function ProfileBillingTab({
                 ) : (
                   <Button
                     variant="outline"
+                    data-qa="cancel-subscription"
                     onClick={() => setShowCancelDialog(true)}
                     className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
                   >

@@ -8,8 +8,6 @@ import type { QuickStat } from "./docs-types";
 
 interface DocsHeroProps {
   id?: string;
-  /** Overrides the kicker the registry supplies. */
-  badge?: string;
   title: string;
   description: string;
   stats?: QuickStat[];
@@ -17,12 +15,13 @@ interface DocsHeroProps {
 }
 
 /**
- * The one <h1> on a docs page. The kicker above it comes from the registry
- * during render, like the contents rail, so it is in the server's HTML.
+ * The one <h1> on a docs page. The tag above it comes from the registry
+ * during render, like the contents rail, so it is in the server's HTML. It is
+ * never free text: the section names the audience, and a numbered path adds
+ * the step, so the page cannot call itself something the sidebar does not.
  */
 export function DocsHero({
   id = "overview",
-  badge,
   title,
   description,
   stats,
@@ -31,50 +30,45 @@ export function DocsHero({
   const pathname = usePathname();
   const { section, stepIndex } = docsPageContext(pathname);
   const kicker =
-    badge ??
-    (section && stepIndex
+    section && stepIndex
       ? `${section.title}: step ${stepIndex} of ${section.items.length}`
-      : section?.title);
+      : section?.title;
 
   return (
     <section id={id} className={cn(DOCS_ANCHOR_OFFSET, className)}>
-      {/* The category was an outline Badge pill, which put a third label
-          shape above the title: the breadcrumb reads "Docs / Rate Limits" in
-          small muted sans directly above it. A tracked mono kicker is a
-          different register rather than a competing one, and it is the same
-          kicker components/legal/legal-page-header.tsx already uses, so the
-          two reference surfaces open the same way. text-primary rather than
-          text-primary/70: the opacity form does not hit the .text-primary
-          remap in globals.css, so in light mode it was painting the non-AA
-          --primary at 70%. */}
+      {/* A tag in the brand tint, the one tag shape the product has, in the
+          page's normal case. It was a tracked mono caps kicker, which was a
+          different register from every other label on the page. text-primary
+          rather than text-primary/70: the opacity form does not hit the
+          .text-primary remap in globals.css, so in light mode it was painting
+          the non-AA --primary at 70%. */}
       {kicker && (
-        <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-          {kicker}
+        <p className="mb-3">
+          <span className="inline-flex items-center rounded-md bg-primary/12 px-2 py-0.5 text-[11.5px] font-medium text-primary">
+            {kicker}
+          </span>
         </p>
       )}
-      {/* Tier A from STYLE.md. This was text-2xl sm:text-3xl, a third H1
-          size that belonged to neither tier and left only a 4px gap to the
-          section headings below it. */}
-      <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-4 text-balance text-foreground">
+      {/* Tier A from CLAUDE.md. */}
+      <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-3.5 text-balance text-foreground">
         {title}
       </h1>
-      <p className="text-base text-muted-foreground leading-relaxed max-w-[68ch]">
+      <p className="max-w-[60ch] text-base leading-[1.55] text-muted-foreground sm:text-[17px]">
         {description}
       </p>
 
       {stats && stats.length > 0 && (
-        // A spec strip, not four stat cards. The numbers used to run inline
-        // inside a sentence-shaped row ("795+ checks 18 categories"), where
-        // the values had no more presence than the labels. Stacking value
-        // over label makes the figures the thing you see, and the pairs are
-        // a <dl> because that is what they are. No vertical rules between
-        // them: four stats wrap on a phone, and a rule on the first item of
-        // the second row hangs off nothing.
-        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-4 border-t border-border/50 pt-4">
+        // Independent counts, so a calm line: the number in the foreground
+        // colour, the label muted, one row that wraps as a pair and never
+        // mid-pair. The pairs are a <dl> because that is what they are.
+        <dl className="mt-5 flex flex-wrap gap-x-7 gap-y-2.5 border-b border-border/70 pb-4 text-[13px]">
           {stats.map((stat, i) => (
-            <div key={i} className="flex min-w-0 flex-col-reverse gap-0.5">
-              <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-              <dd className="text-lg font-semibold leading-none tabular-nums text-foreground">
+            <div
+              key={i}
+              className="flex min-w-0 flex-row-reverse items-baseline justify-end gap-1.5"
+            >
+              <dt className="text-muted-foreground">{stat.label}</dt>
+              <dd className="text-[15px] font-semibold tabular-nums text-foreground">
                 {stat.value}
               </dd>
             </div>

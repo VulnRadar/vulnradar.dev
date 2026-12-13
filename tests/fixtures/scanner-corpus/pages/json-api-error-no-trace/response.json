@@ -1,0 +1,11 @@
+{
+  "url": "https://api.example.test/v1/users/9999",
+  "status": 404,
+  "headers": {
+    "content-type": "application/json",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store"
+  },
+  "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"No user with id 9999.\",\"request_id\":\"req_7Hc2kQ9xZp\"}}"
+}

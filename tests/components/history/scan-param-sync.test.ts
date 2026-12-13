@@ -2,7 +2,31 @@ import { describe, it, expect } from "vitest";
 import {
   createScanParamTracker,
   resolveScanParamChange,
+  scanScopedParamsReset,
 } from "@/components/history/scan-param-sync";
+
+describe("scan-scoped params", () => {
+  it("reset every findings param and the finding, but not the list's own q and sort", () => {
+    const reset = scanScopedParamsReset();
+    expect(Object.keys(reset)).toEqual(
+      expect.arrayContaining([
+        "finding",
+        "fq",
+        "fsev",
+        "fcat",
+        "fsort",
+        "fgroup",
+        "fnew",
+        "sev",
+        "cat",
+        "group",
+      ]),
+    );
+    expect(Object.values(reset).every((v) => v === null)).toBe(true);
+    expect(reset).not.toHaveProperty("q");
+    expect(reset).not.toHaveProperty("sort");
+  });
+});
 
 /**
  * Regression suite for the skeleton flash on the history detail view.
@@ -268,6 +292,37 @@ describe("resolveScanParamChange", () => {
       );
       expect(first.clearFinding).toBe(true);
       expect(reentrant).toEqual({ load: false, clearFinding: false });
+    });
+  });
+
+  describe("adopt: an old numeric id swapped for the public id", () => {
+    it("treats the URL write that follows as a repeat of the same scan", () => {
+      const tracker = createScanParamTracker();
+      // Mount on ?scan=456&finding=x: the page claims the id it is loading.
+      expect(tracker.next("456")).toEqual({ load: true, clearFinding: false });
+      tracker.claim("456");
+      // The resolver answers, the page adopts the public id and rewrites ?scan=.
+      tracker.adopt("hex");
+      expect(tracker.next("hex")).toEqual({
+        load: false,
+        clearFinding: false,
+      });
+    });
+
+    it("still loads, and drops the finding, when the reader moves to another scan afterwards", () => {
+      const tracker = createScanParamTracker();
+      tracker.next("456");
+      tracker.claim("456");
+      tracker.adopt("hex");
+      tracker.next("hex");
+      expect(tracker.next("other")).toEqual({ load: true, clearFinding: true });
+    });
+
+    it("without adopt, the same rewrite would reload the report and drop the finding", () => {
+      const tracker = createScanParamTracker();
+      tracker.next("456");
+      tracker.claim("456");
+      expect(tracker.next("hex")).toEqual({ load: true, clearFinding: true });
     });
   });
 });

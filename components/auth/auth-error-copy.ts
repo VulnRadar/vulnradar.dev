@@ -15,7 +15,6 @@ import { APP_NAME } from "@/lib/config/client-constants";
 type Copy = string | ((provider: string | null) => string);
 
 const PROVIDER_LABELS = new Map([
-  ["google", "Google"],
   ["github", "GitHub"],
   ["discord", "Discord"],
 ]);
@@ -53,7 +52,7 @@ const LOGIN_ERRORS = new Map<string, Copy>([
   ["discord_token_failed", DISCORD_REJECTED],
   ["discord_failed", DISCORD_REJECTED],
   ["discord_user_failed", DISCORD_REJECTED],
-  // Google/GitHub/Discord sign-up-or-sign-in (app/api/v3/auth/oauth/), separate
+  // GitHub/Discord sign-up-or-sign-in (app/api/v3/auth/oauth/), separate
   // from the discord_* codes above, which belong to the account-linking flow.
   [
     "oauth_email_in_use",
@@ -135,6 +134,28 @@ export function loginErrorCopy(
     resolve(LOGIN_ERRORS, code, provider) ??
     "Sign-in failed. Try again, or use another method."
   );
+}
+
+/**
+ * What a sign-in can be blocked by that is about the account itself. The
+ * dialog (components/auth/account-state-dialog.tsx) owns the sentences; this
+ * only says which `?error=` codes open it instead of the inline alert.
+ *
+ * A Map for the same reason as above: the keys are attacker-chosen.
+ */
+export type AccountState =
+  | { kind: "unverified"; email: string }
+  | { kind: "disabled"; email?: string }
+  | { kind: "locked"; email: string; retryAfterSeconds?: number }
+  | { kind: "two-factor-required" };
+
+const ACCOUNT_STATE_CODES = new Map<string, AccountState>([
+  ["oauth_account_disabled", { kind: "disabled" }],
+  ["two_factor_required", { kind: "two-factor-required" }],
+]);
+
+export function accountStateForCode(code: string | null): AccountState | null {
+  return (code && ACCOUNT_STATE_CODES.get(code)) || null;
 }
 
 export function signupErrorCopy(

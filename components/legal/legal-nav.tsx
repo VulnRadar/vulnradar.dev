@@ -1,42 +1,53 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/ui/utils";
+import {
+  SCROLL_FADE,
+  useScrollActiveIntoView,
+} from "@/lib/hooks/use-scroll-active-into-view";
 import { LEGAL_NAV_PAGES } from "./legal-pages";
 
+/**
+ * The six documents as one underline tab row, the same shape the product's
+ * other page-level tab rows use. It scrolls on a phone (the labels are wider
+ * than 343px together), with the edge fade that says so, and the current
+ * document is scrolled into view when the page opens on a deep one.
+ */
 export function LegalNav() {
   const pathname = usePathname();
+  const ref = useRef<HTMLElement>(null);
+  useScrollActiveIntoView(ref, pathname);
 
   return (
     <nav
+      ref={ref}
       aria-label="Legal documents"
-      className="mb-8 flex flex-wrap gap-2 border-b border-border/50 pb-6"
+      className={cn(
+        "flex gap-0.5 scroll-x-only scrollbar-hide border-b border-border",
+        SCROLL_FADE,
+      )}
     >
       {LEGAL_NAV_PAGES.map((page) => {
         const isActive = pathname === page.href;
-        const Icon = page.icon;
         return (
           <Link
             key={page.href}
             href={page.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              // rounded-md, not rounded-lg: these are chips, and the radius
-              // ladder in STYLE.md puts a control-shaped thing one rung
-              // below the card it sits on.
-              // min-h-9 gives the row a consistent height whether or not the
-              // label wraps to the short form on a phone.
-              "flex min-h-9 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              // The underline sits on the row's own rule (-mb-px), the same
+              // geometry as the docs and history tab rows.
+              "-mb-px flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors",
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               isActive
-                ? "border-primary/30 bg-primary/10 font-medium text-primary"
-                : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{page.label}</span>
-            <span className="sm:hidden">{page.shortLabel}</span>
+            {page.shortLabel}
           </Link>
         );
       })}

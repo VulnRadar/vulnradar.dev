@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
-import pool from "@/lib/database/db";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "./config";
+import type { Locale } from "./config";
 import { getMessages } from "./messages";
+import { resolveRecipientLocale } from "./recipient-locale";
 import { severityLabeller } from "./severity";
 
 /**
@@ -34,34 +34,11 @@ export async function getSeverityLabeller(locale: Locale) {
  * The language an account reads in, for something being sent TO them.
  *
  * Falls back to English rather than to the sender's language: an email is
- * written for the person opening it.
+ * written for the person opening it. One lookup for every caller, so a stored
+ * regional tag such as de-DE lands on German here too.
  */
 export async function getUserLocale(
   userId: number | null | undefined,
 ): Promise<Locale> {
-  if (!userId) return DEFAULT_LOCALE;
-  try {
-    const result = await pool.query<{ locale: string | null }>(
-      "SELECT locale FROM users WHERE id = $1",
-      [userId],
-    );
-    const saved = result.rows[0]?.locale;
-    return isLocale(saved) ? saved : DEFAULT_LOCALE;
-  } catch {
-    return DEFAULT_LOCALE;
-  }
-}
-
-/** Same, by address, for a mail sent before an account has an id to hand. */
-export async function getLocaleForEmail(email: string): Promise<Locale> {
-  try {
-    const result = await pool.query<{ locale: string | null }>(
-      "SELECT locale FROM users WHERE LOWER(email) = LOWER($1)",
-      [email],
-    );
-    const saved = result.rows[0]?.locale;
-    return isLocale(saved) ? saved : DEFAULT_LOCALE;
-  } catch {
-    return DEFAULT_LOCALE;
-  }
+  return resolveRecipientLocale({ userId });
 }

@@ -1,0 +1,19 @@
+HTTP/1.1 200 OK
+date: Sat, 31 Oct 2026 20:37:34 GMT
+server: Apache/2.4.41 (Ubuntu)
+cache-control: max-age=0, private, must-revalidate
+referrer-policy: strict-origin-when-cross-origin
+x-permitted-cross-domain-policies: none
+x-xss-protection: 1; mode=block
+x-request-id: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+x-download-options: noopen
+x-frame-options: SAMEORIGIN
+x-runtime: 0.047125
+x-content-type-options: nosniff
+x-powered-by: Phusion Passenger(R) 6.0.17
+set-cookie: _redmine_session=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; path=/; HttpOnly; SameSite=Lax
+etag: W/"7916f80edffe6368d4eb1812f3eb4781"
+content-length: 18150
+status: 200 OK
+vary: Accept-Encoding
+content-type: text/html; charset=utf-8

@@ -1,0 +1,47 @@
+{
+  "type": "message",
+  "attachments": [
+    {
+      "contentType": "application/vnd.microsoft.card.adaptive",
+      "contentUrl": null,
+      "content": {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": [
+          {
+            "type": "TextBlock",
+            "text": "VulnRadar Regression Detected",
+            "weight": "Bolder",
+            "size": "Medium"
+          },
+          {
+            "type": "TextBlock",
+            "text": "2 new critical or high findings since the previous scan.",
+            "wrap": true
+          },
+          {
+            "type": "FactSet",
+            "facts": [
+              { "title": "URL", "value": "https://example.com/" },
+              { "title": "Still outstanding", "value": "1" }
+            ]
+          },
+          {
+            "type": "TextBlock",
+            "text": "CRITICAL: Critical issue",
+            "wrap": true
+          },
+          { "type": "TextBlock", "text": "HIGH: High issue", "wrap": true }
+        ],
+        "actions": [
+          {
+            "type": "Action.OpenUrl",
+            "title": "View the result",
+            "url": "{APP_URL}/history?scan=a1b2c3d4"
+          }
+        ]
+      }
+    }
+  ]
+}

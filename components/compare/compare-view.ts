@@ -50,11 +50,24 @@ export interface CompareUrlInput {
   b: string | null;
   /** Whether the URL this handler last saw carried both a and b. */
   pairWasInUrl: boolean;
+  /** The comparison last requested, or null when none is current. */
+  lastRun: { a: string | null; b: string } | null;
+  /**
+   * The first read after the page loads. Only then does a lone ?b= mean "this
+   * scan against the one before it": the same URL is also what the scan
+   * picker writes while the reader is mid-way through choosing a pair, and
+   * that must not start a diff.
+   */
+  entering: boolean;
 }
 
 export interface CompareUrlChange {
-  /** The comparison to run, or null when the URL does not name two scans. */
-  run: { a: string; b: string } | null;
+  /**
+   * The comparison to run, or null when the URL does not name one or names
+   * the one already requested. `a` is null for a lone ?b=, which the server
+   * resolves to the previous finished scan of the same URL.
+   */
+  run: { a: string | null; b: string } | null;
   /** Drop the diff and the error that belonged to the comparison. */
   clearResult: boolean;
   /** Send the page back to the host picker. */
@@ -72,14 +85,26 @@ export interface CompareUrlChange {
  * reader's own picks. Choosing the first scan of a host writes ?a= with no b,
  * and deselecting the only scan writes both as null, and neither of those
  * means "start over".
+ *
+ * A pair already requested is not run again. The page used to run the diff
+ * from the picker's click AND from the URL write that click made, so a host
+ * with exactly two scans fetched the same comparison twice, and every
+ * unrelated location change re-ran a comparison already on screen.
  */
 export function resolveCompareUrlChange({
   a,
   b,
   pairWasInUrl,
+  lastRun,
+  entering,
 }: CompareUrlInput): CompareUrlChange {
-  if (a !== null && b !== null) {
-    return { run: { a, b }, clearResult: false, resetHost: false };
+  if (b !== null && (a !== null || entering)) {
+    const same = lastRun !== null && lastRun.a === a && lastRun.b === b;
+    return {
+      run: same ? null : { a, b },
+      clearResult: false,
+      resetHost: false,
+    };
   }
   return {
     run: null,

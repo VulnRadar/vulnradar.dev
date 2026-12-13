@@ -1,0 +1,22 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Apache Tomcat",
+      "minConfidence": 80
+    },
+    {
+      "name": "Servlet",
+      "minConfidence": 90,
+      "version": "3.0",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Java",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Apache HTTP Server", "Jetty", "Kestrel"]
+}

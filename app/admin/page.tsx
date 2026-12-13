@@ -29,14 +29,25 @@ import {
 } from "@/lib/ui/url-state";
 import {
   AdminPanelSkeleton,
-  PanelSkeleton,
   AdminMobileToc,
   AdminMobileSectionTrigger,
   type AdminTocItem,
   type SortDirection,
 } from "@/components/admin/shared";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonRegion } from "@/components/shared/skeleton";
+import {
+  BackupSkeleton,
+  NotificationsSkeleton,
+  RevenuePanelSkeleton,
+  UpdaterSkeleton,
+} from "@/components/admin/panel-skeletons";
+import {
+  CardBones,
+  PanelHeaderBones,
+} from "@/components/admin/shared/skeleton-parts";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { AdminDataSkeleton } from "@/components/admin/admin-skeleton";
+import { useAdminScroll } from "@/components/admin/hooks/use-admin-scroll";
 import { actionSuccessMessage } from "@/components/admin/config";
 import {
   hasStaffPermission,
@@ -49,14 +60,25 @@ import {
   type AuditFilters,
 } from "@/components/admin/audit/audit-filters";
 import {
+  AUDIT_URL_CLEARED,
+  auditFiltersEqual,
+  auditFiltersFromQuery,
+  auditFiltersToQuery,
+} from "@/components/admin/audit/audit-url-state";
+import {
   EMPTY_USER_FILTERS,
   userFilterParams,
   type UserListFilters,
 } from "@/components/admin/users/user-filters";
 import { useAuth } from "@/components/providers/auth-provider";
+import { tourAnchor } from "@/lib/tour/anchors";
 import { meHasPassword } from "@/components/admin/shared/admin-reauth-dialog";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
-import { resolveAdminGate } from "@/lib/admin/admin-gate";
+import {
+  resolveAdminGate,
+  tabNeedsUserList,
+  usersFailureView,
+} from "@/lib/admin/admin-gate";
 import {
   buildHealthRows,
   worseState,
@@ -80,7 +102,10 @@ import type {
   Team,
   TeamMember,
 } from "@/components/admin/types";
-import { Toast as AdminToast } from "@/components/admin/shared";
+import {
+  Toast as AdminToast,
+  AdminNavProvider,
+} from "@/components/admin/shared";
 // Response envelopes for the admin API. Annotating each fetcher's
 // res.json() with these turns a route that renames or drops an envelope key
 // into a compile error instead of a runtime undefined.
@@ -98,7 +123,7 @@ import {
   type TeamDeleteResponse,
 } from "@/components/admin/types.responses";
 import { pageAfterEmpty } from "@/components/admin/users/paging";
-import { scrollBehavior } from "@/components/admin/shared/scroll-behavior";
+import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 import {
   canOpenUserRecords,
   loadUserDetail,
@@ -125,14 +150,28 @@ import {
 // this file switches on, so the fallback, app/admin/loading.tsx and the panel's
 // own pre-fetch state cannot describe one tab three different ways. Passing the
 // key here rather than a shape object is what makes that true.
+//
+// The four panels that draw their own loading picture (Backups, Updater,
+// Revenue, Site Notifications) use that same picture here, so the fallback and
+// the panel's own pre-fetch state are one component and the sequence does not
+// change shape between them. Every other tab still draws its ADMIN_PANEL_SHAPES
+// entry until its panel gets its own.
+const OWN_FALLBACKS: Partial<Record<AdminTabKey, React.ComponentType>> = {
+  backup: BackupSkeleton,
+  updater: UpdaterSkeleton,
+  "billing-overview": RevenuePanelSkeleton,
+  notifications: NotificationsSkeleton,
+};
 const panel = (
   tab: AdminTabKey,
   load: () => Promise<{ default: React.ComponentType }>,
-): React.ComponentType =>
-  dynamic(load, {
+): React.ComponentType => {
+  const Own = OWN_FALLBACKS[tab];
+  return dynamic(load, {
     ssr: false,
-    loading: () => <AdminPanelSkeleton tab={tab} />,
+    loading: () => (Own ? <Own /> : <AdminPanelSkeleton tab={tab} />),
   });
+};
 
 const IPRulesManager = panel("access-rules", () =>
   import("@/components/admin/features/ip-rules-manager").then((m) => ({
@@ -174,9 +213,8 @@ const SupportInbox = panel("support-tickets", () =>
     default: m.SupportInbox,
   })),
 );
-// Updater and Backups open with a fact grid, and each already renders its own
-// FactPanelSkeleton once mounted. Drawing a stat strip over a table here made
-// the load sequence three shapes deep; the same fact grid makes it one.
+// Updater and Backups open with a fact grid; their fallback is their own
+// loading picture (OWN_FALLBACKS above), not a stat strip over a table.
 const UpdaterManager = panel("updater", () =>
   import("@/components/admin/features/updater-manager").then((m) => ({
     default: m.UpdaterManager,
@@ -212,6 +250,11 @@ const BillingOverviewManager = panel("billing-overview", () =>
     default: m.BillingOverviewManager,
   })),
 );
+const ApiKeyVersionsManager = panel("api-key-versions", () =>
+  import("@/components/admin/features/api-key-versions").then((m) => ({
+    default: m.ApiKeyVersionsManager,
+  })),
+);
 const HealthOverview = dynamic(
   () =>
     import("@/components/admin/features/health-overview").then((m) => ({
@@ -228,7 +271,7 @@ const NotificationsManager = dynamic(
     import("@/components/admin/notifications").then((m) => ({
       default: m.NotificationsManager,
     })),
-  { ssr: false, loading: () => <AdminPanelSkeleton tab="notifications" /> },
+  { ssr: false, loading: () => <NotificationsSkeleton /> },
 );
 const UserDetailPanel = dynamic(
   () =>
@@ -243,7 +286,9 @@ const UserDetailPanel = dynamic(
     // reservation.
     loading: () => (
       <SkeletonRegion label="Loading account">
-        <PanelSkeleton cards={[{ body: "none" }]} />
+        <CardBones section="detail">
+          <PanelHeaderBones />
+        </CardBones>
       </SkeletonRegion>
     ),
   },
@@ -258,6 +303,21 @@ const UsersTab = dynamic(
       default: m.UsersTab,
     })),
   { ssr: false, loading: () => <AdminPanelSkeleton tab="users" /> },
+);
+// The slots the audit log fills: loaded with it, not with the page.
+const AuditFilterBar = dynamic(
+  () =>
+    import("@/components/admin/audit/audit-filter-bar").then((m) => ({
+      default: m.AuditFilterBar,
+    })),
+  { ssr: false },
+);
+const AuditExportMenu = dynamic(
+  () =>
+    import("@/components/admin/audit/audit-export-menu").then((m) => ({
+      default: m.AuditExportMenu,
+    })),
+  { ssr: false },
 );
 const AuditLog = dynamic(
   () =>
@@ -338,13 +398,23 @@ function AdminContent() {
   const [auditTotalPages, setAuditTotalPages] = useState(1);
   const [auditPageSize, setAuditPageSize] = useState(10);
   const [auditTotal, setAuditTotal] = useState(0);
+  const [auditTotalCapped, setAuditTotalCapped] = useState(false);
   const [auditStats, setAuditStats] = useState<AuditStats | null>(null);
+  // ?entry= from the audit drawer's Copy link. Read once: the drawer owns the
+  // open row after that and reports changes back through onEntryChange.
+  const [initialAuditEntry] = useState(
+    () => Number(getAllQueryParams().entry) || null,
+  );
   // The applied filters live here because this page owns the fetch. The ref
   // is what fetchAudit reads, so a page change or a refresh keeps them without
   // every caller passing them along.
   const [auditFilters, setAuditFilters] =
     useState<AuditFilters>(EMPTY_AUDIT_FILTERS);
   const auditFiltersRef = useRef<AuditFilters>(EMPTY_AUDIT_FILTERS);
+  // The newest audit request. Typing in the search box and clicking a chip
+  // each start one, and an older answer landing late would show the rows of a
+  // filter that is no longer on screen.
+  const auditRequestRef = useRef(0);
   const [teams, setTeams] = useState<
     {
       id: number;
@@ -384,7 +454,15 @@ function AdminContent() {
   const [adminsLoading, setAdminsLoading] = useState(false);
   const [adminsError, setAdminsError] = useState<string | null>(null);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [callerRole, setCallerRole] = useState<string>("user");
+  // The role the users request reported. Until it answers, the signed-in
+  // session's own role stands in, so every tab but Users can render without
+  // waiting on that request; the server's verdict still wins once it lands.
+  const [serverRole, setServerRole] = useState<string | null>(null);
+  const callerRole = serverRole ?? me?.role ?? "user";
+  // A debounced search that failed: the rows are the previous query's, so they
+  // are shown as stale rather than passed off as this search's results.
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [auditLoadError, setAuditLoadError] = useState<string | null>(null);
   const [auditPaging, setAuditPaging] = useState(false);
   const [allBadges, setAllBadges] = useState<BadgeDef[]>([]);
   const [userSort, setUserSort] = useState<{
@@ -450,91 +528,109 @@ function AdminContent() {
   // overwrite it, so the table showed the results of the previous query.
   const usersRequestRef = useRef(0);
 
-  const fetchData = useCallback(async function loadUsers(
-    p: number,
-    search: string,
-    isInitial: boolean,
-    limit: number,
-    sort?: { column: "name" | "joined" | null; direction: SortDirection },
-  ): Promise<void> {
-    const requestId = ++usersRequestRef.current;
-    if (isInitial) setLoading(true);
-    else setSearchLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(p),
-        limit: String(limit),
+  // One transient failure after the page is up (a refetch after a write, a
+  // page change, a sort) used to replace every tab with the full-page error.
+  // Only the first load has nothing on screen to keep.
+  const failUsersLoad = useCallback((isInitial: boolean, status: number) => {
+    if (usersFailureView(isInitial) === "page") {
+      setLoadFailedStatus(status);
+    } else {
+      setToast({
+        message:
+          "Couldn't refresh the user list. The rows shown may be out of date.",
+        type: "error",
       });
-      if (search.trim()) params.set("search", search.trim());
-      for (const [key, value] of userFilterParams(userFiltersRef.current)) {
-        params.set(key, value);
-      }
-      // Sort is applied by the server across the whole table. Passed as an
-      // argument rather than read from state so the header control can
-      // refetch with its new value before the state update commits.
-      const activeSort = sort ?? userSortRef.current;
-      if (activeSort.column && activeSort.direction) {
-        params.set("sort", activeSort.column);
-        params.set("dir", activeSort.direction);
-      }
-      const res = await fetch(`${API.ADMIN}?${params}`);
-      if (requestId !== usersRequestRef.current) return;
-      if (res.status === 403) {
-        const data = await res.json().catch(() => null);
-        if (data?.code === "2fa_required") setTwoFactorLockout(true);
-        setForbidden(true);
-        setLoading(false);
-        setSearchLoading(false);
-        return;
-      }
-      // Anything else that is not ok is a server fault, not an
-      // authorization one. It used to fall through to res.json() and land
-      // in the catch below, which called setForbidden(true) and told the
-      // operator their account lacked permission during an outage: the
-      // wrong debugging path, with no retry and no status code anywhere.
-      if (!res.ok) {
-        setLoadFailedStatus(res.status);
-        setLoading(false);
-        setSearchLoading(false);
-        return;
-      }
-      const data: AdminUsersResponse | null = await res
-        .json()
-        .catch(() => null);
-      if (requestId !== usersRequestRef.current) return;
-      if (!data) {
-        setLoadFailedStatus(res.status);
-        setLoading(false);
-        setSearchLoading(false);
-        return;
-      }
-      // The page the operator was on no longer exists: its last row was
-      // deleted, or another admin removed accounts. An empty page past the
-      // end read as "No users have registered yet" with no pagination to
-      // get back, so ask for the last page that has rows instead.
-      const lastPage = pageAfterEmpty(
-        p,
-        data.users.length,
-        data.total,
-        data.totalPages,
-      );
-      if (lastPage !== null) {
-        return loadUsers(lastPage, search, isInitial, limit, sort);
-      }
-      setLoadFailedStatus(null);
-      setUsers(data.users);
-      setPage(data.page);
-      setTotalPages(data.totalPages);
-      setUsersTotal(data.total);
-      if (data.callerRole) setCallerRole(data.callerRole);
-    } catch (error) {
-      if (requestId !== usersRequestRef.current) return;
-      console.error("Failed to fetch admin data", error);
-      setLoadFailedStatus(0);
     }
     setLoading(false);
     setSearchLoading(false);
   }, []);
+
+  const fetchData = useCallback(
+    async function loadUsers(
+      p: number,
+      search: string,
+      isInitial: boolean,
+      limit: number,
+      sort?: { column: "name" | "joined" | null; direction: SortDirection },
+    ): Promise<void> {
+      const requestId = ++usersRequestRef.current;
+      if (isInitial) setLoading(true);
+      else setSearchLoading(true);
+      try {
+        const params = new URLSearchParams({
+          page: String(p),
+          limit: String(limit),
+        });
+        if (search.trim()) params.set("search", search.trim());
+        for (const [key, value] of userFilterParams(userFiltersRef.current)) {
+          params.set(key, value);
+        }
+        // Sort is applied by the server across the whole table. Passed as an
+        // argument rather than read from state so the header control can
+        // refetch with its new value before the state update commits.
+        const activeSort = sort ?? userSortRef.current;
+        if (activeSort.column && activeSort.direction) {
+          params.set("sort", activeSort.column);
+          params.set("dir", activeSort.direction);
+        }
+        const res = await fetch(`${API.ADMIN}?${params}`);
+        if (requestId !== usersRequestRef.current) return;
+        if (res.status === 403) {
+          const data = await res.json().catch(() => null);
+          if (data?.code === "2fa_required") setTwoFactorLockout(true);
+          setForbidden(true);
+          setLoading(false);
+          setSearchLoading(false);
+          return;
+        }
+        // Anything else that is not ok is a server fault, not an
+        // authorization one. It used to fall through to res.json() and land
+        // in the catch below, which called setForbidden(true) and told the
+        // operator their account lacked permission during an outage: the
+        // wrong debugging path, with no retry and no status code anywhere.
+        if (!res.ok) {
+          failUsersLoad(isInitial, res.status);
+          return;
+        }
+        const data: AdminUsersResponse | null = await res
+          .json()
+          .catch(() => null);
+        if (requestId !== usersRequestRef.current) return;
+        if (!data) {
+          failUsersLoad(isInitial, res.status);
+          return;
+        }
+        // The page the operator was on no longer exists: its last row was
+        // deleted, or another admin removed accounts. An empty page past the
+        // end read as "No users have registered yet" with no pagination to
+        // get back, so ask for the last page that has rows instead.
+        const lastPage = pageAfterEmpty(
+          p,
+          data.users.length,
+          data.total,
+          data.totalPages,
+        );
+        if (lastPage !== null) {
+          return loadUsers(lastPage, search, isInitial, limit, sort);
+        }
+        setLoadFailedStatus(null);
+        setSearchFailed(false);
+        setUsers(data.users);
+        setPage(data.page);
+        setTotalPages(data.totalPages);
+        setUsersTotal(data.total);
+        if (data.callerRole) setServerRole(data.callerRole);
+      } catch (error) {
+        if (requestId !== usersRequestRef.current) return;
+        console.error("Failed to fetch admin data", error);
+        failUsersLoad(isInitial, 0);
+        return;
+      }
+      setLoading(false);
+      setSearchLoading(false);
+    },
+    [failUsersLoad],
+  );
 
   // The aggregate counters, apart from the list. Fetched on mount and after a
   // mutation, and not on paging, searching or sorting: those used to recompute
@@ -556,16 +652,20 @@ function AdminContent() {
       limit = auditPageSize,
       filters: AuditFilters = auditFiltersRef.current,
     ) => {
+      const requestId = ++auditRequestRef.current;
       setAuditPaging(true);
+      setAuditLoadError(null);
       try {
         // The filters run on the server, over the whole log. They used to be
         // applied to the ten rows already on screen.
         const params = auditFilterParams(filters);
-        params.set("section", "audit");
         params.set("page", String(p));
         params.set("limit", String(limit));
-        const res = await fetch(`${API.ADMIN}?${params}`);
-        const data: AdminAuditResponse = await res.json();
+        const res = await fetch(`${API.ADMIN}/audit-log?${params}`);
+        const data: AdminAuditResponse = await res
+          .json()
+          .catch(() => ({}) as AdminAuditResponse);
+        if (requestId !== auditRequestRef.current) return;
         // res.ok, and an array check on what came back.
         //
         // Without them an error body (403, 500) left data.logs undefined,
@@ -577,19 +677,33 @@ function AdminContent() {
         if (!res.ok || !Array.isArray(data.logs)) {
           setAuditLogs([]);
           setAuditTotal(0);
+          setAuditTotalCapped(false);
+          setAuditLoadError(
+            res.status === 403
+              ? "Your role cannot view the audit log."
+              : "The audit log request failed.",
+          );
           return;
         }
         setAuditLogs(data.logs);
         setAuditPage(data.page);
         setAuditTotalPages(data.totalPages);
         setAuditTotal(data.total);
+        setAuditTotalCapped(data.totalCapped === true);
         setAuditStats(data.stats ?? null);
       } catch (error) {
+        if (requestId !== auditRequestRef.current) return;
         console.error("Failed to fetch audit logs", error);
+        setAuditLogs([]);
+        setAuditTotal(0);
+        setAuditTotalCapped(false);
+        setAuditLoadError("The audit log request failed.");
       } finally {
         // In finally: the rejected-response early return above skipped it, so
-        // a failed load left the table dimmed and unclickable for good.
-        setAuditPaging(false);
+        // a failed load left the table dimmed and unclickable for good. Only
+        // the newest request clears it: an older one finishing first must not
+        // un-dim a table still waiting on the newer answer.
+        if (requestId === auditRequestRef.current) setAuditPaging(false);
       }
     },
     [auditPageSize],
@@ -599,17 +713,12 @@ function AdminContent() {
     (next: AuditFilters) => {
       auditFiltersRef.current = next;
       setAuditFilters(next);
-      // A ?targetUserId= deep link is only where the filter starts. It has to
-      // follow the chip, or handleQueryChange (which re-runs whenever
-      // fetchAudit changes identity, e.g. on a page-size change) would read the
-      // stale param back and put a cleared chip on again.
-      const urlTarget = getAllQueryParams().targetUserId;
-      if (urlTarget !== undefined) {
-        const wanted = next.target ? String(next.target.id) : null;
-        if (wanted !== urlTarget) {
-          setQueryParam("targetUserId", wanted, { replace: true });
-        }
-      }
+      // The address bar follows the filters, so the view is a link. A filter
+      // change replaces the entry rather than pushing one per click. Without
+      // this, handleQueryChange (which re-runs whenever fetchAudit changes
+      // identity, e.g. on a page-size change) would read a stale param back
+      // and put a cleared chip on again.
+      setQueryParams(auditFiltersToQuery(next), { replace: true });
       void fetchAudit(1, auditPageSize, next);
     },
     [fetchAudit, auditPageSize],
@@ -799,12 +908,14 @@ function AdminContent() {
     setHealthRefreshing(false);
   }, []);
 
+  const badgesLoadedRef = useRef(false);
   const fetchAllBadges = useCallback(async () => {
     try {
       const res = await fetch(`${API.ADMIN}?section=badges`);
       if (res.ok) {
         const data: AdminBadgesResponse = await res.json();
         setAllBadges(data.badges || []);
+        badgesLoadedRef.current = true;
       }
     } catch {
       /* ignore */
@@ -833,16 +944,14 @@ function AdminContent() {
     if (tab && VALID_TABS.includes(tab as (typeof VALID_TABS)[number])) {
       setActiveTab(tab as typeof activeTab);
       if (tab === "audit") {
-        // ?tab=audit&targetUserId=N is the link the user panel's Account
-        // history card ends in.
-        const targetId = Number.parseInt(params.targetUserId ?? "", 10);
-        if (Number.isSafeInteger(targetId) && targetId > 0) {
-          applyAuditFilters({
-            ...EMPTY_AUDIT_FILTERS,
-            target: { id: targetId, label: `user #${targetId}` },
-          });
-        } else {
+        // The address bar is the filters: ?who=system&sev=warning is a link,
+        // and ?targetUserId=N is the one the user panel's Account history
+        // card still ends in.
+        const fromUrl = auditFiltersFromQuery(params);
+        if (auditFiltersEqual(fromUrl, auditFiltersRef.current)) {
           fetchAudit();
+        } else {
+          applyAuditFilters(fromUrl);
         }
       }
       if (tab === "admins") fetchActiveAdmins();
@@ -871,6 +980,18 @@ function AdminContent() {
     return () => window.removeEventListener("popstate", handleQueryChange);
   }, [handleQueryChange]);
 
+  // What AdminLink calls: write the destination into history, then read the
+  // tab and user back out of it, which is all a popstate would have done. The
+  // page does not listen for pushState itself, so a bare next/link here would
+  // change the address bar and leave the tab as it was.
+  const navigateAdmin = useCallback(
+    (href: string) => {
+      window.history.pushState(null, "", href);
+      handleQueryChange();
+    },
+    [handleQueryChange],
+  );
+
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-tab-change: setState only fires after the request resolves, not synchronously in this effect
     if (activeTab === "audit") fetchAudit();
@@ -880,8 +1001,6 @@ function AdminContent() {
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
     fetchData(1, "", true, 10);
-    fetchStats();
-    fetchAllBadges();
     fetchHealth(true);
     // Lightweight, once-per-page-load check so the "Updater" nav item can
     // show a dot without every admin having to open that tab first.
@@ -891,7 +1010,29 @@ function AdminContent() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setUpdateAvailable(data?.status === "behind"))
       .catch(() => {});
-  }, [fetchData, fetchStats, fetchAllBadges, fetchHealth]);
+  }, [fetchData, fetchHealth]);
+
+  // The counters feed only the Users tab (ten sub-selects, three of them over
+  // scan_history), so they load when that tab first shows, not on every visit
+  // to Revenue or the audit log. Writes on the tab refresh them themselves.
+  const statsRequestedRef = useRef(false);
+  useEffect(() => {
+    if (!viewerIsStaff || activeTab !== "users" || statsRequestedRef.current) {
+      return;
+    }
+    statsRequestedRef.current = true;
+    // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-first-show: setState only fires after the request resolves, not synchronously in this effect
+    void fetchStats();
+  }, [viewerIsStaff, activeTab, fetchStats]);
+
+  // The badge catalogue is only read by the open user record, so it loads when
+  // one opens, and again only if the first try failed.
+  const openUserId = selectedUser?.user?.id;
+  useEffect(() => {
+    if (openUserId === undefined || badgesLoadedRef.current) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-open: setState only fires after the request resolves, not synchronously in this effect
+    void fetchAllBadges();
+  }, [openUserId, fetchAllBadges]);
 
   // Same cadence as queue-status-manager's own poll. Cheap: seven bounded
   // aggregates in one request, and it is what keeps the nav dot honest while
@@ -920,7 +1061,7 @@ function AdminContent() {
     setTeamMembersLoading(true);
     setTeamMembersError(null);
     try {
-      const res = await fetch(`${API.ADMIN}/teams/${teamId}`);
+      const res = await fetch(API.ADMIN_TEAM(teamId));
       const data: AdminTeamDetailResponse | null = await res
         .json()
         .catch(() => null);
@@ -1031,6 +1172,7 @@ function AdminContent() {
     error?: string;
     change?: { field: string; oldValue: string; newValue: string };
     secondFactor?: unknown;
+    stepUp?: boolean;
   }> {
     setActionLoading(`${userId}-${action}`);
     let result: {
@@ -1038,6 +1180,7 @@ function AdminContent() {
       error?: string;
       change?: { field: string; oldValue: string; newValue: string };
       secondFactor?: unknown;
+      stepUp?: boolean;
     };
     try {
       const res = await fetch(API.ADMIN, {
@@ -1081,13 +1224,23 @@ function AdminContent() {
         }
         result = { ok: true, change: data.change };
       } else {
-        showToast(data.error || "Action failed.", "error");
+        // The delete's 409 is a code for the Data tab, not a sentence. Here it
+        // means a member joined one of the user's teams after this record loaded.
+        const error =
+          data.error === "team_ownership"
+            ? "This account now owns a team with other members. Transfer or delete that team first."
+            : data.error;
+        showToast(error || "Action failed.", "error");
         result = {
           ok: false,
-          error: data.error,
+          error,
           ...(data.secondFactor !== undefined
             ? { secondFactor: data.secondFactor }
             : {}),
+          // The mailed first-factor step-up the server found missing or run
+          // out (lib/auth/reauth.ts), so the confirmation can ask for a new
+          // code instead of showing "Confirmed" over the refusal.
+          ...(data.stepUp === true ? { stepUp: true } : {}),
         };
       }
     } catch {
@@ -1137,9 +1290,12 @@ function AdminContent() {
           setPage(data.page);
           setTotalPages(data.totalPages);
           setUsersTotal(data.total);
+          setSearchFailed(false);
+        } else {
+          setSearchFailed(true);
         }
       } catch {
-        /* ignore */
+        if (requestId === usersRequestRef.current) setSearchFailed(true);
       }
       if (requestId === usersRequestRef.current) setSearchLoading(false);
     }, 300);
@@ -1232,32 +1388,46 @@ function AdminContent() {
     if (tabKey === "teams") fetchTeams();
     setSelectedUser(null);
     updateUrlWithUser(null, tabKey, false);
+    // The audit filters live in the address bar only while that tab is open.
+    setQueryParams(
+      tabKey === "audit"
+        ? auditFiltersToQuery(auditFiltersRef.current)
+        : AUDIT_URL_CLEARED,
+      { replace: true },
+    );
   };
 
   // "users" is the hardcoded initial activeTab, but a specialist role
   // without VIEW_USERS (e.g. ops) never sees a "Users" nav entry -- land
   // them on the first tab their own role's permissions actually grant
-  // instead of a nav with nothing highlighted. Waits for `loading` to
-  // clear (callerRole defaults to "user" until fetchData's response sets
-  // the real value) so this can't fire against a not-yet-resolved role
-  // and redirect somewhere wrong on the very first render. Declared before
+  // instead of a nav with nothing highlighted. Waits for auth to resolve
+  // (callerRole is the session's own role until then, "user" before it) so
+  // this can't fire against a not-yet-resolved role and redirect somewhere
+  // wrong on the very first render. It does not wait for the users request:
+  // the role it needs is already in the session. Declared before
   // the early returns below, and safe to run on a forbidden/loading
   // render too (ALL_ADMIN_TABS is empty until data loads, so the guard
   // clause is always hit on those renders).
   useEffect(() => {
-    if (loading || ALL_ADMIN_TABS.length === 0) return;
+    if (authLoading || ALL_ADMIN_TABS.length === 0) return;
     if (ALL_ADMIN_TABS.some((t) => t.key === activeTab)) return;
     // oxlint-disable-next-line react/set-state-in-effect -- one-time redirect off a tab this role can't see, gated by the ALL_ADMIN_TABS.some() check above so it can't loop
     handleTabChange(ALL_ADMIN_TABS[0].key);
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, callerRole]);
+  }, [authLoading, callerRole]);
 
   const gate = resolveAdminGate({
     forbidden,
     authLoading,
     viewerIsStaff,
-    dataLoading: loading,
+    // Only the Users tab reads the users request's rows; every other panel
+    // fetches its own data and needs only the role the session already has.
+    dataLoading: loading && tabNeedsUserList(activeTab),
   });
+
+  // Above the early returns below, like every hook on this page.
+  const adminNavRef = useRef<HTMLElement | null>(null);
+  useAdminScroll(activeTab, adminNavRef, gate !== "loading");
 
   // Server fault, not an authorization one. Shown only to a viewer whose
   // cached role already says staff, so a non-staff visitor still gets the
@@ -1429,365 +1599,435 @@ function AdminContent() {
     // (history, assets, repos, teams, shares and dashboard all use it).
     // /admin was the only one at max-w-7xl, 128px wider than every page you
     // reach it from, so the content edge jumped on entry and again on exit.
-    <AppPageShell padding="py-8">
-      {/* Page header. The health verdict sits here rather than only on the
+    <AdminNavProvider value={navigateAdmin}>
+      <AppPageShell padding="py-8">
+        {/* Page header. The health verdict sits here rather than only on the
             Overview tab: an operator who opened /admin?tab=error-logs from a
             link never passes Overview, and this is the one element on screen
             on every tab. It is a link, not a badge, so the fault is one click
             from the summary that explains it. Nothing renders when everything
             is healthy: a green "all clear" on every page is the noise that
             makes a red one easy to miss. */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Admin Panel
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Every section here is filtered to what your role can act on.
-          </p>
-        </div>
-        {(worstHealth === "crit" || worstHealth === "warn") &&
-          activeTab !== "overview" && (
-            <a
-              href={`${ROUTES.ADMIN}?tab=overview`}
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey) {
-                  e.preventDefault();
-                  handleTabChange("overview");
-                }
-              }}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
-                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                worstHealth === "crit"
-                  ? "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15"
-                  : "border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] hover:bg-[hsl(var(--warning))]/15",
-              )}
-            >
-              <span
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              Admin Panel
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Every section here is filtered to what your role can act on.
+            </p>
+          </div>
+          {(worstHealth === "crit" || worstHealth === "warn") &&
+            activeTab !== "overview" && (
+              <a
+                href={`${ROUTES.ADMIN}?tab=overview`}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    handleTabChange("overview");
+                  }
+                }}
                 className={cn(
-                  "h-1.5 w-1.5 rounded-full",
+                  "inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   worstHealth === "crit"
-                    ? "bg-destructive"
-                    : "bg-[hsl(var(--warning))]",
+                    ? "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15"
+                    : "border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] hover:bg-[hsl(var(--warning))]/15",
                 )}
-                aria-hidden="true"
-              />
-              <span className="tabular-nums">
-                {healthProblemCount}{" "}
-                {healthProblemCount === 1 ? "check needs" : "checks need"}{" "}
-                attention
-              </span>
-            </a>
-          )}
-      </div>
+              >
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    worstHealth === "crit"
+                      ? "bg-destructive"
+                      : "bg-[hsl(var(--warning))]",
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="tabular-nums">
+                  {healthProblemCount}{" "}
+                  {healthProblemCount === 1 ? "check needs" : "checks need"}{" "}
+                  attention
+                </span>
+              </a>
+            )}
+        </div>
 
-      {panelLoading ? (
-        // The tab is already known here: handleQueryChange reads ?tab= off the
-        // URL on mount, well before the admin data request resolves. This is
-        // the placeholder that is on screen for the whole fetch, so it is the
-        // one that has to be the right section rather than always Overview.
-        <AdminDataSkeleton tab={activeTab} />
-      ) : (
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar */}
-          <aside className="w-full min-w-0 lg:w-52 shrink-0">
-            {/* Mobile: single button opens a grouped section drawer,
+        {panelLoading ? (
+          // The tab is already known here: handleQueryChange reads ?tab= off the
+          // URL on mount, well before the admin data request resolves. This is
+          // the placeholder that is on screen for the whole fetch, so it is the
+          // one that has to be the right section rather than always Overview.
+          <AdminDataSkeleton tab={activeTab} />
+        ) : (
+          <div className="flex flex-col lg:flex-row gap-6">
+            {/* Sidebar */}
+            <aside className="w-full min-w-0 lg:w-52 shrink-0">
+              {/* Mobile: single button opens a grouped section drawer,
                   same interaction as the docs mobile nav, instead of the
                   horizontal icon strip this replaces. The button itself
                   shows the active tab's icon and label. */}
-            <div className="lg:hidden mb-4">
-              <AdminMobileSectionTrigger
-                icon={activeTabMeta?.icon ?? Users}
-                label={activeTabMeta?.label ?? "Admin Panel"}
+              <div {...tourAnchor("adminNav")} className="lg:hidden mb-4">
+                <AdminMobileSectionTrigger
+                  icon={activeTabMeta?.icon ?? Users}
+                  label={activeTabMeta?.label ?? "Admin Panel"}
+                  group={
+                    NAV_GROUPS.find((g) =>
+                      g.items.some((t) => t.key === activeTab),
+                    )?.label
+                  }
+                  isOpen={mobileNavOpen}
+                  onToggle={() => setMobileNavOpen((o) => !o)}
+                  status={
+                    worstHealth === "crit"
+                      ? "crit"
+                      : worstHealth === "warn"
+                        ? "warn"
+                        : undefined
+                  }
+                  statusLabel={`${healthProblemCount} ${healthProblemCount === 1 ? "check needs" : "checks need"} attention`}
+                />
+              </div>
+              <AdminMobileToc
+                id="admin-section-nav"
+                eyebrow="Navigate to"
+                title="Admin Panel"
+                items={mobileSectionItems}
                 isOpen={mobileNavOpen}
-                onToggle={() => setMobileNavOpen((o) => !o)}
-                status={
-                  worstHealth === "crit"
-                    ? "crit"
-                    : worstHealth === "warn"
-                      ? "warn"
-                      : undefined
-                }
-                statusLabel={`${healthProblemCount} ${healthProblemCount === 1 ? "check needs" : "checks need"} attention`}
+                onClose={() => setMobileNavOpen(false)}
               />
-            </div>
-            <AdminMobileToc
-              id="admin-section-nav"
-              eyebrow="Navigate to"
-              title="Admin Panel"
-              items={mobileSectionItems}
-              isOpen={mobileNavOpen}
-              onClose={() => setMobileNavOpen(false)}
-            />
 
-            {/* Desktop: grouped vertical nav, self-start is required for sticky to work in a flex row */}
-            {/* The sticky offset has to track both banner heights the way
+              {/* Desktop: grouped vertical nav, self-start is required for sticky to work in a flex row */}
+              {/* The sticky offset has to track both banner heights the way
                 components/scanner/header.tsx does, or the nav paints over the
                 top of this sidebar. --vr-imp-banner-h matters here more than
                 anywhere: impersonation is started from this very panel. */}
-            <nav className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start transition-[top] duration-300">
-              {NAV_GROUPS.map((group) => (
-                <div key={group.label}>
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-1.5">
-                    {group.label}
-                  </p>
-                  <div className="flex flex-col gap-0.5">
-                    {group.items.map((tab) => {
-                      // Overview carries the aggregate (it is the drill-in for
-                      // everything); every other item carries only its own.
-                      const tabHealth =
-                        tab.key === "overview"
-                          ? worstHealth
-                          : healthByTab[tab.key];
-                      const showDot =
-                        tabHealth === "crit" || tabHealth === "warn";
-                      return (
-                        <a
-                          key={tab.key}
-                          // Real navigation (ctrl/meta-click opening a new
-                          // tab) reads this href directly and never runs the
-                          // onClick handler below -- it has to be the actual
-                          // ?tab= query param the page reads on load, not a
-                          // hash fragment nothing here ever parses.
-                          href={`${ROUTES.ADMIN}?tab=${tab.key}`}
-                          onClick={(e) => {
-                            if (!e.ctrlKey && !e.metaKey) {
-                              e.preventDefault();
-                              handleTabChange(tab.key);
+              {/* Capped at the space under the header and scrolling on its
+                  own (owner, 2026-12-08). Sticky alone left a sidebar taller
+                  than the viewport with its bottom groups unreachable until
+                  the page was scrolled to the end, and then the page and the
+                  sidebar moved together. The 1rem past the 5rem header offset
+                  is the gap kept under the last item. */}
+              <nav
+                ref={adminNavRef}
+                {...tourAnchor("adminNav")}
+                aria-label="Admin sections"
+                data-skeleton-section="sidebar"
+                className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start max-h-[calc(100dvh-6rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] transition-[top] duration-300"
+              >
+                {NAV_GROUPS.map((group) => (
+                  <div key={group.label}>
+                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-1.5">
+                      {group.label}
+                    </p>
+                    <div className="flex flex-col gap-0.5">
+                      {group.items.map((tab) => {
+                        // Overview carries the aggregate (it is the drill-in for
+                        // everything); every other item carries only its own.
+                        const tabHealth =
+                          tab.key === "overview"
+                            ? worstHealth
+                            : healthByTab[tab.key];
+                        const showDot =
+                          tabHealth === "crit" || tabHealth === "warn";
+                        return (
+                          <a
+                            key={tab.key}
+                            // Real navigation (ctrl/meta-click opening a new
+                            // tab) reads this href directly and never runs the
+                            // onClick handler below -- it has to be the actual
+                            // ?tab= query param the page reads on load, not a
+                            // hash fragment nothing here ever parses.
+                            href={`${ROUTES.ADMIN}?tab=${tab.key}`}
+                            onClick={(e) => {
+                              if (!e.ctrlKey && !e.metaKey) {
+                                e.preventDefault();
+                                handleTabChange(tab.key);
+                              }
+                            }}
+                            // a11y (SC 4.1.2): which section is open was carried
+                            // in colour and weight only.
+                            aria-current={
+                              activeTab === tab.key ? "page" : undefined
                             }
-                          }}
-                          // a11y (SC 4.1.2): which section is open was carried
-                          // in colour and weight only.
-                          aria-current={
-                            activeTab === tab.key ? "page" : undefined
-                          }
-                          className={cn(
-                            "flex items-center gap-2.5 px-2.5 py-2 text-sm rounded-md transition-colors",
-                            "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                            activeTab === tab.key
-                              ? "bg-primary/10 text-primary font-medium"
-                              : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                          )}
-                        >
-                          <tab.icon
-                            className="h-4 w-4 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="flex-1">{tab.label}</span>
-                          {/* One dot vocabulary across the whole nav: amber
+                            className={cn(
+                              "flex items-center gap-2.5 px-2.5 py-2 text-sm rounded-md transition-colors",
+                              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                              activeTab === tab.key
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                            )}
+                          >
+                            <tab.icon
+                              className="h-4 w-4 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="flex-1">{tab.label}</span>
+                            {/* One dot vocabulary across the whole nav: amber
                               needs attention, red is critical, nothing at all
                               is healthy. The updater used to own a separate
                               blue dot meaning "update available"; that is a
                               health row now (state "warn"), so it renders
                               here like every other signal instead of teaching
                               the operator a second colour. */}
-                          {showDot && (
-                            <>
-                              {/* A bare span does not reliably carry an
+                            {showDot && (
+                              <>
+                                {/* A bare span does not reliably carry an
                                   aria-label, so the state is real text, the
                                   same pattern the mobile section list uses. */}
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  "h-1.5 w-1.5 rounded-full shrink-0",
-                                  tabHealth === "crit"
-                                    ? "bg-destructive"
-                                    : "bg-[hsl(var(--warning))]",
-                                )}
-                              />
-                              <span className="sr-only">
-                                {tabHealth === "crit"
-                                  ? ", critical"
-                                  : ", needs attention"}
-                              </span>
-                            </>
-                          )}
-                        </a>
-                      );
-                    })}
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    "h-1.5 w-1.5 rounded-full shrink-0",
+                                    tabHealth === "crit"
+                                      ? "bg-destructive"
+                                      : "bg-[hsl(var(--warning))]",
+                                  )}
+                                />
+                                <span className="sr-only">
+                                  {tabHealth === "crit"
+                                    ? ", critical"
+                                    : ", needs attention"}
+                                </span>
+                              </>
+                            )}
+                          </a>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </nav>
-          </aside>
+                ))}
+              </nav>
+            </aside>
 
-          {/* Main content */}
-          <div className="flex-1 min-w-0 flex flex-col gap-6">
-            {/* Operations */}
-            {activeTab === "overview" && (
-              <HealthOverview
-                metrics={health}
-                loading={healthLoading}
-                refreshing={healthRefreshing}
-                loadFailed={healthFailed}
-                updateAvailable={updateAvailable}
-                onRefresh={() => fetchHealth(false)}
-                onNavigate={handleTabChange}
-              />
-            )}
-
-            {/* Feature sections */}
-            {activeTab === "access-rules" && <IPRulesManager />}
-            {activeTab === "blocked-data" && <BlockedDataManager />}
-            {activeTab === "content" && <ContentManager />}
-            {activeTab === "security-alerts" && <SecurityAlertsManager />}
-            {activeTab === "settings" && <SystemSettingsManager />}
-            {activeTab === "broadcast" && <MassEmailManager />}
-
-            {/* User detail */}
-            {selectedUser && activeTab === "users" && (
-              <div ref={userDetailRef} className="scroll-mt-4">
-                <UserDetailPanel
-                  detail={selectedUser}
-                  detailLoading={detailLoading}
-                  actionLoading={actionLoading}
-                  callerRole={callerRole}
-                  callerId={me?.userId ?? null}
-                  callerHasPassword={meHasPassword(me)}
-                  allBadges={allBadges}
-                  onBadgesChanged={(awardedIds, revokedIds) => {
-                    setSelectedUser((prev) => {
-                      if (!prev) return prev;
-                      const awardedBadges = allBadges
-                        .filter((b) => awardedIds.includes(b.id))
-                        .map((b) => ({
-                          id: b.id,
-                          name: b.name,
-                          display_name: b.display_name,
-                          description: b.description,
-                          icon: b.icon,
-                          color: b.color,
-                          priority: b.priority,
-                          is_limited: b.is_limited,
-                          image_url: null,
-                          awarded_at: new Date().toISOString(),
-                        }));
-                      const kept = prev.badges.filter(
-                        (b) => !revokedIds.includes(b.id),
-                      );
-                      return { ...prev, badges: [...kept, ...awardedBadges] };
-                    });
-                  }}
-                  onClose={() => {
-                    setSelectedUser(null);
-                    updateUrlWithUser(null, activeTab);
-                  }}
-                  onRefresh={refreshAfterWrite}
-                  onAction={handleAction}
+            {/* Main content */}
+            <div
+              {...tourAnchor("adminContent")}
+              data-skeleton-section="content"
+              className="flex-1 min-w-0 flex flex-col gap-6"
+            >
+              {/* Operations */}
+              {activeTab === "overview" && (
+                <HealthOverview
+                  metrics={health}
+                  loading={healthLoading}
+                  refreshing={healthRefreshing}
+                  loadFailed={healthFailed}
+                  updateAvailable={updateAvailable}
+                  onRefresh={() => fetchHealth(false)}
+                  onNavigate={handleTabChange}
                 />
-              </div>
-            )}
+              )}
 
-            {/* Users: the growth strip, directory table and mobile list all
+              {/* Feature sections */}
+              {activeTab === "access-rules" && <IPRulesManager />}
+              {activeTab === "blocked-data" && <BlockedDataManager />}
+              {activeTab === "content" && <ContentManager />}
+              {activeTab === "security-alerts" && <SecurityAlertsManager />}
+              {activeTab === "settings" && <SystemSettingsManager />}
+              {activeTab === "broadcast" && <MassEmailManager />}
+
+              {/* User detail */}
+              {selectedUser && activeTab === "users" && (
+                <div ref={userDetailRef} className="scroll-mt-4">
+                  <UserDetailPanel
+                    detail={selectedUser}
+                    detailLoading={detailLoading}
+                    actionLoading={actionLoading}
+                    callerRole={callerRole}
+                    callerId={me?.userId ?? null}
+                    callerHasPassword={meHasPassword(me)}
+                    allBadges={allBadges}
+                    onBadgesChanged={(awardedIds, revokedIds) => {
+                      setSelectedUser((prev) => {
+                        if (!prev) return prev;
+                        const awardedBadges = allBadges
+                          .filter((b) => awardedIds.includes(b.id))
+                          .map((b) => ({
+                            id: b.id,
+                            name: b.name,
+                            display_name: b.display_name,
+                            description: b.description,
+                            icon: b.icon,
+                            color: b.color,
+                            priority: b.priority,
+                            is_limited: b.is_limited,
+                            image_url: null,
+                            awarded_at: new Date().toISOString(),
+                          }));
+                        const kept = prev.badges.filter(
+                          (b) => !revokedIds.includes(b.id),
+                        );
+                        return { ...prev, badges: [...kept, ...awardedBadges] };
+                      });
+                    }}
+                    onClose={() => {
+                      setSelectedUser(null);
+                      updateUrlWithUser(null, activeTab);
+                    }}
+                    onRefresh={refreshAfterWrite}
+                    onAction={handleAction}
+                  />
+                </div>
+              )}
+
+              {/* Users: the growth strip, directory table and mobile list all
                 live in components/admin/users/users-tab.tsx (AUDIT-014
                 qols-01). It was ~500 lines inlined here while every other
                 destination was already its own code-split component. */}
-            {activeTab === "users" && !selectedUser && (
-              <UsersTab
-                stats={stats}
-                users={sortedUsers}
-                page={page}
-                totalPages={totalPages}
-                total={usersTotal}
-                pageSize={usersPageSize}
-                searchQuery={searchQuery}
-                onSearchQueryChange={setSearchQuery}
-                searchLoading={searchLoading}
-                filters={userFilters}
-                onFiltersChange={applyUserFilters}
-                sort={userSort}
-                onToggleSort={toggleUserSort}
-                onRefresh={() => {
-                  fetchData(page, searchQuery, false, usersPageSize);
-                  fetchStats();
-                }}
-                onPageChange={(p) =>
-                  fetchData(p, searchQuery, false, usersPageSize)
-                }
-                onPageSizeChange={(s) => {
-                  setUsersPageSize(s);
-                  fetchData(1, searchQuery, false, s);
-                }}
-                onOpenUser={fetchUserDetail}
-              />
-            )}
+              {activeTab === "users" && !selectedUser && searchFailed && (
+                <InlineAlert tone="error" className="mb-4">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    The search did not go through, so the rows below are from
+                    the previous one.
+                    <button
+                      type="button"
+                      onClick={() =>
+                        fetchData(1, searchQuery, false, usersPageSize)
+                      }
+                      className="font-medium underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Try again
+                    </button>
+                  </span>
+                </InlineAlert>
+              )}
+              {activeTab === "users" && !selectedUser && (
+                <div className={cn(searchFailed && "opacity-60")}>
+                  <UsersTab
+                    stats={stats}
+                    users={sortedUsers}
+                    page={page}
+                    totalPages={totalPages}
+                    total={usersTotal}
+                    pageSize={usersPageSize}
+                    searchQuery={searchQuery}
+                    onSearchQueryChange={setSearchQuery}
+                    searchLoading={searchLoading}
+                    filters={userFilters}
+                    onFiltersChange={applyUserFilters}
+                    sort={userSort}
+                    onToggleSort={toggleUserSort}
+                    onRefresh={() => {
+                      fetchData(page, searchQuery, false, usersPageSize);
+                      fetchStats();
+                    }}
+                    onPageChange={(p) =>
+                      fetchData(p, searchQuery, false, usersPageSize)
+                    }
+                    onPageSizeChange={(s) => {
+                      setUsersPageSize(s);
+                      fetchData(1, searchQuery, false, s);
+                    }}
+                    onOpenUser={fetchUserDetail}
+                  />
+                </div>
+              )}
 
-            {/* Audit log */}
-            {activeTab === "audit" && (
-              <AuditLog
-                auditLogs={auditLogs}
-                auditPaging={auditPaging}
-                auditPage={auditPage}
-                auditTotalPages={auditTotalPages}
-                auditTotal={auditTotal}
-                auditStats={auditStats}
-                auditPageSize={auditPageSize}
-                setAuditPageSize={setAuditPageSize}
-                fetchAudit={fetchAudit}
-                filters={auditFilters}
-                onFiltersChange={applyAuditFilters}
-                canExport={hasStaffPermission(
-                  callerRole,
-                  STAFF_PERMISSIONS.EXPORT_AUDIT_LOG,
-                )}
-                canOpenUsers={canOpenUserRecords(callerRole)}
-                onNotify={showToast}
-              />
-            )}
+              {/* Audit log */}
+              {activeTab === "audit" && (
+                <AuditLog
+                  auditLogs={auditLogs}
+                  auditPaging={auditPaging}
+                  auditPage={auditPage}
+                  auditTotalPages={auditTotalPages}
+                  auditTotal={auditTotal}
+                  auditTotalCapped={auditTotalCapped}
+                  auditStats={auditStats}
+                  auditPageSize={auditPageSize}
+                  setAuditPageSize={setAuditPageSize}
+                  fetchAudit={fetchAudit}
+                  filters={auditFilters}
+                  onFiltersChange={applyAuditFilters}
+                  canOpenUsers={canOpenUserRecords(callerRole)}
+                  loadError={auditLoadError}
+                  filterBar={
+                    <AuditFilterBar
+                      filters={auditFilters}
+                      onChange={applyAuditFilters}
+                    />
+                  }
+                  exportMenu={
+                    <AuditExportMenu
+                      filters={auditFilters}
+                      total={auditTotal}
+                      totalCapped={auditTotalCapped}
+                      canExport={hasStaffPermission(
+                        callerRole,
+                        STAFF_PERMISSIONS.EXPORT_AUDIT_LOG,
+                      )}
+                      onNotify={showToast}
+                    />
+                  }
+                  onFilterIp={(ip) =>
+                    applyAuditFilters({ ...auditFilters, ip })
+                  }
+                  onFilterRequest={(requestId) =>
+                    applyAuditFilters({ ...auditFilters, requestId })
+                  }
+                  initialEntryId={initialAuditEntry}
+                  onEntryChange={(id) =>
+                    setQueryParam("entry", id === null ? null : String(id), {
+                      replace: true,
+                    })
+                  }
+                />
+              )}
 
-            {/* Active Staff */}
-            {activeTab === "admins" && (
-              <StaffList
-                activeAdmins={activeAdmins}
-                adminsLoading={adminsLoading}
-                adminsError={adminsError}
-                fetchActiveAdmins={fetchActiveAdmins}
-              />
-            )}
+              {/* Active Staff */}
+              {activeTab === "admins" && (
+                <StaffList
+                  activeAdmins={activeAdmins}
+                  adminsLoading={adminsLoading}
+                  adminsError={adminsError}
+                  fetchActiveAdmins={fetchActiveAdmins}
+                />
+              )}
 
-            {/* Teams */}
-            {activeTab === "teams" && (
-              <TeamsList
-                teams={teams}
-                teamsLoading={teamsLoading}
-                teamsError={teamsError}
-                teamsSearch={teamsSearch}
-                setTeamsSearch={setTeamsSearch}
-                fetchTeams={fetchTeams}
-                teamsTotalPages={teamsTotalPages}
-                teamsTotal={teamsTotal}
-                teamsPage={teamsPage}
-                teamsPageSize={teamsPageSize}
-                setTeamsPageSize={setTeamsPageSize}
-                handleTeamRename={handleTeamRename}
-                handleTeamDelete={handleTeamDelete}
-                fetchTeamMembers={fetchTeamMembers}
-                teamMembers={teamMembers}
-                setTeamMembers={setTeamMembers}
-                teamMembersLoading={teamMembersLoading}
-                teamMembersError={teamMembersError}
-                actionLoading={actionLoading}
-                callerRole={callerRole}
-              />
-            )}
+              {/* Teams */}
+              {activeTab === "teams" && (
+                <TeamsList
+                  teams={teams}
+                  teamsLoading={teamsLoading}
+                  teamsError={teamsError}
+                  teamsSearch={teamsSearch}
+                  setTeamsSearch={setTeamsSearch}
+                  fetchTeams={fetchTeams}
+                  teamsTotalPages={teamsTotalPages}
+                  teamsTotal={teamsTotal}
+                  teamsPage={teamsPage}
+                  teamsPageSize={teamsPageSize}
+                  setTeamsPageSize={setTeamsPageSize}
+                  handleTeamRename={handleTeamRename}
+                  handleTeamDelete={handleTeamDelete}
+                  fetchTeamMembers={fetchTeamMembers}
+                  teamMembers={teamMembers}
+                  setTeamMembers={setTeamMembers}
+                  teamMembersLoading={teamMembersLoading}
+                  teamMembersError={teamMembersError}
+                  actionLoading={actionLoading}
+                  callerRole={callerRole}
+                />
+              )}
 
-            {/* Notifications */}
-            {activeTab === "notifications" && <NotificationsManager />}
-            {activeTab === "ai-chats" && <AIChatsManager />}
-            {activeTab === "support-tickets" && <SupportInbox />}
-            {activeTab === "updater" && <UpdaterManager />}
-            {activeTab === "backup" && <BackupManager />}
-            {activeTab === "queue-status" && <QueueStatusManager />}
-            {activeTab === "error-logs" && <ErrorLogsManager />}
-            {activeTab === "email-logs" && <EmailLogsManager />}
-            {activeTab === "engine-feedback" && <EngineFeedbackManager />}
-            {activeTab === "billing-overview" && <BillingOverviewManager />}
+              {/* Notifications */}
+              {activeTab === "notifications" && <NotificationsManager />}
+              {activeTab === "ai-chats" && <AIChatsManager />}
+              {activeTab === "support-tickets" && <SupportInbox />}
+              {activeTab === "updater" && <UpdaterManager />}
+              {activeTab === "backup" && <BackupManager />}
+              {activeTab === "queue-status" && <QueueStatusManager />}
+              {activeTab === "error-logs" && <ErrorLogsManager />}
+              {activeTab === "email-logs" && <EmailLogsManager />}
+              {activeTab === "engine-feedback" && <EngineFeedbackManager />}
+              {activeTab === "billing-overview" && <BillingOverviewManager />}
+              {activeTab === "api-key-versions" && <ApiKeyVersionsManager />}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {toast && <AdminToast toast={toast} onClose={() => setToast(null)} />}
-    </AppPageShell>
+        {toast && <AdminToast toast={toast} onClose={() => setToast(null)} />}
+      </AppPageShell>
+    </AdminNavProvider>
   );
 }

@@ -94,9 +94,10 @@ const { hashPassword } = await import("@/lib/auth/password-hash");
 const { hashAuthToken } = await import("@/lib/auth/token-hash");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { POST: verifyEmail } =
-  await import("@/app/api/v3/auth/verify-email/route");
-const { PATCH: updateProfile } = await import("@/app/api/v3/auth/update/route");
-const { POST: signup } = await import("@/app/api/v3/auth/signup/route");
+  await import("@/app/api/internal/auth/verify-email/route");
+const { PATCH: updateProfile } =
+  await import("@/app/api/internal/auth/update/route");
+const { POST: signup } = await import("@/app/api/internal/auth/signup/route");
 
 const PASSWORD = "Kestrel-Vellum-Orbit-73%";
 let passwordHash: string;
@@ -270,6 +271,9 @@ describeIntegration("email verification is bound to the mailed address", () => {
       const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
       await changeEmail(victim);
+      // The new link is issued after the answer, so the failure is waited for
+      // before the next link is allowed to succeed again.
+      await vi.waitFor(() => expect(logged).toHaveBeenCalled());
       issueVerificationError = null;
       const res = await clickLink(token);
 
@@ -355,8 +359,9 @@ describeIntegration("email verification is bound to the mailed address", () => {
     const next = `${unique("moved")}@example.test`;
 
     expect((await changeEmail(next)).status).toBe(200);
-    await flushMail();
-    const res = await clickLink(lastLinkTo(next));
+    // Mailed after the answer, behind a rate-limit write and the token write.
+    const token = await vi.waitFor(() => lastLinkTo(next));
+    const res = await clickLink(token);
 
     expect(res.status).toBe(200);
     expect((await res.json()).verified).toBe(true);

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["page-stack-trace-disclosed"],
+  "mustNotFire": []
+}

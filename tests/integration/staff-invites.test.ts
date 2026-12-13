@@ -47,8 +47,8 @@ vi.mock("@/lib/auth/reauth", async (importOriginal) => {
   return { ...actual, verifyReauthPassword: async () => ({ ok: true }) };
 });
 
-const invites = await import("@/app/api/v3/admin/staff-invites/route");
-const health = await import("@/app/api/v3/admin/health/route");
+const invites = await import("@/app/api/internal/admin/staff-invites/route");
+const health = await import("@/app/api/internal/admin/health/route");
 
 async function signInAsAdmin(): Promise<number> {
   const admin = await createUser({ role: "admin" });

@@ -8,6 +8,7 @@ import { CONFIG_MAX_TAG_LENGTH } from "@/lib/config/config-values";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EditDialog } from "@/components/shared/edit-dialog";
+import { InfoHint } from "@/components/shared/info-hint";
 import type { ScanTag, TagMutationResult } from "./history-types";
 
 /**
@@ -94,6 +95,12 @@ interface ScanTagsProps {
    * SQL), this just keeps the UI from offering a control that can't work.
    */
   readOnly?: boolean;
+  /**
+   * Whether the row carries the "About automatic tags" hint. Off where the
+   * row sits inside a link (public scans list): a button in an anchor is
+   * nested interactive content, and a tap on it would navigate.
+   */
+  showHint?: boolean;
   className?: string;
 }
 
@@ -116,11 +123,13 @@ export function ScanTags({
   onRemove,
   revealOnHover = true,
   readOnly = false,
+  showHint = true,
   className,
 }: ScanTagsProps) {
   const [adding, setAdding] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const hasAutoTag = tags.some((t) => t.source === "auto");
 
   async function removeTag(tag: string) {
     if (pending) return;
@@ -143,10 +152,11 @@ export function ScanTags({
         t.source === "auto" ? (
           <span
             key={`auto-${t.tag}`}
-            title="Detected automatically from this scan's findings"
-            className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-foreground/80 border border-border/60"
+            className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md bg-muted text-foreground/80 border border-border/60"
           >
             <Sparkles className="h-2.5 w-2.5 text-primary" aria-hidden />
+            {/* The sparkle is the only sighted cue that a tag is automatic. */}
+            <span className="sr-only">Automatic tag: </span>
             {t.tag}
             {/* after:-inset-2 widens the hit area without growing the box.
                 The visible control is a 10px X with no padding, so the
@@ -171,7 +181,7 @@ export function ScanTags({
         ) : (
           <span
             key={`user-${t.tag}`}
-            className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20"
+            className="inline-flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20"
           >
             <Tag className="h-2.5 w-2.5" aria-hidden />
             {t.tag}
@@ -190,6 +200,19 @@ export function ScanTags({
         ),
       )}
 
+      {hasAutoTag && showHint && (
+        <InfoHint
+          label="About automatic tags"
+          size="sm"
+          className="relative z-10 -my-1"
+        >
+          Tags with a sparkle were added automatically from this scan&apos;s
+          findings.
+          {!readOnly &&
+            " Dismiss one with its X if it is wrong for this scan, and the rule that added it gets flagged."}
+        </InfoHint>
+      )}
+
       {!readOnly && (
         <button
           type="button"
@@ -198,7 +221,7 @@ export function ScanTags({
             // a11y (target size): min-h-6 lifts the 18px-tall chip the
             // comment below already measured up to the 24px floor without
             // changing the type size or the dashed-chip look.
-            "relative z-10 inline-flex min-h-6 items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-md border border-dashed border-border text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors",
+            "relative z-10 inline-flex min-h-6 items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-md border border-dashed border-border text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors",
             // opacity-0 hides the button but leaves it clickable, and a
             // phone never hovers, so an invisible ~24x18px target sat
             // directly under every history row's URL and ate the tap that
@@ -222,7 +245,7 @@ export function ScanTags({
       )}
 
       {removeError && (
-        <span role="alert" className="text-[10px] text-destructive">
+        <span role="alert" className="text-[11px] text-destructive">
           {removeError}
         </span>
       )}

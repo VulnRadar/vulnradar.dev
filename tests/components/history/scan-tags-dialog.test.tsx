@@ -113,7 +113,11 @@ describe("the tag row", () => {
     );
     expect(html).toContain("Production");
     expect(html).toContain("wordpress");
-    expect(html).not.toContain("<button");
+    // The explanation of the auto tag is the one button a viewer keeps.
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="About automatic tags"');
+    expect(html).not.toContain("Dismiss");
+    expect(html).not.toContain("Remove tag");
     expect(html).not.toContain("Add tag");
   });
 

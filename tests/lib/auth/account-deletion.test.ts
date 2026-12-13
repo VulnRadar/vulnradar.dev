@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { PoolClient } from "pg";
 import { deleteUserAccountData } from "@/lib/auth/account-deletion";
+import { TeamOwnershipBlockedError } from "@/lib/auth/team-ownership-guard";
 
 /**
  * Direct tests for the shared deletion sequence app/api/v3/admin/route.ts's
@@ -30,6 +31,30 @@ describe("deleteUserAccountData", () => {
             ],
           }
         : { rows: [] },
+    );
+  });
+
+  // The DELETE FROM teams below took every member's team with the owner.
+  it("refuses before any DELETE while the account owns a team with other members", async () => {
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.startsWith("SELECT id FROM teams")
+        ? { rows: [{ id: 3 }] }
+        : sql.includes("JOIN team_members m")
+          ? { rows: [{ id: 3, name: "Kettle Labs", memberCount: 2 }] }
+          : { rows: [] },
+    );
+    const err = await deleteUserAccountData(fakeClient, 11).catch((e) => e);
+    expect(err).toBeInstanceOf(TeamOwnershipBlockedError);
+    expect(err.teams).toEqual([{ id: 3, name: "Kettle Labs", memberCount: 2 }]);
+    const sqls = mockQuery.mock.calls.map(([sql]) => sql as string);
+    expect(sqls).toHaveLength(2);
+    expect(sqls.some((sql) => /^(DELETE|UPDATE)/.test(sql))).toBe(false);
+  });
+
+  it("checks the teams first, under the lock", async () => {
+    await deleteUserAccountData(fakeClient, 11);
+    expect(mockQuery.mock.calls[0][0]).toMatch(
+      /^SELECT id FROM teams WHERE owner_id = \$1 .*FOR UPDATE$/,
     );
   });
 
@@ -96,6 +121,69 @@ describe("deleteUserAccountData", () => {
     expect(call?.[1]).toEqual([11]);
   });
 
+  // F1: admin_id was ON DELETE CASCADE, so erasing a staff member erased the
+  // record of everything they had done to other accounts.
+  it("labels the staff member's own rows and detaches them inside a savepoint before the user row goes", async () => {
+    await deleteUserAccountData(fakeClient, 11);
+    const sqls = mockQuery.mock.calls.map(([sql]) => sql as string);
+    const label = sqls.indexOf(
+      "UPDATE admin_audit_log SET actor_label = 'Former staff member', ip_address = NULL WHERE admin_id = $1 AND actor_kind = 'staff'",
+    );
+    const savepoint = sqls.indexOf("SAVEPOINT audit_detach");
+    const detach = sqls.indexOf(
+      "UPDATE admin_audit_log SET admin_id = NULL WHERE admin_id = $1",
+    );
+    const release = sqls.indexOf("RELEASE SAVEPOINT audit_detach");
+    const deleteUser = sqls.indexOf("DELETE FROM users WHERE id = $1");
+    expect(label).toBeGreaterThanOrEqual(0);
+    expect([label, savepoint, detach, release, deleteUser]).toEqual(
+      [label, savepoint, detach, release, deleteUser].sort((a, b) => a - b),
+    );
+    expect(new Set([label, savepoint, detach, release]).size).toBe(4);
+    // The label is the whole attribution: no address, no id.
+    expect(sqls[label]).not.toMatch(/email|@|\$2/);
+    // The account's own user-kind rows go before the detach, as the cascade
+    // always took them: only staff rows are kept.
+    const ownRows = sqls.indexOf(
+      "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user' AND action <> 'account.self_deleted'",
+    );
+    expect(ownRows).toBeGreaterThanOrEqual(0);
+    expect(ownRows).toBeLessThan(detach);
+  });
+
+  it("still deletes the account when admin_id is still NOT NULL on this database", async () => {
+    const base = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.startsWith("UPDATE admin_audit_log SET admin_id = NULL")) {
+        throw Object.assign(new Error("null value in column"), {
+          code: "23502",
+        });
+      }
+      return base(sql, params);
+    });
+    await deleteUserAccountData(fakeClient, 11);
+    const sqls = mockQuery.mock.calls.map(([sql]) => sql as string);
+    expect(sqls).toContain("ROLLBACK TO SAVEPOINT audit_detach");
+    expect(sqls).not.toContain("RELEASE SAVEPOINT audit_detach");
+    expect(sqls[sqls.length - 1]).toBe("DELETE FROM users WHERE id = $1");
+  });
+
+  it("does not absorb any other failure of the detach", async () => {
+    const base = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.startsWith("UPDATE admin_audit_log SET admin_id = NULL")) {
+        throw Object.assign(new Error("deadlock detected"), { code: "40P01" });
+      }
+      return base(sql, params);
+    });
+    await expect(deleteUserAccountData(fakeClient, 11)).rejects.toThrow(
+      "deadlock detected",
+    );
+    const sqls = mockQuery.mock.calls.map(([sql]) => sql as string);
+    expect(sqls).toContain("ROLLBACK TO SAVEPOINT audit_detach");
+    expect(sqls).not.toContain("DELETE FROM users WHERE id = $1");
+  });
+
   it("nulls security_alerts.resolved_by and system_settings.updated_by before deleting the user, not via CASCADE", async () => {
     await deleteUserAccountData(fakeClient, 11);
     const calls = mockQuery.mock.calls;
@@ -154,6 +242,11 @@ describe("deleteUserAccountData", () => {
     // scoped by the id, or the sequence could delete someone else's data.
     const ADDRESS_KEYED = /email_logs|contact_submissions|staff_invites/;
     for (const [sql, params] of mockQuery.mock.calls) {
+      // Savepoint control statements carry no data and no parameters.
+      if (/^(SAVEPOINT|RELEASE SAVEPOINT|ROLLBACK TO SAVEPOINT) /.test(sql)) {
+        expect(params).toBeUndefined();
+        continue;
+      }
       if (ADDRESS_KEYED.test(String(sql))) {
         expect(params).toEqual(["gone@example.com"]);
         continue;

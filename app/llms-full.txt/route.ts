@@ -14,6 +14,7 @@ import {
   getCategoryLabel,
   getCategorySeo,
 } from "@/lib/seo/checks-content";
+import { languagesSection } from "@/lib/seo/llms-languages";
 
 // Served at /llms-full.txt. The detailed companion to /llms.txt: the same
 // site map, but with every check that has a remediation guide enumerated under
@@ -71,6 +72,8 @@ function buildLlmsFullTxt(): string {
     }
     lines.push("");
   }
+
+  lines.push(...languagesSection());
 
   return lines.join("\n");
 }

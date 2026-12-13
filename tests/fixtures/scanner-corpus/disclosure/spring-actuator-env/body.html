@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ops</title>
+</head>
+<body>
+<main>
+<h1>Service health</h1><pre id="out"></pre>
+<script>Promise.all(["/actuator/health", "/actuator/env"].map((p) => fetch(p).then((r) => r.json()))).then((r) => { document.getElementById("out").textContent = JSON.stringify(r, null, 2); });</script>
+</main>
+</body>
+</html>

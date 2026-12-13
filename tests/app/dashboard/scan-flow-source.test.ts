@@ -78,8 +78,10 @@ describe("a /dashboard?scan=<url> link", () => {
       PAGE.indexOf("[searchParams]", effectAt),
     );
     expect(effect.match(/handleScan\(/g)).toHaveLength(1);
+    // The grant's own options travel with it: a bare { url, mode: "quick" }
+    // here is what made a scan kept private come back public.
     expect(effect).toMatch(
-      /if \(scanUrl\) \{[^}]*handleScan\(\{ url: scanUrl/s,
+      /handleScan\(scanAgainPayload\(start\.url, start\.grant\)\)/,
     );
   });
 
@@ -89,7 +91,9 @@ describe("a /dashboard?scan=<url> link", () => {
     );
     const form = read("components/scanner/scan-form.tsx");
     expect(form).toContain("initialUrl?: string;");
-    expect(form).toContain('useState(initialUrl ?? "")');
+    expect(form).toContain(
+      'initialUrl ?? parsePrefillUrl(getQueryParam("url"))',
+    );
   });
 
   it("is armed by the controls that ask for a scan on purpose", () => {
@@ -97,8 +101,8 @@ describe("a /dashboard?scan=<url> link", () => {
     // Dropping the arm call would turn them into links that only prefill.
     const menu = read("components/scanner/scan-actions-menu.tsx");
     const again = menu.slice(menu.indexOf('key: "scan-again"'));
-    expect(again.indexOf("armScanAgain(result.url)")).toBeGreaterThan(-1);
-    expect(again.indexOf("armScanAgain(result.url)")).toBeLessThan(
+    expect(again.indexOf("armScanAgain(result.url")).toBeGreaterThan(-1);
+    expect(again.indexOf("armScanAgain(result.url")).toBeLessThan(
       again.indexOf("router.push("),
     );
 
@@ -135,5 +139,37 @@ describe("a /dashboard?scan=<url> link", () => {
       "components/scanner/subdomain-discovery.tsx",
       "lib/ui/scan-again.ts",
     ]);
+  });
+});
+
+describe("a finished result the server did not save", () => {
+  it("is not cleared by the URL sync, which only owns results that have a ?scan= address", () => {
+    // A result with no history id has no ?scan= to come back to. The sync
+    // effect read "done and no ?scan=" as "the person navigated away" and reset
+    // to idle the moment the result appeared, so a scan that finished but
+    // failed to persist vanished with no message.
+    const sync = PAGE.slice(
+      PAGE.indexOf("const syncFromUrl"),
+      PAGE.indexOf("const handleFindingsUpdated"),
+    );
+    expect(sync).toContain('status === "done" && resultHasUrlRef.current');
+    expect(PAGE).toContain("resultHasUrlRef.current = !!savedId");
+  });
+
+  it("says so when the result has nowhere to be reopened from", () => {
+    expect(PAGE).toContain("setNotSaved(!savedId)");
+    expect(PAGE).toMatch(/notSaved && \(\s*<InlineAlert tone="warning"/);
+  });
+});
+
+describe("an AI allowance refusal", () => {
+  it("shows the server's message and never opens the scan-limit modal", () => {
+    const deep = PAGE.slice(
+      PAGE.indexOf("async function handleDeepScan"),
+      PAGE.indexOf("function handleViewNow"),
+    );
+    expect(deep).not.toContain("setShowLimitModal");
+    expect(deep).toContain("data.error ||");
+    expect(deep).toContain("setAiError(message)");
   });
 });

@@ -6,7 +6,7 @@
  * the one this file mostly guards now: a noindex page that robots.txt also
  * blocks, so the noindex is never read.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -14,13 +14,27 @@ import {
   PUBLIC_ROUTES,
   SCANNER_DISALLOWED_PATHS,
   STATIC_PUBLIC_ROUTES,
+  UNDATED_ROUTES,
 } from "@/lib/seo/routes";
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
-import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
+import { APP_NAME, APP_URL, TERMS_UPDATED_AT } from "@/lib/config/constants";
+import { pageDate } from "@/lib/seo/page-dates";
 import { getAllChecks, SEO_CATEGORIES } from "@/lib/seo/checks-content";
+import { getAllAlternatives } from "@/lib/seo/alternatives";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
-import sitemap from "@/app/sitemap";
+import { sitemapEntries } from "@/lib/seo/sitemap-xml";
 import robots from "@/app/robots";
+
+// The docs map is written by the integrator after a wave lands, so it is empty
+// on a branch. Give every page a date here so the rule below covers the docs
+// routes too.
+vi.mock("@/lib/docs/last-modified.generated", async () => {
+  const { DOCS_PAGES: pages } = await import("@/components/docs/docs-nav");
+  return {
+    DOCS_LAST_MODIFIED: Object.fromEntries(
+      pages.map((page) => [page.source, "2026-03-04T10:00:00+02:00"]),
+    ),
+  };
+});
 
 const APP_DIR = join(process.cwd(), "app");
 
@@ -269,59 +283,83 @@ describe("homepage canonicalisation", () => {
   }, 30_000);
 
   it("lists that same URL in the sitemap, and not the one it renders at", () => {
-    const urls = sitemap().map((entry) => entry.url);
+    const urls = sitemapEntries(APP_URL).map((entry) => entry.url);
     expect(urls).toContain(`${APP_URL}/`);
     expect(urls).not.toContain(`${APP_URL}/landing`);
   });
 });
 
 /**
- * app/sitemap.ts used to stamp one `new Date()` on all ~820 entries, and the
+ * The sitemap used to stamp one `new Date()` on all ~820 entries, and the
  * route is force-static, so every deploy republished the whole sitemap
  * claiming each page had changed at the same instant (AUDIT-014#seo-16).
  * Google only honours lastmod when it is consistently accurate, so that cost
  * the sitemap its freshness signal entirely.
  */
 describe("sitemap lastmod", () => {
-  it("gives every check page the commit date of its category source", () => {
-    const missing = getAllChecks()
-      .filter((check) => !CHECK_CATEGORY_LAST_MODIFIED[check.category])
-      .map((check) => check.id);
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const compileDate = new Date().toLocaleDateString("sv-SE");
+
+  /** Where each family of route gets its date, written out independently of routes.ts. */
+  function expectedDate(path: string): string | undefined {
+    if (path === "/checks" || path === "/alternatives") return pageDate(path);
+    if (path.startsWith("/checks/category/")) return pageDate(path);
+    if (path.startsWith("/checks/")) return pageDate(path.slice(8));
+    if (path.startsWith("/alternatives/")) return pageDate(path);
+    if (path.startsWith("/legal")) return TERMS_UPDATED_AT;
+    if (path.startsWith("/docs")) return "2026-03-04";
+    return undefined;
+  }
+
+  it("has a date in the committed map for every check, category and comparison page", () => {
+    const missing = [
+      ...getAllChecks().map((check) => check.id),
+      ...SEO_CATEGORIES.map((c) => `/checks/category/${c}`),
+      ...getAllAlternatives().map((a) => `/alternatives/${a.slug}`),
+      "/checks",
+      "/alternatives",
+    ].filter((key) => !pageDate(key));
     expect(missing).toEqual([]);
+  });
 
-    const byPath = new Map(PUBLIC_ROUTES.map((r) => [r.path, r]));
-    for (const check of getAllChecks()) {
-      expect(byPath.get(`/checks/${check.id}`)?.lastModified).toBe(
-        CHECK_CATEGORY_LAST_MODIFIED[check.category],
-      );
+  it("gives every route a date from a named source or lists it in UNDATED_ROUTES, never both and never neither", () => {
+    for (const route of PUBLIC_ROUTES) {
+      // The changelog pages carry the newest release's date, and 4.0.0 is
+      // "Unreleased" until the release is cut (routes-changelog.test.ts runs
+      // both cases against mocked data).
+      if (route.path.startsWith("/changelog")) continue;
+      const undated = UNDATED_ROUTES.includes(route.path);
+      const date = expectedDate(route.path);
+      expect(route.lastModified, route.path).toBe(date);
+      expect(undated, route.path).toBe(date === undefined);
     }
   });
 
-  it("records a real ISO date for every check category", () => {
-    for (const category of SEO_CATEGORIES) {
-      const date = CHECK_CATEGORY_LAST_MODIFIED[category];
-      expect(date, category).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(Number.isNaN(new Date(date).getTime()), category).toBe(false);
-    }
+  it("only lists undated routes that are real routes", () => {
+    const paths = new Set(PUBLIC_ROUTES.map((r) => r.path));
+    expect(UNDATED_ROUTES.filter((p) => !paths.has(p))).toEqual([]);
   });
 
-  it("emits only source dates, never the build time", () => {
-    const entries = sitemap();
-    // A route with no source date has no lastmod. The hand-listed pages used
-    // to carry the build time, which claimed they all changed on every deploy.
-    for (const entry of entries) {
+  it("carries a plain day on every route, never a time of day or a date after the compile date", () => {
+    for (const entry of sitemapEntries(APP_URL)) {
       if (entry.lastModified === undefined) continue;
-      expect(new Date(entry.lastModified).getUTCHours(), entry.url).toBe(0);
+      expect(entry.lastModified, entry.url).toMatch(DAY);
+      expect(entry.lastModified <= compileDate, entry.url).toBe(true);
     }
-    const undated = entries.filter((e) => e.lastModified === undefined);
-    expect(undated.map((e) => e.url)).toContain(`${APP_URL}/pricing`);
+  });
 
-    const checkPages = entries.filter((e) => /\/checks\/[^/]+$/.test(e.url));
-    expect(checkPages.length).toBeGreaterThan(700);
-    for (const entry of checkPages) {
-      // Midnight UTC is what a date-only source value parses to; a build
-      // timestamp never lands there.
-      expect(new Date(entry.lastModified as Date).getUTCHours()).toBe(0);
+  it("leaves the pages with no data behind them undated", () => {
+    const undated = sitemapEntries(APP_URL)
+      .filter((e) => e.lastModified === undefined)
+      .map((e) => e.url);
+    expect(undated).toContain(`${APP_URL}/pricing`);
+    expect(undated).toContain(`${APP_URL}/`);
+  });
+
+  it("publishes no changefreq or priority", () => {
+    for (const route of PUBLIC_ROUTES) {
+      expect(route).not.toHaveProperty("priority");
+      expect(route).not.toHaveProperty("changeFrequency");
     }
   });
 });

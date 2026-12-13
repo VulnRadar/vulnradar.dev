@@ -45,8 +45,24 @@ describe("ProfileNotificationsTab", () => {
     for (const column of ALL_COLUMNS) {
       const { label, description } = PREFERENCE_COPY[column];
       expect(html, column).toContain(asHtml(label));
+      // The digest's second half moved into its InfoHint, so the page prints
+      // the sentence in two places instead of one run.
+      if (column === "email_posture_digest") continue;
       expect(html, column).toContain(asHtml(description));
     }
+  });
+
+  it("splits the digest description between its line and its hint", () => {
+    const [summary, detail] =
+      PREFERENCE_COPY.email_posture_digest.description.split(": ");
+    expect(html).toContain(asHtml(`${summary}.`));
+    expect(detail.charAt(0).toUpperCase() + detail.slice(1)).toBe(
+      "New critical and high findings, and whether your open count is going up or down.",
+    );
+    expect(html).toContain('aria-label="About the posture digest"');
+    expect(html).toContain(
+      "New critical and high findings, and whether your open count is going up or down.",
+    );
   });
 
   it("names the regression alert for what it reports", () => {
@@ -56,6 +72,17 @@ describe("ProfileNotificationsTab", () => {
 
   it("keeps the Critical findings switch", () => {
     expect(html).toContain('aria-label="Critical findings"');
+  });
+
+  it("draws a switch for certificate expiry with the scans and for reminders with the product mail", () => {
+    const scans = html.indexOf(">Scans<");
+    const apiSection = html.indexOf(">API and webhooks<");
+    const product = html.indexOf(">From us<");
+    const cert = html.indexOf('aria-label="Certificate expiry"');
+    const reminders = html.indexOf('aria-label="Reminders"');
+    expect(cert).toBeGreaterThan(scans);
+    expect(cert).toBeLessThan(apiSection);
+    expect(reminders).toBeGreaterThan(product);
   });
 
   it("names the badge the row really has", () => {

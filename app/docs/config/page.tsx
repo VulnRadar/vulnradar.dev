@@ -1,4 +1,3 @@
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -17,7 +16,11 @@ import {
 import { AI_MODEL_CATALOG } from "@/lib/ai/model-catalog";
 import { KNOWN_PROVIDER_BASE_URLS } from "@/lib/ai/provider";
 import { APP_NAME, TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
+import { apiPath, internalPath } from "@/lib/api/api-path";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
+  CONFIG_API_CURRENT_VERSION,
+  CONFIG_API_SUPPORTED_VERSIONS,
   CONFIG_BILLING_FREE_RETENTION,
   CONFIG_BILLING_CORE_SUPPORTER_RETENTION,
   CONFIG_BILLING_PRO_SUPPORTER_RETENTION,
@@ -25,6 +28,7 @@ import {
   CONFIG_CRAWL_SCAN_TIMEOUT_SECONDS,
 } from "@/lib/config/config-values";
 import { BUILD_TIME_VARIABLES } from "./build-time-variables";
+import { SettingsTables, type SettingsGroup } from "./settings-tables";
 
 /** Build-tier keys, counted from the registry rather than restated. The three
  *  numbers in the prose below were hand-written and had no way to notice a new
@@ -39,45 +43,53 @@ const BUILD_TIER_SEO_COUNT = BUILD_TIER_KEYS.filter((k) =>
   k.startsWith("SEO_"),
 ).length;
 
-/** Anchor of one generated settings group. The prefix is there because "Rate
- *  Limits" would otherwise collide with the Layer 1 #rate-limits section. */
-const settingsGroupId = (group: string) =>
-  `settings-${group.toLowerCase().replace(/\s+/g, "-")}`;
-
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "quick-reference", label: "Quick Reference" },
-  { id: "architecture", label: "Architecture" },
-  { id: "layer-1", label: "Static App Config" },
-  { id: "app-metadata", label: "App metadata", level: 2 },
-  { id: "emails", label: "Emails", level: 2 },
-  { id: "branding", label: "Branding", level: 2 },
-  { id: "cookies", label: "Cookies", level: 2 },
-  { id: "auth-timeouts", label: "Auth timeouts", level: 2 },
-  { id: "rate-limits", label: "Rate limits", level: 2 },
-  { id: "scanning", label: "Scanning", level: 2 },
-  { id: "api", label: "API", level: 2 },
-  { id: "demo-mode", label: "Demo mode", level: 2 },
-  { id: "db-constraints", label: "DB constraints", level: 2 },
-  { id: "pagination", label: "Pagination", level: 2 },
-  { id: "feature-flags", label: "Feature flags", level: 2 },
-  { id: "billing", label: "Billing", level: 2 },
-  { id: "admin-settings", label: "Admin Settings Page" },
-  { id: "layer-2", label: "Runtime Secrets" },
-  { id: "oauth-redirect-uris", label: "OAuth redirect URIs", level: 2 },
-  { id: "operations-env", label: "Operations and debug flags", level: 2 },
-  { id: "ai-models", label: "AI Providers & Models" },
-  { id: "checklist", label: "Self-Hosting Checklist" },
-  { id: "validation", label: "Validation" },
+/**
+ * The anchor of each generated settings group, one per tab of the admin
+ * Settings page. They are written out rather than derived because they are
+ * entries in the page's table of contents (components/docs/toc/config.ts), and
+ * tests/app/docs/config-page.test.ts fails when a registry group has no row
+ * here. The prefix is there because "Rate Limits" would otherwise collide with
+ * the Layer 1 #rate-limits section.
+ */
+const SETTINGS_GROUP_IDS = [
+  { id: "settings-operations", group: "Operations" },
+  { id: "settings-general", group: "General" },
+  { id: "settings-social", group: "Social" },
+  { id: "settings-branding", group: "Branding" },
+  { id: "settings-seo", group: "SEO" },
+  { id: "settings-features", group: "Features" },
+  { id: "settings-billing", group: "Billing" },
+  { id: "settings-rate-limits", group: "Rate Limits" },
+  { id: "settings-scanning", group: "Scanning" },
+  { id: "settings-authentication", group: "Authentication" },
+  { id: "settings-ai", group: "AI" },
+  { id: "settings-demo", group: "Demo" },
+  { id: "settings-advanced", group: "Advanced" },
 ];
+
+/** What the filter island renders: the registry's rows, one group at a time. */
+const SETTINGS_GROUPS: SettingsGroup[] = SETTINGS_GROUP_IDS.map(
+  ({ id, group }) => ({
+    id,
+    title: group,
+    rows: (FIELDS_BY_GROUP[group] ?? []).map(([key, def]) => ({
+      setting: key,
+      label: def.label,
+      tier: def.tier === "build" ? "Build" : "Runtime",
+      type: def.type,
+      default: String(def.default),
+      description:
+        def.tier === "runtime" ? `${def.help} Env var: ${key}.` : def.help,
+    })),
+  }),
+);
 
 export default function ConfigPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Self-Hosting"
         title="Configuration"
         description={`${APP_NAME} uses a two-layer config model: non-secret tunables live in TypeScript source, secrets live in your environment. Here's how it all fits together.`}
       />
@@ -382,7 +394,7 @@ export default function ConfigPage() {
             Every limit is a runtime setting. Attempts, windows and defaults are
             in the generated{" "}
             <a
-              href={`#${settingsGroupId("Rate Limits")}`}
+              href="#settings-rate-limits"
               className="text-primary underline-offset-2 hover:underline"
             >
               Rate Limits group
@@ -439,13 +451,18 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>CONFIG_API_CURRENT_VERSION</InlineCode> (default:{" "}
-              <InlineCode>v3</InlineCode>)
+              <InlineCode>{CONFIG_API_CURRENT_VERSION}</InlineCode>): the public
+              version this server advertises. Documentation samples and default
+              base URLs are built from it
             </li>
             <li>
               <InlineCode>CONFIG_API_SUPPORTED_VERSIONS</InlineCode> (default:{" "}
-              <InlineCode>["v3"]</InlineCode>). This is the only version served:
-              there is no <InlineCode>/api/v1</InlineCode> or{" "}
-              <InlineCode>/api/v2</InlineCode> route tree in this build.
+              <InlineCode>
+                {JSON.stringify(CONFIG_API_SUPPORTED_VERSIONS)}
+              </InlineCode>
+              ): the versions the router answers. A version that is not listed
+              gets a 404 that names it, so listing one early cannot make an
+              unfinished version reachable
             </li>
           </ul>
         </DocsSubSection>
@@ -524,7 +541,7 @@ export default function ConfigPage() {
               {
                 constant: "CONFIG_FEATURE_DEMO_MODE",
                 default: "true",
-                what: "/demo page and /api/v3/demo-scan",
+                what: `/demo page and ${apiPath("/demo-scan")}`,
               },
               {
                 constant: "CONFIG_FEATURE_TEAMS",
@@ -544,12 +561,12 @@ export default function ConfigPage() {
               {
                 constant: "CONFIG_FEATURE_SCHEDULED_SCANS",
                 default: "true",
-                what: "Scheduled /api/v3/schedules",
+                what: `Scheduled ${internalPath("/schedules")}`,
               },
               {
                 constant: "CONFIG_FEATURE_BULK_SCANS",
                 default: "true",
-                what: "POST /api/v3/scan/bulk",
+                what: `POST ${apiPath("/scan/bulk")}`,
               },
               {
                 constant: "CONFIG_FEATURE_PDF_REPORTS",
@@ -653,7 +670,9 @@ export default function ConfigPage() {
               {BUILD_TIER_SEO_COUNT} <InlineCode>SEO_*</InlineCode> keys) plus a
               couple of client-side limits. These are compiled into the app: the
               running app uses the <InlineCode>CONFIG_*</InlineCode> constant or
-              its <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override,
+              its <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override
+              (the two search-engine verification tokens are the exception:
+              their server-only variables are read on each request, no rebuild),
               and nothing reads the database for them. The Settings page shows
               them read-only, naming the constant (and the variable, where there
               is one) to change, and the admin API refuses to save one.
@@ -685,11 +704,11 @@ export default function ConfigPage() {
               saved row live, then the <InlineCode>APP_URL</InlineCode> and{" "}
               <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> environment variables
               as the running container sees them. It builds the OAuth{" "}
-              <InlineCode>redirect_uri</InlineCode> for the GitHub, Google, and
-              Discord sign-in and connect routes and staff SSO, so an edit there
-              takes effect for those with no rebuild. Only the super admin can
-              save it, and only as an https origin with no path, query or
-              credentials (http is accepted for localhost and 127.0.0.1).
+              <InlineCode>redirect_uri</InlineCode> for the GitHub and Discord
+              sign-in and connect routes and staff SSO, so an edit there takes
+              effect for those with no rebuild. Only the super admin can save
+              it, and only as an https origin with no path, query or credentials
+              (http is accepted for localhost and 127.0.0.1).
             </p>
             <p>
               Links that carry a token never read the saved row: the links in
@@ -767,8 +786,11 @@ export default function ConfigPage() {
             This chain does <strong className="text-foreground">not</strong>{" "}
             apply to build-tier keys. Nothing calls the resolver for them, so
             the first term is inert: they are the compiled constant, or its{" "}
-            <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override, and
-            nothing else. The one place the chain does run for a build key is{" "}
+            <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override (except{" "}
+            <InlineCode>GOOGLE_SITE_VERIFICATION</InlineCode> and{" "}
+            <InlineCode>BING_SITE_VERIFICATION</InlineCode>, which the running
+            server reads on each request), and nothing else. The one place the
+            chain does run for a build key is{" "}
             <InlineCode>serverAppUrl()</InlineCode> reading{" "}
             <InlineCode>APP_URL</InlineCode> for OAuth redirects, described
             above.
@@ -827,30 +849,7 @@ export default function ConfigPage() {
           </p>
         </DocsSubSection>
 
-        {SETTINGS_TABS.map((group) => (
-          <DocsSubSection key={group} id={settingsGroupId(group)} title={group}>
-            <DocsTable
-              caption={`${group} settings`}
-              columns={[
-                { key: "setting", header: "Setting", className: "font-mono" },
-                { key: "tier", header: "Tier" },
-                { key: "type", header: "Type" },
-                { key: "default", header: "Default" },
-                { key: "description", header: "Description" },
-              ]}
-              data={FIELDS_BY_GROUP[group].map(([key, def]) => ({
-                setting: key,
-                tier: def.tier === "build" ? "Build" : "Runtime",
-                type: def.type,
-                default: String(def.default),
-                description:
-                  def.tier === "runtime"
-                    ? `${def.help} Env var: ${key}.`
-                    : def.help,
-              }))}
-            />
-          </DocsSubSection>
-        ))}
+        <SettingsTables groups={SETTINGS_GROUPS} />
       </DocsSection>
 
       <DocsSection
@@ -965,10 +964,10 @@ export default function ConfigPage() {
             digest rather than encrypted. The order of steps, what to check, and
             the repair command to avoid are in{" "}
             <a
-              href="/docs/self-hosting#key-rotation"
+              href="/docs/self-hosting/upgrades#key-rotation"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Self-Hosting, Rotating the encryption key
+              Backups and upgrades, Rotating the encryption key
             </a>
             .
           </p>
@@ -1044,10 +1043,17 @@ export default function ConfigPage() {
         </DocsSubSection>
 
         <DocsSubSection id="smtp" title="Email (SMTP)">
-          <p className="text-sm text-muted-foreground">
-            Required for password reset, email verification, billing verify, and
-            webhook lifecycle emails. Without SMTP configured, those flows fail
-            silently.
+          <p>
+            The mail relay behind password reset, email verification, emailed
+            codes and webhook lifecycle emails. Turning it on changes how
+            sign-up works, so read{" "}
+            <a
+              href="/docs/self-hosting/production#email"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Going to production, Email
+            </a>{" "}
+            before you set it.
           </p>
           <ul className="list-disc pl-6 space-y-1 text-sm text-muted-foreground">
             <li>
@@ -1082,11 +1088,21 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode>: set after running{" "}
-              <InlineCode>GET /api/v3/stripe/setup-webhook</InlineCode>
+              <InlineCode>
+                GET {internalPath("/stripe/setup-webhook")}
+              </InlineCode>
             </li>
           </ul>
-          <p className="text-sm text-muted-foreground">
-            If Stripe keys are unset, billing endpoints return 503.
+          <p>
+            If Stripe keys are unset, billing endpoints return 503. Registering
+            the webhook and the events it needs are in{" "}
+            <a
+              href="/docs/self-hosting/production#stripe"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Going to production, Stripe billing
+            </a>
+            .
           </p>
         </DocsSubSection>
 
@@ -1096,10 +1112,11 @@ export default function ConfigPage() {
               <InlineCode>DISCORD_CLIENT_ID</InlineCode>,{" "}
               <InlineCode>DISCORD_CLIENT_SECRET</InlineCode>: required for both
               Discord flows. Signing in or up with Discord goes through{" "}
-              <InlineCode>/api/v3/auth/oauth/discord</InlineCode>, and Profile,
-              Connections, Discord goes through{" "}
-              <InlineCode>/api/v3/auth/discord</InlineCode>. One Discord
-              application serves both, with both redirect URIs registered.
+              <InlineCode>{internalPath("/auth/oauth/discord")}</InlineCode>,
+              and Profile, Connections, Discord goes through{" "}
+              <InlineCode>{internalPath("/auth/discord")}</InlineCode>. One
+              Discord application serves both, with both redirect URIs
+              registered.
             </li>
             <li>
               <InlineCode>DISCORD_BOT_TOKEN</InlineCode>,{" "}
@@ -1109,13 +1126,8 @@ export default function ConfigPage() {
           </ul>
         </DocsSubSection>
 
-        <DocsSubSection id="google-github" title="Google & GitHub sign-in">
+        <DocsSubSection id="google-github" title="GitHub sign-in">
           <ul className="list-disc pl-6 space-y-1 text-sm text-muted-foreground">
-            <li>
-              <InlineCode>GOOGLE_CLIENT_ID</InlineCode>,{" "}
-              <InlineCode>GOOGLE_CLIENT_SECRET</InlineCode>: enable Google
-              sign-in. The Google button shows only when both are set.
-            </li>
             <li>
               <InlineCode>GITHUB_CLIENT_ID</InlineCode>,{" "}
               <InlineCode>GITHUB_CLIENT_SECRET</InlineCode>: enable GitHub
@@ -1124,20 +1136,19 @@ export default function ConfigPage() {
             </li>
           </ul>
           <p className="text-sm text-muted-foreground">
-            All three providers (Google, GitHub, Discord) sign in through{" "}
-            <InlineCode>/api/v3/auth/oauth/[provider]</InlineCode>; each button
-            appears only when its client id and secret are present.
+            Both providers (GitHub, Discord) sign in through{" "}
+            <InlineCode>{internalPath("/auth/oauth/[provider]")}</InlineCode>;
+            each button appears only when its client id and secret are present.
           </p>
         </DocsSubSection>
 
         <DocsSubSection id="oauth-redirect-uris" title="OAuth redirect URIs">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Google, GitHub and Discord compare the{" "}
-            <InlineCode>redirect_uri</InlineCode> this app sends with the list
-            you registered, as an exact string. A missing or different one fails
-            on the provider&rsquo;s page with a redirect mismatch, not with an
-            error from this app. Register these, each prefixed with your app
-            URL:
+            GitHub and Discord compare the <InlineCode>redirect_uri</InlineCode>{" "}
+            this app sends with the list you registered, as an exact string. A
+            missing or different one fails on the provider&rsquo;s page with a
+            redirect mismatch, not with an error from this app. Register these,
+            each prefixed with your app URL:
           </p>
           <DocsTable
             caption="The redirect URI each sign-in flow needs registered"
@@ -1152,28 +1163,23 @@ export default function ConfigPage() {
             ]}
             data={[
               {
-                flow: "Google sign-in and sign-up",
-                uri: "/api/v3/auth/oauth/google/callback",
-                note: "Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
-              },
-              {
                 flow: "GitHub: sign-in, sign-up, linking, repository connect",
-                uri: "/api/v3/auth/oauth/github/callback",
+                uri: FROZEN.OAUTH_CALLBACK("github"),
                 note: "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state.",
               },
               {
                 flow: "Discord sign-in and sign-up",
-                uri: "/api/v3/auth/oauth/discord/callback",
+                uri: FROZEN.OAUTH_CALLBACK("discord"),
                 note: "Creates an account on first use.",
               },
               {
                 flow: "Discord, Profile, Connections",
-                uri: "/api/v3/auth/discord/callback",
+                uri: FROZEN.DISCORD_CALLBACK,
                 note: "Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow.",
               },
               {
                 flow: "Staff SSO (OIDC)",
-                uri: "/api/v3/auth/staff-oidc/callback",
+                uri: FROZEN.STAFF_OIDC_CALLBACK,
                 note: "Registered with your own identity provider, not the three above. See Administration, Staff SSO.",
               },
             ]}
@@ -1345,10 +1351,10 @@ export default function ConfigPage() {
             auto-ends the session when it closes, so no history is retained
             server-side. See{" "}
             <a
-              href="/docs/api#post-browser-sessions"
+              href="/docs/scanning#panels"
               className="text-primary hover:underline"
             >
-              POST /browser/sessions
+              Scanning, What the result panels show
             </a>
             .
           </p>
@@ -1474,6 +1480,25 @@ export default function ConfigPage() {
               yours are somewhere else.
             </li>
             <li>
+              <InlineCode>API_V3_SUNSET_ENFORCE</InlineCode>: exactly{" "}
+              <InlineCode>true</InlineCode>, nothing else, and off unless you
+              set it. API v3 stays reachable through its aliases for six months
+              after the 4.0.0 release, each answer carrying{" "}
+              <InlineCode>Deprecation</InlineCode>,{" "}
+              <InlineCode>Sunset</InlineCode> and <InlineCode>Link</InlineCode>{" "}
+              headers that name the date and the v4 successor. With this
+              variable set, a v3 call to a public operation answers{" "}
+              <InlineCode>410</InlineCode> with{" "}
+              <InlineCode>API_VERSION_SUNSET</InlineCode> during the scheduled
+              brownout windows before the Sunset date and for good after it, so
+              a client you control finds out early. Without it nothing is ever
+              switched off, whatever the date: a self-hosted instance keeps
+              answering v3 until you decide otherwise. The finding-types list,
+              the routes that moved to the internal space and the permanent URLs
+              are never retired. Set it in the environment and restart, the same
+              as <InlineCode>MAINTENANCE_MODE</InlineCode>.
+            </li>
+            <li>
               <InlineCode>SECURITY_ALLOW_NON_BROWSER_API</InlineCode>: exactly{" "}
               <InlineCode>1</InlineCode>, development only. It skips the CSRF
               Origin check on mutating API requests so curl or Postman can call
@@ -1524,10 +1549,10 @@ export default function ConfigPage() {
             <InlineCode>postgresql-client</InlineCode> package is on PATH and a
             built-in dumper when it is not. See{" "}
             <a
-              href="/docs/self-hosting#backups"
+              href="/docs/self-hosting/upgrades#backups"
               className="text-primary hover:underline"
             >
-              Self-Hosting to Backups
+              Backups, upgrades and rollback
             </a>
             .
           </p>
@@ -1556,10 +1581,13 @@ export default function ConfigPage() {
               <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>: 64-hex-char
               AES-256 key. Falls back to{" "}
               <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> when unset, so
-              backups are encrypted by default; a separate key is recommended
-              for defense in depth, and it stops a key rotation from deciding
+              backups are encrypted by default and off-site copies are still
+              sent. A separate key is recommended: the fallback also locks the
+              saved off-site target passwords, so one leaked key would open
+              both, and a separate key stops a key rotation from deciding
               whether older backups can be restored. Restore uses the same
-              resolution.
+              resolution, and still tries the fallback after a separate key is
+              set, for the backups made before it.
             </li>
             <li>
               <InlineCode>BACKUP_OFFSITE_UPLOAD_URL</InlineCode>: presigned PUT
@@ -1670,65 +1698,14 @@ export default function ConfigPage() {
             <InlineCode>llama3.2</InlineCode> has nowhere near that: it will
             degrade or break outright as more context gets loaded. See{" "}
             <a
-              href="/docs/self-hosting#ai"
+              href="/docs/self-hosting/production#ai"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Self-Hosting
+              Going to production, AI providers
             </a>{" "}
             before pointing AI features at a local model.
           </p>
         </DocsCallout>
-      </DocsSection>
-
-      <DocsSection id="checklist" title="Self-Hosting Checklist">
-        <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
-          <li>
-            Edit <InlineCode>lib/config/config-values.ts</InlineCode>: app name,
-            URL, emails, branding.
-          </li>
-          <li>
-            Generate an encryption key:{" "}
-            <InlineCode>
-              node -e
-              "console.log(require('crypto').randomBytes(32).toString('hex'))"
-            </InlineCode>
-          </li>
-          <li>
-            Create <InlineCode>.env</InlineCode> from{" "}
-            <InlineCode>cp .env.example .env</InlineCode> and fill in
-            DATABASE_URL, API_KEY_ENCRYPTION_KEY, NEXT_PUBLIC_APP_URL.
-          </li>
-          <li>
-            Provision Postgres (via{" "}
-            <InlineCode>docker compose up -d postgres</InlineCode> or external)
-            and ensure DATABASE_URL points to it.
-          </li>
-          <li>
-            Start the app (<InlineCode>npm run dev</InlineCode> or{" "}
-            <InlineCode>docker compose up app</InlineCode>). The schema and its
-            <InlineCode>vulnradar_schema_meta</InlineCode> row are both created
-            on first boot, with nothing to run by hand.{" "}
-            <InlineCode>db:migrate</InlineCode> is the recovery path for a
-            database that already has tables but no recorded version, not a step
-            in a fresh install.
-          </li>
-          <li>
-            Sign up the first user at <InlineCode>/signup</InlineCode>. That
-            account is created as <InlineCode>super_admin</InlineCode>; there is
-            nothing to promote. Only promote a later account, see{" "}
-            <a
-              href="/docs/self-hosting#admin"
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              Self-Hosting &gt; First Admin User
-            </a>
-            .
-          </li>
-          <li>
-            (Optional) Configure SMTP, Stripe, Discord, Turnstile in{" "}
-            <InlineCode>.env</InlineCode> and restart.
-          </li>
-        </ol>
       </DocsSection>
 
       <DocsSection id="validation" title="Validation">

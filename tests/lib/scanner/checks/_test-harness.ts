@@ -58,7 +58,6 @@ export type DetectorFixtures = Record<string, DetectorFixture[]>;
  */
 export const EM_DASH_PENDING_DETECTORS = new Set<string>([
   "cookie-maxage-expires-conflict",
-  "cookie-no-csrf-token",
 ]);
 
 const DEFAULT_URL = "https://example.com";

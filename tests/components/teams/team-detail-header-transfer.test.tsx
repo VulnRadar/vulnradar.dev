@@ -55,6 +55,7 @@ vi.mock("@/components/ui/dropdown-menu", () => {
     DropdownMenu: Pass,
     DropdownMenuContent: Pass,
     DropdownMenuItem: Item,
+    DropdownMenuSeparator: () => <hr />,
     DropdownMenuTrigger: Pass,
   };
 });
@@ -78,8 +79,12 @@ const { runEditSubmit } =
   await import("@/components/shared/edit-dialog-outcome");
 const { TeamDetailHeader } =
   await import("@/components/teams/team-detail-header");
-const { TransferOwnershipDialog, transferCandidates, transferDescription } =
-  await import("@/components/teams/transfer-ownership-dialog");
+const {
+  TransferOwnershipDialog,
+  transferCandidates,
+  transferConfirmed,
+  TRANSFER_DESCRIPTION,
+} = await import("@/components/teams/transfer-ownership-dialog");
 
 import type { Member, Team } from "@/components/teams/teams-types";
 
@@ -192,11 +197,11 @@ describe("the header's Transfer ownership item", () => {
 });
 
 describe("the transfer dialog", () => {
-  function renderDialog(onTransfer = vi.fn()) {
+  function renderDialog(onTransfer = vi.fn(), ownEmail = "owner@example.com") {
     const html = renderToStaticMarkup(
       <TransferOwnershipDialog
-        team={team}
         members={members}
+        ownEmail={ownEmail}
         onTransfer={onTransfer}
         onClose={() => {}}
       />,
@@ -204,44 +209,46 @@ describe("the transfer dialog", () => {
     return { html, onTransfer };
   }
 
-  it("lists every member but the owner, by name or by address", () => {
+  it("offers every member but the owner, by name or by address, with their role", () => {
     const { html } = renderDialog();
     expect(transferCandidates(members).map((m) => m.user_id)).toEqual([42, 43]);
-    expect(html).toContain("Sam Rivera");
-    expect(html).toContain("lee@example.com");
+    expect(html).toContain("Sam Rivera, admin");
+    expect(html).toContain("lee@example.com, viewer");
     expect(html).not.toContain('value="1"');
-    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html.match(/<option value="\d+"/g)).toHaveLength(2);
+    expect(html).toContain("New owner");
+    expect(html).toContain("Type your email to confirm");
   });
 
-  it("asks the planned question with a red Transfer ownership button, and nothing picked", () => {
+  it("asks the mocked question with nothing picked and Save closed", () => {
     renderDialog();
     const props = lastDialog();
-    expect(props.title).toBe("Transfer ownership of Platform Security?");
+    expect(props.title).toBe("Transfer ownership");
+    expect(props.description).toBe(TRANSFER_DESCRIPTION);
+    expect(TRANSFER_DESCRIPTION).toContain("You become an admin.");
     expect(props.saveLabel).toBe("Transfer ownership");
-    expect(props.destructive).toBe(true);
     expect(props.canSave).toBe(false);
     expect(props.dirty).toBe(false);
   });
 
-  it("names the picked member in what happens next", () => {
-    seeds.push(42);
+  it("waits for the owner's own address once a member is picked", () => {
+    seeds.push(42, "");
     renderDialog();
-    expect(lastDialog().description).toBe(
-      "You become an admin. Only Sam Rivera can transfer it back or delete the team.",
-    );
-    expect(transferDescription(null)).toBe(
-      "You become an admin. Only the new owner can transfer it back or delete the team.",
-    );
-  });
+    expect(lastDialog().canSave).toBe(false);
 
-  it("names a member without a name by their address", () => {
-    seeds.push(43);
+    seeds.push(42, "someone@example.com");
     renderDialog();
-    expect(lastDialog().description).toContain("Only lee@example.com can");
+    expect(lastDialog().canSave).toBe(false);
+
+    seeds.push(42, "  Owner@Example.com ");
+    renderDialog();
+    expect(lastDialog().canSave).toBe(true);
+
+    expect(transferConfirmed("x", undefined)).toBe(true);
   });
 
   it("sends the picked member's id and closes once it is done", async () => {
-    seeds.push(42);
+    seeds.push(42, "owner@example.com");
     const { onTransfer } = renderDialog(vi.fn(async () => {}));
     const props = lastDialog();
     expect(props.canSave).toBe(true);
@@ -253,7 +260,7 @@ describe("the transfer dialog", () => {
   });
 
   it("stays open with the server's reason when the transfer is refused", async () => {
-    seeds.push(42);
+    seeds.push(42, "owner@example.com");
     renderDialog(
       vi.fn(async () => {
         throw new Error("Sam Rivera's plan allows 3 team members.");
@@ -268,7 +275,6 @@ describe("the transfer dialog", () => {
   it("says so when nobody else is on the team, and cannot be saved", () => {
     const html = renderToStaticMarkup(
       <TransferOwnershipDialog
-        team={team}
         members={members.slice(0, 1)}
         onTransfer={vi.fn()}
         onClose={() => {}}

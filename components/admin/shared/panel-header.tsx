@@ -84,7 +84,7 @@ export function AdminPanelHeader({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <h2 className="text-base font-semibold tracking-tight">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
                 {title}
               </h2>
               {hint}

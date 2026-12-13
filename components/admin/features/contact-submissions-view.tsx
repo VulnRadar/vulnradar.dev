@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, MailQuestion, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmailLink } from "@/components/shared/email-link";
@@ -23,6 +22,7 @@ import type {
   ContactEmailStatus,
   ContactSubmissionRow,
 } from "@/lib/support/contact-submissions";
+import { InfoHint } from "@/components/shared/info-hint";
 
 type Filter = "all" | ContactEmailStatus;
 
@@ -150,16 +150,20 @@ export function ContactSubmissionsView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Contact form
-          </h2>
-          <p className="max-w-prose text-sm text-muted-foreground">
-            {failed > 0
-              ? `${failed} ${failed === 1 ? "message" : "messages"} arrived without its staff email going out. `
-              : ""}
-            The email to staff only says a message came in. Read it here, and
-            reply from your own mail client.
-          </p>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Contact form
+            </h2>
+            <InfoHint label="About contact submissions">
+              The email to staff only says a message came in. Read it here, and
+              reply from your own mail client.
+            </InfoHint>
+          </div>
+          {failed > 0 && (
+            <p className="max-w-prose text-sm text-muted-foreground">
+              {`${failed} ${failed === 1 ? "message" : "messages"} arrived without its staff email going out.`}
+            </p>
+          )}
         </div>
         <Button
           variant="outline"
@@ -215,20 +219,25 @@ export function ContactSubmissionsView() {
 
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-skeleton-section="list"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         {rows === null ? (
-          <SkeletonRegion label="Loading contact messages" className="gap-0">
+          <SkeletonRegion label="Loading contact messages">
+            {/* A collapsed row: subject and id on one line, who wrote it, and
+                the two-line message preview. */}
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
                 className="flex flex-col gap-1 border-b border-border/40 px-4 py-3 last:border-b-0"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <Skeleton className="h-3.5 w-1/2" />
-                  <Skeleton className="h-3 w-16 shrink-0" />
+                  <SkeletonBlock width="50%" height={20} />
+                  <SkeletonBlock width={96} height={16} />
                 </div>
-                <Skeleton className="h-3 w-2/3" />
-                <Skeleton className="h-3 w-full" />
+                <SkeletonBlock width="66%" height={16} />
+                <SkeletonBlock width="100%" height={32} />
               </div>
             ))}
           </SkeletonRegion>
@@ -275,7 +284,7 @@ export function ContactSubmissionsView() {
                         {row.subject || "(no subject)"}
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                        #{row.id} &middot; {formatRelativeTime(row.created_at)}
+                        #{row.id}, {formatRelativeTime(row.created_at)}
                         <ChevronDown
                           className={cn(
                             "h-3.5 w-3.5 transition-transform duration-200",
@@ -286,7 +295,7 @@ export function ContactSubmissionsView() {
                       </span>
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {row.name} &middot; {row.email}
+                      {row.name}, {row.email}
                     </span>
                     {!open && (
                       <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground/80">

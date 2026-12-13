@@ -1,16 +1,12 @@
 import { describe, it, expect, afterAll } from "vitest";
-import {
-  createServer,
-  type IncomingMessage,
-  type ServerResponse,
-} from "node:http";
-import type { AddressInfo } from "node:net";
+import type { IncomingMessage } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   BROWSER_UA,
   GOOGLEBOT_UA,
+  RULES,
   baseOriginOf,
   checkSite,
   decodeEntities,
@@ -21,197 +17,32 @@ import {
   parseRobots,
   robotsAllows,
 } from "../../../../scripts/ci/site-checks/check-site.mjs";
+import {
+  SITE,
+  good,
+  has,
+  page,
+  run,
+  serve,
+  type PageOptions,
+} from "./fixtures/site";
 
 /**
  * scripts/ci/site-checks/check-site.mjs runs against the app the CI job booted,
  * and nothing else. These tests run it against a stand-in site on 127.0.0.1
  * with one good page and one bad page per rule, so a rule that stopped firing
  * (or one that fires on a page that is fine) is caught here and not by a
- * green job that checked nothing.
+ * green job that checked nothing. The rules added with the sitemap grammar,
+ * hreflang, cards, languages, JSON-LD and private pages have their own files
+ * beside this one.
  */
 
-const SITE = "https://site.example.test";
 const DIR = mkdtempSync(path.join(tmpdir(), "vr-check-site-"));
 afterAll(() => rmSync(DIR, { recursive: true, force: true }));
-
-const DESCRIPTION =
-  "A description that is long enough to be useful in a search result, and short enough to fit.";
-
-interface PageOptions {
-  title?: string | null;
-  titleCount?: number;
-  description?: string | null;
-  canonical?: string | null;
-  robots?: string;
-  og?: boolean;
-  image?: string;
-  jsonLd?: string | null;
-  h1?: number;
-  titleInBody?: boolean;
-  links?: string[];
-}
-
-function page(urlPath: string, o: PageOptions = {}): string {
-  const loc = `${SITE}${urlPath}`;
-  const title = o.title === undefined ? `Page ${urlPath}` : o.title;
-  const description = o.description === undefined ? DESCRIPTION : o.description;
-  const canonical = o.canonical === undefined ? loc : o.canonical;
-  const og = o.og ?? true;
-  const jsonLd =
-    o.jsonLd === undefined
-      ? JSON.stringify({ "@type": "WebPage", url: loc })
-      : o.jsonLd;
-  const titles = Array.from(
-    { length: o.titleCount ?? (title === null ? 0 : 1) },
-    () => `<title>${title}</title>`,
-  ).join("");
-  return [
-    "<!doctype html><html><head>",
-    titles,
-    description === null
-      ? ""
-      : `<meta name="description" content="${description}">`,
-    canonical === null ? "" : `<link rel="canonical" href="${canonical}">`,
-    o.robots ? `<meta name="robots" content="${o.robots}">` : "",
-    og
-      ? [
-          `<meta property="og:title" content="t">`,
-          `<meta property="og:description" content="d">`,
-          `<meta property="og:image" content="${o.image ?? `${SITE}/og.png`}">`,
-          `<meta property="og:url" content="${loc}">`,
-          `<meta name="twitter:card" content="summary_large_image">`,
-        ].join("")
-      : "",
-    jsonLd === null
-      ? ""
-      : `<script type="application/ld+json">${jsonLd}</script>`,
-    "</head><body>",
-    o.titleInBody ? "<title>late</title>" : "",
-    "<svg><title>An icon</title></svg>",
-    ...Array.from({ length: o.h1 ?? 1 }, () => "<h1>Heading</h1>"),
-    ...(o.links ?? []).map((href) => `<a href="${href}">link</a>`),
-    "</body></html>",
-  ].join("");
-}
-
-interface Site {
-  base: string;
-  hits: { url: string; ua: string; method: string }[];
-  close: () => Promise<void>;
-}
-
-async function serve(
-  pages: Record<
-    string,
-    | string
-    | ((req: IncomingMessage) => {
-        status?: number;
-        headers?: Record<string, string>;
-        body?: string;
-      })
-  >,
-  { robots, sitemapPaths }: { robots?: string; sitemapPaths?: string[] } = {},
-): Promise<Site> {
-  const hits: Site["hits"] = [];
-  const listed =
-    sitemapPaths ??
-    Object.keys(pages).filter(
-      (p) =>
-        !["/dashboard", "/admin", "/history", "/profile", "/og.png"].includes(
-          p,
-        ),
-    );
-  const routes = Object.entries(pages);
-  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    const url = req.url ?? "/";
-    hits.push({
-      url,
-      ua: String(req.headers["user-agent"] ?? ""),
-      method: req.method ?? "",
-    });
-    const send = (
-      status: number,
-      headers: Record<string, string>,
-      body: string,
-    ) => {
-      res.writeHead(status, headers);
-      res.end(req.method === "HEAD" ? undefined : body);
-    };
-    if (url === "/robots.txt") {
-      return send(
-        200,
-        { "content-type": "text/plain" },
-        robots ??
-          `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`,
-      );
-    }
-    if (url === "/sitemap.xml") {
-      const body = `<?xml version="1.0"?><urlset>${listed.map((p) => `<url><loc>${SITE}${p}</loc><lastmod>2026-11-01</lastmod></url>`).join("")}</urlset>`;
-      return send(200, { "content-type": "application/xml" }, body);
-    }
-    if (url === "/og.png")
-      return send(200, { "content-type": "image/png" }, "png");
-    const path = url.split("?")[0];
-    const entry = routes.find(([p]) => p === path)?.[1];
-    if (entry === undefined)
-      return send(404, { "content-type": "text/html" }, "missing");
-    if (typeof entry === "string")
-      return send(200, { "content-type": "text/html" }, entry);
-    if (typeof entry !== "function")
-      return send(500, { "content-type": "text/html" }, "bad route");
-    const out = entry(req);
-    return send(
-      out.status ?? 200,
-      { "content-type": "text/html", ...out.headers },
-      out.body ?? "",
-    );
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
-  return {
-    base: `http://127.0.0.1:${port}`,
-    hits,
-    close: () => new Promise((resolve) => server.close(() => resolve())),
-  };
-}
-
-const PRIVATE_OK = {
-  "/dashboard": () => ({ status: 307, headers: { location: "/login" } }),
-  "/admin": () => ({ status: 307, headers: { location: "/login" } }),
-  "/history": () => ({
-    status: 200,
-    body: page("/history", { robots: "noindex, nofollow" }),
-  }),
-  "/profile": () => ({ status: 307, headers: { location: "/login" } }),
-};
-
-const good = () => ({
-  "/": page("/", { links: ["/good", "/other"] }),
-  "/good": page("/good"),
-  "/other": page("/other", {
-    links: ["/", "#top", "mailto:a@b.test", "https://elsewhere.invalid/x"],
-  }),
-  ...PRIVATE_OK,
-});
-
-async function run(
-  pages: Parameters<typeof serve>[0],
-  options?: Parameters<typeof serve>[1],
-) {
-  const site = await serve(pages, options);
-  try {
-    const result = await checkSite({ base: site.base, concurrency: 3 });
-    return { result, site };
-  } finally {
-    await site.close();
-  }
-}
-
-const has = (
-  findings: { page: string; rule: string }[],
-  page: string,
-  rule: string,
-) => findings.some((f) => f.page === page && f.rule === rule);
+const SAME_AS_FILE = path.resolve(
+  __dirname,
+  "../../../../.github/site-checks/same-as.json",
+);
 
 describe("a site that is fine", () => {
   it("has no findings, checks every sitemap page as Googlebot and fetches a browser's copy", async () => {
@@ -238,7 +69,7 @@ describe("one bad page per rule", () => {
     ["/no-canonical", { canonical: null }, "canonical"],
     ["/hidden", { robots: "noindex" }, "noindex"],
     ["/no-og", { og: false }, "og"],
-    ["/dead-image", { image: `${SITE}/gone.png` }, "og-image"],
+    ["/dead-image", { tags: { "og:image": `${SITE}/gone.png` } }, "og-image"],
     ["/broken-ld", { jsonLd: "{not json" }, "json-ld"],
     [
       "/other-ld",
@@ -430,7 +261,7 @@ describe("what it will request", () => {
     const site = await serve({
       ...good(),
       "/hostile": page("/hostile", {
-        image: "https://evil.invalid/og.png",
+        tags: { "og:image": "https://evil.invalid/og.png" },
         links: [
           "https://evil.invalid/",
           "//evil.invalid/x",
@@ -500,7 +331,16 @@ describe("the command", () => {
     console.log = (...args: unknown[]) => void lines.push(args.join(" "));
     try {
       const code = await main(
-        ["--base", site.base, "--baseline", file, "--concurrency", "2"],
+        [
+          "--base",
+          site.base,
+          "--baseline",
+          file,
+          "--same-as",
+          SAME_AS_FILE,
+          "--concurrency",
+          "2",
+        ],
         {} as NodeJS.ProcessEnv,
       );
       return { code, lines };
@@ -531,6 +371,103 @@ describe("the command", () => {
     const stale = await command(good(), [entry]);
     expect(stale.code).toBe(1);
     expect(stale.lines.join("\n")).toContain("Remove it");
+  });
+});
+
+describe("the step summary", () => {
+  it("has a row for every rule, so a rule that never fires is visibly one the run evaluated", async () => {
+    const site = await serve(good());
+    const baseline = path.join(DIR, "summary-baseline.json");
+    const summary = path.join(DIR, "summary.md");
+    writeFileSync(baseline, "[]");
+    const original = console.log;
+    console.log = () => undefined;
+    try {
+      const code = await main(
+        [
+          "--base",
+          site.base,
+          "--baseline",
+          baseline,
+          "--same-as",
+          SAME_AS_FILE,
+        ],
+        { GITHUB_STEP_SUMMARY: summary } as unknown as NodeJS.ProcessEnv,
+      );
+      expect(code).toBe(0);
+    } finally {
+      console.log = original;
+      await site.close();
+    }
+    const text = readFileSync(summary, "utf8");
+    for (const rule of RULES) expect(text, rule).toContain(`| ${rule} | 0 |`);
+    for (const rule of [
+      "sitemap-schema",
+      "sitemap-css-csp",
+      "hreflang-reciprocal",
+      "og-image-size",
+      "locale-head",
+      "json-ld-vocabulary",
+      "sameas-allowlist",
+      "sitemap-missing",
+      "robots-blocks-noindex",
+    ]) {
+      expect(RULES).toContain(rule);
+    }
+    expect(new Set(RULES).size).toBe(RULES.length);
+  });
+
+  it("reads the same-as list beside the baseline when none is named", async () => {
+    const dir = mkdtempSync(path.join(DIR, "beside-"));
+    writeFileSync(path.join(dir, "baseline.json"), "[]");
+    const lines: string[] = [];
+    const original = console.log;
+    console.log = (...args: unknown[]) => void lines.push(args.join(" "));
+    try {
+      const code = await main(
+        [
+          "--base",
+          "http://127.0.0.1:1",
+          "--baseline",
+          path.join(dir, "baseline.json"),
+        ],
+        {} as NodeJS.ProcessEnv,
+      );
+      expect(code).toBe(1);
+    } finally {
+      console.log = original;
+    }
+    expect(lines.join("\n")).toContain("same-as.json");
+  });
+});
+
+describe("the committed same-as list", () => {
+  const list = JSON.parse(readFileSync(SAME_AS_FILE, "utf8"));
+  const urls = (entries: { url: string }[]) => entries.map((e) => e.url);
+
+  it("holds the verified profiles, each with its evidence, and the not-yet ones with a reason", () => {
+    expect(urls(list.organization)).toEqual([
+      "https://github.com/VulnRadar",
+      "https://github.com/VulnRadar/vulnradar.dev",
+      "https://www.youtube.com/@VulnRadar",
+      "https://x.com/vulnradardev",
+      "https://discord.gg/Y7R6hdGbNe",
+    ]);
+    expect(urls(list.extension)).toHaveLength(1);
+    expect(urls(list.notYet).join(" ")).toMatch(
+      /instagram.*tiktok.*firefox|instagram.*tiktok.*mozilla/i,
+    );
+    for (const e of [...list.organization, ...list.extension])
+      expect(e.evidence.length).toBeGreaterThan(10);
+    for (const e of list.notYet) expect(e.reason.length).toBeGreaterThan(10);
+  });
+
+  it("never lists a URL on both the allowed and the not-yet side", () => {
+    const allowed = new Set([
+      ...urls(list.organization),
+      ...urls(list.extension),
+    ]);
+    for (const url of urls(list.notYet)) expect(allowed.has(url)).toBe(false);
   });
 });
 

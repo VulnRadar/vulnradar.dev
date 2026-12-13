@@ -1,0 +1,6 @@
+{
+  "url": "https://api.example.test/ping",
+  "status": 204,
+  "headers": {},
+  "body": ""
+}

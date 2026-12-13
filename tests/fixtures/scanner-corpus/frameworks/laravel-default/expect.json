@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "XSRF-TOKEN is readable by JavaScript on purpose: the front end copies it into a header.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "allow": [
+    {
+      "checkId": "page-cookie-session-missing-host-prefix",
+      "reason": "A default Laravel install names its session cookie laravel_session; the __Host- prefix is a real hardening step it does not take."
+    }
+  ]
+}

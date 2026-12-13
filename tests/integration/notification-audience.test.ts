@@ -45,7 +45,7 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   };
 });
 
-const { GET } = await import("@/app/api/v3/notifications/active/route");
+const { GET } = await import("@/app/api/internal/notifications/active/route");
 
 const AUDIENCES = [
   "all",

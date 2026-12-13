@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, ShieldAlert } from "lucide-react";
+import { ArrowUpDown, CircleDot } from "lucide-react";
 import {
   FilterDropdown,
   ListFilterBar,
@@ -113,7 +113,7 @@ export function ReposFilters({
       {showDropdowns && (
         <div className="flex flex-wrap items-center gap-2">
           <FilterDropdown
-            icon={ShieldAlert}
+            icon={CircleDot}
             label="Filter repositories by scan status"
             value={query.status}
             labels={STATUS_LABELS}

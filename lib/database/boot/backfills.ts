@@ -19,7 +19,7 @@
  * once would otherwise both perform.
  */
 
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import type { AuditAction } from "@/lib/admin/audit-actions";
 import { isEncryptionConfigured } from "@/lib/auth/crypto";
 import { sealStoredExport } from "@/lib/auth/stored-export";
@@ -32,6 +32,7 @@ import {
 import { isSealedSetting, sealSetting } from "@/lib/config/secret-settings";
 import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
+import { GOOGLE_REMOVAL_SQL } from "@/lib/database/schema/google-removal.mjs";
 import { logError } from "@/lib/logging/log";
 import { parsedFormOf } from "@/lib/scanner/canonical-url";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
@@ -78,6 +79,7 @@ export async function runBootBackfills(
     await canonicalizeStoredScanUrls(executor);
     await redactSecretSettingAuditRows(executor);
     await encryptStoredDataExports(executor, appName);
+    await clearGoogleSignIn(executor);
     // Awaited, unlike the finding id remap that follows it (see
     // carryOverLegacyTriage): every read that hides a finding goes by
     // source, so an AI row still marked human would suppress a finding from
@@ -258,6 +260,25 @@ export async function redactSecretSettingAuditRows(
     logError(
       "admin",
       "Failed to redact secret settings from the audit log (non-fatal)",
+      err,
+    );
+  }
+}
+
+/**
+ * Clear what Google sign-in left behind (removed in 4.0) on a database that
+ * boots 4.0 without running db:migrate first. The statement and its reasoning
+ * are in lib/database/schema/google-removal.mjs; the migration runs the same
+ * one. Idempotent: a second boot matches no row.
+ */
+export async function clearGoogleSignIn(pool: BackfillExecutor): Promise<void> {
+  try {
+    const { rowCount } = await pool.query(GOOGLE_REMOVAL_SQL);
+    recordBackfill("google_sign_in_removed", rowCount ?? 0);
+  } catch (err) {
+    logError(
+      "db",
+      "Failed to clear the stored Google sign-in data (non-fatal)",
       err,
     );
   }
@@ -577,8 +598,23 @@ async function backfillAvatars(appName: string): Promise<void> {
   }
 }
 
-/** Registered in lib/admin/audit-actions.ts, so the log has a label for it. */
-const BOOTSTRAP_AUDIT_ACTION: AuditAction = "set_role";
+/**
+ * A boot backfill's audit row, only when it changed something: a boot with
+ * nothing to heal writes nothing. Imported when there is a row to write, so
+ * the writer's database pool is never loaded on behalf of a no-op.
+ */
+function recordBackfill(name: string, count: number): void {
+  if (count <= 0) return;
+  void import("@/lib/audit/record")
+    .then((audit) =>
+      audit.emitAuditEvent({
+        event: "boot.backfill_applied",
+        actorLabel: "boot",
+        metadata: { name, count },
+      }),
+    )
+    .catch(() => {});
+}
 
 /**
  * SUPER_ADMIN BOOTSTRAP - the lowest-id verified account.
@@ -602,48 +638,35 @@ const BOOTSTRAP_AUDIT_ACTION: AuditAction = "set_role";
  * account an admin shut down. Without SMTP, sign-up verifies automatically, so
  * this does not strand an install that cannot send mail.
  *
- * The role and the audit row are one statement: nobody clicked anything, so
- * the row is the only record of why this account can now run the updater. It
- * names the promoted account as actor because admin_id is NOT NULL.
+ * The role and the audit row commit together: nobody clicked anything, so the
+ * row is the only record of why this account can now run the updater. It is a
+ * system row (boot.super_admin_bootstrapped) with the promoted account as its
+ * target; it used to name that account as its own actor, because admin_id was
+ * NOT NULL, which read as the account promoting itself.
  *
  * lib/billing/staff-plan.ts's syncPlanForRoleChange also grants the promoted
  * account elite_supporter (super_admin's plan tier, above the pro_supporter
  * the rest of staff get), the same real, non-Stripe grant/revoke bookkeeping
- * (pre_staff_plan) every other staff promotion uses.
+ * (pre_staff_plan) every other staff promotion uses. After the commit: it
+ * writes on the app pool and would wait on this transaction's row lock.
  */
 export async function bootstrapSuperAdmin(
-  pool: BackfillExecutor,
+  pool: Pool,
   appName: string,
 ): Promise<void> {
   try {
-    const existingSuperAdmin = await pool.query(
-      "SELECT 1 FROM users WHERE role = 'super_admin' LIMIT 1",
-    );
-    if (existingSuperAdmin.rowCount !== 0) return;
-
-    const firstUser = await pool.query<{ id: number; role: string | null }>(
-      `SELECT id, role FROM users
-        WHERE disabled_at IS NULL AND email_verified_at IS NOT NULL
-        ORDER BY id ASC
-        LIMIT 1`,
-    );
-    const row = firstUser.rows[0];
+    const row = await withBootClient(pool, async (executor) => {
+      await executor.query("BEGIN");
+      try {
+        const promoted = await promoteFirstAccount(executor);
+        await executor.query("COMMIT");
+        return promoted;
+      } catch (err) {
+        await executor.query("ROLLBACK").catch(() => {});
+        throw err;
+      }
+    });
     if (!row) return;
-
-    await pool.query(
-      `WITH promoted AS (
-         UPDATE users SET role = 'super_admin', updated_at = NOW()
-          WHERE id = $1
-          RETURNING id
-       )
-       INSERT INTO admin_audit_log (admin_id, target_user_id, action, details)
-       SELECT id, id, $2::varchar, $3::text FROM promoted`,
-      [
-        row.id,
-        BOOTSTRAP_AUDIT_ACTION,
-        "Promoted to super_admin at boot: no account held the role, and this was the lowest-id verified, non-disabled account.",
-      ],
-    );
     const { syncPlanForRoleChange } = await import("@/lib/billing/staff-plan");
     await syncPlanForRoleChange(row.id, row.role, "super_admin");
     console.log(
@@ -658,6 +681,48 @@ export async function bootstrapSuperAdmin(
 }
 
 /**
+ * The promotion and its audit row, inside the caller's transaction (the audit
+ * row under a savepoint of its own, so a failed row cannot undo the
+ * promotion). Returns the promoted account, or null when nothing changed.
+ */
+export async function promoteFirstAccount(
+  executor: BackfillExecutor,
+): Promise<{ id: number; role: string | null } | null> {
+  const existingSuperAdmin = await executor.query(
+    "SELECT 1 FROM users WHERE role = 'super_admin' LIMIT 1",
+  );
+  if (existingSuperAdmin.rowCount !== 0) return null;
+
+  const firstUser = await executor.query<{ id: number; role: string | null }>(
+    `SELECT id, role FROM users
+      WHERE disabled_at IS NULL AND email_verified_at IS NOT NULL
+      ORDER BY id ASC
+      LIMIT 1`,
+  );
+  const row = firstUser.rows[0];
+  if (!row) return null;
+
+  const promoted = await executor.query(
+    `UPDATE users SET role = 'super_admin', updated_at = NOW() WHERE id = $1`,
+    [row.id],
+  );
+  if (promoted.rowCount === 0) return null;
+
+  const { recordAuditEvent } = await import("@/lib/audit/record");
+  await recordAuditEvent(
+    {
+      event: "boot.super_admin_bootstrapped",
+      actorLabel: "boot",
+      targetUserId: row.id,
+      details:
+        "Made the first account the super admin: no account held the role, and this was the lowest-id verified, non-disabled account.",
+    },
+    { client: executor as unknown as PoolClient },
+  );
+  return row;
+}
+
+/**
  * Self-heals any staff role assigned by directly editing users.role in the
  * database (hand-run SQL to grant super_admin on an existing account, say):
  * see lib/billing/staff-plan.ts's reconcileStaffPlans for why that bypasses
@@ -668,6 +733,7 @@ async function reconcileStaffPlans(appName: string): Promise<void> {
     const { reconcileStaffPlans: reconcile } =
       await import("@/lib/billing/staff-plan");
     const reconciled = await reconcile();
+    recordBackfill("staff_plans", reconciled);
     if (reconciled > 0) {
       console.log(
         `[${appName}] Reconciled staff plan grant for ${reconciled} account(s) promoted outside the admin panel.`,
@@ -706,7 +772,8 @@ async function backfillWebhookSecrets(appName: string): Promise<void> {
   try {
     const { migratePlaintextWebhookSecrets } =
       await import("@/lib/webhooks/secret");
-    await migratePlaintextWebhookSecrets();
+    const stats = await migratePlaintextWebhookSecrets();
+    recordBackfill("webhook_secrets", stats.encrypted + stats.urlsEncrypted);
   } catch (err) {
     console.error(
       `[${appName}] Failed to backfill plaintext webhook secrets (non-fatal):`,
@@ -792,6 +859,7 @@ export async function backfillSubDailyScheduleSlots(
       moved += result.rowCount ?? 0;
     }
 
+    recordBackfill("sub_daily_schedule_slots", moved);
     if (moved > 0) {
       console.log(
         `[${appName}] Moved ${moved} hourly or 6-hourly schedule(s) that were parked past their next slot back to it.`,

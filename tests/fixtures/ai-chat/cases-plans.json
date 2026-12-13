@@ -1,0 +1,112 @@
+{
+  "_about": "Plan, limit and scanner-fact questions for the deterministic tool-plan eval (tests/lib/ai/chat/tool-plan-eval.test.ts). get_plans reads the settings resolver, which in this run has no stored overrides, so it answers with the shipped defaults. The settings-change and billing-off behaviour is asserted in tests/lib/ai/chat/facts-tools.test.ts.",
+  "cases": [
+    {
+      "id": "plans-price",
+      "question": "How much is the Pro plan?",
+      "plan": [{ "tool": "get_plans", "args": {} }],
+      "mustInclude": ["Pro Supporter", "$10/mo", "yearlyPrice"],
+      "maxChars": 5000
+    },
+    {
+      "id": "plans-free-scans",
+      "question": "How many scans a day do I get for free?",
+      "plan": [{ "tool": "get_plans", "args": {} }],
+      "mustInclude": ["\"id\":\"free\"", "scans per day"],
+      "maxChars": 5000
+    },
+    {
+      "id": "plans-api-keys",
+      "question": "How many API keys can I create on Core?",
+      "plan": [{ "tool": "get_plans", "args": {} }],
+      "mustInclude": ["Core Supporter", "API keys"],
+      "maxChars": 5000
+    },
+    {
+      "id": "plans-unlimited",
+      "question": "Which plan has unlimited API calls?",
+      "plan": [{ "tool": "get_plans", "args": {} }],
+      "mustInclude": ["Elite Supporter", "unlimited"],
+      "maxChars": 5000
+    },
+    {
+      "id": "plans-teams",
+      "question": "Does the free plan include teams?",
+      "plan": [{ "tool": "get_plans", "args": {} }],
+      "mustInclude": ["\"teams\":\"not included\""],
+      "maxChars": 5000
+    },
+    {
+      "id": "facts-category-count",
+      "question": "How many scanner categories and checks does VulnRadar have?",
+      "plan": [{ "tool": "get_product_facts", "args": { "topic": "scanner" } }],
+      "mustInclude": ["scanner categories", "| Headers |", "| Cookies |"],
+      "maxChars": 3400
+    },
+    {
+      "id": "facts-safety-rating",
+      "question": "What makes a scan unsafe rather than caution?",
+      "plan": [
+        { "tool": "get_product_facts", "args": { "topic": "scan-results" } }
+      ],
+      "mustInclude": ["Unsafe:", "exploitable", "Caution:"],
+      "maxChars": 3400
+    },
+    {
+      "id": "facts-ssl-grade",
+      "question": "Why did my site get an F for SSL?",
+      "plan": [
+        { "tool": "get_product_facts", "args": { "topic": "scan-results" } }
+      ],
+      "mustInclude": ["SSL grade", "self-signed", "below TLS 1.2 is F"],
+      "maxChars": 3400
+    },
+    {
+      "id": "facts-export-formats",
+      "question": "Which formats can I export a scan in?",
+      "plan": [
+        { "tool": "get_product_facts", "args": { "topic": "scan-results" } }
+      ],
+      "mustInclude": ["SARIF", "CSV", "PDF", "Markdown"],
+      "maxChars": 3400
+    },
+    {
+      "id": "facts-active-probes",
+      "question": "What active probes are there and do they need a verified domain?",
+      "plan": [
+        { "tool": "get_product_facts", "args": { "topic": "active-probes" } }
+      ],
+      "mustInclude": [
+        "active-probes:xss",
+        "active-probes:sqli",
+        "verified domain"
+      ],
+      "maxChars": 3400
+    },
+    {
+      "id": "facts-selfhost-helm",
+      "question": "Is there a helm chart for Kubernetes?",
+      "plan": [
+        { "tool": "get_product_facts", "args": { "topic": "self-hosting" } }
+      ],
+      "mustInclude": ["no helm chart", "Dockerfile"],
+      "maxChars": 3400
+    },
+    {
+      "id": "facts-first-admin",
+      "question": "I self-host and I am the first user. How do I become admin?",
+      "plan": [
+        { "tool": "get_product_facts", "args": { "topic": "self-hosting" } }
+      ],
+      "mustInclude": ["super_admin", "demotes"],
+      "maxChars": 3400
+    },
+    {
+      "id": "facts-who-makes-it",
+      "question": "Who makes VulnRadar?",
+      "plan": [{ "tool": "get_product_facts", "args": { "topic": "about" } }],
+      "mustInclude": ["Liam Henry", "Zero-Trace"],
+      "maxChars": 3400
+    }
+  ]
+}

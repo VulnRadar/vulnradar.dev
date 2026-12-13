@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, Home, RotateCcw, Copy, Check } from "lucide-react";
+import { AlertTriangle, RotateCcw, Copy, Check } from "lucide-react";
 import { ThemedLogo } from "@/components/shared/themed-logo";
-import { hasCachedSignIn } from "@/components/shared/auth-cache-client";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
+import {
+  FailureActions,
+  GoToVulnRadar,
+  failureActionClass,
+} from "@/components/shared/failure-actions";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
-import { copyToClipboard } from "@/lib/ui/clipboard";
 import { reloadOnceForStaleChunk } from "@/lib/ui/stale-chunk";
 
 /**
@@ -25,27 +32,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
-  // Resolved after mount so the server-rendered HTML and the first client
-  // render agree (localStorage does not exist on the server).
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- reads localStorage, which is external to React and unavailable during render
-    setIsLoggedIn(hasCachedSignIn());
-  }, []);
+  const { copied, copy } = useCopyFeedback();
 
   useEffect(() => {
     if (reloadOnceForStaleChunk(error)) return;
     console.error(`[${APP_NAME}] Unhandled error:`, error);
   }, [error]);
-
-  async function copyErrorId() {
-    if (error.digest && (await copyToClipboard(error.digest))) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
@@ -88,12 +80,12 @@ export default function Error({
             <div className="w-full rounded-lg border border-border bg-card overflow-hidden mt-2 text-left">
               <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-muted/50">
                 <span className="text-xs font-mono text-muted-foreground">
-                  error.digest
+                  Error ID
                 </span>
                 <button
                   type="button"
-                  onClick={copyErrorId}
-                  aria-label={copied ? "Error ID copied" : "Copy error ID"}
+                  onClick={() => error.digest && copy(error.digest)}
+                  aria-label="Copy error ID"
                   className={`flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-sm ${focus.ring}`}
                 >
                   {copied ? (
@@ -108,6 +100,7 @@ export default function Error({
                     {copied ? "Copied" : "Copy"}
                   </span>
                 </button>
+                <CopiedAnnouncement copied={copied} noun="error ID" />
               </div>
               <p className="px-3 py-2.5 text-xs font-mono text-foreground break-all">
                 {error.digest}
@@ -116,25 +109,20 @@ export default function Error({
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 w-full">
-          <Button onClick={reset} variant="default" className="flex-1 gap-2">
+        <FailureActions>
+          <Button onClick={reset} className={failureActionClass}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Try again
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            className="flex-1 gap-2 bg-transparent"
-          >
-            {/* Conditional for the same reason as app/not-found.tsx: a
-                logged-out visitor sent to the dashboard just bounces to the
-                login screen. */}
-            <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.HOME}>
-              <Home className="h-4 w-4" aria-hidden="true" />
-              {isLoggedIn ? "Go to Dashboard" : "Go to the home page"}
-            </Link>
-          </Button>
-        </div>
+          <GoToVulnRadar variant="outline" />
+        </FailureActions>
+
+        {error.digest && (
+          <p className="max-w-sm text-center text-xs text-muted-foreground leading-relaxed text-pretty">
+            Still broken after a retry? Send us the Error ID above and what you
+            were doing. Support can look this ID up in the error log.
+          </p>
+        )}
 
         <div className="flex gap-6 text-xs">
           <Link

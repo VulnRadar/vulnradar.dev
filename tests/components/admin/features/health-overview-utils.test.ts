@@ -633,3 +633,48 @@ describe("ordering", () => {
     expect(worseState("warn", "crit")).toBe("crit");
   });
 });
+
+describe("buildHealthRows: payments", () => {
+  const clean = {
+    pastDue: 0,
+    pastLimit: 0,
+    openDisputes: 0,
+    disputesDueSoon: 0,
+    unmatched30d: 0,
+  };
+  const payments = (over: Partial<typeof clean>) =>
+    rowFor(metrics({ payments: { ...clean, ...over } }), "payments");
+
+  it("drills into the Revenue tab, so its state becomes that nav item's dot", () => {
+    expect(payments({})).toMatchObject({
+      state: "ok",
+      tab: "billing-overview",
+      value: "0 past due",
+    });
+  });
+
+  it("warns on ordinary dunning and on a dispute with time left", () => {
+    expect(payments({ pastDue: 2 })).toMatchObject({
+      state: "warn",
+      detail: "2 accounts past due. A second failed attempt cancels the plan.",
+    });
+    expect(payments({ openDisputes: 1 })?.state).toBe("warn");
+  });
+
+  it.each([
+    [{ pastDue: 1, pastLimit: 1 }, "1 account still past due"],
+    [{ openDisputes: 1, disputesDueSoon: 1 }, "within three days on 1 dispute"],
+    [{ unmatched30d: 2 }, "2 payments in the last 30 days"],
+  ])("goes red for %o", (over, detail) => {
+    const row = payments(over);
+    expect(row?.state).toBe("crit");
+    expect(row?.detail).toContain(detail);
+  });
+
+  it("shows unknown when the read failed and nothing when the role cannot see it", () => {
+    expect(rowFor(metrics({ payments: null }), "payments")?.state).toBe(
+      "unknown",
+    );
+    expect(rowFor(metrics(), "payments")).toBeUndefined();
+  });
+});

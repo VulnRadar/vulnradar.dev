@@ -125,7 +125,12 @@ export function SignupForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      data-skeleton-section="form"
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="name">Your name</Label>
         <Input
@@ -277,7 +282,7 @@ export function SignupForm({
         <Link
           href={withRedirect(ROUTES.LOGIN, redirectTo)}
           className={cn(
-            "text-primary font-medium rounded hover:underline underline-offset-4",
+            "py-1.5 text-primary font-medium rounded hover:underline underline-offset-4",
             authFocusRing,
           )}
         >

@@ -1,0 +1,290 @@
+[
+  {
+    "url": "https://owasp.org/www-community/attacks/Magecart",
+    "category": "content",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://web.dev/articles/style-scoping",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src"
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy/clipboard-read",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/clipboard-read"
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy/clipboard-write",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/clipboard-write"
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy-Report-Only",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy"
+  },
+  {
+    "url": "https://owasp.org/www-community/vulnerabilities/Server-Side_Template_Injection",
+    "category": "active-probes",
+    "status": 404,
+    "replacement": null
+  },
+  {
+    "url": "https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet",
+    "category": "active-probes",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://www.apollographql.com/docs/apollo-server/security/errors/",
+    "category": "api",
+    "status": 404,
+    "replacement": "https://www.apollographql.com/docs/apollo-server/data/errors"
+  },
+  {
+    "url": "https://owasp.org/www-community/vulnerabilities/XML_External_Entity_Processing",
+    "category": "api",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://wordpress.org/documentation/article/xml-rpc-support/",
+    "category": "api",
+    "status": 404,
+    "replacement": "https://developer.wordpress.org/apis/xml-rpc/"
+  },
+  {
+    "url": "https://content-security-policy.com/unsafe-eval/",
+    "category": "client-side",
+    "status": 404,
+    "replacement": "https://content-security-policy.com/script-src/"
+  },
+  {
+    "url": "https://owasp.org/www-pdf-archive/Your_Browser_Is_Not_a_Secure_Application_Platform.pdf",
+    "category": "client-side",
+    "status": 404,
+    "replacement": null
+  },
+  {
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Angular_Cheat_Sheet.html",
+    "category": "client-side",
+    "status": 404,
+    "replacement": "https://angular.dev/best-practices/security"
+  },
+  {
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Vue.js_Cheat_Sheet.html",
+    "category": "client-side",
+    "status": 404,
+    "replacement": "https://vuejs.org/guide/best-practices/security.html"
+  },
+  {
+    "url": "https://owasp.org/www-community/vulnerabilities/Key_Management_Cheat_Sheet",
+    "category": "client-side",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Information_Exposure_Through_an_Error_Message_Cheat_Sheet.html",
+    "category": "client-side",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://w3c.github.io/webappsec-origin-isolation/",
+    "category": "client-side",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/API/Document/domain"
+  },
+  {
+    "url": "https://github.com/Poordeveloper/node-sql-template-tag",
+    "category": "code",
+    "status": 404,
+    "replacement": "https://github.com/blakeembrey/sql-template-tag"
+  },
+  {
+    "url": "https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet",
+    "category": "code",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Credential_Storage_Cheat_Sheet.html",
+    "category": "code",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies/SameSite",
+    "category": "cookies",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie"
+  },
+  {
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Email_Spoofing_Prevention_Cheat_Sheet.html",
+    "category": "email",
+    "status": 404,
+    "replacement": null
+  },
+  {
+    "url": "https://owasp.org/www-community/attacks/HTTP_Request_Smuggling",
+    "category": "host-validation",
+    "status": 404,
+    "replacement": null
+  },
+  {
+    "url": "https://owasp.org/www-project-top-ten/2021/A02_2021-Cryptographic_Failures",
+    "category": "host-validation",
+    "status": 404,
+    "replacement": "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"
+  },
+  {
+    "url": "https://owasp.org/www-project-top-ten/2021/A01_2021-Broken_Access_Control",
+    "category": "host-validation",
+    "status": 404,
+    "replacement": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+  },
+  {
+    "url": "https://hexdocs.pm/phoenix/errors.html",
+    "category": "information-disclosure",
+    "status": 404,
+    "replacement": "https://hexdocs.pm/plug/Plug.Debugger.html"
+  },
+  {
+    "url": "https://perldoc.perl.org/CGI::Carp",
+    "category": "information-disclosure",
+    "status": 404,
+    "replacement": null
+  },
+  {
+    "url": "https://www.twilio.com/docs/iam/credentials",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://www.twilio.com/docs/usage/security"
+  },
+  {
+    "url": "https://docs.pinecone.io/guides/operations/security",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://docs.pinecone.io/admin/projects/manage-api-keys"
+  },
+  {
+    "url": "https://owasp.org/www-project-secrets-management/",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://docs.newrelic.com/docs/browser/browser-monitoring/getting-started/browser-agent-licenses/",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://docs.newrelic.com/docs/browser/browser-monitoring/installation/install-browser-monitoring-agent/"
+  },
+  {
+    "url": "https://developer.paypal.com/braintree/docs/guides/extend/api",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://developer.paypal.com/braintree/docs/guides/authorization/overview"
+  },
+  {
+    "url": "https://developer.squareup.com/docs/webhooks/validate-signatures",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://developer.squareup.com/docs/webhooks/step3validate"
+  },
+  {
+    "url": "https://developers.messagebird.com/api/access-keys/",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://developers.messagebird.com/api/"
+  },
+  {
+    "url": "https://developer.vonage.com/en/getting-started/credentials",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://developer.vonage.com/en/account/guides/dashboard-management"
+  },
+  {
+    "url": "https://docs.cohere.com/reference/authentication",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://docs.cohere.com/v2/docs/rate-limits"
+  },
+  {
+    "url": "https://resend.com/docs/api-reference/api-keys/introduction",
+    "category": "secrets-extended",
+    "status": 404,
+    "replacement": "https://resend.com/docs/dashboard/api-keys/introduction"
+  },
+  {
+    "url": "https://owasp.org/www-community/vulnerabilities/Configuration_Security",
+    "category": "supply-chain",
+    "status": 404,
+    "replacement": "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/"
+  },
+  {
+    "url": "https://getcomposer.org/doc/faqs/how-do-i-install-composer-programmatically.md",
+    "category": "supply-chain",
+    "status": 404,
+    "replacement": "https://getcomposer.org/doc/faqs/how-to-install-composer-programmatically.md"
+  },
+  {
+    "url": "https://cabforum.org/2016/07/08/ballot-164/",
+    "category": "tls",
+    "status": 404,
+    "replacement": "https://cabforum.org/working-groups/server/baseline-requirements/documents/"
+  },
+  {
+    "url": "https://owasp.org/www-community/vulnerabilities/Leftover_Debug_Code",
+    "category": "vibe-code",
+    "status": 404,
+    "replacement": "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/"
+  },
+  {
+    "url": "https://owasp.org/www-community/vulnerabilities/Improper_Certificate_Validation",
+    "category": "vibe-code",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://owasp.org/www-project-top-ten/2021/A01_2021-Broken_Access_Control",
+    "category": "vibe-code",
+    "status": 404,
+    "replacement": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+  },
+  {
+    "url": "https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet",
+    "category": "vibe-code",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://owasp.org/www-project-top-ten/2021/A03_2021-Injection",
+    "category": "vibe-code",
+    "status": 404,
+    "replacement": "https://owasp.org/Top10/A03_2021-Injection/"
+  },
+  {
+    "url": "https://owasp.org/www-community/vulnerabilities/Mass_Assignment",
+    "category": "vibe-code",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://codahale.com/a-lesson-in-timing-attacks/",
+    "category": "vibe-code",
+    "status": "ENOTFOUND",
+    "replacement": null
+  },
+  {
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Path_Traversal_Cheat_Sheet.html",
+    "category": "vibe-code",
+    "status": 404,
+    "replacement": "https://owasp.org/www-community/attacks/Path_Traversal"
+  }
+]

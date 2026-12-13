@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/uploads/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html;charset=UTF-8",
+    "server": "Apache/2.4.41 (Ubuntu)"
+  },
+  "bodyFile": "body.html"
+}

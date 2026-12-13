@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { resolveAdminGate } from "@/lib/admin/admin-gate";
+import {
+  resolveAdminGate,
+  tabNeedsUserList,
+  usersFailureView,
+} from "@/lib/admin/admin-gate";
 
 /**
  * The admin page must never flash its loading skeleton to a non-staff
@@ -59,5 +63,71 @@ describe("resolveAdminGate", () => {
 
   it("is ready once a staff viewer's data has loaded", () => {
     expect(resolveAdminGate(base)).toBe("ready");
+  });
+});
+
+/**
+ * The page passes `dataLoading: loading && tabNeedsUserList(activeTab)`, so
+ * opening Revenue no longer waits for the users list to come back first.
+ */
+describe("the gate with the users request still in flight", () => {
+  const pending = (tab: string, over = {}) =>
+    resolveAdminGate({
+      forbidden: false,
+      authLoading: false,
+      viewerIsStaff: true,
+      // The users request is in flight: `loading` is true.
+      dataLoading: tabNeedsUserList(tab),
+      ...over,
+    });
+
+  it("renders the Revenue tab at once", () => {
+    expect(pending("billing-overview")).toBe("ready");
+  });
+
+  it("renders every tab but Users without the list", () => {
+    for (const tab of [
+      "overview",
+      "audit",
+      "teams",
+      "settings",
+      "support-tickets",
+    ]) {
+      expect(pending(tab), tab).toBe("ready");
+    }
+  });
+
+  it("makes the Users tab wait for its rows", () => {
+    expect(pending("users")).toBe("loading");
+  });
+
+  it("denies on a 403 from every tab, so the panel never renders to someone refused", () => {
+    expect(pending("billing-overview", { forbidden: true })).toBe("deny");
+    expect(pending("users", { forbidden: true })).toBe("deny");
+  });
+
+  it("still waits on a non-staff viewer's auth, whatever the tab", () => {
+    expect(
+      pending("billing-overview", { authLoading: true, viewerIsStaff: false }),
+    ).toBe("auth-pending");
+  });
+});
+
+describe("tabNeedsUserList", () => {
+  it("is true for the Users tab alone", () => {
+    expect(tabNeedsUserList("users")).toBe(true);
+    for (const tab of ["overview", "audit", "billing-overview", "teams", ""]) {
+      expect(tabNeedsUserList(tab), tab).toBe(false);
+    }
+  });
+});
+
+describe("usersFailureView", () => {
+  it("takes over the page only for the first load", () => {
+    expect(usersFailureView(true)).toBe("page");
+  });
+
+  it("toasts and keeps the rows for every later failure", () => {
+    expect(usersFailureView(false)).toBe("toast");
   });
 });

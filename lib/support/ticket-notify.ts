@@ -111,7 +111,7 @@ export async function notifyUserOfStaffReply(opts: {
   ownerEmail: string;
   body: string;
 }): Promise<void> {
-  const url = `${APP_URL}/contact?ticket=${opts.ticketId}`;
+  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${opts.ticketId}`;
   try {
     await createUserNotification({
       userId: opts.ownerUserId,

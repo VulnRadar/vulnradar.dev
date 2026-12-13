@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html",
+    "set-cookie": "theme=dark; Path=/"
+  },
+  "bodyFile": "body.html"
+}

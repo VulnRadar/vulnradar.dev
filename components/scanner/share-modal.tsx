@@ -20,10 +20,12 @@ import {
   DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/ui/utils";
+import { useRadioGroupKeys } from "@/lib/hooks/use-radio-group-keys";
 import {
   useCopyFeedback,
   CopiedAnnouncement,
@@ -144,6 +146,22 @@ export function ShareModal({
     copy(shareUrl);
   }
 
+  // Arrow keys check the option they land on, so a press has to be able to
+  // refuse: nothing while a change is in flight, and nothing for "Never" on a
+  // link that already never expires.
+  function selectPreset(label: string) {
+    const preset = EXPIRY_PRESETS.find((p) => p.label === label);
+    if (!preset || !onExpiryChange || updatingExpiry) return;
+    if (preset.days === null && !expiresAt) return;
+    onExpiryChange(preset.days);
+  }
+  const { getRadioProps } = useRadioGroupKeys({
+    values: EXPIRY_PRESETS.map((p) => p.label),
+    selected:
+      EXPIRY_PRESETS.find((p) => p.days === selectedDays)?.label ?? null,
+    onSelect: selectPreset,
+  });
+
   function handleShare(option: (typeof SHARE_OPTIONS)[number]) {
     const url = option.getUrl(shareUrl, title);
     window.open(url, "_blank", "noopener,noreferrer,width=600,height=400");
@@ -160,79 +178,66 @@ export function ShareModal({
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <Share2 aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle>Share this scan</DialogTitle>
           </div>
           <DialogDescription>
             Anyone with this link can view the report. No account needed.
           </DialogDescription>
         </DialogHeader>
 
-        <DialogBody className="flex flex-col gap-5">
-          {publiclyListed !== undefined && onPubliclyListedChange && (
-            <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-muted/30 p-3">
-              <div className="min-w-0">
-                <Label
-                  htmlFor="share-publicly-listed"
-                  className="text-sm font-medium text-foreground"
-                >
-                  List in Public Scans
-                </Label>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  {publiclyListed
-                    ? "This scan's findings are also visible to anyone on the public Public Scans directory, not just people with this link."
-                    : "Off: only someone with this exact link can view the report."}
-                </p>
-              </div>
-              <Switch
-                id="share-publicly-listed"
-                checked={publiclyListed}
-                disabled={togglingPubliclyListed}
-                onCheckedChange={onPubliclyListedChange}
-                className="mt-0.5 shrink-0"
-              />
-            </div>
-          )}
-
+        <DialogBody
+          data-skeleton-section="body"
+          className="flex flex-col gap-5"
+        >
           {/* URL input with copy */}
           {/* Stacked below sm. An <input> resists shrinking below its
               intrinsic size (roughly 180px, plus 48px of padding here) and the
               Copy button is pinned at min-w-[92px], so the pair had about
               330px of hard minimum inside a dialog a phone renders at ~290. */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
-              <Link2
-                aria-hidden
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                readOnly
-                value={shareUrl}
-                aria-label="Share link"
-                className="w-full truncate rounded-md border border-input bg-muted/30 py-2.5 pl-9 pr-3 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-              />
-            </div>
-            <Button
-              onClick={handleCopy}
-              className={cn(
-                "w-full gap-2 font-medium transition-colors sm:w-auto sm:min-w-[92px]",
-                copied &&
-                  "bg-[hsl(var(--success))] hover:bg-[hsl(var(--success))]",
-              )}
+          <div className="flex flex-col gap-2">
+            <span
+              id="share-link-label"
+              className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
             >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4" />
-                  Copy
-                </>
-              )}
-            </Button>
-            <CopiedAnnouncement copied={copied} noun="link" />
+              Link
+            </span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative min-w-0 flex-1">
+                <Link2
+                  aria-hidden
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  readOnly
+                  value={shareUrl}
+                  aria-label="Share link"
+                  className="w-full truncate rounded-md border border-input bg-muted/30 py-2.5 pl-9 pr-3 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
+                  onClick={(e) => (e.target as HTMLInputElement).select()}
+                />
+              </div>
+              <Button
+                onClick={handleCopy}
+                data-primary-action
+                className={cn(
+                  "w-full max-sm:h-11 gap-2 font-medium transition-colors sm:w-auto sm:min-w-[92px]",
+                  copied &&
+                    "bg-[hsl(var(--success))] hover:bg-[hsl(var(--success))]",
+                )}
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" />
+                    Copy
+                  </>
+                )}
+              </Button>
+              <CopiedAnnouncement copied={copied} noun="link" />
+            </div>
           </div>
 
           {/* Link expiry. Presets rather than a date picker: the route only
@@ -270,21 +275,22 @@ export function ShareModal({
                   // make the highlighted button inert on exactly the links that
                   // needed changing (see the docblock on activePreset). It is
                   // now narrowed to the one press that genuinely cannot change
-                  // anything: Never on a link that already has no expiry.
-                  // Pressing a timed preset ALWAYS re-issues it, so clicking
-                  // "30 days" on a 30-day link with three days left restarts
-                  // the window rather than doing nothing.
-                  const isNoOp = preset.days === null && !expiresAt;
+                  // anything: Never on a link that already has no expiry
+                  // (selectPreset). Pressing a timed preset ALWAYS re-issues
+                  // it, so clicking "30 days" on a 30-day link with three days
+                  // left restarts the window rather than doing nothing.
                   return (
                     <button
                       key={preset.label}
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      disabled={updatingExpiry}
-                      onClick={() => {
-                        if (!isNoOp) onExpiryChange(preset.days);
-                      }}
+                      // aria-disabled, not disabled: a button that disables
+                      // itself under the finger drops keyboard focus, and the
+                      // arrows would stop working mid-change.
+                      aria-disabled={updatingExpiry}
+                      {...getRadioProps(preset.label)}
+                      onClick={() => selectPreset(preset.label)}
                       className={cn(
                         // a11y (SC 2.5.5): px-3 py-1.5 on text-xs was a 26px
                         // target, the smallest interactive element left in the
@@ -292,7 +298,7 @@ export function ShareModal({
                         // the rest of the app now uses.
                         "flex h-11 flex-1 basis-16 items-center justify-center rounded-md border px-3 text-xs font-medium transition-colors sm:h-9",
                         "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                        "disabled:cursor-not-allowed disabled:opacity-60",
+                        "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
                         active
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-input text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -310,6 +316,31 @@ export function ShareModal({
                     : `Stops working on ${formatExpiry(expiresAt)}. Picking a window restarts it from today, and Never keeps the link open until you revoke it.`
                   : "This link keeps working until you revoke it."}
               </p>
+            </div>
+          )}
+
+          {publiclyListed !== undefined && onPubliclyListedChange && (
+            <div className="flex items-start justify-between gap-4 border-t border-border/70 pt-4">
+              <div className="min-w-0">
+                <Label
+                  htmlFor="share-publicly-listed"
+                  className="text-sm font-medium text-foreground"
+                >
+                  List in Public Scans
+                </Label>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  {publiclyListed
+                    ? "This scan's findings are also visible to anyone on the public Public Scans directory, not just people with this link."
+                    : "Off: only someone with this exact link can view the report."}
+                </p>
+              </div>
+              <Switch
+                id="share-publicly-listed"
+                checked={publiclyListed}
+                disabled={togglingPubliclyListed}
+                onCheckedChange={onPubliclyListedChange}
+                className="mt-0.5 shrink-0"
+              />
             </div>
           )}
 
@@ -368,6 +399,16 @@ export function ShareModal({
             </Button>
           )}
         </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            data-primary-action
+            onClick={() => onOpenChange(false)}
+          >
+            Done
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

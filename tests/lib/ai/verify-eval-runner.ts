@@ -44,3 +44,40 @@ export async function callVerifyForEval(
   }
   return res.text;
 }
+
+/** A wrong verdict given at this confidence or above is a confident mistake. */
+export const CONFIDENT_MISTAKE_FROM = 85;
+
+export interface EvalOutcome {
+  expected: string;
+  got: string;
+  /** The confidence the verdict was given at, 60 to 97 once parsed. */
+  confidence: number;
+}
+
+/**
+ * The calibration scorecard. Accuracy says how often the verdict is right.
+ * The Brier score says whether the confidence means anything: the mean of
+ * (confidence/100 - 1)^2 for a right verdict and (confidence/100)^2 for a
+ * wrong one, so 0 is perfect, an always-70 verifier that is right 70% of the
+ * time scores 0.21, and a verifier that is sure and wrong scores near 1.
+ * Confident mistakes are the wrong verdicts given at CONFIDENT_MISTAKE_FROM or
+ * more: the ones a reader has no reason to doubt.
+ */
+export function scoreCalibration<T extends EvalOutcome>(outcomes: T[]) {
+  const right = (o: EvalOutcome) => o.got === o.expected;
+  const n = outcomes.length;
+  return {
+    accuracy: n === 0 ? 1 : outcomes.filter(right).length / n,
+    brier:
+      n === 0
+        ? 0
+        : outcomes.reduce(
+            (sum, o) => sum + (o.confidence / 100 - (right(o) ? 1 : 0)) ** 2,
+            0,
+          ) / n,
+    confidentMistakes: outcomes.filter(
+      (o) => !right(o) && o.confidence >= CONFIDENT_MISTAKE_FROM,
+    ),
+  };
+}

@@ -18,6 +18,9 @@ import {
 import { ACTION_META } from "./config";
 import type { AuditEntry } from "./types";
 import { formatDate, formatDateTime } from "@/lib/ui/format-date";
+import type { AuditSeverity } from "@/lib/audit/events";
+import { renderAuditSentence } from "@/lib/audit/redact";
+import { getAuditEventDef, isPlatformAuditEvent } from "@/lib/audit/registry";
 import {
   AUDIT_CATEGORIES,
   auditActionsIn,
@@ -106,12 +109,51 @@ export function parseChangeDiff(details: string | null): ChangeDiff | null {
   return null;
 }
 
+const FORMER_STAFF_LABEL = "Former staff member";
+
+/**
+ * Who an audit row says acted, in words, for any row the table can hold.
+ *
+ * A row has no staff member when the system wrote it, when an outside service
+ * did, or when the staff account was deleted afterwards (the row keeps a
+ * label "Former staff member" in actor_label). Reading admin_email straight
+ * off a row threw in render for all three and took the whole panel to the
+ * error boundary, so every place that names the actor goes through here.
+ */
+export function auditActorName(
+  log: Pick<
+    AuditEntry,
+    "admin_name" | "admin_email" | "actor_kind" | "actor_label"
+  >,
+): string {
+  if (log.actor_kind === "system") return "System";
+  if (log.admin_name) return log.admin_name;
+  if (log.admin_email) return log.admin_email.split("@")[0];
+  if (log.actor_kind === "integration") return log.actor_label || "Integration";
+  // Owner decision D4: a deleted staff member is "Former staff member", never
+  // an address, so a label that looks like one (an older masked snapshot) is
+  // not shown.
+  if (log.actor_label) {
+    return log.actor_label.includes("@") ? FORMER_STAFF_LABEL : log.actor_label;
+  }
+  return "Unknown";
+}
+
 /**
  * Generate a human-readable sentence for an audit log entry
  */
 export function getActionSentence(log: AuditEntry): string {
+  // A platform event is written by the registry, not composed from a verb:
+  // its sentence already says what happened ("Started version 4.0.0"), and
+  // the actor sits in its own column.
+  if (isPlatformAuditEvent(log.action)) {
+    return renderAuditSentence(
+      getAuditEventDef(log.action)?.sentence ?? "",
+      log.metadata ?? null,
+    );
+  }
   const meta = ACTION_META[log.action];
-  const adminName = log.admin_name || log.admin_email.split("@")[0];
+  const adminName = auditActorName(log);
   const targetName =
     log.target_name ||
     (log.target_email ? log.target_email.split("@")[0] : null);
@@ -128,6 +170,53 @@ export function getActionSentence(log: AuditEntry): string {
   return targetName
     ? `${adminName} performed "${actionLabel}" on ${targetName}`
     : `${adminName} performed "${actionLabel}"`;
+}
+
+/**
+ * How loud a row is: what the row says, or else what the registry says its
+ * event is. A name nothing registered reads as info.
+ */
+export function auditSeverityOf(
+  log: Pick<AuditEntry, "action" | "severity">,
+): AuditSeverity {
+  return log.severity ?? getAuditEventDef(log.action)?.severity ?? "info";
+}
+
+/** The label a badge shows: the registry's, else the action in Title Case. */
+export function auditEventLabel(action: string): string {
+  return getAuditEventDef(action)?.label ?? getActionFallbackLabel(action);
+}
+
+/**
+ * The before and after of a settings change, for the drawer's "What changed"
+ * block. A row that carries `metadata.from` and `metadata.to` is structured:
+ * `key` (or `switch`) names the field and `secret` hides both values. An older
+ * row only has a plain-English sentence, which parseChangeDiff reads.
+ */
+export function getChangeDiff(
+  log: Pick<AuditEntry, "details" | "metadata">,
+): (ChangeDiff & { secret: boolean }) | null {
+  const m = log.metadata;
+  if (m && "from" in m && "to" in m) {
+    const show = (v: unknown) =>
+      v === null || v === undefined || v === "" ? "" : String(v);
+    const field = m.key ?? m.switch;
+    return {
+      field: typeof field === "string" && field ? field : "Value",
+      from: show(m.from),
+      to: show(m.to),
+      secret: m.secret === true,
+    };
+  }
+  const parsed = parseChangeDiff(log.details);
+  return parsed ? { ...parsed, secret: false } : null;
+}
+
+/** "2026-01-01 00:00:00 UTC", for a row whose local time may not be the reader's. */
+export function formatUtc(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Unknown date";
+  return `${d.toISOString().slice(0, 19).replace("T", " ")} UTC`;
 }
 
 /**
@@ -157,8 +246,6 @@ export function getAvatarColorIndex(email: string): number {
  * same colours for a real verdict. The fourth was raw emerald-500, the only
  * untokenised colour left in this file. --chart-2 through --chart-5 are the
  * categorical ramp, which is what a "tell these apart" palette is for.
- * --chart-1 is deliberately skipped: it is the 190deg vestige of the old cyan
- * brand and is the one hue this product does not paint anything in.
  */
 export const AVATAR_COLORS = [
   "bg-primary/15 text-primary",

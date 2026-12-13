@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { InfoHint } from "@/components/shared/info-hint";
 import { Input } from "@/components/ui/input";
 import { PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
@@ -21,6 +22,7 @@ import {
 } from "./settings-field";
 import {
   PLAN_KEY_TOKENS,
+  settingHelpPlacement,
   type PlanKeyToken,
   type PlanMetric,
 } from "./settings-registry-utils";
@@ -56,6 +58,7 @@ export function SettingRateLimitRow({
   const limitId = `setting-${limitKey}`;
   const windowId = `setting-${windowKey}`;
   const title = limitDef.label.replace(/ per window$/, "");
+  const hinted = settingHelpPlacement(limitDef) === "hint";
 
   return (
     <SettingRowShell
@@ -68,6 +71,11 @@ export function SettingRateLimitRow({
           >
             {title}
           </label>
+          {hinted && (
+            <InfoHint label={`About ${title}`} size="lg">
+              {limitDef.help}
+            </InfoHint>
+          )}
           <SettingStatePill
             pending={pending}
             overridden={overridden.length > 0}
@@ -76,9 +84,11 @@ export function SettingRateLimitRow({
       }
       description={
         <>
-          <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
-            {limitDef.help}
-          </p>
+          {!hinted && (
+            <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
+              {limitDef.help}
+            </p>
+          )}
           <SettingKeyName>
             {limitKey}, {windowKey}
           </SettingKeyName>
@@ -202,6 +212,12 @@ function PlanMetricRow({
   const keys = PLAN_KEY_TOKENS.map((token) => metric.keys[token]);
   const pending = keys.some((k) => stateOf(k).isPending);
   const overridden = keys.some((k) => stateOf(k).isOverridden);
+  // The metric's help is the free plan's, so the free entry decides the type.
+  const hinted =
+    settingHelpPlacement({
+      ...(SETTINGS_REGISTRY[metric.keys.FREE] as SettingDefinition),
+      help: metric.help,
+    }) === "hint";
 
   return (
     <div
@@ -214,11 +230,18 @@ function PlanMetricRow({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-sm font-medium text-foreground">{metric.label}</p>
+          {hinted && (
+            <InfoHint label={`About ${metric.label}`} size="lg">
+              {metric.help}
+            </InfoHint>
+          )}
           <SettingStatePill pending={pending} overridden={overridden} />
         </div>
-        <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
-          {metric.help}
-        </p>
+        {!hinted && (
+          <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
+            {metric.help}
+          </p>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-2 md:contents">
         {PLAN_KEY_TOKENS.map((token) => (

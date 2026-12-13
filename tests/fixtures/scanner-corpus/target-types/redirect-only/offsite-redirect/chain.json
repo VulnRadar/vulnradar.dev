@@ -1,0 +1,6 @@
+{
+  "pageUnreachable": {
+    "code": "cross_host_redirect",
+    "redirectHost": "www.new-brand.test"
+  }
+}

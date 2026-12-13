@@ -1,6 +1,5 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
 import {
   Shield,
   RefreshCw,
@@ -11,18 +10,18 @@ import {
   Dot,
   Eye,
   User,
-  Users,
   Key,
   Calendar,
   ShieldCheck,
   Zap,
-  CircleOff,
   UserPlus,
   Loader2,
   Check,
   Trash2,
   Mail,
 } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -37,26 +36,26 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatDateTime } from "@/lib/ui/format-date";
 import {
   PaginationControl,
   usePagination,
 } from "@/components/ui/pagination-control";
 import {
-  SkeletonRegion,
   UserAvatar,
   ActionBadge,
-  StatBar,
+  StatCards,
   EmptyState,
   TableScrollArea,
   SortableHeader,
   nextSortDirection,
-  DataTableSkeleton,
-  RowListSkeleton,
-  StatBarSkeleton,
   AdminPanelHeader,
   StatusPill,
   type SortDirection,
 } from "@/components/admin/shared";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { StatCardsSkeleton } from "@/components/shared/stat-cards";
+import { TableBones } from "@/components/admin/shared/skeleton-parts";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
@@ -233,11 +232,7 @@ function inviteExpiry(
   if (Number.isNaN(ms)) return { state: "ok", label: "No expiry on record" };
   const remaining = ms - Date.now();
   if (remaining <= 0) return { state: "expired", label: "Expired" };
-  const date = new Date(ms).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const date = formatDate(new Date(ms));
   if (remaining <= INVITE_EXPIRING_SOON_MS) {
     const hours = Math.max(1, Math.round(remaining / (60 * 60 * 1000)));
     return { state: "soon", label: `Expires in ${hours}h` };
@@ -373,7 +368,7 @@ export function StaffList({
 
   async function handleSendInvite(
     currentAdminPassword: string | undefined,
-  ): Promise<{ ok: boolean; error?: string }> {
+  ): Promise<{ ok: boolean; error?: string; stepUp?: boolean }> {
     setInviteError("");
     setInviteSuccess("");
     setInviting(true);
@@ -387,7 +382,11 @@ export function StaffList({
       });
       const data = await res.json();
       if (!res.ok) {
-        return { ok: false, error: data.error || "Failed to send invite." };
+        return {
+          ok: false,
+          error: data.error || "Failed to send invite.",
+          ...(data.stepUp === true ? { stepUp: true } : {}),
+        };
       }
       setInviteSuccess(`Invite sent to ${inviteEmail.trim()}.`);
       setInviteEmail("");
@@ -708,14 +707,7 @@ export function StaffList({
                       Account created
                     </p>
                     <p className="text-sm">
-                      {new Date(selectedAdmin.created_at).toLocaleDateString(
-                        "en-US",
-                        {
-                          month: "long",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      )}
+                      {formatDate(selectedAdmin.created_at)}
                     </p>
                   </div>
                 </div>
@@ -780,14 +772,7 @@ export function StaffList({
                         Last Session Created
                       </p>
                       <p className="text-sm">
-                        {new Date(
-                          selectedAdmin.last_session_created,
-                        ).toLocaleString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(selectedAdmin.last_session_created)}
                       </p>
                     </div>
                   </div>
@@ -827,15 +812,7 @@ export function StaffList({
                 <div className="flex items-center gap-3">
                   <ActionBadge action={selectedAdmin.last_action_type || ""} />
                   <span className="text-sm text-muted-foreground">
-                    {new Date(selectedAdmin.last_admin_action).toLocaleString(
-                      "en-US",
-                      {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      },
-                    )}
+                    {formatDateTime(selectedAdmin.last_admin_action)}
                   </span>
                 </div>
               </div>
@@ -911,7 +888,7 @@ export function StaffList({
               id="staff-invite-role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as StaffRole)}
-              className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
             >
               {INVITABLE_STAFF_ROLES.map((role) => (
                 <option key={role} value={role}>
@@ -945,7 +922,20 @@ export function StaffList({
               // text says nothing about what is coming and collapses to a
               // third of the height the list arrives at.
               <SkeletonRegion label="Loading invites">
-                <RowListSkeleton rows={2} lead="none" lines={1} boxed />
+                <div className="flex flex-col gap-2">
+                  {[0, 1].map((i) => (
+                    <div
+                      key={i}
+                      className="flex flex-col gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                    >
+                      <div className="flex flex-col gap-1">
+                        <SkeletonBlock width={192} height={20} />
+                        <SkeletonBlock width={128} height={22} />
+                      </div>
+                      <SkeletonBlock width={72} height={32} />
+                    </div>
+                  ))}
+                </div>
               </SkeletonRegion>
             ) : pendingInvites.length === 0 ? (
               <p className="py-3 text-sm text-muted-foreground">
@@ -1049,59 +1039,53 @@ export function StaffList({
         )}
 
         {/* Stats row */}
-        {adminsLoading ? (
-          <StatBarSkeleton segments={5} />
-        ) : (
-          <StatBar
-            items={[
-              {
-                label: "Total Staff",
-                value: activeAdmins.length,
-                icon: Users,
-                tone: "primary",
-                onClick: () => handleStatusFilter("all"),
-                active: statusFilter === "all",
-              },
-              {
-                label: "Active Now",
-                value: activeNow,
-                icon: Zap,
-                tone: "success",
-                onClick: () => handleStatusFilter("active"),
-                active: statusFilter === "active",
-              },
-              {
-                label: "Recently Active",
-                value: recentlyActive,
-                icon: Clock,
-                tone: "muted",
-                onClick: () => handleStatusFilter("recent"),
-                active: statusFilter === "recent",
-              },
-              {
-                label: "Offline",
-                value: offline,
-                icon: CircleOff,
-                tone: "muted",
-                onClick: () => handleStatusFilter("offline"),
-                active: statusFilter === "offline",
-              },
-              {
-                label: "2FA Enabled",
-                value: with2FA,
-                icon: ShieldCheck,
-                tone: "success",
-              },
-            ]}
-          />
-        )}
+        <div data-skeleton-section="stats">
+          {adminsLoading ? (
+            <SkeletonRegion label="Loading staff counts">
+              <StatCardsSkeleton cards={4} rows={1} />
+            </SkeletonRegion>
+          ) : (
+            <StatCards
+              items={[
+                {
+                  label: "Total Staff",
+                  value: activeAdmins.length,
+                  onClick: () => handleStatusFilter("all"),
+                  active: statusFilter === "all",
+                },
+                {
+                  label: "Active Now",
+                  value: activeNow,
+                  onClick: () => handleStatusFilter("active"),
+                  active: statusFilter === "active",
+                },
+                {
+                  label: "Recently Active",
+                  value: recentlyActive,
+                  onClick: () => handleStatusFilter("recent"),
+                  active: statusFilter === "recent",
+                },
+                {
+                  label: "Offline",
+                  value: offline,
+                  onClick: () => handleStatusFilter("offline"),
+                  active: statusFilter === "offline",
+                },
+                {
+                  label: "2FA Enabled",
+                  value: with2FA,
+                },
+              ]}
+            />
+          )}
+        </div>
 
         {/* Staff table */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card data-skeleton-section="directory" className="overflow-hidden">
           <AdminPanelHeader
             icon={Shield}
             title="Staff Directory"
-            subtitle="All staff members and their current activity"
+            subtitle="Who is online, how much each has done, and when they joined"
             status={
               <>
                 <Badge
@@ -1179,7 +1163,12 @@ export function StaffList({
           <CardContent className="p-0">
             {adminsLoading ? (
               <SkeletonRegion label="Loading staff directory">
-                <DataTableSkeleton rows={6} />
+                <TableBones
+                  rows={6}
+                  from="md"
+                  avatar
+                  columns={[88, 72, 96, 64]}
+                />
               </SkeletonRegion>
             ) : adminsError ? (
               <EmptyState
@@ -1374,28 +1363,18 @@ export function StaffList({
                                       today
                                     </span>
                                     {admin.recent_actions ? (
-                                      <>
-                                        <span aria-hidden="true">·</span>
-                                        <span>
-                                          <span className="font-medium tabular-nums text-foreground">
-                                            {admin.recent_actions}
-                                          </span>{" "}
-                                          recent
-                                        </span>
-                                      </>
+                                      <span>
+                                        <span className="font-medium tabular-nums text-foreground">
+                                          {admin.recent_actions}
+                                        </span>{" "}
+                                        recent
+                                      </span>
                                     ) : null}
                                   </span>
                                 </div>
                               </TableCell>
                               <TableCell className="px-4 py-4 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                                {new Date(admin.created_at).toLocaleDateString(
-                                  "en-US",
-                                  {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                  },
-                                )}
+                                {formatDate(admin.created_at)}
                               </TableCell>
                               <TableCell className="px-5 py-4">
                                 <div className="flex items-center justify-end">

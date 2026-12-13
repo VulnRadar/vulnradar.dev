@@ -103,8 +103,8 @@ describe("invoicePaymentIntentId", () => {
 describe("the billing code does not assert shapes over Stripe's types", () => {
   const ROOT = path.resolve(__dirname, "../../..");
   const FILES = [
-    "app/api/v3/billing/route.ts",
-    "app/api/v3/billing/verify/route.ts",
+    "app/api/internal/billing/route.ts",
+    "app/api/internal/billing/verify/route.ts",
     "app/api/v3/webhooks/stripe/route.ts",
   ];
 

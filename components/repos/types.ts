@@ -13,11 +13,13 @@ export interface GithubRepo {
   description: string | null;
 }
 
-/** One row of GET /api/v3/scan/github/history's grouped (no ?repo=) shape. */
+/** One row of GET /api/internal/scan/github/history's grouped (no ?repo=) shape. */
 export interface RepoScanSummary {
   repo: string;
   lastScan: {
     id: number;
+    /** The id v4 calls the scan by. Null for a scan saved a moment ago on this page. */
+    public_id: string | null;
     summary: ScanResult["summary"];
     findingsCount: number;
     duration: number;
@@ -33,9 +35,16 @@ export interface GithubScanOutcome {
   scanHistoryId: number | null;
   ref: string;
   filesScanned: number;
+  /** Files that passed the filters but did not fit the scan's size caps. */
   filesSkippedByCaps: number;
+  /** GitHub listed only part of the repo's tree, so some files were never
+   *  seen. False from a server that predates the field. */
+  treeTruncated: boolean;
   aiTokensUsed: number;
   aiReviewSkipped: boolean;
+  /** The skip was the user's saved AI key failing to decrypt. False from a
+   *  server that predates the field. */
+  aiReviewKeyUnreadable: boolean;
   /** AI is switched off in the account's settings, so no file was sent to a
    *  model. False from a server that predates the field. */
   aiReviewDisabled: boolean;

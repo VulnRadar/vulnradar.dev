@@ -20,6 +20,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import type { ProfileUser } from "@/components/profile/types";
 
 vi.mock("@/components/ui/dialog", () => {
@@ -48,6 +50,7 @@ const refreshAuthCache = vi.fn();
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: () => refreshAuthCache(),
   clearAuthCache: () => {},
+  useAuth: () => ({ me: null, isStaff: false }),
 }));
 
 const {
@@ -111,17 +114,19 @@ afterEach(() => {
 
 function renderTab(u: ProfileUser = user()) {
   return renderToStaticMarkup(
-    <ProfileGeneralTab
-      user={u}
-      loading={false}
-      error={null}
-      success={null}
-      setError={() => {}}
-      setSuccess={() => {}}
-      onTabChange={() => {}}
-      pendingChanges={{}}
-      setPendingChanges={() => {}}
-    />,
+    <NextIntlClientProvider locale="en" messages={CATALOG.en} timeZone="UTC">
+      <ProfileGeneralTab
+        user={u}
+        loading={false}
+        error={null}
+        success={null}
+        setError={() => {}}
+        setSuccess={() => {}}
+        onTabChange={() => {}}
+        pendingChanges={{}}
+        setPendingChanges={() => {}}
+      />
+    </NextIntlClientProvider>,
   );
 }
 
@@ -149,13 +154,13 @@ describe("the Personal details block", () => {
 
   it("has an Edit trigger that is a real button with a name and a 44px phone target", () => {
     const html = renderTab();
-    const trigger = html.match(
-      /<button[^>]*aria-label="Edit name and email"[^>]*>/,
-    );
-    expect(trigger).not.toBeNull();
-    // 44px on a phone (owner decision T12), 28px above it.
-    expect(trigger![0]).toContain("h-11 sm:h-7");
-    expect(trigger![0]).toContain('type="button"');
+    // The label is the visible text, as mocked (profile-general.html).
+    const end = html.indexOf("Edit name and email</button>");
+    expect(end).toBeGreaterThan(-1);
+    const trigger = html.slice(html.lastIndexOf("<button", end), end);
+    // 44px on a phone (owner decision T12).
+    expect(trigger).toContain("max-sm:h-11");
+    expect(trigger).toContain('type="button"');
   });
 });
 
@@ -376,7 +381,8 @@ describe("saveProfileDetails", () => {
     expect(out).toEqual({
       ok: true,
       message:
-        "Open the link we sent to ada@new.example to finish changing your email address.",
+        "We sent a confirmation link to ada@new.example. Your email changes once you open it.",
+      pendingEmail: "ada@new.example",
     });
   });
 
@@ -401,7 +407,8 @@ describe("saveProfileDetails", () => {
     expect(out).toEqual({
       ok: true,
       message:
-        "Your name was updated. Open the link we sent to ada@new.example to finish changing your email address.",
+        "Your name was updated. We sent a confirmation link to ada@new.example. Your email changes once you open it.",
+      pendingEmail: "ada@new.example",
     });
   });
 

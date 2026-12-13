@@ -6,7 +6,7 @@ import { ChevronDown, List, X } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { modalCloseChip } from "@/components/ui/modal-grammar";
 import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
-import { scrollBehavior } from "./scroll-behavior";
+import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 
 export interface AdminTocItem {
   /** Unique per list: it is this item's React key. Several items can point
@@ -82,8 +82,8 @@ export function AdminMobileTocTrigger({
         // themselves lifted by the same variable, so the two stay stacked.
         "lg:hidden fixed right-4 z-50 transition-[bottom] duration-200",
         raised
-          ? "bottom-[calc(6rem+var(--vr-cookie-h,0px))]"
-          : "bottom-[calc(1.5rem+var(--vr-cookie-h,0px))]",
+          ? "bottom-[calc(6rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(6rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))]"
+          : "bottom-[calc(1.5rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(1.5rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))]",
       )}
     >
       <button
@@ -115,6 +115,7 @@ export function AdminMobileTocTrigger({
 export function AdminMobileSectionTrigger({
   icon: Icon,
   label,
+  group,
   isOpen,
   onToggle,
   status,
@@ -122,6 +123,9 @@ export function AdminMobileSectionTrigger({
 }: {
   icon: LucideIcon;
   label: string;
+  /** The nav group the open section sits in, shown muted before the label so
+   *  a phone reads "People / Users" the way the desktop sidebar groups it. */
+  group?: string;
   isOpen: boolean;
   onToggle: () => void;
   /** Worst state across every section, so a phone shows a fault without the
@@ -154,7 +158,14 @@ export function AdminMobileSectionTrigger({
         {/* Section names come from nav.ts ("Trust & Safety", "Hosts & Shares"),
             so there is nothing unbounded here for an ellipsis to protect
             against. */}
-        <span className="text-sm font-medium text-foreground">{label}</span>
+        <span className="text-sm font-medium text-foreground">
+          {group && (
+            <span className="font-normal text-muted-foreground">
+              {group} /{" "}
+            </span>
+          )}
+          {label}
+        </span>
       </span>
       <span className="flex items-center gap-2 shrink-0">
         {status && (

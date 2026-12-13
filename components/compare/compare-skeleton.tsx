@@ -1,40 +1,91 @@
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import {
+  SkeletonBlock,
   SkeletonRegion,
-  SkeletonRows,
-} from "@/components/shared/skeleton-shapes";
+  SkeletonRow,
+} from "@/components/shared/skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/**
- * Five, matching CompareHostPicker's own ROW_COUNT. This drew four, so the
- * route transition's list was one row shorter than the list the picker draws
- * for the same wait, and the page grew by a row the moment ComparePage
- * mounted.
- */
-const HOST_ROW_COUNT = 5;
+/** The findings panel's placeholder rows: New, Fixed and a few of each. */
+const FINDING_ROWS = 6;
+/** The severity table has one row per level. */
+const SEVERITY_ROWS = 5;
 
 /**
- * Two exports over one shape. app/compare/loading.tsx renders before
- * ComparePage exists and needs the chrome; CompareDataSkeleton is the region
- * on its own, for anything rendering inside a shell that is already mounted.
+ * A picture of a finished comparison: the verdict panel, the severity table,
+ * the findings panel and the right rail, in the same order and at the same
+ * widths and row heights as the loaded diff, so nothing moves when it
+ * arrives. Each block carries the data-skeleton-section name its loaded twin
+ * does (compare-verdict, compare-severity-table, compare-findings-list,
+ * compare-rail).
  *
- * Only the host list is a placeholder here. ComparePage's title and its filter
- * field are static, and once the page is mounted CompareHostPicker draws its
- * own waiting state, so this file exists purely for the gap before the route's
- * JavaScript has arrived.
+ * Only the region that waits for data. The page's title and actions are
+ * static and stay on screen, so they are not drawn here.
  */
 export function CompareDataSkeleton() {
   return (
-    <SkeletonRegion label="Loading your scans" className="gap-6">
-      <Skeleton className="h-10 w-full max-w-sm" />
-      {/* The picker's container is softer than the shared default (border and
-          dividers at /50 over a card tint), so the placeholder matches it
-          rather than drawing a harder box that then lightens. */}
-      <SkeletonRows
-        rows={HOST_ROW_COUNT}
-        trailing={[4]}
-        className="border-border/50 bg-card/50 divide-border/50"
-      />
+    <SkeletonRegion label="Loading the comparison">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section
+            data-skeleton-section="verdict"
+            className="overflow-hidden rounded-xl border border-border bg-card"
+          >
+            <div className="flex items-center gap-4 px-4 py-4 sm:px-5">
+              <SkeletonBlock width={110} height={48} className="rounded-lg" />
+              <SkeletonBlock width="55%" height={18} />
+            </div>
+            <div className="grid gap-2.5 border-t border-border px-4 pb-3.5 pt-3 sm:px-5">
+              <SkeletonBlock width="30%" height={20} />
+              <SkeletonBlock width="100%" height={6} className="rounded-full" />
+              <SkeletonBlock width="70%" height={18} />
+            </div>
+          </section>
+
+          <section
+            data-skeleton-section="severity"
+            className="overflow-hidden rounded-xl border border-border bg-card"
+          >
+            <div className="border-b border-border px-4 py-3 sm:px-5">
+              <SkeletonBlock width={160} height={22} />
+            </div>
+            <div className="divide-y divide-transparent py-1">
+              {Array.from({ length: SEVERITY_ROWS }).map((_, i) => (
+                <SkeletonRow
+                  key={i}
+                  lineHeight={14}
+                  lines={["60%"]}
+                  className="px-4 py-2.5 sm:px-5"
+                />
+              ))}
+            </div>
+          </section>
+
+          <section
+            data-skeleton-section="findings"
+            className="overflow-hidden rounded-xl border border-border bg-card"
+          >
+            {Array.from({ length: FINDING_ROWS }).map((_, i) => (
+              <SkeletonRow
+                key={i}
+                lineHeight={16}
+                lines={[`${48 + ((i * 11) % 24)}%`]}
+                trailing={[56]}
+                className="px-4 py-2.5 sm:px-5"
+              />
+            ))}
+          </section>
+        </div>
+
+        <aside
+          data-skeleton-section="rail"
+          className="grid content-start gap-2.5 rounded-xl border border-border bg-card px-4 py-4 sm:px-5"
+        >
+          <SkeletonBlock width="40%" height={20} />
+          <SkeletonBlock width="100%" height={16} />
+          <SkeletonBlock width="100%" height={16} />
+        </aside>
+      </div>
     </SkeletonRegion>
   );
 }

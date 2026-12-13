@@ -10,8 +10,8 @@ import {
 } from "@/lib/auth/signed-envelope";
 
 /**
- * HMAC-signed OAuth state for the sign-up/sign-in providers (Google,
- * GitHub, Discord). Mirrors lib/auth/discord-state.ts (same HMAC
+ * HMAC-signed OAuth state for the sign-up/sign-in providers (GitHub,
+ * Discord). Mirrors lib/auth/discord-state.ts (same HMAC
  * construction, secret resolution and timing-safe compare, both from
  * lib/auth/signed-envelope.ts) but is a separate module on purpose: its
  * payload, lifetime and checks differ, and this file can change without
@@ -19,7 +19,7 @@ import {
  *
  * `purpose` distinguishes a fresh sign-in/sign-up (the default -- omitted
  * entirely, so every previously-issued state and every existing test still
- * decodes the same way) from Google/GitHub account-linking: an
+ * decodes the same way) from GitHub account-linking: an
  * already-logged-in user attaching a provider identity to their existing
  * account (app/api/v3/auth/oauth/[provider]/route.ts's `?action=link`,
  * completed in .../callback/route.ts). `userId` is only ever set for a
@@ -48,7 +48,7 @@ export interface OAuthStatePayload {
   /**
    * Present only for a flow other than plain sign-in/sign-up: `"link"`
    * attaches this provider's identity to the current session's account
-   * (Google/GitHub), `"github-connect"` is GitHub's separate repo-read
+   * (GitHub), `"github-connect"` is GitHub's separate repo-read
    * connection (app/api/v3/account/github/connect/) -- both share this
    * state format because GitHub OAuth Apps only accept ONE registered
    * callback URL (see the comment on GITHUB_CONNECT_SCOPE in

@@ -1,0 +1,143 @@
+/**
+ * What a badge token shows: the scan it resolves to, the values the badge can
+ * print from it, and the options saved with the badge. The public image
+ * (app/api/v3/badge/[token]) and the builder's preview
+ * (app/api/internal/badge/site) both call this, so the preview and the embed
+ * can never describe different scans.
+ */
+import pool from "@/lib/database/db";
+import {
+  getDangerScore,
+  getSafetyRating,
+  type SafetyRating,
+} from "@/lib/scanner/safety-rating";
+import { getSiteGrade, isSiteGrade } from "@/lib/scanner/site-grade";
+import type { Vulnerability } from "@/lib/scanner/types";
+import {
+  BADGE_SCAN_JOIN_SQL,
+  LIVE_BADGE_SQL,
+  LIVE_SHARE_LINK_SQL,
+} from "@/lib/shared/publishable-scan-sql";
+import { parseBadgeOptions, type BadgeOptions } from "./options";
+import type { BadgeData } from "./svg";
+
+const SAFETY_RATINGS: readonly SafetyRating[] = ["safe", "caution", "unsafe"];
+
+/**
+ * The values the scan stored in result_meta, never the findings: a row that
+ * stored them is drawn without detoasting and parsing its findings array.
+ * Rating and grade come out as text so a malformed value degrades to
+ * "recount from the findings" rather than throwing on a public image route.
+ */
+const BADGE_COLUMNS = `sh.id, sh.url, sh.scanned_at,
+       sh.result_meta->>'safetyRating' AS safety_rating,
+       sh.result_meta->>'siteGrade' AS site_grade,
+       sh.result_meta->'dangerScore' AS danger_score,
+       sh.result_meta->'checksRun' AS checks_run,
+       sh.result_meta->'scoreVersion' AS score_version`;
+
+interface BadgeRow {
+  id: number;
+  url: string;
+  scanned_at: string | Date;
+  safety_rating: string | null;
+  site_grade: string | null;
+  danger_score: unknown;
+  checks_run: unknown;
+  score_version: unknown;
+  /** Null for a per-scan share link, which has no host_badges row. */
+  options: unknown;
+  /** Only on the badge fallback: a 'global' badge landed on someone else's scan. */
+  foreign_scan?: boolean;
+}
+
+export type ResolvedBadge =
+  | { kind: "expired" }
+  | {
+      kind: "ok";
+      /** Null renders the legacy badge. */
+      options: BadgeOptions | null;
+      data: BadgeData & { status: SafetyRating; grade: string };
+      /** result_meta.scoreVersion of the scan; null predates version 2. */
+      scoreVersion: number | null;
+    };
+
+const num = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+
+export function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveBadge(tokenHash: string): Promise<ResolvedBadge> {
+  let result = await pool.query<BadgeRow>(
+    `SELECT ${BADGE_COLUMNS}, NULL::jsonb AS options
+     FROM scan_history sh
+     WHERE ${LIVE_SHARE_LINK_SQL}`,
+    [tokenHash],
+  );
+
+  // Not a per-scan share token: try the auto-updating host_badges token. It
+  // follows whichever publishable scan of its URL ran most recently BY DATE,
+  // not the best-ever result, so an embed keeps reflecting reality without
+  // the owner swapping the embed code. Scoped to the owner's own scans unless
+  // they opted into hb.scope = 'global' (lib/shared/publishable-scan-sql.ts).
+  if (result.rows.length === 0) {
+    result = await pool.query<BadgeRow>(
+      `SELECT ${BADGE_COLUMNS}, hb.options, sh.user_id <> hb.user_id AS foreign_scan
+       FROM ${BADGE_SCAN_JOIN_SQL}
+       WHERE ${LIVE_BADGE_SQL}
+       ORDER BY sh.scanned_at DESC
+       LIMIT 1`,
+      [tokenHash],
+    );
+  }
+
+  if (result.rows.length === 0) return { kind: "expired" };
+  const row = result.rows[0];
+
+  const parsed = row.options == null ? null : parseBadgeOptions(row.options);
+  const options = parsed?.ok ? parsed.options : null;
+
+  // A stranger's stored values leave out the findings they marked false
+  // positive. The report behind a global badge recounts their scan from its
+  // findings, so the colour, the grade and the risk do too (decision B5).
+  const foreign = row.foreign_scan === true;
+  const storedRating = foreign
+    ? undefined
+    : SAFETY_RATINGS.find((r) => r === row.safety_rating);
+  const storedGrade =
+    !foreign && isSiteGrade(row.site_grade) ? row.site_grade : null;
+  const storedRisk = foreign ? null : num(row.danger_score);
+  const wantsRisk = options?.parts.includes("risk") === true;
+
+  let findings: Vulnerability[] | null = null;
+  if (!storedRating || !storedGrade || (wantsRisk && storedRisk === null)) {
+    const legacy = await pool.query<{ findings: unknown }>(
+      `SELECT findings FROM scan_history WHERE id = $1`,
+      [row.id],
+    );
+    // Deleted between the two reads: no findings is not a clean A+.
+    if (legacy.rows.length === 0) return { kind: "expired" };
+    const raw = legacy.rows[0].findings;
+    findings = typeof raw === "string" ? JSON.parse(raw) : raw || [];
+  }
+
+  return {
+    kind: "ok",
+    options,
+    data: {
+      status: storedRating ?? getSafetyRating(findings ?? []),
+      grade: storedGrade ?? getSiteGrade(findings ?? []),
+      scannedAt: new Date(row.scanned_at).toISOString(),
+      dangerScore: storedRisk ?? (findings ? getDangerScore(findings) : null),
+      checksRun: num(row.checks_run),
+      host: hostOf(row.url),
+    },
+    scoreVersion: num(row.score_version),
+  };
+}

@@ -19,7 +19,7 @@
  */
 
 import pool from "@/lib/database/db";
-import type { ScanProgressHook, Vulnerability } from "./types";
+import type { ScanProgressHook, ScanTarget, Vulnerability } from "./types";
 import type { FailureKind } from "./failure-kinds";
 import { upsertHostReputation } from "./host-reputation";
 import {
@@ -551,9 +551,20 @@ export async function finalizeScanSuccess(
   // Skipped entirely for a scan the owner asked to keep private -- see
   // scan_history.is_public in instrumentation.ts. Fire-and-forget: never
   // blocks or fails the scan itself.
+  //
+  // Also skipped for a scan a person narrowed: categories picked by hand, or
+  // a target type they chose. Either sets findings aside, and anyone can scan
+  // any host as 'dns-only', so the host's public verdict would be whatever
+  // the last account to narrow it wanted (wholeScanSql in
+  // lib/shared/publishable-scan-sql.ts is the same rule for the readers). A
+  // type the classifier detected with high confidence still writes it.
   const url = result.rows[0]?.url;
   const isPublic = result.rows[0]?.is_public !== false;
-  if (applied && url && isPublic) {
+  const meta = data.resultMeta;
+  const narrowed =
+    "scanners" in meta ||
+    (meta.target as ScanTarget | undefined)?.source === "user";
+  if (applied && url && isPublic && !narrowed) {
     void upsertHostReputation({
       url,
       findings: data.findings as Vulnerability[],

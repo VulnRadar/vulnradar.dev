@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
@@ -8,6 +7,7 @@ import {
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
+import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
 const SECTIONS = [
   { id: "description-of-service", label: "1. Description of Service" },
@@ -162,17 +162,9 @@ export default async function TermsPage() {
         </p>
         <p className="text-xs">
           Technical reference: current limits are documented on the{" "}
-          <Link
-            href="/docs/rate-limits"
-            className="text-primary hover:underline"
-          >
-            Rate Limits
-          </Link>{" "}
-          page, and the endpoints themselves on the{" "}
-          <Link href="/docs/api" className="text-primary hover:underline">
-            API Reference
-          </Link>
-          .
+          <InlineLink href="/docs/rate-limits">Rate Limits</InlineLink> page,
+          and the endpoints themselves on the{" "}
+          <InlineLink href="/docs/api">API Reference</InlineLink>.
         </p>
       </LegalSection>
 
@@ -185,12 +177,9 @@ export default async function TermsPage() {
           logs are retained for {apiUsageDays} days. Data export requests are
           retained for {dataRequestDays} days. You may delete your account and
           all associated data at any time from your profile page; see the{" "}
-          <Link
-            href="/legal/privacy#data-retention"
-            className="text-primary hover:underline"
-          >
+          <InlineLink href="/legal/privacy#data-retention">
             Privacy Policy&apos;s Data Retention section
-          </Link>{" "}
+          </InlineLink>{" "}
           for the full list of retention windows.
         </p>
         <p className="font-semibold text-foreground">
@@ -295,11 +284,7 @@ export default async function TermsPage() {
       <LegalSection id="contact" title="15. Contact">
         <p>
           For questions about these Terms, please contact us at{" "}
-          <EmailLink
-            address={legalEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
           .

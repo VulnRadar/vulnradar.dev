@@ -1,35 +1,24 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import * as registry from "@/lib/api/route-registry";
 import {
   DOCUMENTED_SESSION_ONLY,
   INTERNAL_ANONYMOUS,
   INTERNAL_MAINTENANCE,
-  LEGACY_PUBLIC_API,
-  LEGACY_V3_TAILS,
   PERMALINKS,
   PREFIX,
   V4_ROUTES,
-  isLegacyPublicApi,
   matchTemplate,
   matchV4,
   resolveApiPath,
   type V4Route,
 } from "@/lib/api/route-registry";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
+import { readRouteMoves } from "../../_helpers/api-routes";
 
 const ALL_SUPPORTED = ["v3", "v4"] as const;
-
-/** The migration ratchet is a mutable array at runtime; tests that need the finished state empty it. */
-const legacyTails = LEGACY_V3_TAILS as string[];
-const savedTails = [...legacyTails];
-afterEach(() => {
-  legacyTails.splice(0, legacyTails.length, ...savedTails);
-});
-function finishMigration() {
-  legacyTails.length = 0;
-}
 
 const sample = (template: string) =>
   template.replace(/:(\w+)/g, (_, name: string) => `${name}-1`);
@@ -37,10 +26,17 @@ const sample = (template: string) =>
 describe("registry data", () => {
   it("has the counts the design fixes", () => {
     expect(V4_ROUTES).toHaveLength(19);
-    expect(PERMALINKS).toHaveLength(12);
+    expect(PERMALINKS).toHaveLength(13);
     expect(INTERNAL_ANONYMOUS).toHaveLength(25);
     expect(DOCUMENTED_SESSION_ONLY).toHaveLength(18);
-    expect(LEGACY_V3_TAILS).toHaveLength(158);
+    // Every non-permalink v3 file has moved, so no path is left to the
+    // 3.9.1 rules and the migration lists are gone.
+    const moved = Object.entries(readRouteMoves().moves).filter(
+      ([from, to]) => from !== to && from.startsWith("app/api/v3/"),
+    );
+    expect(moved).toHaveLength(158);
+    expect(Object.keys(registry)).not.toContain("LEGACY_V3_TAILS");
+    expect(Object.keys(registry)).not.toContain("LEGACY_PUBLIC_API");
   });
 
   it("carries no duplicate entries", () => {
@@ -49,8 +45,6 @@ describe("registry data", () => {
       permalinks: PERMALINKS.map((link) => link.template),
       anonymous: INTERNAL_ANONYMOUS.map((entry) => entry.template),
       documented: DOCUMENTED_SESSION_ONLY,
-      legacy: LEGACY_V3_TAILS,
-      legacyPublic: LEGACY_PUBLIC_API,
     };
     for (const [name, list] of Object.entries(lists)) {
       expect(new Set(list).size, name).toBe(list.length);
@@ -59,7 +53,6 @@ describe("registry data", () => {
 
   it("writes tail templates relative to their prefix and permalinks in full", () => {
     for (const route of V4_ROUTES) expect(route.template).toMatch(/^\/[^/]/);
-    for (const tail of LEGACY_V3_TAILS) expect(tail).toMatch(/^\/[^/]/);
     for (const entry of INTERNAL_ANONYMOUS) {
       expect(entry.template).toMatch(/^\/[^/]/);
       expect(entry.why.length).toBeGreaterThan(10);
@@ -258,17 +251,12 @@ describe("resolveApiPath: permalinks come first", () => {
     },
   );
 
-  it("is decided before the alias rules, in every migration state", () => {
-    for (const migrated of [false, true]) {
-      if (migrated) finishMigration();
-      expect(resolveApiPath("/api/v3/webhooks/stripe", false).kind).toBe(
-        "permalink",
-      );
-      expect(resolveApiPath("/api/v3/health", false).kind).toBe("permalink");
-      expect(resolveApiPath("/api/v3/openapi.json", true).kind).toBe(
-        "permalink",
-      );
-    }
+  it("is decided before the alias rules", () => {
+    expect(resolveApiPath("/api/v3/webhooks/stripe", false).kind).toBe(
+      "permalink",
+    );
+    expect(resolveApiPath("/api/v3/health", false).kind).toBe("permalink");
+    expect(resolveApiPath("/api/v3/openapi.json", true).kind).toBe("permalink");
   });
 
   it("is a permalink regardless of a Bearer header", () => {
@@ -322,14 +310,10 @@ describe("resolveApiPath: permalinks come first", () => {
   });
 
   it("never lets the badge token swallow its two session siblings", () => {
-    for (const migrated of [false, true]) {
-      if (migrated) finishMigration();
-      for (const sibling of ["scans", "site"]) {
-        const resolved = resolveApiPath(`/api/v3/badge/${sibling}`, false);
-        expect(resolved.kind, sibling).not.toBe("permalink");
-      }
+    for (const sibling of ["scans", "site"]) {
+      const resolved = resolveApiPath(`/api/v3/badge/${sibling}`, false);
+      expect(resolved.kind, sibling).not.toBe("permalink");
     }
-    finishMigration();
     expect(resolveApiPath("/api/v3/badge/scans", false)).toMatchObject({
       kind: "alias",
       target: "internal",
@@ -461,17 +445,7 @@ describe("resolveApiPath: /api/internal", () => {
   });
 });
 
-describe("resolveApiPath: /api/v3 while files have not moved", () => {
-  it("decides every real tail by the old rules", () => {
-    for (const tail of LEGACY_V3_TAILS) {
-      const path = `${PREFIX.V3}${sample(tail)}`;
-      expect(resolveApiPath(path, false), path).toEqual({
-        kind: "legacy-v3",
-        path,
-      });
-    }
-  });
-
+describe("resolveApiPath: /api/v3 paths that are not routes", () => {
   it("aliases a tail that is not a real route to internal, where the catch-all answers", () => {
     expect(resolveApiPath("/api/v3/nothing", false)).toMatchObject({
       kind: "alias",
@@ -481,7 +455,7 @@ describe("resolveApiPath: /api/v3 while files have not moved", () => {
     });
   });
 
-  it("does not treat a longer path under a legacy tail as that tail", () => {
+  it("does not treat a longer path under a route as that route", () => {
     expect(resolveApiPath("/api/v3/scan/crawl/discover/x", false).kind).toBe(
       "alias",
     );
@@ -491,9 +465,8 @@ describe("resolveApiPath: /api/v3 while files have not moved", () => {
   });
 });
 
-describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
+describe("resolveApiPath: /api/v3 aliases", () => {
   it("sends a public tail to its v4 path, keeping path parameters", () => {
-    finishMigration();
     expect(
       resolveApiPath("/api/v3/history/abc123/report", false),
     ).toMatchObject({
@@ -513,7 +486,6 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
   });
 
   it("answers every v4 template through its alias", () => {
-    finishMigration();
     for (const route of V4_ROUTES) {
       if (route.template === "/openapi.json") continue;
       const resolved = resolveApiPath(
@@ -530,7 +502,6 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
   });
 
   it("splits auth/me on the Bearer header", () => {
-    finishMigration();
     expect(resolveApiPath("/api/v3/auth/me", true)).toMatchObject({
       target: "v4",
       to: "/api/v4/auth/me",
@@ -543,7 +514,6 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
   });
 
   it("keeps finding-types on the alias with its sunset exemption", () => {
-    finishMigration();
     const resolved = resolveApiPath("/api/v3/finding-types", false);
     expect(resolved.kind === "alias" && resolved.route?.sunsetExempt).toBe(
       true,
@@ -551,7 +521,6 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
   });
 
   it("does not let history/:id swallow the internal history routes", () => {
-    finishMigration();
     for (const tail of [
       "/history/abc/delete",
       "/history/abc/dns",
@@ -569,7 +538,6 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
   });
 
   it("sends everything else to internal, and flags the documented session-only ones", () => {
-    finishMigration();
     expect(resolveApiPath("/api/v3/admin/backup", true)).toMatchObject({
       target: "internal",
       to: "/api/internal/admin/backup",
@@ -584,7 +552,6 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
   });
 
   it("never turns the Stripe webhook into the webhooks/:id alias", () => {
-    finishMigration();
     expect(resolveApiPath("/api/v3/webhooks/stripe", false).kind).toBe(
       "permalink",
     );
@@ -596,28 +563,16 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
   });
 
   it("preserves a percent-encoded segment untouched", () => {
-    finishMigration();
     expect(resolveApiPath("/api/v3/host/ex%20ample.com", false)).toMatchObject({
       to: "/api/internal/host/ex%20ample.com",
     });
   });
 });
 
-describe("the legacy public list", () => {
-  it("is the prefix test the 3.9.1 middleware applied", () => {
-    expect(isLegacyPublicApi("/api/v3/auth/login")).toBe(true);
-    expect(isLegacyPublicApi("/api/v3/host/example.com/trend")).toBe(true);
-    // The prefix is over-broad on purpose; the exact internal list is not.
-    expect(isLegacyPublicApi("/api/v3/badge/scans")).toBe(true);
-    expect(isLegacyPublicApi("/api/v3/scan")).toBe(false);
-    expect(isLegacyPublicApi("/api/v3/history")).toBe(false);
-    expect(isLegacyPublicApi("/api/v3/auth/me")).toBe(false);
-  });
-
-  // PUBLIC_PATHS holds pages only now, so the registry is the only copy.
-  // tests/repo/public-surface-diff.test.ts compares it with the 3.9.1 list.
-  it("is the only copy: PUBLIC_PATHS has no API entry left", () => {
-    expect(LEGACY_PUBLIC_API.length).toBeGreaterThan(0);
+describe("the public list", () => {
+  // PUBLIC_PATHS holds pages only, and the registry decides every API path:
+  // tests/repo/public-surface-diff.test.ts compares the result with 3.9.1.
+  it("leaves PUBLIC_PATHS with no API entry", () => {
     expect(PUBLIC_PATHS.filter((entry) => entry.startsWith("/api/"))).toEqual(
       [],
     );

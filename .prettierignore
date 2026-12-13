@@ -33,3 +33,8 @@ package-lock.json
 # ~250 KB to ~450 KB of a file the server parses on boot and no human reads.
 lib/ai/*.md
 lib/ai/*.json
+
+# Written by the docs compiler and the docs table snapshot test in their own
+# layout; CI regenerates both and diffs them, so Prettier must leave them alone.
+public/docs-search-index.json
+scripts/knowledge/docs-generated-tables.json

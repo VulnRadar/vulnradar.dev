@@ -117,6 +117,98 @@ const fixtures: DetectorFixtures = {
       cookies: ["session=abc; Path=/; Secure", "theme=dark; Secure"],
       expect: "skip",
     },
+    {
+      description:
+        "regression: a locale cookie without Secure is not a session to hijack",
+      cookies: ["locale=en; Path=/", "consent=1; Path=/"],
+      expect: "skip",
+    },
+    {
+      description: "a script writing a session cookie with no Secure fires",
+      body: "<script>document.cookie = 'session=' + id + '; path=/';</script>",
+      expect: "fire",
+      evidenceIncludes: '"session"',
+    },
+    {
+      description:
+        "regression: a Secure written by some other statement does not cover this write",
+      body: "<script>other = 'a; Secure';\ndocument.cookie = 'session=' + id;</script>",
+      expect: "fire",
+    },
+    {
+      description: "a session cookie write that sets Secure does not fire",
+      body: "<script>document.cookie = 'session=' + id + '; Secure';</script>",
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: `token` as a variable in a conversion cookie is not a session cookie",
+      body: "<script>document.cookie = 'loggedConversion=' + token;</script>",
+      expect: "skip",
+    },
+  ],
+
+  // Fixture ids IC1/IC2 are from the engine-content-code research.
+  "insecure-crypto": [
+    {
+      description: "IC1: the canonical bad code, the name before the call",
+      body: "<script>var token = Math.random().toString(36).slice(2);</script>",
+      expect: "fire",
+      evidenceIncludes: "Math.random",
+    },
+    {
+      description: "the name after the call",
+      body: "<script>nonce = Math.random();</script>",
+      expect: "fire",
+    },
+    {
+      description: "camelCase and snake_case names count",
+      body: "<script>var authToken = Math.random(); var session_id = Math.random();</script>",
+      expect: "fire",
+    },
+    {
+      description: "MD5 of a password fires",
+      body: "<script>var h = CryptoJS.MD5(password).toString();</script>",
+      expect: "fire",
+      evidenceIncludes: "MD5",
+    },
+    {
+      description: "SHA1 of a secret fires",
+      body: "<script>var h = SHA1(secret);</script>",
+      expect: "fire",
+      evidenceIncludes: "SHA-1",
+    },
+    {
+      // Shopify's one-line script: the call, then a keydown handler 685
+      // characters later. `.*` ran across all of it.
+      description:
+        "IC2: Math.random() with the word key hundreds of characters away on one line",
+      body: `<script>var id=Array.from(Array(32),(()=>Math.random().toString(36)[2])).join('');${" ".repeat(
+        685,
+      )}document.addEventListener('keydown',function(e){});</script>`,
+      expect: "skip",
+    },
+    {
+      description: "jitter for an animation beside a keydown handler",
+      body: "<script>el.style.left = Math.random() * 10 + 'px'; window.onkeydown = go;</script>",
+      expect: "skip",
+    },
+    {
+      description: "a bare 'key' is not a secret word",
+      body: "<script>var key = Math.random();</script>",
+      expect: "skip",
+    },
+    {
+      description: "`author` and `tokenizer` are not `auth` or `token`",
+      body: "<script>var author = Math.random(); var tokenizer = SHA1(x);</script>",
+      expect: "skip",
+    },
+    {
+      description:
+        "a secret named 400 characters before the call is out of range",
+      body: `<script>var password = 1;${" ".repeat(400)}var y = Math.random();</script>`,
+      expect: "skip",
+    },
   ],
   "code-csp-missing-trusted-types": [
     {
@@ -350,6 +442,59 @@ const fixtures: DetectorFixtures = {
       body: "<script>el1.innerHTML = DOMPurify.sanitize(c.html); el2.innerHTML = DOMPurify.sanitize(c.html2);</script>",
       expect: "skip",
     },
+    {
+      description: "IH1: one assignment from location.hash fires on its own",
+      body: "<script>d.innerHTML = location.hash.slice(1);</script>",
+      expect: "fire",
+      evidenceIncludes: "URL, storage or a message",
+    },
+    {
+      description: "a value assigned from the URL one hop earlier is tainted",
+      body: "<script>var q = new URLSearchParams(location.search).get('q');\nbox.innerHTML = q;</script>",
+      expect: "fire",
+      evidenceIncludes: "URL, storage or a message",
+    },
+    {
+      description:
+        "IH2: one value the page sets to its own constant markup does not fire",
+      body: "<script>var tpl = '<b>hi</b>'; a.innerHTML = tpl; b.innerHTML = tpl;</script>",
+      expect: "skip",
+    },
+    {
+      description: "a literal start does not hide a tainted value after it",
+      body: "<script>d.innerHTML = '<p>' + location.hash;</script>",
+      expect: "fire",
+      evidenceIncludes: "URL, storage or a message",
+    },
+    {
+      description: "a tainted value on the line after the = is still read",
+      body: "<script>d.innerHTML =\n  location.hash;</script>",
+      expect: "fire",
+      evidenceIncludes: "URL, storage or a message",
+    },
+    {
+      description: "a literal-only markup string is not an input",
+      body: "<script>a.innerHTML = '<b>x</b>'; b.innerHTML = '<i>y</i>';</script>",
+      expect: "skip",
+    },
+    {
+      description: "a comparison is not an assignment",
+      body: "<script>if (a.innerHTML == x && b.innerHTML == y) go();</script>",
+      expect: "skip",
+    },
+    {
+      // Judge.me / Shopify vendor inline code on nullkommawein.de: a bundled
+      // blob (one long line) writing a style tag's own css.
+      description:
+        "untainted writes inside a vendor-shaped blob do not fire, a tainted one does",
+      body: `<script>/*! lib v1.2.3 */${"var a=1;".repeat(700)}s.innerHTML=theme.css;t.innerHTML=other.css;</script>`,
+      expect: "skip",
+    },
+    {
+      description: "a tainted write inside a vendor-shaped blob still fires",
+      body: `<script>/*! lib v1.2.3 */${"var a=1;".repeat(700)}s.innerHTML=location.hash;</script>`,
+      expect: "fire",
+    },
   ],
 
   "outerhtml-xss-sink": [
@@ -380,6 +525,127 @@ const fixtures: DetectorFixtures = {
     {
       description: "setAttribute with on-handler",
       body: "<html><body><script>el.setAttribute('onclick', 'do(' + x + ')');</script></body></html>",
+      expect: "fire",
+    },
+    {
+      description: "an on-handler set to a literal does not fire",
+      body: "<script>el.setAttribute('onclick', 'go()');</script>",
+      expect: "skip",
+    },
+    {
+      // comsky.ai/chat: the link is rebuilt from its own href plus a code.
+      description:
+        "SA1: href set from a value the page built itself does not fire",
+      body: "<script>a.addEventListener('click',function(){var next = withReferral(href, code);\nanchor.setAttribute('href', next);});</script>",
+      expect: "skip",
+    },
+    {
+      description: "SA2: href set from a query parameter fires",
+      body: "<script>var next = new URLSearchParams(location.search).get('next');\nlink.setAttribute('href', next);</script>",
+      expect: "fire",
+      evidenceIncludes: "URL, storage or a message",
+    },
+    {
+      description: "href set straight from location.hash fires",
+      body: "<script>link.setAttribute('href', location.hash.slice(1));</script>",
+      expect: "fire",
+    },
+    {
+      description:
+        "SA3: a lazy-loader swapping data-src into src does not fire",
+      body: "<script>img.setAttribute('src', img.getAttribute('data-src'));</script>",
+      expect: "skip",
+    },
+    {
+      description: "an image receiver is skipped even when its src is tainted",
+      body: "<script>thumbImg.setAttribute('src', location.hash.slice(1));</script>",
+      expect: "skip",
+    },
+    {
+      description:
+        "an on-handler set from a computed value inside a vendor blob",
+      body: `<script>/*! lib v1.2.3 */${"var a=1;".repeat(700)}el.setAttribute('onclick', 'do(' + x + ')');</script>`,
+      expect: "skip",
+    },
+  ],
+
+  "code-window-open-without-noopener": [
+    {
+      description: "WO1: a cross-origin window.open with no features fires",
+      body: "<script>window.open('https://other.example/x');</script>",
+      expect: "fire",
+    },
+    {
+      description: "a link built at run time fires",
+      body: "<script>window.open(url, '_blank');</script>",
+      expect: "fire",
+    },
+    {
+      description: "WO2: an unrelated rel=noopener link does not hide the call",
+      body: '<a href="https://a.example" target="_blank" rel="noopener">a</a><script>window.open("https://other.example/x");</script>',
+      expect: "fire",
+    },
+    {
+      description:
+        "a call with a parenthesis in its first argument is read whole",
+      body: "<script>window.open(build(a, b) + '/x', '_blank');</script>",
+      expect: "fire",
+    },
+    {
+      description: "noopener in the features string does not fire",
+      body: "<script>window.open('https://other.example/x', '_blank', 'noopener,noreferrer');</script>",
+      expect: "skip",
+    },
+    {
+      description: "noopener on a different call does not cover this one",
+      body: "<script>window.open('https://a.example/', '_blank', 'noopener'); window.open('https://b.example/', '_blank');</script>",
+      expect: "fire",
+    },
+    {
+      description: "a blank window to write into does not fire",
+      body: "<script>var w = window.open('', '_blank'); w.document.write(html);</script>",
+      expect: "skip",
+    },
+    {
+      description: "about:blank does not fire",
+      body: "<script>window.open('about:blank');</script>",
+      expect: "skip",
+    },
+    {
+      description: "WO3: a same-origin path does not fire",
+      body: "<script>window.open('/print/42', '_blank');</script>",
+      expect: "skip",
+    },
+    {
+      description: "the page's own host does not fire",
+      url: "https://example.com/p",
+      body: "<script>window.open('https://example.com/print');</script>",
+      expect: "skip",
+    },
+    {
+      description: "opener cleared on the next statement does not fire",
+      body: "<script>var w = window.open('https://other.example/x'); w.opener = null;</script>",
+      expect: "skip",
+    },
+    {
+      description: "_self replaces this window, so nothing is handed over",
+      body: "<script>window.open('https://other.example/x', '_self');</script>",
+      expect: "skip",
+    },
+    {
+      description:
+        "a features string written as a template over two lines is read",
+      body: "<script>window.open('https://other.example/x', '_blank', `width=600,\nheight=400`);</script>",
+      expect: "fire",
+    },
+    {
+      description: "a features string held in a variable cannot be read",
+      body: "<script>window.open('https://other.example/x', '_blank', FEATURES);</script>",
+      expect: "skip",
+    },
+    {
+      description: "a call in an inline handler attribute is read",
+      body: "<button onclick=\"window.open('https://other.example/x')\">go</button>",
       expect: "fire",
     },
   ],
@@ -703,5 +969,23 @@ describe("code detectors ignore documentation examples", () => {
       .filter(([, fn]) => fn("https://example.com/", headers, live))
       .map(([id]) => id);
     expect(fired.length).toBeGreaterThan(0);
+  });
+});
+
+describe("sink detectors stay linear on a page of repeated sinks", () => {
+  const headers = new Headers({ "content-type": "text/html" });
+  const page = (unit: string) =>
+    `<html><body><script>${unit.repeat(20000)}</script></body></html>`;
+
+  it.each([
+    ["innerhtml-xss-sink", "a.innerHTML = b;\n"],
+    ["unsafe-setattribute", "a.setAttribute('href', b);\n"],
+    ["code-window-open-without-noopener", "window.open(u, '_blank');"],
+    ["insecure-crypto", "x = Math.random(); "],
+    ["insecure-crypto", "MD5(x); "],
+  ])("%s reads %j without a pass per occurrence", (id, unit) => {
+    const started = performance.now();
+    detectors[id]("https://example.com/", headers, page(unit));
+    expect(performance.now() - started).toBeLessThan(1500);
   });
 });

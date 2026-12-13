@@ -20,6 +20,14 @@ import { cn } from "@/lib/ui/utils";
  * Use `line="inherit"` when the flex row is itself the text element, so the
  * icon takes that element's own font-size and line-height.
  *
+ * A heading is the case this matters most for. Name the heading's own size in
+ * `line` (base for the panel heading, lg for a panel-group heading, xl and 2xl
+ * for the page and marketing titles) and the icon is centred on that heading's
+ * first line: the icon box is one line of the heading tall and `items-center`
+ * puts the glyph in the middle of it, so it cannot sit high against the text
+ * the way a bare svg beside an `h2` did (the Invitations mail icon). Do not
+ * wrap the icon in a span of your own to get this.
+ *
  * The default is the pairing the old `mt-0.5` was tuned for, so a call site
  * that was already correct stays pixel-identical. What changes is the two
  * cases it could never handle: text at a different size, and a row set to
@@ -51,8 +59,12 @@ const LINE_BOX = {
   relaxed: "text-sm leading-relaxed",
   /** 16px text, 24px line. Section intros, card headings. */
   base: "text-base",
-  /** 18px text, 28px line. A panel heading with an icon beside it. */
+  /** 18px text, 28px line. A panel-group heading with an icon beside it. */
   lg: "text-lg",
+  /** 20px text, 28px line. A sub-page title (the Tier B H1) with an icon. */
+  xl: "text-xl",
+  /** 24px text, 32px line. A marketing section title with an icon. */
+  "2xl": "text-2xl",
 } as const;
 
 const ICON_BOX = {
@@ -76,7 +88,10 @@ export function LeadingIcon({
   className?: string;
 }) {
   return (
-    <span aria-hidden className={cn("icon-lead", LINE_BOX[line], className)}>
+    <span
+      aria-hidden
+      className={cn("icon-lead items-center", LINE_BOX[line], className)}
+    >
       <Icon className={ICON_BOX[size]} />
     </span>
   );

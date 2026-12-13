@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/shared/info-hint";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { cn } from "@/lib/ui/utils";
@@ -153,8 +154,17 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     };
   }, [reloadKey]);
 
+  // Every handler starts from a clean page. The banners belong to the parent
+  // and outlive the action that raised them, so a failed add followed by a
+  // good one left both on screen, contradicting each other.
+  function clearBanners() {
+    setError(null);
+    setSuccess(null);
+  }
+
   async function handleAddDomain() {
     if (!newDomain.trim()) return;
+    clearBanners();
     setAdding(true);
     try {
       const res = await fetch(API.DOMAINS, {
@@ -202,9 +212,9 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
 
   async function handleVerifyNow(domain: DomainItem) {
     setVerifyingId(domain.id);
-    setError(null);
+    clearBanners();
     try {
-      const res = await fetch(`${API.DOMAINS}/${domain.id}/verify`, {
+      const res = await fetch(API.DOMAIN_VERIFY(domain.id), {
         method: "POST",
       });
       const data = await res.json();
@@ -249,9 +259,10 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     domain: DomainItem,
     teamId: number | null,
   ): Promise<string | null> {
+    clearBanners();
     setAssigningTeamId(domain.id);
     try {
-      const res = await fetch(`${API.DOMAINS}/${domain.id}`, {
+      const res = await fetch(API.DOMAIN(domain.id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teamId }),
@@ -286,9 +297,10 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
    * reason so the confirmation stays open and shows it.
    */
   async function handleStopSharing(domain: DomainItem, teamName: string) {
+    clearBanners();
     let res: Response;
     try {
-      res = await fetch(`${API.DOMAINS}/${domain.id}`, {
+      res = await fetch(API.DOMAIN(domain.id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teamId: null }),
@@ -312,6 +324,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
 
   async function handleDelete() {
     if (!deleteTarget) return;
+    clearBanners();
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -340,16 +353,26 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       <div className="min-w-0">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Verified domains
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Verified domains
+          </h2>
+          <InfoHint label="About domain verification" size="lg">
+            <span className="block">
+              A verified domain is required before Active Probing (real
+              SQLi/XSS/SSTI canary payloads submitted to the target) can run
+              against it.
+            </span>
+            {teams.assignable.length > 0 && (
+              <span className="mt-2 block">
+                Assign one to a team and your teammates can probe it too,
+                without each proving the domain themselves.
+              </span>
+            )}
+          </InfoHint>
+        </div>
         <p className="text-sm text-muted-foreground mt-0.5 max-w-prose leading-relaxed">
-          Prove you control a domain by publishing a DNS TXT record. Verifying a
-          domain covers every subdomain under it, and is required before Active
-          Probing (real SQLi/XSS/SSTI canary payloads submitted to the target)
-          can run against it.
-          {teams.assignable.length > 0 &&
-            " Assign one to a team and your teammates can probe it too, without each proving the domain themselves."}
+          Prove you control a domain by publishing a DNS TXT record.
         </p>
       </div>
 

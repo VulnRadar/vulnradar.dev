@@ -8,6 +8,7 @@ import {
   useMemo,
 } from "react";
 import useSWR, { mutate as swrMutate } from "swr";
+import type { UiState } from "@/lib/account/ui-state";
 import { API } from "@/lib/config/client-constants";
 import {
   isStaffRole,
@@ -34,13 +35,16 @@ export interface MeResponse {
   isImpersonating: boolean;
   totpEnabled: boolean;
   twoFactorMethod: string | null;
-  /** False for an account created through Google, GitHub or Discord that
+  /** False for an account created through GitHub or Discord (or Google,
+   *  before 4.0) that
    *  never set a password: its security changes confirm with a mailed code
    *  (components/shared/email-step-up.tsx) instead of a password. */
   hasPassword: boolean;
   role: string;
   avatarUrl: string | null;
   onboardingCompleted: boolean;
+  /** Tours, tour hints and the getting-started list (lib/account/ui-state.ts). */
+  uiState: UiState;
   backupCodesInvalid: boolean;
   /** Account-level "scans are private by default" setting (Profile ->
    *  Privacy). Seeds the pre-scan "Keep this scan private" toggle's
@@ -54,10 +58,6 @@ export interface MeResponse {
   /** Whole avatar URL from the users row (the Discord sign-in flow). Only
    *  one of these two is ever set for a given account. */
   discordAvatarUrl: string | null;
-  googleId: string | null;
-  googleEmail: string | null;
-  googleName: string | null;
-  googleAvatarUrl: string | null;
   githubId: string | null;
   githubEmail: string | null;
   githubName: string | null;

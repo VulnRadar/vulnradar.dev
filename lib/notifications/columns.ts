@@ -33,6 +33,7 @@ export const NOTIFICATION_COLUMNS = {
   severity_alerts: "email_regression_alert",
   schedules: "email_schedules",
   posture_digest: "email_posture_digest",
+  cert_expiry: "email_cert_expiry",
   api_keys: "email_api_keys",
   api_usage_alerts: "email_api_limit_warning",
   webhooks: "email_webhooks",
@@ -43,6 +44,7 @@ export const NOTIFICATION_COLUMNS = {
   team_changes: "email_team_changes",
   product_updates: "email_product_updates",
   tips_guides: "email_tips_guides",
+  reminders: "email_reminders",
 } as const;
 
 export type NotificationType = keyof typeof NOTIFICATION_COLUMNS;
@@ -82,7 +84,8 @@ export const ALWAYS_ON_COLUMNS: ReadonlySet<NotificationColumn> =
 /**
  * Columns that start OFF for an account that never chose.
  *
- * Mirrors `DEFAULT false` in lib/database/schema/01-core.mjs.
+ * Mirrors `DEFAULT false` in lib/database/schema/01-core.mjs and the later
+ * ALTERs in 02-features.mjs.
  * tests/lib/notifications/columns.test.ts reads the DDL and fails when this
  * list and the schema disagree, which is the check that was missing when the
  * copies drifted.
@@ -235,10 +238,15 @@ export const PREFERENCE_COPY: Readonly<
     description:
       "A periodic summary across every site you have scanned: new critical and high findings, and whether your open count is going up or down.",
   },
+  email_cert_expiry: {
+    label: "Certificate expiry",
+    description:
+      "A TLS certificate on a site you watch is close to expiring. The warnings stop once it is renewed.",
+  },
   email_api_keys: {
     label: "API key activity",
     description:
-      "A key was created or revoked, or one of yours is close to expiring.",
+      "A key was created or revoked, or one of yours is close to expiring. Also the notice that API v3 is being retired, when a key of yours still calls it.",
   },
   email_api_limit_warning: {
     label: "Approaching API limits",
@@ -277,6 +285,11 @@ export const PREFERENCE_COPY: Readonly<
   email_tips_guides: {
     label: "Tips and guides",
     description: "Occasional tips on getting more out of VulnRadar.",
+  },
+  email_reminders: {
+    label: "Reminders",
+    description:
+      "One reminder a week after your first scan, only if you are not watching a site yet, and one note if you have not been back in a while.",
   },
 };
 

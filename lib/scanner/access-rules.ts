@@ -2,12 +2,18 @@
 import { BlockList, isIP } from "node:net";
 import pool from "@/lib/database/db";
 import { APP_NAME } from "@/lib/config/constants";
+import {
+  OWNER_BLOCK_DESCRIPTION_PREFIX,
+  type AccessRefusalCode,
+} from "./access-refusal";
 
 export interface AccessRuleCheckResult {
   allowed: boolean;
   reason?: string;
   ruleType?: "blacklist" | "whitelist";
   matchedValue?: string;
+  /** Which kind of rule refused, the only part safe to show anyone. */
+  refusal?: AccessRefusalCode;
 }
 
 // (normalizeDomain removed in cleanup; access-rules.ts now uses external normalization)
@@ -263,7 +269,7 @@ export async function checkAccessRules(
     // matches, the URL is blocked regardless of any whitelist.
     const blacklistResult = await pool.query(
       `
-      SELECT value, value_type, reason
+      SELECT value, value_type, reason, description
       FROM access_rules
       WHERE rule_type = 'blacklist'
         AND is_active = true
@@ -290,6 +296,11 @@ export async function checkAccessRules(
           `This ${rule.value_type === "ip" ? "IP address" : "URL/domain"} has been blocked.`,
         ruleType: "blacklist",
         matchedValue: rule.value,
+        refusal: String(rule.description ?? "").startsWith(
+          OWNER_BLOCK_DESCRIPTION_PREFIX,
+        )
+          ? "BLOCKED_BY_OWNER"
+          : "BLOCKED_BY_ADMIN",
       };
       writeRuleCache(cacheKey, blocked);
       return blocked;
@@ -329,6 +340,7 @@ export async function checkAccessRules(
           allowed: false,
           reason: "Target is not on the active whitelist.",
           ruleType: "whitelist",
+          refusal: "NOT_ON_ALLOWLIST",
         };
         writeRuleCache(cacheKey, notListed);
         return notListed;
@@ -355,6 +367,7 @@ export async function checkAccessRules(
       reason:
         "Access rules temporarily unavailable; scans are blocked until the issue is resolved.",
       ruleType: "blacklist",
+      refusal: "RULES_UNAVAILABLE",
     };
   }
 }

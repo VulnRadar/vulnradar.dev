@@ -592,3 +592,58 @@ describe("checkAccessRulesMultiple", () => {
     expect(mockQuery).toHaveBeenCalledTimes(4);
   });
 });
+
+describe("checkAccessRules: which kind of rule refused", () => {
+  it("names an admin blocklist rule BLOCKED_BY_ADMIN", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          value: "admin.example.com",
+          value_type: "url",
+          reason: "Abuse report",
+          description: "Added by staff",
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const result = await checkAccessRules("https://admin.example.com/");
+    expect(result.refusal).toBe("BLOCKED_BY_ADMIN");
+  });
+
+  it("names a verified owner's block BLOCKED_BY_OWNER", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          value: "owned.example.com",
+          value_type: "url",
+          reason: "We run our own scans",
+          description: "Blocked by the verified owner of owned.example.com.",
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const result = await checkAccessRules("https://owned.example.com/");
+    expect(result.refusal).toBe("BLOCKED_BY_OWNER");
+  });
+
+  it("names a target missing from an active allowlist NOT_ON_ALLOWLIST", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 1 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const result = await checkAccessRules("https://elsewhere.example.com/");
+    expect(result.refusal).toBe("NOT_ON_ALLOWLIST");
+  });
+
+  it("names a rules lookup that failed RULES_UNAVAILABLE, still refusing", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockQuery.mockRejectedValueOnce(new Error("connection terminated"));
+
+    const result = await checkAccessRules("https://example.com/");
+    expect(result.allowed).toBe(false);
+    expect(result.refusal).toBe("RULES_UNAVAILABLE");
+    logged.mockRestore();
+  });
+});

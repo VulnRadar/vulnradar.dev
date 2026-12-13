@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is fake.",
+  "url": "https://www.example.test/.env",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "bodyFile": "body.txt"
+}

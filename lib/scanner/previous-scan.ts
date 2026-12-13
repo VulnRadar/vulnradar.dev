@@ -19,6 +19,10 @@ import pool from "@/lib/database/db";
 import type { Vulnerability } from "./types";
 import { remapFindingKey } from "./finding-id-remap";
 import { scanUrlLookupForms } from "./scan-identity";
+import {
+  readCheckOverrides,
+  type CheckOverrideSnapshot,
+} from "./check-overrides";
 
 export interface PreviousScan {
   id: number;
@@ -26,6 +30,16 @@ export interface PreviousScan {
   url: string;
   /** With every id in the form the scanner produces now. */
   findings: Vulnerability[];
+  /** ISO time it ran, so a "since" line can name the day. */
+  scannedAt?: string;
+  /** The admin check overrides it ran under (result_meta.checkOverrides). */
+  checkOverrides: CheckOverrideSnapshot;
+  /**
+   * Ids (today's form) of the findings its target type set aside
+   * (result_meta.notApplicable). Not in `findings`, but not absent either: a
+   * later scan graded as a website that finds them again has not regressed.
+   */
+  notApplicableIds: Set<string>;
 }
 
 /**
@@ -61,6 +75,15 @@ export function currentFindingId(
  * The most recent other completed scan of this site for this user, or null
  * when there is none. `excludeScanId` is the scan being finalised, so a scan
  * never diffs against itself.
+ *
+ * A crawl's per-page rows are not candidates (crawl_parent_id IS NOT NULL).
+ * They carry the same url as the crawl they belong to for its start page and
+ * are written in the same instant, so a crawl's own start-page row was the
+ * newest completed scan of its URL when the crawl finalised: every crawl
+ * diffed against itself, every host-level high finding counted as new, and the
+ * regression email and the scan.regressed webhook fired on every crawl,
+ * including every CI --crawl run. A crawl is now compared with the previous
+ * crawl (its tracker row), a single scan with the previous single scan.
  */
 export async function getPreviousCompletedScan(
   userId: number,
@@ -71,11 +94,13 @@ export async function getPreviousCompletedScan(
     id: number;
     url: string;
     findings: unknown;
+    scanned_at: Date | string | null;
+    result_meta: unknown;
   }>(
-    `SELECT id, url, findings FROM scan_history
+    `SELECT id, url, findings, scanned_at, result_meta FROM scan_history
      WHERE user_id = $1 AND url = ANY($2::text[]) AND id != $3
-       AND status = 'completed'
-     ORDER BY scanned_at DESC
+       AND status = 'completed' AND crawl_parent_id IS NULL
+     ORDER BY scanned_at DESC, id DESC
      LIMIT 1`,
     [userId, urlForms(url), excludeScanId],
   );
@@ -85,13 +110,40 @@ export async function getPreviousCompletedScan(
     typeof row.findings === "string" ? JSON.parse(row.findings) : row.findings;
   const stored = Array.isArray(raw) ? (raw as Vulnerability[]) : [];
   const storedUrl = typeof row.url === "string" ? row.url : url;
+  const scannedAt =
+    row.scanned_at instanceof Date
+      ? row.scanned_at.toISOString()
+      : typeof row.scanned_at === "string"
+        ? row.scanned_at
+        : undefined;
+  const meta =
+    typeof row.result_meta === "string"
+      ? safeParse(row.result_meta)
+      : row.result_meta;
+  const setAside = (meta as { notApplicable?: unknown } | null)?.notApplicable;
   return {
     id: row.id,
     url: storedUrl,
+    ...(scannedAt ? { scannedAt } : {}),
+    checkOverrides: readCheckOverrides(meta),
+    notApplicableIds: new Set(
+      (Array.isArray(setAside) ? setAside : [])
+        .map((entry) => (entry as { finding?: Vulnerability } | null)?.finding)
+        .filter((f): f is Vulnerability => !!f && typeof f === "object")
+        .map((f) => currentFindingId(f, storedUrl)),
+    ),
     findings: stored.map((f) => {
       if (!f || typeof f !== "object") return f;
       const id = currentFindingId(f, storedUrl);
       return id === f.id ? f : { ...f, id };
     }),
   };
+}
+
+function safeParse(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

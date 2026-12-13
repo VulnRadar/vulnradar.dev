@@ -7,12 +7,16 @@
  * and split the links people have already shared. The language comes from the
  * reader instead, in this order:
  *
- *   1. the signed-in account's saved setting (mirrored into the cookie below
- *      when it is set, and when a session starts, so rendering never needs a
- *      database round trip),
- *   2. this browser's cookie, for a visitor who is not signed in,
- *   3. the Accept-Language header the browser sends,
- *   4. English.
+ *   1. this browser's cookie. The account's saved setting reaches rendering
+ *      only through it: signing in copies the setting into the cookie
+ *      (lib/auth/auth.ts) and the language route writes both when it is
+ *      changed, so a render never waits on a database round trip. The
+ *      consequence is that a change made on one device shows on another at its
+ *      next sign-in, not before. Work with no request behind it (an email, a
+ *      ticket reply) reads the account's own setting instead, through
+ *      getUserLocale in translate.ts,
+ *   2. the Accept-Language header the browser sends,
+ *   3. English.
  *
  * Pure, and free of next-intl, so the negotiation is testable on its own and
  * usable from the email sender, which has no request behind it.
@@ -105,11 +109,9 @@ export function negotiateLocale(acceptLanguage: string | null): Locale {
 
 /** The locale to render in, given what this request carries. */
 export function resolveLocale(input: {
-  saved?: string | null;
   cookie?: string | null;
   acceptLanguage?: string | null;
 }): Locale {
-  if (isLocale(input.saved)) return input.saved;
   if (isLocale(input.cookie)) return input.cookie;
   return negotiateLocale(input.acceptLanguage ?? null);
 }

@@ -8,8 +8,11 @@
  *   - runtime-config -> resolves the per-lookup timeout from the shipped
  *     registry default, so no real DB connection is attempted.
  *
- * The module-level correlation cache + fingerprint side channel are cleared
- * before each test via the exported test-only reset helper.
+ * The correlation cache is cleared before each test via the exported
+ * test-only reset helper. The lookup rules themselves (eligibility, cache key,
+ * distro cap, NVD paging) are tested in tests/lib/scanner/inventory/; these
+ * tests hold the module's own contract: its signatures, the stored shape and
+ * the `source` strings.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -33,8 +36,7 @@ import {
   fingerprintSoftware,
   correlateSoftwareCves,
   analyzeSoftwareInventory,
-  recordSoftwareFingerprint,
-  readSoftwareFingerprint,
+  mergeSoftwareFingerprints,
   __resetSoftwareInventoryForTests,
   type SoftwareItem,
 } from "@/lib/scanner/software-inventory";
@@ -79,10 +81,14 @@ function stubFetch(nvd?: () => Response) {
   return fn;
 }
 
+/** An item as the engine reports one it is sure of: confident, with an exact version when it has one. */
 function item(partial: Partial<SoftwareItem> & { name: string }): SoftwareItem {
   return {
     category: "server",
     source: "Server header",
+    confidence: 99,
+    evidence: ["header server"],
+    ...(partial.version ? { versionKind: "exact" as const } : {}),
     ...partial,
   };
 }
@@ -104,11 +110,12 @@ describe("fingerprintSoftware", () => {
   it("reads a server product + version out of the Server header", () => {
     const h = new Headers({ Server: "nginx/1.18.0" });
     const items = fingerprintSoftware(h, "", "https://example.com");
-    expect(items).toContainEqual({
-      name: "nginx",
+    expect(items.find((i) => i.name === "nginx")).toMatchObject({
       version: "1.18.0",
+      versionKind: "exact",
       category: "server",
       source: "Server header",
+      evidence: ["header server"],
     });
   });
 
@@ -126,11 +133,19 @@ describe("fingerprintSoftware", () => {
   it("reads a language + version out of X-Powered-By", () => {
     const h = new Headers({ "X-Powered-By": "PHP/8.1.2" });
     const items = fingerprintSoftware(h, "", "https://example.com");
-    expect(items).toContainEqual({
-      name: "PHP",
+    expect(items.find((i) => i.name === "PHP")).toMatchObject({
       version: "8.1.2",
       category: "language",
       source: "X-Powered-By header",
+    });
+  });
+
+  it("names a header the way stored rows already spell it", () => {
+    const h = new Headers({ "X-AspNet-Version": "4.0.30319" });
+    const items = fingerprintSoftware(h, "", "https://example.com");
+    expect(items.find((i) => i.name === "ASP.NET")).toMatchObject({
+      version: "4.0.30319",
+      source: "X-AspNet-Version header",
     });
   });
 
@@ -150,8 +165,7 @@ describe("fingerprintSoftware", () => {
       body,
       "https://example.com",
     );
-    expect(items).toContainEqual({
-      name: "WordPress",
+    expect(items.find((i) => i.name === "WordPress")).toMatchObject({
       version: "6.1",
       category: "cms",
       source: "meta generator",
@@ -308,6 +322,62 @@ describe("fingerprintSoftware", () => {
     expect(items.some((i) => i.name === "GitHub Pages")).toBe(true);
   });
 
+  it("reports the distro that built a Server banner", () => {
+    const items = fingerprintSoftware(
+      new Headers({ Server: "Apache/2.4.41 (Ubuntu)" }),
+      "",
+      "https://example.com",
+    );
+    expect(items.find((i) => i.name === "Apache HTTP Server")).toMatchObject({
+      version: "2.4.41",
+      patchedBy: "Ubuntu",
+    });
+  });
+
+  it("lists a script osv-check recognizes once, with its version and both kinds of evidence", () => {
+    const items = fingerprintSoftware(
+      new Headers(),
+      `<script src="/js/jquery-3.4.1.min.js"></script>`,
+      "https://example.com/",
+    );
+    const jquery = items.filter((i) => i.name === "jQuery");
+    expect(jquery).toHaveLength(1);
+    expect(jquery[0]).toMatchObject({
+      version: "3.4.1",
+      versionKind: "exact",
+      category: "library",
+      source: "script src",
+    });
+    expect(jquery[0].evidence).toEqual(
+      expect.arrayContaining(["script src", "asset /js/jquery-3.4.1.min.js"]),
+    );
+  });
+
+  it("never carries a cookie value in an item", () => {
+    const value = "eyJpdiI6" + "q".repeat(56);
+    const items = fingerprintSoftware(
+      new Headers({ "Set-Cookie": `laravel_session=${value}; path=/` }),
+      "",
+      "https://example.com",
+    );
+    expect(items.some((i) => i.name === "Laravel")).toBe(true);
+    expect(JSON.stringify(items)).not.toContain(value);
+  });
+
+  it("puts what runs the site before what loads on it", () => {
+    const items = fingerprintSoftware(
+      new Headers({ Server: "nginx/1.18.0" }),
+      `<meta name="generator" content="WordPress 6.4.2">
+       <script src="https://cdn.usefathom.com/script.js"></script>`,
+      "https://example.com/",
+    );
+    const names = items.map((i) => i.name);
+    expect(names.indexOf("WordPress")).toBeLessThan(names.indexOf("nginx"));
+    expect(names.indexOf("nginx")).toBeLessThan(
+      names.indexOf("Fathom Analytics"),
+    );
+  });
+
   it("detects a backend framework from a Set-Cookie name", () => {
     const laravel = fingerprintSoftware(
       new Headers({ "Set-Cookie": "laravel_session=abc; path=/; httponly" }),
@@ -425,6 +495,45 @@ describe("correlateSoftwareCves: NVD", () => {
   });
 });
 
+describe("correlateSoftwareCves: what the engine is unsure of is listed, not looked up", () => {
+  it("an item with no confidence, as a stored row from before the engine has", async () => {
+    const fetchMock = stubFetch(() => nvdVulnerable([{ id: "CVE-x" }]));
+    const result = await correlateSoftwareCves("https://example.com", [
+      {
+        name: "nginx",
+        version: "1.18.0",
+        category: "server",
+        source: "Server header",
+      },
+    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result!.inventory.items[0]).toMatchObject({
+      name: "nginx",
+      source: "Server header",
+    });
+    expect(result!.inventory.items[0].cveStatus).toBeUndefined();
+  });
+
+  it("a likely detection, or a version that is not exact", async () => {
+    const fetchMock = stubFetch(() => nvdVulnerable([{ id: "CVE-x" }]));
+    const result = await correlateSoftwareCves("https://example.com", [
+      item({ name: "nginx", version: "1.18.0", confidence: 75 }),
+      item({
+        name: "Drupal",
+        version: "10",
+        versionKind: "major",
+        category: "cms",
+        source: "meta generator",
+      }),
+    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result!.inventory.items.map((e) => e.source)).toEqual([
+      "Server header",
+      "meta generator",
+    ]);
+  });
+});
+
 // ── CVE correlation: OSV path ───────────────────────────────────────────────
 
 describe("correlateSoftwareCves: OSV", () => {
@@ -484,14 +593,14 @@ describe("correlateSoftwareCves: OSV", () => {
 // ── Cache reuse ─────────────────────────────────────────────────────────────
 
 describe("correlateSoftwareCves: cache", () => {
-  it("caches per host+item: a second correlation makes no new network call", async () => {
+  it("caches per product and version: a second host on the same release makes no new network call", async () => {
     const fetchMock = stubFetch(() =>
       nvdVulnerable([{ id: "CVE-2021-23017", score: 9.4 }]),
     );
     await correlateSoftwareCves("https://example.com", [
       item({ name: "nginx", version: "1.18.0" }),
     ]);
-    await correlateSoftwareCves("https://example.com", [
+    await correlateSoftwareCves("https://example.org", [
       item({ name: "nginx", version: "1.18.0" }),
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -524,9 +633,9 @@ describe("correlateSoftwareCves: lookup cap", () => {
       item({ name: "Apache Tomcat", version: "9.0.0" }),
       item({ name: "OpenSSL", version: "1.1.1", category: "runtime" }),
       item({ name: "PHP", version: "8.0.0", category: "language" }),
-      item({ name: "Microsoft IIS", version: "10.0" }),
+      item({ name: "TYPO3", version: "9.5.0", category: "cms" }),
       item({ name: "WordPress", version: "6.0", category: "cms" }),
-      item({ name: "Drupal", version: "9.0", category: "cms" }),
+      item({ name: "Drupal", version: "9.5.0", category: "cms" }),
       item({ name: "gunicorn", version: "20.0.0" }), // 9th (OSV) - over the cap
     ];
     const result = await correlateSoftwareCves("https://example.com", items);
@@ -603,43 +712,92 @@ describe("analyzeSoftwareInventory", () => {
   });
 });
 
-// ── Fingerprint side channel (crawl path) ───────────────────────────────────
+// ── Merging page fingerprints (crawl path) ──────────────────────────────────
 
-describe("software fingerprint side channel", () => {
-  it("merges fingerprints recorded across pages of the same host", () => {
-    recordSoftwareFingerprint("example.com", [
-      item({ name: "nginx", version: "1.18.0" }),
+describe("mergeSoftwareFingerprints", () => {
+  it("merges fingerprints from several pages of one crawl", () => {
+    const merged = mergeSoftwareFingerprints([
+      [item({ name: "nginx", version: "1.18.0" })],
+      [
+        item({
+          name: "PHP",
+          version: "8.1.2",
+          category: "language",
+          source: "X-Powered-By header",
+        }),
+      ],
     ]);
-    recordSoftwareFingerprint("example.com", [
-      item({
-        name: "PHP",
-        version: "8.1.2",
-        category: "language",
-        source: "X-Powered-By header",
-      }),
-    ]);
-    const merged = readSoftwareFingerprint("example.com");
-    expect(merged?.map((i) => i.name).sort()).toEqual(["PHP", "nginx"]);
+    expect(merged.map((i) => i.name).sort()).toEqual(["PHP", "nginx"]);
   });
 
   it("prefers a versioned entry over a versionless one for the same software", () => {
-    recordSoftwareFingerprint("example.com", [
-      item({ name: "WordPress", category: "cms", source: "wp-content markup" }),
+    const merged = mergeSoftwareFingerprints([
+      [
+        item({
+          name: "WordPress",
+          category: "cms",
+          source: "wp-content markup",
+        }),
+      ],
+      [
+        item({
+          name: "WordPress",
+          version: "6.1",
+          category: "cms",
+          source: "meta generator",
+        }),
+      ],
     ]);
-    recordSoftwareFingerprint("example.com", [
-      item({
-        name: "WordPress",
-        version: "6.1",
-        category: "cms",
-        source: "meta generator",
-      }),
-    ]);
-    const merged = readSoftwareFingerprint("example.com");
     expect(merged).toHaveLength(1);
-    expect(merged![0].version).toBe("6.1");
+    expect(merged[0].version).toBe("6.1");
   });
 
-  it("returns undefined for a host with no recorded fingerprint", () => {
-    expect(readSoftwareFingerprint("nothing.example.com")).toBeUndefined();
+  it("keeps the higher confidence and every page's evidence", () => {
+    const merged = mergeSoftwareFingerprints([
+      [
+        item({
+          name: "Laravel",
+          category: "framework",
+          source: "Set-Cookie",
+          confidence: 40,
+          evidence: ["cookie XSRF-TOKEN"],
+        }),
+      ],
+      [
+        item({
+          name: "Laravel",
+          category: "framework",
+          source: "Set-Cookie",
+          confidence: 95,
+          evidence: ["cookie laravel_session"],
+        }),
+      ],
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].confidence).toBe(95);
+    expect(merged[0].evidence).toEqual([
+      "cookie laravel_session",
+      "cookie XSRF-TOKEN",
+    ]);
+  });
+
+  it("drops the least important rows first when a crawl finds more than the cap", () => {
+    const libraries = Array.from({ length: 45 }, (_, i) =>
+      item({
+        name: `lib-${String(i).padStart(2, "0")}`,
+        category: "library",
+        source: "page markup",
+      }),
+    );
+    const merged = mergeSoftwareFingerprints([
+      libraries,
+      [item({ name: "WordPress", category: "cms", source: "meta generator" })],
+    ]);
+    expect(merged).toHaveLength(40);
+    expect(merged[0].name).toBe("WordPress");
+  });
+
+  it("returns nothing for a crawl whose pages detected nothing", () => {
+    expect(mergeSoftwareFingerprints([[], []])).toEqual([]);
   });
 });

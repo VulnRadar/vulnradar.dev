@@ -10,7 +10,7 @@ import {
 import {
   makeCookieStore,
   makeHeaderStore,
-} from "../app/api/v3/auth/_test-harness";
+} from "../app/api/internal/auth/_test-harness";
 
 /**
  * The per-address sign-in lock under a parallel burst, against real Postgres.
@@ -76,7 +76,7 @@ const { loginLockKey, lockedDeviceKey, loginLockAlertKey } =
   await import("@/lib/auth/login-lock");
 const { rateLimitIpKey } = await import("@/lib/api/request-utils");
 const { DEVICE_TRUST_COOKIE_NAME } = await import("@/lib/config/constants");
-const { POST: login } = await import("@/app/api/v3/auth/login/route");
+const { POST: login } = await import("@/app/api/internal/auth/login/route");
 
 const PASSWORD = "Correct-Horse-Battery-92!";
 // RATE_LIMIT_LOGIN_ATTEMPTS 5 per 15 minutes, set below; the account bucket

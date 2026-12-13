@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { MessageSquare, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,12 +39,11 @@ export function HistoryNotes({ notes, isOwner, onSave }: HistoryNotesProps) {
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-muted-foreground" />
-          <h3 className="text-sm font-medium text-foreground">Notes</h3>
-        </div>
+    <section aria-label="Notes" className="px-4 py-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          Notes
+        </h2>
         {isOwner && (
           <Button
             variant="ghost"
@@ -77,7 +76,7 @@ export function HistoryNotes({ notes, isOwner, onSave }: HistoryNotesProps) {
           onClose={() => setEditing(false)}
         />
       )}
-    </div>
+    </section>
   );
 }
 

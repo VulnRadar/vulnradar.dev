@@ -59,7 +59,7 @@ describe("consumeTotpStep", () => {
 
 describe("one copy of the rule", () => {
   const sources = [
-    "app/api/v3/auth/2fa/verify/route.ts",
+    "app/api/internal/auth/2fa/verify/route.ts",
     "lib/auth/staff-step-up.ts",
   ];
 

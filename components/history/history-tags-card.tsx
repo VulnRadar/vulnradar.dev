@@ -1,6 +1,5 @@
 "use client";
 
-import { Tag } from "lucide-react";
 import { ScanTags } from "./scan-tags";
 import type { ScanTag, TagMutationResult } from "./history-types";
 
@@ -16,10 +15,9 @@ interface HistoryTagsCardProps {
 }
 
 /**
- * Tags as a "More about this host" row, matching HistoryNotes' bordered-card
- * treatment (icon + label header, content below) instead of the cramped
- * pill row that used to sit directly under the URL on every result-detail
- * view. Shared by app/history/page.tsx, components/scanner/dashboard-results.tsx,
+ * Tags as a section of the result's Notes tab, under a plain heading, instead
+ * of the cramped pill row that used to sit directly under the URL on every
+ * result-detail view. It draws no card of its own: the Notes panel is the card. Shared by app/history/page.tsx, components/scanner/dashboard-results.tsx,
  * and app/shared/[token]/page.tsx.
  */
 export function HistoryTagsCard({
@@ -32,11 +30,10 @@ export function HistoryTagsCard({
   if (readOnly && tags.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="mb-3 flex items-center gap-2">
-        <Tag className="h-4 w-4 text-muted-foreground" aria-hidden />
-        <h3 className="text-sm font-medium text-foreground">Tags</h3>
-      </div>
+    <section aria-label="Tags" className="px-4 py-4">
+      <h2 className="mb-3 text-base font-semibold tracking-tight text-foreground">
+        Tags
+      </h2>
       <ScanTags
         scanId={scanId}
         tags={tags}
@@ -45,6 +42,6 @@ export function HistoryTagsCard({
         readOnly={readOnly}
         revealOnHover={false}
       />
-    </div>
+    </section>
   );
 }

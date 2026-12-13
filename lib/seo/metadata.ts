@@ -4,11 +4,13 @@ import {
   APP_URL,
   APP_DESCRIPTION,
   SEO_OG_IMAGE,
+  SEO_OG_IMAGE_ALT,
   SEO_OG_IMAGE_WIDTH,
   SEO_OG_IMAGE_HEIGHT,
   SEO_TWITTER_HANDLE,
   SEO_LOCALE,
 } from "@/lib/config/constants";
+import { pageAlternates } from "@/lib/seo/alternates";
 
 /**
  * Trim a string to `max` characters on a word boundary, adding an ellipsis when
@@ -32,7 +34,17 @@ interface PageSeoOptions {
   keywords?: string[];
   /** Set for authenticated or tokenised pages that must stay out of search. */
   noIndex?: boolean;
-  /** Overrides the configured social card. */
+  /**
+   * Leave the hreflang set off. For a URL variant that is kept out of search
+   * by an X-Robots-Tag header rather than by its metadata (the ?redirect=
+   * forms of /login and /signup), since only an indexable page carries one.
+   */
+  omitLanguages?: boolean;
+  /**
+   * Overrides the configured social card. A page that passes one has a card
+   * that draws its own title, so its alt is the full title. The default card
+   * draws the wordmark and a sample report instead, and says so in its alt.
+   */
   image?: string;
   type?: "website" | "article";
   publishedTime?: string;
@@ -66,17 +78,22 @@ export function pageMetadata({
   path,
   keywords,
   noIndex = false,
-  image = SEO_OG_IMAGE,
+  image,
   type = "website",
   publishedTime,
   isSectionRoot = false,
   absoluteTitle = false,
+  omitLanguages = false,
 }: PageSeoOptions): Metadata {
   const url = `${APP_URL}${path}`;
   // The root layout applies a "%s | <app>" template, so `title` here is the
   // page part only. Social cards do not inherit that template, so they get
   // the full string.
   const fullTitle = absoluteTitle ? title : `${title} | ${APP_NAME}`;
+  const card = {
+    url: image ?? SEO_OG_IMAGE,
+    alt: image === undefined ? SEO_OG_IMAGE_ALT : fullTitle,
+  };
 
   return {
     // `default` is still passed through the root template, so it stays the
@@ -88,14 +105,11 @@ export function pageMetadata({
         : title,
     description,
     ...(keywords?.length ? { keywords } : {}),
-    // Self-referencing hreflang with an x-default. Every language is served
-    // at this one URL (the locale comes from a cookie or Accept-Language, and
-    // Googlebot sends neither), so the English page is the only version a
-    // crawler sees and the right fallback for everyone else. No other
-    // language is listed because none has a URL of its own to list.
-    alternates: noIndex
-      ? { canonical: url }
-      : { canonical: url, languages: { en: url, "x-default": url } },
+    // The hreflang set is the one the sitemap carries too (lib/seo/alternates.ts).
+    alternates:
+      noIndex || omitLanguages
+        ? { canonical: url }
+        : { canonical: url, languages: pageAlternates(path) },
     robots: noIndex
       ? { index: false, follow: false, nocache: true }
       : {
@@ -118,10 +132,10 @@ export function pageMetadata({
       locale: SEO_LOCALE,
       images: [
         {
-          url: image,
+          url: card.url,
           width: SEO_OG_IMAGE_WIDTH,
           height: SEO_OG_IMAGE_HEIGHT,
-          alt: fullTitle,
+          alt: card.alt,
           type: "image/png",
         },
       ],
@@ -133,7 +147,7 @@ export function pageMetadata({
       description,
       // Omit the handle rather than emitting an empty tag when unconfigured.
       ...(SEO_TWITTER_HANDLE ? { site: SEO_TWITTER_HANDLE } : {}),
-      images: [image],
+      images: [card],
     },
   };
 }

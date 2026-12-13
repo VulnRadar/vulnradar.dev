@@ -1,0 +1,198 @@
+{
+  "cluster": "ui-refresh-tools",
+  "routes": [
+    {
+      "path": "/compare",
+      "auth": "user",
+      "seed": "Two hosts with two or more completed scans each, one of them shop.example.test with four scans, one failed and one incomplete.",
+      "states": [
+        {
+          "name": "host picker",
+          "open": null,
+          "mockup": "compare-host-picker.html"
+        },
+        {
+          "name": "scan picker",
+          "open": "[data-tour='compareHostRow']",
+          "mockup": "compare-pick-start.html"
+        }
+      ]
+    },
+    {
+      "path": "/compare?a={scanIdA}&b={scanIdB}",
+      "auth": "user",
+      "seed": "{scanIdA} and {scanIdB} are the public ids of two scans of one host with new, fixed, severity-changed and unchanged findings, so every group of the diff is present.",
+      "states": [
+        {
+          "name": "diff",
+          "open": null,
+          "mockup": "compare.html"
+        },
+        {
+          "name": "export and link menu",
+          "open": "button[aria-haspopup='menu']",
+          "mockup": "compare-menu-export.html"
+        },
+        {
+          "name": "unchanged shown",
+          "open": "[data-skeleton-section='findings'] button[aria-expanded='false']",
+          "mockup": "compare-unchanged-expanded.html"
+        }
+      ]
+    },
+    {
+      "path": "/repos",
+      "auth": "user",
+      "seed": "A connected GitHub account with six selected repos, four of them scanned (one clean) and two never scanned.",
+      "states": [
+        {
+          "name": "list",
+          "open": null,
+          "mockup": "repos.html"
+        },
+        {
+          "name": "status filter",
+          "open": "button[aria-label='Filter repositories by scan status']",
+          "mockup": "repos-filter-status.html"
+        },
+        {
+          "name": "sort menu",
+          "open": "button[aria-label='Sort repositories']",
+          "mockup": "repos-sort-menu.html"
+        },
+        {
+          "name": "select repositories dialog",
+          "open": "[data-skeleton-section='rail'] button:first-of-type",
+          "mockup": "repos-select-dialog.html"
+        },
+        {
+          "name": "scan running",
+          "open": "[data-skeleton-section='scan-panel'] [data-primary-action]",
+          "mockup": "repos-scanning.html"
+        }
+      ]
+    },
+    {
+      "path": "/repos?repo=kettle-labs%2Fcheckout-service",
+      "auth": "user",
+      "seed": "The checkout-service repo with three scans on record, the latest with one critical and six findings in total.",
+      "states": [
+        {
+          "name": "timeline",
+          "open": null,
+          "mockup": "repos-detail.html"
+        },
+        {
+          "name": "scan open",
+          "open": "[data-skeleton-section='timeline'] button:first-of-type",
+          "mockup": "repos-detail-clean.html"
+        }
+      ]
+    },
+    {
+      "path": "/badge",
+      "auth": "user",
+      "seed": "Five scans of five hosts with ratings clean, caution and unsafe, one of them with a badge already issued, a sixth host old-scale.test whose only public scan predates score version 2, and a seventh host private-only.test whose scans are all private. The states marked after need that state reached first, because the page has no URL for a selection or a draft.",
+      "states": [
+        {
+          "name": "nothing selected",
+          "open": null,
+          "mockup": "badge-empty.html"
+        },
+        {
+          "name": "scan selected",
+          "open": "[data-skeleton-section='scan-list'] button[aria-pressed]",
+          "mockup": "badge.html"
+        },
+        {
+          "name": "turn this badge off",
+          "open": "[data-skeleton-section='settings'] [data-primary-action]",
+          "mockup": "badge-turn-off-confirm.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "preset grade and date",
+          "open": "button[data-badge-preset='grade-date']",
+          "mockup": "badge-preset-grade-date.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "preset status",
+          "open": "button[data-badge-preset='status']",
+          "mockup": "badge-preset-status.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "label host",
+          "open": "label[data-badge-option='label:host']",
+          "mockup": "badge-label-host.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "style flat",
+          "open": "label[data-badge-option='style:flat']",
+          "mockup": "badge-style-flat.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "style minimal",
+          "open": "label[data-badge-option='style:minimal']",
+          "mockup": "badge-style-minimal.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "style compact",
+          "open": "label[data-badge-option='style:compact']",
+          "mockup": "badge-style-compact.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "size large",
+          "open": "label[data-badge-option='size:large']",
+          "mockup": "badge-unsaved.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "theme light",
+          "open": "label[data-badge-option='theme:light']",
+          "mockup": "badge-theme-light.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "theme auto",
+          "open": "label[data-badge-option='theme:auto']",
+          "mockup": "badge-theme-light.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "save bar dirty",
+          "open": "label[data-badge-option='style:flat']",
+          "mockup": "badge-unsaved.html",
+          "after": "scan selected"
+        },
+        {
+          "name": "saved",
+          "open": "section[aria-label='Unsaved changes'] button:last-of-type",
+          "mockup": "badge-unsaved.html",
+          "after": "save bar dirty"
+        },
+        {
+          "name": "graded on the old scale",
+          "open": "[data-skeleton-section='scan-list'] button[data-url^='https://old-scale.test']",
+          "mockup": "badge.html"
+        },
+        {
+          "name": "no publishable scan",
+          "open": "[data-skeleton-section='scan-list'] button[data-url^='https://private-only.test']",
+          "mockup": "badge-private-scan.html"
+        },
+        {
+          "name": "discard changes on switch",
+          "open": "[data-skeleton-section='scan-list'] button[aria-pressed='false']",
+          "mockup": "badge-unsaved.html",
+          "after": "save bar dirty"
+        }
+      ]
+    }
+  ]
+}

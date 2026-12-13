@@ -58,6 +58,7 @@ export async function buildTemplateCorpus(
       ...(await e.emailVerificationEmail(
         "Sam",
         "https://vulnradar.dev/verify-email?token=6f1c0b9e4a2d",
+        "en",
       )),
     },
     { name: "emailVerified", ...e.emailVerifiedEmail("Sam") },
@@ -69,6 +70,7 @@ export async function buildTemplateCorpus(
         "https://vulnradar.dev/forgot-password",
       ),
     },
+    { name: "addressInUseNotice", ...e.addressInUseNoticeEmail() },
     {
       name: "passwordReset",
       ...e.passwordResetEmail(
@@ -168,7 +170,7 @@ export async function buildTemplateCorpus(
       ...e.webhookDeliveryFailedEmail("https://hooks.example.dev/services/T0", {
         firstStatus: 500,
         retryStatus: null,
-        manageUrl: "https://vulnradar.dev/profile?tab=webhooks",
+        manageUrl: "https://vulnradar.dev/alerts",
       }),
     },
 
@@ -276,6 +278,44 @@ export async function buildTemplateCorpus(
       }),
     },
 
+    // Lifecycle
+    {
+      name: "watchReminder",
+      ...e.watchReminderEmail(
+        {
+          host: "shop.example.dev",
+          url: "https://shop.example.dev/",
+          grade: "C",
+          scanCount: 4,
+          criticalCount: 1,
+          highCount: 2,
+        },
+        "https://vulnradar.dev/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F",
+      ),
+    },
+    {
+      name: "dormantNote",
+      ...e.dormantNoteEmail(
+        {
+          host: "app.example.dev",
+          url: "https://app.example.dev/",
+          grade: "B",
+          scannedAt: WHEN,
+        },
+        "https://vulnradar.dev/dashboard?url=https%3A%2F%2Fapp.example.dev%2F",
+      ),
+    },
+    {
+      name: "certExpiry",
+      ...e.certExpiryEmail("shop.example.dev", "2026-09-15T12:00:00.000Z", 7),
+    },
+    {
+      name: "googleRemovedNotice",
+      ...e.googleRemovedNoticeEmail(
+        "https://vulnradar.dev/login?notice=google_removed&email=sam%40example.com",
+      ),
+    },
+
     // Teams
     {
       name: "teamInvite",
@@ -356,6 +396,7 @@ export async function buildTemplateCorpus(
         amountCents: 1200,
         currency: "usd",
         nextAttempt: "4 September 2026",
+        secondFailureCancels: true,
       }),
     },
     {

@@ -4,7 +4,7 @@ import { describeIntegration, createUser } from "./_db";
 import {
   makeCookieStore,
   makeHeaderStore,
-} from "../app/api/v3/auth/_test-harness";
+} from "../app/api/internal/auth/_test-harness";
 
 /**
  * Staff SSO sign-in against the real schema.

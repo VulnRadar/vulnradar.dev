@@ -11,6 +11,7 @@ import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { API, APP_URL, TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 import { getAllChecks, SEO_CATEGORIES } from "@/lib/seo/checks-content";
+import { LOCALES, LOCALE_ENGLISH_NAMES } from "@/lib/i18n/config";
 
 const llms = await getLlms().text();
 const full = await getLlmsFull().text();
@@ -40,6 +41,17 @@ describe.each([
         new RegExp(`^${guideCount} (checks )?with a fix guide`),
       );
     }
+  });
+
+  it("names all six languages, and says the documentation is in English", () => {
+    expect(LOCALES).toHaveLength(6);
+    const section = text.slice(text.indexOf("## Languages"));
+    expect(section.startsWith("## Languages")).toBe(true);
+    for (const locale of LOCALES) {
+      expect(section, locale).toContain(LOCALE_ENGLISH_NAMES[locale]);
+    }
+    expect(section).toMatch(/documentation[^.]*in English/i);
+    expect(section).toContain("one URL");
   });
 
   it("does not claim a page for every check", () => {

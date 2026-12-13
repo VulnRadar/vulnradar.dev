@@ -8,7 +8,8 @@
  * "this row was last written 20 hours ago" into "that worker has stopped".
  *
  * The interval is the one the worker actually arms with (the boot default
- * from lib/config/config-values.ts), not a copy of its number.
+ * from lib/config/config-values.ts, or the lifecycle mail constants), not a
+ * copy of its number.
  * tests/lib/admin/worker-registry.test.ts reads every createFailureEscalator
  * call in lib/ and fails if one is missing here, so a seventh worker cannot
  * be added without appearing in the panel.
@@ -21,6 +22,10 @@ import {
   CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
   CONFIG_STALE_SCAN_SWEEP_INTERVAL_MS,
 } from "@/lib/config/config-values";
+import {
+  CERT_EXPIRY_INTERVAL_MS,
+  LIFECYCLE_MAIL_INTERVAL_MS,
+} from "@/lib/notifications/lifecycle-constants";
 
 export interface BackgroundWorker {
   /** The worker_failure_state.event the worker's escalator writes under. */
@@ -61,6 +66,16 @@ export const BACKGROUND_WORKERS: readonly BackgroundWorker[] = [
     event: "scheduled_backup_worker_failing",
     label: "Scheduled backups",
     intervalMs: CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
+  },
+  {
+    event: "lifecycle_mail_worker_failing",
+    label: "Watch reminders and dormant notes",
+    intervalMs: LIFECYCLE_MAIL_INTERVAL_MS,
+  },
+  {
+    event: "cert_expiry_worker_failing",
+    label: "Certificate expiry warnings",
+    intervalMs: CERT_EXPIRY_INTERVAL_MS,
   },
 ];
 

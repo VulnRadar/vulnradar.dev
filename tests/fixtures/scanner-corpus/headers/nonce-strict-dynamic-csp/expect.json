@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The CSP3 strict-dynamic policy with the backwards-compatible fallbacks: browsers that understand nonces ignore 'unsafe-inline' and https:.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

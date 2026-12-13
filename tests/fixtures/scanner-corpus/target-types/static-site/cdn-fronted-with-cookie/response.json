@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html",
+    "x-nf-request-id": "01HXYZ",
+    "set-cookie": "session=abc; Secure; HttpOnly"
+  },
+  "bodyFile": "body.html"
+}

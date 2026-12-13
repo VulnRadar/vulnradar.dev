@@ -22,12 +22,37 @@ const GRANT_KEY = "vulnradar:scan-again";
  *  a grant nobody used is not still lying around when something else lands. */
 const GRANT_TTL_MS = 30_000;
 
+/**
+ * What the scan being repeated was run with. "Scan this site again" used to
+ * carry the URL and nothing else, so a scan the person had kept private came
+ * back public, and a deep or narrowed scan came back as a plain quick one.
+ * Every field is optional: absent means "the form's own default", which for
+ * isPublic is the account's setting (lib/scanner/scan-privacy.ts).
+ */
+export interface ScanAgainOptions {
+  isPublic?: boolean;
+  mode?: "quick" | "deep";
+  scanners?: string[];
+  portScan?: boolean;
+  captureScreenshot?: boolean;
+  /**
+   * The scan signed in. The login is never stored anywhere, so it cannot be
+   * repeated: the dashboard fills the form in and says why instead of
+   * starting an anonymous scan that would read as the same one.
+   */
+  authenticated?: boolean;
+}
+
 /** Call just before navigating to /dashboard?scan=<url> on the person's behalf. */
-export function armScanAgain(url: string, now: number = Date.now()): void {
+export function armScanAgain(
+  url: string,
+  options: ScanAgainOptions = {},
+  now: number = Date.now(),
+): void {
   try {
     sessionStorage.setItem(
       GRANT_KEY,
-      JSON.stringify({ url, expiresAt: now + GRANT_TTL_MS }),
+      JSON.stringify({ url, options, expiresAt: now + GRANT_TTL_MS }),
     );
   } catch {
     // Storage unavailable (a private window, blocked site data): the link
@@ -35,26 +60,69 @@ export function armScanAgain(url: string, now: number = Date.now()): void {
   }
 }
 
+/** Keep only the fields of the type they claim: the grant is read back from
+ *  storage, so it is checked rather than trusted. */
+function readOptions(raw: unknown): ScanAgainOptions {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const out: ScanAgainOptions = {};
+  if (typeof o.isPublic === "boolean") out.isPublic = o.isPublic;
+  if (o.mode === "quick" || o.mode === "deep") out.mode = o.mode;
+  if (
+    Array.isArray(o.scanners) &&
+    o.scanners.every((id) => typeof id === "string")
+  ) {
+    out.scanners = o.scanners as string[];
+  }
+  if (typeof o.portScan === "boolean") out.portScan = o.portScan;
+  if (typeof o.captureScreenshot === "boolean") {
+    out.captureScreenshot = o.captureScreenshot;
+  }
+  if (typeof o.authenticated === "boolean") out.authenticated = o.authenticated;
+  return out;
+}
+
 /**
- * Whether `url` was armed moments ago in this tab. Spends the grant either
- * way: a grant that has been looked at and did not match is not left for a
- * later, different link to find.
+ * The options `url` was armed with moments ago in this tab, or null when it
+ * was not armed. Spends the grant either way: a grant that has been looked at
+ * and did not match is not left for a later, different link to find.
  */
 export function consumeScanAgain(
   url: string,
   now: number = Date.now(),
-): boolean {
+): ScanAgainOptions | null {
   try {
     const raw = sessionStorage.getItem(GRANT_KEY);
-    if (raw === null) return false;
+    if (raw === null) return null;
     sessionStorage.removeItem(GRANT_KEY);
-    const grant = JSON.parse(raw) as { url?: unknown; expiresAt?: unknown };
-    return (
-      grant.url === url &&
-      typeof grant.expiresAt === "number" &&
-      grant.expiresAt > now
-    );
+    const grant = JSON.parse(raw) as {
+      url?: unknown;
+      options?: unknown;
+      expiresAt?: unknown;
+    };
+    if (
+      grant.url !== url ||
+      typeof grant.expiresAt !== "number" ||
+      grant.expiresAt <= now
+    ) {
+      return null;
+    }
+    return readOptions(grant.options);
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * One sentence for the confirm dialog, so the person sees what the new scan
+ * will be before it spends one of their scans.
+ */
+export function describeScanAgainVisibility(
+  isPublic: boolean | undefined,
+): string {
+  if (isPublic === true) return "The new scan is public, like this one.";
+  if (isPublic === false) return "The new scan stays private, like this one.";
+  return "The new scan follows your account's default for private or public.";
 }

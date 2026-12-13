@@ -50,14 +50,16 @@ type BodyKind =
   | "queue"
   /** A short block of explanatory prose (Blocked Data's warning card). */
   | "note"
+  /** A fixed-height chart block (Revenue). */
+  | "chart"
   /** Nothing below the header. */
   | "none";
 
 export interface CardShape {
   /**
    * "panel" is AdminPanelHeader: a 32px icon tile, a title, a subtitle and an
-   * action cluster. "plain" is the hand-rolled band Revenue uses, a heading
-   * over a line of prose on a muted ground with no tile and no action. "none"
+   * action cluster. "plain" is the hand-rolled band Revenue uses, one line of
+   * title and hint on a muted ground with no tile and no subtitle. "none"
    * is a card that starts straight into its body.
    */
   header?: "panel" | "plain" | "none";
@@ -77,6 +79,8 @@ export interface PanelShape {
   /** Cells in the panel's stat strip, or one entry per strip for the panels
    *  that stack two (the user directory does). Omitted means no strip. */
   stats?: number | number[];
+  /** Rows of the details card under the stat cards, when the panel has one. */
+  statRows?: number;
   /** Panels that open with a fact grid and an action row (Backups, Updater)
    *  rather than a header over a body. */
   facts?: number;
@@ -98,7 +102,12 @@ export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
   // Updater's second card only exists while an install job is running, so it
   // is not part of the resting shape.
   updater: { facts: 4 },
-  users: { stats: [5, 5], cards: [{ filterRows: 1, body: "table" }] },
+  // Four headline cards, then the details card of grouped rows.
+  users: {
+    stats: 4,
+    statRows: 10,
+    cards: [{ filterRows: 1, body: "table" }],
+  },
   teams: { cards: [{ filterRows: 1, body: "table" }] },
   admins: { stats: 5, cards: [{ body: "table" }] },
   // Two cards: the filter card carries the category chips and the search box
@@ -136,11 +145,23 @@ export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
     cards: [{ body: "form" }, { body: "rows", rows: 5 }],
   },
   notifications: { stats: 4, cards: [{ body: "rows", rows: 5 }] },
+  // The key list under its filter chips, then the four sunset notice stages.
+  "api-key-versions": {
+    cards: [
+      { filterRows: 1, body: "rows", rows: 6 },
+      { body: "rows", rows: 4 },
+    ],
+  },
   "billing-overview": {
     stats: 5,
+    // Headline strip, one attention row, the chart block, then the payments
+    // and renewals lists. The plan mix and the usage panel sit below the
+    // fold and arrive with the data.
     cards: [
-      { header: "plain", body: "table", rows: 4 },
-      { header: "plain", body: "table", rows: 3 },
+      { header: "plain", body: "rows", rows: 1 },
+      { header: "plain", body: "chart" },
+      { header: "plain", body: "rows", rows: 5 },
+      { header: "plain", body: "rows", rows: 3 },
     ],
   },
   settings: {
@@ -196,6 +217,12 @@ function CardBody({ body, rows }: { body: BodyKind; rows: number }) {
           <Skeleton className="h-3 w-2/3" />
         </div>
       );
+    case "chart":
+      return (
+        <div className="p-4 sm:p-5">
+          <Skeleton className="h-40 w-full" />
+        </div>
+      );
     case "none":
       return null;
   }
@@ -211,9 +238,8 @@ function PanelCard({
     <div className="rounded-lg border border-border/50 bg-card/50 overflow-hidden">
       {header === "panel" && <PanelHeaderSkeleton filterRows={filterRows} />}
       {header === "plain" && (
-        <div className="border-b border-border/40 bg-muted/30 p-4 sm:p-5 space-y-2">
+        <div className="flex h-12 items-center border-b border-border/40 bg-muted/30 px-4 sm:px-5">
           <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-3 w-full max-w-[60ch]" />
         </div>
       )}
       <CardBody body={body} rows={rows} />
@@ -255,6 +281,7 @@ export function AdminPanelSkeleton({ tab }: { tab: AdminTabKey }) {
 export function PanelSkeleton({
   heading,
   stats,
+  statRows,
   facts,
   health,
   panes,
@@ -281,7 +308,7 @@ export function PanelSkeleton({
       {stats !== undefined && (
         <div className="space-y-3">
           {(Array.isArray(stats) ? stats : [stats]).map((segments, i) => (
-            <StatBarSkeleton key={i} segments={segments} />
+            <StatBarSkeleton key={i} segments={segments + (statRows ?? 0)} />
           ))}
         </div>
       )}

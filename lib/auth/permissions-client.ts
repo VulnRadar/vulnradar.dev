@@ -78,6 +78,13 @@ export const STAFF_PERMISSIONS = {
   // and the panel's Export menu both check exactly this, so the button is
   // never drawn for a role the server then refuses.
   EXPORT_AUDIT_LOG: "export_audit_log",
+  // The part of the audit log that is not staff acting on accounts: what the
+  // workers, boot, Stripe and users' own key and domain changes did. The ops
+  // role runs the servers and needs that record, and is not meant to read
+  // what staff did to people (owner decision D4). Every role with
+  // VIEW_AUDIT_LOG holds this too, since the whole log includes it; the audit
+  // routes gate on this and narrow to it without VIEW_AUDIT_LOG.
+  VIEW_SYSTEM_EVENTS: "view_system_events",
   VIEW_SYSTEM_STATS: "view_system_stats",
   VIEW_ERROR_LOGS: "view_error_logs",
   MANAGE_RATE_LIMITS: "manage_rate_limits",
@@ -121,6 +128,11 @@ export const STAFF_PERMISSIONS = {
   // permission rather than reusing VIEW_ALL_SCANS -- it's the one thing the
   // OPS role needs that no existing permission covers.
   MANAGE_ENGINE_FEEDBACK: "manage_engine_feedback",
+  // Hiding a check, or showing it as info, changes what every user of the
+  // instance sees for up to 90 days. Kept apart from MANAGE_ENGINE_FEEDBACK so
+  // the OPS role, which triages feedback, cannot do it: ADMIN and SUPER_ADMIN
+  // get it through Object.values, nobody else is granted it.
+  MANAGE_CHECK_OVERRIDES: "manage_check_overrides",
 
   // User data management (webhooks/schedules/notes/avatar are each their own
   // resource, distinct from scans/badges above -- reusing an unrelated
@@ -195,6 +207,7 @@ const ROLE_PERMISSION_MAP: Record<string, StaffPermission[]> = {
     STAFF_PERMISSIONS.RESET_USER_2FA,
     STAFF_PERMISSIONS.VIEW_ALL_SCANS,
     STAFF_PERMISSIONS.VIEW_AUDIT_LOG,
+    STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS,
     STAFF_PERMISSIONS.MODERATE_CONTENT,
   ],
   [STAFF_ROLES.CONTENT_MANAGER]: [
@@ -211,6 +224,7 @@ const ROLE_PERMISSION_MAP: Record<string, StaffPermission[]> = {
     STAFF_PERMISSIONS.ACCESS_ADMIN_PANEL,
     STAFF_PERMISSIONS.VIEW_SYSTEM_STATS,
     STAFF_PERMISSIONS.VIEW_ERROR_LOGS,
+    STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS,
     STAFF_PERMISSIONS.VIEW_ALL_SCANS,
     STAFF_PERMISSIONS.MANAGE_ENGINE_FEEDBACK,
   ],
@@ -230,6 +244,7 @@ const ROLE_PERMISSION_MAP: Record<string, StaffPermission[]> = {
     STAFF_PERMISSIONS.VIEW_ALL_SCANS,
     STAFF_PERMISSIONS.DELETE_ANY_SCAN,
     STAFF_PERMISSIONS.VIEW_AUDIT_LOG,
+    STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS,
     STAFF_PERMISSIONS.MODERATE_CONTENT,
     // Content moderation in the literal sense: an offensive profile picture
     // is the thing this role exists to remove, and MODERATE_CONTENT above

@@ -80,6 +80,27 @@ describe("middleware: security headers", () => {
     expect(scriptSrc).not.toContain("'unsafe-inline'");
   });
 
+  // A prerendered page cannot carry a nonce, and its HTML holds inline
+  // self.__next_f.push(...) scripts whose text differs per page and per
+  // build, so the only nonce-free policy it can run under has
+  // 'unsafe-inline'. These routes keep the per-request nonce instead and are
+  // cached, if at all, as a body-and-CSP pair at the edge.
+  it.each([
+    "/checks/hsts-missing",
+    "/checks/category/ssl",
+    "/alternatives/detectify",
+  ])("%s keeps the nonce policy and is not marked shareable here", (path) => {
+    const res = middleware(makeRequest(path));
+    const scriptSrc = (res.headers.get("Content-Security-Policy") ?? "")
+      .split(";")
+      .map((d) => d.trim())
+      .find((d) => d.startsWith("script-src "));
+    expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
+    expect(scriptSrc).toContain("'strict-dynamic'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(res.headers.get("Cache-Control") ?? "").not.toMatch(/public/);
+  });
+
   it("omits unsafe-eval in production, where next build never calls eval()", () => {
     vi.stubEnv("NODE_ENV", "production");
     const res = middleware(makeRequest("/landing"));
@@ -215,6 +236,18 @@ describe("middleware: public path / auth redirects", () => {
     expect(middleware(makeRequest("/login")).headers.get("x-robots-tag")).toBe(
       null,
     );
+  });
+
+  // The layouts read this to drop hreflang from the noindex variants. A
+  // client-sent copy is removed so it cannot hide the clean /login.
+  it("tells the login and signup layouts when the URL is a ?redirect variant", () => {
+    const forwarded = (path: string, headers?: Record<string, string>) =>
+      middleware(makeRequest(path, { headers })).headers.get(
+        "x-middleware-request-x-vr-noindex",
+      );
+    expect(forwarded("/login?redirect=%2Fhistory")).toBe("1");
+    expect(forwarded("/signup?redirect=%2Fbadge")).toBe("1");
+    expect(forwarded("/login", { "x-vr-noindex": "1" })).toBeNull();
   });
 
   // robots.txt stopped blocking these so their noindex can be read; the
@@ -1049,8 +1082,8 @@ describe("middleware: the screenshot routes keep their own CSP", () => {
 
   it("is the policy both handlers declare", () => {
     for (const file of [
-      "../app/api/v3/scan/screenshot/[id]/route.ts",
-      "../app/api/v3/shared/[token]/screenshot/route.ts",
+      "../app/api/internal/scan/screenshot/[id]/route.ts",
+      "../app/api/internal/shared/[token]/screenshot/route.ts",
     ]) {
       expect(read(file)).toContain(`"Content-Security-Policy": "${SANDBOX}"`);
     }
@@ -1182,7 +1215,7 @@ describe("middleware: registry maintenance for anonymous pages", () => {
     expect(configClient).toHaveBeenCalledTimes(1);
     const url = new URL(String(configClient.mock.calls[0][0]));
     expect(url.origin).toBe("http://127.0.0.1:3000");
-    expect(url.pathname).toBe("/api/v3/config/client");
+    expect(url.pathname).toBe("/api/internal/config/client");
   });
 
   it("asks at most once per window and treats a failed answer as off", async () => {
@@ -1329,5 +1362,50 @@ describe("middleware: the non-browser CSRF bypass is development only", () => {
     const res = middleware(originlessWrite());
     expect(res.status).toBe(403);
     expect((await res.json()).code).toBe("CSRF_REJECTED");
+  });
+});
+
+// Nothing here toggles the version list: these run against the configuration
+// the release ships, in which /api/v4 is served.
+describe("middleware: API v4 is live", () => {
+  const BEARER = { authorization: "Bearer vr_live_probe" };
+  const marker = (res: Response) =>
+    res.headers.get("x-middleware-request-x-vr-api-version");
+
+  it("lets a keyed v4 request through to its route, marked v4", () => {
+    const res = middleware(makeRequest("/api/v4/history", { headers: BEARER }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(marker(res)).toBe("v4");
+  });
+
+  it("no longer answers /api/v4 with UNSUPPORTED_API_VERSION", async () => {
+    const res = middleware(
+      makeRequest("/api/v4/finding-types", { headers: BEARER }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("asks a credential-less v4 call for a key, in JSON", async () => {
+    const res = middleware(makeRequest("/api/v4/history"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("www-authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    expect((await res.json()).code).toBe("UNAUTHENTICATED");
+  });
+
+  it("still marks the v3 alias of a v4 operation as v3", () => {
+    const res = middleware(makeRequest("/api/v3/history", { headers: BEARER }));
+    expect(res.headers.get("x-middleware-rewrite")).toContain(
+      "/api/v4/history",
+    );
+    expect(marker(res)).toBe("v3");
+  });
+
+  it("still answers a version nobody serves with UNSUPPORTED_API_VERSION", async () => {
+    const res = middleware(makeRequest("/api/v5/history", { headers: BEARER }));
+    expect(res.status).toBe(404);
+    expect((await res.json()).code).toBe("UNSUPPORTED_API_VERSION");
   });
 });

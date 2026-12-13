@@ -1,0 +1,12 @@
+{
+  "url": "https://cdn.example.test/fonts/inter-var.woff2",
+  "status": 200,
+  "headers": {
+    "content-type": "font/woff2",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff",
+    "cache-control": "public, max-age=31536000, immutable"
+  },
+  "body": "wOF2"
+}

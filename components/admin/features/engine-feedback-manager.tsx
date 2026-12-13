@@ -32,11 +32,8 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import {
-  SkeletonRegion,
   AdminPanelHeader,
   EmptyState,
-  DataTableSkeleton,
-  Skeleton,
   TableScrollArea,
   SortableHeader,
   StatusPill,
@@ -44,6 +41,8 @@ import {
   Toast,
   type SortDirection,
 } from "@/components/admin/shared";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { TableBones } from "@/components/admin/shared/skeleton-parts";
 import type { ToastState } from "@/components/admin/types";
 import {
   PageActionsMenu,
@@ -51,13 +50,26 @@ import {
 } from "@/components/shared/page-actions-menu";
 import { SeverityBadge, toSeverity } from "@/components/scanner/severity-badge";
 import { ModalShell } from "@/components/ui/modal-shell";
-import { API, APP_SLUG, SEVERITY_LABELS } from "@/lib/config/client-constants";
+import {
+  API,
+  APP_SLUG,
+  ROUTES,
+  SEVERITY_LABELS,
+} from "@/lib/config/client-constants";
 import { downloadBlob, escapeCsv } from "@/lib/ui/download";
 import { cn } from "@/lib/ui/utils";
 import { formatDay } from "@/components/admin/utils";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { InfoHint } from "@/components/shared/info-hint";
 import { PromotedRulesPanel } from "@/components/admin/features/promoted-rules-panel";
-import type { PromotedRuleEntry } from "@/components/admin/features/engine-feedback-utils";
+import type {
+  CheckOverride,
+  PromotedRuleEntry,
+} from "@/components/admin/features/engine-feedback-utils";
+import {
+  CheckOverrideBadge,
+  CheckOverrideControls,
+} from "@/components/admin/features/check-override-controls";
 import { todayStamp } from "@/lib/ui/clock";
 
 interface AiTagCandidateExample {
@@ -93,6 +105,12 @@ interface CheckAccuracyEntry {
   flagged: boolean;
   neverConfirmed: boolean;
   priority: number;
+  humanRows: number;
+  aiRows: number;
+  aiHosts: number;
+  aiFpHosts: number;
+  retired: boolean;
+  override: CheckOverride | null;
 }
 
 interface CheckVerdictEntry {
@@ -142,9 +160,19 @@ function NeverConfirmedBadge({ neverConfirmed }: { neverConfirmed: boolean }) {
   );
 }
 
+/** A check no scan reports any more is not worth a person's time. */
+function RetiredBadge({ retired }: { retired: boolean }) {
+  if (!retired) return null;
+  return (
+    <Badge variant="outline" className="text-[11px] px-1.5 py-0.5 font-medium">
+      Retired
+    </Badge>
+  );
+}
+
 /** Flagged by either rule: what the filter pill and the counts mean. */
 function needsAttention(c: CheckAccuracyEntry): boolean {
-  return c.flagged || c.neverConfirmed;
+  return !c.retired && (c.flagged || c.neverConfirmed);
 }
 
 const VERDICT_LABEL: Record<CheckVerdictEntry["verdict"], string> = {
@@ -228,6 +256,7 @@ export function EngineFeedbackManager() {
   const [maxCandidates, setMaxCandidates] = useState<number | null>(null);
   const [thresholdPercent, setThresholdPercent] = useState<number | null>(null);
   const [minSampleSize, setMinSampleSize] = useState<number | null>(null);
+  const [canOverride, setCanOverride] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -273,6 +302,7 @@ export function EngineFeedbackManager() {
         setChecks(data.checks || []);
         setThresholdPercent(data.thresholdPercent ?? null);
         setMinSampleSize(data.minSampleSize ?? null);
+        setCanOverride(data.canOverride === true);
         // Counts moved, so any expanded detail is now stale.
         setVerdicts({});
       }
@@ -398,6 +428,17 @@ export function EngineFeedbackManager() {
     [fetchData],
   );
 
+  // The expanded row held the controls that just changed, so close it: its
+  // verdicts are re-read with the table and the new state shows on the row.
+  const onOverrideChanged = useCallback(
+    (message: string) => {
+      setExpandedCheck(null);
+      setToast({ message, type: "success" });
+      void fetchData();
+    },
+    [fetchData],
+  );
+
   const onRuleRemoved = useCallback(
     (rule: PromotedRuleEntry) => {
       setToast({ message: `"${rule.tag}" rule removed.`, type: "success" });
@@ -473,6 +514,11 @@ export function EngineFeedbackManager() {
       "Flagged",
       "Never confirmed",
       "Priority",
+      "AI hosts",
+      "AI FP hosts",
+      "Human rows",
+      "AI rows",
+      "Retired",
     ];
     const rows = filteredChecks.map((c) =>
       [
@@ -488,6 +534,11 @@ export function EngineFeedbackManager() {
         c.flagged ? "yes" : "no",
         c.neverConfirmed ? "yes" : "no",
         c.priority,
+        c.aiHosts,
+        c.aiFpHosts,
+        c.humanRows,
+        c.aiRows,
+        c.retired ? "yes" : "no",
       ].map((v) => escapeCsv(String(v))),
     );
     const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -671,34 +722,40 @@ export function EngineFeedbackManager() {
           first, in the support inbox's shape, and the explanation follows it. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Engine feedback
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Engine feedback
+            </h2>
+            <InfoHint label="About engine feedback" size="lg">
+              <span className="block">
+                These are verdicts humans already submitted, rolled up. Nothing
+                here is machine learning and nothing here edits a detection rule
+                by itself: a person reads the numbers and edits{" "}
+                <code className="text-xs">lib/scanner/checks-data/*.json</code>{" "}
+                or <code className="text-xs">lib/tags/auto-tags.ts</code> by
+                hand. Expand any check to read the individual verdicts behind
+                it.
+              </span>
+              {thresholdPercent !== null && minSampleSize !== null && (
+                <span className="mt-2 block">
+                  A row is flagged at {thresholdPercent}%+ with at least{" "}
+                  {minSampleSize} sample{minSampleSize === 1 ? "" : "s"}, both
+                  configurable in Settings &gt; Advanced. A check that has never
+                  been confirmed is called out separately, at one false positive
+                  when it is critical or high and two otherwise, because the
+                  percentage rule cannot see it at that sample size. Rows are
+                  ordered by how much evidence actually backs the complaint, so
+                  one report at 100% ranks below ten at 60%.
+                </span>
+              )}
+            </InfoHint>
+          </div>
           <p className="max-w-prose text-sm text-muted-foreground">
             {loading
               ? "Reading submitted finding verdicts and auto-tag dismissals."
               : totalFlagged === 0
                 ? "Nothing needs retuning right now."
-                : `${attentionCheckCount} ${attentionCheckCount === 1 ? "check" : "checks"} and ${flaggedTagCount} auto-tag ${flaggedTagCount === 1 ? "rule" : "rules"} need retuning.`}{" "}
-            These are verdicts humans already submitted, rolled up. Nothing here
-            is machine learning and nothing here edits a detection rule by
-            itself: a person reads the numbers and edits{" "}
-            <code className="text-xs">lib/scanner/checks-data/*.json</code> or{" "}
-            <code className="text-xs">lib/tags/auto-tags.ts</code> by hand.
-            Expand any check to read the individual verdicts behind it.
-            {thresholdPercent !== null && minSampleSize !== null && (
-              <>
-                {" "}
-                A row is flagged at {thresholdPercent}%+ with at least{" "}
-                {minSampleSize} sample{minSampleSize === 1 ? "" : "s"}, both
-                configurable in Settings &gt; Advanced. A check that has never
-                been confirmed is called out separately, at one false positive
-                when it is critical or high and two otherwise, because the
-                percentage rule cannot see it at that sample size. Rows are
-                ordered by how much evidence actually backs the complaint, so
-                one report at 100% ranks below ten at 60%.
-              </>
-            )}
+                : `${attentionCheckCount} ${attentionCheckCount === 1 ? "check" : "checks"} and ${flaggedTagCount} auto-tag ${flaggedTagCount === 1 ? "rule" : "rules"} need retuning.`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -727,7 +784,7 @@ export function EngineFeedbackManager() {
       </div>
 
       {/* Check accuracy */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Gauge}
           tone={attentionCheckCount > 0 ? "crit" : "info"}
@@ -771,10 +828,14 @@ export function EngineFeedbackManager() {
             />
           </div>
         </AdminPanelHeader>
-        <div>
+        <div data-skeleton-section="checks">
           {loading ? (
             <SkeletonRegion label="Loading check accuracy">
-              <DataTableSkeleton rows={6} />
+              <TableBones
+                rows={6}
+                from="md"
+                columns={[64, 64, 48, 48, 40, 48, 48, 48, 48, 56]}
+              />
             </SkeletonRegion>
           ) : filteredChecks.length === 0 ? (
             <EmptyState
@@ -844,6 +905,19 @@ export function EngineFeedbackManager() {
                             onClick={() => toggleCheckSort("total")}
                           />
                         </TableHead>
+                        {[
+                          "AI hosts",
+                          "AI FP hosts",
+                          "Human rows",
+                          "AI rows",
+                        ].map((label) => (
+                          <TableHead
+                            key={label}
+                            className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                          >
+                            {label}
+                          </TableHead>
+                        ))}
                         <TableHead className="px-5 h-10 text-right">
                           <SortableHeader
                             label="FP Rate"
@@ -896,6 +970,13 @@ export function EngineFeedbackManager() {
                                   <span className="block truncate font-mono text-xs text-muted-foreground">
                                     {c.checkId}
                                   </span>
+                                  {c.override && (
+                                    <span className="mt-1 block">
+                                      <CheckOverrideBadge
+                                        override={c.override}
+                                      />
+                                    </span>
+                                  )}
                                 </span>
                               </button>
                             </TableCell>
@@ -946,6 +1027,25 @@ export function EngineFeedbackManager() {
                             <TableCell className="px-4 py-3 text-right text-sm font-medium tabular-nums text-foreground">
                               {c.total}
                             </TableCell>
+                            <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
+                              {c.aiHosts}
+                            </TableCell>
+                            <TableCell
+                              className={cn(
+                                "px-4 py-3 text-right text-sm tabular-nums",
+                                c.aiFpHosts > 0
+                                  ? "text-destructive"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {c.aiFpHosts}
+                            </TableCell>
+                            <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
+                              {c.humanRows}
+                            </TableCell>
+                            <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
+                              {c.aiRows}
+                            </TableCell>
                             <TableCell className="px-5 py-3">
                               <div className="flex flex-wrap items-center justify-end gap-2">
                                 <span
@@ -962,17 +1062,30 @@ export function EngineFeedbackManager() {
                                 <NeverConfirmedBadge
                                   neverConfirmed={c.neverConfirmed}
                                 />
+                                <RetiredBadge retired={c.retired} />
                               </div>
                             </TableCell>
                           </TableRow>
                           {expandedCheck === c.checkId && (
                             <TableRow className="border-border/40 hover:bg-transparent">
-                              <TableCell colSpan={8} className="px-5 pb-4 pt-0">
-                                <VerdictDetail
-                                  rows={verdicts[c.checkId]}
-                                  loading={verdictsLoading === c.checkId}
-                                  total={c.total}
-                                />
+                              <TableCell
+                                colSpan={12}
+                                className="px-5 pb-4 pt-0"
+                              >
+                                <div className="space-y-3">
+                                  <CheckOverrideControls
+                                    checkId={c.checkId}
+                                    title={c.title}
+                                    override={c.override}
+                                    canEdit={canOverride}
+                                    onChanged={onOverrideChanged}
+                                  />
+                                  <VerdictDetail
+                                    rows={verdicts[c.checkId]}
+                                    loading={verdictsLoading === c.checkId}
+                                    total={c.total}
+                                  />
+                                </div>
                               </TableCell>
                             </TableRow>
                           )}
@@ -1004,8 +1117,14 @@ export function EngineFeedbackManager() {
                         <NeverConfirmedBadge
                           neverConfirmed={c.neverConfirmed}
                         />
+                        <RetiredBadge retired={c.retired} />
                       </div>
                     </div>
+                    {c.override && (
+                      <div className="mt-2">
+                        <CheckOverrideBadge override={c.override} />
+                      </div>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>{c.category ?? "Unknown"}</span>
                       <span
@@ -1029,6 +1148,12 @@ export function EngineFeedbackManager() {
                       </span>
                       <span className="tabular-nums text-foreground">
                         Total {c.total}
+                      </span>
+                      <span className="tabular-nums">
+                        AI hosts {c.aiHosts} ({c.aiFpHosts} FP)
+                      </span>
+                      <span className="tabular-nums">
+                        Human rows {c.humanRows}, AI rows {c.aiRows}
                       </span>
                       <span
                         className={cn(
@@ -1059,7 +1184,14 @@ export function EngineFeedbackManager() {
                         : "Show verdicts"}
                     </button>
                     {expandedCheck === c.checkId && (
-                      <div className="mt-2">
+                      <div className="mt-2 space-y-3">
+                        <CheckOverrideControls
+                          checkId={c.checkId}
+                          title={c.title}
+                          override={c.override}
+                          canEdit={canOverride}
+                          onChanged={onOverrideChanged}
+                        />
                         <VerdictDetail
                           rows={verdicts[c.checkId]}
                           loading={verdictsLoading === c.checkId}
@@ -1076,7 +1208,7 @@ export function EngineFeedbackManager() {
       </div>
 
       {/* Auto-tag dismissal rates */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Sparkles}
           tone={flaggedTagCount > 0 ? "crit" : "info"}
@@ -1098,10 +1230,10 @@ export function EngineFeedbackManager() {
             />
           }
         />
-        <div>
+        <div data-skeleton-section="tags">
           {loading ? (
             <SkeletonRegion label="Loading auto-tag dismissals">
-              <DataTableSkeleton rows={4} />
+              <TableBones rows={4} from="md" columns={[64, 56, 56]} />
             </SkeletonRegion>
           ) : filteredTags.length === 0 ? (
             <EmptyState
@@ -1231,7 +1363,7 @@ export function EngineFeedbackManager() {
       </div>
 
       {/* AI tag candidates */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={ArrowUpCircle}
           title="AI Tag Candidates"
@@ -1256,10 +1388,10 @@ export function EngineFeedbackManager() {
             </>
           }
         />
-        <div>
+        <div data-skeleton-section="candidates">
           {loading ? (
             <SkeletonRegion label="Loading AI tag candidates">
-              <DataTableSkeleton rows={3} />
+              <TableBones rows={3} from="md" columns={[48, 48, 64]} />
             </SkeletonRegion>
           ) : aiCandidates.length === 0 ? (
             <EmptyState
@@ -1313,7 +1445,7 @@ export function EngineFeedbackManager() {
                               {c.examples.map((ex) => (
                                 <a
                                   key={ex.scanId}
-                                  href={API.HISTORY_ITEM(ex.scanId)}
+                                  href={ROUTES.ADMIN_SCAN(ex.scanId)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-xs text-primary hover:underline inline-flex items-center gap-1 w-fit"
@@ -1357,14 +1489,14 @@ export function EngineFeedbackManager() {
                     </p>
                     <p className="mt-1 text-xs tabular-nums text-muted-foreground">
                       {c.scanCount} {c.scanCount === 1 ? "scan" : "scans"}
-                      {" · "}
+                      {", "}
                       {c.userCount} {c.userCount === 1 ? "user" : "users"}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                       {c.examples.map((ex) => (
                         <a
                           key={ex.scanId}
-                          href={API.HISTORY_ITEM(ex.scanId)}
+                          href={ROUTES.ADMIN_SCAN(ex.scanId)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-primary hover:underline inline-flex items-center gap-1"
@@ -1442,24 +1574,24 @@ function VerdictDetail({
 }) {
   if (loading || !rows) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-label="Loading submitted verdicts"
-        className="rounded-lg border border-border/50 bg-muted/30 p-3"
-      >
-        {/* The divided verdict rows, not a line of text: one sentence stood in
-            for a list several rows tall, so the expanded row grew as it
-            arrived and pushed the rest of the table down. */}
-        <ul className="divide-y divide-border/40">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="py-2 first:pt-0 last:pb-0 space-y-1.5">
-              <Skeleton className="h-3 w-1/3" />
-              <Skeleton className="h-3 w-2/3" />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <SkeletonRegion label="Loading submitted verdicts">
+        <div className="rounded-lg border border-border/50 bg-muted/30 p-3">
+          {/* The divided verdict rows, not a line of text: one sentence stood
+              in for a list several rows tall, so the expanded row grew as it
+              arrived and pushed the rest of the table down. */}
+          <ul className="divide-y divide-border/40">
+            {[0, 1, 2].map((i) => (
+              <li
+                key={i}
+                className="flex flex-col gap-1.5 py-2 first:pt-0 last:pb-0"
+              >
+                <SkeletonBlock width="33%" height={16} />
+                <SkeletonBlock width="66%" height={16} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </SkeletonRegion>
     );
   }
   if (rows.length === 0) {

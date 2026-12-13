@@ -185,6 +185,17 @@ export const ENCRYPTED_COLUMNS = [
     isPlaintext: (stored) => stored.startsWith("{"),
     source: "app/api/v3/data-request/route.ts",
   },
+  {
+    // An off-site backup target's credentials, sealed as one JSON string.
+    // Clearing it leaves the target asking for its secret again, the same
+    // state as a secret that will not open: the target is skipped, never sent
+    // half-configured, until an admin enters the secret again.
+    table: "backup_targets",
+    column: "secret_sealed",
+    nullable: true,
+    repairKind: "clear_column",
+    source: "lib/database/schema/02-features.mjs (BACKUP_TARGETS_SQL)",
+  },
 ];
 
 /**

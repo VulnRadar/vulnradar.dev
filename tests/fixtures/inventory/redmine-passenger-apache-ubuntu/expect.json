@@ -1,0 +1,22 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/",
+  "must": [
+    { "name": "Redmine", "minConfidence": 95 },
+    { "name": "Ruby on Rails", "minConfidence": 95 },
+    {
+      "name": "Phusion Passenger",
+      "minConfidence": 95,
+      "version": "6.0.17",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Apache HTTP Server",
+      "minConfidence": 95,
+      "version": "2.4.41",
+      "versionKind": "exact"
+    }
+  ],
+  "mustNot": ["Laravel", "Django"]
+}

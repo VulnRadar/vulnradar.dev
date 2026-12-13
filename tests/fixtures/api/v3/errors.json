@@ -1,0 +1,129 @@
+{
+  "dailyLimit": {
+    "status": 429,
+    "body": {
+      "error": "Daily scan limit reached. Upgrade your plan or wait until midnight UTC for the limit to reset.",
+      "limit": 150,
+      "used": 150,
+      "remaining": 0,
+      "resets_at": "2026-11-21T00:00:00.000Z",
+      "code": "DAILY_LIMIT",
+      "statusCode": "DAILY_LIMIT"
+    }
+  },
+  "keyBudgetUnlimitedSpelling": {
+    "status": 429,
+    "body": {
+      "error": "Rate limit exceeded.",
+      "limit": 999999,
+      "used": 999999,
+      "remaining": -1,
+      "resets_at": "2026-11-21T06:12:00.000Z",
+      "code": "API_QUOTA_EXCEEDED"
+    }
+  },
+  "concurrent": {
+    "status": 429,
+    "body": {
+      "error": "You already have 3 scans running. Wait for one to finish.",
+      "statusCode": "CONCURRENT_SCAN_LIMIT",
+      "code": "CONCURRENT_SCAN_LIMIT"
+    }
+  },
+  "burst": {
+    "status": 429,
+    "body": {
+      "error": "Scan rate limit reached. Please wait before scanning again.",
+      "code": "RATE_LIMITED"
+    }
+  },
+  "targetRateLimit": {
+    "status": 429,
+    "body": {
+      "error": "This target has been scanned too many times in the last hour.",
+      "statusCode": "TARGET_RATE_LIMIT"
+    }
+  },
+  "blocked": {
+    "status": 403,
+    "body": {
+      "error": "This target cannot be scanned.",
+      "details": "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons.",
+      "statusCode": "BLOCKED"
+    }
+  },
+  "domainNotVerified": {
+    "status": 403,
+    "body": {
+      "error": "Port scanning requires a verified domain.",
+      "statusCode": "DOMAIN_NOT_VERIFIED"
+    }
+  },
+  "paused": {
+    "status": 503,
+    "body": { "error": "Scanning is paused for maintenance.", "paused": true }
+  },
+  "legacyHelper": {
+    "status": 404,
+    "body": {
+      "error": "Not found",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "requestId": "req-0f9e8d7c"
+    }
+  },
+  "apiResponseFailV3": {
+    "status": 404,
+    "body": {
+      "error": "Scan not found",
+      "code": "SCAN_NOT_FOUND",
+      "requestId": "req-1a2b3c4d",
+      "status": 404,
+      "success": false
+    }
+  },
+  "validation": {
+    "status": 400,
+    "body": {
+      "error": "Invalid request body",
+      "code": "INVALID_REQUEST",
+      "requestId": "req-55aa",
+      "details": { "issues": [{ "path": ["url"], "message": "Required" }] },
+      "status": 400
+    }
+  },
+  "bareUnauthenticated": {
+    "status": 401,
+    "body": {
+      "error": "Unauthorized. Provide an API key via Authorization: Bearer <key> header, or sign in."
+    }
+  },
+  "adminOwnCode": {
+    "status": 403,
+    "body": {
+      "error": "Two-factor authentication is required.",
+      "code": "2fa_required"
+    }
+  },
+  "codeNotForStatus": {
+    "status": 400,
+    "body": { "error": "Bad page size.", "code": "DAILY_LIMIT" }
+  },
+  "messageOnly": {
+    "status": 502,
+    "body": { "message": "Could not generate an AI summary for this scan." }
+  },
+  "alreadyV4": {
+    "status": 403,
+    "body": {
+      "error": "The API key lacks the scope this operation needs.",
+      "code": "SCOPE_MISSING",
+      "requestId": "req-77",
+      "details": { "required": "scan:write" }
+    }
+  },
+  "notJson": {
+    "status": 500,
+    "body": "Internal Server Error"
+  }
+}

@@ -2,6 +2,10 @@ import Link from "next/link";
 
 import { APP_NAME, BILLING_ENABLED } from "@/lib/config/constants";
 import { PLANS, PRODUCTS } from "@/lib/billing/catalog";
+import {
+  CREDIT_KIND_ORDER,
+  CREDIT_KINDS,
+} from "@/components/billing/credit-kinds";
 import { AI_CREDIT_TIERS } from "@/lib/billing/ai-credit-catalog";
 import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
 import { BROWSERBASE_CREDIT_TIERS } from "@/lib/billing/browserbase-credit-catalog";
@@ -9,28 +13,22 @@ import {
   CONFIG_AI_USAGE_WINDOW_HOURS,
   CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
 } from "@/lib/config/config-values";
-import type { TocItem } from "@/components/docs/docs-types";
-import { limitLabel } from "@/lib/ui/plan-labels";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
   DocsSection,
   DocsSubSection,
   DocsCallout,
+  DocsCreditName,
+  DocsLimitsTable,
+  type DocsLimitsRow,
   DocsTable,
+  DocsUiPath,
   InlineCode,
 } from "@/components/docs";
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "plans", label: "What each plan includes" },
-  { id: "upgrading", label: "Upgrading and downgrading" },
-  { id: "credits", label: "Credits" },
-  { id: "cancelling", label: "Cancelling and reactivating" },
-  { id: "lapses", label: "Failed payments and lapses" },
-  { id: "refunds", label: "Refunds" },
-  { id: "self-hosted", label: "Self-hosted instances" },
-];
+const LINK =
+  "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
 /**
  * Read off the catalog rather than restated, because the discount constant
@@ -51,62 +49,47 @@ function priceLabel(cents: number): string {
   })}`;
 }
 
-const LIMIT_ROWS: {
-  key: keyof (typeof PLANS)[number]["limits"];
-  label: string;
-}[] = [
-  { key: "dailyScans", label: "Scans per day" },
-  { key: "concurrentScans", label: "Scans running at once" },
-  { key: "bulkScanUrls", label: "URLs per bulk scan" },
-  { key: "crawlPages", label: "Pages one crawl may scan" },
-  { key: "scheduledScans", label: "Scheduled scans" },
-  { key: "apiKeys", label: "API keys" },
-  { key: "apiRequestsPerDay", label: "API requests per day" },
-  { key: "webhooks", label: "Webhooks" },
-  { key: "teams", label: "Teams" },
-  { key: "teamMembers", label: "Members per team" },
-  { key: "aiTokensPerWindow", label: "AI tokens per window" },
+const LIMIT_ROWS: DocsLimitsRow[] = [
+  { limit: "dailyScans", label: "Scans per day" },
+  { limit: "concurrentScans", label: "Scans running at once" },
+  { limit: "bulkScanUrls", label: "URLs per bulk scan" },
+  { limit: "crawlPages", label: "Pages one crawl may scan" },
+  { limit: "scheduledScans", label: "Scheduled scans" },
+  { limit: "apiKeys", label: "API keys" },
+  { limit: "apiRequestsPerDay", label: "API requests per day" },
+  { limit: "webhooks", label: "Webhooks" },
+  { limit: "teams", label: "Teams" },
+  { limit: "teamMembers", label: "Members per team" },
+  { limit: "aiTokensPerWindow", label: "AI tokens per window" },
   {
-    key: "githubReviewTokensPerWindow",
+    limit: "githubReviewTokensPerWindow",
     label: "Repo-review tokens per window",
+    // Free has no repo-review token budget but does get a trial run, so
+    // "Not included" told people a feature they could use was closed to them.
+    cells: {
+      free: `One trial review per ${CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS} hours`,
+    },
   },
   {
-    key: "browserbaseMinutesPerMonth",
+    limit: "browserbaseMinutesPerMonth",
     label: "Live-browser minutes per month",
   },
 ];
 
 export default function BillingDocsPage() {
-  const planColumns = [
-    { key: "limit", header: "Limit", className: "whitespace-nowrap" },
-    ...PLANS.map((plan) => ({ key: plan.id, header: plan.name })),
-  ];
-
-  const planRows = LIMIT_ROWS.map((row) => {
-    const cells: Record<string, string> = { limit: row.label };
-    for (const plan of PLANS) cells[plan.id] = limitLabel(plan.limits[row.key]);
-    // Free has no repo-review token budget but does get a trial run, so
-    // "Not included" told people a feature they could use was closed to them.
-    if (row.key === "githubReviewTokensPerWindow") {
-      cells.free = `One trial review per ${CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS} hours`;
-    }
-    return cells;
-  });
-
   const yearlyPercent = yearlyDiscountPercent();
 
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Account"
         title="Plans and Billing"
         description={`What each plan raises, how to change plan, how the three credit balances work, and exactly what happens when you cancel or a payment fails. Every number below is read from ${APP_NAME}'s own plan catalog at build time, so this page cannot drift from what the app enforces.`}
         stats={[
           { value: String(PLANS.length), label: "Plans" },
           { value: `${yearlyPercent}%`, label: "Off when billed yearly" },
-          { value: "3", label: "Credit balances" },
+          { value: String(CREDIT_KIND_ORDER.length), label: "Credit balances" },
         ]}
       />
 
@@ -166,10 +149,9 @@ export default function BillingDocsPage() {
           ))}
         </div>
 
-        <DocsTable
+        <DocsLimitsTable
           caption="Every per-plan limit the application enforces"
-          columns={planColumns}
-          data={planRows}
+          rows={LIMIT_ROWS}
         />
 
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -249,7 +231,7 @@ export default function BillingDocsPage() {
           billing period charges nothing at the time: the unused part of the
           period comes off your next invoice. Invoices, receipts, and your saved
           payment method live in the Stripe billing portal, reachable from{" "}
-          <InlineCode>Profile &rarr; Billing</InlineCode> under &ldquo;Manage
+          <DocsUiPath to="profile.billing" /> under &ldquo;Manage
           billing&rdquo;.
         </p>
         <DocsCallout
@@ -283,17 +265,17 @@ export default function BillingDocsPage() {
           ]}
           data={[
             {
-              credit: "AI tokens",
+              credit: <DocsCreditName kind="ai" />,
               pays: "AI finding verification, once the window allowance is gone. Chat and scan summaries do not spend credits.",
               included: "Per fixed window, by plan",
             },
             {
-              credit: "Repo-review tokens",
+              credit: <DocsCreditName kind="github" />,
               pays: "Whole-repository AI code review on a connected GitHub repo. Metered separately because one review is far larger than one chat message.",
               included: "Per fixed window, by plan",
             },
             {
-              credit: "Live-browser minutes",
+              credit: <DocsCreditName kind="browser" />,
               pays: "Interactive browser sessions used for authenticated scanning. Billed in minutes of session time.",
               included: "Per calendar month, by plan",
             },
@@ -310,28 +292,28 @@ export default function BillingDocsPage() {
             ]}
             data={[
               ...AI_CREDIT_TIERS.map((tier) => ({
-                kind: "AI tokens",
+                kind: CREDIT_KINDS.ai.name,
                 tier: `${tier.tokens.toLocaleString()} tokens`,
                 price: priceLabel(tier.priceInCents),
               })),
               ...GITHUB_CREDIT_TIERS.map((tier) => ({
-                kind: "Repo review",
+                kind: CREDIT_KINDS.github.name,
                 tier: `${tier.tokens.toLocaleString()} tokens`,
                 price: priceLabel(tier.priceInCents),
               })),
               ...BROWSERBASE_CREDIT_TIERS.map((tier) => ({
-                kind: "Live browser",
+                kind: CREDIT_KINDS.browser.name,
                 tier: `${tier.minutes.toLocaleString()} minutes`,
                 price: priceLabel(tier.priceInCents),
               })),
             ]}
           />
           <p className="text-sm leading-relaxed text-muted-foreground">
-            All three are bought from{" "}
-            <InlineCode>Profile &rarr; Billing</InlineCode>, which shows the
-            current balance beside each buy button. A purchase is credited once
-            and only once: if the confirmation and the Stripe webhook both
-            arrive, the second one is ignored rather than doubling your balance.
+            All three are bought from <DocsUiPath to="profile.billing" />, which
+            shows the current balance beside each buy button. A purchase is
+            credited once and only once: if the confirmation and the Stripe
+            webhook both arrive, the second one is ignored rather than doubling
+            your balance.
           </p>
         </DocsSubSection>
 
@@ -352,8 +334,8 @@ export default function BillingDocsPage() {
 
       <DocsSection id="cancelling" title="Cancelling and reactivating">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Cancel from <InlineCode>Profile &rarr; Billing</InlineCode>. There are
-          two options and they behave differently, so pick deliberately.
+          Cancel from <DocsUiPath to="profile.billing" />. There are two options
+          and they behave differently, so pick deliberately.
         </p>
 
         <DocsTable
@@ -397,7 +379,7 @@ export default function BillingDocsPage() {
               href="/docs/account-security"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Account Security
+              Account and sign-in
             </Link>{" "}
             page.
           </p>
@@ -418,9 +400,8 @@ export default function BillingDocsPage() {
           page. Staff accounts and gifted plans are never cancelled this way. If
           a retry succeeds instead, the account goes straight back to active and
           a receipt is recorded in your billing history. Update the card in the
-          Stripe billing portal from{" "}
-          <InlineCode>Profile &rarr; Billing</InlineCode> to end the retry cycle
-          early.
+          Stripe billing portal from <DocsUiPath to="profile.billing" /> to end
+          the retry cycle early.
         </p>
       </DocsSection>
 
@@ -429,9 +410,16 @@ export default function BillingDocsPage() {
           Purchases are final. The free tier exists so you can find out whether
           the tool works for you before paying, and cancelling immediately does
           not refund the remainder of the period. If something has gone wrong
-          with a charge, open a support ticket rather than a chargeback: a
-          dispute automatically claws back any credits the payment bought, which
-          is worse for you than a conversation.
+          with a charge, open a{" "}
+          <Link
+            href="/docs/support#open-ticket"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            support ticket
+          </Link>{" "}
+          rather than a chargeback: a dispute automatically claws back any
+          credits the payment bought, which is worse for you than a
+          conversation.
         </p>
         <DocsCallout variant="info" title="Where the policy lives">
           <p>
@@ -458,7 +446,12 @@ export default function BillingDocsPage() {
             : "It is disabled on this deployment, so everything on this page is background information rather than something you will see."}{" "}
           When billing is turned off, every account resolves to unlimited plan
           limits, the pricing and checkout pages say there is nothing to buy,
-          and upgrade prompts disappear.
+          and upgrade prompts disappear. To turn billing on for your own
+          instance, with your own Stripe account, follow{" "}
+          <Link href="/docs/self-hosting/production#stripe" className={LINK}>
+            Stripe in the production guide
+          </Link>
+          .
         </p>
         <DocsCallout
           variant="warning"
@@ -474,6 +467,35 @@ export default function BillingDocsPage() {
             before the build, not just the admin toggle flipped afterwards.
           </p>
         </DocsCallout>
+      </DocsSection>
+
+      <DocsSection id="see-also" title="See also">
+        <ul>
+          <li>
+            <Link href="/docs/ai" className={LINK}>
+              AI Features
+            </Link>
+            : what spends the AI token balance, and the off switch.
+          </li>
+          <li>
+            <Link href="/docs/github" className={LINK}>
+              Scanning a GitHub repo
+            </Link>
+            : what spends repo-review tokens.
+          </li>
+          <li>
+            <Link href="/docs/teams" className={LINK}>
+              Teams
+            </Link>
+            : seat limits per plan.
+          </li>
+          <li>
+            <Link href="/docs/rate-limits" className={LINK}>
+              Rate Limits
+            </Link>
+            : what happens when a daily limit is reached.
+          </li>
+        </ul>
       </DocsSection>
     </div>
   );

@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
 import type { Vulnerability } from "@/lib/scanner/types";
+import type { V4ScanSummary } from "@/lib/api/v4/public-types";
 import { plural } from "@/lib/ui/plural";
 import {
   hasUnreadPages,
@@ -21,7 +22,7 @@ export interface CrawlPageData {
   url: string;
   findings: Vulnerability[];
   findings_count: number;
-  summary: Record<string, number>;
+  summary: V4ScanSummary;
   duration: number;
 }
 
@@ -124,7 +125,10 @@ export function CrawlPagesInfo({
                         isOpen && "rotate-90",
                       )}
                     />
-                    <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
+                    <span
+                      title={page.url}
+                      className="min-w-0 flex-1 break-all font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
+                    >
                       {getPath(page.url)}
                     </span>
                     <span
@@ -170,7 +174,7 @@ export function CrawlPagesInfo({
                               </span>
                               <span
                                 className={cn(
-                                  "shrink-0 text-[10px] font-semibold uppercase tracking-wide",
+                                  "shrink-0 text-[11px] font-semibold uppercase tracking-wide",
                                   tone.text,
                                 )}
                               >
@@ -210,7 +214,10 @@ export function CrawlPagesInfo({
                     {unreachable.map((page) => (
                       <li key={page.url} className="py-1.5">
                         <div className="flex items-baseline gap-3">
-                          <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
+                          <span
+                            title={page.url}
+                            className="min-w-0 flex-1 break-all font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
+                          >
                             {getPath(page.url)}
                           </span>
                           <span className="shrink-0 text-xs font-medium text-[hsl(var(--warning))]">

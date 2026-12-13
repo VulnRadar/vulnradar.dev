@@ -14,6 +14,7 @@ const ALL = {
   webhooks: true,
   sessions: true,
   credits: true,
+  billing: true,
 };
 const NONE = {
   scans: false,
@@ -21,6 +22,7 @@ const NONE = {
   webhooks: false,
   sessions: false,
   credits: false,
+  billing: false,
 };
 
 beforeEach(() => {
@@ -61,6 +63,7 @@ describe("buildUserDetailSql", () => {
     ["webhooks", ["AS webhooks", "split_part(url"]],
     ["sessions", ["active_sessions", "ip_address"]],
     ["credits", ["AS credits", "browserbase_credit_seconds_balance"]],
+    ["billing", ["AS billing", "billing_events", "subscription_amount_cents"]],
   ] as const)(
     "leaves %s out of the statement entirely when it is not granted",
     (flag, fragments) => {
@@ -176,6 +179,64 @@ describe("fetchUserDetailBundle", () => {
       discordConnection: null,
       githubRepoConnection: null,
       credits: null,
+      billing: null,
+    });
+  });
+
+  it("shapes the billing column, and reads a missing one as no payments", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 9,
+          billing: {
+            amount_cents: 2000,
+            dunning: {
+              attempt_count: 1,
+              next_attempt_at: null,
+              amount_cents: 2000,
+              currency: "usd",
+              stripe_invoice_id: "in_1",
+              last_failed_at: "2026-12-01T10:00:00+00:00",
+            },
+            payments: [
+              {
+                id: 3,
+                occurred_at: "2026-11-01T10:00:00+00:00",
+                amount_cents: 2000,
+                currency: "usd",
+                plan: "elite_supporter",
+                stripe_invoice_id: "in_0",
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const bundle = await fetchUserDetailBundle(9, ALL);
+    expect(bundle?.user).toEqual({ id: 9 });
+    expect(bundle?.billing).toMatchObject({
+      amountCents: 2000,
+      dunning: {
+        attemptCount: 1,
+        nextAttemptAt: null,
+        stripeInvoiceId: "in_1",
+        lastFailedAt: "2026-12-01T10:00:00.000Z",
+      },
+      payments: [
+        {
+          at: "2026-11-01T10:00:00.000Z",
+          amountCents: 2000,
+          plan: "elite_supporter",
+          stripeInvoiceId: "in_0",
+        },
+      ],
+    });
+
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 9 }] });
+    expect((await fetchUserDetailBundle(9, ALL))?.billing).toMatchObject({
+      amountCents: null,
+      dunning: null,
+      payments: [],
     });
   });
 });

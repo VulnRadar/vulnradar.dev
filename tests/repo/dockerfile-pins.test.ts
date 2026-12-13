@@ -203,7 +203,7 @@ describe("the self-host job proves all of it against the real image", () => {
       "Assert the build's origin did not reach server code",
     ).code;
     for (const part of [
-      ".next/server/app/api/v3/auth/forgot-password",
+      ".next/server/app/api/internal/auth/forgot-password",
       ".next/server/chunks",
       "a reset link has been generated",
       "grep -l build.invalid",
@@ -215,7 +215,7 @@ describe("the self-host job proves all of it against the real image", () => {
   it("finds the forgot-password handler by a string the handler still holds", () => {
     // Rewording the message would leave the step finding no handler; this
     // fails first, in a unit test rather than in the image job.
-    expect(read("app/api/v3/auth/forgot-password/route.ts")).toContain(
+    expect(read("app/api/internal/auth/forgot-password/route.ts")).toContain(
       "a reset link has been generated",
     );
   });
@@ -297,7 +297,7 @@ describe("the origin check's script, run against a fake build output", () => {
     try {
       const route = path.join(
         dir,
-        ".next/server/app/api/v3/auth/forgot-password",
+        ".next/server/app/api/internal/auth/forgot-password",
       );
       mkdirSync(route, { recursive: true });
       writeFileSync(path.join(route, "route.js"), "module.exports = {};\n");

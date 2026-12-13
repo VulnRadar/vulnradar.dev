@@ -2,16 +2,9 @@
 
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { safeHref } from "@/lib/ui/utils";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ExternalLink,
-  ScanSearch,
-  ShieldQuestion,
-} from "lucide-react";
+import { ArrowRight, ScanSearch, ShieldQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { IssueDetail } from "@/components/scanner/issue-detail";
@@ -35,11 +28,12 @@ const DangerScoreTrend = dynamic(
 );
 import { API, APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
-import type { HostReportData } from "@/app/api/v3/host/[hostname]/route";
-import type { HostScoreTrendPoint } from "@/app/api/v3/host/[hostname]/trend/route";
+import type { HostReportData } from "@/app/api/internal/host/[hostname]/route";
+import type { HostScoreTrendPoint } from "@/app/api/internal/host/[hostname]/trend/route";
 import { CopyableHeading } from "@/components/shared/copyable-heading";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { DomainTakedownLine } from "@/components/host/domain-takedown-line";
+import { ReportHead } from "@/components/host/report-head";
 
 export default function HostReportPage() {
   const params = useParams();
@@ -152,6 +146,12 @@ export default function HostReportPage() {
           dnsRecords: data.dnsRecords,
           portScan: data.portScan,
           subdomains: data.subdomains,
+          // In their public shape, which the result view reads defensively
+          // (components/scanner/target-type.ts), as on the v4 scan.
+          ...({
+            target: data.target,
+            notApplicable: data.notApplicable,
+          } as Record<string, unknown>),
         }
       : null;
 
@@ -221,70 +221,30 @@ export default function HostReportPage() {
               />
             ) : (
               <>
-                {canGoBack && (
-                  <button
-                    type="button"
-                    onClick={() => router.back()}
-                    className="group inline-flex w-fit items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <ArrowLeft aria-hidden className="h-4 w-4" />
-                    Back
-                  </button>
-                )}
-
-                <header className="overflow-hidden rounded-xl border border-border bg-card">
-                  <div className="flex flex-col gap-4 p-5 sm:p-6">
+                <ReportHead
+                  heading={
+                    <>
+                      <CopyableHeading
+                        value={data?.host || hostname}
+                        noun="hostname"
+                      />
+                      {result.authenticated && (
+                        <AuthenticatedBadge className="shrink-0" />
+                      )}
+                    </>
+                  }
+                  sub={
                     <p className="text-xs text-muted-foreground">
                       The latest public {APP_NAME} scan of this host. Anyone
                       with this link can see it; no account needed.
                     </p>
-                    <DomainTakedownLine />
-
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <CopyableHeading
-                            value={data?.host || hostname}
-                            noun="hostname"
-                          />
-                          {result.authenticated && (
-                            <AuthenticatedBadge className="shrink-0" />
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0 gap-1.5 bg-transparent"
-                      >
-                        <a
-                          href={safeHref(result.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink aria-hidden className="h-3.5 w-3.5" />
-                          Visit site
-                        </a>
-                      </Button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
-                      <ScanTags
-                        scanId={0}
-                        tags={(data?.autoTags ?? []).map((tag) => ({
-                          tag,
-                          source: "auto" as const,
-                        }))}
-                        onAdd={() => {}}
-                        onRemove={() => {}}
-                        readOnly
-                        revealOnHover={false}
-                      />
-                      <ScanActionsMenu result={result} isOwner={false} />
-                    </div>
-                  </div>
-                </header>
+                  }
+                  siteUrl={result.url}
+                  ctaHref={ROUTES.DEMO}
+                  ctaLabel="Scan your own site"
+                  onBack={canGoBack ? () => router.back() : undefined}
+                  menu={<ScanActionsMenu result={result} isOwner={false} />}
+                />
 
                 <ScanResultDetail
                   result={result}
@@ -307,7 +267,32 @@ export default function HostReportPage() {
                   }
                 />
 
-                <div className="flex flex-col items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <section className="divide-y divide-border overflow-clip rounded-xl border border-border bg-card">
+                  {(data?.autoTags ?? []).length > 0 && (
+                    <div className="p-4">
+                      <h2 className="mb-2 text-base font-semibold tracking-tight text-foreground">
+                        Tags
+                      </h2>
+                      <ScanTags
+                        scanId={0}
+                        tags={(data?.autoTags ?? []).map((tag) => ({
+                          tag,
+                          source: "auto" as const,
+                        }))}
+                        onAdd={() => {}}
+                        onRemove={() => {}}
+                        readOnly
+                        revealOnHover={false}
+                      />
+                    </div>
+                  )}
+                  <DomainTakedownLine />
+                </section>
+
+                <div
+                  data-skeleton-section="cta"
+                  className="flex flex-col items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="flex items-start gap-3">
                     <LeadingIcon
                       line="sm"
@@ -329,6 +314,7 @@ export default function HostReportPage() {
                     asChild
                     size="lg"
                     className="h-11 w-full shrink-0 gap-2 px-6 sm:w-auto"
+                    data-primary-action
                   >
                     <Link href={ROUTES.DEMO}>
                       Scan a URL

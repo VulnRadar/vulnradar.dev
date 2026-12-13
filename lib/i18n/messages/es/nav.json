@@ -1,5 +1,5 @@
 {
-  "scanner": "Escáner",
+  "scanner": "Analizar",
   "history": "Historial",
   "repos": "Repositorios",
   "compare": "Comparar",
@@ -10,7 +10,6 @@
   "logOut": "Cerrar sesión",
   "logIn": "Iniciar sesión",
   "signUp": "Crear cuenta",
-  "menu": "Menú de navegación",
   "openMenu": "Abrir menú",
   "goToScanner": "Ir al escáner",
   "pricing": "Precios",
@@ -20,5 +19,18 @@
   "changelog": "Novedades",
   "contact": "Contacto",
   "dashboard": "Panel",
-  "startFree": "Empieza gratis"
+  "startFree": "Empieza gratis",
+  "main": "Principal",
+  "mobile": "Móvil",
+  "closeMenu": "Cerrar el menú",
+  "admin": "Administración",
+  "logoAlt": "Logotipo de {app}",
+  "tourThisPage": "Recorrido de esta página",
+  "noTourHere": "Esta página no tiene recorrido",
+  "more": "Más",
+  "accountMenu": "Menú de la cuenta",
+  "schedules": "Programaciones",
+  "alerts": "Alertas",
+  "askAssistant": "Preguntar a {bot}",
+  "theme": "Tema"
 }

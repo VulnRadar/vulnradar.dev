@@ -11,8 +11,8 @@ import {
 import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
 import AdminPage from "@/app/admin/page";
-import { ProfileDeveloperTab } from "@/components/profile/tabs/profile-developer-tab";
-import { ShareTicketDialog } from "@/components/contact/support-tickets";
+import AlertsPage from "@/app/alerts/page";
+import { ShareTicketDialog } from "@/components/support/share-ticket-dialog";
 
 /**
  * The save handlers behind three EditDialogs, run through the code that owns
@@ -51,6 +51,19 @@ vi.mock("@/components/profile/tabs/developer/webhooks-section", () => ({
     captured.webhooks = props;
     return <div>webhooks panel</div>;
   },
+}));
+
+// The Alerts page redirects through the router and reports through toasts.
+// One router object, as in the app: the hooks list it as a dependency.
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => router,
+}));
+
+const toastMock = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/use-toast", () => ({
+  useToast: () => ({ toast: toastMock }),
 }));
 
 vi.mock("@/components/providers/auth-provider", () => ({
@@ -121,6 +134,7 @@ const sentBody = (call: unknown[]) =>
 beforeEach(() => {
   captured.teams = null;
   captured.webhooks = null;
+  toastMock.mockClear();
 });
 
 afterEach(() => {
@@ -212,37 +226,20 @@ describe("the admin panel's handleTeamRename", { timeout: 15_000 }, () => {
   });
 });
 
-describe("the developer tab's handleSaveWebhookEdit", () => {
+describe("the Alerts page's handleSaveWebhookEdit", () => {
   const HOOK = { id: 7, name: "Deploys", url: "https://hooks.example/a" };
 
   async function mount(save: () => Response | Promise<Response>) {
-    const setSuccess = vi.fn();
     route((url, init) =>
-      init?.method === "PATCH" && url === `${API.WEBHOOKS}/7`
-        ? save()
-        : json({}),
+      init?.method === "PATCH" && url === API.WEBHOOK(7) ? save() : json({}),
     );
-    window.history.replaceState(null, "", "/profile?dtab=webhooks");
-    const props = {
-      setError: vi.fn(),
-      setSuccess,
-      loading: false,
-      preloadedApiKeys: [],
-      preloadedSchedules: [],
-    };
-    function Page() {
-      return (
-        <ProfileDeveloperTab
-          {...(props as unknown as Parameters<typeof ProfileDeveloperTab>[0])}
-        />
-      );
-    }
+    window.history.replaceState(null, "", "/alerts");
     await act(async () => {
-      render(<Page />);
+      render(<AlertsPage />);
       await settle();
     });
     await waitFor(() => expect(captured.webhooks).not.toBeNull());
-    return { setSuccess };
+    return { toast: toastMock };
   }
 
   async function saveEdit(draft: { name: string; url: string }) {
@@ -256,12 +253,12 @@ describe("the developer tab's handleSaveWebhookEdit", () => {
   }
 
   it("sends the name and the URL with the type left to detection", async () => {
-    const { setSuccess } = await mount(() => json({ name: "Renamed" }));
+    const { toast } = await mount(() => json({ name: "Renamed" }));
     await expect(
       saveEdit({ name: "Renamed", url: "https://hooks.example/b" }),
     ).resolves.toBeNull();
 
-    const [patch] = calls("PATCH", `${API.WEBHOOKS}/7`);
+    const [patch] = calls("PATCH", API.WEBHOOK(7));
     expect((patch[1] as RequestInit).headers).toEqual({
       "Content-Type": "application/json",
     });
@@ -270,25 +267,25 @@ describe("the developer tab's handleSaveWebhookEdit", () => {
       url: "https://hooks.example/b",
       type: "auto",
     });
-    expect(setSuccess).toHaveBeenCalledWith("Webhook updated.");
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: "success", title: "Webhook updated" }),
+    );
   });
 
   it("sends Default for a blank name", async () => {
     await mount(() => json({}));
     await saveEdit({ name: "", url: HOOK.url });
-    expect(sentBody(calls("PATCH", `${API.WEBHOOKS}/7`)[0]).name).toBe(
-      "Default",
-    );
+    expect(sentBody(calls("PATCH", API.WEBHOOK(7))[0]).name).toBe("Default");
   });
 
   it("returns the server's refusal for the dialog to show", async () => {
-    const { setSuccess } = await mount(() =>
+    const { toast } = await mount(() =>
       json({ error: "That URL is not allowed." }, 400),
     );
     await expect(saveEdit({ name: "A", url: "http://x" })).resolves.toBe(
       "That URL is not allowed.",
     );
-    expect(setSuccess).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("falls back to its own line when the refusal has no reason", async () => {

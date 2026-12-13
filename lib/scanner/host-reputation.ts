@@ -24,6 +24,7 @@
 import { isIP } from "net";
 import pool from "@/lib/database/db";
 import { URL_ORIGIN_PATH_SQL } from "@/lib/database/sql-fragments";
+import { WHOLE_SCAN_SQL } from "@/lib/shared/publishable-scan-sql";
 import { RATING_FINDINGS_SQL } from "./rating-findings-sql";
 import {
   getDangerScore,
@@ -184,8 +185,10 @@ export async function upsertHostReputation(
     ...scoreMeta(score),
   };
   // diffAgainst names the scanning account's own previous scan and what
-  // changed since it, which is nobody else's business.
+  // changed since it, which is nobody else's business. previousGrade is that
+  // scan's grade, scored under the account's own false-positive verdicts.
   delete publicMeta.diffAgainst;
+  delete publicMeta.previousGrade;
   // Same taxonomy a scan owner's own auto-tags come from (lib/tags/
   // auto-tags.ts), run against the same findings this row is about to
   // store. Base rules only, no admin-promoted rules or the AI fallback --
@@ -316,6 +319,10 @@ export interface ExactUrlReputationResult {
  * owner explicitly kept private must never be exposed through it, exact-URL
  * match or not.
  *
+ * A scan narrowed by its owner (wholeScanSql) is skipped, so the page falls
+ * back to an earlier whole scan or to the host row: the popup is the first
+ * place a 'dns-only' scan of somebody else's site would show a clean verdict.
+ *
  * Only the four fields the rating reads leave the database
  * (RATING_FINDINGS_SQL): this runs for every page an extension user opens,
  * and the stored findings carry tens of KB of descriptions and fixes.
@@ -339,6 +346,7 @@ export async function getExactUrlReputation(
        FROM scan_history
        WHERE ${URL_ORIGIN_PATH_SQL} = ANY($1::text[])
          AND is_public = true AND status = 'completed'
+         AND ${WHOLE_SCAN_SQL}
        ORDER BY scanned_at DESC
        LIMIT 1`,
       [variants],

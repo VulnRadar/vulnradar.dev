@@ -1,12 +1,22 @@
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/lib/config/constants";
-import { OgCard, OG_SIZE, OG_CONTENT_TYPE, severityRow } from "@/app/_og/card";
+import {
+  OgMessageCard,
+  OgReportCard,
+  OG_SIZE,
+  OG_CONTENT_TYPE,
+  severityRow,
+} from "@/app/_og/card";
 import { OG_LIVE_DATA_HEADERS } from "@/app/_og/cache";
+import { formatDate } from "@/lib/ui/format-date";
+import { pluralize } from "@/lib/ui/plural";
 import { getShareSummary } from "./share-summary";
 
 export const alt = `Shared security scan report on ${APP_NAME}`;
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
+
+const WHERE = "Shared report";
 
 // The share link is the product's main organic distribution: someone pastes it
 // into Slack or a ticket and everyone who sees it gets the unfurl. It used to
@@ -26,25 +36,28 @@ export default async function OpengraphImage({
   if (!summary) {
     // Revoked, expired, or never valid: say nothing about which.
     return new ImageResponse(
-      <OgCard
-        eyebrow="Shared scan report"
+      <OgMessageCard
+        where={WHERE}
         headline="This report link is"
-        accentTail="no longer available"
-        subline="The link has expired or been revoked by whoever shared it."
+        accent="no longer available"
+        subline="The link has expired or the person who shared it turned it off."
       />,
       options,
     );
   }
 
-  const scanned = summary.scannedAt
-    ? summary.scannedAt.toISOString().slice(0, 10)
-    : null;
+  const scanned = summary.scannedAt ? formatDate(summary.scannedAt) : null;
+  const clean =
+    summary.critical + summary.high + summary.medium + summary.low === 0;
 
   return new ImageResponse(
-    <OgCard
-      eyebrow="Shared scan report"
+    <OgReportCard
+      where={WHERE}
       headline={summary.hostname}
-      subline={`${summary.total} findings${scanned ? `, scanned ${scanned}` : ""}`}
+      grade={summary.grade}
+      subline={`${
+        clean ? "Nothing above info" : pluralize(summary.total, "finding")
+      }${scanned ? `, scanned ${scanned}` : ""}`}
       severities={severityRow(summary)}
     />,
     options,

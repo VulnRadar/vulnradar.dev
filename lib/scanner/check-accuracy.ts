@@ -1,8 +1,10 @@
 /**
  * Aggregates scan_finding_feedback (collected app-wide via POST
  * /api/v3/scan/feedback) into a per-check false-positive rate: across
- * every user's feedback, what fraction of instances of this check got
- * marked false_positive vs confirmed vs not_applicable.
+ * every host anyone gave a verdict on, what fraction of the hosts this check
+ * fired on were marked false_positive rather than confirmed. Only people's
+ * verdicts are counted (owner decision T2); the AI verifier's are counted
+ * beside them for the admin panel and never move the rate.
  *
  * Shared by two consumers with different freshness needs: the admin
  * Engine Feedback panel (app/api/v3/admin/engine-feedback/checks/route.ts)
@@ -16,33 +18,111 @@
 import pool from "@/lib/database/db";
 import { getSetting } from "@/lib/config/runtime-config";
 import { extractCheckId } from "./check-id";
-import { HUMAN_FEEDBACK_SQL } from "./feedback-source";
+import { RETIRED_CHECK_REDIRECTS } from "@/lib/seo/retired-checks";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 // Re-exported so the existing importers keep working; the rule itself lives in
 // a module with no database import.
 export { extractCheckId };
 
 /**
- * Every count is of PEOPLE, not of rows: `falsePositive` is how many distinct
- * accounts called at least one finding of this check a false positive inside
- * the window. Someone who gave both verdicts on different pages is counted
- * under each, which is what they said.
+ * Evidence about one check, counted in HOSTS: a host is one site that someone
+ * gave a verdict on, www stripped, however many pages, accounts or rescans
+ * produced rows for it. `confirmed`, `falsePositive` and `notApplicable` are
+ * numbers of hosts, each host counted once under its single verdict.
+ *
+ * Only a person's verdict makes a host count (owner decision T2: whatever
+ * suppresses, discounts or scores reads human rows only). The AI verifier's
+ * rows are kept apart, in `aiRows`, `aiHosts` and `aiFpHosts`, so the admin
+ * panel can show them as the AI's.
  */
 export interface CheckAccuracyCounts {
+  /** Hosts whose verdict is "confirmed". */
   confirmed: number;
+  /** Hosts whose verdict is "false positive". */
   falsePositive: number;
+  /** Hosts whose verdict is "not applicable". Not part of `total`. */
   notApplicable: number;
+  /**
+   * The denominator of the rate: confirmed + falsePositive hosts. A check
+   * that does not apply to a site says nothing about whether it fires wrongly
+   * where it does apply, so not_applicable stays out of it.
+   */
   total: number;
-  /** Distinct accounts with any verdict on this check. */
+  /** Distinct accounts with any verdict on this check, a person's or the AI's. */
   users: number;
-  /** 0-100, one decimal place. */
+  /** Distinct accounts that gave a verdict themselves. */
+  humanUsers: number;
+  /** Rows a person wrote, whatever their verdict. */
+  humanRows: number;
+  /** Rows the AI verifier wrote, whatever their verdict. */
+  aiRows: number;
+  /** Hosts only the AI verifier has a verdict on. Shown, never scored. */
+  aiHosts: number;
+  /** Of those, hosts the AI called a false positive. */
+  aiFpHosts: number;
+  /** 0-100, one decimal place, falsePositive over total. */
   falsePositiveRate: number;
+  /** The id is one this release no longer emits (lib/seo/retired-checks.ts). */
+  retired: boolean;
 }
+
+type Verdict = "confirmed" | "false_positive" | "not_applicable";
 
 interface FeedbackVerdictRow {
   finding_id: string;
-  verdict: "confirmed" | "false_positive" | "not_applicable";
+  finding_url: string | null;
+  verdict: Verdict;
+  source: "human" | "ai";
   user_ids: number[];
+  row_count: number;
+}
+
+/** www-stripped lower-case host, or the trimmed text when it is not a URL. */
+export function hostOfFindingUrl(url: string | null): string {
+  const text = (url ?? "").trim();
+  try {
+    return new URL(text).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return text.toLowerCase();
+  }
+}
+
+interface SourceVerdicts {
+  confirmed: Set<number>;
+  falsePositive: Set<number>;
+  notApplicable: Set<number>;
+}
+
+interface HostEvidence {
+  human: SourceVerdicts;
+  ai: SourceVerdicts;
+}
+
+const emptyVerdicts = (): SourceVerdicts => ({
+  confirmed: new Set(),
+  falsePositive: new Set(),
+  notApplicable: new Set(),
+});
+
+/**
+ * One host's single verdict from the accounts that gave one. More accounts
+ * saying false positive than confirmed makes it a false positive; a tie goes
+ * to confirmed, because a check is only called noisy on a clear majority.
+ * not_applicable is the answer only when nobody said confirmed or false.
+ */
+function hostVerdict(v: SourceVerdicts): Verdict | null {
+  if (v.falsePositive.size > v.confirmed.size) return "false_positive";
+  if (v.confirmed.size > 0) return "confirmed";
+  if (v.notApplicable.size > 0) return "not_applicable";
+  return null;
+}
+
+const hasVerdict = (v: SourceVerdicts): boolean =>
+  v.confirmed.size + v.falsePositive.size + v.notApplicable.size > 0;
+
+function isRetiredCheck(checkId: string): boolean {
+  return Object.hasOwn(RETIRED_CHECK_REDIRECTS, checkId);
 }
 
 /**
@@ -58,13 +138,12 @@ interface FeedbackVerdictRow {
  * positive rate would only ever drift upward, and that rate feeds the adaptive
  * confidence discount.
  *
- * Counted by distinct account, and only from verdicts a person gave. This rate
- * lowers the confidence of a check on every customer's scans, and it used to
- * be COUNT(*): one account marking 26 findings of a check false positive, or
- * the AI verifier pre-filling the same verdict on every scan it looked at, was
- * 26 independent reports. The ids are aggregated per finding id and unioned
- * per check here, rather than counted in SQL, so the "which check is this id"
- * rule stays the one extractCheckId.
+ * Counted by host. It used to be one count per row, then per account, and in
+ * the production export one host (a Moodle site, rescanned thirteen times) was
+ * 53 of the 57 rows behind a check's rate. Both sources are read so the panel
+ * can show the AI's rows, but only a person's verdict decides a host. The ids
+ * are aggregated per finding and URL here and unioned per check in JS, so the
+ * "which check is this id" rule stays the one extractCheckId.
  */
 export async function aggregateCheckAccuracy(): Promise<
   Map<string, CheckAccuracyCounts>
@@ -73,62 +152,99 @@ export async function aggregateCheckAccuracy(): Promise<
     "CLEANUP_SCAN_FINDING_FEEDBACK_RETENTION_DAYS",
   );
   const result = await pool.query<FeedbackVerdictRow>(
-    `SELECT finding_id, verdict, array_agg(DISTINCT user_id) AS user_ids
+    `SELECT finding_id, finding_url, verdict, source,
+            array_agg(DISTINCT user_id) AS user_ids, COUNT(*)::int AS row_count
      FROM scan_finding_feedback
      WHERE created_at >= NOW() - ($1 * INTERVAL '1 day')
        AND user_id IS NOT NULL
-       AND ${HUMAN_FEEDBACK_SQL}
-     GROUP BY finding_id, verdict`,
+     GROUP BY finding_id, finding_url, verdict, source`,
     [retentionDays],
   );
 
   const byCheck = new Map<
     string,
     {
-      confirmed: Set<number>;
-      falsePositive: Set<number>;
-      notApplicable: Set<number>;
+      hosts: Map<string, HostEvidence>;
+      humanRows: number;
+      aiRows: number;
+      users: Set<number>;
+      humanUsers: Set<number>;
     }
   >();
   for (const row of result.rows) {
     const checkId = extractCheckId(row.finding_id);
     const entry = byCheck.get(checkId) ?? {
-      confirmed: new Set<number>(),
-      falsePositive: new Set<number>(),
-      notApplicable: new Set<number>(),
+      hosts: new Map(),
+      humanRows: 0,
+      aiRows: 0,
+      users: new Set<number>(),
+      humanUsers: new Set<number>(),
     };
-    const bucket =
-      row.verdict === "confirmed"
-        ? entry.confirmed
-        : row.verdict === "false_positive"
-          ? entry.falsePositive
-          : row.verdict === "not_applicable"
-            ? entry.notApplicable
-            : null;
-    for (const id of row.user_ids ?? []) bucket?.add(id);
     byCheck.set(checkId, entry);
+
+    const human = row.source === "human";
+    if (human) entry.humanRows += row.row_count;
+    else entry.aiRows += row.row_count;
+
+    const host = hostOfFindingUrl(row.finding_url);
+    const evidence = entry.hosts.get(host) ?? {
+      human: emptyVerdicts(),
+      ai: emptyVerdicts(),
+    };
+    entry.hosts.set(host, evidence);
+    const bucket = human ? evidence.human : evidence.ai;
+    const accounts =
+      row.verdict === "confirmed"
+        ? bucket.confirmed
+        : row.verdict === "false_positive"
+          ? bucket.falsePositive
+          : row.verdict === "not_applicable"
+            ? bucket.notApplicable
+            : null;
+    for (const id of row.user_ids ?? []) {
+      accounts?.add(id);
+      if (accounts) {
+        entry.users.add(id);
+        if (human) entry.humanUsers.add(id);
+      }
+    }
   }
 
   const out = new Map<string, CheckAccuracyCounts>();
-  for (const [checkId, sets] of byCheck) {
-    const confirmed = sets.confirmed.size;
-    const falsePositive = sets.falsePositive.size;
-    const notApplicable = sets.notApplicable.size;
-    const total = confirmed + falsePositive + notApplicable;
-    if (total === 0) continue;
-    const users = new Set([
-      ...sets.confirmed,
-      ...sets.falsePositive,
-      ...sets.notApplicable,
-    ]).size;
-    const falsePositiveRate = Math.round((falsePositive / total) * 1000) / 10;
+  for (const [checkId, entry] of byCheck) {
+    let confirmed = 0;
+    let falsePositive = 0;
+    let notApplicable = 0;
+    let aiHosts = 0;
+    let aiFpHosts = 0;
+    for (const evidence of entry.hosts.values()) {
+      if (!hasVerdict(evidence.human)) {
+        const aiVerdict = hostVerdict(evidence.ai);
+        if (aiVerdict !== null) aiHosts++;
+        if (aiVerdict === "false_positive") aiFpHosts++;
+        continue;
+      }
+      const verdict = hostVerdict(evidence.human);
+      if (verdict === "confirmed") confirmed++;
+      else if (verdict === "false_positive") falsePositive++;
+      else if (verdict === "not_applicable") notApplicable++;
+    }
+    if (confirmed + falsePositive + notApplicable + aiHosts === 0) continue;
+    const total = confirmed + falsePositive;
     out.set(checkId, {
       confirmed,
       falsePositive,
       notApplicable,
       total,
-      users,
-      falsePositiveRate,
+      users: entry.users.size,
+      humanUsers: entry.humanUsers.size,
+      humanRows: entry.humanRows,
+      aiRows: entry.aiRows,
+      aiHosts,
+      aiFpHosts,
+      falsePositiveRate:
+        total > 0 ? Math.round((falsePositive / total) * 1000) / 10 : 0,
+      retired: isRetiredCheck(checkId),
     });
   }
   return out;
@@ -136,24 +252,29 @@ export async function aggregateCheckAccuracy(): Promise<
 
 /**
  * The fewest distinct accounts whose verdicts can mark a check noisy, whatever
- * the sample-size setting says. The setting counts verdicts and an admin can
+ * the sample-size setting says. The setting counts hosts and an admin can
  * lower it; this is the floor under it that a handful of free accounts cannot
- * get beneath, because a noisy check is discounted on everybody's scans.
+ * get beneath, because a noisy check is discounted on everybody's scans. Only
+ * accounts that gave a verdict themselves count toward it.
  */
 export const MIN_DISTINCT_USERS = 3;
 
 /**
  * The one "this check is noisy" rule: the admin panel's flag and the adaptive
  * confidence discount both read it, so a check is discounted exactly when the
- * panel shows it flagged.
+ * panel shows it flagged. It reads people's verdicts only, needs three of
+ * them and at least one false-positive host, and never flags a retired check,
+ * since nothing emits it any more.
  */
 export function isFlaggedNoisy(
   counts: CheckAccuracyCounts,
   rule: CheckAccuracyVerdictRule,
 ): boolean {
   return (
+    !counts.retired &&
+    counts.falsePositive >= 1 &&
+    counts.humanUsers >= MIN_DISTINCT_USERS &&
     counts.total >= rule.minSampleSize &&
-    counts.users >= MIN_DISTINCT_USERS &&
     counts.falsePositiveRate >= rule.thresholdPercent
   );
 }
@@ -244,13 +365,13 @@ export interface CheckAccuracyAssessment {
    * isFlaggedNoisy: at or above the configured false-positive percentage,
    * with at least the configured sample size, from at least
    * MIN_DISTINCT_USERS accounts. The two settings mean what they always
-   * did, now counted in people rather than rows.
+   * did, now counted in hosts rather than rows.
    */
   flagged: boolean;
   /**
-   * Never once confirmed, and reported false at least
-   * neverConfirmedFloor(severity) times. Independent of `flagged`: it is
-   * what that rule structurally cannot see.
+   * Never once confirmed, and reported false on at least
+   * neverConfirmedFloor(severity) hosts by people. Independent of `flagged`:
+   * it is what that rule structurally cannot see.
    */
   neverConfirmed: boolean;
   /** Sort key. Higher is more worth an operator's time. */
@@ -268,6 +389,7 @@ export function assessCheckAccuracy(
   return {
     flagged: isFlaggedNoisy(counts, rule),
     neverConfirmed:
+      !counts.retired &&
       counts.confirmed === 0 &&
       counts.falsePositive >= neverConfirmedFloor(severity),
     priority:
@@ -329,9 +451,7 @@ export async function fetchCheckFeedbackVerdicts(
   for (const id of checkIds) out.set(id, []);
 
   // LIKE metacharacters in a check id would otherwise widen the match.
-  const patterns = checkIds.map(
-    (id) => `${id.replace(/[\\%_]/g, (c) => `\\${c}`)}--%`,
-  );
+  const patterns = checkIds.map((id) => `${escapeLikePattern(id)}--%`);
   // A hard ceiling on top of the per-check cap: this is a live admin read,
   // not a report job.
   const globalCap = Math.min(checkIds.length * perCheck * 2, 2000);

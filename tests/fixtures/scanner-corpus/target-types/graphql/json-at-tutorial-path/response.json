@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/graphql-tutorial",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"errors\":[{\"message\":\"Must provide query string.\"}]}"
+}

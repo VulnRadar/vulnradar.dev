@@ -3,8 +3,6 @@
   "product": "製品",
   "resources": "リソース",
   "legal": "法務",
-  "company": "会社",
-  "builtWith": "使用技術",
   "support": "{app} を支援する",
   "copyright": "© {year} {app}. 許可されたセキュリティテストのみに使用してください。",
   "hostedBy": "ホスティング: <link>{provider}</link>",
@@ -29,5 +27,12 @@
   "acceptableUse": "利用許諾方針",
   "disclaimer": "免責事項",
   "dmca": "DMCA ポリシー",
-  "accessibility": "アクセシビリティ"
+  "accessibility": "アクセシビリティ",
+  "gdpr": "GDPR / データ開示請求",
+  "navLabel": "フッターのナビゲーション",
+  "contactUs": "お問い合わせ",
+  "logoAlt": "{app} のロゴ",
+  "appNavLabel": "アプリのフッター",
+  "madeBy": "作成: RejectModders、ホスティング: <link>{provider}</link>",
+  "madeByOnly": "作成: RejectModders"
 }

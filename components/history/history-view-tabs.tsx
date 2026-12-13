@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -7,6 +8,10 @@ import { cn } from "@/lib/ui/utils";
 import { toggles } from "@/lib/ui/animations";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
+import {
+  SCROLL_FADE,
+  useScrollActiveIntoView,
+} from "@/lib/hooks/use-scroll-active-into-view";
 import {
   visibleSurfaces,
   type FeatureSurface,
@@ -40,6 +45,8 @@ const TABS: {
  */
 export function HistoryViewTabs() {
   const pathname = usePathname();
+  const stripRef = useRef<HTMLDivElement>(null);
+  useScrollActiveIntoView(stripRef, pathname);
   // /attack-surface is the domain-verification portfolio and nothing else, so
   // with FEATURE_DOMAIN_VERIFICATION off the tab leads to a page whose only
   // control cannot be used. The flag reads its compiled build-time default
@@ -54,8 +61,16 @@ export function HistoryViewTabs() {
        ("Attack / Surface") and the border-b baseline came apart across four
        top-level pages. Scroll instead of wrap, and py-3 brings the target to
        44px. -mx-4 px-4 lets the scroll run edge to edge inside the page's own
-       px-4 container, copying the profile page's mobile strip. */
-    <div className="-mx-4 overflow-x-auto scrollbar-hide px-4 sm:mx-0 sm:px-0">
+       px-4 container, copying the profile page's mobile strip. The strip is
+       remounted by each of the four pages, so the hook brings the active tab
+       into view and SCROLL_FADE fades whichever edge has more to scroll to. */
+    <div
+      ref={stripRef}
+      className={cn(
+        "-mx-4 overflow-x-auto scrollbar-hide px-4 sm:mx-0 sm:px-0",
+        SCROLL_FADE,
+      )}
+    >
       {/* w-max + min-w-full: as wide as the tabs need when they overflow, but
           still full width otherwise so the bottom rule spans the page. */}
       <div

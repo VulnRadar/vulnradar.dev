@@ -6,12 +6,15 @@ name: Stale
 # (tests/repo/stale-exemptions.test.ts).
 
 on:
+  # Weekly, Tuesday 15:00 UTC. Days-before-stale and days-before-close are
+  # counted in days, so a weekly pass closes an item at most a week later than
+  # a daily one would, for a seventh of the runs.
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "0 15 * * 2"
   workflow_dispatch:
 
 # One run at a time, and never cut short: a cancelled run would leave items
-# marked stale with no close pass behind them until the next day.
+# marked stale with no close pass behind them until the next week's run.
 concurrency:
   group: stale
   cancel-in-progress: false

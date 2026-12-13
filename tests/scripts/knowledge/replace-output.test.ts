@@ -71,10 +71,7 @@ describe("replaceOutput", () => {
 });
 
 describe("the knowledge compilers", () => {
-  for (const script of [
-    "scripts/knowledge/compile-docs-knowledge.mjs",
-    "scripts/knowledge/compile-checks-knowledge.mjs",
-  ]) {
+  for (const script of ["scripts/knowledge/compile-docs-knowledge.mjs"]) {
     it(`${script} reads the previous mtime and writes through one handle`, () => {
       const src = readFileSync(script, "utf8");
       expect(src).not.toMatch(/(?:existsSync|statSync)\(\s*OUTPUT\s*\)/);

@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "link": "</openapi.json>; rel=\"service-desc\"; type=\"application/openapi+json\""
+  },
+  "body": "{\"links\":{\"self\":\"/\"}}"
+}

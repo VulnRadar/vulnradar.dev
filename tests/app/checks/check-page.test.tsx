@@ -7,7 +7,9 @@
 import { describe, it, expect, vi } from "vitest";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { pageDate } from "@/lib/seo/page-dates";
 import {
   getCheckById,
   getChecksInCategory,
@@ -15,9 +17,12 @@ import {
   type SeoCheck,
 } from "@/lib/seo/checks-content";
 
-vi.mock("next/headers", () => ({
-  headers: async () => new Map([["x-nonce", "test-nonce"]]),
-}));
+// No checks or comparison page reads request headers to render: a spy rather
+// than a plain stub, so the "request-free" tests below can say so.
+const readHeaders = vi.hoisted(() =>
+  vi.fn(async () => new Map([["x-nonce", "test-nonce"]])),
+);
+vi.mock("next/headers", () => ({ headers: readHeaders }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");
@@ -32,7 +37,7 @@ vi.mock("@/components/scanner/footer", () => ({ Footer: () => null }));
 vi.mock("@/components/seo/scan-cta-form", () => ({
   ScanCtaForm: () => null,
 }));
-vi.mock("@/components/docs", () => ({
+vi.mock("@/components/docs/docs-code-block", () => ({
   CodeBlock: ({ code }: { code: string }) => <pre>{code}</pre>,
   InlineCode: ({ children }: { children: ReactNode }) => (
     <code>{children}</code>
@@ -134,7 +139,10 @@ describe("references", () => {
   it("shows the MITRE link once, with its label", async () => {
     const check = getChecksInCategory("headers").find(withMitreRef)!;
     const html = await renderCheck(check.id);
-    expect(html.split(`href="${mitreUrl(check)}"`).length - 1).toBe(1);
+    // The CWE chip in the header is the page's other way to MITRE; the
+    // references list must not repeat it.
+    const refs = html.slice(html.indexOf('aria-labelledby="refs"'));
+    expect(refs.split(`href="${mitreUrl(check)}"`).length - 1).toBe(1);
     expect(textOf(html)).toContain(`${check.cwe} at MITRE`);
   });
 
@@ -175,19 +183,22 @@ describe("explanation", () => {
 });
 
 describe("structured data", () => {
-  it("publishes the category's last-modified date as dateModified", async () => {
+  it("publishes the check's own date as dateModified, the one the sitemap carries", async () => {
     const check = getCheckById("cors-origin-reflection")!;
     const article = jsonLd(await renderCheck(check.id), "TechArticle");
-    expect(article.dateModified).toBe(
-      CHECK_CATEGORY_LAST_MODIFIED[check.category],
-    );
+    expect(article.dateModified).toBe(pageDate(check.id));
+    expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("leaves dateModified off when no date is passed", async () => {
+  it("leaves dateModified off for a page with no date passed and no registry date", async () => {
     const { TechArticleStructuredData } =
       await import("@/components/seo/structured-data");
     const html = renderToStaticMarkup(
-      <TechArticleStructuredData title="t" description="d" path="/docs" />,
+      <TechArticleStructuredData
+        title="t"
+        description="d"
+        path="/not-a-docs-page"
+      />,
     );
     expect(jsonLd(html, "TechArticle")).not.toHaveProperty("dateModified");
   });
@@ -256,5 +267,47 @@ describe("/checks index", () => {
     const text = await renderIndex();
     expect(text).toMatch(/report under their own ids/);
     expect(text).toMatch(/page yet/);
+  });
+});
+
+describe("check, category and comparison pages read no request state", () => {
+  async function renderAlternative(competitor: string): Promise<string> {
+    const { default: AlternativePage } =
+      await import("@/app/alternatives/[competitor]/page");
+    return renderToStaticMarkup(
+      await AlternativePage({ params: Promise.resolve({ competitor }) }),
+    );
+  }
+
+  it.each([
+    "app/checks/[id]/page.tsx",
+    "app/checks/category/[category]/page.tsx",
+    "app/alternatives/[competitor]/page.tsx",
+    "app/checks/page.tsx",
+    "app/alternatives/page.tsx",
+  ])("%s does not import next/headers", (file) => {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../../../${file}`, import.meta.url)),
+      "utf8",
+    );
+    expect(source).not.toMatch(/from ["']next\/headers["']/);
+  });
+
+  it("renders all three without calling headers(), JSON-LD carrying no nonce", async () => {
+    readHeaders.mockClear();
+    const { getAllAlternatives } = await import("@/lib/seo/alternatives");
+    const pages = [
+      await renderCheck(ACTIVE_IDS[0]!),
+      await renderCategory("ssl"),
+      await renderAlternative(getAllAlternatives()[0]!.slug),
+    ];
+    expect(readHeaders).not.toHaveBeenCalled();
+    for (const html of pages) {
+      const tags = [
+        ...html.matchAll(/<script type="application\/ld\+json"[^>]*>/g),
+      ];
+      expect(tags.length).toBeGreaterThan(0);
+      for (const [tag] of tags) expect(tag).not.toContain("nonce");
+    }
   });
 });

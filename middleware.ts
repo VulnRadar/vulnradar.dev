@@ -15,11 +15,17 @@ import type { ErrorCode } from "./lib/api/error-codes";
 import { FROZEN } from "./lib/api/frozen-paths";
 import { aliasRewrite } from "./lib/api/rewrite";
 import {
+  currentSchedule,
+  deprecationHeaders,
+  retired,
+  retirementDetails,
+  retirementMessage,
+  successorLink,
+} from "./lib/api/deprecation";
+import {
   INTERNAL_MAINTENANCE,
   PREFIX,
-  isLegacyPublicApi,
   matchTemplate,
-  matchV4,
   resolveApiPath,
   type Resolved,
 } from "./lib/api/route-registry";
@@ -88,7 +94,7 @@ function generateNonce(): string {
 /**
  * Opt-out for a deployment that genuinely has no TLS in front of it: a bare
  * LAN install behind a plain-HTTP reverse proxy, which docker-compose.yml
- * documents as supported (HOST_BIND=0.0.0.0) and app/docs/setup tells
+ * documents as supported (HOST_BIND=0.0.0.0) and app/docs/contributing tells
  * operators to configure with NEXT_PUBLIC_APP_URL=http://localhost:3000.
  * Without it the middleware 301'd every request to https, the CSP sent
  * `upgrade-insecure-requests` and HSTS pinned the browser to https for two
@@ -110,6 +116,8 @@ const ALLOW_INSECURE_HTTP = process.env.ALLOW_INSECURE_HTTP === "1";
  * appended, so a handler can trust it.
  */
 const PATHNAME_HEADER = "x-pathname";
+// Read by app/login/layout.tsx and app/signup/layout.tsx.
+const NOINDEX_HEADER = "x-vr-noindex";
 
 /**
  * Break-glass maintenance mode.
@@ -164,6 +172,13 @@ function underSegment(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`);
 }
 
+/** Whether the request is decided as an /api/internal path, directly or through its v3 alias. */
+function reachesInternal(r: Resolved): boolean {
+  return (
+    r.kind === "internal" || (r.kind === "alias" && r.target === "internal")
+  );
+}
+
 /**
  * Whether an API request stays up during break-glass maintenance, judged on
  * the path that decides it, so an old alias behaves exactly like its target.
@@ -176,19 +191,12 @@ function underSegment(path: string, prefix: string): boolean {
  * security.txt. The Stripe webhook and the unsubscribe link are not: they get
  * the 503 and its Retry-After, which both senders honour by trying again.
  *
- * The auth and admin trees are the staff way back in. A legacy v3 path is
- * judged by the same two segments under /api/v3, which is the 3.9.1 list.
+ * The auth and admin trees under /api/internal are the staff way back in.
  */
 function isApiMaintenanceAllowed(r: Resolved, decisionPath: string): boolean {
   if (r.kind === "permalink") return r.link.maintenance === true;
-  const base =
-    r.kind === "legacy-v3"
-      ? PREFIX.V3
-      : r.kind === "internal" || (r.kind === "alias" && r.target === "internal")
-        ? PREFIX.INTERNAL
-        : null;
-  if (base === null) return false;
-  const tail = decisionPath.slice(base.length);
+  if (!reachesInternal(r)) return false;
+  const tail = decisionPath.slice(PREFIX.INTERNAL.length);
   return INTERNAL_MAINTENANCE.some((prefix) => underSegment(tail, prefix));
 }
 
@@ -343,11 +351,11 @@ function buildSecurityHeaders(nonce: string): Record<string, string> {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.browserbase.com",
       "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.browserbase.com",
       "font-src 'self' https://fonts.gstatic.com https://static.cloudflareinsights.com https://www.browserbase.com",
-      // avatars.githubusercontent.com/*.googleusercontent.com: the avatar
-      // URL OAuth sign-in returns as-is from GitHub/Google (lib/auth/
+      // avatars.githubusercontent.com: the avatar
+      // URL OAuth sign-in returns as-is from GitHub (lib/auth/
       // oauth-userinfo.ts) and renders in the profile Social tab and
       // wherever else an OAuth-linked identity's photo shows up.
-      "img-src 'self' data: blob: https://www.browserbase.com https://static.cloudflareinsights.com https://cdn.discordapp.com https://www.gravatar.com https://avatars.githubusercontent.com https://*.googleusercontent.com",
+      "img-src 'self' data: blob: https://www.browserbase.com https://static.cloudflareinsights.com https://cdn.discordapp.com https://www.gravatar.com https://avatars.githubusercontent.com",
       // BrowserBase: the live-view iframe connects to
       // wss://connect.{region}.browserbase.com/. connect-src
       // https://api.browserbase.com is for the popup calling
@@ -439,14 +447,8 @@ const SCREENSHOT_CSP = "default-src 'none'; sandbox";
 const SCREENSHOT_TAILS = ["/scan/screenshot/:id", "/shared/:token/screenshot"];
 
 function servesScreenshot(r: Resolved, decisionPath: string): boolean {
-  const base =
-    r.kind === "legacy-v3"
-      ? PREFIX.V3
-      : r.kind === "internal" || (r.kind === "alias" && r.target === "internal")
-        ? PREFIX.INTERNAL
-        : null;
-  if (base === null) return false;
-  const tail = decisionPath.slice(base.length);
+  if (!reachesInternal(r)) return false;
+  const tail = decisionPath.slice(PREFIX.INTERNAL.length);
   return SCREENSHOT_TAILS.some((template) => matchTemplate(template, tail));
 }
 
@@ -533,8 +535,6 @@ function errorSpaceOf(r: Resolved): ErrorSpace {
       return "v4";
     case "alias":
       return r.target === "v4" ? "v3" : "internal";
-    case "legacy-v3":
-      return "v3";
     case "internal":
       return "internal";
     case "permalink":
@@ -546,9 +546,9 @@ function errorSpaceOf(r: Resolved): ErrorSpace {
 
 /**
  * The trusted marker a handler reads to pick its response shape. A v3 alias
- * of a v4 operation and a legacy v3 path are both v3 callers. Paths no route
- * serves get "internal", which no projection reads; the point is that
- * whatever the client sent is overwritten.
+ * of a v4 operation is a v3 caller. Paths no route serves get "internal",
+ * which no projection reads; the point is that whatever the client sent is
+ * overwritten.
  */
 function markerOf(r: Resolved): ApiMarker {
   switch (r.kind) {
@@ -556,8 +556,6 @@ function markerOf(r: Resolved): ApiMarker {
       return "v4";
     case "alias":
       return r.target === "v4" ? "v3" : "internal";
-    case "legacy-v3":
-      return "v3";
     case "permalink":
       return "permalink";
     default:
@@ -565,32 +563,29 @@ function markerOf(r: Resolved): ApiMarker {
   }
 }
 
-/** The tail of a legacy v3 path, relative to /api/v3. */
-function legacyTail(r: Resolved & { kind: "legacy-v3" }): string {
-  return r.path.slice(PREFIX.V3.length);
+/** A v4 operation, reached directly or through its v3 alias. */
+function reachesV4(r: Resolved): boolean {
+  return r.kind === "v4" || (r.kind === "alias" && r.target === "v4");
 }
 
 /**
- * Whether a legacy v3 path is a v4 operation once its file moves, which is
- * what decides the Bearer challenge on its 401: the credential it is missing
- * is the same one. auth/me only with a Bearer, exactly as resolveApiPath
- * splits it.
+ * What a v3 alias says about its own retirement (spec 4.5). An alias of a
+ * v4 operation points at its successor with the received path kept; one of
+ * the 18 session-only routes the 3.9.1 docs advertised has no successor to
+ * point at; finding-types never retires, and the internal routes nobody was
+ * told about say nothing. Null means no headers.
  */
-function legacyIsV4Operation(
-  r: Resolved & { kind: "legacy-v3" },
-  bearer: boolean,
-): boolean {
-  const tail = legacyTail(r);
-  return matchV4(tail) !== null && (tail !== "/auth/me" || bearer);
+function deprecationOf(r: Resolved): { successorPath?: string } | null {
+  if (r.kind !== "alias") return null;
+  if (r.target === "v4") {
+    return r.route?.sunsetExempt ? null : { successorPath: r.to };
+  }
+  return r.documentedSessionOnly ? {} : null;
 }
 
-/** The spaces a Bearer key belongs to: v4, its v3 aliases, and legacy v3. */
+/** The spaces a Bearer key belongs to: v4 and its v3 aliases. */
 function acceptsBearer(r: Resolved): boolean {
-  return (
-    r.kind === "v4" ||
-    r.kind === "legacy-v3" ||
-    (r.kind === "alias" && r.target === "v4")
-  );
+  return reachesV4(r);
 }
 
 /**
@@ -606,10 +601,8 @@ function acceptsBearer(r: Resolved): boolean {
  *   credential is the unguessable token in the query string, and a
  *   cross-site page that does not have it can do nothing with the route;
  * - the version and security.txt are anonymous and read-only;
- * - the demo scan is anonymous and limited by the caller's IP.
- *
- * A legacy v3 path is exempt when its tail is the exempt v4 operation, which
- * is the 3.9.1 entry for /api/v3/demo-scan and what its alias will be.
+ * - the demo scan is anonymous and limited by the caller's IP, at
+ *   /api/v4/demo-scan and through its v3 alias.
  */
 function isExemptFromCsrf(r: Resolved): boolean {
   switch (r.kind) {
@@ -619,8 +612,6 @@ function isExemptFromCsrf(r: Resolved): boolean {
       return r.route?.csrfExempt === true;
     case "alias":
       return r.target === "v4" && r.route?.csrfExempt === true;
-    case "legacy-v3":
-      return matchV4(legacyTail(r))?.csrfExempt === true;
     default:
       return false;
   }
@@ -645,8 +636,6 @@ function isAnonymous(r: Resolved): boolean {
       const target = resolveApiPath(r.to, false, CONFIG_API_SUPPORTED_VERSIONS);
       return target.kind === "internal" && target.anonymous;
     }
-    case "legacy-v3":
-      return isLegacyPublicApi(r.path);
     default:
       return false;
   }
@@ -663,14 +652,10 @@ function requiresBearer(r: Resolved): boolean {
 /**
  * The web app navigates to a few API routes (GitHub and Discord connect, the
  * OAuth starts), and a signed-out browser there should land on the login
- * page, not on a JSON body. Only the spaces those routes live in.
+ * page, not on a JSON body. Only the space those routes live in.
  */
 function redirectsNavigations(r: Resolved): boolean {
-  return (
-    r.kind === "internal" ||
-    r.kind === "legacy-v3" ||
-    (r.kind === "alias" && r.target === "internal")
-  );
+  return reachesInternal(r);
 }
 
 function isNavigation(request: NextRequest): boolean {
@@ -869,6 +854,10 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // the canonical path, the one every rule here was decided on.
   requestHeaders.set(PATHNAME_HEADER, decisionPath);
 
+  // Set below only for the login and signup ?redirect variants; a
+  // client-sent copy is never passed on.
+  requestHeaders.delete(NOINDEX_HEADER);
+
   // The version marker selects a response shape and nothing else. Set (never
   // appended) on every API request, so a client-sent value is overwritten,
   // and deleted on every page request: next.config.mjs rewrites
@@ -877,7 +866,7 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   if (isApi) requestHeaders.set(API_VERSION_HEADER, markerOf(r));
   else requestHeaders.delete(API_VERSION_HEADER);
 
-  // Outside v4, its aliases and the legacy v3 paths no handler reads a key,
+  // Outside v4 and its v3 aliases no handler reads a key,
   // so the header is dropped before any of them runs. That turns "internal
   // routes never take a Bearer" from a convention into something a route
   // cannot get wrong.
@@ -896,6 +885,15 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
     }
     if (servesScreenshot(r, decisionPath)) {
       response.headers.set("Content-Security-Policy", SCREENSHOT_CSP);
+    }
+    // Dormant until the release sets CONFIG_API_V3_DEPRECATED_AT. On an alias
+    // the middleware's headers win over the handler's (the routing spike
+    // measured it), and the two Link values reach the client folded into one.
+    const deprecated = deprecationOf(r);
+    if (deprecated) {
+      deprecationHeaders(deprecated)?.forEach((value, name) =>
+        response.headers.append(name, value),
+      );
     }
     return response;
   };
@@ -989,6 +987,38 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
     );
   }
 
+  // A retired v3 operation (spec 4.6). Before the Origin check on purpose:
+  // an old client should read that v3 is gone, not a 403. Only on an
+  // instance that set API_V3_SUNSET_ENFORCE, exactly "true" like
+  // MAINTENANCE_MODE, and never for finding-types, the internal aliases or a
+  // permalink. Until the release fills in the dates retired() answers false
+  // whatever the switch says.
+  if (r.kind === "alias" && r.target === "v4" && !r.route?.sunsetExempt) {
+    const gone = retired(
+      Date.now(),
+      process.env.API_V3_SUNSET_ENFORCE === "true",
+    );
+    if (gone) {
+      const { sunset } = currentSchedule();
+      return finish(
+        buildError({
+          version: "v3",
+          status: 410,
+          code: "API_VERSION_SUNSET",
+          message: retirementMessage(sunset, gone.brownout),
+          requestId,
+          details: retirementDetails({
+            sunset,
+            successorPath: r.to,
+            brownout: gone.brownout,
+          }),
+          retryAfter: gone.retryAfter,
+          headers: { Link: successorLink(r.to) },
+        }),
+      );
+    }
+  }
+
   // csrf: enforce CSRF for state-changing requests to every API path,
   // whatever its space and whether or not a route exists there yet, so a
   // prefix is protected before its first file lands. We require that the
@@ -1010,7 +1040,7 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // IMPORTANT: the CSRF check also runs BEFORE the Bearer pass below.
   // A fake "Authorization: Bearer anything" header must not suppress
   // Origin validation for session-authenticated routes (AUDIT-005#csrf-01),
-  // and outside v4, its aliases and legacy v3 a Bearer waives nothing at all.
+  // and outside v4 and its aliases a Bearer waives nothing at all.
   if (isApi && !isExemptFromCsrf(r)) {
     const refusal = enforceCsrf(request, bearer && acceptsBearer(r));
     if (refusal) return fail(403, "CSRF_REJECTED", refusal);
@@ -1045,16 +1075,20 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
           NextResponse.redirect(new URL(ROUTES.DASHBOARD, request.url)),
         );
       }
+      // /login?redirect=<path> and /signup?redirect=<path> go out with
+      // X-Robots-Tag: noindex below; their layouts read this to leave the
+      // hreflang set off too, since only an indexable page carries one.
+      const isAuthRedirectVariant =
+        (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
+        request.nextUrl.searchParams.has("redirect");
+      if (isAuthRedirectVariant) requestHeaders.set(NOINDEX_HEADER, "1");
       const publicResponse = passThrough();
       // A protected page bounces an anonymous visitor (and a crawler following
       // a footer link) to /login?redirect=<path>. Each of those is the login
       // page again under another URL. The header keeps them out of the index
       // while the clean /login stays in it; robots.txt used to Disallow them,
       // which only made Search Console list them as blocked.
-      if (
-        (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
-        request.nextUrl.searchParams.has("redirect")
-      ) {
+      if (isAuthRedirectVariant) {
         publicResponse.headers.set("X-Robots-Tag", "noindex");
       }
       // Shared reports and per-host pages describe somebody's site, and robots.txt
@@ -1090,12 +1124,8 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   if (redirectsNavigations(r) && isNavigation(request)) {
     return loginRedirect(request, decisionPath, finish);
   }
-  const challenge =
-    r.kind === "v4" ||
-    (r.kind === "alias" && r.target === "v4") ||
-    (r.kind === "legacy-v3" && legacyIsV4Operation(r, bearer));
   return fail(401, "UNAUTHENTICATED", "Authentication required.", {
-    bearerChallenge: challenge,
+    bearerChallenge: reachesV4(r),
   });
 }
 

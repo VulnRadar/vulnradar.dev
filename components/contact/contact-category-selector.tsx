@@ -6,17 +6,7 @@ import {
   useRadioGroupKeys,
   type RadioItemProps,
 } from "@/lib/hooks/use-radio-group-keys";
-import { LeadingIcon } from "@/components/shared/leading-icon";
 import { CATEGORIES, type ContactCategory } from "./contact-types";
-
-/**
- * The category that gets its own row rather than a cell in the grid: it is the
- * only one that opens a tracked, two-way thread instead of sending a message
- * into an inbox, and it is the one most people who arrive here actually want.
- * Looked up by id rather than taken off the front of CATEGORIES so reordering
- * that list cannot silently promote something else.
- */
-const LEAD_CATEGORY_ID = "ticket";
 
 interface ContactCategorySelectorProps {
   selected: string | null;
@@ -24,75 +14,67 @@ interface ContactCategorySelectorProps {
 }
 
 /**
- * A radio group, so it is drawn as one.
+ * The left column of /contact: what the message is about.
  *
- * This shipped as nine identical bordered cards in a 2x4 grid, every one the
- * same weight, which made the single most important choice on the page look
- * like a wall of tiles and made the visual centre of /contact the clearest
- * repeated-card violation in the app. It is one panel now, with hairline
- * dividers instead of nine borders, the tracked-ticket option carrying more
- * weight than the eight fire-and-forget ones, and the `icon` that
- * contact-types.ts has always declared and no one has ever rendered finally
- * doing a job.
+ * A radio group, so it is drawn as one: a single column of rows, each with its
+ * own radio mark, a label and the line that says what the category is for,
+ * ruled off from the next by a hairline. The keyboard is a radio group's too
+ * (useRadioGroupKeys): the group is one tab stop and the arrows move between
+ * options, so reaching the form does not mean tabbing through all nine.
  *
- * Same role="radio" per option, same aria-checked, same 44px minimum target.
- * The keyboard is a radio group's now (useRadioGroupKeys): the group is one
- * tab stop and the arrows move between options. Every option used to be its
- * own tab stop, so reaching the form meant tabbing through all nine.
+ * Below md the column would push the form a screen down, so the same choice
+ * is a native select there. Both read and write the one `selected` state; only
+ * one of them is ever on screen.
  */
 export function ContactCategorySelector({
   selected,
   onSelect,
 }: ContactCategorySelectorProps) {
-  const lead = CATEGORIES.find((c) => c.id === LEAD_CATEGORY_ID);
-  const rest = CATEGORIES.filter((c) => c.id !== LEAD_CATEGORY_ID);
-  // Page order, which is the order the arrows walk.
-  const ordered = lead ? [lead, ...rest] : rest;
   const { getRadioProps } = useRadioGroupKeys({
-    values: ordered.map((c) => c.id),
+    values: CATEGORIES.map((c) => c.id),
     selected,
     onSelect,
   });
 
   return (
     <section>
-      <h2 className="text-base font-semibold tracking-tight text-foreground mb-1">
+      <h2 className="mb-1 text-base font-semibold tracking-tight text-foreground">
         What is this about?
       </h2>
-      <p className="text-sm text-muted-foreground mb-4">
+      <p className="mb-3 text-sm text-muted-foreground">
         Pick one and the form adjusts to it.
       </p>
+
+      <select
+        aria-label="Message category"
+        value={selected ?? ""}
+        onChange={(e) => onSelect(e.target.value)}
+        className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm focus-visible:outline-hidden focus-visible:border-foreground/35 md:hidden"
+      >
+        <option value="" disabled>
+          Choose a category
+        </option>
+        {CATEGORIES.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.label}
+          </option>
+        ))}
+      </select>
 
       <div
         role="radiogroup"
         aria-label="Message category"
-        className="rounded-xl border border-border bg-card overflow-hidden"
+        className="hidden overflow-hidden rounded-xl border border-border bg-card md:block"
       >
-        {lead && (
+        {CATEGORIES.map((cat) => (
           <CategoryOption
-            category={lead}
-            selected={selected === lead.id}
+            key={cat.id}
+            category={cat}
+            selected={selected === cat.id}
             onSelect={onSelect}
-            radioProps={getRadioProps(lead.id)}
-            emphasis
+            radioProps={getRadioProps(cat.id)}
           />
-        )}
-        {/* border-t on every cell and border-l on the second column draws the
-            grid's rules without a wrapper per cell. `gap-px` over a tinted
-            background would have been shorter and leaves a solid block where
-            an odd-numbered last item does not fill its row. */}
-        <div className="grid grid-cols-2">
-          {rest.map((cat) => (
-            <CategoryOption
-              key={cat.id}
-              category={cat}
-              selected={selected === cat.id}
-              onSelect={onSelect}
-              radioProps={getRadioProps(cat.id)}
-              className="border-t border-border even:border-l"
-            />
-          ))}
-        </div>
+        ))}
       </div>
     </section>
   );
@@ -103,58 +85,42 @@ function CategoryOption({
   selected,
   onSelect,
   radioProps,
-  emphasis,
-  className,
 }: {
   category: ContactCategory;
   selected: boolean;
   onSelect: (id: string) => void;
   radioProps: RadioItemProps;
-  /** The lead row: description always visible, heavier label. */
-  emphasis?: boolean;
-  className?: string;
 }) {
-  const Icon = category.icon;
-
   return (
     <button
       type="button"
       role="radio"
+      data-category={category.id}
       aria-checked={selected}
       {...radioProps}
       onClick={() => onSelect(category.id)}
       className={cn(
-        // min-h-11 rather than padding alone: the compact cells hide their
-        // description on mobile, and without a floor a label-only row lands
-        // under the 44px target.
-        "flex w-full items-start gap-2.5 text-left transition-colors min-h-11 focus-visible:ring-inset",
-        emphasis ? "p-4" : "px-4 py-3",
+        "flex min-h-[52px] w-full items-start gap-3 border-t border-border px-4 py-3 text-left transition-colors first:border-t-0 focus-visible:ring-inset",
         focus.ring,
         selected ? "bg-primary/10" : "hover:bg-muted/50",
-        className,
       )}
     >
-      <LeadingIcon
-        icon={Icon}
-        size={emphasis ? "lg" : "md"}
-        className={selected ? "text-primary" : "text-muted-foreground/70"}
-      />
+      {/* The mark is drawn, not an <input>: the button is the control and the
+          circle only says which one is on. */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+          selected ? "border-primary" : "border-muted-foreground/60",
+        )}
+      >
+        {selected && <span className="h-2 w-2 rounded-full bg-primary" />}
+      </span>
       <span className="min-w-0">
-        <span
-          className={cn(
-            "block",
-            emphasis ? "text-sm font-semibold" : "text-sm font-medium",
-            selected ? "text-primary" : "text-foreground",
-          )}
-        >
+        <span className="block text-sm font-semibold text-foreground">
           {category.label}
         </span>
-        <span
-          className={cn(
-            "block text-xs text-muted-foreground leading-snug",
-            emphasis ? "mt-0.5" : "mt-0.5 hidden sm:block",
-          )}
-        >
+        <span className="block text-[13px] leading-snug text-muted-foreground">
           {category.desc}
         </span>
       </span>

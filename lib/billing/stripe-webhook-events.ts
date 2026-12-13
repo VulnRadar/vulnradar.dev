@@ -16,7 +16,7 @@
  * `ensureStripeWebhook` compares this list with an existing endpoint and
  * updates the endpoint to add anything missing, but only when something calls
  * it, and nothing does at boot. The one caller is the admin GET to
- * /api/v3/stripe/setup-webhook, and that route answers `configured: true`
+ * /api/internal/stripe/setup-webhook, and that route answers `configured: true`
  * without reaching Stripe once STRIPE_WEBHOOK_SECRET is set. So adding an event
  * here backfills it only if an admin runs the setup route while the secret is
  * still unset; an endpoint that was created earlier and is already running

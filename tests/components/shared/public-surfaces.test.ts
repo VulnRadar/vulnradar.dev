@@ -17,8 +17,8 @@ import path from "node:path";
  *    between the themes the way tile-contrast does.
  *  - The same closing call to action was square on /pricing and /demo and a
  *    pill on the landing page.
- *  - The comparison table lost its row labels when it scrolled sideways on a
- *    phone, which left bare numbers.
+ *  - The comparison table scrolled sideways on a phone, which hid values; it is a
+ *    one-plan list there now.
  *
  * The footer has its own file, public-footer.test.ts.
  */
@@ -54,7 +54,9 @@ const SECTIONS = {
   "components/pricing/pricing-features.tsx": "tile-alt",
   "components/pricing/pricing-cta.tsx": "tile-contrast",
   "components/demo/demo-info.tsx": "tile-alt",
-  "components/demo/demo-cta.tsx": "tile-contrast",
+  // The demo's closing panel is a panel under the report, not a band: the
+  // result page ends on a bordered card in the mockup (demo-result.html), so
+  // it has no tile and no pills, unlike /pricing's closing band.
 } as const;
 
 describe("pricing and demo sections change surface instead of drawing a rule", () => {
@@ -69,7 +71,7 @@ describe("pricing and demo sections change surface instead of drawing a rule", (
   it("never sets a section on the surface of the one above it", () => {
     // The step is the divider, so two neighbours on the same step have none.
     // /pricing: hero and rail (one unit, the page surface), table, FAQ, CTA.
-    // /demo: hero, why-we-let-you-scan-us, CTA.
+    // /demo: hero, why-we-let-you-scan-us.
     const chains = [
       [
         "components/pricing/pricing-hero.tsx",
@@ -77,11 +79,7 @@ describe("pricing and demo sections change surface instead of drawing a rule", (
         "components/pricing/pricing-faq.tsx",
         "components/pricing/pricing-cta.tsx",
       ],
-      [
-        "components/demo/demo-hero.tsx",
-        "components/demo/demo-info.tsx",
-        "components/demo/demo-cta.tsx",
-      ],
+      ["components/demo/demo-hero.tsx", "components/demo/demo-info.tsx"],
     ];
     for (const chain of chains) {
       const tiles = chain.map(tileOf);
@@ -97,8 +95,6 @@ describe("pricing and demo sections change surface instead of drawing a rule", (
 describe("closing calls to action are pills", () => {
   it.each([
     "components/pricing/pricing-cta.tsx",
-    "components/demo/demo-cta.tsx",
-    "components/demo/demo-results-header.tsx",
     "components/landing/landing-cta.tsx",
     "components/landing/landing-hero.tsx",
   ])("%s", (rel) => {
@@ -121,7 +117,6 @@ describe("the closing call to action's buttons take their width from the row", (
   // 768px tablet, measured, where the natural widths are 167px and 139px.
   it.each([
     "components/pricing/pricing-cta.tsx",
-    "components/demo/demo-cta.tsx",
     "components/landing/landing-cta.tsx",
   ])("%s", (rel) => {
     const buttons = code(rel).match(/<Button\b[^>]*>/g) ?? [];
@@ -132,32 +127,29 @@ describe("the closing call to action's buttons take their width from the row", (
   });
 });
 
-describe("the plan comparison table keeps its row labels in view on a phone", () => {
+describe("the plan comparison table does not slide sideways on a phone", () => {
+  // It used to pin its label column and scroll, which hid every value but one
+  // column's worth behind a gesture nobody discovers (audit #7). A phone gets a
+  // one-plan list under a switcher instead; the table is for sm and up.
   const src = code("components/pricing/pricing-features.tsx");
 
-  it("pins the label column below sm, painted by the row it belongs to", () => {
-    expect(src).toContain("max-sm:sticky max-sm:left-0");
-    expect(src).toContain("max-sm:bg-inherit");
-    // Both the "Limit" header and every row header take it.
-    expect(src.match(/STICKY_LABEL,/g)).toHaveLength(2);
+  it("swaps the table for a plan switcher and a one-plan list below sm", () => {
+    expect(src).toContain("<PlanSwitcher");
+    expect(src).toMatch(/sm:hidden overflow-hidden/);
+    expect(src).toContain("max-sm:hidden");
+    expect(src).not.toContain("max-sm:sticky");
   });
 
-  it("paints every row opaque, since a sticky cell inherits what the row paints", () => {
-    // An alpha tint on a row would be inherited by the sticky cell, and the
-    // numbers scrolling underneath would show through the label.
+  it("paints every row opaque, so a hover or group tint is one flat colour", () => {
     expect(src).not.toMatch(/\bbg-muted\/\d+/);
     expect(src).not.toMatch(/hover:bg-muted\/\d+/);
     expect(src).toContain("bg-card transition-colors");
   });
 
-  it("makes the scroller reachable from the keyboard, with a visible focus ring", () => {
+  it("keeps the table's scroller reachable from the keyboard, with a visible focus ring", () => {
     expect(src).toContain("tabIndex={0}");
     expect(src).toContain("overflow-x-auto");
     expect(src).toContain("focus-visible:ring-2");
     expect(src).toContain('role="region"');
-  });
-
-  it("gives the label column less room on a phone than on a desktop", () => {
-    expect(src).toContain("w-36 sm:w-[40%]");
   });
 });

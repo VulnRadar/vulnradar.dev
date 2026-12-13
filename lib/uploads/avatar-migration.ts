@@ -20,7 +20,7 @@
  * run on every boot: a user that already has a user_avatars row is skipped, a
  * single bad/oversized/undecodable/unreadable row is logged and skipped, and
  * neither ever throws (a failed backfill must never block startup). External
- * OAuth avatar URLs (cdn.discordapp.com, Google, GitHub) are left exactly as
+ * OAuth avatar URLs (cdn.discordapp.com, GitHub) are left exactly as
  * they are -- they are not ours to move.
  */
 
@@ -28,10 +28,14 @@ import { Buffer } from "node:buffer";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pool from "@/lib/database/db";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
   LEGACY_AVATAR_MAX_BYTES,
   validateAvatarDataUrl,
 } from "@/lib/uploads/avatar";
+
+// FROZEN.AVATAR("") is the path with nothing after the slash: the stored-URL prefix.
+const AVATAR_PREFIX = FROZEN.AVATAR("");
 
 const MIME_BY_EXT: Record<string, "image/png" | "image/jpeg"> = {
   png: "image/png",
@@ -84,7 +88,7 @@ async function insertAvatarAndNormalizeUrl(
       [userId, bytes, mime],
     );
     await client.query("UPDATE users SET avatar_url = $1 WHERE id = $2", [
-      `/api/v3/avatar/${userId}?v=${Date.now()}`,
+      `${FROZEN.AVATAR(userId)}?v=${Date.now()}`,
       userId,
     ]);
     await client.query("COMMIT");
@@ -134,7 +138,7 @@ export async function migrateAvatarFilesToDatabase(): Promise<number> {
       // Only import a file whose user still points at the serving route:
       // that is the definitive signal it is the user's active uploaded
       // avatar, not a stale orphan left behind after they switched to an
-      // external (Discord/Google) avatar or cleared it. Importing a stale
+      // external (Discord) avatar or cleared it. Importing a stale
       // file would resurrect a deleted avatar or clobber an external one.
       const userRow = await pool.query<{ avatar_url: string | null }>(
         "SELECT avatar_url FROM users WHERE id = $1",
@@ -142,7 +146,7 @@ export async function migrateAvatarFilesToDatabase(): Promise<number> {
       );
       const currentUrl = userRow.rows[0]?.avatar_url;
       if (userRow.rows.length === 0) continue;
-      if (!currentUrl || !currentUrl.startsWith("/api/v3/avatar/")) continue;
+      if (!currentUrl || !currentUrl.startsWith(AVATAR_PREFIX)) continue;
 
       const bytes = await readFile(path.join(legacyAvatarDir(), name));
       if (bytes.length === 0 || bytes.length > LEGACY_AVATAR_MAX_BYTES)

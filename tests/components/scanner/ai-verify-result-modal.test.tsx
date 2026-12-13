@@ -94,6 +94,18 @@ describe("AiVerifyResultModal: a pass the allowance stopped", () => {
     expect(html).toContain("did not answer for any finding");
     expect(html).not.toContain("allowance");
   });
+
+  it("shows the server's reason when the saved key could not be read", () => {
+    const html = render([finding("a")], {
+      configured: true,
+      verdicts: 0,
+      attempted: 1,
+      message: "Your saved AI key could not be read.",
+    });
+
+    expect(html).toContain("Your saved AI key could not be read.");
+    expect(html).not.toContain("did not answer");
+  });
 });
 
 describe("AiVerifyResultModal: findings the pass did not reach", () => {

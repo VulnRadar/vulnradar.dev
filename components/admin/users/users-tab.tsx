@@ -1,21 +1,8 @@
 "use client";
 
+import { Users, Search, RefreshCw, Eye } from "lucide-react";
 import { useId } from "react";
-import {
-  Users,
-  Search,
-  RefreshCw,
-  Eye,
-  Activity,
-  Zap,
-  Lock,
-  UserX,
-  UserPlus,
-  KeyRound,
-  Webhook,
-  Calendar,
-  Share2,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { PLANS, getPlanById } from "@/lib/billing/catalog";
 import { staffRolesByRank } from "@/lib/admin/staff-roles";
@@ -40,17 +28,22 @@ import {
 import {
   AdminPanelHeader,
   EmptyState,
+  LOW_PRIORITY_COLUMN,
   SortableHeader,
   TableScrollArea,
-  StatBar,
+  StatCards,
+  type StatDetailGroup,
+  StatusPill,
   UserAvatar,
   type SortDirection,
 } from "@/components/admin/shared";
 import type { AdminStats, AdminUser } from "@/components/admin/types";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
+  billingChipLabel,
   hasActiveUserFilters,
   EMPTY_USER_FILTERS,
+  type UserBillingFilter,
   type UserListFilters,
   type UserStatusFilter,
 } from "@/components/admin/users/user-filters";
@@ -65,7 +58,7 @@ const STATUS_CHIPS: readonly { id: UserStatusFilter; label: string }[] = [
 
 /** The same recipe as the native selects in the user detail panel. */
 const SELECT_CLASS =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  "h-9 rounded-md border border-input bg-background px-3 text-base text-foreground md:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Highest rank first, which is the order the directory reads in. */
 const ROLE_OPTIONS = [
@@ -82,6 +75,41 @@ const PLAN_OPTIONS = [
   { id: "all", label: "Any plan" },
   ...PLANS.map((plan) => ({ id: plan.id as string, label: plan.name })),
 ];
+
+const BILLING_OPTIONS: readonly { id: UserBillingFilter; label: string }[] = [
+  { id: "all", label: "Any billing" },
+  { id: "subscribed", label: "Paying through Stripe" },
+  { id: "past_due", label: "Past due" },
+  { id: "canceling", label: "Leaving at period end" },
+  { id: "comped", label: "Paid plan, nothing billing it" },
+];
+
+/** Past due reads as the warning it is; leaving is information. */
+function BillingChip({ user }: { user: AdminUser }) {
+  const label = billingChipLabel(user);
+  if (!label) return null;
+  return (
+    <StatusPill tone={label === "Past due" ? "crit" : "neutral"}>
+      {label}
+    </StatusPill>
+  );
+}
+
+/** A count with its share of the group it was drawn from, as "40%". */
+function shareRow(
+  label: string,
+  count: number,
+  of: number,
+): { label: string; value: number; sub?: string } {
+  return {
+    label,
+    value: count,
+    sub:
+      count === 0 || of === 0
+        ? undefined
+        : `${Math.round((count / of) * 100)}%`,
+  };
+}
 
 /**
  * Admin > People > Users: the growth strip, the directory table and its
@@ -137,6 +165,7 @@ export function UsersTab({
 }) {
   const roleSelectId = useId();
   const planSelectId = useId();
+  const billingSelectId = useId();
   const filtersActive = hasActiveUserFilters(filters);
   // An empty page past page 1 means rows exist elsewhere (this page's own rows
   // were removed), so "nobody has registered" would be false.
@@ -147,91 +176,39 @@ export function UsersTab({
 
   return (
     <>
-      {/* A live count strip, not a grid of decorative cards. Total clears the
-          filters and Disabled applies the status filter, so the numbers here
-          are also the way into the rows behind them. */}
+      {/* Four headline cards, then one details card for the rest. Total
+          clears the filters and Disabled applies the status filter, so the
+          numbers here are also the way into the rows behind them. */}
       {stats && (
-        <div className="space-y-3">
-          <StatBar
-            items={[
-              {
-                label: "Total Users",
-                value: Number(stats.total_users),
-                icon: Users,
-                tone: "primary",
-                onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
-                active: !filtersActive,
-              },
-              {
-                label: "Total Scans",
-                value: Number(stats.total_scans),
-                icon: Activity,
-                tone: "purple",
-              },
-              {
-                label: "Scans (24h)",
-                value: Number(stats.scans_24h),
-                icon: Zap,
-                tone: "orange",
-              },
-              {
-                label: "2FA Enabled",
-                value: Number(stats.users_with_2fa),
-                icon: Lock,
-                tone: "success",
-              },
-              {
-                label: "Disabled",
-                value: Number(stats.disabled_users),
-                icon: UserX,
-                tone: "destructive",
-                onClick: () =>
-                  onFiltersChange({
-                    ...filters,
-                    status: filters.status === "disabled" ? "all" : "disabled",
-                  }),
-                active: filters.status === "disabled",
-              },
-            ]}
-          />
-          <StatBar
-            items={[
-              {
-                label: "New Users (7d)",
-                value: Number(stats.new_users_7d),
-                icon: UserPlus,
-                tone: "success",
-              },
-              {
-                label: "Active API Keys",
-                value: Number(stats.active_api_keys),
-                icon: KeyRound,
-                tone: "purple",
-              },
-              {
-                label: "Active Webhooks",
-                value: Number(stats.active_webhooks),
-                icon: Webhook,
-                tone: "orange",
-              },
-              {
-                label: "Schedules",
-                value: Number(stats.active_schedules),
-                icon: Calendar,
-                tone: "primary",
-              },
-              {
-                label: "Shared Scans",
-                value: Number(stats.shared_scans),
-                icon: Share2,
-                tone: "muted",
-              },
-            ]}
-          />
-        </div>
+        <StatCards
+          items={[
+            {
+              label: "Total users",
+              value: Number(stats.total_users),
+              onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
+              active: !filtersActive,
+            },
+            { label: "Scans in the last 24h", value: Number(stats.scans_24h) },
+            {
+              label: "New users in 7 days",
+              value: Number(stats.new_users_7d),
+            },
+            {
+              label: "Disabled",
+              value: Number(stats.disabled_users),
+              onClick: () =>
+                onFiltersChange({
+                  ...filters,
+                  status: filters.status === "disabled" ? "all" : "disabled",
+                }),
+              active: filters.status === "disabled",
+            },
+          ]}
+          details={detailGroups(stats, filters, onFiltersChange)}
+        />
       )}
 
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={Users}
           title="User Directory"
@@ -319,6 +296,31 @@ export function UsersTab({
                 ))}
               </select>
             </div>
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor={billingSelectId}
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Billing
+              </label>
+              <select
+                id={billingSelectId}
+                value={filters.billing}
+                onChange={(e) =>
+                  onFiltersChange({
+                    ...filters,
+                    billing: e.target.value as UserBillingFilter,
+                  })
+                }
+                className={SELECT_CLASS}
+              >
+                {BILLING_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             {filtersActive && (
               <Button
                 variant="ghost"
@@ -367,7 +369,12 @@ export function UsersTab({
                           onClick={() => onToggleSort("name")}
                         />
                       </TableHead>
-                      <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <TableHead
+                        className={cn(
+                          "px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
+                          LOW_PRIORITY_COLUMN,
+                        )}
+                      >
                         Activity
                       </TableHead>
                       <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -454,7 +461,9 @@ export function UsersTab({
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="px-4 py-4">
+                        <TableCell
+                          className={cn("px-4 py-4", LOW_PRIORITY_COLUMN)}
+                        >
                           <div className="flex flex-col gap-0.5">
                             <span className="text-sm font-medium font-mono tabular-nums">
                               {Number(u.scan_count)}{" "}
@@ -522,6 +531,7 @@ export function UsersTab({
                               }
                               return null;
                             })()}
+                            <BillingChip user={u} />
                             {u.totp_enabled && (
                               <Badge className="bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/20 text-[11px] px-2 py-0.5 font-medium">
                                 2FA
@@ -530,11 +540,7 @@ export function UsersTab({
                           </div>
                         </TableCell>
                         <TableCell className="px-4 py-4 text-xs text-muted-foreground whitespace-nowrap font-mono tabular-nums">
-                          {new Date(u.created_at).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
+                          {formatDate(u.created_at)}
                         </TableCell>
                         <TableCell className="px-5 py-4">
                           {/* Visible at rest. It used to be opacity-0 until
@@ -663,18 +669,11 @@ export function UsersTab({
                     <span className="font-mono tabular-nums">
                       {pluralize(u.scan_count, "scan")}
                     </span>
-                    <span aria-hidden="true">&middot;</span>
                     <span className="font-mono tabular-nums">
-                      {new Date(u.created_at).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatMonthDay(u.created_at)}
                     </span>
                     {u.totp_enabled && (
-                      <>
-                        <span aria-hidden="true">&middot;</span>
-                        <span className="text-[hsl(var(--success))]">2FA</span>
-                      </>
+                      <span className="text-[hsl(var(--success))]">2FA</span>
                     )}
                     {(() => {
                       const effectivePlan = u.gifted_plan || u.plan;
@@ -697,6 +696,7 @@ export function UsersTab({
                       }
                       return null;
                     })()}
+                    <BillingChip user={u} />
                   </div>
                 </div>
                 <Eye
@@ -723,4 +723,69 @@ export function UsersTab({
       </Card>
     </>
   );
+}
+
+/**
+ * The numbers behind the headline cards: usage totals, how far the last 30
+ * days of signups got, and what the two lifecycle emails brought back.
+ */
+function detailGroups(
+  stats: AdminStats,
+  filters: UserListFilters,
+  onFiltersChange: (next: UserListFilters) => void,
+): StatDetailGroup[] {
+  const a = stats.activation;
+  const cohort = a.new_accounts_30d;
+  const googleOnly = filters.status === "google_removed";
+  return [
+    {
+      heading: "Accounts and usage",
+      rows: [
+        { label: "Total scans", value: Number(stats.total_scans) },
+        { label: "2FA enabled", value: Number(stats.users_with_2fa) },
+        {
+          label: "Google-only accounts left",
+          value: Number(stats.google_only_users ?? 0),
+          onClick: () =>
+            onFiltersChange({
+              ...filters,
+              status: googleOnly ? "all" : "google_removed",
+            }),
+          active: googleOnly,
+        },
+        { label: "Active API keys", value: Number(stats.active_api_keys) },
+        { label: "Active webhooks", value: Number(stats.active_webhooks) },
+        { label: "Schedules", value: Number(stats.active_schedules) },
+        { label: "Shared scans", value: Number(stats.shared_scans) },
+      ],
+    },
+    {
+      heading: "Signups in the last 30 days",
+      rows: [
+        { label: "Signed up", value: cohort },
+        shareRow("Ran a scan", a.with_completed_scan, cohort),
+        shareRow("Active schedule", a.with_active_schedule, cohort),
+        shareRow("Active webhook", a.with_active_webhook, cohort),
+        shareRow("Back a week later", a.returned_after_7d, cohort),
+        shareRow("2FA on", a.with_two_factor, cohort),
+      ],
+    },
+    {
+      heading: "Lifecycle emails",
+      rows: [
+        { label: "Watch reminders", value: a.watch_reminded },
+        shareRow(
+          "Scheduled within 7d",
+          a.watch_reminded_scheduled,
+          a.watch_reminded,
+        ),
+        { label: "Dormant notes", value: a.dormant_noted },
+        shareRow(
+          "Scanned within 14d",
+          a.dormant_noted_returned,
+          a.dormant_noted,
+        ),
+      ],
+    },
+  ];
 }

@@ -42,14 +42,13 @@ function code(rel: string): string {
  */
 const BOTTOM_PINNED = [
   "app/profile/page.tsx",
-  "components/admin/features/system-settings-manager.tsx",
   "components/admin/shared/admin-mobile-toc.tsx",
   "components/admin/shared/toast.tsx",
   "components/shared/offline-banner.tsx",
   "components/shared/site-notifications.tsx",
   "components/scanner/results-list.tsx",
   "components/docs/docs-mobile-nav.tsx",
-  "components/ai-chat/chat-widget.tsx",
+  "components/ai-chat/chat-launcher.tsx",
   "components/ui/toast.tsx",
 ];
 
@@ -114,6 +113,55 @@ describe("bottom-pinned overlays clear the cookie notice", () => {
     expect(src).toContain('setProperty("--vr-cookie-h"');
     expect(src).toContain("ResizeObserver");
   });
+});
+
+/**
+ * The phone tab bar (components/shared/mobile-tab-bar.tsx) is fixed to the
+ * bottom edge of every signed-in page and publishes its height as
+ * --vr-tab-bar-h. Anything else pinned there has to add it on a phone
+ * (max-sm: only, because the variable is set at every width but the bar is
+ * hidden from sm), or it sits behind the bar and its actions cannot be
+ * reached. Listed files are the ones pinned there on purpose: the bar itself,
+ * the cookie notice that deliberately covers it, overlays that cover the whole
+ * page, and the browser viewer, which has no app shell and so no tab bar.
+ */
+const TAB_BAR_EXEMPT = new Set([
+  "components/shared/mobile-tab-bar.tsx",
+  "components/shared/cookie-notice.tsx",
+  "components/shared/floating-save-bar.tsx",
+  "components/docs/docs-mobile-nav.tsx",
+  "components/auth/account-state-dialog.tsx",
+  "app/browser/[id]/page.tsx",
+]);
+
+function sourceFiles(dir: string): string[] {
+  return fs
+    .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+    .flatMap((entry) => {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return sourceFiles(rel);
+      return rel.endsWith(".tsx") ? [rel] : [];
+    });
+}
+
+describe("bottom-pinned overlays clear the phone tab bar", () => {
+  const pinned = [
+    ...sourceFiles("components").filter((f) => !f.startsWith("components/ui/")),
+    ...sourceFiles("app"),
+  ].filter((rel) => /(fixed|sticky)[^"`\n]*\bbottom-/.test(code(rel)));
+
+  it("finds the pinned files it is meant to check", () => {
+    expect(pinned).toContain("components/scanner/results-list.tsx");
+  });
+
+  it.each(pinned.filter((rel) => !TAB_BAR_EXEMPT.has(rel)))(
+    "%s offsets by --vr-tab-bar-h on a phone only",
+    (rel) => {
+      const src = code(rel);
+      expect(src).toContain("--vr-tab-bar-h");
+      expect(src).toMatch(/max-sm:[^"`\s]*--vr-tab-bar-h/);
+    },
+  );
 });
 
 describe("top-pinned headers clear both banners", () => {
@@ -192,7 +240,7 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   ["components/scanner/software-inventory-panel.tsx", "Software inventory"],
   ["components/scanner/threat-intel-panel.tsx", "Threat intelligence"],
   ["components/shared/command-palette.tsx", "{entry.label}"],
-  ["components/shared/tour/tour-callout.tsx", "{chapterLabel}"],
+  ["components/shared/tour/tour-callout.tsx", "{tourTitle}"],
   ["components/landing/landing-sample-finding.tsx", "{value}"],
   ["components/modals/discord-profile-modal.tsx", "Use Discord avatar"],
   ["components/modals/github-profile-modal.tsx", "Use GitHub avatar"],
@@ -205,15 +253,16 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   ["components/scanner/crawl-pages-info.tsx", "{finding.title}"],
   ["components/compare/compare-findings-list.tsx", "{title}"],
   // A check-family name on the progress checklist ("Information disclosure").
-  ["components/scanner/scanning-indicator.tsx", "{step}"],
+  [
+    "components/scanner/scanning-indicator.tsx",
+    "{CATEGORY_META[family]?.label ?? family}",
+  ],
   // One of our own plan names, beside a limits line already commented as
   // "should wrap, never clip".
   // Was "{billingInfo.planName}", a field GET /api/v3/billing has never
   // returned, so this headline rendered empty for every account. It is now
   // derived from the plan id through the catalog and held in planLabel.
   ["components/profile/tabs/profile-billing-tab.tsx", "{planLabel}"],
-  // Our own sentence describing a slash command, next to a shrink-0 command.
-  ["components/ai-chat/chat-widget.tsx", "{c.description}"],
   // An OpenAPI route, the only thing telling two endpoint rows apart.
   ["app/docs/api/playground/page.tsx", "{op.path}"],
   ["app/docs/rate-limits/page.tsx", "{plan.plan}"],
@@ -264,91 +313,18 @@ describe("a label the developer wrote is never truncated", () => {
 });
 
 /**
- * Stat cells sized to fit the caption they were given.
- *
- * Both of these strips laid their cells out as `flex-1 basis-24`. 96px minus
- * the cell padding is a ~68px content box, and a 10px uppercase caption with
- * tracking-wider needs about 67px for "SESSIONS" or "CONFIDENCE", so four
- * cells across a 390px phone clipped to "SESSIO...". The floor is half the row
- * below sm, which puts two cells per line and gives every caption room.
+ * Stat cards give their captions room: two columns on a phone, never a
+ * wrapping line, and the label is our own known caption so it is not clipped.
  */
-describe("stat strips give their captions room", () => {
-  it.each([
-    "components/shared/stat-strip.tsx",
-    "components/scanner/scan-summary.tsx",
-    // The placeholder has to agree with the strip it stands in for. Left at
-    // basis-24 it laid three cells across a 390px screen while the loaded
-    // strip lays two, so the verdict panel grew a row on resolve.
-    "components/scanner/scan-detail-skeleton.tsx",
-  ])("%s does not lay cells out at basis-24", (rel) => {
-    const src = code(rel);
-    expect(src).toContain("basis-[calc(50%-1px)]");
-    // Unprefixed only. `sm:basis-24` is the step back up once the row is wide
-    // enough to hold four cells; it is the phone-width floor that was wrong.
-    expect(src).not.toMatch(/(?<![:-])basis-24\b/);
-  });
-});
-
-/**
- * Every cell count in the md strip's column table steps down on a phone.
- *
- * Three was the exception: a flat `grid-cols-3`, and /assets is the only
- * 3-cell strip in the product. At 390px that put each cell at ~119px, and
- * after px-4, the 32px icon and the gap that left ~43px of text column against
- * an "EXPLOITABLE" caption needing ~74px and a four-digit count needing ~67px.
- * Both were clipped.
- *
- * Asserted on the component rather than on its callers. It was first fixed by
- * passing an override from assets-stats and assets-skeleton, which worked but
- * put the layout rule in three places and made the two callers silently
- * load-bearing: drop one and the placeholder and the loaded strip disagree.
- * The rule belongs to the component, so the callers pass nothing.
- */
-describe("the md stat strip steps down on a phone at every cell count", () => {
-  const src = code("components/shared/stat-strip.tsx");
-  const table = src.match(/const MD_COLS[^}]+}/s)?.[0] ?? "";
-
-  it("has a column table", () => {
-    expect(table, "MD_COLS not found in stat-strip.tsx").not.toBe("");
-  });
-
-  it.each([2, 3, 4, 5, 6])(
-    "%i cells is not a flat multi-column grid",
-    (count) => {
-      const line =
-        table.split("\n").find((l) => l.trim().startsWith(`${count}:`)) ?? "";
-      expect(line, `no MD_COLS entry for ${count}`).not.toBe("");
-      // A flat "grid-cols-N" with N >= 3 and no responsive prefix means the
-      // same N columns at 320px as at 1920px, which is what clipped /assets.
-      // Two is deliberately allowed: 2-up on a 320px screen is ~160px a cell,
-      // which is the shape the rest of the table steps down TO.
-      const flat = /"grid-cols-([3-9])"/.exec(line);
-      expect(
-        flat,
-        `MD_COLS[${count}] is ${line.trim()}, a flat multi-column grid with no ` +
-          `phone step. Captions and counts get clipped on a 320-390px screen.`,
-      ).toBeNull();
-    },
-  );
-
-  it("the 3-cell entry is one-up below sm", () => {
-    const line = table.split("\n").find((l) => l.trim().startsWith("3:")) ?? "";
-    expect(line).toContain("grid-cols-1");
-    expect(line).toContain("sm:grid-cols-3");
+describe("stat cards give their captions room", () => {
+  it("is two columns on a phone and never a flex-wrap line", () => {
+    const src = code("components/shared/stat-cards.tsx");
+    expect(src).toContain("grid-cols-2");
+    expect(src).not.toContain("flex-wrap");
   });
 
   it("the caption is not truncated", () => {
-    // Our own uppercase label, not user data: it is known and short, so
-    // clipping it to "CAME BACK CLEA..." destroys meaning and buys nothing.
-    const caption = src.match(
-      /<span className="[^"]*text-\[10px\][^"]*">/,
-    )?.[0];
-    expect(caption, "caption span not found").toBeTruthy();
-    expect(
-      caption,
-      "the stat caption must wrap, not truncate: at grid-cols-2 on a 320px " +
-        "screen the text column is ~67px against 'CAME BACK CLEAN' at ~93px.",
-    ).not.toContain("truncate");
+    expect(code("components/shared/stat-cards.tsx")).not.toContain("truncate");
   });
 });
 
@@ -374,7 +350,10 @@ const STACKING_ROWS: [rel: string, marker: string][] = [
   ["components/admin/shared/panel-header.tsx", "sm:flex-row"],
   ["components/scanner/share-modal.tsx", "sm:flex-row"],
   ["components/admin/features/email-logs-manager.tsx", "basis-full sm:basis-0"],
-  ["components/repos/repo-detail.tsx", "flex flex-wrap items-center gap-3"],
+  [
+    "components/repos/repo-detail.tsx",
+    "flex w-full flex-wrap items-center gap-2",
+  ],
   ["components/scanner/software-inventory-panel.tsx", "flex-wrap"],
   ["components/scanner/threat-intel-panel.tsx", "flex-wrap"],
 ];
@@ -393,7 +372,8 @@ describe("value-plus-control rows stack or wrap on a phone", () => {
 describe("opaque identifiers can break", () => {
   it.each([
     "components/admin/staff/staff-list.tsx",
-    "components/admin/audit/audit-log.tsx",
+    "components/admin/audit/audit-drawer.tsx",
+    "components/admin/audit/audit-row.tsx",
     "components/admin/notifications/notifications-manager.tsx",
     "components/admin/features/updater-manager.tsx",
     "app/admin/ai-chats/[id]/page.tsx",
@@ -418,8 +398,6 @@ describe("icon-only controls clear 44px on a phone", () => {
   it.each([
     // The only route to the notification panel on a phone.
     "components/shared/notification-center.tsx",
-    // The only way to stop a running tour.
-    "components/shared/tour/tour-callout.tsx",
     "components/admin/notifications/notifications-manager.tsx",
     "components/admin/teams/teams-list.tsx",
     "components/admin/features/ip-rules-manager.tsx",
@@ -430,7 +408,6 @@ describe("icon-only controls clear 44px on a phone", () => {
     "components/profile/tabs/developer/domains-section.tsx",
     "components/profile/tabs/developer/webhooks-section.tsx",
     "components/profile/tabs/developer/schedules-section.tsx",
-    "components/repos/repo-detail.tsx",
     // The only route back to the user list on a touch screen (32px), and the
     // edit/delete pair on an admin note (28px), which is always visible below
     // md because a touch device has no hover to reveal it.
@@ -535,5 +512,13 @@ describe("the AI chat panel is sized to the visible screen, not the layout viewp
     // so the panel kept a height measured for the previous orientation.
     const render = src.slice(src.indexOf("return (\n    <>"));
     expect(render).not.toContain("window.innerHeight");
+  });
+});
+
+describe("the admin settings save bar is the shared one", () => {
+  it("renders FloatingSaveBar, which already clears the cookie notice and the tab bar", () => {
+    const src = code("components/admin/features/system-settings-manager.tsx");
+    expect(src).toContain("<FloatingSaveBar");
+    expect(src).not.toContain("fixed bottom-");
   });
 });

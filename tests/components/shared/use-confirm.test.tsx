@@ -85,6 +85,29 @@ describe("useConfirm state", () => {
     expect(result.current.confirmBusy).toBe(false);
   });
 
+  it("updateConfirm changes the dialog without dropping the request in flight", async () => {
+    const pending = deferred();
+    const { result } = opened({
+      onConfirm: () => pending.promise,
+      confirmDisabled: true,
+    });
+    act(() => result.current.updateConfirm({ confirmDisabled: false }));
+
+    let finished!: Promise<void>;
+    act(() => {
+      finished = dialogProps(result).onConfirm();
+    });
+    // A keystroke in a typed-name field while the request runs.
+    act(() => result.current.updateConfirm({ confirmDisabled: true }));
+    expect(dialogProps(result).busy).toBe(true);
+
+    await act(async () => {
+      pending.resolve();
+      await finished;
+    });
+    expect(result.current.confirmDialog).toBeNull();
+  });
+
   it("closes when onConfirm succeeds", async () => {
     const onConfirm = vi.fn();
     const { result } = opened({ onConfirm });
@@ -197,7 +220,7 @@ describe("useConfirm in a real dialog", () => {
   const confirmButton = () =>
     screen.getByRole("button", { name: "Delete scan" }) as HTMLButtonElement;
 
-  it("disables both buttons while the action runs, then goes away", async () => {
+  it("holds the confirm button while the action runs, keeps Cancel live, then goes away", async () => {
     const pending = deferred();
     render(
       <Page
@@ -212,13 +235,32 @@ describe("useConfirm in a real dialog", () => {
     expect(
       (screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement)
         .disabled,
-    ).toBe(true);
+    ).toBe(false);
 
     await act(async () => {
       pending.resolve();
       await pending.promise;
     });
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("lets Cancel close the dialog mid-action and ignores the late outcome", async () => {
+    const pending = deferred();
+    render(<Page req={request({ onConfirm: () => pending.promise })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(confirmButton());
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    // The request fails after the person walked away: nothing is reopened,
+    // and nothing is left over for the next confirmation.
+    await act(async () => {
+      pending.reject(new Error("Too late."));
+      await pending.promise.catch(() => undefined);
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows why a failed action did not happen and allows another go", async () => {
@@ -237,7 +279,12 @@ describe("useConfirm in a real dialog", () => {
     });
     expect(screen.getByRole("alert").textContent).toContain("Scan is locked.");
     expect(screen.getByRole("alertdialog")).toBeTruthy();
-    expect(confirmButton().disabled).toBe(false);
+    // After a failure the same button reads Try again and works again.
+    const again = screen.getByRole("button", {
+      name: "Try again",
+    }) as HTMLButtonElement;
+    expect(again.disabled).toBe(false);
+    expect(screen.queryByRole("button", { name: "Delete scan" })).toBeNull();
   });
 
   it("does not run the action on Cancel", () => {

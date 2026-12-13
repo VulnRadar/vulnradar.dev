@@ -18,8 +18,60 @@ import type { PortScanResult } from "./port-scan";
 import type { ThreatIntelSummary } from "./reputation-lookup";
 import type { SoftwareInventorySummary } from "./software-inventory";
 import type { SiteGrade } from "./site-grade";
+import type { EvidenceClass } from "./evidence-class";
+import type { ConfidenceLabel } from "./confidence";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
+
+/**
+ * What was scanned, read from the first response (lib/scanner/target-type.ts).
+ * Distinct from a scan's source, which is the web app or an API key.
+ */
+export type TargetType =
+  | "website"
+  | "spa"
+  | "static-site"
+  | "rest-api"
+  | "graphql"
+  | "openapi-api"
+  | "grpc-web"
+  | "mail-only"
+  | "dns-only"
+  | "redirect-only"
+  | "unknown";
+
+/** One reason behind a target classification, plain text. */
+export interface TargetEvidence {
+  signal: string;
+  /** At most 160 characters. */
+  detail: string;
+}
+
+export interface TargetClassification {
+  type: TargetType;
+  confidence: number;
+  evidenceClass: EvidenceClass;
+  /** At most six entries. */
+  evidence: TargetEvidence[];
+  /** The next most likely type, when another rule also matched. */
+  runnerUp?: { type: TargetType; confidence: number };
+}
+
+/** result_meta.target: the classification a scan was graded under. */
+export interface ScanTarget extends TargetClassification {
+  label: ConfidenceLabel;
+  source: "detected" | "user";
+  /** The classifier's own answer, kept when a person changed the type. */
+  detected?: { type: TargetType; confidence: number };
+  /** What the profile ran, when it ran less than a website gets. */
+  note?: string;
+}
+
+/** A finding the target type makes meaningless, kept with the reason. */
+export interface NotApplicableFinding {
+  finding: Vulnerability;
+  reason: string;
+}
 
 export type Category =
   | "headers"
@@ -85,6 +137,30 @@ export interface EvidenceExcerpt {
   line?: number;
 }
 
+/**
+ * One reason behind a finding's confidence. `evidence` sets the base (its
+ * effect is the base value itself); every other effect is added to it. A
+ * `you` factor carries no effect: the person's own false-positive mark
+ * already takes the finding out of the score.
+ */
+export interface ConfidenceFactor {
+  source: "evidence" | "history" | "recheck" | "ai" | "you";
+  effect: number;
+  /** Plain text, at most 160 characters. */
+  reason: string;
+}
+
+/** One thing the AI verifier checked, with what it looked at. */
+export interface AiCheck {
+  /** Plain text, at most 160 characters. */
+  text: string;
+  evidence?: {
+    kind: "probe" | "body" | "header" | "scanner_saw";
+    /** The probe step, "line 214", the header name: at most 80 characters. */
+    ref: string;
+  };
+}
+
 export interface Vulnerability {
   id: string;
   title: string;
@@ -114,8 +190,14 @@ export interface Vulnerability {
    * Same optionality rules as `cwe`.
    */
   owasp?: string;
-  /** 0–100: how certain we are this finding is a true positive */
+  /**
+   * 1-99: how certain we are this finding is a true positive, as shown. The
+   * sum of `confidenceFactors`' effects when they are present (see
+   * lib/scanner/confidence.ts); the grade reads gradeConfidence there instead.
+   */
   confidence?: number;
+  /** Why `confidence` is what it is, at most six, the evidence first. */
+  confidenceFactors?: ConfidenceFactor[];
   /** How the finding was detected: e.g. "HTTP header presence check", "Response body pattern matching" */
   detectionMethod?: string;
   /** Verbatim proof pulled from the response, for the evidence panel. */
@@ -145,6 +227,12 @@ export interface Vulnerability {
   aiConfidence?: number;
   /** One-sentence AI rationale for the verdict */
   aiReason?: string;
+  /** What the AI verifier checked to reach its verdict, at most four. */
+  aiChecks?: AiCheck[];
+  /** The model id that gave the verdict. */
+  aiModel?: string;
+  /** ISO time the verdict was given. */
+  aiCheckedAt?: string;
   /**
    * File + line reference for a finding that came from source code rather
    * than a live HTTP response (e.g. a GitHub repo scan). Additive and
@@ -253,6 +341,19 @@ export interface ScanResult {
    */
   siteGrade?: SiteGrade;
   /**
+   * The `siteGrade` of the previous complete scan of the same site, stored in
+   * result_meta.previousGrade so the result can say "Grade C to B since 12
+   * Nov" without a second request (the date is diffAgainst.previousScannedAt).
+   * Absent on a first scan, on a scan of chosen categories or one that did
+   * not finish, and when the previous scan was one of those.
+   */
+  previousGrade?: SiteGrade;
+  /**
+   * The categories a scan of chosen categories ran, stored in
+   * result_meta.scanners. Absent on a full scan.
+   */
+  scanners?: string[];
+  /**
    * SSL Labs-style TLS letter grade for the scanned host: "A+", "A", "B",
    * "C", "D", or "F". Computed by lib/scanner/ssl-grade.ts from the TLS
    * handshake (protocol, key strength, cipher, certificate trust) and stored
@@ -260,6 +361,14 @@ export interface ScanResult {
    * endpoint was never reached, so a missing grade never means "F".
    */
   sslGrade?: string;
+  /**
+   * When the scanned host's leaf TLS certificate stops being valid, as an ISO
+   * timestamp, read from the same handshake as `sslGrade` and stored in
+   * result_meta.tlsNotAfter. The certificate expiry warnings for watched
+   * sites read it (lib/notifications/cert-expiry.ts). Absent when TLS was
+   * never reached or the end date could not be read.
+   */
+  tlsNotAfter?: string;
   /**
    * Full structured DNS record set (A, AAAA, CNAME, MX, NS, TXT, CAA, SOA)
    * for the scanned host, resolved during the DNS branch by
@@ -368,6 +477,25 @@ export interface ScanResult {
    * Absent when nothing was detected (a clean/empty host renders no panel).
    */
   softwareInventory?: SoftwareInventorySummary;
+  /**
+   * What kind of target this was (a website, a JSON API, a mail-only domain)
+   * and how sure the classifier was, stored in result_meta.target. Absent on a
+   * scan from before classification and on a non-HTTP target.
+   */
+  target?: ScanTarget;
+  /**
+   * Findings the target type makes meaningless (a framing header on a JSON
+   * answer), moved out of `findings` with the reason, so they count towards
+   * nothing and a change of type can bring them back without a new scan.
+   */
+  notApplicable?: NotApplicableFinding[];
+  /**
+   * Categories the target type's profile left out of this scan's plan, stored
+   * in result_meta.skippedCategories so a change of type knows what never
+   * ran. Absent when nothing was left out (a full scan, a crawl, picked
+   * categories).
+   */
+  skippedCategories?: Category[];
 }
 
 export type ScanStatus = "idle" | "scanning" | "done" | "failed";

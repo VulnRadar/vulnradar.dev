@@ -27,7 +27,7 @@ export const AUDIT_CATEGORIES = [
   { id: "staff", label: "Staff" },
   { id: "status", label: "Status" },
   { id: "badges", label: "Badges" },
-  { id: "subscriptions", label: "Subscriptions" },
+  { id: "subscriptions", label: "Billing" },
   { id: "notifications", label: "Notifications" },
   { id: "broadcasts", label: "Broadcasts" },
   { id: "system", label: "System" },
@@ -63,6 +63,13 @@ export interface AuditActionDef {
    */
   verb: string;
   icon: string;
+  /**
+   * Set on an action a person takes on their own things (a team, an
+   * authenticated scan) rather than a staff action. The row's actor_kind is
+   * `user`, and tests/repo/audit-emitters.test.ts lets a route outside the
+   * admin panel log it without a staff gate.
+   */
+  actor?: "user";
 }
 
 /** Actions code may write. Add one here before the logAction call that uses it. */
@@ -205,6 +212,7 @@ export const AUDIT_ACTIONS = {
   // account.
   "scan.authenticated": {
     category: "security",
+    actor: "user",
     tone: "neutral",
     label: "Authenticated Scan",
     verb: "ran an authenticated scan as",
@@ -477,6 +485,15 @@ export const AUDIT_ACTIONS = {
     verb: "sent themselves a test broadcast",
     icon: "mail",
   },
+  // Sent from Admin > API Versions to the owners of API keys, not to a
+  // broadcast audience. The details name the stage and how many owners.
+  api_v3_sunset_notice_sent: {
+    category: "broadcasts",
+    tone: "primary",
+    label: "Sunset Notice Sent",
+    verb: "sent the API v3 sunset notice",
+    icon: "send",
+  },
   broadcast_template_created: {
     category: "broadcasts",
     tone: "success",
@@ -565,6 +582,23 @@ export const AUDIT_ACTIONS = {
     label: "Auto-Tag Rule Removed",
     verb: "removed a promoted auto-tag rule",
     icon: "tag",
+  },
+  // Both are site-wide: the check is hidden, or shown as info, for every user
+  // until the date in the row. Warning for the set, since it changes what the
+  // scanner reports to everyone.
+  "engine_feedback.override_set": {
+    category: "system",
+    tone: "warning",
+    label: "Check Override Set",
+    verb: "overrode a scanner check for everyone",
+    icon: "eye-off",
+  },
+  "engine_feedback.override_cleared": {
+    category: "system",
+    tone: "neutral",
+    label: "Check Override Cleared",
+    verb: "cleared a scanner check override",
+    icon: "eye",
   },
   updater_apply_started: {
     category: "system",
@@ -659,10 +693,21 @@ export const AUDIT_ACTIONS = {
     verb: "deleted a team owned by",
     icon: "trash-2",
   },
+  // Staff handing someone else's team on, usually so the old owner's account
+  // can be deleted. The new owner is the target; the team and both user ids
+  // are in the details.
+  admin_transfer_team_ownership: {
+    category: "data",
+    tone: "warning",
+    label: "Team Owner Changed by Staff",
+    verb: "handed team ownership to",
+    icon: "crown",
+  },
   // A user action: the inviter is admin_id, the invitee (when they already
   // have an account) is the target.
   "team_invite.sent": {
     category: "data",
+    actor: "user",
     tone: "neutral",
     label: "Team Invite Sent",
     verb: "sent a team invite to",
@@ -674,6 +719,7 @@ export const AUDIT_ACTIONS = {
   // other account.
   "team_invite.cancelled": {
     category: "data",
+    actor: "user",
     tone: "muted",
     label: "Team Invite Cancelled",
     verb: "cancelled a team invite",
@@ -681,6 +727,7 @@ export const AUDIT_ACTIONS = {
   },
   "team_member.removed": {
     category: "data",
+    actor: "user",
     tone: "destructive",
     label: "Team Member Removed",
     verb: "removed team member",
@@ -688,6 +735,7 @@ export const AUDIT_ACTIONS = {
   },
   "team_member.left": {
     category: "data",
+    actor: "user",
     tone: "neutral",
     label: "Left Team",
     verb: "left a team",
@@ -695,6 +743,7 @@ export const AUDIT_ACTIONS = {
   },
   "team_member.role_changed": {
     category: "data",
+    actor: "user",
     tone: "primary",
     label: "Team Role Changed",
     verb: "changed the team role of",
@@ -702,6 +751,7 @@ export const AUDIT_ACTIONS = {
   },
   "team.renamed": {
     category: "data",
+    actor: "user",
     tone: "neutral",
     label: "Team Renamed by Member",
     verb: "renamed their team",
@@ -709,6 +759,7 @@ export const AUDIT_ACTIONS = {
   },
   "team.deleted": {
     category: "data",
+    actor: "user",
     tone: "destructive",
     label: "Team Deleted by Owner",
     verb: "deleted their team",
@@ -718,6 +769,7 @@ export const AUDIT_ACTIONS = {
   // neutral: who can delete a team, and whose plan pays for its seats, moved.
   "team.ownership_transferred": {
     category: "data",
+    actor: "user",
     tone: "warning",
     label: "Team Ownership Transferred",
     verb: "transferred team ownership to",
@@ -753,6 +805,41 @@ export const AUDIT_ACTIONS = {
     label: "Backup Started",
     verb: "started a database backup",
     icon: "database",
+  },
+  backup_target_created: {
+    category: "logs_data",
+    tone: "neutral",
+    label: "Backup Target Added",
+    verb: "added an off-site backup target",
+    icon: "database",
+  },
+  backup_target_updated: {
+    category: "logs_data",
+    tone: "warning",
+    label: "Backup Target Changed",
+    verb: "changed an off-site backup target",
+    icon: "database",
+  },
+  backup_target_deleted: {
+    category: "logs_data",
+    tone: "destructive",
+    label: "Backup Target Removed",
+    verb: "removed an off-site backup target",
+    icon: "trash-2",
+  },
+  backup_target_fetched: {
+    category: "logs_data",
+    tone: "neutral",
+    label: "Backup Fetched",
+    verb: "copied a backup from an off-site target to this server",
+    icon: "download",
+  },
+  backup_target_downloaded: {
+    category: "logs_data",
+    tone: "warning",
+    label: "Backup Downloaded",
+    verb: "downloaded a backup from an off-site target",
+    icon: "download",
   },
   database_cleanup_run: {
     category: "logs_data",

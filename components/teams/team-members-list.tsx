@@ -5,21 +5,19 @@ import Image from "next/image";
 import {
   Eye,
   MoreHorizontal,
-  ShieldCheck,
+  UserCog,
+  UserMinus,
+  Users,
+  Plus,
   X,
-  Trash2,
   Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { EditDialog } from "@/components/shared/edit-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/shared/empty-state";
+import { InfoHint } from "@/components/shared/info-hint";
+import { ActionMenu } from "@/components/shared/action-menu";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { cn } from "@/lib/ui/utils";
 import { formatDate } from "@/lib/ui/format-date";
 import {
@@ -33,9 +31,7 @@ import {
 import {
   type Member,
   type Invite,
-  ROLE_ICONS,
   ROLE_ABILITIES,
-  ROLE_ORDER,
   INVITABLE_ROLES,
 } from "./teams-types";
 import { RolePill } from "./role-pill";
@@ -61,6 +57,37 @@ export function roleChangeDescription(
   return picked === current
     ? `Choose a new role for ${label}. ${ROLE_CHANGE_EFFECT}`
     : `${label} becomes ${picked}. ${ROLE_CHANGE_EFFECT}`;
+}
+
+/**
+ * Which row actions this viewer gets on a member, as the menu offered them
+ * before it became an ActionMenu. View scans is everyone's. Change role needs
+ * manage_members, a handler, someone other than yourself who is not the owner,
+ * and the ceiling in both directions (canAssignTeamRole on the member's current
+ * role, and at least one role you could grant). Remove needs manage_members on
+ * anyone but the owner; PATCH and DELETE /teams/members check the same rules
+ * server-side, so hiding an item is presentation, not the gate.
+ */
+export function memberActions(
+  m: Member,
+  currentRole: string,
+  currentUserId: number | undefined,
+  assignableRoles: readonly string[],
+  canChangeRoles: boolean,
+): { changeRole: boolean; remove: boolean } {
+  const canManage = hasTeamPermission(currentRole, "manage_members");
+  return {
+    changeRole:
+      canManage &&
+      m.role !== TEAM_ROLES.OWNER &&
+      canChangeRoles &&
+      m.user_id !== currentUserId &&
+      // The ceiling applies to the CURRENT role too: a manager must not be
+      // able to demote an admin it cannot itself assign.
+      canAssignTeamRole(currentRole, m.role) &&
+      assignableRoles.length > 0,
+    remove: canManage && m.role !== TEAM_ROLES.OWNER,
+  };
 }
 
 export function ChangeRoleDialog({
@@ -96,14 +123,14 @@ export function ChangeRoleDialog({
     >
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
         <legend className="sr-only">Role for {label}</legend>
-        {assignableRoles.map((r) => {
-          const RoleIcon = ROLE_ICONS[r] || Eye;
+        {/* Most privileged first, the order team-role.html reads in. */}
+        {[...assignableRoles].reverse().map((r) => {
           const checked = role === r;
           return (
             <label
               key={r}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                "flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors",
                 checked
                   ? "border-primary bg-primary/5"
                   : "border-border hover:border-muted-foreground/50",
@@ -119,12 +146,13 @@ export function ChangeRoleDialog({
                 className="mt-1"
               />
               <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-sm font-medium capitalize text-foreground">
-                  <RoleIcon
-                    className="h-3.5 w-3.5 text-muted-foreground"
-                    aria-hidden="true"
-                  />
+                <span className="flex items-center gap-2 text-sm font-semibold capitalize text-foreground">
                   {r}
+                  {r === member.role && (
+                    <span className="rounded-md bg-muted px-1.5 text-[11px] font-medium normal-case leading-normal text-muted-foreground">
+                      current
+                    </span>
+                  )}
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
                   {ROLE_ABILITIES[r]}
@@ -138,30 +166,51 @@ export function ChangeRoleDialog({
   );
 }
 
+/** One member row's box, shared by the row and its skeleton so the swap does
+ *  not move anything: 36px avatar, two lines, the role tag, the menu. */
+const ROW = "flex min-h-[60px] items-center gap-3 px-4 py-2.5";
+
+function MembersSkeleton() {
+  return (
+    <SkeletonRegion label="Loading members">
+      <div className="divide-y divide-border/70">
+        {["48%", "65%", "52%", "69%"].map((w, i) => (
+          <div key={i} className={ROW}>
+            <SkeletonBlock width={36} height={36} className="rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <SkeletonBlock width={w} height={20} />
+              <SkeletonBlock width="40%" height={16} />
+            </div>
+            <SkeletonBlock width={56} height={18} />
+            <span className="w-11 sm:w-8" aria-hidden />
+          </div>
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}
+
 interface TeamMembersListProps {
   members: Member[];
   invites: Invite[];
   loading: boolean;
   /** Set when the members request failed. A team always contains at least its
    *  owner, so an empty list is not a state real data can produce: without
-   *  this the card renders "Members 0" over a blank div and looks authoritative. */
+   *  this the panel renders an empty roster and looks authoritative. */
   loadError?: string | null;
   currentRole: string;
-  /** The viewer's own user id, so their own row does not offer a role change
-   *  that PATCH /api/v3/teams/members refuses ("You can't change your own
-   *  role."). Optional: without it the option is still offered and the API is
-   *  still the one saying no. */
+  /** The viewer's own user id: their row is tagged "you" and does not offer a
+   *  role change, which PATCH /api/v3/teams/members refuses ("You can't change
+   *  your own role."). */
   currentUserId?: number;
   onViewScans: (member: Member) => void;
   onRemoveMember: (userId: number) => void;
   onCancelInvite: (inviteId: number) => void;
-  /** Change a teammate's role. PATCH /api/v3/teams/members has always
-   *  supported this (with its own ceiling and self-demotion guards) but had no
-   *  caller, so the only way to change a role was to remove the person and
-   *  re-invite them, which destroys their team scans' association on the way
-   *  through (AUDIT-011#drift-21). Optional so the list still renders in any
+  /** Change a teammate's role. Optional so the list still renders in any
    *  context that has nothing to wire it to. */
   onChangeRole?: (userId: number, role: string) => void | Promise<void>;
+  /** Opens the invite dialog from the "just you" state. */
+  onInvite?: () => void;
 }
 
 export function TeamMembersList({
@@ -175,6 +224,7 @@ export function TeamMembersList({
   onRemoveMember,
   onCancelInvite,
   onChangeRole,
+  onInvite,
 }: TeamMembersListProps) {
   const [roleTarget, setRoleTarget] = useState<Member | null>(null);
   const canManage = hasTeamPermission(currentRole, "manage_members");
@@ -186,49 +236,73 @@ export function TeamMembersList({
     canAssignTeamRole(currentRole, r),
   );
 
+  // Nobody else yet and nobody invited (team-just-you.html): the roster of one
+  // is replaced by the reason to invite someone.
+  if (!loading && !loadError && members.length === 1 && invites.length === 0) {
+    return (
+      <div data-skeleton-section="members">
+        <EmptyState
+          icon={Users}
+          title="It is just you so far"
+          description="Invite the people you scan with. They get every report run under this team, and you pick what they can do."
+          action={
+            canManage && onInvite ? (
+              <Button
+                size="sm"
+                className="h-11 gap-1.5 sm:h-8"
+                onClick={onInvite}
+                data-primary-action
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Invite someone
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    );
+  }
+
   return (
     <>
-      {/* Members */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {/* No count on the right. The header directly above this card already
-            says "4 members" in words, so the bare digit here was the same fact
-            twice within about forty pixels, and it was wrong while the request
-            was still in flight: members is empty during loading, so it printed
-            a confident "0" over a card full of skeletons. */}
-        <div className="px-5 py-4 border-b border-border">
-          <p className="text-sm font-medium">Members</p>
+      <section
+        data-skeleton-section="members"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <div className="flex items-center gap-1.5 border-b border-border px-4 py-3.5">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Members
+            {!loading && !loadError && (
+              <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">
+                {members.length}
+              </span>
+            )}
+          </h2>
+          <InfoHint label="About team roles">
+            Roles decide who can start scans and who can invite or remove
+            people. What the roles mean lists what each one allows.
+          </InfoHint>
         </div>
 
         {loading ? (
-          <div
-            className="divide-y divide-border"
-            role="status"
-            aria-live="polite"
-            aria-label="Loading members"
-          >
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-3 px-5 py-3">
-                <Skeleton className="w-9 h-9 rounded-full shrink-0" />
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-3 w-40" />
-                </div>
-                <Skeleton className="h-6 w-20 rounded-full shrink-0" />
-              </div>
-            ))}
-          </div>
+          <MembersSkeleton />
         ) : loadError ? (
           <div className="px-5 py-10 text-center" role="alert">
             <p className="text-sm text-destructive">{loadError}</p>
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <ul className="divide-y divide-border/70">
             {members.map((m) => {
+              const label = m.name || m.email;
+              const can = memberActions(
+                m,
+                currentRole,
+                currentUserId,
+                assignableRoles,
+                !!onChangeRole,
+              );
               return (
-                <div
-                  key={m.user_id}
-                  className="flex items-center gap-3 px-5 py-3 hover:bg-muted/30 transition-colors group"
-                >
+                <li key={m.user_id} className={ROW}>
                   {m.avatar_url ? (
                     <Image
                       src={m.avatar_url}
@@ -236,20 +310,26 @@ export function TeamMembersList({
                       width={36}
                       height={36}
                       loading="lazy"
-                      className="w-9 h-9 rounded-full object-cover shrink-0"
+                      className="h-9 w-9 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-muted shrink-0">
-                      <span className="text-sm font-medium">
-                        {(m.name || m.email)[0].toUpperCase()}
-                      </span>
+                    <div
+                      aria-hidden="true"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground"
+                    >
+                      {label[0].toUpperCase()}
                     </div>
                   )}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-sm font-medium truncate">
-                        {m.name || m.email}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {label}
                       </p>
+                      {m.user_id === currentUserId && (
+                        <span className="rounded-md bg-muted px-1.5 text-[11px] font-medium leading-normal text-muted-foreground">
+                          you
+                        </span>
+                      )}
                       {m.staff_role &&
                         m.staff_role !== STAFF_ROLES.USER &&
                         ROLE_BADGE_STYLES[m.staff_role] && (
@@ -263,12 +343,10 @@ export function TeamMembersList({
                           </span>
                         )}
                     </div>
-                    {/* Only when there is a real name above it. A member
-                          with no name on file used to render the placeholder
-                          "Unnamed" over their own address; now the address is
-                          the name, and printing it twice would say nothing. */}
+                    {/* Only when there is a real name above it: a member with
+                        no name on file shows the address as the name. */}
                     {m.name && (
-                      <p className="text-xs text-muted-foreground truncate font-mono">
+                      <p className="truncate font-mono text-xs text-muted-foreground">
                         {m.email}
                       </p>
                     )}
@@ -276,111 +354,57 @@ export function TeamMembersList({
 
                   <RolePill role={m.role} />
 
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+                  <ActionMenu
+                    label={`Actions for ${label}`}
+                    trigger={
                       <Button
                         variant="ghost"
                         size="sm"
-                        // This menu is the only route to removing a member,
-                        // and opacity-0 until hover is a state a touch
-                        // device never reaches: on a phone the control was
-                        // invisible and unreachable. Hover-gate it from sm
-                        // up only, and give it a real 44px target below that.
-                        className="h-11 w-11 sm:h-8 sm:w-8 p-0 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-opacity"
-                        aria-label={`Actions for ${m.name || m.email}`}
+                        className="h-11 w-11 sm:h-8 sm:w-8 p-0 shrink-0"
+                        aria-label={`Actions for ${label}`}
                       >
                         <MoreHorizontal
                           className="h-4 w-4"
                           aria-hidden="true"
                         />
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem onClick={() => onViewScans(m)}>
-                        <Eye className="h-4 w-4 mr-2" />
-                        View scans
-                      </DropdownMenuItem>
-                      {canManage &&
-                        m.role !== TEAM_ROLES.OWNER &&
-                        onChangeRole &&
-                        m.user_id !== currentUserId &&
-                        // The ceiling applies to the CURRENT role too: a
-                        // manager must not be able to demote an admin it
-                        // cannot itself assign. Same both-directions check
-                        // the API makes before it writes.
-                        canAssignTeamRole(currentRole, m.role) &&
-                        assignableRoles.length > 0 && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              // A frame late: the menu hands focus back to
-                              // this row's Actions button as it closes, and
-                              // the dialog records its opener when it mounts.
-                              onSelect={() =>
-                                requestAnimationFrame(() => setRoleTarget(m))
-                              }
-                            >
-                              <ShieldCheck
-                                className="h-4 w-4 mr-2"
-                                aria-hidden="true"
-                              />
-                              Change role...
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      {canManage && m.role !== TEAM_ROLES.OWNER && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onClick={() => onRemoveMember(m.user_id)}
-                          >
-                            <X className="h-4 w-4 mr-2" />
-                            Remove
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                    }
+                    items={[
+                      {
+                        key: "scans",
+                        label: "View scans",
+                        icon: Eye,
+                        onSelect: () => onViewScans(m),
+                      },
+                      { separator: true },
+                      {
+                        key: "role",
+                        label: "Change role...",
+                        icon: UserCog,
+                        hidden: !can.changeRole,
+                        // A frame late: the menu hands focus back to this
+                        // row's trigger as it closes, and the dialog records
+                        // its opener when it mounts.
+                        onSelect: () =>
+                          requestAnimationFrame(() => setRoleTarget(m)),
+                      },
+                      { separator: true },
+                      {
+                        key: "remove",
+                        label: "Remove",
+                        icon: UserMinus,
+                        danger: true,
+                        hidden: !can.remove,
+                        onSelect: () => onRemoveMember(m.user_id),
+                      },
+                    ]}
+                  />
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
-
-        {/* What each role can do, next to the people who hold it. */}
-        {!loading && members.length > 0 && (
-          <div className="border-t border-border/50 px-5 py-4">
-            <p className="text-xs font-medium text-muted-foreground mb-2">
-              What the roles mean
-            </p>
-            <dl className="flex flex-col gap-1.5">
-              {ROLE_ORDER.filter((r) => members.some((m) => m.role === r)).map(
-                (role) => {
-                  const Icon = ROLE_ICONS[role] || Eye;
-                  return (
-                    <div
-                      key={role}
-                      className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs"
-                    >
-                      <dt className="flex items-center gap-1.5 font-medium text-foreground capitalize shrink-0">
-                        <Icon
-                          className="h-3 w-3 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        {role}
-                      </dt>
-                      <dd className="text-muted-foreground">
-                        {ROLE_ABILITIES[role]}
-                      </dd>
-                    </div>
-                  );
-                },
-              )}
-            </dl>
-          </div>
-        )}
-      </div>
+      </section>
 
       {roleTarget && onChangeRole && (
         <ChangeRoleDialog
@@ -391,50 +415,55 @@ export function TeamMembersList({
         />
       )}
 
-      {/* Pending invites */}
       {invites.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <p className="text-sm font-medium">Pending invites</p>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {invites.length}
-            </span>
+        <section
+          data-skeleton-section="pending-invites"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
+          <div className="border-b border-border px-4 py-3.5">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Pending invites
+              <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">
+                {invites.length}
+              </span>
+            </h2>
           </div>
-          <div className="divide-y divide-border">
-            {invites.map((inv) => {
-              return (
+          <ul className="divide-y divide-border/70">
+            {invites.map((inv) => (
+              <li
+                key={inv.id}
+                className="flex min-h-[52px] items-center gap-3 px-4 py-2.5"
+              >
                 <div
-                  key={inv.id}
-                  className="flex items-center gap-3 px-5 py-3 hover:bg-muted/30 transition-colors"
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted"
                 >
-                  <div className="flex items-center justify-center w-9 h-9 rounded-full bg-muted/50 shrink-0">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-muted-foreground truncate font-mono">
-                      {inv.email}
-                    </p>
-                    <p className="text-xs text-muted-foreground/70">
-                      Expires {formatDate(inv.expires_at)}
-                    </p>
-                  </div>
-                  <RolePill role={inv.role} />
-                  {canManage && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-11 w-11 sm:h-8 sm:w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
-                      onClick={() => onCancelInvite(inv.id)}
-                      aria-label={`Withdraw the invite to ${inv.email}`}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  )}
+                  <Mail className="h-4 w-4 text-muted-foreground" />
                 </div>
-              );
-            })}
-          </div>
-        </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-mono text-sm font-medium text-foreground">
+                    {inv.email}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Expires {formatDate(inv.expires_at)}
+                  </p>
+                </div>
+                <RolePill role={inv.role} />
+                {canManage && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-11 w-11 sm:h-8 sm:w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
+                    onClick={() => onCancelInvite(inv.id)}
+                    aria-label={`Withdraw the invite to ${inv.email}`}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );

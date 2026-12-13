@@ -57,7 +57,7 @@ describe("the theme toggle", () => {
 
   it("stays a labelled switch", () => {
     expect(src).toContain('role="switch"');
-    expect(src).toContain('aria-label="Dark mode"');
+    expect(src).toContain('aria-label={t("darkMode")}');
   });
 
   it("flips to the opposite theme from the one resolved", () => {
@@ -79,5 +79,15 @@ describe("the dark: variant the toggle relies on", () => {
   it("is applied by the same attribute the provider writes", () => {
     const layout = code("app/layout.tsx");
     expect(layout).toContain('attribute="class"');
+  });
+
+  it("gets the request's CSP nonce, so its inline script is not blocked", () => {
+    // The CSP has no 'unsafe-inline'. A theme script without the nonce never
+    // runs, and the SSR dark class stays until hydration on every page load.
+    const providers = code("app/layout.tsx").split("<ThemeProvider").slice(1);
+    expect(providers.length).toBe(2);
+    for (const p of providers) {
+      expect(p.slice(0, p.indexOf(">"))).toContain("nonce={nonce}");
+    }
   });
 });

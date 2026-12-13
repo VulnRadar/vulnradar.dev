@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["terraform-state-file-exposed"],
+  "mustNotFire": []
+}

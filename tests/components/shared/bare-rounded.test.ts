@@ -1,0 +1,87 @@
+/**
+ * No bare `rounded` anywhere in app/ or components/ (CLAUDE.md, "Radius
+ * ladder"). It is a 4px radius, which is not a rung: it sat beside 6px chips
+ * and 8px buttons on about sixty code chips, kbd tags, link focus shapes and
+ * skeletons.
+ *
+ *   rounded-md    chip, code, kbd, badge, input
+ *   rounded-full  icon button, dot, avatar
+ *   rounded-sm    the focus ring of a link that has no background, with
+ *                 focus.ring
+ *
+ * tests/components/ui/primitive-radius.test.ts pins the shared primitives
+ * one by one; this is the whole tree. BASELINE is every file that still has
+ * one, by count, so it only shrinks and a new one fails. Comments are not
+ * code: "the rounded label" in prose is not a class.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { ROOT, countByFile, ratchet } from "../../repo/_source-files";
+
+/** `rounded` as a whole class, not the start of rounded-md or a variant of it. */
+const BARE_ROUNDED = /(?:^|[\s"'`])rounded(?=[\s"'`])/g;
+
+/** Files not brought onto the ladder yet, by count. Only shrinks. */
+const BASELINE: Record<string, number> = {
+  "app/docs/api/playground/page.tsx": 2,
+  "components/admin/features/backup-manager.tsx": 1,
+  "components/admin/features/engine-feedback-manager.tsx": 1,
+  "components/ai-chat/chat-widget.tsx": 1,
+  "components/auth/login-2fa-form.tsx": 1,
+  "components/auth/login-form.tsx": 3,
+  "components/auth/reset-password-form.tsx": 1,
+  "components/auth/signup-form.tsx": 1,
+  "components/docs/docs-endpoint-card.tsx": 1,
+  "components/docs/docs-search.tsx": 1,
+  "components/landing/landing-api-example.tsx": 1,
+  "components/shared/command-palette.tsx": 1,
+  "components/shared/cookie-notice.tsx": 1,
+};
+
+/** Drops block comments, JSX comments and whole-line or trailing `//` comments. */
+function withoutComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/(^|[\s;{(,])\/\/.*$/gm, "$1");
+}
+
+function bareRoundedIn(source: string): number {
+  return withoutComments(source).match(BARE_ROUNDED)?.length ?? 0;
+}
+
+describe("bare rounded", () => {
+  const counts = countByFile(["app", "components"], (src, file) =>
+    file.endsWith(".tsx") ? bareRoundedIn(src) : 0,
+  );
+
+  it("is not in a file past its recorded count", () => {
+    expect(ratchet(counts, BASELINE).over).toEqual([]);
+  });
+
+  it("keeps the baseline honest: a file that improved lowers its count", () => {
+    expect(ratchet(counts, BASELINE).stale).toEqual([]);
+  });
+
+  it("finds a class and ignores prose", () => {
+    expect(bareRoundedIn('<code className="rounded bg-muted">')).toBe(1);
+    expect(bareRoundedIn('<code className="px-1 rounded">')).toBe(1);
+    expect(bareRoundedIn('<code className="rounded-md bg-muted">')).toBe(0);
+    expect(bareRoundedIn("// the rounded label, not the exact total")).toBe(0);
+    expect(bareRoundedIn("{/* a rounded overflow box */}")).toBe(0);
+  });
+
+  it("keeps the marketing, pricing and failure pages on the ladder", () => {
+    for (const rel of [
+      "app/pricing/page.tsx",
+      "app/security/page.tsx",
+      "app/checks/page.tsx",
+      "app/checks/checks-filter.tsx",
+      "components/landing/landing-categories.tsx",
+      "components/landing/landing-sample-finding.tsx",
+      "components/pricing/pricing-features.tsx",
+    ]) {
+      expect(bareRoundedIn(readFileSync(path.join(ROOT, rel), "utf8"))).toBe(0);
+    }
+  });
+});

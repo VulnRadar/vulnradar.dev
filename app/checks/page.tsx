@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
-import {
-  SeoPageShell,
-  SeverityPill,
-  Breadcrumbs,
-  ScanCta,
-  SeoFaq,
-  ContributeCheckCta,
-} from "@/lib/seo/seo-ui";
+import { SeoPageShell, ScanCta } from "@/lib/seo/seo-ui";
 import { ChecksFilter } from "./checks-filter";
+import { CategoryTabs } from "./category-tabs";
 import {
   SEO_CATEGORIES,
   getChecksInCategory,
   getSeoCategoryCounts,
   getCategoryLabel,
   getCategoryBlurb,
+  type SeoCheck,
 } from "@/lib/seo/checks-content";
-import { APP_NAME, TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
+import { APP_NAME, APP_REPO, TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
+import { SEVERITY_LABELS } from "@/lib/config/client-constants";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 
 const TITLE = "Every Web Vulnerability Check, With Fixes";
@@ -72,173 +69,278 @@ const FAQ = [
   },
 ];
 
+/** Rows a group shows before the rest go behind its own disclosure. */
+const GROUP_PREVIEW_ROWS = 14;
+/** Groups that start open: the two biggest ways into the catalogue. */
+const OPEN_GROUPS = 2;
+
+/**
+ * One check, as a full-width link: the title on the left, the severity on the
+ * right. The link is the whole row and the row is 44px, so the target is the
+ * row and not the 19px of text inside it (CLAUDE.md, target size).
+ *
+ * data-check is the filter island's haystack. The id matters as much as the
+ * title, since the id is what a finding, the API and a CI gate all refer to.
+ * The title is a catalogue string, not user data, and wraps instead of being
+ * clipped: "API Key or Secret Hardcoded in Client JavaScript" needs about
+ * 300px and a phone row has about 250.
+ */
+function CheckRow({ check: c }: { check: SeoCheck }) {
+  const tone = `var(--severity-${c.severity})`;
+  return (
+    <Link
+      href={`/checks/${c.id}`}
+      data-check={`${c.title} ${c.id}`.toLowerCase()}
+      data-severity={c.severity}
+      className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border/50 px-4 py-1.5 transition-colors hover:bg-muted/35 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      <span className="py-1.5 text-sm font-medium leading-snug text-foreground">
+        {c.title}
+      </span>
+      <span
+        className="inline-flex items-center gap-1.5 text-xs font-semibold"
+        style={{ color: `hsl(${tone})` }}
+      >
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: `hsl(${tone})` }}
+        />
+        {SEVERITY_LABELS[c.severity]}
+      </span>
+    </Link>
+  );
+}
+
 export default async function ChecksIndexPage() {
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const counts = getSeoCategoryCounts();
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Checks", path: "/checks" },
   ];
+  const tabs = [
+    { href: "/checks", label: "All", count: TOTAL_CHECKS_LABEL },
+    ...SEO_CATEGORIES.map((cat) => ({
+      href: `/checks/category/${cat}`,
+      label: getCategoryLabel(cat),
+      count: counts[cat],
+    })),
+  ];
 
   return (
     <SeoPageShell>
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <Breadcrumbs items={breadcrumb} />
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-4">
         <header className="max-w-3xl">
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance">
             Every check {APP_NAME} runs
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
+          <p className="mt-3 max-w-[64ch] text-[15.5px] sm:text-base text-muted-foreground leading-relaxed">
             The {TOTAL_CHECKS_LABEL} checks a scan runs, grouped into{" "}
             {EXACT_CHECK_CATEGORY_COUNT} categories. Not a marketing number:
             most have a real page here that tells you what the check catches,
             why it matters, and how to fix it with code you can paste. The rest
             report under their own ids and do not have a page yet.
           </p>
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm border-t border-border/40 pt-4">
-            <span className="text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">
-                {TOTAL_CHECKS_LABEL}
-              </span>{" "}
-              checks
-            </span>
-            <span className="text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">
-                {EXACT_CHECK_CATEGORY_COUNT}
-              </span>{" "}
-              categories
-            </span>
-            <span className="text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">
-                0
-              </span>{" "}
-              agents to install
-            </span>
-          </div>
+          {/* Independent counts, so a calm line: the number in the foreground
+              colour, the label muted, nothing coloured per number. */}
+          <dl className="mt-5 grid max-w-lg grid-cols-3 gap-x-4 border-b border-border pb-4 text-[13px] sm:flex sm:max-w-none sm:gap-x-8">
+            {[
+              { value: TOTAL_CHECKS_LABEL, label: "checks" },
+              { value: EXACT_CHECK_CATEGORY_COUNT, label: "categories" },
+              { value: 0, label: "agents to install" },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="flex flex-col-reverse gap-0.5 sm:flex-row-reverse sm:items-baseline sm:justify-end sm:gap-1.5"
+              >
+                <dt className="text-muted-foreground">{stat.label}</dt>
+                <dd className="text-[15px] font-semibold tabular-nums text-foreground">
+                  {stat.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </header>
 
-        {/* Category overview: label + what it inspects + count, linking deep. */}
-        <section className="mt-12" aria-labelledby="categories">
-          <h2
-            id="categories"
-            className="text-lg sm:text-xl font-semibold tracking-tight mb-5"
-          >
-            Browse by category
-          </h2>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {SEO_CATEGORIES.map((cat) => (
-              <Link
-                key={cat}
-                href={`/checks/category/${cat}`}
-                className="group rounded-lg border border-border/60 bg-card p-4 sm:p-5 hover:border-primary/40 transition-colors"
+        <div className="mt-7 grid grid-cols-1 gap-x-10 gap-y-4 lg:grid-cols-[232px_minmax(0,1fr)]">
+          {/* The category browser: a sticky rail from lg, a scrolling row of
+              the same links below it. Each link goes to that category's own
+              page, with the blurb and a fix guide per check. */}
+          <aside aria-label="Browse by category" className="hidden lg:block">
+            <div className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-1 text-[13.5px]">
+              <h2 className="mb-2 px-2.5 text-base font-semibold tracking-tight text-foreground">
+                Browse by category
+              </h2>
+              {tabs.map((tab, i) => (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={i === 0 ? "page" : undefined}
+                  className={`flex min-h-9 items-center justify-between gap-2 rounded-md px-2.5 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                    i === 0
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                  }`}
+                >
+                  <span>{i === 0 ? "All categories" : tab.label}</span>
+                  <b className="font-mono text-[12.5px] font-medium tabular-nums">
+                    {tab.count}
+                  </b>
+                </Link>
+              ))}
+            </div>
+          </aside>
+
+          <div className="min-w-0">
+            <CategoryTabs tabs={tabs} />
+
+            {/* Full crawlable index. Every link is in the server HTML; the
+                filter island only hides rows, so JS-off and crawler views are
+                the complete list. */}
+            <section aria-labelledby="all-checks">
+              <h2 id="all-checks" className="sr-only">
+                Every check, by category
+              </h2>
+              <ChecksFilter>
+                {SEO_CATEGORIES.map((cat, index) => {
+                  const checks = getChecksInCategory(cat);
+                  const label = getCategoryLabel(cat);
+                  const blurb = getCategoryBlurb(cat);
+                  const shown = checks.slice(0, GROUP_PREVIEW_ROWS);
+                  const rest = checks.slice(GROUP_PREVIEW_ROWS);
+                  return (
+                    <details
+                      key={cat}
+                      open={index < OPEN_GROUPS}
+                      data-default-open={index < OPEN_GROUPS}
+                      className="group overflow-hidden rounded-xl border border-border bg-card"
+                    >
+                      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2.5 px-4 text-[15px] font-semibold text-foreground marker:content-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                        />
+                        <span data-label>{label}</span>
+                        {/* The blurb sits in the closed row on a wide screen
+                            and under the open one everywhere, never both. */}
+                        <span className="ml-1 hidden min-w-0 flex-1 truncate text-[13px] font-normal text-muted-foreground sm:inline group-open:sm:hidden">
+                          {blurb}
+                        </span>
+                        {/* data-count carries the unfiltered total so the
+                            filter island can show a live match count here and
+                            put the real one back when the filter is cleared. */}
+                        <span
+                          data-count={checks.length}
+                          className="ml-auto font-mono text-[12.5px] font-medium tabular-nums text-muted-foreground"
+                        >
+                          {checks.length}
+                        </span>
+                      </summary>
+                      <p className="hidden px-4 pb-3 text-[13px] leading-relaxed text-muted-foreground group-open:block">
+                        {blurb}
+                      </p>
+                      {shown.map((c) => (
+                        <CheckRow key={c.id} check={c} />
+                      ))}
+                      {rest.length > 0 && (
+                        <details className="group/more">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-t border-border/50 px-4 text-[13.5px] font-medium text-primary marker:content-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                            <ChevronRight
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5 shrink-0 transition-transform group-open/more:rotate-90"
+                            />
+                            <span className="group-open/more:hidden">
+                              Show {rest.length} more {label} checks
+                            </span>
+                            <span className="hidden group-open/more:inline">
+                              Hide {rest.length} {label} checks
+                            </span>
+                          </summary>
+                          {rest.map((c) => (
+                            <CheckRow key={c.id} check={c} />
+                          ))}
+                        </details>
+                      )}
+                    </details>
+                  );
+                })}
+              </ChecksFilter>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <section className="tile-alt mt-14 py-16 sm:py-20">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:gap-12">
+          <div>
+            <h2 className="mb-2.5 text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
+              How the {APP_NAME} check set works
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Three answers people look for before they trust a number.
+            </p>
+          </div>
+          <div className="border-b border-border/70">
+            {FAQ.map((item) => (
+              <details
+                key={item.question}
+                className="group/faq border-t border-border/70"
               >
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-medium text-foreground group-hover:text-primary transition-colors">
-                    {getCategoryLabel(cat)}
-                  </h3>
-                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">
-                    {counts[cat]} checks
-                  </span>
-                </div>
-                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
-                  {getCategoryBlurb(cat)}
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-0.5 py-3.5 text-[15px] font-semibold marker:content-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                  {item.question}
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open/faq:rotate-90"
+                  />
+                </summary>
+                <p className="max-w-[68ch] px-0.5 pb-4 text-[14.5px] leading-relaxed text-muted-foreground">
+                  {item.answer}
                 </p>
-              </Link>
+              </details>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Full crawlable index. Every link is in the server HTML; the filter
-            island above only hides rows, so JS-off and crawler views are the
-            complete list. */}
-        <section className="mt-14" aria-labelledby="all-checks">
+      <section className="py-16 sm:py-20" aria-labelledby="contribute">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:gap-12">
           <h2
-            id="all-checks"
-            className="text-lg sm:text-xl font-semibold tracking-tight mb-2"
+            id="contribute"
+            className="text-lg font-semibold tracking-tight text-foreground"
           >
-            Every check, by category
+            Missing a check?
           </h2>
-          <ChecksFilter>
-            {SEO_CATEGORIES.map((cat) => {
-              const checks = getChecksInCategory(cat);
-              return (
-                <details
-                  key={cat}
-                  className="group rounded-lg border border-border/60 bg-card/50"
+          <div>
+            <p className="max-w-[62ch] leading-relaxed text-muted-foreground">
+              The detection set is open. If you know a misconfiguration this
+              does not catch, propose it: the issue template asks for the threat
+              model, how to detect it, the false-positive risk, and a test
+              fixture, which is the same thing a maintainer would have to work
+              out anyway.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Button asChild variant="outline">
+                <a
+                  href={`https://github.com/${APP_REPO}/issues/new?template=detector.md`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  <summary className="flex items-center justify-between gap-3 cursor-pointer px-4 py-3 text-sm font-medium text-foreground list-none">
-                    <span className="flex items-center gap-2">
-                      <span className="text-muted-foreground group-open:rotate-90 transition-transform">
-                        &rsaquo;
-                      </span>
-                      {getCategoryLabel(cat)}
-                    </span>
-                    {/* data-count carries the unfiltered total so the filter
-                        island can show a live match count here and put the
-                        real one back when the filter is cleared. */}
-                    <span
-                      data-count={checks.length}
-                      className="text-xs text-muted-foreground tabular-nums"
-                    >
-                      {checks.length}
-                    </span>
-                  </summary>
-                  <ul className="px-4 pb-4 pt-1 grid sm:grid-cols-2 gap-x-6 gap-y-0.5">
-                    {checks.map((c) => (
-                      <li
-                        key={c.id}
-                        // Haystack for the filter island: the id matters as
-                        // much as the title, since the id is what a finding,
-                        // the API and a CI gate all refer to.
-                        data-check={`${c.title} ${c.id}`.toLowerCase()}
-                        data-severity={c.severity}
-                        // items-start, and the title wraps. A check title is a
-                        // string from the catalogue, not user data: at one
-                        // column on a phone the row has about 195px and
-                        // "API Key or Secret Hardcoded in Client JavaScript"
-                        // needs roughly 300px, so truncating it cut the row's
-                        // only piece of meaning in half. Top alignment keeps
-                        // the severity pill on the first line.
-                        className="flex items-start gap-2 min-w-0 text-sm"
-                      >
-                        <SeverityPill
-                          severity={c.severity}
-                          size="sm"
-                          className="shrink-0"
-                        />
-                        <Link
-                          href={`/checks/${c.id}`}
-                          // block + py-1.5: the tappable area was the text
-                          // itself, 20px tall, on a page whose whole job is
-                          // browsing 860 of these on whatever device you have.
-                          // WCAG 2.2's minimum target is 24x24 and this missed
-                          // it 543 times on one page. The padding takes the row
-                          // to 32px and the list's own gap shrinks to match, so
-                          // the rhythm is what it was and the target is not.
-                          className="block py-1.5 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          {c.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              );
-            })}
-          </ChecksFilter>
-        </section>
-
-        <SeoFaq
-          items={FAQ}
-          heading={`How the ${APP_NAME} check set works`}
-          id="checks-faq"
-        />
-
-        <ContributeCheckCta className="mt-12" />
-      </div>
+                  Propose a check
+                </a>
+              </Button>
+              <Link
+                href="/docs/contributing"
+                className="-my-1.5 inline-flex items-center gap-1.5 rounded-sm py-1.5 text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                How a check is built
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <ScanCta
         heading="See which of these fire on your site"

@@ -11,13 +11,14 @@
  *
  * Scope: only locally-uploaded avatars (a validated PNG/JPEG that arrived
  * as a `data:image/...;base64,...` URL -- see lib/uploads/avatar.ts) are
- * stored here. External OAuth avatars (cdn.discordapp.com, Google, GitHub)
+ * stored here. External OAuth avatars (cdn.discordapp.com, GitHub)
  * are plain URLs kept as-is in users.avatar_url; they are not ours to
  * store and never touch this table.
  */
 
 import { Buffer } from "node:buffer";
 import pool from "@/lib/database/db";
+import { FROZEN } from "@/lib/api/frozen-paths";
 
 /**
  * Whether uploaded avatars can be durably stored. Always true now that
@@ -53,7 +54,7 @@ export async function saveAvatarFile(
            updated_at = NOW()`,
     [userId, bytes, mime],
   );
-  return `/api/v3/avatar/${userId}?v=${Date.now()}`;
+  return `${FROZEN.AVATAR(userId)}?v=${Date.now()}`;
 }
 
 /**

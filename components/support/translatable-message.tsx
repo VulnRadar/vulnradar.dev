@@ -76,7 +76,7 @@ export function TranslatableMessage({
     setBusy(true);
     setFailed(false);
     try {
-      const res = await fetch(`${API.SUPPORT_TICKETS}/${ticketId}/translate`, {
+      const res = await fetch(API.SUPPORT_TICKET_TRANSLATE(ticketId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messageId }),

@@ -238,6 +238,18 @@ import {
   PUBLIC_HOST_SQL,
   URL_ORIGIN_PATH_SQL,
 } from "../../../lib/database/schema/sql-fragments.mjs";
+import {
+  BACKUP_TARGETS_SQL,
+  CHECK_OVERRIDES_SQL,
+  LIFECYCLE_EMAILS_SQL,
+} from "../../../lib/database/schema/02-features.mjs";
+import { GOOGLE_REMOVAL_SQL } from "../../../lib/database/schema/google-removal.mjs";
+import { FINDING_TRANSLATIONS_SQL } from "../../../lib/database/schema/03-integrations.mjs";
+import {
+  BILLING_EVENTS_BACKFILL_SQL,
+  BILLING_EVENTS_SQL,
+  MRR_SNAPSHOTS_SQL,
+} from "../../../lib/database/schema/05-billing-ledger.mjs";
 
 export const from = "2.0.0";
 export const to = "3.0.0";
@@ -948,8 +960,21 @@ export const upgrade = {
     "system_error_logs, the SMTP delivery columns on email_logs, " +
     "last_success_at / last_failure_at / last_error on " +
     "worker_failure_state, assigned_to on support_tickets, " +
-    "last_used_api_version and last_used_client on api_keys, and the " +
-    "ai_chat_events and ai_message_feedback tables.",
+    "last_used_api_version and last_used_client on api_keys, the audit " +
+    "event columns (actor_kind, subsystem, severity, actor_label, " +
+    "target_type, target_ref, request_id, metadata) and their indexes on " +
+    "admin_audit_log, and the ai_chat_events and ai_message_feedback tables. " +
+    "The billing ledger: billing_events (one row per Stripe money event, " +
+    "kept anonymised after account deletion), mrr_snapshots, " +
+    "subscription_amount_cents on users, and the billing_events backfill " +
+    "from billing_history. check_overrides: an admin's expiring per-check " +
+    "override from the Engine Feedback panel. lifecycle_emails, the " +
+    "send-once ledger for reminder and certificate mail, and " +
+    "backup_targets, the off-site backup destinations. Also CLEARS the " +
+    "stored Google sign-in data (google_id, google_email, google_name, " +
+    "google_avatar_url) and marks every account whose only way in was " +
+    "Google as google_removed; the clear is one-way, so a 3.9.1 binary on " +
+    "the upgraded database cannot sign those accounts in with Google.",
 
   addTables: [
     { name: "ai_conversations", sql: V3_NEW_TABLES.ai_conversations },
@@ -997,6 +1022,14 @@ export const upgrade = {
     // reference ai_conversations, created at the top of this list.
     { name: "ai_chat_events", sql: AI_CHAT_EVENTS_SQL },
     { name: "ai_message_feedback", sql: AI_MESSAGE_FEEDBACK_SQL },
+    // The billing ledger, built from the boot schema's own DDL
+    // (lib/database/schema/05-billing-ledger.mjs).
+    { name: "billing_events", sql: BILLING_EVENTS_SQL },
+    { name: "mrr_snapshots", sql: MRR_SNAPSHOTS_SQL },
+    { name: "check_overrides", sql: CHECK_OVERRIDES_SQL },
+    { name: "lifecycle_emails", sql: LIFECYCLE_EMAILS_SQL },
+    { name: "backup_targets", sql: BACKUP_TARGETS_SQL },
+    { name: "finding_translations", sql: FINDING_TRANSLATIONS_SQL },
   ],
 
   addColumns: [
@@ -1239,6 +1272,20 @@ export const upgrade = {
       definition: "JSONB NOT NULL DEFAULT '{}'::jsonb",
     },
     {
+      // The bell in the reader's language
+      // (lib/notifications/user-notifications.ts): a notification's words as
+      // a catalog key and its values. user_notifications is created by this
+      // upgrade, so the downgrade's DROP TABLE takes both columns with it.
+      table: "user_notifications",
+      column: "message_key",
+      definition: "VARCHAR(100)",
+    },
+    {
+      table: "user_notifications",
+      column: "message_params",
+      definition: "JSONB",
+    },
+    {
       table: "webhooks",
       column: "secret",
       definition:
@@ -1287,6 +1334,15 @@ export const upgrade = {
       // explicitly opt into 'global' via the toggle on the badge page.
       definition:
         "TEXT NOT NULL DEFAULT 'user' CHECK (scope IN ('user', 'global'))",
+    },
+    {
+      table: "host_badges",
+      column: "options",
+      // Null for every pre-existing row, which renders the badge exactly as
+      // it did before options existed. The downgrade drops host_badges
+      // whole, so this column needs no dropColumns entry of its own.
+      definition:
+        "JSONB CHECK (options IS NULL OR jsonb_typeof(options) = 'object')",
     },
     // Auto tags (lib/tags/auto-tags.ts) -- see this file's header comment.
     // Defaults to 'user' so every scan_tags row that predates this column
@@ -1431,6 +1487,11 @@ export const upgrade = {
     { table: "users", column: "billing_interval", definition: "VARCHAR(10)" },
     {
       table: "users",
+      column: "subscription_amount_cents",
+      definition: "INTEGER",
+    },
+    {
+      table: "users",
       column: "github_credit_balance",
       definition: "BIGINT NOT NULL DEFAULT 0",
     },
@@ -1494,6 +1555,13 @@ export const upgrade = {
     },
     // The scan an error row came from. No foreign key: see 01-core.mjs.
     { table: "system_error_logs", column: "scan_id", definition: "INTEGER" },
+    // The 500 page's Error ID. See 01-core.mjs.
+    {
+      table: "system_error_logs",
+      column: "error_digest",
+      definition:
+        "TEXT CHECK (error_digest IS NULL OR length(error_digest) <= 64)",
+    },
     // What the SMTP relay answered, so a rejection can be traced to a
     // template and a stage.
     { table: "email_logs", column: "template", definition: "VARCHAR(64)" },
@@ -1548,6 +1616,36 @@ export const upgrade = {
       column: "last_used_client",
       definition: "VARCHAR(64)",
     },
+    // The audit log as an event log: who acted when no account did, how much
+    // it matters, a non-user target, the request and the structured detail.
+    {
+      table: "admin_audit_log",
+      column: "actor_kind",
+      definition: "TEXT NOT NULL DEFAULT 'staff'",
+    },
+    { table: "admin_audit_log", column: "subsystem", definition: "TEXT" },
+    {
+      table: "admin_audit_log",
+      column: "severity",
+      definition: "TEXT NOT NULL DEFAULT 'info'",
+    },
+    {
+      table: "admin_audit_log",
+      column: "actor_label",
+      definition: "VARCHAR(120)",
+    },
+    { table: "admin_audit_log", column: "target_type", definition: "TEXT" },
+    {
+      table: "admin_audit_log",
+      column: "target_ref",
+      definition: "VARCHAR(120)",
+    },
+    {
+      table: "admin_audit_log",
+      column: "request_id",
+      definition: "VARCHAR(64)",
+    },
+    { table: "admin_audit_log", column: "metadata", definition: "JSONB" },
     // ── 4.0.0 columns, each matching its boot step in the "4.0.0 COLUMNS"
     // block of lib/database/schema/02-features.mjs, which has the reasons.
     // An email change waiting for the new address to be confirmed.
@@ -1591,6 +1689,11 @@ export const upgrade = {
       column: "capture_screenshot",
       definition: "BOOLEAN NOT NULL DEFAULT false",
     },
+    {
+      table: "scheduled_scans",
+      column: "watch",
+      definition: "BOOLEAN NOT NULL DEFAULT false",
+    },
     // Which events a webhook gets, and its failure streak.
     {
       table: "webhooks",
@@ -1620,6 +1723,19 @@ export const upgrade = {
       column: "crawl_parent_id",
       definition: "INTEGER REFERENCES scan_history(id) ON DELETE SET NULL",
     },
+    // What kind of target a scan looked at, and who said so. The inline
+    // CHECKs get the names VALUE_SET_CHECKS guards on.
+    {
+      table: "scan_history",
+      column: "target_type",
+      definition:
+        "TEXT CHECK (target_type IN ('website', 'spa', 'static-site', 'rest-api', 'graphql', 'openapi-api', 'grpc-web', 'mail-only', 'dns-only', 'redirect-only', 'unknown'))",
+    },
+    {
+      table: "scan_history",
+      column: "target_type_source",
+      definition: "TEXT CHECK (target_type_source IN ('detected', 'user'))",
+    },
     // Who wrote a feedback row, and what the AI verifier said and saw. The
     // AI rows are marked at the boot that follows every migration.
     {
@@ -1645,6 +1761,23 @@ export const upgrade = {
       table: "email_2fa_codes",
       column: "purpose",
       definition: "TEXT NOT NULL DEFAULT 'login'",
+    },
+    // The reminder and certificate expiry email categories, and the tour and
+    // checklist state that follows an account across devices.
+    {
+      table: "notification_preferences",
+      column: "email_reminders",
+      definition: "BOOLEAN NOT NULL DEFAULT true",
+    },
+    {
+      table: "notification_preferences",
+      column: "email_cert_expiry",
+      definition: "BOOLEAN NOT NULL DEFAULT true",
+    },
+    {
+      table: "users",
+      column: "ui_state",
+      definition: "JSONB NOT NULL DEFAULT '{}'::jsonb",
     },
   ],
 
@@ -2146,10 +2279,38 @@ export const upgrade = {
       where: "scan_id IS NOT NULL",
     },
     {
+      name: "idx_system_error_logs_error_digest",
+      table: "system_error_logs",
+      columns: "error_digest",
+      where: "error_digest IS NOT NULL",
+    },
+    {
       name: "idx_support_tickets_assigned",
       table: "support_tickets",
       columns: "assigned_to, last_message_at DESC",
       where: "assigned_to IS NOT NULL",
+    },
+    {
+      name: "idx_admin_audit_action_created",
+      table: "admin_audit_log",
+      columns: "action, created_at DESC",
+    },
+    {
+      name: "idx_admin_audit_kind_created",
+      table: "admin_audit_log",
+      columns: "actor_kind, created_at DESC",
+    },
+    {
+      name: "idx_admin_audit_attention",
+      table: "admin_audit_log",
+      columns: "created_at DESC",
+      where: "severity <> 'info'",
+    },
+    {
+      name: "idx_admin_audit_request_id",
+      table: "admin_audit_log",
+      columns: "request_id",
+      where: "request_id IS NOT NULL",
     },
     // 4.0.0: the per-kind AI usage key, and the crawl page rows' parent.
     // Plain builds here: the migrator runs in one transaction, which
@@ -2166,6 +2327,12 @@ export const upgrade = {
       table: "scan_history",
       columns: "crawl_parent_id",
       where: "crawl_parent_id IS NOT NULL",
+    },
+    {
+      name: "idx_scan_history_user_target_type",
+      table: "scan_history",
+      columns: "user_id, target_type",
+      where: "target_type IS NOT NULL",
     },
   ],
 
@@ -2246,6 +2413,12 @@ export const upgrade = {
       sql: SCAN_HISTORY_TEAMS_BACKFILL_SQL,
       label:
         "Backfill scan_history_teams from scan_history.team_id (idempotent, ON CONFLICT DO NOTHING)",
+      destructive: false,
+    },
+    {
+      sql: BILLING_EVENTS_BACKFILL_SQL,
+      label:
+        "Backfill billing_events from the paid invoices in billing_history (idempotent, ON CONFLICT DO NOTHING)",
       destructive: false,
     },
     // scan_history.public_id (added above): belt-and-suspenders backfill for
@@ -2415,6 +2588,24 @@ export const upgrade = {
         "CREATE INDEX idx_gru_updated ON github_review_usage(updated_at) (retention prune, AUDIT-012 perf-15)",
       destructive: false,
     },
+    // Google sign-in was removed in 4.0: mark the accounts it was the only way
+    // into, then clear the stored Google identity and avatars. Same statement
+    // as the boot backfill, which has the reasoning; a no-op the second time.
+    {
+      sql: GOOGLE_REMOVAL_SQL,
+      label:
+        "Clear the stored Google sign-in data and mark Google-only accounts google_removed",
+      destructive: true,
+    },
+    // lifecycle_emails' inline CHECK only reaches a table created by this
+    // step; one created before 'google_removed' was a kind is widened here,
+    // as the boot path's VALUE_SET_CHECKS entry does.
+    {
+      sql: "ALTER TABLE lifecycle_emails DROP CONSTRAINT IF EXISTS lifecycle_emails_kind_check, ADD CONSTRAINT lifecycle_emails_kind_check CHECK (kind IN ('watch_reminder', 'dormant_note', 'cert_expiry', 'google_removed'))",
+      label:
+        "Widen lifecycle_emails_kind_check to allow kind = 'google_removed'",
+      destructive: false,
+    },
     // The per-kind AI usage key replaces the one-row-per-window primary key
     // (the "ai-usage-drop-window-key" boot step has the reason). Runs after
     // addIndexes has built idx_ai_usage_user_window_kind, so the table is
@@ -2518,7 +2709,18 @@ export const downgrade = {
     "AI call again until re-promoted. Also DELETES every AI chat event " +
     "and every thumbs up or down on an AI reply (ai_chat_events, " +
     "ai_message_feedback), every scan's failure_kind, and the API version " +
-    "and client each key was last used with. Also DELETES a pending email " +
+    "and client each key was last used with. Also DELETES the billing " +
+    "ledger (billing_events, mrr_snapshots, users.subscription_amount_cents), " +
+    "including the anonymised payment records of deleted accounts, which " +
+    "nothing else holds. Also DELETES every admin check override " +
+    "(check_overrides), so a hidden check is shown again. Also DELETES " +
+    "the record of which reminder and certificate mail was sent " +
+    "(lifecycle_emails), so a newer release sent again would repeat them, " +
+    "every off-site backup target with its sealed credentials " +
+    "(backup_targets), the two email preferences for that mail, and each " +
+    "account's tour and getting-started state (users.ui_state). Also DELETES what kind of " +
+    "actor wrote each audit row, its severity, non-user target, request " +
+    "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
     "change, each schedule's last outcome and stored scan settings, each " +
     "webhook's event filter and failure streak, the link from a crawl's " +
     "page rows to the crawl, every API key expiry, and what a mailed code " +
@@ -2551,6 +2753,11 @@ export const downgrade = {
     "ai_message_feedback",
     "ai_chat_events",
     "ai_conversations",
+    "billing_events",
+    "mrr_snapshots",
+    "check_overrides",
+    "lifecycle_emails",
+    "backup_targets",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url
     // columns and user_ai_configs' ai_disabled column are NOT listed
@@ -2592,6 +2799,7 @@ export const downgrade = {
     // rather than none.
     "scan_history_teams",
     "broadcast_templates",
+    "finding_translations",
   ],
 
   dropColumns: [
@@ -2667,6 +2875,15 @@ export const downgrade = {
     { table: "email_verification_tokens", column: "email" },
     { table: "api_keys", column: "last_used_api_version" },
     { table: "api_keys", column: "last_used_client" },
+    { table: "users", column: "subscription_amount_cents" },
+    { table: "admin_audit_log", column: "actor_kind" },
+    { table: "admin_audit_log", column: "subsystem" },
+    { table: "admin_audit_log", column: "severity" },
+    { table: "admin_audit_log", column: "actor_label" },
+    { table: "admin_audit_log", column: "target_type" },
+    { table: "admin_audit_log", column: "target_ref" },
+    { table: "admin_audit_log", column: "request_id" },
+    { table: "admin_audit_log", column: "metadata" },
     // The 4.0.0 columns. ai_usage.kind and the scan_finding_feedback columns
     // go with their tables in dropTables above; the two new indexes go with
     // their table and column.
@@ -2679,6 +2896,7 @@ export const downgrade = {
     { table: "scheduled_scans", column: "scanners" },
     { table: "scheduled_scans", column: "port_scan" },
     { table: "scheduled_scans", column: "capture_screenshot" },
+    { table: "scheduled_scans", column: "watch" },
     { table: "webhooks", column: "events" },
     { table: "webhooks", column: "min_severity" },
     { table: "webhooks", column: "consecutive_failures" },
@@ -2687,9 +2905,14 @@ export const downgrade = {
     { table: "webhooks", column: "url_encrypted" },
     { table: "webhooks", column: "url_host" },
     { table: "scan_history", column: "crawl_parent_id" },
+    { table: "scan_history", column: "target_type" },
+    { table: "scan_history", column: "target_type_source" },
     { table: "api_keys", column: "expires_at" },
     { table: "api_keys", column: "expiry_warning_sent_at" },
     { table: "email_2fa_codes", column: "purpose" },
+    { table: "notification_preferences", column: "email_reminders" },
+    { table: "notification_preferences", column: "email_cert_expiry" },
+    { table: "users", column: "ui_state" },
   ],
 
   // AUDIT-011#drift-17: the five dead columns the upgrade drops existed at
@@ -2855,6 +3078,14 @@ export const downgrade = {
     // The others name status or is_public in their predicate and go with those
     // columns.
     "idx_scan_history_user_shared",
+    // The audit event indexes. Only the first survives the column drops
+    // above (action and created_at exist at v2.0.0); the other three go with
+    // actor_kind, severity and request_id, and are listed for the same
+    // belt-and-suspenders reason as the scan_history ones.
+    "idx_admin_audit_action_created",
+    "idx_admin_audit_kind_created",
+    "idx_admin_audit_attention",
+    "idx_admin_audit_request_id",
   ],
 
   dataUpdates: [

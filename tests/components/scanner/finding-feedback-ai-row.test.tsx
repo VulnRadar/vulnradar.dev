@@ -11,7 +11,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../../_helpers/dom";
+import type { ComponentProps } from "react";
 import { FindingFeedback } from "@/components/scanner/issue-detail";
+import { useSavedVerdict } from "@/components/scanner/use-saved-verdict";
 import { API } from "@/lib/config/client-constants";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
 
@@ -38,9 +40,17 @@ function storedRow(
   );
 }
 
+/** The card with the saved-verdict read IssueDetail does for it. */
+function Feedback(
+  props: Omit<ComponentProps<typeof FindingFeedback>, "saved">,
+) {
+  const saved = useSavedVerdict(props.findingId, props.findingUrl);
+  return <FindingFeedback {...props} saved={saved} />;
+}
+
 async function show() {
   const result = render(
-    <FindingFeedback findingId="f1" findingUrl="https://example.com/" />,
+    <Feedback findingId="f1" findingUrl="https://example.com/" />,
   );
   await screen.findByRole("button", { name: "False positive" });
   return result;
@@ -89,7 +99,7 @@ describe("FindingFeedback with an AI-written row", () => {
     fetchMock.mockResolvedValueOnce(json({ ok: true }));
     const onVerdictChanged = vi.fn();
     render(
-      <FindingFeedback
+      <Feedback
         findingId="f1"
         findingUrl="https://example.com/"
         scanHistoryId={7}
@@ -111,6 +121,26 @@ describe("FindingFeedback with an AI-written row", () => {
     });
     expect(screen.queryByText(FALSE_POSITIVE_LINE)).toBeNull();
     expect(onVerdictChanged).toHaveBeenCalledOnce();
+  });
+
+  it("sends a public scan id as it is held, since /history holds no other", async () => {
+    storedRow("false_positive", AI_FEEDBACK_NOTE);
+    fetchMock.mockResolvedValueOnce(json({ ok: true }));
+    const publicId = "0123456789abcdef0123456789abcdef";
+    render(
+      <Feedback
+        findingId="f1"
+        findingUrl="https://example.com/"
+        scanHistoryId={publicId}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "False positive" }),
+    );
+
+    await waitFor(() => expect(pressedButtons()).toEqual(["False positive"]));
+    const [, init] = fetchMock.mock.calls[1];
+    expect(JSON.parse(String(init?.body)).scanHistoryId).toBe(publicId);
   });
 
   it("keeps the suggestion when the save fails", async () => {

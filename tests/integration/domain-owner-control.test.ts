@@ -20,14 +20,21 @@ const seeded: number[] = [];
 async function seedScan(
   userId: number,
   url: string,
-  opts: { isPublic?: boolean; shared?: boolean } = {},
+  opts: { isPublic?: boolean; shared?: boolean; listed?: boolean } = {},
 ): Promise<string> {
   const { rows } = await pool.query<{ id: number; public_id: string }>(
     `INSERT INTO scan_history
-       (user_id, url, status, started_at, scanned_at, scan_type, is_public, share_token)
-     VALUES ($1, $2, 'completed', NOW(), NOW(), 'web', $3, $4)
+       (user_id, url, status, started_at, scanned_at, scan_type, is_public, share_token,
+        share_publicly_listed)
+     VALUES ($1, $2, 'completed', NOW(), NOW(), 'web', $3, $4, $5)
      RETURNING id, public_id`,
-    [userId, url, opts.isPublic ?? true, opts.shared ? unique("share") : null],
+    [
+      userId,
+      url,
+      opts.isPublic ?? true,
+      opts.shared ? unique("share") : null,
+      opts.listed ?? false,
+    ],
   );
   seeded.push(rows[0].id);
   return rows[0].public_id;
@@ -108,9 +115,39 @@ describeIntegration(
       expect(mine.map((s) => s.url)).toEqual([`https://${domain}/mine`]);
     });
 
+    it("says a scan is listed only when the directory would show it", async () => {
+      const label = unique("lst").replace(/[^a-z0-9]/g, "");
+      const domain = `${label}.example.test`;
+      const owner = await createUser();
+      const stranger = await createUser();
+
+      const listed = await seedScan(stranger.id, `https://${domain}/a`, {
+        shared: true,
+        listed: true,
+      });
+      const unlisted = await seedScan(stranger.id, `https://${domain}/b`, {
+        shared: true,
+      });
+      // The link was revoked and the flag left behind: not in the directory.
+      const revoked = await seedScan(stranger.id, `https://${domain}/c`, {
+        listed: true,
+      });
+
+      const byId = new Map(
+        (await listDomainScans(domain, owner.id, 100)).map((s) => [
+          s.publicId,
+          s.listed,
+        ]),
+      );
+      expect(byId.get(listed)).toBe(true);
+      expect(byId.get(unlisted)).toBe(false);
+      expect(byId.get(revoked)).toBe(false);
+    });
+
     it("unpublishes exactly the covered public scans and leaves a lookalike public", async () => {
       const label = unique("act").replace(/[^a-z0-9]/g, "");
       const domain = `${label}.example.test`;
+      const owner = await createUser();
       const stranger = await createUser();
 
       const covered = [
@@ -130,7 +167,12 @@ describeIntegration(
         ),
       ];
 
-      const result = await applyDomainScanAction(domain, "unpublish", null);
+      const result = await applyDomainScanAction(
+        domain,
+        "unpublish",
+        null,
+        owner.id,
+      );
       expect(result.affected).toBe(covered.length);
 
       for (const id of covered) expect(await isPublic(id)).toBe(false);
@@ -139,8 +181,19 @@ describeIntegration(
       // Running it again changes nothing: the precondition skips rows that are
       // already private.
       expect(
-        (await applyDomainScanAction(domain, "unpublish", null)).affected,
+        (await applyDomainScanAction(domain, "unpublish", null, owner.id))
+          .affected,
       ).toBe(0);
+
+      // Three scans changed, so the owner has one row saying three, and the
+      // second run (nothing to change) added none.
+      const { rows } = await pool.query<{ metadata: { count: number } }>(
+        `SELECT metadata FROM admin_audit_log
+          WHERE admin_id = $1 AND action = 'domain.scans_unpublished'`,
+        [owner.id],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0].metadata.count).toBe(covered.length);
     });
   },
 );

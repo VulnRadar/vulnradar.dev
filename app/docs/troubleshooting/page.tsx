@@ -21,7 +21,6 @@ import {
   SCANNER_UA_AUTHENTICATED,
   SCANNER_UA_PRODUCT,
 } from "@/lib/scanner/user-agent";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -32,26 +31,12 @@ import {
   InlineCode,
 } from "@/components/docs";
 
-const tocItems: TocItem[] = [
-  { id: "statuses", label: "What each scan status means" },
-  { id: "errors", label: "Failure messages, and what to do" },
-  { id: "timeouts", label: "Timeouts" },
-  { id: "blocked", label: "Targets we refuse to scan" },
-  { id: "recognising-traffic", label: "Recognising scanner traffic" },
-  { id: "zero-findings", label: "A scan with no findings" },
-  { id: "incomplete", label: "Partial results" },
-  { id: "robots", label: "robots.txt and crawling" },
-  { id: "quota", label: "Does a failed scan cost quota" },
-  { id: "still-stuck", label: "Still stuck" },
-];
-
 export default function TroubleshootingPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Scanning"
         title="Troubleshooting Scans"
         description="A scan that failed, timed out, was refused, or came back with nothing. What each outcome actually means, which of them are the target's behaviour rather than a bug, and what to do next."
         stats={[
@@ -441,6 +426,11 @@ export default function TroubleshootingPage() {
               agent: SCANNER_UA,
             },
             {
+              request:
+                "The live probe of AI finding verification, which re-fetches the page the scan graded",
+              agent: SCANNER_UA,
+            },
+            {
               request: "Crawl discovery",
               agent: `${SCANNER_UA_PRODUCT} (Crawler)`,
             },
@@ -632,9 +622,15 @@ export default function TroubleshootingPage() {
         <p className="text-sm leading-relaxed text-muted-foreground">
           The scanning screen shows the sanitized failure reason with a copy
           button under &ldquo;Scanner output&rdquo;. Include that string, the
-          URL, and roughly when you ran it in a support ticket and an operator
-          can match it against the server-side error log, which carries the
-          detail the public message deliberately omits.
+          URL, and roughly when you ran it in a{" "}
+          <Link
+            href="/docs/support#open-ticket"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            support ticket
+          </Link>{" "}
+          and an operator can match it against the server-side error log, which
+          carries the detail the public message deliberately omits.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Running your own instance? The same failures are visible under{" "}
@@ -652,6 +648,78 @@ export default function TroubleshootingPage() {
           </Link>{" "}
           page.
         </p>
+
+        <DocsSubSection id="self-hosted" title="Running your own instance">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            These are failures of the install, not of a scan. Each one is
+            answered, with the command to run, on the page that sets the thing
+            up.
+          </p>
+          <DocsTable
+            caption="Symptoms of a self-hosted install and the page that fixes each"
+            columns={[
+              { key: "symptom", header: "Symptom" },
+              { key: "where", header: "Where the fix is" },
+            ]}
+            data={[
+              {
+                symptom: "Too many redirects",
+                where: (
+                  <Link
+                    href="/docs/self-hosting/production#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Going to production, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: "Everyone is rate limited together",
+                where: (
+                  <Link
+                    href="/docs/self-hosting/production#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Going to production, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: "Cannot log in: Please verify your email",
+                where: (
+                  <Link
+                    href="/docs/self-hosting/production#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Going to production, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: "The container restarts, or the schema does not match",
+                where: (
+                  <Link
+                    href="/docs/self-hosting#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Self-Hosting, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: 'password authentication failed for user "vulnradar"',
+                where: (
+                  <Link
+                    href="/docs/contributing#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Contributing, When it will not start
+                  </Link>
+                ),
+              },
+            ]}
+          />
+        </DocsSubSection>
       </DocsSection>
     </div>
   );

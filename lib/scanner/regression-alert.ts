@@ -44,6 +44,11 @@ import type { Vulnerability } from "./types";
 import { diffFindingsByKey } from "./finding-diff";
 import { HUMAN_FEEDBACK_SQL } from "./feedback-source";
 import { getPreviousCompletedScan, urlForms } from "./previous-scan";
+import { extractCheckId } from "./check-id";
+import {
+  overriddenCheckIds,
+  type CheckOverrideSnapshot,
+} from "./check-overrides";
 
 function isCriticalOrHigh(f: Vulnerability): boolean {
   return f.severity === "critical" || f.severity === "high";
@@ -110,6 +115,13 @@ export interface RegressionCheckParams {
    *  from the "previous scan" lookup. */
   scanId: number;
   currentFindings: Vulnerability[];
+  /**
+   * The admin check overrides the current scan ran under. A finding of a check
+   * that was overridden on this scan or on the previous one appeared, went or
+   * changed severity because of the override, so it is never reported as new
+   * or escalated: ending an override must not mail every user at once.
+   */
+  checkOverrides?: CheckOverrideSnapshot;
 }
 
 export interface RegressionCheckResult {
@@ -152,6 +164,15 @@ export async function checkForNewCriticalOrHighFindings(
     currentFindings,
     (f) => f.id,
   );
+  const overridden = overriddenCheckIds(
+    params.checkOverrides,
+    previous?.checkOverrides,
+  );
+  // Set aside by the previous scan's target type: there all along, so a scan
+  // graded as a website that counts it again has not regressed.
+  const isOverridden = (f: Vulnerability) =>
+    overridden.has(extractCheckId(f.id)) ||
+    !!previous?.notApplicableIds.has(f.id);
 
   // Severity is not part of the finding id, and several checks decide severity
   // per run rather than declaring one: page-cookie-missing-secure, for
@@ -167,19 +188,26 @@ export async function checkForNewCriticalOrHighFindings(
     previousFindings.map((f) => [f.id, f.severity] as const),
   );
   const escalated = unchanged.filter((f) => {
-    if (!isCriticalOrHigh(f)) return false;
+    if (!isCriticalOrHigh(f) || isOverridden(f)) return false;
     const before = previousSeverityById.get(f.id);
     return before !== undefined && before !== "critical" && before !== "high";
   });
   const escalatedIds = new Set(escalated.map((f) => f.id));
 
   const newFindings = [
-    ...added.filter((f) => isCriticalOrHigh(f) && !suppressedIds.has(f.id)),
+    ...added.filter(
+      (f) =>
+        isCriticalOrHigh(f) && !suppressedIds.has(f.id) && !isOverridden(f),
+    ),
     ...escalated.filter((f) => !suppressedIds.has(f.id)),
   ];
   // An escalated finding is reported as new, so it must not also be listed as
   // "still outstanding" in the same email.
-  const outstandingFindings = unchanged.filter(
+  const outstandingFindings = [
+    ...unchanged,
+    // Back after an override ended: still the site's, just not news.
+    ...added.filter(isOverridden),
+  ].filter(
     (f) =>
       isCriticalOrHigh(f) &&
       !suppressedIds.has(f.id) &&

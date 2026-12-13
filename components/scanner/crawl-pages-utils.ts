@@ -13,6 +13,9 @@
  * refuse, so the unread pages are reported on their own terms.
  */
 
+import type { V4Crawl } from "@/lib/api/v4/public-types";
+import type { CrawlInfo } from "./crawl-pages-info";
+
 /** A page the crawl tried to read and could not (result_meta.crawl.pagesUnreachable). */
 export interface UnreadablePage {
   url: string;
@@ -75,4 +78,20 @@ export function readOtherPages<T extends { url: string }>(
 ): T[] {
   const unreachable = new Set(unreachablePages(info).map((p) => p.url));
   return pages.slice(1).filter((page) => !unreachable.has(page.url));
+}
+
+/**
+ * A v4 Scan's crawl as the CrawlInfo the panel reads. The panel keeps the
+ * stored crawl's `findings_count` spelling, because /shared hands it the
+ * stored record as it is; v4 spells it `findingsCount`, so every v4 caller
+ * maps at this one boundary instead of the panel accepting both.
+ */
+export function crawlInfoFromV4(crawl: V4Crawl): CrawlInfo {
+  return {
+    ...crawl,
+    pages: crawl.pages.map(({ findingsCount, ...page }) => ({
+      ...page,
+      findings_count: findingsCount,
+    })),
+  };
 }

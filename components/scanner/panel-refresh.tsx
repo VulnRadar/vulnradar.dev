@@ -186,13 +186,15 @@ function PanelRefreshControl({
     <button
       type="button"
       onClick={state.press}
-      disabled={state.refreshing}
+      // aria-disabled, not disabled: a disabled button drops keyboard focus
+      // the moment the sweep starts. press() already ignores a second press.
+      aria-disabled={state.refreshing || undefined}
       // min-h-8 on every one of these: the three panels previously shipped
       // three different heights for the same control, and the smallest was a
       // 22px tap target on a phone (WCAG 2.2 SC 2.5.8 asks for 24).
       className={cn(
         CONTROL_BASE,
-        "min-h-8",
+        "min-h-8 aria-disabled:opacity-50",
         state.canRefresh
           ? "text-foreground hover:bg-muted"
           : "text-primary hover:bg-primary/10",
@@ -361,14 +363,16 @@ export function PanelNotRunRow({
   state: PanelRefresh;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
         <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
         {/* No truncate: `title` is the panel's own name ("Open ports", "DNS
             records", "Page screenshot"), and every sibling on this row is
             shrink-0, so on a phone the clip landed on the one string that says
-            what the panel is. The row already wraps. */}
-        <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+            what the panel is. The row already wraps. The min-width is what
+            makes it wrap: with min-w-0 the title shrank to 42px on a 375px
+            phone and "screenshot" overflowed onto the status beside it. */}
+        <span className="min-w-32 flex-1 text-sm font-medium text-foreground">
           {title}
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">{status}</span>

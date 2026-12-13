@@ -1,13 +1,19 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
-import { GET as dashboardGET } from "@/app/api/v3/dashboard/route";
-import { GET as assetsGET } from "@/app/api/v3/assets/route";
-import { GET as badgeScansGET } from "@/app/api/v3/badge/scans/route";
-import { GET as historyGET } from "@/app/api/v3/history/route";
+import { GET as dashboardGET } from "@/app/api/internal/dashboard/route";
+import { GET as assetsGET } from "@/app/api/internal/assets/route";
+import { GET as badgeScansGET } from "@/app/api/internal/badge/scans/route";
+import { GET as historyGET } from "@/app/api/v4/history/route";
+import { GET as sharesGET } from "@/app/api/internal/shares/route";
+import { GET as githubHistoryGET } from "@/app/api/internal/scan/github/history/route";
+import { GET as memberScansGET } from "@/app/api/internal/teams/member-scans/route";
+import { GET as resolveGET } from "@/app/api/internal/history/resolve/route";
 import {
   describeIntegration,
   createUser,
+  createTeam,
+  unique,
   setSettings,
   clearSettings,
 } from "./_db";
@@ -454,6 +460,185 @@ describeIntegration("list read paths", () => {
       expect(byId[ids["cancelled"]].error_message).toBe("Cancelled");
       // A completed scan has no error text and must not be given one.
       expect(byId[ids["clean"]].error_message).toBeNull();
+    });
+  });
+
+  // The internal lists the History, Repos, Shares and Teams pages draw rows
+  // from. Each row now feeds a v4 call by its public id, so the column has to
+  // come back from the real SELECT, and the ids the old numeric bookmarks
+  // carry have to resolve to it for exactly the people entitled to it.
+  describe("internal list rows carry the scan's public id", () => {
+    let owner: number;
+    let teammate: number;
+    let stranger: number;
+    let teamId: number;
+    const numeric: Record<string, number> = {};
+    const pub: Record<string, string> = {};
+
+    async function publicIdOf(scanId: number): Promise<string> {
+      const { rows } = await pool.query<{ public_id: string }>(
+        "SELECT public_id FROM scan_history WHERE id = $1",
+        [scanId],
+      );
+      return rows[0].public_id;
+    }
+
+    beforeAll(async () => {
+      owner = await newUser();
+      teammate = await newUser();
+      stranger = await newUser();
+      teamId = await createTeam(owner);
+      await pool.query(
+        `INSERT INTO team_members (team_id, user_id, role)
+         VALUES ($1, $2, 'owner'), ($1, $3, 'member')`,
+        [teamId, owner, teammate],
+      );
+
+      numeric.shared = await insertScan(
+        owner,
+        "https://pub-shared.example.test/",
+        {
+          status: "completed",
+          minutesAgo: 5,
+          summary: { total: 0 },
+        },
+      );
+      await pool.query(
+        `UPDATE scan_history SET share_token = $2 WHERE id = $1`,
+        [numeric.shared, unique("tok").padEnd(64, "0").slice(0, 64)],
+      );
+
+      numeric.repo = await insertScan(owner, "octo/pub-repo", {
+        status: "completed",
+        minutesAgo: 6,
+        summary: { total: 0 },
+        resultMeta: {
+          filesScanned: 4,
+          aiReviewStoppedAtBudget: true,
+          aiReviewCoverage: { filesReviewed: 1, filesTotal: 4 },
+          checkOverrides: { "some-check": "hidden" },
+        },
+      });
+      await pool.query(
+        `UPDATE scan_history SET scan_type = 'github' WHERE id = $1`,
+        [numeric.repo],
+      );
+
+      numeric.team = await insertScan(owner, "https://pub-team.example.test/", {
+        status: "completed",
+        minutesAgo: 7,
+        summary: { total: 0 },
+      });
+      await pool.query(`UPDATE scan_history SET team_id = $2 WHERE id = $1`, [
+        numeric.team,
+        teamId,
+      ]);
+
+      numeric.private = await insertScan(
+        owner,
+        "https://pub-private.example.test/",
+        { status: "completed", minutesAgo: 8, summary: { total: 0 } },
+      );
+
+      for (const key of Object.keys(numeric)) {
+        pub[key] = await publicIdOf(numeric[key]);
+      }
+    });
+
+    it("shares: each row has the scan's public id beside its numeric id", async () => {
+      auth.userId = owner;
+      const json = await (
+        await sharesGET(new NextRequest("http://localhost/api/internal/shares"))
+      ).json();
+      const row = (
+        json.shares as Array<{ id: number; public_id: string | null }>
+      ).find((s) => s.id === numeric.shared);
+      expect(row?.public_id).toBe(pub.shared);
+    });
+
+    it("repos: the timeline and the grouped list carry it, and the stored review coverage by name only", async () => {
+      auth.userId = owner;
+      const timeline = await (
+        await githubHistoryGET(
+          new NextRequest(
+            "http://localhost/api/internal/scan/github/history?repo=octo%2Fpub-repo",
+          ),
+        )
+      ).json();
+      expect(timeline.scans).toHaveLength(1);
+      expect(timeline.scans[0]).toMatchObject({
+        id: numeric.repo,
+        public_id: pub.repo,
+        aiReview: {
+          filesScanned: 4,
+          aiReviewStoppedAtBudget: true,
+          aiReviewCoverage: { filesReviewed: 1, filesTotal: 4 },
+        },
+      });
+      expect(JSON.stringify(timeline)).not.toContain("checkOverrides");
+
+      const grouped = await (
+        await githubHistoryGET(
+          new NextRequest("http://localhost/api/internal/scan/github/history"),
+        )
+      ).json();
+      const summary = (
+        grouped.summaries as Array<{
+          repo: string;
+          lastScan: { public_id: string | null };
+        }>
+      ).find((s) => s.repo === "octo/pub-repo");
+      expect(summary?.lastScan.public_id).toBe(pub.repo);
+    });
+
+    it("teams: a member's scans shared with the team carry it", async () => {
+      auth.userId = teammate;
+      const json = await (
+        await memberScansGET(
+          new NextRequest(
+            `http://localhost/api/internal/teams/member-scans?teamId=${teamId}&userId=${owner}`,
+          ),
+        )
+      ).json();
+      const rows = json.scans as Array<{ id: number; public_id: string }>;
+      expect(rows.find((r) => r.id === numeric.team)?.public_id).toBe(pub.team);
+      // The member's private scan is not the team's to list.
+      expect(rows.find((r) => r.id === numeric.private)).toBeUndefined();
+    });
+
+    async function resolve(callerId: number, id: string | number) {
+      auth.userId = callerId;
+      const res = await resolveGET(
+        new NextRequest(
+          `http://localhost/api/internal/history/resolve?id=${id}`,
+        ),
+      );
+      return { status: res.status, body: await res.json() };
+    }
+
+    it("resolve: the owner gets the public id for an old numeric id, and is told they own it", async () => {
+      const { status, body } = await resolve(owner, numeric.private);
+      expect(status).toBe(200);
+      expect(body).toEqual({ id: pub.private, owned: true, canWrite: true });
+    });
+
+    it("resolve: a team reader gets it for a scan shared with their team, as not owned", async () => {
+      const { status, body } = await resolve(teammate, numeric.team);
+      expect(status).toBe(200);
+      expect(body).toEqual({ id: pub.team, owned: false, canWrite: true });
+    });
+
+    it("resolve: a stranger and a missing id get the same 404, even for a scan that is public", async () => {
+      await pool.query(
+        "UPDATE scan_history SET is_public = true WHERE id = $1",
+        [numeric.private],
+      );
+      const stranger404 = await resolve(stranger, numeric.private);
+      const teammateOfPrivate = await resolve(teammate, numeric.private);
+      const missing = await resolve(owner, 2147483647);
+      expect(stranger404.status).toBe(404);
+      expect(teammateOfPrivate.status).toBe(404);
+      expect(missing.status).toBe(404);
     });
   });
 });

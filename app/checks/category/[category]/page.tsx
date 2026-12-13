@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { pageMetadata, clampText } from "@/lib/seo/metadata";
@@ -73,7 +72,6 @@ export default async function CategoryPage({
   if (!VALID.has(category)) notFound();
 
   const cat = category as Category;
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const seo = getCategorySeo(cat);
   const label = getCategoryLabel(cat);
   const checks = getChecksInCategory(cat);
@@ -116,7 +114,7 @@ export default async function CategoryPage({
 
   return (
     <SeoPageShell>
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <Breadcrumbs items={breadcrumb} />

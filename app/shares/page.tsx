@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useToast } from "@/components/ui/use-toast";
 import { AlertTriangle, Search, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SkeletonBlock } from "@/components/shared/skeleton";
+import { InfoHint } from "@/components/shared/info-hint";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -37,6 +37,10 @@ import {
   SHARE_QUERY_DEFAULTS,
 } from "@/components/shares";
 
+// The history routes take either id; the page addresses a share by the public
+// one, so the numeric id is only the row key.
+const scanKey = (share: Share): string | number => share.public_id ?? share.id;
+
 export default function SharesPage() {
   const { toast } = useToast();
   const [shares, setShares] = useState<Share[]>([]);
@@ -56,8 +60,10 @@ export default function SharesPage() {
     1,
   );
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [selectedShare, setSelectedShare] = useState<Share | null>(null);
-  const [confirmRevoke, setConfirmRevoke] = useState<Share | null>(null);
+  // The id, not a copy of the row: a copy went stale the moment the list
+  // changed under the open modal, so a report just listed publicly still read
+  // as Off in its own switch.
+  const [selectedShareId, setSelectedShareId] = useState<number | null>(null);
   const [query, setQuery] = useState<ShareQuery>(SHARE_QUERY_DEFAULTS);
 
   // A list short enough to read at a glance gets no narrowing DROPDOWNS, so
@@ -74,8 +80,13 @@ export default function SharesPage() {
     : { ...SHARE_QUERY_DEFAULTS, search: query.search };
   const filteredShares = applyShareQuery(shares, effectiveQuery);
 
+  const selectedShare = shares.find((s) => s.id === selectedShareId) ?? null;
+
   const { totalPages, getPage } = usePagination(filteredShares, pageSize);
-  const paginatedShares = getPage(currentPage);
+  // ?page=9 on a 2-page list shows page 2 (getPage already clamps the slice),
+  // so the control and the range it prints are clamped to match.
+  const displayPage = Math.min(currentPage, totalPages);
+  const paginatedShares = getPage(displayPage);
 
   // page=1 is the implicit default, so it's left out of the URL entirely
   // rather than ever showing up as ?page=1.
@@ -138,8 +149,25 @@ export default function SharesPage() {
     fetchShares();
   }, []);
 
+  // Revoking withdraws data someone may be reading, so it asks first. The
+  // failure toasts live in revokeShare, so the dialog closes either way.
   function requestRevoke(scanId: number) {
-    setConfirmRevoke(shares.find((s) => s.id === scanId) ?? null);
+    const share = shares.find((s) => s.id === scanId);
+    if (!share) return;
+    confirm({
+      title: "Revoke this shared link?",
+      description: (
+        <>
+          The link for{" "}
+          <span className="font-medium text-foreground">{share.url}</span> stops
+          working immediately. Anyone who already has it, including people you
+          sent it to, loses access.
+        </>
+      ),
+      confirmLabel: "Revoke link",
+      danger: true,
+      onConfirm: () => revokeShare(share),
+    });
   }
 
   // Listing a report publicly puts its findings in front of anyone browsing
@@ -165,11 +193,14 @@ export default function SharesPage() {
     setTogglingPubliclyListed(share.id);
     const next = !share.publiclyListed;
     try {
-      const res = await fetch(API.HISTORY_SHARE_PUBLICLY_LISTED(share.id), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publiclyListed: next }),
-      });
+      const res = await fetch(
+        API.HISTORY_SHARE_PUBLICLY_LISTED(scanKey(share)),
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publiclyListed: next }),
+        },
+      );
       if (res.ok) {
         setShares((prev) =>
           prev.map((s) =>
@@ -188,7 +219,7 @@ export default function SharesPage() {
           description:
             data.error ||
             "Nothing changed, the report is still exactly as it was. Try again in a moment.",
-          variant: "destructive",
+          variant: "error",
         });
       }
     } catch (err) {
@@ -197,7 +228,7 @@ export default function SharesPage() {
         title: "Could not change that report's visibility",
         description:
           "Nothing changed. Check your connection and try the switch again.",
-        variant: "destructive",
+        variant: "error",
       });
     } finally {
       setTogglingPubliclyListed(null);
@@ -213,7 +244,7 @@ export default function SharesPage() {
   async function changeShareExpiry(share: Share, days: number | null) {
     setUpdatingExpiry(true);
     try {
-      const res = await fetch(API.HISTORY_SHARE(share.id), {
+      const res = await fetch(API.HISTORY_SHARE(scanKey(share)), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expiresInDays: days }),
@@ -225,7 +256,7 @@ export default function SharesPage() {
           description:
             data.error ||
             "Nothing changed, the link still expires when it did. Try again in a moment.",
-          variant: "destructive",
+          variant: "error",
         });
         return;
       }
@@ -237,32 +268,26 @@ export default function SharesPage() {
           s.id === share.id ? { ...s, expiresAt: nextExpiresAt } : s,
         ),
       );
-      setSelectedShare((prev) =>
-        prev && prev.id === share.id
-          ? { ...prev, expiresAt: nextExpiresAt }
-          : prev,
-      );
     } catch (err) {
       console.error("Failed to change share expiry:", err);
       toast({
         title: "Could not change when this link expires",
         description: "Check your connection and try again.",
-        variant: "destructive",
+        variant: "error",
       });
     } finally {
       setUpdatingExpiry(false);
     }
   }
 
-  async function revokeShare(scanId: number) {
-    setConfirmRevoke(null);
-    setRevoking(scanId);
+  async function revokeShare(share: Share) {
+    setRevoking(share.id);
     try {
-      const res = await fetch(API.HISTORY_SHARE(scanId), {
+      const res = await fetch(API.HISTORY_SHARE(scanKey(share)), {
         method: "DELETE",
       });
       if (res.ok) {
-        const updated = shares.filter((s) => s.id !== scanId);
+        const updated = shares.filter((s) => s.id !== share.id);
         setShares(updated);
         // Page clamp is a side effect, so it runs OUTSIDE the state updater --
         // updaters must be pure (React can call them twice under StrictMode,
@@ -277,7 +302,7 @@ export default function SharesPage() {
           1,
           Math.ceil(stillShown.length / pageSize),
         );
-        if (currentPage > newTotalPages) handlePageChange(newTotalPages);
+        if (displayPage > newTotalPages) handlePageChange(newTotalPages);
       } else {
         // A non-ok response used to fall out of this `if` and do nothing at
         // all: the spinner stopped, the row stayed, and the user had no way
@@ -289,7 +314,7 @@ export default function SharesPage() {
           title: "Could not revoke that share link",
           description:
             data.error || "The link is still active. Please try again.",
-          variant: "destructive",
+          variant: "error",
         });
       }
     } catch (err) {
@@ -297,7 +322,7 @@ export default function SharesPage() {
       toast({
         title: "Could not revoke that share link",
         description: "The link is still active. Check your connection.",
-        variant: "destructive",
+        variant: "error",
       });
     } finally {
       setRevoking(null);
@@ -315,22 +340,38 @@ export default function SharesPage() {
           waiting behind a placeholder with the rest of the page. */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-2 pt-2 sm:pt-4">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Shared reports
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              Shared reports
+            </h1>
+            <InfoHint label="About shared reports" size="md">
+              Anyone with a link below can read that report without logging in.
+              Revoke a link and it stops working immediately. Listing a report
+              publicly also puts it in the Public Scans directory.
+            </InfoHint>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Anyone with a link below can read that report without logging in.
-            Revoke a link and it stops working immediately.
+            Revoke it and it stops working at once.
           </p>
         </div>
         {/* Whether this button belongs here depends on the data, and below sm
             it wraps onto its own line, so it is reserved rather than left out:
             otherwise everything under it moves down when the list lands. */}
         {loading ? (
-          <Skeleton className="h-10 w-44 shrink-0" />
+          <SkeletonBlock
+            width={176}
+            height={40}
+            className="shrink-0 max-sm:w-full"
+          />
         ) : (
           shares.length > 0 && (
-            <Button variant="outline" className="shrink-0 gap-2" asChild>
+            <Button
+              variant="outline"
+              className="shrink-0 gap-2 max-sm:h-11 max-sm:w-full"
+              data-primary-action
+              asChild
+            >
               <Link href="/history">
                 <Share2 className="h-4 w-4" aria-hidden="true" />
                 Share another scan
@@ -362,11 +403,13 @@ export default function SharesPage() {
               from /repos for an account with exactly three items. Still hidden
               on a load failure, since there is nothing to narrow. */}
           {!listError && (
-            <SharesFilters
-              query={query}
-              onChange={updateQuery}
-              showDropdowns={showFilters}
-            />
+            <div data-skeleton-section="filters">
+              <SharesFilters
+                query={query}
+                onChange={updateQuery}
+                showDropdowns={showFilters}
+              />
+            </div>
           )}
 
           {listError ? (
@@ -416,7 +459,7 @@ export default function SharesPage() {
               togglingPubliclyListed={togglingPubliclyListed}
               onRevoke={requestRevoke}
               onOpenShareModal={(share) => {
-                setSelectedShare(share);
+                setSelectedShareId(share.id);
                 setShareModalOpen(true);
               }}
               onTogglePubliclyListed={confirmTogglePubliclyListed}
@@ -427,7 +470,7 @@ export default function SharesPage() {
               account-wide total would describe a different list. */}
           {!listError && filteredShares.length > 0 && (
             <PaginationControl
-              currentPage={currentPage}
+              currentPage={displayPage}
               totalPages={totalPages}
               onPageChange={handlePageChange}
               pageSize={pageSize}
@@ -440,28 +483,6 @@ export default function SharesPage() {
           )}
         </>
       )}
-
-      <ConfirmDialog
-        open={confirmRevoke !== null}
-        danger
-        busy={revoking !== null}
-        title="Revoke this shared link?"
-        description={
-          <>
-            The link for{" "}
-            <span className="font-medium text-foreground">
-              {confirmRevoke?.url}
-            </span>{" "}
-            stops working immediately. Anyone who already has it, including
-            people you sent it to, loses access.
-          </>
-        }
-        confirmLabel="Revoke"
-        onCancel={() => setConfirmRevoke(null)}
-        onConfirm={async () => {
-          if (confirmRevoke) await revokeShare(confirmRevoke.id);
-        }}
-      />
 
       {selectedShare && (
         <ShareModal

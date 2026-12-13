@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Server: Apache
+Content-Type: text/html; charset=utf-8
+X-Content-Encoded-By: Joomla! 3.9.28

@@ -1,8 +1,9 @@
 # Translations
 
-The language a reader gets is decided per request in `config.ts`: the
-account's saved setting, then this browser's cookie, then `Accept-Language`,
-then English. There are no locale-prefixed URLs, so every page keeps the
+The language a reader gets is decided per request in `config.ts`: this
+browser's cookie, then `Accept-Language`, then English. A signed-in account's
+saved setting reaches the cookie when it is changed and when a session starts,
+so a change made on one device shows on another at its next sign-in. There are no locale-prefixed URLs, so every page keeps the
 address it has and the ~750 generated `/checks` pages are generated once.
 
 ## Where the words live
@@ -20,7 +21,7 @@ translating one surface edit that surface's files and nobody else's.
   (`aiChat.json`). Then regenerate the list of imports:
 
   ```
-  node lib/i18n/build-catalog.mjs
+  npm run i18n:catalog
   ```
 
   `messages/catalog.ts` is that list. The imports have to be static (see
@@ -66,6 +67,65 @@ The AI answers in the reader's language and is told the same rule (see
 `lib/ai/system-prompt.ts`), so a finding ID or a header name in an answer
 stays what it is.
 
+## What stays English in 4.0
+
+The rest of the interface is translated into all six languages. These surfaces
+are English on purpose (owner decision I1 records the docs, the check pages and
+the comparisons):
+
+- **Admin and staff pages** (`/admin`, the staff invite page). Staff work in
+  English.
+- **`/docs`**, the developer reference.
+- **The `/checks` pages and finding text.** A reader can translate a finding
+  on demand (the `findingTranslation` namespace), so the stored text stays one
+  English source.
+- **Changelog entries.**
+- **The comparison pages under `/alternatives`.**
+- **The root error boundary** (`app/global-error.tsx`). It renders when the
+  providers failed to load, so it cannot ask them for a language.
+
+`tests/repo/no-hardcoded-ui-english.test.ts` leaves exactly these alone and
+counts hard-coded English everywhere else in `app/` and `components/`. Its
+baseline only goes down: a translated surface reads its words from `t()`.
+
+## URLs and search
+
+The 4.0.0 decision: **one URL per page, in every language.** The interface is
+translated (every namespace under `messages/en/`), but the documentation and the
+check guides, which carry most of the text a search engine indexes, stay in
+English (see "What stays English in 4.0"). A `/es/` copy of those pages would
+be the English page with a Spanish menu, which Google folds back into the
+original, so it would add a URL to maintain and no result in Spanish. A
+translated page is still served at its one URL, in the reader's saved
+language.
+
+- **Crawlers always get English.** They send no cookie and no `Accept-Language`,
+  so negotiation (`config.ts`) lands on English for them without a special case.
+- **A URL's head never changes with the reader's language.** Title,
+  description, canonical and the `hreflang` pair in `pageMetadata` are the same
+  for everyone, so what a crawler indexed is what a reader sees at that URL.
+
+What reopens it: a page's main content, title and description translated and
+reviewed for a locale, or Search Console showing demand for the product in that
+market. Until one of those is true, do not add a locale to the URL.
+
+The shape when it does reopen:
+
+- A lowercase locale prefix (`/es/pricing`) for that page and that locale only.
+  English stays unprefixed, so no existing link changes.
+- A visible link from the English page to the translation, and no redirect by
+  cookie or `Accept-Language`: a redirect hides one of the two pages from
+  whoever cannot send the header.
+- `pageAlternates` in `lib/seo/alternates.ts` is the one place the new URL is
+  added, so the `hreflang` set and the canonicals stay in step. It already
+  builds the `en` and `x-default` pair that the page head
+  (`lib/seo/metadata.ts`) and the sitemap (`lib/seo/sitemap-xml.ts`) both
+  publish, so a translated URL added there changes both together.
+- If next-intl's routing is used for it: `localePrefix: "as-needed"`,
+  `localeDetection: false`, `alternateLinks: false` (the `hreflang` links come
+  from `pageAlternates`, not from the middleware), and keep the `vr_locale`
+  cookie as the reader's saved choice.
+
 ## Writing a string
 
 Put the whole sentence in one key. Do not build a sentence from fragments: the
@@ -89,6 +149,11 @@ Every language writes the rule for its own forms but pluralises on the same
 `{count}` argument; `key-parity.test.ts` checks both. `lib/ui/plural.ts`
 (`pluralize(3, "member")`) is the English-only version for a surface that has
 not moved to `t()`; do not use it under a translated heading.
+
+Away from a request (a mail builder, a worker, a webhook) there is one
+translator: `const t = await getTranslator(locale)` from `translate.ts`, with
+the recipient's locale and the full key (`t("email.verify.subject", { app })`).
+There is no second, namespaced one to pick from.
 
 ## Formatting dates, times and numbers
 

@@ -351,3 +351,38 @@ describe("the validation cache", () => {
     expect(validateEnv()).toMatchObject({ API_KEY_ENCRYPTION_KEY: KEY });
   });
 });
+
+describe("Google sign-in variables, unused since 4.0", () => {
+  async function warningsFor(env: Record<string, string>) {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const result = await validate({ ...REQUIRED, ...env });
+      return { result, lines: warn.mock.calls.map((c) => String(c[0])) };
+    } finally {
+      warn.mockRestore();
+    }
+  }
+
+  it("boots with them set and says once that they do nothing now", async () => {
+    const { result, lines } = await warningsFor({
+      GOOGLE_CLIENT_ID: "id",
+      GOOGLE_CLIENT_SECRET: "secret",
+    });
+    expect(result).not.toHaveProperty("GOOGLE_CLIENT_ID");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain(
+      "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set but unused",
+    );
+  });
+
+  it("names only the one that is set", async () => {
+    const { lines } = await warningsFor({ GOOGLE_CLIENT_SECRET: "secret" });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("GOOGLE_CLIENT_SECRET is set but unused");
+  });
+
+  it("says nothing when neither is set", async () => {
+    const { lines } = await warningsFor({});
+    expect(lines).toEqual([]);
+  });
+});

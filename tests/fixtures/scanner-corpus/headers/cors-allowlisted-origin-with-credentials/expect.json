@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "One allowlisted origin, credentials, and Vary: Origin is the correct way to share an API with a known front end.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

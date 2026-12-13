@@ -25,7 +25,7 @@ import {
   type AsyncCheckResult,
 } from "./async-checks";
 import { startAsyncPhase } from "./async-phase";
-import { readSslGrade } from "./ssl-grade";
+import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
 import { readDnsRecords } from "./dns-records";
 import { readSubdomains, autoDiscoverSubdomains } from "./subdomain-auto";
@@ -48,7 +48,21 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { logError } from "@/lib/logging/log";
 import { runWithScanId } from "@/lib/database/request-context";
 import { mergeFindingsAcrossPages } from "./crawl-merge";
-import type { Vulnerability, Category, ScanProgressHook } from "./types";
+import type {
+  Vulnerability,
+  Category,
+  NotApplicableFinding,
+  ScanProgressHook,
+  ScanTarget,
+  TargetType,
+} from "./types";
+import { classifyTarget } from "./target-type";
+import { extractCheckId } from "./check-id";
+import {
+  chosenTarget,
+  detectedTarget,
+  splitNotApplicable,
+} from "./scan-profile";
 import type { FailureKind } from "./failure-kinds";
 import { checkAccessRules } from "./access-rules";
 import { safeFetch } from "./safe-fetch";
@@ -65,12 +79,14 @@ import {
   classifyPageResponse,
   detectUnusablePage,
 } from "./response-classifier";
+import { describeResponse, type ResponseInfo } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
 import { canonicalPageUrl } from "./page-url";
 import type { ScanSessionBinding, ScanAuthReport } from "./auth/types";
 import { redactSensitiveResponseHeaders } from "./response-headers";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
 import { applyAdaptiveConfidence } from "./adaptive-confidence";
+import { snapshotCheckOverrides } from "./check-overrides";
 import { attachCvssScores } from "./cvss";
 import { getDangerScore, getEngineConfidence } from "./safety-rating";
 import { getSiteGrade } from "./site-grade";
@@ -86,10 +102,13 @@ import {
 } from "./port-scan";
 import {
   fingerprintSoftware,
-  recordSoftwareFingerprint,
-  readSoftwareFingerprint,
+  mergeSoftwareFingerprints,
   correlateSoftwareCves,
+  type SoftwareItem,
 } from "./software-inventory";
+import { scoreFindings, scoreMeta } from "./score-findings";
+import { getFalsePositiveIds } from "./remediation-store";
+import { ScanTargetError, classifyTargetFailure } from "./target-failure";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 
 /**
@@ -211,6 +230,15 @@ async function scanSingleUrl(
   onProgress?: ScanProgressHook,
   cancelSignal?: AbortSignal,
   session?: ScanSessionBinding,
+  /**
+   * This is the crawl's start page. The address guard refusing it ends the
+   * crawl (a ScanTargetError, kind target_blocked) instead of listing the page
+   * as unreachable: every other page is on the same host, so a crawl that
+   * carried on would complete as a clean crawl of a site it never read.
+   */
+  isStartPage = false,
+  /** The type the person chose, applied to the start page only. */
+  chosenType?: TargetType,
 ): Promise<{
   url: string;
   findings: Vulnerability[];
@@ -229,6 +257,8 @@ async function scanSingleUrl(
   incomplete: string[];
   /** Ids of the page checks that threw on this page. */
   erroredChecks?: string[];
+  /** The response this page's checks were graded on. */
+  page?: ResponseInfo;
   /**
    * Set when nothing ran against this page because it could not be read: the
    * fetch failed, or the site answered with a bot challenge. The value is the
@@ -238,6 +268,17 @@ async function scanSingleUrl(
    * result_meta.crawl.pagesUnreachable instead.
    */
   unreachable?: string;
+  /**
+   * What this page's response says is running on the site. Returned with the
+   * page, merged per crawl by the caller and gone with it: it used to be left
+   * in a process-wide map keyed by host, which another scan of the same host
+   * could read.
+   */
+  softwareItems?: SoftwareItem[];
+  /** What this page's own response was (lib/scanner/target-type.ts). */
+  target?: ScanTarget;
+  /** This page's findings its type makes meaningless, out of `findings`. */
+  notApplicable?: NotApplicableFinding[];
 }> {
   const startTime = Date.now();
 
@@ -282,6 +323,15 @@ async function scanSingleUrl(
     // Not logged: a target that is down or slow is an outcome the result
     // records (STYLE.md, "Logging"), and a crawl of a flaky site would
     // otherwise write a row to the error log per page.
+    if (isStartPage) {
+      const failure = classifyTargetFailure(err);
+      if (failure?.code === "blocked") {
+        throw new ScanTargetError(
+          `Could not reach the target URL: ${err instanceof Error ? err.message : "address not allowed"}`,
+          failure.kind,
+        );
+      }
+    }
     return {
       url,
       findings: [],
@@ -341,15 +391,12 @@ async function scanSingleUrl(
       ? responseBody.slice(0, maxBodySize)
       : responseBody;
 
-  // Software inventory fingerprint (pure, no network): stash this page's
-  // detected components into the per-host side channel. Crawl pages all share
-  // one host, so these merge; execute-crawl-scan reads the merged set once for
-  // the main host and correlates it to CVEs (see lib/scanner/software-inventory.ts).
+  // Software inventory fingerprint (pure, no network), returned with the page.
+  // The crawl merges its pages' fingerprints once and correlates the result to
+  // CVEs (see lib/scanner/software-inventory.ts).
+  let softwareItems: SoftwareItem[] = [];
   try {
-    recordSoftwareFingerprint(
-      new URL(url).hostname,
-      fingerprintSoftware(headers, bodyForChecks, url),
-    );
+    softwareItems = fingerprintSoftware(headers, bodyForChecks, url);
   } catch {
     /* best-effort: a fingerprint hiccup never affects the page scan */
   }
@@ -358,6 +405,7 @@ async function scanSingleUrl(
   // that is serving every other scan and status poll, so the per-page
   // synchronous block is exactly what must not be uninterrupted.
   // ref: AUDIT-011#scan-06
+  const pageInfo = describeResponse(response.status, headers, bodyForChecks);
   const syncResult = await runSyncChecksYielding(
     url,
     headers,
@@ -370,6 +418,7 @@ async function scanSingleUrl(
     // comparison: the same page spelled two ways is not a redirect, and a
     // plain-http fetch that reports the pinned IP is not one either.
     landedPageUrl(url, response.url),
+    pageInfo,
   );
   const syncFindings = syncResult.findings;
 
@@ -392,8 +441,28 @@ async function scanSingleUrl(
   // Worst first. SEVERITY_PRIORITY counts UP with severity, so this comparator
   // subtracts b from a, unlike the local table it replaced (which counted
   // critical down from 0). ref: AUDIT-013#dup-02
-  const findings = dedupeScanFindings([...syncFindings, ...asyncFindings]).sort(
-    (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
+  // A crawl can mix HTML pages with JSON endpoints, so each page is split by
+  // its own response, not by the start page's type.
+  const classified = detectedTarget(
+    classifyTarget({
+      url,
+      response: { status: response.status, headers, body: bodyForChecks },
+    }),
+  );
+  // shortcut: a chosen type covers the start page only, the page the person
+  // described; other pages keep their own type until a crawl can say which
+  // of its pages share the start page's kind.
+  const { target, profile } = chosenType
+    ? chosenTarget(chosenType, {
+        type: classified.target.type,
+        confidence: classified.target.confidence,
+      })
+    : classified;
+  const { findings, notApplicable } = splitNotApplicable(
+    dedupeScanFindings([...syncFindings, ...asyncFindings]).sort(
+      (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
+    ),
+    profile,
   );
 
   const summary = summarizeFindings(findings);
@@ -410,6 +479,10 @@ async function scanSingleUrl(
       ...(syncResult.checksErrored > 0 ? [PAGE_CHECKS_INCOMPLETE] : []),
     ],
     erroredChecks: syncResult.erroredChecks,
+    page: pageInfo,
+    softwareItems,
+    target,
+    ...(notApplicable.length > 0 ? { notApplicable } : {}),
   };
 }
 
@@ -470,6 +543,11 @@ export interface ExecuteCrawlScanParams {
    * -1 means no per-plan cap (billing disabled / self-hosted).
    */
   crawlPageLimit?: number;
+  /** Set by the scheduled-scans worker, which sends its own schedule email:
+   *  see ScanNotificationParams.silenceRoutineEmail. */
+  silenceRoutineEmail?: boolean;
+  /** The type the person said the start page is (v4 `targetType`). */
+  targetType?: TargetType;
 }
 
 /**
@@ -546,6 +624,8 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     authenticated = false,
     isPublic = true,
     crawlPageLimit,
+    silenceRoutineEmail,
+    targetType,
   } = params;
 
   const startTime = Date.now();
@@ -769,6 +849,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // order no matter what order the pages finish in.
     const pageSlots: Array<Awaited<ReturnType<typeof scanSingleUrl>> | null> =
       Array.from({ length: pagesToScan.length }, () => null);
+    const startPage = canonicalPageUrl(normalizedMainUrl);
     let nextPageIndex = 0;
     let quotaExhausted = false;
     // Set when the soft deadline stopped the queue with pages still in it.
@@ -814,6 +895,8 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
           onProgress,
           cancelSignal,
           session,
+          pagesToScan[index] === startPage,
+          pagesToScan[index] === startPage ? targetType : undefined,
         );
       }
     };
@@ -915,13 +998,53 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // on every page survived once per page: a crawl of a Moodle site reported
     // 3,177 findings for problems a single-page scan counts under a hundred
     // times, and the summary, danger score and site grade were all computed
-    // from that. Host-level findings go in first so the id kept is the main
-    // URL's, which is what keeps triage attached across a rescan.
-    let allFindings: Vulnerability[] = mergeFindingsAcrossPages([
-      { url: normalizedMainUrl, findings: hostAsync.findings },
-      ...pageResults.map((pr) => ({ url: pr.url, findings: pr.findings })),
-    ]);
+    // from that. The merged id comes from the check, the evidence and the main
+    // URL, so it is the same on every crawl, which is what keeps triage
+    // attached across a rescan.
+    let allFindings: Vulnerability[] = mergeFindingsAcrossPages(
+      [
+        { url: normalizedMainUrl, findings: hostAsync.findings },
+        ...pageResults.map((pr) => ({ url: pr.url, findings: pr.findings })),
+      ],
+      normalizedMainUrl,
+    );
     const seenIds = new Set(allFindings.map((f) => f.id));
+
+    // The crawl is the start page's kind of target. What each page's own
+    // type set aside is merged the same way as its findings, one entry per
+    // problem, with the reason its check was given.
+    const pageTarget = (
+      readPages.find((pr) => pr.url === startPage) ?? readPages[0]
+    )?.target;
+    // A start page that could not be read leaves another page's type here,
+    // and the person's choice still names the crawl.
+    const crawlTarget =
+      targetType && pageTarget && pageTarget.source !== "user"
+        ? chosenTarget(targetType, {
+            type: pageTarget.type,
+            confidence: pageTarget.confidence,
+          }).target
+        : pageTarget;
+    const naReasons = new Map(
+      readPages.flatMap((pr) =>
+        (pr.notApplicable ?? []).map(
+          (na) => [extractCheckId(na.finding.id), na.reason] as const,
+        ),
+      ),
+    );
+    const crawlNotApplicable: NotApplicableFinding[] =
+      naReasons.size === 0
+        ? []
+        : mergeFindingsAcrossPages(
+            readPages.map((pr) => ({
+              url: pr.url,
+              findings: (pr.notApplicable ?? []).map((na) => na.finding),
+            })),
+            normalizedMainUrl,
+          ).map((finding) => ({
+            finding,
+            reason: naReasons.get(extractCheckId(finding.id)) ?? "",
+          }));
 
     // Curated port sweep result, captured concurrently above (host-level, once
     // per crawl). scanPorts never rejects; null when not opted in, unsafe, or
@@ -948,26 +1071,19 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     }
 
     // General software inventory + version-to-CVE correlation for the crawl's
-    // main host. Every same-host page's fingerprint was merged into one
-    // per-host side channel above; read it back once and correlate (bounded,
-    // capped, per host+item cached, fail-open -- see software-inventory.ts).
-    // Its aggregated per-software CVE findings merge (deduped by id) into the
-    // same array BEFORE the exploit-intel pass, so they too pick up KEV/EPSS
-    // from their own CVE-naming text; the structured inventory goes to
-    // result_meta below.
+    // main host. The pages' own fingerprints are merged here, for THIS crawl
+    // only, and correlated once (bounded, capped, per host+item cached,
+    // fail-open -- see software-inventory.ts). Its aggregated per-software CVE
+    // findings merge (deduped by id) into the same array BEFORE the
+    // exploit-intel pass, so they too pick up KEV/EPSS from their own
+    // CVE-naming text; the structured inventory goes to result_meta below.
     let softwareInventory: Awaited<ReturnType<typeof correlateSoftwareCves>> =
       null;
     try {
-      let mainHost: string | null = null;
-      try {
-        mainHost = new URL(normalizedMainUrl).hostname;
-      } catch {
-        /* malformed URL: no host to correlate */
-      }
-      const fingerprint = mainHost
-        ? readSoftwareFingerprint(mainHost)
-        : undefined;
-      if (fingerprint && fingerprint.length > 0) {
+      const fingerprint = mergeSoftwareFingerprints(
+        readPages.map((pr) => pr.softwareItems ?? []),
+      );
+      if (fingerprint.length > 0) {
         softwareInventory = await correlateSoftwareCves(
           normalizedMainUrl,
           fingerprint,
@@ -1002,6 +1118,21 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // for a check with a real, statistically meaningful false-positive
     // rate from user feedback. Fail-open, applied to the merged array only.
     allFindings = await applyAdaptiveConfidence(allFindings);
+    const checkOverrides = await snapshotCheckOverrides();
+
+    // The admin's check overrides and the confidence with its reasons reach
+    // each page's own row too. Those rows and result_meta.crawl.pages are built
+    // from the page results, which never went through the merged pass above, so
+    // a hidden check would still sit in History at full severity with the
+    // page's summary, score and grade counting it, and a page's finding would
+    // show no breakdown and grade on the check's raw number. The pass always
+    // returns a new array, so the summary is always rebuilt.
+    const savedPages = await Promise.all(
+      readPages.map(async (pr) => {
+        const findings = await applyAdaptiveConfidence(pr.findings);
+        return { ...pr, findings, summary: summarizeFindings(findings) };
+      }),
+    );
 
     // Safety-net pass, same as execute-scan.ts: every finding in the merged
     // array carries a CVSS 3.1 vector/score regardless of which check or
@@ -1009,7 +1140,16 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     allFindings = attachCvssScores(allFindings);
 
     const totalDuration = Date.now() - startTime;
-    const mergedSummary = summarizeFindings(allFindings);
+    // The owner's false-positive verdicts apply to a crawl too, as they do to
+    // a single scan (lib/scanner/score-findings.ts): a finding they ruled out
+    // stays in the list with its mark and stops counting towards the summary,
+    // the danger score, the grade and the confidence.
+    const score = scoreFindings(
+      allFindings,
+      await getFalsePositiveIds(authedUserId),
+      { incomplete: incomplete.length > 0 },
+    );
+    const mergedSummary = score.summary;
 
     // The first page that was actually read supplies the main headers. An
     // unreachable page has none to give.
@@ -1047,8 +1187,11 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // rather than only for the tracker below, because each page row carries it
     // too.
     let hostSslGrade: string | undefined;
+    let hostTlsNotAfter: string | undefined;
     try {
-      hostSslGrade = readSslGrade(new URL(normalizedMainUrl).hostname);
+      const mainHost = new URL(normalizedMainUrl).hostname;
+      hostSslGrade = readSslGrade(mainHost);
+      hostTlsNotAfter = readTlsNotAfter(mainHost);
     } catch {
       /* malformed URL: no grade */
     }
@@ -1075,7 +1218,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
             authenticated,
             teamId: crawlTeamId,
           },
-          readPages.map((pr) => ({
+          savedPages.map((pr) => ({
             url: pr.url,
             summary: pr.summary,
             findings: pr.findings,
@@ -1106,6 +1249,13 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
               ...(pr.erroredChecks && pr.erroredChecks.length > 0
                 ? { erroredChecks: pr.erroredChecks }
                 : {}),
+              ...(pr.page ? { page: pr.page } : {}),
+              ...(pr.target ? { target: pr.target } : {}),
+              // A page row is a public scan of its own URL, so it carries
+              // the crawl's picked categories too (wholeScanSql). A chosen
+              // type is already on the start page's own target.
+              ...(scanners?.length ? { scanners } : {}),
+              ...(pr.notApplicable ? { notApplicable: pr.notApplicable } : {}),
               ...(hostSslGrade ? { sslGrade: hostSslGrade } : {}),
             },
           })),
@@ -1207,26 +1357,27 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         // ten-page crawl ran ten times the catalogue. It was missing entirely,
         // so a crawl's summary was the only one without it.
         ...(crawlChecksRun > 0 ? { checksRun: crawlChecksRun } : {}),
-        // Same summary stats the single-URL path stores (execute-scan.ts), so a
-        // crawl result shows Risk score + Engine confidence like any other scan
-        // instead of leaving those stats silently blank. Computed from the
-        // merged, deduped findings across every crawled page.
-        dangerScore: getDangerScore(allFindings),
-        // The same whole-site A+ to F letter the single-URL path stores
-        // (execute-scan.ts). A crawl was the odd one out: it produced no
-        // siteGrade at all, so a crawl result showed no site grade and a
-        // badge pointed at one had to recompute what every other scan had
-        // already written down. Computed over the merged, deduped findings
-        // for the same reason dangerScore above is.
-        siteGrade: getSiteGrade(allFindings),
-        engineConfidence: getEngineConfidence(
-          allFindings,
-          incomplete.length > 0,
-        ),
+        // The same stats the single-URL path stores (execute-scan.ts): risk
+        // score, site grade, safety rating and engine confidence, computed
+        // over the merged, deduped findings across every crawled page.
+        ...scoreMeta(score),
         ...(authReport ? { authReport } : {}),
+        // See execute-scan.ts: what the next diff needs to tell a hidden check
+        // from a fixed one.
+        ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
         ...(incomplete.length > 0 ? { incomplete } : {}),
         ...(erroredChecks.length > 0 ? { erroredChecks } : {}),
+        ...(crawlTarget ? { target: crawlTarget } : {}),
+        ...(crawlNotApplicable.length > 0
+          ? { notApplicable: crawlNotApplicable }
+          : {}),
+        // As on a single scan: a chosen subset grades less than the site, so
+        // the result says so and the host's public verdict leaves it out.
+        ...(scanners?.length ? { scanners } : {}),
         ...(sslGrade ? { sslGrade } : {}),
+        // What the certificate expiry warnings read; a deep schedule runs
+        // through here, so without it those sites never get one.
+        ...(hostTlsNotAfter ? { tlsNotAfter: hostTlsNotAfter } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),
         ...(subdomains ? { subdomains } : {}),
         ...(screenshot ? { screenshot } : {}),
@@ -1248,7 +1399,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
             url: p.url,
             reason: p.unreachable,
           })),
-          pages: readPages.map((p) => ({
+          pages: savedPages.map((p) => ({
             url: p.url,
             scanHistoryId: pageHistoryIds[p.url] || null,
             findings: p.findings,
@@ -1296,6 +1447,33 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       }
       return;
     }
+    // finalizeScanSuccess counts every finding into findings_count, which the
+    // list views read; a crawl's verdicts leave some out of the summary, and
+    // the column has to agree with it (the same fix-up execute-scan.ts makes).
+    if (score.findingsCount !== allFindings.length) {
+      await pool
+        .query(
+          `UPDATE scan_history SET findings_count = $1
+            WHERE id = $2 AND status = 'completed'`,
+          [score.findingsCount, scanId],
+        )
+        .catch((err: unknown) =>
+          logError("scan", "could not store the active findings count", err, {
+            scanId,
+          }),
+        );
+    }
+    if (crawlTarget) {
+      await pool
+        .query(
+          `UPDATE scan_history SET target_type = $1, target_type_source = $2
+            WHERE id = $3 AND status = 'completed'`,
+          [crawlTarget.type, crawlTarget.source, scanId],
+        )
+        .catch((err: unknown) =>
+          logError("scan", "could not store the target type", err, { scanId }),
+        );
+    }
     void notifyScanComplete({
       userId: authedUserId,
       scanId,
@@ -1309,6 +1487,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       // A crawl accumulates unfinished branches across every page it
       // visited; the same list result_meta.incomplete stores.
       incomplete,
+      silenceRoutineEmail,
+      checkOverrides,
+      siteGrade: score.siteGrade,
     });
   } catch (error) {
     // The flag is the cancel's own record, so it is asked before the error is
@@ -1322,6 +1503,8 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       await finalizeScanFailure(scanId, "Cancelled", "cancelled");
     } else if (error instanceof CrawlRefusal) {
       await finalizeScanFailure(scanId, error.message, error.kind);
+    } else if (error instanceof ScanTargetError) {
+      await finalizeScanFailure(scanId, error.message, error.failureKind);
     } else {
       logError("scan", "crawl scan failed", error, {
         scanId,

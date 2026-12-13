@@ -70,6 +70,19 @@ async function readBilling(userId: number): Promise<BillingRow> {
   return rows[0];
 }
 
+async function readStamp(userId: number) {
+  const { rows } = await pool.query<{
+    subscription_amount_cents: number | null;
+    current_period_end: Date | null;
+    cancel_at_period_end: boolean;
+  }>(
+    `SELECT subscription_amount_cents, current_period_end, cancel_at_period_end
+     FROM users WHERE id = $1`,
+    [userId],
+  );
+  return rows[0];
+}
+
 describeIntegration("Stripe subscription writes", () => {
   it("will not let one subscription's update overwrite the plan another live subscription is paying for", async () => {
     const customerId = unique("cus");
@@ -322,6 +335,136 @@ describeIntegration("Stripe subscription writes", () => {
 
     await markSubscriptionPaid({ subscriptionId: sub, customerId });
     expect((await readBilling(userId)).subscription_status).toBe("canceling");
+  });
+
+  it("stamps the billed amount, period end and cancel flag, and a rollover alone is enough to write", async () => {
+    const customerId = unique("cus");
+    const sub = unique("sub");
+    const userId = await createBillingUser({ customerId });
+    const write = {
+      subscriptionId: sub,
+      customerId,
+      plan: "core_supporter",
+      status: "active",
+      billingInterval: "month",
+    };
+
+    await applySubscriptionCreated(
+      {
+        ...write,
+        stamp: {
+          amountCents: 400,
+          currentPeriodEnd: new Date("2026-11-01T00:00:00Z"),
+          cancelAtPeriodEnd: false,
+        },
+      },
+      { by: "id", userId },
+    );
+    expect(await readStamp(userId)).toEqual({
+      subscription_amount_cents: 400,
+      current_period_end: new Date("2026-11-01T00:00:00Z"),
+      cancel_at_period_end: false,
+    });
+
+    // Nothing but the period moved: the no-op filter must still let it in.
+    const rolled = await applySubscriptionUpdated({
+      ...write,
+      stamp: {
+        amountCents: 400,
+        currentPeriodEnd: new Date("2026-12-01T00:00:00Z"),
+        cancelAtPeriodEnd: true,
+      },
+    });
+    expect(rolled.userId).toBe(userId);
+    expect(await readStamp(userId)).toEqual({
+      subscription_amount_cents: 400,
+      current_period_end: new Date("2026-12-01T00:00:00Z"),
+      cancel_at_period_end: true,
+    });
+    // The plan, status, interval and subscription id are what the row already
+    // held, so a customer-facing notice must not treat this as a change.
+    expect(rolled.changed).toBe(false);
+
+    const upgraded = await applySubscriptionUpdated({
+      ...write,
+      plan: "pro_supporter",
+      stamp: {
+        amountCents: 900,
+        currentPeriodEnd: new Date("2026-12-01T00:00:00Z"),
+        cancelAtPeriodEnd: true,
+      },
+    });
+    expect(upgraded.userId).toBe(userId);
+    expect(upgraded.changed).toBe(true);
+    await applySubscriptionUpdated({
+      ...write,
+      stamp: {
+        amountCents: 400,
+        currentPeriodEnd: new Date("2026-12-01T00:00:00Z"),
+        cancelAtPeriodEnd: true,
+      },
+    });
+
+    // A write without a stamp leaves the three columns alone.
+    await applySubscriptionUpdated({ ...write, plan: "pro_supporter" });
+    expect((await readStamp(userId)).subscription_amount_cents).toBe(400);
+
+    await applySubscriptionDeleted({ subscriptionId: sub, customerId });
+    expect(await readStamp(userId)).toEqual({
+      subscription_amount_cents: null,
+      current_period_end: null,
+      cancel_at_period_end: false,
+    });
+  });
+
+  it("will not let a stale create or another subscription's update touch the stamp", async () => {
+    const customerId = unique("cus");
+    const sub = unique("sub");
+    const other = unique("sub");
+    const userId = await createBillingUser({
+      plan: "elite_supporter",
+      customerId,
+      subscriptionId: sub,
+      status: "active",
+    });
+    await pool.query(
+      `UPDATE users SET subscription_amount_cents = 2000,
+              current_period_end = '2026-11-01T00:00:00Z' WHERE id = $1`,
+      [userId],
+    );
+    const staleStamp = {
+      amountCents: 1,
+      currentPeriodEnd: new Date("2020-01-01T00:00:00Z"),
+      cancelAtPeriodEnd: true,
+    };
+
+    const created = await applySubscriptionCreated(
+      {
+        subscriptionId: sub,
+        customerId,
+        plan: "free",
+        status: "incomplete",
+        billingInterval: null,
+        stamp: staleStamp,
+      },
+      { by: "id", userId },
+    );
+    const updated = await applySubscriptionUpdated({
+      subscriptionId: other,
+      customerId,
+      plan: "free",
+      status: "incomplete_expired",
+      billingInterval: null,
+      stamp: staleStamp,
+    });
+
+    expect(created.userId).toBeNull();
+    expect(updated.userId).toBeNull();
+    expect(await readStamp(userId)).toEqual({
+      subscription_amount_cents: 2000,
+      current_period_end: new Date("2026-11-01T00:00:00Z"),
+      cancel_at_period_end: false,
+    });
   });
 
   it("clears past_due when the renewal for that same subscription finally goes through", async () => {

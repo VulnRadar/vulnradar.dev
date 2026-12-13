@@ -2,8 +2,8 @@
 
 _Auto-compiled from `app/legal/*/page.tsx`._
 
-This file is consumed by the AI system prompt at runtime (via the
-/legal slash command) so the assistant can answer questions about
+This file is consumed by the AI assistant at runtime (through its
+search_knowledge tool) so the assistant can answer questions about
 data retention, account access, acceptable use, and liability using
 the actual current policy text, not a guess. Edit the source pages;
 this file regenerates on `npm run build` and `npm run dev`.
@@ -86,14 +86,9 @@ subscription plan. We reserve the right to modify rate limits at any
 time. Abuse of the API may result in immediate suspension.
 
 Technical reference: current limits are documented on the
-
-Rate Limits
-
-page, and the endpoints themselves on the
-
-API Reference
-
-.
+Rate Limits page,
+and the endpoints themselves on the
+API Reference.
 
 ### 7. Data Retention &amp; Deletion
 Scan history is kept for as long as your account is active. API usage
@@ -195,6 +190,9 @@ hashed value using scrypt.
 TOTP secret, encrypted, and your backup recovery codes, hashed the
 same way as your password (one-way, so we cannot recover a lost
 backup code any more than we can recover a lost password).
+- Google sign-in profile: version 4.0 removed
+Google sign-in and deleted the Google ID, email address, name and
+photo address it had stored.
 
 Usage Data
 
@@ -203,10 +201,8 @@ timestamps. If you assign a scan (or an API key, webhook, or
 scheduled scan) to a team, co-members of that team whose role
 grants read access can view it, and co-members whose role grants
 write access can modify or delete it. Each team&apos;s
-
-Members page
-
-shows exactly what each role can do.
+Members page shows exactly
+what each role can do.
 - API usage: timestamps of API requests made with
 your API keys.
 - Session data: session tokens stored as HTTP-only
@@ -222,7 +218,16 @@ alert or an administrative action when one is raised. They are not
 used to profile you or build an advertising audience.
 - AI chat messages: if you use the AI assistant,
 your messages and its replies are stored so the conversation can
-continue across page loads.
+continue across page loads. The assistant can look up your own
+account to answer you: your recent scans and their findings, your
+plan and today&apos;s scan quota, your scan totals, the name,
+prefix and state of your API keys (never the key itself), and your
+verified domains. It does not look up anyone else&apos;s account,
+and it does not do it while a staff member is signed in as you.
+For each reply we also keep a record of which tools it called, how
+long each took and how it ended, not what they returned. That
+record is deleted with the conversation (see Section 6) and is in
+your data export.
 
 Data We Do NOT Collect
 
@@ -249,9 +254,8 @@ and it does not run in private windows.
 
 Nothing about a page is sent until you agree, once, to the scanning
 rules: only scan sites you own or have permission to test, the
-responsibility is yours, and you accept these policies. Your
-agreement (its version and time) is stored on your device and not
-sent to us.
+responsibility is yours, and you accept these policies. Your agreement
+(its version and time) is stored on your device and not sent to us.
 
 What the extension sends to our servers
 
@@ -267,9 +271,9 @@ item, or the on-page card&apos;s "Scan this site"
 button), without the part after # and without any
 user name and password in it. The scan is saved to your account
 history like any other scan.
-- Site Alerts (on by default): for each public
-page you open, at most once every 45 seconds per site, its
-hostname and its address
+- Site Alerts (on by default): for each public page
+you open, at most once every 45 seconds per site, its hostname and
+its address
 without the query string or the part after #. A
 path with a secret in it (a long token, a UUID or a JWT as one
 segment, as in a password-reset or sign-in link) is cut to the
@@ -279,26 +283,26 @@ and the address without its query string are kept on your device
 for a short time so the card can come back.
 - Auto-scan (off by default): the page address
 without the part after #. It skips the major search
-engines (so searches you make there are not sent), the local
-names listed below, and any address with a token, code, key,
-secret, signature, OTP, reset or session in its query string or a
-secret in its path. It never runs active probing or the port
-sweep, and it runs at most once per site per cooldown (6 hours
-unless you change it).
+engines (so searches you make there are not sent), the local names
+listed below, and any address with a token, code, key, secret,
+signature, OTP, reset or session in its query string or a secret
+in its path. It never runs active probing or the port sweep, and
+it runs at most once per site per cooldown (6 hours unless you
+change it).
 
 Site Alerts and auto-scan never send anything for localhost, an IP
 address, or a name ending in .localhost,
 .local, .internal, .lan,
 .test or .home.arpa, or with no dot at all.
 Another internal name with a dot, such as wiki.company.com, is treated
-like any public site, so mute it from its card or turn Site Alerts
-off if you do not want it looked up. Turning off both Site Alerts
-switches stops those lookups everywhere.
+like any public site, so mute it from its card or turn Site Alerts off
+if you do not want it looked up. Turning off both Site Alerts switches
+stops those lookups everywhere.
 
 Every scan the extension starts is sent as private, so its findings
 are not published on the site&apos;s public page, whatever your
-account&apos;s default is. The extension cannot publish a scan; you
-do that on the website.
+account&apos;s default is. The extension cannot publish a scan; you do
+that on the website.
 
 Data categories the extension declares to Firefox
 
@@ -306,8 +310,8 @@ Firefox asks every extension to declare what kinds of data it
 collects. Ours declares four, and they are the same four described
 above, in plain words:
 
-- Browsing activity: the pages Site Alerts looks
-up and auto-scan scans.
+- Browsing activity: the pages Site Alerts looks up
+and auto-scan scans.
 - Authentication information: your API key.
 - Website content: the links you right-click to
 scan.
@@ -340,19 +344,19 @@ auto-scan times; and the sites Site Alerts looked up, with their
 cached results.
 
 Options, Privacy, "Clear cache" removes all of it. Signing
-out removes the key, your account details and the scan data, and
-keeps your settings. Uninstalling the extension deletes everything.
-None of this touches the account or scan history stored on our
-servers, covered under Section 1 above and deleted the same way
-whether or not you ever installed the extension.
+out removes the key, your account details and the scan data, and keeps
+your settings. Uninstalling the extension deletes everything. None of
+this touches the account or scan history stored on our servers,
+covered under Section 1 above and deleted the same way whether or not
+you ever installed the extension.
 
-This describes version 0.3.0 and later. Earlier versions filter
-less: Site Alerts can send a page path as it is, even when it holds
-a token, a scan you start yourself sends the whole address including
-the part after # and any user name and password, and
-the oldest versions also look up pages in private windows and on
-local addresses. Update the extension from its store to get the
-behaviour described here.
+This describes version 0.3.0 and later. Earlier versions filter less:
+Site Alerts can send a page path as it is, even when it holds a token,
+a scan you start yourself sends the whole address including the part
+after # and any user name and password, and the oldest
+versions also look up pages in private windows and on local addresses.
+Update the extension from its store to get the behaviour described
+here.
 
 ### 3. How We Use Your Information
 - To provide, maintain, and improve the Service.
@@ -365,10 +369,12 @@ VulnRadar&apos;s own AI (not a provider key you connected
 yourself), staff may review conversation transcripts and use them
 to fix bad responses, tune the assistant&apos;s prompts, and,
 where we do so, to train or fine-tune the underlying AI models.
-This does not apply when you use your own connected AI provider
-account (Profile > AI settings): those conversations go
-directly to the provider you chose and are not reviewed or used by
-us.
+The chat assistant always runs on the key the operator configured,
+never on a provider account you connected. Your own connected
+provider account (Profile > AI settings) is used only for scan
+verification, scan summaries and repo code review: those requests
+go directly to the provider you chose and are not reviewed or used
+by us.
 - To provide account support: an admin responding
 to a support request can temporarily sign in as your account
 (impersonation) to reproduce or fix the issue you reported. This
@@ -376,6 +382,15 @@ requires the admin&apos;s own password, is logged to the admin
 audit trail, ends automatically after one hour, and shows a
 persistent on-screen banner in your account for as long as it is
 active.
+
+Benchmarks and reminders:
+the comparison on a scan result ("lower risk than most sites
+scanned here") is worked out from danger scores alone, one per
+site, across every account. It is not shown at all until at least
+{BENCHMARK_MIN_HOSTS} sites count, and it never names, counts or links
+any other site. We send at most one reminder to watch a site, ever,
+and one note after each long absence. You can switch them off under
+Notifications or from the link in the email.
 
 ### 4. Third-Party Service Providers
 We may share your information with service providers who help us
@@ -388,9 +403,6 @@ card numbers.
 - Email Service (SMTP Provider): We use an email
 service for transactional emails. Only your email and name are
 shared.
-- Google OAuth (Optional): If you sign in with
-Google, we receive your basic account information (email address
-and profile) to create or match your account.
 - Discord OAuth (Optional): If you sign in with
 Discord, we receive basic account information.
 - GitHub OAuth (Optional): If you sign in with
@@ -436,8 +448,10 @@ repo, are forwarded to a configured AI provider (for example
 OpenAI, Anthropic, or a self-hosted model, depending on how the
 operator has configured it) to generate a response. You can also
 connect your own AI provider account from Profile > AI
-settings, in which case those requests go directly to the provider
-you choose using your own API key instead.
+settings, in which case scan verification, scan summaries and repo
+code review go directly to the provider you choose using your own
+API key instead. The chat assistant is not one of those: it always
+uses the operator&apos;s key.
 
 Self-Hosted Database: Our
 database is self-hosted and managed directly by us.
@@ -479,7 +493,11 @@ revocation, then automatically deleted.
 - Data export requests: 60 days,
 then automatically deleted.
 - Billing and invoice history: kept for as long as
-your account exists and deleted when you delete your account.
+your account exists and deleted when you delete your account. A
+record of each payment is kept after that for accounting, in
+anonymised form: the amount, currency, dates, plan and the Stripe
+ids of the customer, subscription, invoice and payment, with no
+name, no email and no link to your account.
 - Security alerts: 180 days, then
 automatically deleted; deleting your account deletes them
 immediately.
@@ -506,21 +524,51 @@ deleting your account purges it by that address instead, and the
 rows go at the same time as everything else.
 - Admin notes: 365 days, then
 automatically deleted.
-- Admin audit log: entries move from the active
-table to a permanent, indefinite compliance archive after
-365 days, rather than being deleted, so the platform
-keeps a lasting record of what administrative action was taken and
-by whom. If you delete your account, any entries still in the
-active table that reference you as the target of an admin action
-are de-identified (the link to your account is removed, the record
-of what happened is kept). Entries already moved to the archive
-before you delete your account keep their original data, since the
-archive exists specifically as an immutable historical record.
+- Admin audit log: entries recording what a staff
+member did to an account move from the active table to a
+permanent, indefinite compliance archive after 365
+days, rather than being deleted, so the platform keeps a lasting
+record of what administrative action was taken and by whom. If you
+delete your account, any entries still in the active table that
+reference you as the target of an admin action are de-identified
+(the link to your account is removed, the record of what happened
+is kept). Entries already moved to the archive before you delete
+your account keep their original data, since the archive exists
+specifically as an immutable historical record. If you are a staff
+member and your account is deleted, what you did as staff stays in
+the log under the name "Former staff member", with no
+name, address or id.
+- Audit log, system events: the log also records
+what the platform itself did, such as a worker failing, a payment
+failing, an account being locked out or an API key changing.
+Routine events are kept 90 days, and warnings and
+critical events 365 days, then deleted. These are not
+archived. The ones about your own account (a lockout, a payment
+failure, a plan or key change, a schedule switched off, a domain
+downgraded) are in your data export by name and time only.
 - System error logs: when a server-side error
 occurs, the diagnostic message is captured for troubleshooting
 with secrets and email addresses automatically redacted before
 storage. These logs are visible only to administrators and are
 kept for 30 days, then automatically deleted.
+
+Backups: deleting your
+account removes your data from the live database at once. Encrypted
+database backups keep a copy of it until they are pruned. On the
+server, scheduled backups are kept 14 days by default (
+
+BACKUP_RETENTION_DAYS
+
+) and the backups taken before a database upgrade 90 days (
+
+MIGRATION_BACKUP_RETENTION_DAYS
+
+). A copy sent to off-site backup storage follows the retention set
+for that storage under Admin, Backups, which can be longer, and the
+newest copy there is kept until a newer one replaces it. A backup is
+only ever restored whole, after an outage, and never to bring back one
+account, so a deleted account stays deleted. If you run your own copy
+of VulnRadar, every one of these is yours to set.
 
 ### 7. Your Rights
 You have the right to:
@@ -565,9 +613,9 @@ password confirms a security change with a code from its email.
 
 __Host-vr_discord_nonce
 
-: short-lived, set while an OAuth sign-in (Google and GitHub, or
-Discord) is in progress to protect the flow against CSRF. Like the
-session cookie, they have no prefix without HTTPS.
+: short-lived, set while an OAuth sign-in (GitHub or Discord) is
+in progress to protect the flow against CSRF. Like the session
+cookie, they have no prefix without HTTPS.
 - oauth_pending_login
 
 /
@@ -623,10 +671,8 @@ processing of your data.
 How to exercise your rights:
 
 Use your
-
-Profile settings
-
-or email us at
+Profile settings or
+email us at
 
 our legal team
 
@@ -795,10 +841,8 @@ prevent abuse and ensure fair access. Attempting to circumvent rate
 limits may result in immediate account suspension.
 
 Full quota table: see
-
-Rate Limits
-
-in the docs.
+Rate Limits in the
+docs.
 
 ### 8. Enforcement
 Violations of this Acceptable Use Policy may result in:

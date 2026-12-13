@@ -71,6 +71,7 @@ import { buildPlan, renderPlan } from "./_planner.mjs";
 import { runPlan, repairAllSequences } from "./_runner.mjs";
 import { verifyTargetSchema, assessSameVersionRun } from "./_verify.mjs";
 import { runPreMigrationBackup } from "../_lib/_lib.backup.mjs";
+import { recordAuditEvent } from "../_lib/_lib.audit-event.mjs";
 
 // ── Args (--dry-run and --skip-backup; --yes is read by _lib.prompts.mjs) ──
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -614,6 +615,7 @@ async function main() {
 
     // 12. Execute.
     section("Step 6: Execute");
+    const startedAt = Date.now();
     let appVersionToRecord = projectMeta.version;
     if (plan.steps.length === 0) {
       log(
@@ -707,6 +709,21 @@ async function main() {
       schemaVersion: target,
       appVersion: appVersionToRecord,
     });
+    // Only a run that changed the schema: a same-version check altered nothing.
+    if (plan.steps.length > 0) {
+      await recordAuditEvent(
+        {
+          event: "migrate.applied",
+          actorLabel: "cli:db-migrate",
+          metadata: {
+            from: current,
+            to: target,
+            durationMs: Date.now() - startedAt,
+          },
+        },
+        { pool: livePool },
+      );
+    }
     if (direction === "same") {
       const isAppRecommended = recommended.name === current;
       success(

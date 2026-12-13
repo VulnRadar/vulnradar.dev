@@ -101,7 +101,7 @@ describe("DocsSteps", () => {
     );
     expect(out).toContain("w-5");
     expect(out).toContain("[counter-reset:docs-step]");
-    expect(out).toContain("[&amp;_figure]:-ml-12");
+    expect(out).toContain("[&amp;_figure.not-prose]:-ml-12");
   });
 });
 
@@ -144,8 +144,8 @@ describe("DocsUiPath", () => {
 
   it("renders the path as one deep link", () => {
     const out = html(<DocsUiPath to="profile.developer.apiKeys" />);
-    expect(text(out)).toBe("Profile&gt;Developer&gt;API Keys");
-    expect(out).toContain('href="/profile?tab=developer&amp;dtab=api-keys"');
+    expect(text(out)).toBe("Profile&gt;Developer&gt;API keys");
+    expect(out).toContain('href="/profile?tab=developer"');
   });
 
   it("wraps only at the separators and is a 24px target", () => {

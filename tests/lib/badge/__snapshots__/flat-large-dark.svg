@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="355" height="32" role="img" aria-label="Secured by VulnRadar: B - Nov 29, 2026">
+  <title>Secured by VulnRadar: B - Nov 29, 2026</title>
+  <clipPath id="r">
+    <rect width="355" height="32" rx="4" fill="#fff"/>
+  </clipPath>
+  <g clip-path="url(#r)">
+    <rect width="197.8" height="32" fill="#1a1a2e"/>
+    <rect x="197.8" width="157.2" height="32" fill="#8a5406"/>
+  </g>
+  <g text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="14.5">
+    <text x="98.9" y="21.3" fill="#fff">Secured by VulnRadar</text>
+    <text x="276.4" y="21.3" fill="#fff" font-weight="bold">B - Nov 29, 2026</text>
+  </g>
+</svg>

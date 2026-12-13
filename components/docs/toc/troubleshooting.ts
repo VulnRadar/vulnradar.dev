@@ -12,4 +12,5 @@ export const toc: TocItem[] = [
   { id: "robots", label: "robots.txt and crawling" },
   { id: "quota", label: "Does a failed scan cost quota" },
   { id: "still-stuck", label: "Still stuck" },
+  { id: "self-hosted", label: "Running your own instance", level: 2 },
 ];

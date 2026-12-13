@@ -13,6 +13,7 @@
  * lib/database/error-log-capture.ts), so this is a push notification on
  * top of an already-durable record, not the record itself.
  */
+import { emitAuditEvent } from "@/lib/audit/record";
 import { signWebhookPayload } from "@/lib/webhooks/delivery";
 import {
   detectWebhookType,
@@ -111,6 +112,30 @@ function alertPayload(format: WebhookType, alert: AdminAlert): unknown {
 export async function sendAdminAlert(
   alert: AdminAlert,
 ): Promise<AdminAlertResult> {
+  const result = await deliverAdminAlert(alert);
+  // Recorded whether or not a webhook is configured and whether or not it
+  // answered: the alert is the thing that happened, delivery is a detail of it.
+  // Never throws, so it cannot fail the code path that raised the alert.
+  const userId = alert.context?.userId;
+  emitAuditEvent({
+    event: "alert.raised",
+    severity: alert.severity,
+    targetRef: alert.event,
+    targetUserId:
+      typeof userId === "number" && Number.isInteger(userId) && userId > 0
+        ? userId
+        : null,
+    metadata: {
+      alertEvent: alert.event,
+      message: alert.message,
+      delivered: result.delivered,
+      ...(result.delivered ? {} : { reason: result.reason }),
+    },
+  });
+  return result;
+}
+
+async function deliverAdminAlert(alert: AdminAlert): Promise<AdminAlertResult> {
   try {
     const url = await getSetting("ADMIN_ALERT_WEBHOOK_URL");
     if (!url) {

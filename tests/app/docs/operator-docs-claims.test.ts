@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ADMIN_TAB_DESCRIPTIONS } from "@/app/docs/administration/admin-tab-descriptions";
 import { VALID_TABS } from "@/components/admin/nav";
+import { FROZEN } from "@/lib/api/frozen-paths";
 
 /**
  * Drift guards for the operator-facing docs pages.
@@ -26,8 +27,10 @@ import { VALID_TABS } from "@/components/admin/nav";
 
 const DOC_PAGES = [
   "app/docs/page.tsx",
-  "app/docs/setup/page.tsx",
+  "app/docs/contributing/page.tsx",
   "app/docs/self-hosting/page.tsx",
+  "app/docs/self-hosting/production/page.tsx",
+  "app/docs/self-hosting/upgrades/page.tsx",
   "app/docs/config/page.tsx",
   "app/docs/cli/page.tsx",
   "app/docs/administration/page.tsx",
@@ -186,7 +189,8 @@ describe("the Docker-only variable list", () => {
  * minors when the workflow was corrected to patch-only.
  */
 describe("contributor docs quote the real toolchain", () => {
-  const developers = read("app/docs/developers/page.tsx");
+  const developers = read("app/docs/contributing/page.tsx");
+  const contributing = developers.replace(/\s+/g, " ");
   const architecture = read("app/docs/architecture/page.tsx");
   const pkg = JSON.parse(read("package.json"));
   const vitestPkg = JSON.parse(read("node_modules/vitest/package.json"));
@@ -230,8 +234,8 @@ describe("contributor docs quote the real toolchain", () => {
         (m) => m[1],
       ),
     );
-    const claimed = architecture.match(/auto-merge ([a-z+ ]+?) only/)?.[1];
-    expect(claimed, "the CI diagram's dependabot line").toBeTruthy();
+    const claimed = contributing.match(/auto-merge ([a-z+ ]+?) only/)?.[1];
+    expect(claimed, "the contributing page's dependabot line").toBeTruthy();
     const claimedSet = new Set(
       (claimed as string).split("+").map((p) => p.trim()),
     );
@@ -272,27 +276,27 @@ describe("contributor docs quote the real toolchain", () => {
 });
 
 /**
- * The Node patch the setup page states.
+ * The Node patch the contributing page states.
  *
- * It said the Dockerfile builds on node:22.23.3-alpine after the Dockerfile had
- * moved to 22.23.4, because a dependency bump changed the one and nothing
- * pointed at the other. The Dockerfile is the source of truth for "what the
- * image runs", so the page is checked against its FROM lines rather than
- * against a number typed into this test.
+ * The setup page said the Dockerfile builds on node:22.23.3-alpine after the
+ * Dockerfile had moved to 22.23.4, because a dependency bump changed the one
+ * and nothing pointed at the other. The Dockerfile is the source of truth for
+ * "what the image runs", so the page is checked against its FROM lines rather
+ * than against a number typed into this test.
  */
-describe("the Node pin the setup page states", () => {
+describe("the Node pin the contributing page states", () => {
   const pins = new Set(
     [
       ...read("Dockerfile").matchAll(/^FROM node:(\d+\.\d+\.\d+)-alpine\b/gm),
     ].map((m) => m[1]),
   );
-  const setup = read("app/docs/setup/page.tsx");
+  const setup = read("app/docs/contributing/page.tsx");
 
   it("finds the Dockerfile's base image, and every stage agrees on it", () => {
     expect(
       [...pins],
-      "the Dockerfile's stages are on different Node patches, so the setup " +
-        "page cannot name one",
+      "the Dockerfile's stages are on different Node patches, so the " +
+        "contributing page cannot name one",
     ).toHaveLength(1);
   });
 
@@ -311,9 +315,9 @@ describe("the Node pin the setup page states", () => {
 });
 
 /**
- * Links into the four operator pages from anywhere under app/docs.
+ * Links into the operator pages from anywhere under app/docs.
  *
- * The README, the .env.example, the config page and the self-hosting page all
+ * The README, the .env.example, the config page and the self-hosting pages all
  * point at anchors on each other (#network-egress, #key-rotation, #health,
  * #oauth-redirect-uris). An anchor that does not exist scrolls nowhere and says
  * nothing, so a rename on one page strands every link to it.
@@ -321,7 +325,10 @@ describe("the Node pin the setup page states", () => {
 describe("links into the operator pages land on a real anchor", () => {
   const TARGETS: Record<string, string> = {
     "/docs/self-hosting": "app/docs/self-hosting/page.tsx",
-    "/docs/setup": "app/docs/setup/page.tsx",
+    "/docs/self-hosting/production":
+      "app/docs/self-hosting/production/page.tsx",
+    "/docs/self-hosting/upgrades": "app/docs/self-hosting/upgrades/page.tsx",
+    "/docs/contributing": "app/docs/contributing/page.tsx",
     "/docs/config": "app/docs/config/page.tsx",
     "/docs/administration": "app/docs/administration/page.tsx",
   };
@@ -338,15 +345,20 @@ describe("links into the operator pages land on a real anchor", () => {
   // anchor in a tocItems array as `{ id: "..." }`, and matching that would let
   // a section whose element was renamed or removed keep passing on the stale
   // table-of-contents entry while the link scrolled nowhere.
+  //
+  // The one other shape is a settings group row, `{ id: "settings-x", group:
+  // "X" }`: /docs/config hands those to the filter island, which renders each
+  // as a <details> with that id, and a test in config-page.test.ts holds the
+  // list to the registry's groups.
   const hasAnchor = (source: string, anchor: string) =>
-    new RegExp(`\\bid="${anchor}"`).test(source);
+    new RegExp(`\\bid="${anchor}"|\\{ id: "${anchor}", group: `).test(source);
 
   it("resolves every /docs/<page>#anchor link to an id on that page", () => {
     const broken: string[] = [];
     for (const file of pageFiles("app/docs")) {
       const source = read(file);
       for (const m of source.matchAll(
-        /(\/docs\/(?:self-hosting|setup|config|administration))#([a-z0-9-]+)/g,
+        /(\/docs\/(?:self-hosting\/production|self-hosting\/upgrades|self-hosting|contributing|config|administration))#([a-z0-9-]+)/g,
       )) {
         const target = read(TARGETS[m[1]]);
         if (!hasAnchor(target, m[2])) broken.push(`${file} -> ${m[1]}#${m[2]}`);
@@ -368,14 +380,27 @@ describe("links into the operator pages land on a real anchor", () => {
 
   it("keeps the anchors the README and .env.example are told about", () => {
     const selfHosting = read(TARGETS["/docs/self-hosting"]);
+    for (const anchor of ["network-egress", "health"]) {
+      expect(hasAnchor(selfHosting, anchor), `#${anchor}`).toBe(true);
+    }
+  });
+
+  it("forwards the old self-hosting anchors that left for another page", async () => {
+    // The README, .env.example and scripts/README.md still link these at the
+    // install page; the docs shell forwards them from this table.
+    const { MOVED_ANCHORS } = await import("@/lib/docs/moved-anchors");
+    const selfHosting = read(TARGETS["/docs/self-hosting"]);
     for (const anchor of [
-      "network-egress",
       "key-rotation",
-      "health",
       "in-app-updater",
       "stripe",
+      "backups",
     ]) {
-      expect(hasAnchor(selfHosting, anchor), `#${anchor}`).toBe(true);
+      expect(hasAnchor(selfHosting, anchor), `#${anchor} left`).toBe(false);
+      const target = MOVED_ANCHORS["/docs/self-hosting"][anchor];
+      expect(target, `#${anchor} is forwarded`).toBeDefined();
+      const [route, hash] = target.split("#");
+      expect(hasAnchor(read(TARGETS[route]), hash), target).toBe(true);
     }
   });
 });
@@ -551,20 +576,26 @@ describe("the maintenance break-glass list the operator pages describe", () => {
  */
 describe("the OAuth redirect URIs the config page lists are served", () => {
   const config = read("app/docs/config/page.tsx");
+  // The page builds each URI from FROZEN, so read the same names it does.
   const uris = [
     ...new Set(
-      [...config.matchAll(/"(\/api\/v3\/auth\/[a-z/-]+\/callback)"/g)].map(
-        (m) => m[1],
+      [
+        ...config.matchAll(
+          /FROZEN\.(?:OAUTH_CALLBACK\("(\w+)"\)|(DISCORD_CALLBACK|STAFF_OIDC_CALLBACK))/g,
+        ),
+      ].map((m) =>
+        m[1]
+          ? FROZEN.OAUTH_CALLBACK(m[1])
+          : FROZEN[m[2] as "DISCORD_CALLBACK" | "STAFF_OIDC_CALLBACK"],
       ),
     ),
   ];
 
-  it("lists the five flows", () => {
+  it("lists the four flows", () => {
     expect(uris.sort()).toEqual([
       "/api/v3/auth/discord/callback",
       "/api/v3/auth/oauth/discord/callback",
       "/api/v3/auth/oauth/github/callback",
-      "/api/v3/auth/oauth/google/callback",
       "/api/v3/auth/staff-oidc/callback",
     ]);
   });
@@ -598,7 +629,9 @@ describe("the OAuth redirect URIs the config page lists are served", () => {
 describe("no operator page promotes the first account with SQL", () => {
   for (const path of [
     "app/docs/self-hosting/page.tsx",
-    "app/docs/setup/page.tsx",
+    "app/docs/self-hosting/production/page.tsx",
+    "app/docs/self-hosting/upgrades/page.tsx",
+    "app/docs/contributing/page.tsx",
     "app/docs/config/page.tsx",
     "app/docs/administration/page.tsx",
   ]) {
@@ -626,6 +659,15 @@ describe("the admin tab descriptions", () => {
     );
   });
 
+  it("say Admin only on the tabs the maintenance permission gates", () => {
+    for (const tab of ["blocked-data", "api-key-versions"]) {
+      expect(
+        ADMIN_TAB_DESCRIPTIONS[tab as keyof typeof ADMIN_TAB_DESCRIPTIONS],
+        tab,
+      ).toMatch(/Admin only\.$/);
+    }
+  });
+
   it("are a sentence each, not an empty cell or a paragraph", () => {
     for (const [tab, text] of Object.entries(ADMIN_TAB_DESCRIPTIONS)) {
       expect(text.trim().length, tab).toBeGreaterThan(40);
@@ -642,8 +684,11 @@ describe("operator copy avoids dash punctuation", () => {
   const banned = new RegExp(`[${String.fromCharCode(0x2014, 0x2013, 0xb7)}]`);
   for (const path of [
     "app/docs/self-hosting/page.tsx",
-    "app/docs/setup/page.tsx",
+    "app/docs/self-hosting/production/page.tsx",
+    "app/docs/self-hosting/upgrades/page.tsx",
+    "app/docs/contributing/page.tsx",
     "app/docs/config/page.tsx",
+    "app/docs/config/settings-tables.tsx",
     "app/docs/config/layout.tsx",
     "app/docs/administration/page.tsx",
     "app/docs/administration/admin-tab-descriptions.ts",
@@ -658,8 +703,8 @@ describe("operator copy avoids dash punctuation", () => {
 
 describe("docs say what the repo review and staff SSO do now", () => {
   const github = read("app/docs/github/page.tsx");
-  const api = read("app/docs/api/page.tsx");
-  const selfHosting = read("app/docs/self-hosting/page.tsx");
+  const api = read("app/docs/api/moved-data.ts");
+  const selfHosting = read("app/docs/self-hosting/upgrades/page.tsx");
 
   it("/docs/github does not claim an oversized repo is rejected", () => {
     expect(github).not.toMatch(/oversized\s+or\s+empty\s+repo\s+is\s+rejected/);
@@ -667,13 +712,13 @@ describe("docs say what the repo review and staff SSO do now", () => {
     expect(github).not.toMatch(/fully\s+pattern-scanned/);
   });
 
-  it("the 413 row of /docs/api no longer uses a repo as its example", () => {
-    const row = api.match(/code: "413"[\s\S]*?\},/)?.[0] ?? "";
-    expect(row).toContain("oversized AI conversation");
+  it("the 413 row of /docs/api does not use a repo as its example", () => {
+    const row = api.match(/status: "413"[\s\S]*?\},/)?.[0] ?? "";
+    expect(row).toContain("PAYLOAD_TOO_LARGE");
     expect(row).not.toMatch(/repo/);
   });
 
-  it("/docs/self-hosting has the staff SSO upgrade note", () => {
+  it("/docs/self-hosting/upgrades has the staff SSO upgrade note", () => {
     expect(selfHosting).toContain("STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED");
     expect(selfHosting).toContain("Microsoft Entra ID");
     expect(selfHosting).toMatch(/super\s+admin/);
@@ -683,14 +728,14 @@ describe("docs say what the repo review and staff SSO do now", () => {
 });
 
 /**
- * The rollback on /docs/self-hosting restores over a database that still has
- * its tables, which only --replace can do. --force lets the attempt start and
+ * The rollback on /docs/self-hosting/upgrades restores over a database that
+ * still has its tables, which only --replace can do. --force lets the attempt start and
  * nothing more, so the flag the page names has to be one the script takes, and
  * has to be the right one.
  */
 describe("the restore command the self-hosting rollback runs", () => {
   const script = read("scripts/restore-db.mjs");
-  const selfHosting = read("app/docs/self-hosting/page.tsx");
+  const selfHosting = read("app/docs/self-hosting/upgrades/page.tsx");
 
   it("uses a flag scripts/restore-db.mjs accepts", () => {
     expect(script.includes('args.includes("--replace")')).toBe(true);
@@ -699,5 +744,47 @@ describe("the restore command the self-hosting rollback runs", () => {
 
   it("does not offer --force as a way to overwrite a database", () => {
     expect(/--yes --force/.test(selfHosting)).toBe(false);
+  });
+});
+
+describe("the upgrade notes for removed Google sign-in", () => {
+  const upgrades = read("app/docs/self-hosting/upgrades/page.tsx").replace(
+    /\s+/g,
+    " ",
+  );
+  const selfHosting = read("app/docs/self-hosting/page.tsx").replace(
+    /\s+/g,
+    " ",
+  );
+  const changelog = read("lib/changelog/data.ts");
+
+  it("counts the Google clear among the one-way changes", () => {
+    expect(upgrades).toContain("Four changes in 4.0.0 are one-way");
+    expect(upgrades).toContain("cannot sign an account in with Google");
+  });
+
+  it("tells an operator to set passwords before upgrading, and what works without SMTP", () => {
+    expect(upgrades).toContain("give Google-only accounts a password");
+    expect(upgrades).toContain("Profile, Security");
+    expect(upgrades).toContain("Without SMTP");
+  });
+
+  it("promises the email only when email is configured", () => {
+    expect(selfHosting).toContain("when email is configured, each gets one");
+    expect(changelog).toContain("When email is configured, each one with a");
+  });
+});
+
+describe("how a former Google user gets back in", () => {
+  it("points at Forgot password, which plain /login offers, not at a field it lacks", () => {
+    const docs = read("app/docs/account-security/page.tsx").replace(
+      /\s+/g,
+      " ",
+    );
+    expect(docs).toContain("Choose Forgot password on the sign-in page");
+    expect(docs).not.toContain("On the sign-in page, enter the email");
+    expect(read("lib/changelog/data.ts")).toContain(
+      "Forgot password on the sign-in page sends the same link",
+    );
   });
 });

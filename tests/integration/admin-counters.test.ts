@@ -26,8 +26,8 @@ vi.mock("@/lib/auth/authorization", async (importOriginal) => {
   };
 });
 
-const admin = await import("@/app/api/v3/admin/route");
-const teams = await import("@/app/api/v3/admin/teams/route");
+const admin = await import("@/app/api/internal/admin/route");
+const teams = await import("@/app/api/internal/admin/teams/route");
 
 describeIntegration("admin counters", () => {
   it("returns every stats counter as a number", async () => {
@@ -48,9 +48,12 @@ describeIntegration("admin counters", () => {
       "new_users_7d",
       "disabled_users",
       "shared_scans",
+      "google_only_users",
     ];
-    expect(Object.keys(stats).sort()).toEqual([...keys].sort());
+    expect(Object.keys(stats).sort()).toEqual([...keys, "activation"].sort());
     for (const key of keys) expect(typeof stats[key], key).toBe("number");
+    for (const [key, value] of Object.entries(stats.activation))
+      expect(typeof value, key).toBe("number");
     expect(stats.total_users).toBeGreaterThan(0);
   });
 

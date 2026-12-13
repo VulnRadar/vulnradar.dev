@@ -45,7 +45,7 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
         : "Not reachable";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -81,7 +81,7 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
         >
           {headline}
         </span>
-        <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">
+        <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground @xl:inline">
           {reachableCount}/{sources.length} checked
         </span>
         <ChevronDown
@@ -148,7 +148,7 @@ function SourceRow({ source }: { source: ThreatIntelSource }) {
               {source.categories.map((c) => (
                 <span
                   key={c}
-                  className="rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-1.5 py-0.5 font-mono text-[10px] text-[hsl(var(--severity-high))]"
+                  className="rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-1.5 py-0.5 font-mono text-[11px] text-[hsl(var(--severity-high))]"
                 >
                   {c}
                 </span>

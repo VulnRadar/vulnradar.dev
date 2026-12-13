@@ -5,21 +5,39 @@ import {
 } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { HOST_COOKIE_PREFIX } from "@/lib/auth/cookie-names";
+import {
+  FINDING_CONFIDENCE_PROPERTIES,
+  buildV4Document,
+} from "@/lib/api/openapi-v4";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 
 /**
- * A machine-readable OpenAPI 3.1 description of the core public v3 API: the
- * scan lifecycle, history reads, and report export. Served at
- * /api/v3/openapi.json (see the route) so it can be imported into Postman /
- * Insomnia / Bruno, rendered by an interactive explorer, and dogfooded by the
- * planned spec-import scanning feature.
+ * The machine-readable OpenAPI 3.1 description of the public API. The default
+ * is the v4 document (lib/api/openapi-v4.ts), which /api/v4/openapi.json
+ * serves and the docs cards and the playground read, so a call that names no
+ * version describes what is current.
  *
- * This is a hand-maintained subset focused on what an integrator actually
- * calls, not every internal endpoint. Keep it in step with app/docs/api when
- * an endpoint's shape changes. `baseUrl` is whatever origin this build was
- * compiled with; see the note on `servers` for why it is not the first entry.
+ * `version` "v3" builds the v3 document by hand, a subset of what an
+ * integrator called. /api/v3/openapi.json serves the copy frozen at 4.0.0
+ * (lib/api/openapi-v3-snapshot.ts), so a change to this builder no longer
+ * reaches that URL, and the one caller left is the snapshot script
+ * (scripts/maintenance/snapshot-openapi-v3.mjs), which has to ask for "v3".
+ * `baseUrl` is whatever origin this build was compiled with; see the note on
+ * `servers` for why it is not the first entry.
  */
-export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
+export function buildOpenApiSpec(
+  baseUrl: string,
+  version: "v3" | "v4" = "v4",
+): Record<string, unknown> {
+  if (version === "v3") return buildV3Document(baseUrl);
+  // The documents describe the hosted service, which runs over HTTPS.
+  return buildV4Document(baseUrl, {
+    name: `${HOST_COOKIE_PREFIX}${AUTH_SESSION_COOKIE_NAME}`,
+    plainName: AUTH_SESSION_COOKIE_NAME,
+  });
+}
+
+function buildV3Document(baseUrl: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
@@ -279,7 +297,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           tags: ["History"],
           summary: "Update a scan's notes, visibility, or teams",
           description:
-            "Edit one past scan. Send only the fields you want to change: an absent field is left alone, and a body with none of them is a 400. Turning isPublic off revokes any existing share link. A scan can be shared with several teams at once: send `teamIds` as the complete set you want it shared with.",
+            "Edit one past scan. Send only the fields you want to change: an absent field is left alone, and a body with none of them is a 400. Only the scan's owner can change isPublic; a teammate with write access gets a 403 for it. Turning isPublic off revokes any existing share link. A scan can be shared with several teams at once: send `teamIds` as the complete set you want it shared with.",
           security: [{ apiKey: ["scan:write"] }],
           requestBody: {
             required: true,
@@ -301,7 +319,8 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
             "400": { $ref: "#/components/responses/BadRequest" },
             "401": { $ref: "#/components/responses/Unauthorized" },
             "403": {
-              description: "The API key is missing the scan:write scope",
+              description:
+                "The API key is missing the scan:write scope, or the caller is not the scan's owner and sent isPublic",
             },
             "404": { $ref: "#/components/responses/NotFound" },
           },
@@ -1898,11 +1917,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
                 "What the finding is about when one check can report several things on a page, as package@version for an outdated library. Absent for page-wide findings.",
               example: "jquery@1.12.4",
             },
-            confidence: {
-              type: "integer",
-              description:
-                "0-100: how certain the engine is this is a true positive.",
-            },
+            ...FINDING_CONFIDENCE_PROPERTIES,
             aiVerdict: {
               type: "string",
               enum: ["confirmed", "possible_fp", "uncertain"],

@@ -2,6 +2,9 @@ import pool from "@/lib/database/db";
 import { RATE_LIMIT_DEFAULTS } from "@/lib/config/constants";
 import type { SettingKey } from "@/lib/config/registry";
 import { getSettings } from "@/lib/config/runtime-config";
+import { getClientIp } from "@/lib/api/request-utils";
+import { emitAuditEvent } from "@/lib/audit/record";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 export type RateLimitName = keyof typeof RATE_LIMIT_DEFAULTS;
 
@@ -138,6 +141,66 @@ interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+/**
+ * One refusal is a client retrying too early; a run of them from one address
+ * in one limit is somebody hammering it, and that is worth an audit row.
+ * Counted in memory, per process, by the limit's class (the key's prefix,
+ * never the key: the rest holds account ids and hashed addresses) and the
+ * client address. The row goes out when the count reaches BURST_BLOCKS within
+ * BURST_WINDOW_MS, so a flood writes at most one per window here, and the
+ * registry's ten-minute window per class and address thins that further.
+ */
+const BURST_BLOCKS = 25;
+const BURST_WINDOW_MS = 60_000;
+const BURST_MAX_KEYS = 1000;
+const bursts = globalSingleton(
+  "vulnradar.rate-limit.bursts",
+  () => new Map<string, { start: number; count: number }>(),
+);
+
+async function noteBlocked(key: string): Promise<void> {
+  const colon = key.indexOf(":");
+  const bucket = colon > 0 ? key.slice(0, colon) : "unnamed";
+  let ip: string | null = null;
+  try {
+    ip = await getClientIp();
+  } catch {
+    // Outside a request (a worker's own limit): counted per class alone.
+  }
+  const id = `${bucket}|${ip ?? ""}`;
+  const now = Date.now();
+  let entry = bursts.get(id);
+  if (!entry || now - entry.start >= BURST_WINDOW_MS) {
+    if (!entry && bursts.size >= BURST_MAX_KEYS) {
+      for (const [k, v] of bursts) {
+        if (now - v.start >= BURST_WINDOW_MS) bursts.delete(k);
+      }
+      // Still full: forget the oldest rather than grow.
+      if (bursts.size >= BURST_MAX_KEYS) {
+        bursts.delete(bursts.keys().next().value as string);
+      }
+    }
+    entry = { start: now, count: 0 };
+    bursts.set(id, entry);
+  }
+  entry.count += 1;
+  if (entry.count === BURST_BLOCKS) {
+    emitAuditEvent({
+      event: "security.rate_limit_burst",
+      ip,
+      metadata: {
+        bucket,
+        blocked: entry.count,
+        windowSeconds: BURST_WINDOW_MS / 1000,
+      },
+    });
+  }
+}
+
+export function _resetRateLimitBurstsForTests(): void {
+  bursts.clear();
+}
+
 export async function checkRateLimit(
   config: RateLimitConfig,
 ): Promise<RateLimitResult> {
@@ -206,7 +269,10 @@ export async function checkRateLimit(
     [key, bucketStart, maxAttempts],
   );
 
-  if (result.rows.length === 0) return denied();
+  if (result.rows.length === 0) {
+    await noteBlocked(key);
+    return denied();
+  }
   const count = Number(result.rows[0].count);
 
   // Trim this key's older buckets when this attempt opened a new one, which

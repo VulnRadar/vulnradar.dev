@@ -19,6 +19,8 @@ import {
 } from "./html/tokenizer";
 import { getSetCookies, isAuthoredInlineScript } from "./_helpers";
 import { isSessionLikeName } from "./cookie-names";
+import { looksLikeCsrfFieldName } from "./csrf-names";
+import { isHtmlContentType } from "./response-scope";
 
 export interface ScriptRef {
   /** `src` attribute exactly as written, or null for an inline script. */
@@ -196,8 +198,6 @@ export interface PageContext {
   /** Detected framework name, when one is recognised. */
   framework: string | null;
 }
-
-const CSRF_NAME = /csrf|xsrf|_token|authenticity_token|nonce|__requestverif/i;
 
 function resolveUrl(raw: string, base: string): string | null {
   if (!raw) return null;
@@ -413,10 +413,7 @@ export function buildPageContext(
     }
   })();
   const contentType = rawContentType.split(";")[0]!.trim().toLowerCase();
-  const isHtml =
-    contentType.includes("html") ||
-    contentType === "" ||
-    contentType.includes("xhtml");
+  const isHtml = isHtmlContentType(contentType);
   const isJson = contentType.includes("json") || contentType.endsWith("+json");
 
   const tokens = isHtml ? tokenize(body) : [];
@@ -728,7 +725,7 @@ function buildForm(
   const csrfTokens = open.fields.filter(
     (f) =>
       f.type === "hidden" &&
-      ((f.name && CSRF_NAME.test(f.name)) || (f.id && CSRF_NAME.test(f.id))),
+      (looksLikeCsrfFieldName(f.name) || looksLikeCsrfFieldName(f.id)),
   );
 
   return {

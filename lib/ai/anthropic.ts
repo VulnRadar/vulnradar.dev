@@ -14,6 +14,8 @@
  * (lib/ai/chat/model.ts), which this file used to duplicate by hand.
  */
 
+import { anthropicMessagesBase } from "@/lib/ai/provider";
+
 export const ANTHROPIC_VERSION = "2023-06-01";
 
 export interface AnthropicMessage {
@@ -149,7 +151,7 @@ export async function callAnthropicMessages(
   opts: AnthropicCallOptions,
   signal?: AbortSignal,
 ): Promise<{ text: string; thinking: string; usage: AnthropicUsage }> {
-  const res = await fetch(`${opts.baseUrl}/messages`, {
+  const res = await fetch(`${anthropicMessagesBase(opts.baseUrl)}/messages`, {
     method: "POST",
     headers: buildAnthropicHeaders(opts.apiKey),
     body: JSON.stringify(buildAnthropicBody(opts, false)),

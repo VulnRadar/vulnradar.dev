@@ -94,18 +94,24 @@ describe("async check catalog", () => {
     }
   });
 
-  it("rates a missing MX record and a robots.txt that lists paths as low", () => {
-    // Neither lets anyone in: a domain that sends mail without receiving it is
-    // a hygiene gap, and robots.txt is public by design. The ids are title
+  it("rates the hardening and disclosure rows by what they let anyone do", () => {
+    // None of these lets anyone in. A domain that sends mail without receiving
+    // it is a note, robots.txt is public by design, and CAA and TRACE are
+    // hardening with no known exploit path on their own. The ids are title
     // slugs, so the severity is the only thing that moved.
-    expect(ASYNC_CHECKS.mxRecordMissing.severity).toBe("low");
+    expect(ASYNC_CHECKS.mxRecordMissing.severity).toBe("info");
     expect(ASYNC_CHECKS.mxRecordMissing.checkId).toBe(
       "async-mx-record-missing",
     );
-    expect(ASYNC_CHECKS.sensitivePathsExposedInRobotsTxt.severity).toBe("low");
+    expect(ASYNC_CHECKS.sensitivePathsExposedInRobotsTxt.severity).toBe("info");
     expect(ASYNC_CHECKS.sensitivePathsExposedInRobotsTxt.checkId).toBe(
       "async-sensitive-paths-exposed-in-robots-txt",
     );
+    expect(ASYNC_CHECKS.caaRecordMissing.severity).toBe("low");
+    expect(ASYNC_CHECKS.httpTraceMethodEnabled.severity).toBe("low");
+    // The catalog holds the floor; a web.config that holds credentials is
+    // raised per finding, so the panel's canonical row is the low one.
+    expect(ASYNC_CHECKS.iisWebConfigFileExposed.severity).toBe("low");
   });
 
   it("returns undefined for an id that is not an async check", () => {

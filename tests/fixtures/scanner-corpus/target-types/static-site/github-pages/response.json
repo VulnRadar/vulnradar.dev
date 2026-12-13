@@ -1,0 +1,10 @@
+{
+  "url": "https://docs.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "server": "GitHub.com",
+    "x-github-request-id": "A1B2:3C4D"
+  },
+  "bodyFile": "body.html"
+}
