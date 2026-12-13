@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { API } from "@/lib/config/client-constants";
 import { useFormatters } from "@/lib/i18n/hooks";
-import { useApiErrorText } from "@/lib/ui/api-error-text";
+import { useApiErrorMessage } from "@/components/scanner/use-api-error-message";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { hostOf } from "./watch-site-card";
 
@@ -48,7 +48,7 @@ export function FindingRecheckButton({
 }) {
   const t = useTranslations("result");
   const fmt = useFormatters();
-  const apiErrorText = useApiErrorText();
+  const apiErrorText = useApiErrorMessage();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RecheckResult | null>(null);
 

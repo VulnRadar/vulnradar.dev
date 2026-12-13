@@ -12,7 +12,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
-import { useApiErrorText } from "@/lib/ui/api-error-text";
+import { useApiErrorMessage } from "@/components/scanner/use-api-error-message";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
   PremiumUpgradeModal,
@@ -136,7 +136,7 @@ export interface PanelRefresh {
 
 export function usePanelRefresh<T>(opts: PanelRefreshOptions<T>): PanelRefresh {
   const { me, isStaff } = useAuth();
-  const apiErrorText = useApiErrorText();
+  const apiErrorText = useApiErrorMessage();
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);

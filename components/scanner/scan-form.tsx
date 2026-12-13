@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useApiErrorMessage } from "./use-api-error-message";
 import {
   Loader2,
   Search,
@@ -193,6 +194,7 @@ export function ScanForm({
       : me.bulkScanUrls;
   const t = useTranslations("scan");
   const tf = useTranslations("scanForm");
+  const apiErrorText = useApiErrorMessage();
   // ?scan= (initialUrl) wins; otherwise ?url=, which the demo's sign-up link
   // carries. Read after mount like the params below, so hydration matches.
   const [url, setUrl] = useQuerySeededState<string>(
@@ -572,7 +574,7 @@ export function ScanForm({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBulkError(data?.error || tf("specFailed"));
+        setBulkError(apiErrorText(data, tf("specFailed")));
         return;
       }
       const targets: string[] = Array.isArray(data.targets) ? data.targets : [];

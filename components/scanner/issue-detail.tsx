@@ -61,10 +61,8 @@ import {
 import { useTeammates, type Teammate } from "./use-teammates";
 import { noteFindingClosed } from "./finding-focus";
 import { FindingRecheckButton } from "./finding-recheck-button";
-import {
-  FindingTranslationToggle,
-  type FindingTextFields,
-} from "./finding-translation-toggle";
+import { FindingTranslationToggle } from "./finding-translation-toggle";
+import type { FindingTextFields } from "@/lib/i18n/finding-translation";
 import { extractCheckId } from "@/lib/scanner/check-id";
 import { AiSecondOpinion } from "./ai-second-opinion";
 import {
@@ -1255,14 +1253,7 @@ export function IssueDetail({
             <FindingTranslationToggle
               key={issue.id}
               checkId={extractCheckId(issue.id)}
-              original={{
-                title: issue.title,
-                description: issue.description,
-                explanation: issue.explanation,
-                riskImpact: issue.riskImpact,
-                fixSteps: issue.fixSteps,
-              }}
-              onChange={(fields) =>
+              onFieldsChange={(fields) =>
                 setTranslation(fields ? { id: issue.id, fields } : null)
               }
             />

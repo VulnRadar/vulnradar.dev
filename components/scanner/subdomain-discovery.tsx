@@ -21,7 +21,7 @@ import { API, ROUTES } from "@/lib/config/client-constants";
 import { useTranslations } from "next-intl";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
-import { useApiErrorText } from "@/lib/ui/api-error-text";
+import { useApiErrorMessage } from "@/components/scanner/use-api-error-message";
 import { refreshAvailability } from "./panel-freshness";
 import { useAvailabilityText } from "./panel-refresh";
 import { armScanAgain } from "@/lib/ui/scan-again";
@@ -234,7 +234,7 @@ export function SubdomainDiscovery({
   const fmt = useFormatters();
   const now = useNow();
   const availabilityText = useAvailabilityText();
-  const apiErrorText = useApiErrorText();
+  const apiErrorText = useApiErrorMessage();
   const router = useRouter();
   const { me, isStaff } = useAuth();
   const [loading, setLoading] = useState(false);

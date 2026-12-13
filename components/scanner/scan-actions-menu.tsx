@@ -49,7 +49,7 @@ import { fetchAiInfo, isAiAvailable } from "@/components/shared/ai-info";
 import { useToast } from "@/components/ui/use-toast";
 import { downloadBlob } from "@/lib/ui/download";
 import { armScanAgain } from "@/lib/ui/scan-again";
-import { useApiErrorText } from "@/lib/ui/api-error-text";
+import { useApiErrorMessage } from "@/components/scanner/use-api-error-message";
 import type { AiVerificationOutcome } from "@/lib/ai/verify-findings";
 import {
   API,
@@ -329,7 +329,7 @@ export function ScanActionsMenu({
   // the API issues is treated like an unsaved scan: the per-scan actions hide.
   const scanId = parseScanId(scanIdProp);
   const t = useTranslations("scan");
-  const apiErrorText = useApiErrorText();
+  const apiErrorText = useApiErrorMessage();
   const { me, isLoading: authLoading } = useAuth();
   const viewerId = me?.userId ?? null;
   const router = useRouter();
@@ -925,7 +925,9 @@ export function ScanActionsMenu({
     } catch (err) {
       setGithubSignInHref(signInHrefOf(err));
       setGithubError(
-        err instanceof ApiError ? err.message : t("amIssueFailed"),
+        err instanceof ApiError
+          ? apiErrorText(err, t("amIssueFailed"))
+          : t("amIssueFailed"),
       );
     } finally {
       setGithubFiling(false);
@@ -1009,7 +1011,9 @@ export function ScanActionsMenu({
       // that's an intentional cancellation, not a failure worth surfacing.
       if (err instanceof Error && err.name === "AbortError") return;
       setVerifyError(
-        err instanceof ApiError ? err.message : t("amVerifyUnreachable"),
+        err instanceof ApiError
+          ? apiErrorText(err, t("amVerifyUnreachable"))
+          : t("amVerifyUnreachable"),
       );
     } finally {
       setVerifying(false);
@@ -1055,7 +1059,9 @@ export function ScanActionsMenu({
       // that's an intentional cancellation, not a failure worth surfacing.
       if (err instanceof Error && err.name === "AbortError") return;
       setSummaryError(
-        err instanceof ApiError ? err.message : t("amSummaryUnreachable"),
+        err instanceof ApiError
+          ? apiErrorText(err, t("amSummaryUnreachable"))
+          : t("amSummaryUnreachable"),
       );
     } finally {
       setSummarizing(false);
@@ -1074,7 +1080,9 @@ export function ScanActionsMenu({
       // The dialog used to stay open with the spinner simply stopping, which
       // is indistinguishable from a slow delete that worked. Say what failed.
       setDeleteError(
-        err instanceof ApiError ? err.message : t("amDeleteFailed"),
+        err instanceof ApiError
+          ? apiErrorText(err, t("amDeleteFailed"))
+          : t("amDeleteFailed"),
       );
       setDeleting(false);
     }

@@ -53,7 +53,7 @@ import { buildScanRequest, createdScanId } from "./scan-request";
 import { readCreateRefusal } from "./v4-scan";
 import { scanResultFromV4, summaryWithCounts } from "@/lib/history/detail";
 import { readErrorEnvelope } from "@/lib/api/client";
-import { useApiErrorText } from "@/lib/ui/api-error-text";
+import { useApiErrorMessage } from "@/components/scanner/use-api-error-message";
 import { announcementMessage, currentAnnouncement } from "./scan-announcement";
 import {
   scanAgainPayload,
@@ -121,7 +121,7 @@ function DashboardContent() {
   const { me } = useAuth();
   const t = useTranslations("dashboard");
   const tScan = useTranslations("scan");
-  const apiErrorText = useApiErrorText();
+  const apiErrorText = useApiErrorMessage();
   const {
     scanStatusPollIntervalMs,
     scanTimeoutSeconds,
