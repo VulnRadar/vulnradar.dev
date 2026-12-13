@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { FaGithub } from "react-icons/fa";
 import { APP_REPO, ROUTES, SOCIAL_LINKS } from "@/lib/config/constants";
 import { SocialLinks } from "@/components/shared/social-links";
@@ -7,11 +8,22 @@ import { focus } from "@/lib/ui/animations";
 import { PhoneDisclosure } from "./phone-disclosure";
 
 /** `href` is optional: a fact that can be checked gets a link to the thing
- *  that proves it, rather than asking the reader to take our word for it. */
-const FACTS: { label: string; value: string; href?: string }[] = [
-  { label: "License", value: "GPL-3.0" },
-  { label: "Stack", value: "Next.js, PostgreSQL, TypeScript" },
-  { label: "Detection engine", value: "In the repo, not a binary" },
+ *  that proves it, rather than asking the reader to take our word for it.
+ *  `label` and `value` are keys under "openSource" unless `value` is a name or
+ *  a file that reads the same in every language (`literal`). */
+const FACTS: {
+  label: string;
+  value: string;
+  literal?: boolean;
+  href?: string;
+}[] = [
+  { label: "licenseLabel", value: "GPL-3.0", literal: true },
+  {
+    label: "stackLabel",
+    value: "Next.js, PostgreSQL, TypeScript",
+    literal: true,
+  },
+  { label: "engineLabel", value: "engineValue" },
   // "Telemetry: None" and "Third-party trackers: None" used to sit here as two
   // more bare facts in this grid. They now open the "What we never keep" block
   // below, alongside the credential fact, which is the one a prospect
@@ -19,20 +31,21 @@ const FACTS: { label: string; value: string; href?: string }[] = [
   // nowhere on the site at all (AUDIT-014#comp-10). Two words in a grid cell
   // could not carry it; a sentence can.
   {
-    label: "Issue tracker",
-    value: "Public, on GitHub",
+    label: "trackerLabel",
+    value: "trackerValue",
     href: `https://github.com/${APP_REPO}/issues`,
   },
   // No count here. audits/ stays out of the Docker build context, so it cannot
   // be read at build time, and the link lets a reader count them.
   {
-    label: "Self-audits",
-    value: "Committed in the repo",
+    label: "auditsLabel",
+    value: "auditsValue",
     href: `https://github.com/${APP_REPO}/tree/main/audits`,
   },
   {
-    label: "Our own hardening checklist",
+    label: "checklistLabel",
     value: "SECURITY-POSTURE.md",
+    literal: true,
     href: `https://github.com/${APP_REPO}/blob/main/SECURITY-POSTURE.md`,
   },
 ];
@@ -44,33 +57,24 @@ const FACTS: { label: string; value: string; href?: string }[] = [
 const socialLinkClass = `inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${focus.ring}`;
 
 export function LandingOpenSource() {
+  const t = useTranslations("landing");
+
   return (
     <section className="tile-contrast py-8 sm:py-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="max-w-2xl">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
-            It is all in the open
+            {t("openSource.heading")}
           </h2>
           <div className="space-y-4 text-muted-foreground leading-relaxed">
-            <p>
-              Every check, every API route, and every screen in the dashboard is
-              in the public repo under GPL-3.0. There is no closed detection
-              engine bolted on behind the login. What runs in the SaaS is what
-              you can run yourself.
-            </p>
+            <p>{t("openSource.p1")}</p>
             {/* The self-host sentence used to stand on its own word. It now
                 names the thing that proves it, because this is the one claim
                 on the page that a reader can only test by spending an hour on
                 it, and it is the claim AUDIT-014#comp-01 found had quietly
                 stopped being true. The CI job named here is the `selfhost`
                 job in .github/workflows/ci.yml. */}
-            <p>
-              Self-hosting is one Dockerfile and a Postgres connection string,
-              and CI checks that on every build: it builds the production image,
-              boots it against an empty database, and fails if the schema does
-              not come up. If you disagree with a severity rating, open the
-              check, argue with it, and send a pull request.
-            </p>
+            <p>{t("openSource.p2")}</p>
           </div>
 
           {/* The accounts ride in this row rather than getting a section of
@@ -94,12 +98,14 @@ export function LandingOpenSource() {
               </a>
             </Button>
             <Button asChild variant="outline" className="bg-card">
-              <Link href={`${ROUTES.DOCS}/self-hosting`}>Self-host guide</Link>
+              <Link href={`${ROUTES.DOCS}/self-hosting`}>
+                {t("openSource.selfHostGuide")}
+              </Link>
             </Button>
             {SOCIAL_LINKS.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 sm:ml-1">
                 <span className="mr-1 text-sm text-muted-foreground">
-                  Also on
+                  {t("openSource.alsoOn")}
                 </span>
                 <SocialLinks
                   className={socialLinkClass}
@@ -111,9 +117,11 @@ export function LandingOpenSource() {
         </div>
 
         <dl className="mt-8 sm:mt-12 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5 sm:gap-y-6 border-t border-border/50 pt-6 sm:pt-8">
-          {FACTS.map(({ label, value, href }) => (
+          {FACTS.map(({ label, value, literal, href }) => (
             <div key={label}>
-              <dt className="text-xs text-muted-foreground mb-1">{label}</dt>
+              <dt className="text-xs text-muted-foreground mb-1">
+                {t(`openSource.${label}`)}
+              </dt>
               <dd className="flow-root text-sm font-medium text-foreground leading-snug">
                 {href ? (
                   <a
@@ -122,10 +130,12 @@ export function LandingOpenSource() {
                     rel="noreferrer"
                     className="-my-1.5 block w-fit rounded-sm py-1.5 hover:text-primary hover:underline transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {value}
+                    {literal ? value : t(`openSource.${value}`)}
                   </a>
-                ) : (
+                ) : literal ? (
                   value
+                ) : (
+                  t(`openSource.${value}`)
                 )}
               </dd>
             </div>
@@ -141,29 +151,22 @@ export function LandingOpenSource() {
           summaryClassName="sm:items-start"
           summary={
             <h3 className="text-lg font-semibold tracking-tight">
-              What we never keep
+              {t("openSource.neverHeading")}
             </h3>
           }
         >
           <div className="space-y-4 text-sm text-muted-foreground leading-relaxed max-w-2xl max-sm:pb-2 max-sm:pt-1">
             <p>
               <span className="font-medium text-foreground">
-                The login you scan with.
+                {t("openSource.neverLoginLead")}
               </span>{" "}
-              Authenticated scanning takes a username, token, or cookie in the
-              scan request itself. It is held in memory for that one scan and is
-              never written to a database, a log line, or the saved result. What
-              gets recorded is that the scan was authenticated and by which
-              method, never the material. There is no credential vault here to
-              breach, which is also the honest trade-off: an authenticated scan
-              is something you run, not something you leave on a schedule.
+              {t("openSource.neverLoginBody")}
             </p>
             <p>
               <span className="font-medium text-foreground">
-                Analytics about you.
+                {t("openSource.neverAnalyticsLead")}
               </span>{" "}
-              No product telemetry and no third-party trackers, in the hosted
-              app or in a copy you run yourself.
+              {t("openSource.neverAnalyticsBody")}
             </p>
           </div>
         </PhoneDisclosure>

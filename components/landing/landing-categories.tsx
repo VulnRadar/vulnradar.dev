@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { getCategoryCounts } from "@/lib/scanner/registry";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import type { Category } from "@/lib/scanner/types";
@@ -13,8 +14,12 @@ import { cn } from "@/lib/ui/utils";
 const FLAGSHIP_CATEGORY: Category = "vibe-code";
 
 export function LandingCategories() {
+  const t = useTranslations("landing");
   const counts = getCategoryCounts();
+  // CATEGORY_META is the English source and also feeds the AI prompt; this
+  // page reads the same keys from the catalog so each language gets its own.
   const keys = Object.keys(CATEGORY_META) as Category[];
+  const label = (key: Category) => t(`categories.items.${key}.label`);
 
   return (
     <section id="categories" className="py-8 sm:py-20">
@@ -22,11 +27,10 @@ export function LandingCategories() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] gap-6 lg:gap-14 items-start">
           <div>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
-              The whole check list
+              {t("categories.heading")}
             </h2>
             <p className="text-muted-foreground max-w-[36ch] leading-relaxed">
-              Every check is gated to the URL types it applies to, so a static
-              site is not marked down for missing an API rate-limit header.
+              {t("categories.intro")}
             </p>
             {/* The rounded label, never the live exact total. Both of these
                 used to print the summed registry count, which is the one form
@@ -35,10 +39,15 @@ export function LandingCategories() {
                 per-category numbers below stay exact: those are a breakdown,
                 not the headline claim. */}
             <p className="mt-4 text-sm text-muted-foreground tabular-nums">
-              <span className="font-mono font-semibold text-foreground">
-                {TOTAL_CHECKS_LABEL}
-              </span>{" "}
-              checks in {keys.length} categories
+              {t.rich("categories.countLine", {
+                checks: TOTAL_CHECKS_LABEL,
+                categories: keys.length,
+                n: (chunks) => (
+                  <span className="font-mono font-semibold text-foreground">
+                    {chunks}
+                  </span>
+                ),
+              })}
             </p>
             {/* This table describes roughly 750 pages under /checks and used to
                 link to none of them, so every row is a link now, and this is
@@ -48,7 +57,7 @@ export function LandingCategories() {
               href="/checks"
               className="-mb-1.5 inline-block rounded-sm py-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Browse every check
+              {t("categories.browse")}
             </Link>
           </div>
 
@@ -66,7 +75,7 @@ export function LandingCategories() {
                       isFlagship ? "text-primary" : "text-foreground",
                     )}
                   >
-                    <span>{CATEGORY_META[key].label}</span>
+                    <span>{label(key)}</span>
                     <span className="font-mono text-[13px] tabular-nums">
                       {counts[key] ?? 0}
                     </span>
@@ -78,28 +87,26 @@ export function LandingCategories() {
 
           <div className="relative hidden sm:block overflow-x-auto rounded-xl border border-border/60">
             <table className="w-full min-w-[560px] text-sm border-collapse">
-              <caption className="sr-only">
-                Scanner categories and how many checks each one contains
-              </caption>
+              <caption className="sr-only">{t("categories.caption")}</caption>
               <thead>
                 <tr className="border-b border-border/60 bg-muted/30 text-left">
                   <th
                     scope="col"
                     className="px-4 sm:px-5 py-3 font-medium text-muted-foreground w-[26%]"
                   >
-                    Category
+                    {t("categories.colCategory")}
                   </th>
                   <th
                     scope="col"
                     className="px-4 sm:px-5 py-3 font-medium text-muted-foreground"
                   >
-                    What it looks at
+                    {t("categories.colLooksAt")}
                   </th>
                   <th
                     scope="col"
-                    className="px-4 sm:px-5 py-3 font-medium text-muted-foreground text-right w-[92px]"
+                    className="px-4 sm:px-5 py-3 font-medium text-muted-foreground text-right whitespace-nowrap"
                   >
-                    Checks
+                    {t("categories.colChecks")}
                   </th>
                 </tr>
               </thead>
@@ -129,11 +136,11 @@ export function LandingCategories() {
                           href={`/checks/category/${key}`}
                           className="-my-1.5 block w-fit rounded-sm py-1.5 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          {CATEGORY_META[key].label}
+                          {label(key)}
                         </Link>
                       </th>
                       <td className="px-4 sm:px-5 py-3 text-muted-foreground leading-relaxed align-top">
-                        {CATEGORY_META[key].blurb}
+                        {t(`categories.items.${key}.blurb`)}
                       </td>
                       <td
                         className={cn(

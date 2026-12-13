@@ -6,12 +6,12 @@
  * The band also sits on the prominent padding pair, not py-20 sm:py-28.
  */
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
 import { LandingOpenSource } from "@/components/landing/landing-open-source";
 import { APP_REPO } from "@/lib/config/constants";
+import { renderLanding } from "./_render";
 
 describe("LandingOpenSource", () => {
-  const html = renderToStaticMarkup(<LandingOpenSource />);
+  const html = renderLanding(<LandingOpenSource />);
 
   function anchor(needle: string): string {
     const tag = [...html.matchAll(/<a\b[^>]*>/g)].find((m) =>

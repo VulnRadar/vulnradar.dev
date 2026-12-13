@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export interface FaqItem {
   question: string;
@@ -15,16 +16,18 @@ interface LandingFaqProps {
  * left and the list right on a wide screen, the shape /pricing's FAQ shares.
  */
 export function LandingFaq({ items }: LandingFaqProps) {
+  const t = useTranslations("landing");
+
   return (
     <section className="py-8 sm:py-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:gap-14">
           <div>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-2 text-balance">
-              Questions people ask first
+              {t("faq.heading")}
             </h2>
             <p className="text-sm text-muted-foreground max-w-[32ch] leading-relaxed">
-              {items.length} of them. Tap one to open it.
+              {t("faq.hint", { count: items.length })}
             </p>
           </div>
 

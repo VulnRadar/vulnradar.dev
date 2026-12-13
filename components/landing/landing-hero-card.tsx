@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import { cn } from "@/lib/ui/utils";
 import { SAMPLE_FINDING } from "./sample-finding";
@@ -12,12 +14,15 @@ import { SAMPLE_FINDING } from "./sample-finding";
  * language of the result page), never as big coloured numbers.
  */
 export function LandingHeroCard() {
+  const t = useTranslations("landing");
+  const locale = useLocale();
+  const severityLabel = useSeverityLabel();
   const f = SAMPLE_FINDING;
   const tone = SEVERITY_TONE[f.severity];
 
   return (
     <figure
-      aria-label={`Example result for ${f.host}`}
+      aria-label={t("heroCard.aria", { host: f.host })}
       className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex items-center gap-3 border-b border-border px-4 py-3.5">
@@ -53,7 +58,7 @@ export function LandingHeroCard() {
                 )}
               />
               <span className="tabular-nums text-foreground">{count}</span>
-              {SEVERITY_TONE[severity].label.toLowerCase()}
+              {severityLabel(severity).toLocaleLowerCase(locale)}
             </li>
           ))}
         </ul>
@@ -66,19 +71,19 @@ export function LandingHeroCard() {
         />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-snug text-foreground">
-            {f.title}
+            {t("sample.title")}
           </p>
           <p className="mt-1 text-sm leading-snug text-muted-foreground">
-            {f.shortDescription}
+            {t("sample.summary")}
           </p>
         </div>
         <span className="shrink-0 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
-          {f.categoryLabel}
+          {t("sample.category")}
         </span>
       </div>
 
       <p className="px-4 pb-2 text-xs text-muted-foreground">
-        The fix, for nginx
+        {t("heroCard.fixFor")}
       </p>
       <pre className="mx-4 mb-4 overflow-x-auto rounded-md border border-border bg-background p-3 font-mono text-xs leading-6 text-muted-foreground">
         <code>

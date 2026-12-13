@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
@@ -12,6 +13,7 @@ interface LandingCtaProps {
 }
 
 export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
+  const t = useTranslations("landing");
   const { me } = useAuth();
   // Read without `loaded`: the pre-fetch value is the build-time FEATURES
   // default, so a correctly configured deployment never sees this block change.
@@ -26,11 +28,10 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
             <>
               <div>
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
-                  Back to the scanner
+                  {t("cta.signedInHeading")}
                 </h2>
                 <p className="text-muted-foreground leading-relaxed max-w-xl">
-                  Your history, saved scans, API keys, and scheduled runs are
-                  all one click away.
+                  {t("cta.signedInBody")}
                 </p>
               </div>
               <Button
@@ -41,7 +42,7 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
               >
                 <Link href={ROUTES.DASHBOARD}>
                   <LayoutDashboard className="h-4 w-4" />
-                  Go to Dashboard
+                  {t("cta.goDashboard")}
                 </Link>
               </Button>
             </>
@@ -49,13 +50,19 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
             <>
               <div>
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
-                  Paste a URL and see what comes back
+                  {t("cta.heading")}
                 </h2>
                 <p className="text-muted-foreground leading-relaxed max-w-xl">
-                  {BILLING_ENABLED
-                    ? `${freeScansPerDay} scans a day on the free tier, no card.`
-                    : "No card, no limit on this deployment."}
-                  {featureDemoMode && " The demo needs no account at all."}
+                  {t(
+                    BILLING_ENABLED
+                      ? featureDemoMode
+                        ? "cta.bodyBillingDemo"
+                        : "cta.bodyBilling"
+                      : featureDemoMode
+                        ? "cta.bodyNoBillingDemo"
+                        : "cta.bodyNoBilling",
+                    { scans: freeScansPerDay },
+                  )}
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
@@ -65,7 +72,7 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
                   shape="pill"
                   className="h-11 px-6 gap-2"
                 >
-                  <Link href={ROUTES.SIGNUP}>Create a free account</Link>
+                  <Link href={ROUTES.SIGNUP}>{t("cta.createAccount")}</Link>
                 </Button>
                 {featureDemoMode && (
                   <Button
@@ -75,7 +82,7 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
                     variant="outline"
                     className="h-11 px-6"
                   >
-                    <Link href={ROUTES.DEMO}>Try the demo first</Link>
+                    <Link href={ROUTES.DEMO}>{t("cta.tryDemo")}</Link>
                   </Button>
                 )}
               </div>

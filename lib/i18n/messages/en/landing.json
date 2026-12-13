@@ -1,1 +1,285 @@
-{}
+{
+  "hero": {
+    "title": "Scan any website for security issues.",
+    "lede": "Paste a URL. {checks} checks run from our servers and come back with the evidence behind each finding and the fix for your stack.",
+    "fieldLabel": "Website to scan",
+    "placeholder": "yoursite.com",
+    "submit": "Scan it",
+    "submitSignedIn": "Go to dashboard",
+    "signedIn": "You are signed in. <open>Open the scanner</open>.",
+    "signedInDemo": "You are signed in. <open>Open the scanner</open> or <demo>try the demo</demo>.",
+    "demoNoAccount": "The demo needs no account. Or <signup>create a free one</signup>.",
+    "freeNoCard": "Free, no card.",
+    "statChecks": "checks",
+    "statCategories": "categories",
+    "statSelfHostable": "self-hostable"
+  },
+  "sample": {
+    "title": "Missing HTTP Strict Transport Security",
+    "summary": "No Strict-Transport-Security header on the response.",
+    "category": "Headers"
+  },
+  "heroCard": {
+    "aria": "Example result for {host}",
+    "fixFor": "The fix, for nginx"
+  },
+  "readout": {
+    "present": "present",
+    "missing": "missing",
+    "missingSecure": "missing Secure flag",
+    "p1": "Six lines out of {checks} checks. The same request grades the certificate and the TLS handshake, reads SPF, DKIM and DMARC, checks every cookie attribute, and looks through what the page ships for exposed secrets.",
+    "p2": "The free header checkers give you a letter grade and stop. This gives you the rule that fired, the bytes it fired on, and the fix. The whole engine is GPL-3.0 in the public repo, so you can read every check or run the lot yourself."
+  },
+  "finding": {
+    "heading": "This is a finding, in full",
+    "p1": "Nothing is summarised away. You get the response we saw, the reason it is a problem, and the config change that closes it.",
+    "p2": "Finding IDs are stable. Put <code>{id}</code> in a PR description, a ticket, or a CI gate and it still resolves to the same check next month.",
+    "seeReport": "See a full report",
+    "description": "No <code>{header}</code> header on the response. Browsers get no instruction to stay on HTTPS, so the first request of every session is downgradeable.",
+    "metaCategory": "Category",
+    "metaCheckId": "Check ID",
+    "metaSeverity": "Severity",
+    "evidence": "Evidence",
+    "fix": "Fix"
+  },
+  "howItWorks": {
+    "heading": "What actually happens when you hit scan",
+    "p1": "The request leaves our servers, not your browser. No session cookies, no VPN, no corporate proxy in the path. What comes back is what an unauthenticated stranger on the internet sees, which is usually the thing you actually wanted to know.",
+    "p2": "From there the response fans out to {categories} independent modules at once. One reads the headers. One finishes the TLS handshake and looks at the certificate chain. One resolves DNS and checks SPF, DMARC and CAA. One walks the HTML and the linked JavaScript looking for keys people did not mean to ship. None of them wait for each other.",
+    "pullquote": "No model decides your severity. The same URL produces the same finding IDs and the same ratings on every run, which is the only reason a diff between two scans means anything.",
+    "detailSummary": "Evidence and timing",
+    "p3": "Every finding carries the raw evidence it was derived from, so you can check our work rather than take it on faith. If you disagree with a call, the check ID tells you exactly which rule fired, and the rule is in the public repo.",
+    "p4": "How long a scan takes depends on the target. Slow DNS or a long certificate chain sets the pace, and the report tells you how long yours took."
+  },
+  "features": {
+    "headline": "Run it twice, get the same answer twice",
+    "p1": "Every check is deterministic. Same URL, same finding IDs, same severities, same evidence. There is no model in the detection path deciding today that something is medium when yesterday it was low.",
+    "p2": "That is what makes the diff between Tuesday and Friday readable, and it is what lets you fail a build on a specific ID without chasing false alarms every other week.",
+    "install": {
+      "title": "Nothing to install",
+      "desc": "No agent, no sidecar container, no YAML. The scanner runs on our infrastructure against a URL you give it. A browser extension exists if you want one, but nothing has to be installed."
+    },
+    "fixes": {
+      "title": "Fixes, not lectures",
+      "desc": "Each finding comes with fix steps and a copyable snippet in the language the fix needs: server config for a header, code for a code bug, a record for DNS. Copy it, deploy, rescan, watch it disappear."
+    },
+    "audit": {
+      "title": "The report an auditor asks for",
+      "desc": "Export the same scan as SARIF for the GitHub Security tab, or as a PCI DSS, SOC 2, ISO 27001, ASVS, HIPAA and GDPR crosswalk. Both on the free tier, and the crosswalk says which findings it could not map rather than forcing them into a control."
+    },
+    "api": {
+      "title": "The UI has no special API",
+      "desc": "The scan form calls the same scan endpoint your pipeline does, and the report it shows is the JSON that endpoint returns. Webhooks and scheduled scans are set up in the app."
+    }
+  },
+  "categories": {
+    "heading": "The whole check list",
+    "intro": "Every check is gated to the URL types it applies to, so a static site is not marked down for missing an API rate-limit header.",
+    "countLine": "<n>{checks}</n> checks in {categories} categories",
+    "browse": "Browse every check",
+    "caption": "Scanner categories and how many checks each one contains",
+    "colCategory": "Category",
+    "colLooksAt": "What it looks at",
+    "colChecks": "Checks",
+    "items": {
+      "headers": {
+        "label": "Headers",
+        "blurb": "CSP, HSTS, X-Frame-Options, referrer policy, permissions policy."
+      },
+      "ssl": {
+        "label": "SSL",
+        "blurb": "Certificate chain, signature algorithm, issuer, expiry date."
+      },
+      "tls": {
+        "label": "TLS",
+        "blurb": "Protocol version, cipher suite, ALPN negotiation, OCSP stapling."
+      },
+      "content": {
+        "label": "Content",
+        "blurb": "XSS sinks, reflected parameters, open redirects, mixed content."
+      },
+      "cookies": {
+        "label": "Cookies",
+        "blurb": "Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes."
+      },
+      "configuration": {
+        "label": "Config",
+        "blurb": "Server banner, framework fingerprint, exposed debug endpoints."
+      },
+      "information-disclosure": {
+        "label": "Info disclosure",
+        "blurb": "Source maps, .env files, .git exposure, stack traces in errors."
+      },
+      "dns": {
+        "label": "DNS",
+        "blurb": "DNSSEC, CAA records, dangling CNAMEs, open zone transfers."
+      },
+      "email": {
+        "label": "Email",
+        "blurb": "MX records, SMTP TLS, SPF alignment, spoofing surface area."
+      },
+      "api": {
+        "label": "API",
+        "blurb": "CORS policy, rate-limit headers, GraphQL introspection, OpenAPI."
+      },
+      "code": {
+        "label": "Code",
+        "blurb": "Inline JS patterns, vulnerable library versions, leaked tokens."
+      },
+      "secrets-extended": {
+        "label": "Secrets",
+        "blurb": "AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings."
+      },
+      "vibe-code": {
+        "label": "AI code",
+        "blurb": "Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with."
+      },
+      "client-side": {
+        "label": "Client-side",
+        "blurb": "DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution."
+      },
+      "supply-chain": {
+        "label": "Supply chain",
+        "blurb": "Exposed lock files, dependency manifests, build artifacts, source maps."
+      },
+      "host-validation": {
+        "label": "Host validation",
+        "blurb": "Open redirects, SSRF through the Host header, subdomain takeover markers."
+      },
+      "reputation": {
+        "label": "Reputation",
+        "blurb": "Google Web Risk lookup for known malware, phishing, and unwanted-software listings."
+      },
+      "active-probes": {
+        "label": "Active probing",
+        "blurb": "Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection."
+      }
+    }
+  },
+  "useCases": {
+    "heading": "Who actually runs this",
+    "developers": {
+      "audience": "Developers",
+      "situation": "You want to know whether the thing you just shipped has an obvious hole in it, before someone else tells you.",
+      "detail": "Scan a single page during review, quote the finding ID in the PR, paste the fix into your server config, and wire the same endpoint into CI with one curl call."
+    },
+    "security": {
+      "audience": "Security teams",
+      "situation": "You are responsible for every property the company owns, including the four nobody remembers.",
+      "detail": "Bulk scan a batch of URLs in one request, {free} at a time on the free tier and up to {top} on the top plan, schedule recurring runs with webhook alerts, and hand out share links that a non-engineer can read without a walkthrough."
+    },
+    "platform": {
+      "audience": "Platform and DevOps",
+      "situation": "You want a security gate in the pipeline that does not become its own piece of infrastructure to maintain.",
+      "detail": "One REST endpoint, bearer token, plain JSON out. Nothing to deploy next to your app, rate limits that survive a monorepo, and a self-host path if the SaaS is a non-starter."
+    }
+  },
+  "apiExample": {
+    "heading": "Two calls. Bearer token. JSON out.",
+    "intro": "The engine behind the dashboard starts a scan at <code>{path}</code> and answers with an id. Poll the status URL and the findings come back with the same IDs, severities and evidence you see in the interface. Drop it in a GitHub Action or a cron job and stop opening the site to check.",
+    "authTerm": "Auth",
+    "authDef": "Bearer tokens with scan:write, scan:read, and scan:delete scopes per key, encrypted at rest",
+    "bulkTerm": "Bulk",
+    "bulkDef": "{path} takes {free} URLs per request on the free tier, {top} on the top plan",
+    "webhooksTerm": "Webhooks",
+    "webhooksDef": "Fire on completion into Slack, Discord, or your own handler",
+    "referenceTerm": "Reference",
+    "referenceDef": "Every field and every finding ID is documented",
+    "playgroundTerm": "Playground",
+    "playgroundDef": "Send live calls in the browser and copy each one as curl, Python, JavaScript, Go, PHP, Java, Ruby, or C#",
+    "tryPlayground": "Try it in the playground",
+    "readDocs": "Read the API docs",
+    "copyAria": "Copy {label} snippet",
+    "copySnippetNoun": "{label} snippet",
+    "copy": "Copy",
+    "copied": "Copied",
+    "show": "Show",
+    "hide": "Hide"
+  },
+  "openSource": {
+    "heading": "It is all in the open",
+    "p1": "Every check, every API route, and every screen in the dashboard is in the public repo under GPL-3.0. There is no closed detection engine bolted on behind the login. What runs in the SaaS is what you can run yourself.",
+    "p2": "Self-hosting is one Dockerfile and a Postgres connection string, and CI checks that on every build: it builds the production image, boots it against an empty database, and fails if the schema does not come up. If you disagree with a severity rating, open the check, argue with it, and send a pull request.",
+    "selfHostGuide": "Self-host guide",
+    "alsoOn": "Also on",
+    "licenseLabel": "License",
+    "stackLabel": "Stack",
+    "engineLabel": "Detection engine",
+    "engineValue": "In the repo, not a binary",
+    "trackerLabel": "Issue tracker",
+    "trackerValue": "Public, on GitHub",
+    "auditsLabel": "Self-audits",
+    "auditsValue": "Committed in the repo",
+    "checklistLabel": "Our own hardening checklist",
+    "neverHeading": "What we never keep",
+    "neverLoginLead": "The login you scan with.",
+    "neverLoginBody": "Authenticated scanning takes a username, token, or cookie in the scan request itself. It is held in memory for that one scan and is never written to a database, a log line, or the saved result. What gets recorded is that the scan was authenticated and by which method, never the material. There is no credential vault here to breach, which is also the honest trade-off: an authenticated scan is something you run, not something you leave on a schedule.",
+    "neverAnalyticsLead": "Analytics about you.",
+    "neverAnalyticsBody": "No product telemetry and no third-party trackers, in the hosted app or in a copy you run yourself."
+  },
+  "faq": {
+    "heading": "Questions people ask first",
+    "hint": "{count} of them. Tap one to open it.",
+    "what": {
+      "q": "What is {app}?",
+      "a": "{app} is an open-source web vulnerability scanner. You paste a URL and it runs {checks} deterministic checks across {categories} categories from our servers: security headers, TLS and certificates, cookie flags, DNS and email records, exposed secrets, server misconfiguration, information disclosure, client-side and supply-chain risks, and the gaps common in AI-generated code. An opt-in active-probing mode additionally tests for SQL injection, cross-site scripting (XSS), template injection, and command injection. Every finding comes back with a severity, the response evidence behind it, and a concrete fix. It is GPL-3.0 licensed and can be self-hosted."
+    },
+    "openSource": {
+      "q": "Is {app} open source?",
+      "a": "Yes. {app} is licensed under GPL-3.0 and the entire detection engine is in the public repository, so you can read exactly what every check looks for and run the whole scanner yourself with no plan limits."
+    },
+    "free": {
+      "q": "Is it free to use?",
+      "aLimited": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps results for {days, plural, one {# day} other {# days}}. Paid plans raise the daily limit and extend retention. The detection engine is identical on every plan.",
+      "aUnlimitedHistory": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps every result, with no history limit. Paid plans raise the daily limit. The detection engine is identical on every plan.",
+      "aNoBilling": "Yes. Billing is disabled on this deployment, so every account has full access to the scanner and the API."
+    },
+    "install": {
+      "q": "Do I need to install anything?",
+      "a": "No. Scans run from our servers against a URL you provide: no agent, no sidecar container, and nothing to deploy alongside your application. There is an optional browser extension for Chrome and Firefox if you want to scan the page you are looking at, but nothing needs installing to use the product."
+    },
+    "duration": {
+      "q": "How long does a scan take?",
+      "a": "It depends on the target. Checks run in parallel, so slow DNS or a long certificate chain sets the pace, and the report tells you how long yours took. The same URL produces the same finding IDs every time, so two runs can be diffed against each other."
+    },
+    "selfHost": {
+      "q": "Can I self-host it?",
+      "a": "Yes. The whole thing is GPL-3.0 and runs on your own infrastructure. The self-hosting guide covers deployment, the database, and configuration."
+    },
+    "checks": {
+      "q": "What does the scanner actually check?",
+      "a": "Security headers, TLS and certificate configuration, cookie flags, DNS and email records, exposed secrets, server misconfiguration, information disclosure, client-side risks, supply chain exposure, and the security gaps common in AI-generated code: {categories} categories in total. With active probing enabled it also submits real values through discovered forms to test for SQL injection, reflected XSS, server-side template injection, OS command injection, and open redirects."
+    },
+    "injection": {
+      "q": "Does {app} test for SQL injection and XSS?",
+      "a": "Yes. Alongside the passive checks, {app} has an opt-in active-probing mode that submits real payloads through the forms and parameters it discovers and confirms reflected cross-site scripting (XSS), error-based SQL injection, server-side template injection (SSTI), OS command injection, and open redirects. Active probing is off by default and only runs against targets you explicitly authorize, so a standard scan stays passive and safe."
+    },
+    "api": {
+      "q": "Is there an API?",
+      "a": "Yes. Scans, bulk and crawl scans, scan history and report exports are available over REST with a bearer token, so a pipeline can start a scan and read the result. Webhooks and scheduled scans are set up in the app, and from then on they deliver results and re-scan on their own."
+    },
+    "agentic": {
+      "q": "Does {app} do AI pentesting?",
+      "a": "No, on purpose. URL scans are deterministic: the same URL produces the same finding IDs every run, which is what lets you fail a build on a specific ID and diff Tuesday's scan against Friday's. On URL scans a model is used to triage and explain findings, never to decide whether one exists. The one place a model does decide is the optional AI code review on GitHub repo scans, and those findings are labelled \"AI code review\" with a confidence score. Active probing, where {app} does send real payloads, is opt-in and only runs against domains you have proven you own. If you want an agent that autonomously exploits a live target and writes the report, that is a different product and this is not trying to be it."
+    }
+  },
+  "cta": {
+    "signedInHeading": "Back to the scanner",
+    "signedInBody": "Your history, saved scans, API keys, and scheduled runs are all one click away.",
+    "goDashboard": "Go to Dashboard",
+    "heading": "Paste a URL and see what comes back",
+    "bodyBilling": "{scans, plural, one {# scan} other {# scans}} a day on the free tier, no card.",
+    "bodyBillingDemo": "{scans, plural, one {# scan} other {# scans}} a day on the free tier, no card. The demo needs no account at all.",
+    "bodyNoBilling": "No card, no limit on this deployment.",
+    "bodyNoBillingDemo": "No card, no limit on this deployment. The demo needs no account at all.",
+    "createAccount": "Create a free account",
+    "tryDemo": "Try the demo first"
+  },
+  "socialPrompt": {
+    "aria": "Follow {app}",
+    "dismiss": "Dismiss follow prompt",
+    "title": "New checks ship most weeks",
+    "body": "Every release gets written up in plain English, including the bugs we found in our own scanner. Follow wherever you already read things.",
+    "changelog": "Read the changelog"
+  }
+}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { SocialLinks } from "@/components/shared/social-links";
 import { APP_NAME, ROUTES, SOCIAL_LINKS } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
@@ -31,6 +32,7 @@ const REVEAL_AT = 0.45;
  * self-hoster gets no empty box.
  */
 export function LandingSocialPrompt() {
+  const t = useTranslations("landing");
   const [visible, setVisible] = useState(false);
   const [entered, setEntered] = useState(false);
 
@@ -92,7 +94,7 @@ export function LandingSocialPrompt() {
 
   return (
     <aside
-      aria-label={`Follow ${APP_NAME}`}
+      aria-label={t("socialPrompt.aria", { app: APP_NAME })}
       // Sits above the cookie notice rather than under it: that bar publishes
       // its real height as --vr-cookie-h precisely so fixed bottom elements
       // stop guessing. z-40 keeps it under the notice's z-60, which is the
@@ -109,18 +111,17 @@ export function LandingSocialPrompt() {
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Dismiss follow prompt"
+        aria-label={t("socialPrompt.dismiss")}
         className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>
 
       <p className="pr-8 text-sm font-medium text-foreground">
-        New checks ship most weeks
+        {t("socialPrompt.title")}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
-        Every release gets written up in plain English, including the bugs we
-        found in our own scanner. Follow wherever you already read things.
+        {t("socialPrompt.body")}
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-1">
@@ -135,7 +136,7 @@ export function LandingSocialPrompt() {
         className="mt-0.5 -mb-1.5 inline-block rounded-sm py-1.5 text-sm text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         onClick={dismiss}
       >
-        Read the changelog
+        {t("socialPrompt.changelog")}
       </Link>
     </aside>
   );

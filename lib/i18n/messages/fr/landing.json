@@ -1,1 +1,285 @@
-{}
+{
+  "hero": {
+    "title": "Analysez la sécurité de n'importe quel site.",
+    "lede": "Collez une URL. {checks} vérifications s'exécutent depuis nos serveurs et reviennent avec la preuve derrière chaque résultat et le correctif pour votre stack.",
+    "fieldLabel": "Site web à analyser",
+    "placeholder": "yoursite.com",
+    "submit": "Analyser",
+    "submitSignedIn": "Aller au tableau de bord",
+    "signedIn": "Vous êtes connecté. <open>Ouvrir l'analyseur</open>.",
+    "signedInDemo": "Vous êtes connecté. <open>Ouvrir l'analyseur</open> ou <demo>essayer la démo</demo>.",
+    "demoNoAccount": "La démo ne demande aucun compte. Ou <signup>créez-en un gratuit</signup>.",
+    "freeNoCard": "Gratuit, sans carte.",
+    "statChecks": "vérifications",
+    "statCategories": "catégories",
+    "statSelfHostable": "auto-hébergeable"
+  },
+  "sample": {
+    "title": "HTTP Strict Transport Security absent",
+    "summary": "Aucun en-tête Strict-Transport-Security dans la réponse.",
+    "category": "En-têtes"
+  },
+  "heroCard": {
+    "aria": "Exemple de résultat pour {host}",
+    "fixFor": "Le correctif, pour nginx"
+  },
+  "readout": {
+    "present": "présent",
+    "missing": "absent",
+    "missingSecure": "indicateur Secure absent",
+    "p1": "Six lignes sur {checks} vérifications. La même requête note le certificat et la négociation TLS, lit SPF, DKIM et DMARC, contrôle chaque attribut de cookie et fouille ce que la page livre à la recherche de secrets exposés.",
+    "p2": "Les vérificateurs d'en-têtes gratuits vous donnent une note et s'arrêtent là. Ici, vous obtenez la règle qui s'est déclenchée, les octets sur lesquels elle s'est déclenchée, et le correctif. Tout le moteur est en GPL-3.0 dans le dépôt public : vous pouvez lire chaque vérification ou faire tourner l'ensemble vous-même."
+  },
+  "finding": {
+    "heading": "Voici un résultat, en entier",
+    "p1": "Rien n'est résumé à votre place. Vous obtenez la réponse que nous avons vue, la raison pour laquelle elle pose problème, et le changement de configuration qui la corrige.",
+    "p2": "Les identifiants de résultat sont stables. Mettez <code>{id}</code> dans une description de PR, un ticket ou une barrière de CI, et il renvoie encore à la même vérification le mois prochain.",
+    "seeReport": "Voir un rapport complet",
+    "description": "Aucun en-tête <code>{header}</code> dans la réponse. Les navigateurs ne reçoivent aucune consigne de rester en HTTPS, donc la première requête de chaque session peut être rétrogradée.",
+    "metaCategory": "Catégorie",
+    "metaCheckId": "ID de vérification",
+    "metaSeverity": "Gravité",
+    "evidence": "Preuve",
+    "fix": "Correctif"
+  },
+  "howItWorks": {
+    "heading": "Ce qui se passe vraiment quand vous lancez l'analyse",
+    "p1": "La requête part de nos serveurs, pas de votre navigateur. Pas de cookies de session, pas de VPN, pas de proxy d'entreprise sur le trajet. Ce qui revient est ce que voit un inconnu non authentifié sur internet, ce qui est souvent exactement ce que vous vouliez savoir.",
+    "p2": "De là, la réponse se répartit entre {categories} modules indépendants en même temps. L'un lit les en-têtes. L'un termine la négociation TLS et examine la chaîne de certificats. L'un résout le DNS et vérifie SPF, DMARC et CAA. L'un parcourt le HTML et le JavaScript lié à la recherche de clés que personne ne voulait livrer. Aucun n'attend les autres.",
+    "pullquote": "Aucun modèle ne décide de votre gravité. La même URL produit les mêmes identifiants de résultat et les mêmes notes à chaque exécution, et c'est la seule raison pour laquelle une comparaison entre deux analyses a un sens.",
+    "detailSummary": "Preuves et durée",
+    "p3": "Chaque résultat porte la preuve brute dont il est tiré, pour que vous puissiez vérifier notre travail au lieu de nous croire sur parole. Si vous contestez un verdict, l'ID de vérification vous dit exactement quelle règle s'est déclenchée, et la règle est dans le dépôt public.",
+    "p4": "La durée d'une analyse dépend de la cible. Un DNS lent ou une longue chaîne de certificats donne le rythme, et le rapport vous indique le temps pris par la vôtre."
+  },
+  "features": {
+    "headline": "Lancez-la deux fois, obtenez deux fois la même réponse",
+    "p1": "Chaque vérification est déterministe. Même URL, mêmes identifiants de résultat, mêmes gravités, mêmes preuves. Aucun modèle ne siège dans le chemin de détection pour décider aujourd'hui qu'un point est moyen alors qu'il était faible hier.",
+    "p2": "C'est ce qui rend lisible la comparaison entre mardi et vendredi, et ce qui vous permet de faire échouer un build sur un ID précis sans courir après de fausses alertes une semaine sur deux.",
+    "install": {
+      "title": "Rien à installer",
+      "desc": "Pas d'agent, pas de conteneur sidecar, pas de YAML. L'analyseur tourne sur notre infrastructure contre une URL que vous lui donnez. Une extension de navigateur existe si vous en voulez une, mais rien n'a besoin d'être installé."
+    },
+    "fixes": {
+      "title": "Des correctifs, pas des sermons",
+      "desc": "Chaque résultat vient avec des étapes de correction et un extrait copiable dans le langage dont le correctif a besoin : configuration serveur pour un en-tête, code pour un bug de code, un enregistrement pour le DNS. Copiez, déployez, relancez, regardez-le disparaître."
+    },
+    "audit": {
+      "title": "Le rapport que demande un auditeur",
+      "desc": "Exportez la même analyse en SARIF pour l'onglet Sécurité de GitHub, ou en table de correspondance avec PCI DSS, SOC 2, ISO 27001, ASVS, HIPAA et RGPD. Les deux sont dans l'offre gratuite, et la table indique quels résultats elle n'a pas pu rattacher plutôt que de les forcer dans un contrôle."
+    },
+    "api": {
+      "title": "L'interface n'a pas d'API spéciale",
+      "desc": "Le formulaire d'analyse appelle le même point d'accès que votre pipeline, et le rapport qu'il affiche est le JSON que ce point d'accès renvoie. Les webhooks et les analyses planifiées se configurent dans l'application."
+    }
+  },
+  "categories": {
+    "heading": "Toute la liste des vérifications",
+    "intro": "Chaque vérification est limitée aux types d'URL auxquels elle s'applique, donc un site statique n'est pas pénalisé pour l'absence d'un en-tête de limitation de débit d'API.",
+    "countLine": "<n>{checks}</n> vérifications dans {categories} catégories",
+    "browse": "Parcourir toutes les vérifications",
+    "caption": "Catégories de l'analyseur et nombre de vérifications dans chacune",
+    "colCategory": "Catégorie",
+    "colLooksAt": "Ce qu'elle examine",
+    "colChecks": "Vérifications",
+    "items": {
+      "headers": {
+        "label": "En-têtes",
+        "blurb": "CSP, HSTS, X-Frame-Options, politique de référent, politique de permissions."
+      },
+      "ssl": {
+        "label": "SSL",
+        "blurb": "Chaîne de certificats, algorithme de signature, émetteur, date d'expiration."
+      },
+      "tls": {
+        "label": "TLS",
+        "blurb": "Version du protocole, suite de chiffrement, négociation ALPN, agrafage OCSP."
+      },
+      "content": {
+        "label": "Contenu",
+        "blurb": "Points d'entrée XSS, paramètres réfléchis, redirections ouvertes, contenu mixte."
+      },
+      "cookies": {
+        "label": "Cookies",
+        "blurb": "Secure, HttpOnly, SameSite, portée, préfixes __Host- et __Secure-."
+      },
+      "configuration": {
+        "label": "Configuration",
+        "blurb": "Bannière du serveur, empreinte du framework, points d'accès de débogage exposés."
+      },
+      "information-disclosure": {
+        "label": "Fuite d'informations",
+        "blurb": "Source maps, fichiers .env, exposition de .git, traces d'appels dans les erreurs."
+      },
+      "dns": {
+        "label": "DNS",
+        "blurb": "DNSSEC, enregistrements CAA, CNAME orphelins, transferts de zone ouverts."
+      },
+      "email": {
+        "label": "E-mail",
+        "blurb": "Enregistrements MX, TLS SMTP, alignement SPF, surface d'usurpation."
+      },
+      "api": {
+        "label": "API",
+        "blurb": "Politique CORS, en-têtes de limitation de débit, introspection GraphQL, OpenAPI."
+      },
+      "code": {
+        "label": "Code",
+        "blurb": "Motifs JS en ligne, versions de bibliothèques vulnérables, jetons divulgués."
+      },
+      "secrets-extended": {
+        "label": "Secrets",
+        "blurb": "Clés AWS, Stripe, GitHub, OpenAI, chaînes génériques à forte entropie."
+      },
+      "vibe-code": {
+        "label": "Code IA",
+        "blurb": "Authentification factice, vérification TLS désactivée, cryptographie faible : les failles que livre le code généré."
+      },
+      "client-side": {
+        "label": "Côté client",
+        "blurb": "Points d'entrée XSS DOM, contrôles d'origine postMessage, unsafe-inline dans la CSP, pollution de prototype."
+      },
+      "supply-chain": {
+        "label": "Chaîne d'approvisionnement",
+        "blurb": "Fichiers de verrouillage exposés, manifestes de dépendances, artefacts de build, source maps."
+      },
+      "host-validation": {
+        "label": "Validation de l'hôte",
+        "blurb": "Redirections ouvertes, SSRF via l'en-tête Host, indices de prise de contrôle de sous-domaine."
+      },
+      "reputation": {
+        "label": "Réputation",
+        "blurb": "Consultation de Google Web Risk pour les listes de logiciels malveillants, d'hameçonnage et de logiciels indésirables."
+      },
+      "active-probes": {
+        "label": "Sondage actif",
+        "blurb": "Sur option uniquement : soumet de vraies valeurs via les formulaires découverts et signale XSS, injections SQL et de modèle, redirections ouvertes et CORS à partir de la seule réponse. Pas de détection aveugle ni temporelle."
+      }
+    }
+  },
+  "useCases": {
+    "heading": "Qui s'en sert vraiment",
+    "developers": {
+      "audience": "Développeurs",
+      "situation": "Vous voulez savoir si ce que vous venez de livrer a une faille évidente, avant que quelqu'un d'autre ne vous le dise.",
+      "detail": "Analysez une seule page pendant la relecture, citez l'ID du résultat dans la PR, collez le correctif dans votre configuration serveur et branchez le même point d'accès sur la CI avec un seul appel curl."
+    },
+    "security": {
+      "audience": "Équipes sécurité",
+      "situation": "Vous répondez de chaque domaine que possède l'entreprise, y compris les quatre dont personne ne se souvient.",
+      "detail": "Analysez un lot d'URL en une seule requête, {free} à la fois dans l'offre gratuite et jusqu'à {top} dans l'offre la plus haute, planifiez des exécutions récurrentes avec des alertes par webhook et distribuez des liens de partage qu'un non-ingénieur lit sans mode d'emploi."
+    },
+    "platform": {
+      "audience": "Plateforme et DevOps",
+      "situation": "Vous voulez une barrière de sécurité dans le pipeline qui ne devienne pas elle-même une infrastructure à maintenir.",
+      "detail": "Un seul point d'accès REST, un jeton Bearer, du JSON simple en retour. Rien à déployer à côté de votre application, des limites de débit qui tiennent dans un monorepo, et une voie d'auto-hébergement si le SaaS est exclu."
+    }
+  },
+  "apiExample": {
+    "heading": "Deux appels. Jeton Bearer. JSON en retour.",
+    "intro": "Le moteur derrière le tableau de bord lance une analyse sur <code>{path}</code> et répond avec un identifiant. Interrogez l'URL d'état et les résultats reviennent avec les mêmes ID, gravités et preuves que dans l'interface. Mettez-le dans une GitHub Action ou une tâche cron et cessez d'ouvrir le site pour vérifier.",
+    "authTerm": "Auth",
+    "authDef": "Jetons Bearer avec les portées scan:write, scan:read et scan:delete par clé, chiffrés au repos",
+    "bulkTerm": "Lot",
+    "bulkDef": "{path} accepte {free} URL par requête dans l'offre gratuite, {top} dans l'offre la plus haute",
+    "webhooksTerm": "Webhooks",
+    "webhooksDef": "Se déclenchent à la fin vers Slack, Discord ou votre propre gestionnaire",
+    "referenceTerm": "Référence",
+    "referenceDef": "Chaque champ et chaque ID de résultat est documenté",
+    "playgroundTerm": "Playground",
+    "playgroundDef": "Envoyez des appels réels dans le navigateur et copiez chacun en curl, Python, JavaScript, Go, PHP, Java, Ruby ou C#",
+    "tryPlayground": "Essayer dans le playground",
+    "readDocs": "Lire la documentation de l'API",
+    "copyAria": "Copier l'extrait {label}",
+    "copySnippetNoun": "Extrait {label}",
+    "copy": "Copier",
+    "copied": "Copié",
+    "show": "Afficher",
+    "hide": "Masquer"
+  },
+  "openSource": {
+    "heading": "Tout est à découvert",
+    "p1": "Chaque vérification, chaque route d'API et chaque écran du tableau de bord est dans le dépôt public sous GPL-3.0. Aucun moteur de détection fermé n'est greffé derrière la connexion. Ce qui tourne dans le SaaS, vous pouvez le faire tourner vous-même.",
+    "p2": "L'auto-hébergement tient en un Dockerfile et une chaîne de connexion Postgres, et la CI le vérifie à chaque build : elle construit l'image de production, la démarre sur une base vide et échoue si le schéma ne se met pas en place. Si vous contestez une note de gravité, ouvrez la vérification, discutez-la et envoyez une pull request.",
+    "selfHostGuide": "Guide d'auto-hébergement",
+    "alsoOn": "Aussi sur",
+    "licenseLabel": "Licence",
+    "stackLabel": "Stack",
+    "engineLabel": "Moteur de détection",
+    "engineValue": "Dans le dépôt, pas un binaire",
+    "trackerLabel": "Suivi des tickets",
+    "trackerValue": "Public, sur GitHub",
+    "auditsLabel": "Audits internes",
+    "auditsValue": "Versionnés dans le dépôt",
+    "checklistLabel": "Notre propre liste de durcissement",
+    "neverHeading": "Ce que nous ne gardons jamais",
+    "neverLoginLead": "L'identifiant avec lequel vous analysez.",
+    "neverLoginBody": "Une analyse authentifiée reçoit un nom d'utilisateur, un jeton ou un cookie dans la requête d'analyse elle-même. Il reste en mémoire le temps de cette seule analyse et n'est jamais écrit dans une base de données, une ligne de journal ou le résultat enregistré. Ce qui est consigné, c'est que l'analyse était authentifiée et par quelle méthode, jamais le secret. Il n'y a ici aucun coffre d'identifiants à pirater, et c'est aussi le compromis honnête : une analyse authentifiée, vous la lancez, vous ne la laissez pas tourner sur un calendrier.",
+    "neverAnalyticsLead": "Des statistiques sur vous.",
+    "neverAnalyticsBody": "Aucune télémétrie produit et aucun traceur tiers, ni dans l'application hébergée ni dans une copie que vous faites tourner vous-même."
+  },
+  "faq": {
+    "heading": "Les questions qu'on pose en premier",
+    "hint": "{count} au total. Touchez-en une pour l'ouvrir.",
+    "what": {
+      "q": "Qu'est-ce que {app} ?",
+      "a": "{app} est un analyseur de vulnérabilités web open source. Vous collez une URL et il exécute {checks} vérifications déterministes réparties en {categories} catégories depuis nos serveurs : en-têtes de sécurité, TLS et certificats, indicateurs de cookies, enregistrements DNS et e-mail, secrets exposés, mauvaise configuration du serveur, fuite d'informations, risques côté client et de chaîne d'approvisionnement, et les failles courantes du code généré par IA. Un mode de sondage actif, sur option, teste en plus l'injection SQL, le cross-site scripting (XSS), l'injection de modèle et l'injection de commandes. Chaque résultat arrive avec une gravité, la preuve tirée de la réponse et un correctif concret. Il est sous licence GPL-3.0 et peut être auto-hébergé."
+    },
+    "openSource": {
+      "q": "{app} est-il open source ?",
+      "a": "Oui. {app} est sous licence GPL-3.0 et tout le moteur de détection est dans le dépôt public : vous pouvez lire exactement ce que cherche chaque vérification et faire tourner tout l'analyseur vous-même, sans limite d'offre."
+    },
+    "free": {
+      "q": "L'utilisation est-elle gratuite ?",
+      "aLimited": "Oui. L'offre gratuite permet {scans, plural, one {# analyse} other {# analyses}} par jour sans carte et conserve les résultats {days, plural, one {# jour} other {# jours}}. Les offres payantes relèvent la limite quotidienne et allongent la conservation. Le moteur de détection est identique dans toutes les offres.",
+      "aUnlimitedHistory": "Oui. L'offre gratuite permet {scans, plural, one {# analyse} other {# analyses}} par jour sans carte et conserve chaque résultat, sans limite d'historique. Les offres payantes relèvent la limite quotidienne. Le moteur de détection est identique dans toutes les offres.",
+      "aNoBilling": "Oui. La facturation est désactivée sur ce déploiement, donc chaque compte a un accès complet à l'analyseur et à l'API."
+    },
+    "install": {
+      "q": "Dois-je installer quelque chose ?",
+      "a": "Non. Les analyses partent de nos serveurs contre une URL que vous fournissez : pas d'agent, pas de conteneur sidecar, et rien à déployer à côté de votre application. Une extension de navigateur facultative existe pour Chrome et Firefox si vous voulez analyser la page que vous regardez, mais rien n'est à installer pour utiliser le produit."
+    },
+    "duration": {
+      "q": "Combien de temps dure une analyse ?",
+      "a": "Cela dépend de la cible. Les vérifications s'exécutent en parallèle, donc un DNS lent ou une longue chaîne de certificats donne le rythme, et le rapport vous indique la durée de la vôtre. La même URL produit les mêmes identifiants de résultat à chaque fois, donc deux exécutions peuvent être comparées entre elles."
+    },
+    "selfHost": {
+      "q": "Puis-je l'auto-héberger ?",
+      "a": "Oui. L'ensemble est en GPL-3.0 et tourne sur votre propre infrastructure. Le guide d'auto-hébergement couvre le déploiement, la base de données et la configuration."
+    },
+    "checks": {
+      "q": "Que vérifie réellement l'analyseur ?",
+      "a": "En-têtes de sécurité, configuration TLS et des certificats, indicateurs de cookies, enregistrements DNS et e-mail, secrets exposés, mauvaise configuration du serveur, fuite d'informations, risques côté client, exposition de la chaîne d'approvisionnement, et les failles de sécurité courantes du code généré par IA : {categories} catégories au total. Avec le sondage actif, il soumet aussi de vraies valeurs via les formulaires découverts pour tester l'injection SQL, le XSS réfléchi, l'injection de modèle côté serveur, l'injection de commandes système et les redirections ouvertes."
+    },
+    "injection": {
+      "q": "{app} teste-t-il l'injection SQL et le XSS ?",
+      "a": "Oui. En plus des vérifications passives, {app} propose un mode de sondage actif, sur option, qui soumet de vraies charges via les formulaires et paramètres qu'il découvre et confirme le cross-site scripting (XSS) réfléchi, l'injection SQL basée sur les erreurs, l'injection de modèle côté serveur (SSTI), l'injection de commandes système et les redirections ouvertes. Le sondage actif est désactivé par défaut et ne s'exécute que contre les cibles que vous autorisez explicitement, donc une analyse standard reste passive et sûre."
+    },
+    "api": {
+      "q": "Y a-t-il une API ?",
+      "a": "Oui. Les analyses, les analyses en lot et par exploration, l'historique des analyses et les exports de rapports sont disponibles en REST avec un jeton Bearer, si bien qu'un pipeline peut lancer une analyse et lire le résultat. Les webhooks et les analyses planifiées se configurent dans l'application, puis ils livrent les résultats et relancent l'analyse d'eux-mêmes."
+    },
+    "agentic": {
+      "q": "{app} fait-il des pentests par IA ?",
+      "a": "Non, volontairement. Les analyses d'URL sont déterministes : la même URL produit les mêmes identifiants de résultat à chaque exécution, ce qui permet de faire échouer un build sur un ID précis et de comparer l'analyse de mardi à celle de vendredi. Sur les analyses d'URL, un modèle sert à trier et à expliquer les résultats, jamais à décider si l'un d'eux existe. Le seul endroit où un modèle décide vraiment est la revue de code par IA, facultative, sur les analyses de dépôts GitHub, et ces résultats sont étiquetés \"revue de code par IA\" avec un score de confiance. Le sondage actif, où {app} envoie de vraies charges, est facultatif et ne s'exécute que contre les domaines dont vous avez prouvé être le propriétaire. Si vous voulez un agent qui exploite seul une cible en ligne et rédige le rapport, c'est un autre produit et celui-ci ne cherche pas à l'être."
+    }
+  },
+  "cta": {
+    "signedInHeading": "Retour à l'analyseur",
+    "signedInBody": "Votre historique, vos analyses enregistrées, vos clés d'API et vos exécutions planifiées sont à un clic.",
+    "goDashboard": "Aller au tableau de bord",
+    "heading": "Collez une URL et voyez ce qui revient",
+    "bodyBilling": "{scans, plural, one {# analyse} other {# analyses}} par jour dans l'offre gratuite, sans carte.",
+    "bodyBillingDemo": "{scans, plural, one {# analyse} other {# analyses}} par jour dans l'offre gratuite, sans carte. La démo ne demande aucun compte.",
+    "bodyNoBilling": "Pas de carte, pas de limite sur ce déploiement.",
+    "bodyNoBillingDemo": "Pas de carte, pas de limite sur ce déploiement. La démo ne demande aucun compte.",
+    "createAccount": "Créer un compte gratuit",
+    "tryDemo": "Essayer d'abord la démo"
+  },
+  "socialPrompt": {
+    "aria": "Suivre {app}",
+    "dismiss": "Fermer l'invitation à suivre",
+    "title": "De nouvelles vérifications presque chaque semaine",
+    "body": "Chaque version est racontée en anglais courant, y compris les bugs que nous avons trouvés dans notre propre analyseur. Suivez-nous là où vous lisez déjà.",
+    "changelog": "Lire le journal des modifications"
+  }
+}

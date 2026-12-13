@@ -15,7 +15,6 @@ vi.mock("next-intl", async (importOriginal) =>
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { renderToStaticMarkup } from "react-dom/server";
 import { LandingReadout } from "@/components/landing/landing-readout";
 import { LandingSampleFinding } from "@/components/landing/landing-sample-finding";
 import { LandingHowItWorks } from "@/components/landing/landing-how-it-works";
@@ -28,6 +27,7 @@ import { LandingFaq } from "@/components/landing/landing-faq";
 import { LandingHeroCard } from "@/components/landing/landing-hero-card";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { getCategoryCounts } from "@/lib/scanner/registry";
+import { landingText, renderLanding } from "./_render";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -53,11 +53,15 @@ describe("hero", () => {
   const src = read("components/landing/landing-hero.tsx");
 
   it("is the scan field: headline, lede, field, button, and the three facts", () => {
-    expect(src).toContain("Scan any website for security issues.");
+    expect(landingText("en", "hero.title")).toBe(
+      "Scan any website for security issues.",
+    );
+    expect(src).toContain('t("hero.title")');
     expect(src).toContain("<form");
     expect(src).toContain('role="search"');
     expect(src).toContain("heroScanHref(");
-    expect(src).toContain("Website to scan");
+    expect(landingText("en", "hero.fieldLabel")).toBe("Website to scan");
+    expect(src).toContain('t("hero.fieldLabel")');
     // The facts: checks, categories, licence.
     expect(src).toContain("checkCount");
     expect(src).toContain("categoryCount");
@@ -65,7 +69,8 @@ describe("hero", () => {
   });
 
   it("gives a signed-in visitor Go to dashboard, and signed-out one the demo or signup", () => {
-    expect(src).toContain("Go to dashboard");
+    expect(landingText("en", "hero.submitSignedIn")).toBe("Go to dashboard");
+    expect(src).toContain('t("hero.submitSignedIn")');
     expect(src).toContain("isLoggedIn");
     expect(src).toContain("featureDemoMode");
     expect(src).toContain("ROUTES.DEMO");
@@ -74,7 +79,7 @@ describe("hero", () => {
 
   it("shows a real result card built from the shared sample finding", () => {
     expect(src).toContain("<LandingHeroCard");
-    const html = renderToStaticMarkup(<LandingHeroCard />);
+    const html = renderLanding(<LandingHeroCard />);
     expectAll(html, [
       "example.com",
       "Missing HTTP Strict Transport Security",
@@ -93,7 +98,7 @@ describe("hero", () => {
 
 describe("the sample terminal", () => {
   it("keeps the request, the headers present and missing, and the fix", () => {
-    const html = renderToStaticMarkup(<LandingReadout checkCount="855+" />);
+    const html = renderLanding(<LandingReadout checkCount="855+" />);
     expectAll(html, [
       "strict-transport-security",
       "content-security-policy",
@@ -109,7 +114,7 @@ describe("the sample terminal", () => {
 
 describe('"This is a finding, in full"', () => {
   it("keeps the finding with category, check id, severity, evidence and fix", () => {
-    const html = renderToStaticMarkup(<LandingSampleFinding />);
+    const html = renderLanding(<LandingSampleFinding />);
     expectAll(html, [
       "This is a finding, in full",
       "Category",
@@ -131,7 +136,7 @@ describe('"This is a finding, in full"', () => {
 
 describe("what happens when you hit scan", () => {
   it("keeps the prose and the pull-out, and the detail is in the HTML", () => {
-    const html = renderToStaticMarkup(<LandingHowItWorks categoryCount={18} />);
+    const html = renderLanding(<LandingHowItWorks categoryCount={18} />);
     expectAll(html, [
       "What actually happens when you hit scan",
       "The request leaves our servers, not your browser",
@@ -146,7 +151,7 @@ describe("what happens when you hit scan", () => {
 });
 
 describe("why it is different", () => {
-  const html = renderToStaticMarkup(<LandingFeatures />);
+  const html = renderLanding(<LandingFeatures />);
 
   it('keeps "Run it twice, get the same answer twice"', () => {
     expectAll(html, [
@@ -175,7 +180,7 @@ describe("why it is different", () => {
 });
 
 describe("the whole check list", () => {
-  const html = renderToStaticMarkup(<LandingCategories />);
+  const html = renderLanding(<LandingCategories />);
 
   it("lists every category with its count, in the phone list and the table", () => {
     const counts = getCategoryCounts();
@@ -207,7 +212,7 @@ describe("the whole check list", () => {
 
 describe("who actually runs this", () => {
   it("keeps developers, security teams, and platform and DevOps", () => {
-    const html = renderToStaticMarkup(<LandingUseCases />);
+    const html = renderLanding(<LandingUseCases />);
     expectAll(html, [
       "Developers",
       "Security teams",
@@ -222,7 +227,7 @@ describe("who actually runs this", () => {
 
 describe("the API", () => {
   it("keeps the samples, the five facts and both links", () => {
-    const html = renderToStaticMarkup(<LandingApiExample checkCount="855+" />);
+    const html = renderLanding(<LandingApiExample checkCount="855+" />);
     expectAll(html, [
       "request.sh",
       "response.json",
@@ -242,7 +247,7 @@ describe("the API", () => {
 
 describe("all in the open", () => {
   it("keeps the licence, stack, engine, tracker, audits, checklist, repo, guide and what we never keep", () => {
-    const html = renderToStaticMarkup(<LandingOpenSource />);
+    const html = renderLanding(<LandingOpenSource />);
     expectAll(html, [
       "It is all in the open",
       "License",
@@ -265,7 +270,7 @@ describe("questions people ask first", () => {
   const page = read("app/landing/page.tsx");
 
   it("renders each question as a collapsed <details> with its answer in the HTML", () => {
-    const html = renderToStaticMarkup(
+    const html = renderLanding(
       <LandingFaq
         items={[
           { question: "Is it free?", answer: "Yes, for 25 scans a day." },
@@ -279,20 +284,36 @@ describe("questions people ask first", () => {
   });
 
   it("still asks every one of the ten questions", () => {
-    for (const question of [
-      "What is ${APP_NAME}?",
-      "Is ${APP_NAME} open source?",
+    const asked = [
+      "What is VulnRadar?",
+      "Is VulnRadar open source?",
       "Is it free to use?",
       "Do I need to install anything?",
       "How long does a scan take?",
       "Can I self-host it?",
       "What does the scanner actually check?",
-      "Does ${APP_NAME} test for SQL injection and XSS?",
+      "Does VulnRadar test for SQL injection and XSS?",
       "Is there an API?",
-      "AGENTIC_PENTEST_FAQ",
-    ]) {
-      expect(page, question).toContain(question);
-    }
+      "Does VulnRadar do AI pentesting?",
+    ];
+    const keys = [
+      "faq.what.q",
+      "faq.openSource.q",
+      "faq.free.q",
+      "faq.install.q",
+      "faq.duration.q",
+      "faq.selfHost.q",
+      "faq.checks.q",
+      "faq.injection.q",
+      "faq.api.q",
+      "faq.agentic.q",
+    ];
+    keys.forEach((key, i) => {
+      expect(page, key).toContain(`"${key}"`);
+      expect(landingText("en", key).replace("{app}", "VulnRadar")).toBe(
+        asked[i],
+      );
+    });
   });
 });
 
@@ -325,10 +346,16 @@ describe("the page", () => {
 
   it("keeps the final call to action and its two paths", () => {
     const cta = read("components/landing/landing-cta.tsx");
-    expect(cta).toContain("Paste a URL and see what comes back");
-    expect(cta).toContain("Create a free account");
-    expect(cta).toContain("Try the demo first");
-    expect(cta).toContain("Back to the scanner");
+    const words = {
+      "cta.heading": "Paste a URL and see what comes back",
+      "cta.createAccount": "Create a free account",
+      "cta.tryDemo": "Try the demo first",
+      "cta.signedInHeading": "Back to the scanner",
+    };
+    for (const [key, english] of Object.entries(words)) {
+      expect(landingText("en", key)).toBe(english);
+      expect(cta).toContain(`"${key}"`);
+    }
   });
 
   it("does not repeat one section template: no icon-card grids, no arrow on a button", () => {

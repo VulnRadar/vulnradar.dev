@@ -74,6 +74,7 @@ describe("retention claims", () => {
       "app/pricing/page.tsx",
       "app/pricing/pricing-model-faq.ts",
       "app/landing/page.tsx",
+      "lib/i18n/messages/en/landing.json",
     ]) {
       const copy = copyOnly(read(file)).toLowerCase();
       expect(copy, `${file} promises a longer history`).not.toContain(
@@ -160,9 +161,13 @@ describe("self-audit fact on the landing page", () => {
     // audits/registry.json either: .dockerignore keeps audits/ out of the build
     // context, so importing it would break every image build.
     const source = read("components/landing/landing-open-source.tsx");
-    const fact = source.match(/label:\s*"Self-audits",\s*value:\s*"([^"]+)"/);
-    expect(fact, "the Self-audits fact changed shape").not.toBeNull();
-    expect(fact![1]).not.toMatch(/\d/);
+    const messages = JSON.parse(read("lib/i18n/messages/en/landing.json")) as {
+      openSource: Record<string, string>;
+    };
+    const fact = messages.openSource.auditsValue;
+    expect(fact, "the Self-audits fact is gone from the catalog").toBeTruthy();
+    expect(source).toContain('value: "auditsValue"');
+    expect(fact).not.toMatch(/\d/);
     expect(source).toContain("/tree/main/audits");
   });
 
@@ -182,6 +187,7 @@ describe("scan duration", () => {
       "app/landing/page.tsx",
       "components/landing/landing-hero.tsx",
       "components/landing/landing-how-it-works.tsx",
+      "lib/i18n/messages/en/landing.json",
     ]) {
       const copy = copyOnly(read(file)).replace(/\s+/g, " ");
       expect(copy, file).not.toMatch(/under (3|three) seconds/i);

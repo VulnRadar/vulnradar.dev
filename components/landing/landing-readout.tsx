@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   ResponseReadout,
   type ResponseReadoutRow,
@@ -12,9 +13,9 @@ interface LandingReadoutProps {
  * One illustrative pass of the header checks. Real header names, real
  * severities (pulled from lib/scanner/checks-data/headers.json), a generic
  * host, not the real scan target, so nothing here reads as a live claim
- * about a specific site.
+ * about a specific site. Each row's detail is a key under "readout".
  */
-const READOUT_ROWS: ResponseReadoutRow[] = [
+const READOUT_ROWS = [
   { header: "strict-transport-security", state: "pass", detail: "present" },
   {
     header: "content-security-policy",
@@ -32,7 +33,7 @@ const READOUT_ROWS: ResponseReadoutRow[] = [
   {
     header: "set-cookie",
     state: "warn",
-    detail: "missing Secure flag",
+    detail: "missingSecure",
     severity: "high",
   },
   {
@@ -41,7 +42,7 @@ const READOUT_ROWS: ResponseReadoutRow[] = [
     detail: "missing",
     severity: "low",
   },
-];
+] as const;
 
 /**
  * The terminal that used to sit in the hero, one step down now that the hero
@@ -49,6 +50,12 @@ const READOUT_ROWS: ResponseReadoutRow[] = [
  * lines are a sample of, and why this is not one of the free header checkers.
  */
 export function LandingReadout({ checkCount }: LandingReadoutProps) {
+  const t = useTranslations("landing");
+  const rows: ResponseReadoutRow[] = READOUT_ROWS.map((row) => ({
+    ...row,
+    detail: t(`readout.${row.detail}`),
+  }));
+
   return (
     <section className="tile-alt py-8 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -57,7 +64,7 @@ export function LandingReadout({ checkCount }: LandingReadoutProps) {
             <ResponseReadout
               size="lg"
               host="example.com"
-              rows={READOUT_ROWS}
+              rows={rows}
               leadCheckId="csp-missing"
               className="shadow-xs shadow-black/5 dark:shadow-black/20"
             />
@@ -65,18 +72,8 @@ export function LandingReadout({ checkCount }: LandingReadoutProps) {
           {/* Naming the breadth is both accurate and the stronger claim: the
               free tools this competes with each cover one slice of it. */}
           <div className="max-w-[62ch] space-y-3.5 text-[15px] leading-relaxed text-muted-foreground sm:text-base">
-            <p>
-              Six lines out of {checkCount} checks. The same request grades the
-              certificate and the TLS handshake, reads SPF, DKIM and DMARC,
-              checks every cookie attribute, and looks through what the page
-              ships for exposed secrets.
-            </p>
-            <p>
-              The free header checkers give you a letter grade and stop. This
-              gives you the rule that fired, the bytes it fired on, and the fix.
-              The whole engine is GPL-3.0 in the public repo, so you can read
-              every check or run the lot yourself.
-            </p>
+            <p>{t("readout.p1", { checks: checkCount })}</p>
+            <p>{t("readout.p2")}</p>
           </div>
         </div>
       </div>

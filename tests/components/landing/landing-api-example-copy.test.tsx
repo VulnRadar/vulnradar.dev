@@ -23,8 +23,12 @@ describe("landing-api-example copy buttons", () => {
     expect(src).not.toContain("setTimeout");
   });
 
-  it("keep a static accessible name", () => {
-    expect(src).toContain("aria-label={`Copy ${label} snippet`}");
+  it("keep a static accessible name, from the catalog", () => {
+    expect(src).toContain('aria-label={t("apiExample.copyAria", { label })}');
     expect(src).not.toMatch(/snippet copied/);
+  });
+
+  it("announce the copy with the translated noun", () => {
+    expect(src).toContain('noun={t("apiExample.copySnippetNoun", { label })}');
   });
 });

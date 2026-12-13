@@ -77,11 +77,11 @@ describe("landing social prompt", () => {
 
   it("can be closed by keyboard as well as by pointer", () => {
     expect(COMPONENT).toContain('event.key === "Escape"');
-    expect(COMPONENT).toMatch(/aria-label="Dismiss[^"]*"/);
+    expect(COMPONENT).toContain('aria-label={t("socialPrompt.dismiss")}');
   });
 
   it("names itself for a screen reader without hardcoding the product name", () => {
-    expect(COMPONENT).toContain("aria-label={`Follow ${APP_NAME}`}");
+    expect(COMPONENT).toContain('t("socialPrompt.aria", { app: APP_NAME })');
   });
 
   it("does not animate for someone who asked it not to", () => {

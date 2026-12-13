@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/ui/utils";
 import { ROUTES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
@@ -26,6 +28,8 @@ const fineLink =
  * picture. Where the field goes is decided in hero-scan.ts.
  */
 export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
+  const t = useTranslations("landing");
+  const locale = useLocale();
   const { me } = useAuth();
   const router = useRouter();
   // Read without `loaded`: the pre-fetch value is the build-time FEATURES
@@ -42,9 +46,9 @@ export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
   }
 
   const stats: [string, string][] = [
-    [checkCount, "checks"],
-    [String(categoryCount), "categories"],
-    ["GPL-3.0", "self-hostable"],
+    [checkCount, t("hero.statChecks")],
+    [String(categoryCount), t("hero.statCategories")],
+    ["GPL-3.0", t("hero.statSelfHostable")],
   ];
 
   return (
@@ -52,13 +56,22 @@ export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-14">
           <div>
-            <h1 className="max-w-[14ch] text-4xl font-semibold leading-[1.06] tracking-tight text-balance sm:text-5xl lg:text-[3.25rem]">
-              Scan any website for security issues.
+            {/* The 14ch measure is tuned to the English line breaks. German
+                compounds are longer than that on their own and Japanese has
+                no spaces to break at, so every other language gets a wider
+                measure and may break inside a word. */}
+            <h1
+              className={cn(
+                "text-4xl font-semibold leading-[1.06] tracking-tight text-balance sm:text-5xl lg:text-[3.25rem]",
+                locale === "en"
+                  ? "max-w-[14ch]"
+                  : "max-w-[24ch] break-words hyphens-auto",
+              )}
+            >
+              {t("hero.title")}
             </h1>
             <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
-              Paste a URL. {checkCount} checks run from our servers and come
-              back with the evidence behind each finding and the fix for your
-              stack.
+              {t("hero.lede", { checks: checkCount })}
             </p>
 
             <form
@@ -71,7 +84,7 @@ export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
                   aria-hidden="true"
                   className="h-4 w-4 shrink-0 text-muted-foreground"
                 />
-                <span className="sr-only">Website to scan</span>
+                <span className="sr-only">{t("hero.fieldLabel")}</span>
                 <input
                   type="text"
                   inputMode="url"
@@ -81,7 +94,7 @@ export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
                   maxLength={HERO_URL_MAX_LENGTH}
                   value={url}
                   onChange={(event) => setUrl(event.target.value)}
-                  placeholder="yoursite.com"
+                  placeholder={t("hero.placeholder")}
                   className="h-11 min-w-0 flex-1 bg-transparent text-base placeholder:text-muted-foreground focus-visible:outline-hidden sm:text-sm"
                 />
               </label>
@@ -91,39 +104,36 @@ export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
                 shape="pill"
                 className="h-11 px-6"
               >
-                {isLoggedIn ? "Go to dashboard" : "Scan it"}
+                {isLoggedIn ? t("hero.submitSignedIn") : t("hero.submit")}
               </Button>
             </form>
 
             <p className="mt-3 text-sm text-muted-foreground">
-              {isLoggedIn ? (
-                <>
-                  You are signed in.{" "}
-                  <Link href={ROUTES.DASHBOARD} className={fineLink}>
-                    Open the scanner
-                  </Link>
-                  {featureDemoMode && (
-                    <>
-                      {" "}
-                      or{" "}
-                      <Link href={ROUTES.DEMO} className={fineLink}>
-                        try the demo
-                      </Link>
-                    </>
-                  )}
-                  .
-                </>
-              ) : featureDemoMode ? (
-                <>
-                  The demo needs no account. Or{" "}
-                  <Link href={ROUTES.SIGNUP} className={fineLink}>
-                    create a free one
-                  </Link>
-                  .
-                </>
-              ) : (
-                <>Free, no card.</>
-              )}
+              {isLoggedIn
+                ? t.rich(
+                    featureDemoMode ? "hero.signedInDemo" : "hero.signedIn",
+                    {
+                      open: (chunks) => (
+                        <Link href={ROUTES.DASHBOARD} className={fineLink}>
+                          {chunks}
+                        </Link>
+                      ),
+                      demo: (chunks) => (
+                        <Link href={ROUTES.DEMO} className={fineLink}>
+                          {chunks}
+                        </Link>
+                      ),
+                    },
+                  )
+                : featureDemoMode
+                  ? t.rich("hero.demoNoAccount", {
+                      signup: (chunks) => (
+                        <Link href={ROUTES.SIGNUP} className={fineLink}>
+                          {chunks}
+                        </Link>
+                      ),
+                    })
+                  : t("hero.freeNoCard")}
             </p>
 
             <dl className="mt-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 sm:mt-9">

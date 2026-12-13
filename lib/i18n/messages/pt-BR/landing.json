@@ -1,1 +1,285 @@
-{}
+{
+  "hero": {
+    "title": "Escaneie qualquer site em busca de falhas de segurança.",
+    "lede": "Cole uma URL. {checks} verificações rodam nos nossos servidores e voltam com a evidência de cada resultado e a correção para a sua stack.",
+    "fieldLabel": "Site a escanear",
+    "placeholder": "yoursite.com",
+    "submit": "Escanear",
+    "submitSignedIn": "Ir para o painel",
+    "signedIn": "Você está conectado. <open>Abrir o scanner</open>.",
+    "signedInDemo": "Você está conectado. <open>Abrir o scanner</open> ou <demo>testar a demo</demo>.",
+    "demoNoAccount": "A demo não precisa de conta. Ou <signup>crie uma grátis</signup>.",
+    "freeNoCard": "Grátis, sem cartão.",
+    "statChecks": "verificações",
+    "statCategories": "categorias",
+    "statSelfHostable": "auto-hospedável"
+  },
+  "sample": {
+    "title": "HTTP Strict Transport Security ausente",
+    "summary": "A resposta não traz o cabeçalho Strict-Transport-Security.",
+    "category": "Cabeçalhos"
+  },
+  "heroCard": {
+    "aria": "Resultado de exemplo para {host}",
+    "fixFor": "A correção, para nginx"
+  },
+  "readout": {
+    "present": "presente",
+    "missing": "ausente",
+    "missingSecure": "flag Secure ausente",
+    "p1": "Seis linhas de {checks} verificações. A mesma requisição avalia o certificado e o handshake TLS, lê SPF, DKIM e DMARC, confere cada atributo de cookie e vasculha o que a página entrega atrás de segredos expostos.",
+    "p2": "Os verificadores de cabeçalhos gratuitos dão uma nota e param por aí. Aqui você recebe a regra que disparou, os bytes em que ela disparou e a correção. O motor inteiro é GPL-3.0 no repositório público, então você pode ler cada verificação ou rodar tudo por conta própria."
+  },
+  "finding": {
+    "heading": "Este é um resultado, completo",
+    "p1": "Nada é resumido por você. Você recebe a resposta que vimos, o motivo de ela ser um problema e a mudança de configuração que resolve.",
+    "p2": "Os IDs de resultado são estáveis. Coloque <code>{id}</code> na descrição de um PR, num ticket ou num gate de CI e ele continua apontando para a mesma verificação no mês que vem.",
+    "seeReport": "Ver um relatório completo",
+    "description": "A resposta não traz o cabeçalho <code>{header}</code>. Os navegadores não recebem nenhuma instrução para ficar em HTTPS, então a primeira requisição de cada sessão pode ser rebaixada.",
+    "metaCategory": "Categoria",
+    "metaCheckId": "ID da verificação",
+    "metaSeverity": "Gravidade",
+    "evidence": "Evidência",
+    "fix": "Correção"
+  },
+  "howItWorks": {
+    "heading": "O que realmente acontece quando você clica em escanear",
+    "p1": "A requisição sai dos nossos servidores, não do seu navegador. Sem cookies de sessão, sem VPN, sem proxy corporativo no caminho. O que volta é o que um desconhecido não autenticado na internet enxerga, que costuma ser exatamente o que você queria saber.",
+    "p2": "Dali, a resposta se espalha por {categories} módulos independentes ao mesmo tempo. Um lê os cabeçalhos. Outro conclui o handshake TLS e examina a cadeia de certificados. Outro resolve o DNS e verifica SPF, DMARC e CAA. Outro percorre o HTML e o JavaScript vinculado atrás de chaves que ninguém queria publicar. Nenhum espera pelos outros.",
+    "pullquote": "Nenhum modelo decide a sua gravidade. A mesma URL produz os mesmos IDs de resultado e as mesmas classificações a cada execução, e essa é a única razão para uma comparação entre dois scans significar alguma coisa.",
+    "detailSummary": "Evidência e tempo",
+    "p3": "Cada resultado carrega a evidência bruta de onde saiu, para você conferir o nosso trabalho em vez de acreditar na palavra. Se discordar de uma decisão, o ID da verificação diz exatamente qual regra disparou, e a regra está no repositório público.",
+    "p4": "Quanto um scan demora depende do alvo. DNS lento ou uma cadeia de certificados longa dita o ritmo, e o relatório informa quanto o seu levou."
+  },
+  "features": {
+    "headline": "Rode duas vezes, receba a mesma resposta duas vezes",
+    "p1": "Toda verificação é determinística. Mesma URL, mesmos IDs de resultado, mesmas gravidades, mesma evidência. Não há nenhum modelo no caminho de detecção decidindo hoje que algo é médio quando ontem era baixo.",
+    "p2": "É isso que torna legível a diferença entre terça e sexta, e é o que permite quebrar um build por um ID específico sem correr atrás de falso alarme a cada duas semanas.",
+    "install": {
+      "title": "Nada para instalar",
+      "desc": "Sem agente, sem contêiner sidecar, sem YAML. O scanner roda na nossa infraestrutura contra a URL que você informa. Existe uma extensão de navegador se você quiser, mas nada precisa ser instalado."
+    },
+    "fixes": {
+      "title": "Correções, não sermões",
+      "desc": "Cada resultado vem com passos de correção e um trecho copiável na linguagem que a correção exige: configuração de servidor para um cabeçalho, código para um bug de código, um registro para o DNS. Copie, publique, escaneie de novo e veja sumir."
+    },
+    "audit": {
+      "title": "O relatório que o auditor pede",
+      "desc": "Exporte o mesmo scan como SARIF para a aba de segurança do GitHub, ou como uma tabela de correspondência com PCI DSS, SOC 2, ISO 27001, ASVS, HIPAA e GDPR. Os dois no plano grátis, e a tabela diz quais resultados não conseguiu mapear em vez de forçá-los num controle."
+    },
+    "api": {
+      "title": "A interface não tem uma API especial",
+      "desc": "O formulário de scan chama o mesmo endpoint que o seu pipeline, e o relatório que ele mostra é o JSON que esse endpoint devolve. Webhooks e scans agendados são configurados no app."
+    }
+  },
+  "categories": {
+    "heading": "A lista completa de verificações",
+    "intro": "Cada verificação só vale para os tipos de URL a que se aplica, então um site estático não perde pontos por não ter um cabeçalho de limite de requisições de API.",
+    "countLine": "<n>{checks}</n> verificações em {categories} categorias",
+    "browse": "Ver todas as verificações",
+    "caption": "Categorias do scanner e quantas verificações cada uma contém",
+    "colCategory": "Categoria",
+    "colLooksAt": "O que examina",
+    "colChecks": "Verificações",
+    "items": {
+      "headers": {
+        "label": "Cabeçalhos",
+        "blurb": "CSP, HSTS, X-Frame-Options, política de referrer, política de permissões."
+      },
+      "ssl": {
+        "label": "SSL",
+        "blurb": "Cadeia de certificados, algoritmo de assinatura, emissor, data de expiração."
+      },
+      "tls": {
+        "label": "TLS",
+        "blurb": "Versão do protocolo, suíte de cifras, negociação ALPN, OCSP stapling."
+      },
+      "content": {
+        "label": "Conteúdo",
+        "blurb": "Sinks de XSS, parâmetros refletidos, redirecionamentos abertos, conteúdo misto."
+      },
+      "cookies": {
+        "label": "Cookies",
+        "blurb": "Secure, HttpOnly, SameSite, escopo, prefixos __Host- e __Secure-."
+      },
+      "configuration": {
+        "label": "Configuração",
+        "blurb": "Banner do servidor, impressão digital do framework, endpoints de depuração expostos."
+      },
+      "information-disclosure": {
+        "label": "Vazamento de informação",
+        "blurb": "Source maps, arquivos .env, exposição do .git, stack traces em erros."
+      },
+      "dns": {
+        "label": "DNS",
+        "blurb": "DNSSEC, registros CAA, CNAMEs pendentes, transferências de zona abertas."
+      },
+      "email": {
+        "label": "E-mail",
+        "blurb": "Registros MX, TLS do SMTP, alinhamento SPF, superfície de falsificação."
+      },
+      "api": {
+        "label": "API",
+        "blurb": "Política CORS, cabeçalhos de limite de requisições, introspecção de GraphQL, OpenAPI."
+      },
+      "code": {
+        "label": "Código",
+        "blurb": "Padrões de JS inline, versões vulneráveis de bibliotecas, tokens vazados."
+      },
+      "secrets-extended": {
+        "label": "Segredos",
+        "blurb": "Chaves da AWS, Stripe, GitHub, OpenAI, strings genéricas de alta entropia."
+      },
+      "vibe-code": {
+        "label": "Código de IA",
+        "blurb": "Autenticação de mentira, verificação TLS desativada, criptografia fraca: as falhas com que o código gerado sai."
+      },
+      "client-side": {
+        "label": "Lado do cliente",
+        "blurb": "Sinks de XSS no DOM, checagens de origem em postMessage, unsafe-inline na CSP, poluição de protótipo."
+      },
+      "supply-chain": {
+        "label": "Cadeia de suprimentos",
+        "blurb": "Arquivos de lock expostos, manifestos de dependências, artefatos de build, source maps."
+      },
+      "host-validation": {
+        "label": "Validação do host",
+        "blurb": "Redirecionamentos abertos, SSRF pelo cabeçalho Host, sinais de tomada de subdomínio."
+      },
+      "reputation": {
+        "label": "Reputação",
+        "blurb": "Consulta ao Google Web Risk por listagens conhecidas de malware, phishing e software indesejado."
+      },
+      "active-probes": {
+        "label": "Sondagem ativa",
+        "blurb": "Somente por opção: envia valores reais pelos formulários descobertos e aponta XSS, injeção de SQL e de template, redirecionamentos abertos e CORS a partir da própria resposta. Sem detecção cega ou baseada em tempo."
+      }
+    }
+  },
+  "useCases": {
+    "heading": "Quem realmente usa isto",
+    "developers": {
+      "audience": "Desenvolvedores",
+      "situation": "Você quer saber se o que acabou de publicar tem um buraco óbvio, antes que outra pessoa conte.",
+      "detail": "Escaneie uma única página durante a revisão, cite o ID do resultado no PR, cole a correção na configuração do servidor e ligue o mesmo endpoint à CI com uma chamada curl."
+    },
+    "security": {
+      "audience": "Times de segurança",
+      "situation": "Você responde por todos os domínios da empresa, inclusive os quatro de que ninguém se lembra.",
+      "detail": "Escaneie um lote de URLs numa só requisição, {free} por vez no plano grátis e até {top} no plano mais alto, agende execuções recorrentes com alertas por webhook e distribua links de compartilhamento que quem não é engenheiro lê sem explicação."
+    },
+    "platform": {
+      "audience": "Plataforma e DevOps",
+      "situation": "Você quer um gate de segurança no pipeline que não vire mais uma peça de infraestrutura para manter.",
+      "detail": "Um endpoint REST, token Bearer, JSON simples na volta. Nada para publicar ao lado do seu app, limites de requisições que aguentam um monorepo e um caminho de auto-hospedagem se o SaaS estiver fora de cogitação."
+    }
+  },
+  "apiExample": {
+    "heading": "Duas chamadas. Token Bearer. JSON na volta.",
+    "intro": "O motor por trás do painel inicia um scan em <code>{path}</code> e responde com um id. Consulte a URL de status e os resultados voltam com os mesmos IDs, gravidades e evidências que você vê na interface. Coloque numa GitHub Action ou num cron e pare de abrir o site para conferir.",
+    "authTerm": "Auth",
+    "authDef": "Tokens Bearer com os escopos scan:write, scan:read e scan:delete por chave, criptografados em repouso",
+    "bulkTerm": "Lote",
+    "bulkDef": "{path} aceita {free} URLs por requisição no plano grátis e {top} no plano mais alto",
+    "webhooksTerm": "Webhooks",
+    "webhooksDef": "Disparam ao concluir para o Slack, o Discord ou o seu próprio handler",
+    "referenceTerm": "Referência",
+    "referenceDef": "Cada campo e cada ID de resultado está documentado",
+    "playgroundTerm": "Playground",
+    "playgroundDef": "Envie chamadas reais no navegador e copie cada uma como curl, Python, JavaScript, Go, PHP, Java, Ruby ou C#",
+    "tryPlayground": "Testar no playground",
+    "readDocs": "Ler a documentação da API",
+    "copyAria": "Copiar o trecho {label}",
+    "copySnippetNoun": "Trecho {label}",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "show": "Mostrar",
+    "hide": "Ocultar"
+  },
+  "openSource": {
+    "heading": "Tudo está às claras",
+    "p1": "Cada verificação, cada rota de API e cada tela do painel está no repositório público sob GPL-3.0. Não há motor de detecção fechado escondido atrás do login. O que roda no SaaS é o que você pode rodar por conta própria.",
+    "p2": "Auto-hospedar é um Dockerfile e uma string de conexão do Postgres, e a CI confere isso a cada build: ela monta a imagem de produção, sobe contra um banco vazio e falha se o schema não levantar. Se você discorda de uma gravidade, abra a verificação, conteste e mande um pull request.",
+    "selfHostGuide": "Guia de auto-hospedagem",
+    "alsoOn": "Também em",
+    "licenseLabel": "Licença",
+    "stackLabel": "Stack",
+    "engineLabel": "Motor de detecção",
+    "engineValue": "No repositório, não num binário",
+    "trackerLabel": "Rastreador de issues",
+    "trackerValue": "Público, no GitHub",
+    "auditsLabel": "Autoauditorias",
+    "auditsValue": "Versionadas no repositório",
+    "checklistLabel": "Nossa própria lista de hardening",
+    "neverHeading": "O que nunca guardamos",
+    "neverLoginLead": "O login com que você escaneia.",
+    "neverLoginBody": "Um scan autenticado recebe usuário, token ou cookie na própria requisição de scan. Ele fica na memória durante esse único scan e nunca é gravado em banco de dados, em linha de log nem no resultado salvo. O que fica registrado é que o scan foi autenticado e por qual método, nunca o material. Não existe aqui um cofre de credenciais para invadir, e essa também é a troca honesta: um scan autenticado é algo que você executa, não algo que se deixa num agendamento.",
+    "neverAnalyticsLead": "Analytics sobre você.",
+    "neverAnalyticsBody": "Sem telemetria de produto e sem rastreadores de terceiros, nem no app hospedado nem numa cópia que você rode por conta própria."
+  },
+  "faq": {
+    "heading": "As perguntas que fazem primeiro",
+    "hint": "{count} no total. Toque numa para abri-la.",
+    "what": {
+      "q": "O que é o {app}?",
+      "a": "O {app} é um scanner de vulnerabilidades web de código aberto. Você cola uma URL e ele roda {checks} verificações determinísticas em {categories} categorias a partir dos nossos servidores: cabeçalhos de segurança, TLS e certificados, flags de cookies, registros de DNS e e-mail, segredos expostos, má configuração de servidor, vazamento de informação, riscos do lado do cliente e da cadeia de suprimentos, e as falhas comuns em código gerado por IA. Um modo opcional de sondagem ativa testa ainda injeção de SQL, cross-site scripting (XSS), injeção de template e injeção de comandos. Cada resultado volta com gravidade, a evidência da resposta e uma correção concreta. É licenciado sob GPL-3.0 e pode ser auto-hospedado."
+    },
+    "openSource": {
+      "q": "O {app} é de código aberto?",
+      "a": "Sim. O {app} é licenciado sob GPL-3.0 e todo o motor de detecção está no repositório público, então você lê exatamente o que cada verificação procura e roda o scanner inteiro por conta própria, sem limites de plano."
+    },
+    "free": {
+      "q": "É grátis?",
+      "aLimited": "Sim. O plano grátis roda {scans, plural, one {# scan} other {# scans}} por dia sem cartão e guarda os resultados por {days, plural, one {# dia} other {# dias}}. Os planos pagos aumentam o limite diário e ampliam a retenção. O motor de detecção é idêntico em todos os planos.",
+      "aUnlimitedHistory": "Sim. O plano grátis roda {scans, plural, one {# scan} other {# scans}} por dia sem cartão e guarda todos os resultados, sem limite de histórico. Os planos pagos aumentam o limite diário. O motor de detecção é idêntico em todos os planos.",
+      "aNoBilling": "Sim. A cobrança está desativada nesta instalação, então toda conta tem acesso completo ao scanner e à API."
+    },
+    "install": {
+      "q": "Preciso instalar alguma coisa?",
+      "a": "Não. Os scans saem dos nossos servidores contra uma URL que você informa: sem agente, sem contêiner sidecar e sem nada para publicar ao lado da sua aplicação. Há uma extensão de navegador opcional para Chrome e Firefox, se você quiser escanear a página que está vendo, mas nada precisa ser instalado para usar o produto."
+    },
+    "duration": {
+      "q": "Quanto tempo leva um scan?",
+      "a": "Depende do alvo. As verificações rodam em paralelo, então DNS lento ou uma cadeia de certificados longa dita o ritmo, e o relatório diz quanto o seu levou. A mesma URL produz os mesmos IDs de resultado toda vez, então duas execuções podem ser comparadas entre si."
+    },
+    "selfHost": {
+      "q": "Posso auto-hospedar?",
+      "a": "Sim. Tudo é GPL-3.0 e roda na sua própria infraestrutura. O guia de auto-hospedagem cobre a implantação, o banco de dados e a configuração."
+    },
+    "checks": {
+      "q": "O que o scanner realmente verifica?",
+      "a": "Cabeçalhos de segurança, configuração de TLS e certificados, flags de cookies, registros de DNS e e-mail, segredos expostos, má configuração de servidor, vazamento de informação, riscos do lado do cliente, exposição da cadeia de suprimentos e as falhas de segurança comuns em código gerado por IA: {categories} categorias no total. Com a sondagem ativa ligada, ele também envia valores reais pelos formulários descobertos para testar injeção de SQL, XSS refletido, injeção de template no servidor, injeção de comandos do sistema e redirecionamentos abertos."
+    },
+    "injection": {
+      "q": "O {app} testa injeção de SQL e XSS?",
+      "a": "Sim. Além das verificações passivas, o {app} tem um modo opcional de sondagem ativa que envia payloads reais pelos formulários e parâmetros que descobre e confirma cross-site scripting (XSS) refletido, injeção de SQL baseada em erro, injeção de template no servidor (SSTI), injeção de comandos do sistema e redirecionamentos abertos. A sondagem ativa vem desligada e só roda contra alvos que você autoriza de forma explícita, então um scan padrão continua passivo e seguro."
+    },
+    "api": {
+      "q": "Existe uma API?",
+      "a": "Sim. Scans, scans em lote e por rastreamento, histórico de scans e exportação de relatórios estão disponíveis via REST com um token Bearer, então um pipeline pode iniciar um scan e ler o resultado. Webhooks e scans agendados são configurados no app e, daí em diante, entregam resultados e escaneiam de novo por conta própria."
+    },
+    "agentic": {
+      "q": "O {app} faz pentest com IA?",
+      "a": "Não, de propósito. Scans de URL são determinísticos: a mesma URL produz os mesmos IDs de resultado a cada execução, o que permite quebrar um build por um ID específico e comparar o scan de terça com o de sexta. Em scans de URL, um modelo é usado para triar e explicar resultados, nunca para decidir se um deles existe. O único ponto em que um modelo decide é a revisão de código por IA, opcional, em scans de repositórios do GitHub, e esses resultados levam o rótulo \"revisão de código por IA\" com uma pontuação de confiança. A sondagem ativa, em que o {app} envia payloads reais, é opcional e só roda contra domínios cuja propriedade você comprovou. Se você quer um agente que explora sozinho um alvo no ar e escreve o relatório, é outro produto, e este não tenta ser."
+    }
+  },
+  "cta": {
+    "signedInHeading": "De volta ao scanner",
+    "signedInBody": "Seu histórico, os scans salvos, as chaves de API e as execuções agendadas estão a um clique.",
+    "goDashboard": "Ir para o painel",
+    "heading": "Cole uma URL e veja o que volta",
+    "bodyBilling": "{scans, plural, one {# scan} other {# scans}} por dia no plano grátis, sem cartão.",
+    "bodyBillingDemo": "{scans, plural, one {# scan} other {# scans}} por dia no plano grátis, sem cartão. A demo não precisa de conta nenhuma.",
+    "bodyNoBilling": "Sem cartão e sem limite nesta instalação.",
+    "bodyNoBillingDemo": "Sem cartão e sem limite nesta instalação. A demo não precisa de conta nenhuma.",
+    "createAccount": "Criar uma conta grátis",
+    "tryDemo": "Testar a demo primeiro"
+  },
+  "socialPrompt": {
+    "aria": "Seguir o {app}",
+    "dismiss": "Fechar o convite para seguir",
+    "title": "Verificações novas quase toda semana",
+    "body": "Cada versão é contada em inglês simples, inclusive os bugs que achamos no nosso próprio scanner. Siga onde você já costuma ler.",
+    "changelog": "Ler o changelog"
+  }
+}

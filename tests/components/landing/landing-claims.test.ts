@@ -9,6 +9,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   AGENTIC_PENTEST_FAQ,
   getAllAlternatives,
@@ -17,17 +18,11 @@ import {
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-/** Copy only: comment lines are where the old wording is deliberately quoted. */
-function copyOnly(source: string): string {
-  return source
-    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, "")
-    .split("\n")
-    .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
-    .join("\n")
-    .replace(/\s+/g, " ");
-}
-
-const faqSource = copyOnly(read("app/landing/page.tsx"));
+// The words moved out of the components into the landing namespace, so the
+// claims are read where they now live: the English catalog.
+const landing = CATALOG.en.landing as Record<string, unknown>;
+const copyOf = (key: string) => JSON.stringify(landing[key]);
+const faqSource = copyOf("faq");
 
 describe("the landing FAQ on the REST API", () => {
   it("no longer promises the whole interface over REST", () => {
@@ -50,14 +45,11 @@ describe("the fix snippet claim", () => {
   // Four checks ship all four of those stacks. Every check has a snippet, in
   // whatever language its fix is written in.
   // The hero is the scan field now and no longer says how the fix is written.
-  it.each(["components/landing/landing-features.tsx"])(
-    "%s does not promise four named stacks",
-    (file) => {
-      const copy = copyOnly(read(file));
-      expect(copy).not.toMatch(/Nginx, Caddy,? (and |or )?Express/);
-      expect(copy).toContain("in the language the fix needs");
-    },
-  );
+  it("the features section does not promise four named stacks", () => {
+    const copy = copyOf("features");
+    expect(copy).not.toMatch(/Nginx, Caddy,? (and |or )?Express/);
+    expect(copy).toContain("in the language the fix needs");
+  });
 
   it("the comparison pages do not promise framework-specific code", () => {
     expect(JSON.stringify(getAllAlternatives())).not.toContain(
