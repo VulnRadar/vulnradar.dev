@@ -4,6 +4,13 @@
  * stands, and Replay starts the chosen one on its own page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { tourSession } from "@/lib/tour/tour-session";
 

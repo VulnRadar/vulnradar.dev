@@ -7,6 +7,15 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
+
 import "../../_helpers/dom";
 
 vi.mock("@/components/scanner/header", () => ({ Header: () => null }));

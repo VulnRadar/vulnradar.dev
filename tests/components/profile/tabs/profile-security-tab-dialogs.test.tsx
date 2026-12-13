@@ -24,6 +24,12 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 const hooks = vi.hoisted(() => ({
   direct: false,
   states: [] as unknown[],

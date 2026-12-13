@@ -6,7 +6,14 @@
  * deliveryFormat. A badge reading the stored type told the user Discord about
  * a webhook that receives Slack blocks or plain JSON.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { renderToStaticMarkup } from "react-dom/server";
 import type { WebhookItem } from "@/components/profile/types";
 import { WebhooksSection } from "@/components/profile/tabs/developer/webhooks-section";

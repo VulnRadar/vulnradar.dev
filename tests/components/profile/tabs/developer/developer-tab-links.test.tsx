@@ -8,6 +8,13 @@
  */
 import "../../../../_helpers/dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { render, screen } from "@testing-library/react";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));

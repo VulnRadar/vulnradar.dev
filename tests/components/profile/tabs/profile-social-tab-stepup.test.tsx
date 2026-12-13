@@ -8,6 +8,13 @@
  * puts the mailed step-up in front of Link and Connect for such an account.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import {
   cleanup,
   fireEvent,

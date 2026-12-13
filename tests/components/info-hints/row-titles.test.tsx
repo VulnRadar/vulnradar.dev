@@ -3,6 +3,13 @@
  * which a phone never shows and a screen reader does not reliably read.
  */
 import { describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { SharesRow } from "@/components/shares/shares-row";
 import { ScanTags } from "@/components/history/scan-tags";

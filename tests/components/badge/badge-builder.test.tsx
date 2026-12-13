@@ -6,6 +6,13 @@
  * before switching scans throws a draft away.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import {
   fireEvent,
   render,

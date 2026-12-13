@@ -13,6 +13,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { editCloseDecision } from "@/components/shared/edit-dialog-outcome";
 import {

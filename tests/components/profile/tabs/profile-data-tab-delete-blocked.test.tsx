@@ -7,6 +7,13 @@
  * same list in place instead of an error line.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/components/providers/auth-provider", () => ({

@@ -28,6 +28,11 @@ const SCHEDULES = read(
 );
 const DOMAINS = read("components/profile/tabs/developer/domains-section.tsx");
 const PICKER = read("components/shared/team-assign-select.tsx");
+// The picker's words are in the catalog; the English is what the page shows.
+const COMMON = JSON.parse(read("lib/i18n/messages/en/common.json")) as Record<
+  string,
+  string
+>;
 const HOOK = read("lib/hooks/use-assignable-teams.ts");
 
 /** The body of one function, from its declaration to roughly its end. */
@@ -75,9 +80,8 @@ describe("team assignment is reachable from the UI, not only from curl", () => {
   it("offers 'not assigned to a team' as a real choice, and sends null for it", () => {
     // All three routes take teamId null to move a resource back to personal,
     // so this is the unassign action, not a placeholder.
-    expect(PICKER).toContain(
-      '<option value="">Not assigned to a team</option>',
-    );
+    expect(PICKER).toContain('<option value="">{t("teamUnassigned")}</option>');
+    expect(COMMON.teamUnassigned).toBe("Not assigned to a team");
     expect(PICKER).toContain(
       'event.target.value === "" ? null : Number(event.target.value)',
     );
@@ -240,9 +244,11 @@ describe("sharing with a team is chosen in a dialog and applied on Save", () => 
     // The old select sent the PATCH the moment an option moved. Sharing
     // changes what other people can do, so it waits for Save.
     expect(PICKER).toContain("<EditDialog");
-    expect(PICKER).toContain('title="Share with a team"');
+    expect(PICKER).toContain('title={t("teamShareTitle")}');
+    expect(COMMON.teamShareTitle).toBe("Share with a team");
     expect(PICKER).toContain("onSave={() => onChange(draft)}");
-    expect(PICKER).toContain("Not shared");
+    expect(PICKER).toContain("teamNotShared");
+    expect(COMMON.teamNotShared).toBe("Not shared");
   });
 
   it("declares the dialog's open state above the no-teams early return", () => {

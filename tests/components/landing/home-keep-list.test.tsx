@@ -5,7 +5,14 @@
  * render open on the server, so they are in the markup for everyone and
  * everything that does not run script.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";

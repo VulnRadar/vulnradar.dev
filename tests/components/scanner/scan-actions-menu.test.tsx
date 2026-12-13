@@ -12,6 +12,13 @@
  * it, so opening the menu is a call to the recorded onOpenChange.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import React from "react";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

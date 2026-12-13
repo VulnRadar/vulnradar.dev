@@ -6,6 +6,13 @@
  * The URL may only ever pick one of the sentences below.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The shared components read their words from the provider; no provider here,
+// so the hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
+
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "../../../_helpers/dom";
