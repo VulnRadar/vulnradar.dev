@@ -18,6 +18,11 @@ vi.mock("next-intl", async (importOriginal) =>
 
 import "../../_helpers/dom";
 import { Intl } from "../../_helpers/intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
+
+// The section words a refused add from the status, never the server's English
+// sentence, so the banner carries the catalog's reason for a 400.
+const REFUSED = CATALOG.en.profileDeveloper.reason.invalid;
 
 vi.mock("@/components/scanner/header", () => ({ Header: () => null }));
 vi.mock("@/components/scanner/footer", () => ({ AppFooter: () => null }));
@@ -93,7 +98,7 @@ describe("attack surface banners", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Add domain/ }));
     await flush();
-    expect(document.body.textContent).toContain("That is not a domain.");
+    expect(document.body.textContent).toContain(REFUSED);
 
     fireEvent.change(screen.getByLabelText("Domain"), {
       target: { value: "example.com" },
@@ -102,7 +107,7 @@ describe("attack surface banners", () => {
     await flush();
 
     expect(document.body.textContent).toContain("Domain added.");
-    expect(document.body.textContent).not.toContain("That is not a domain.");
+    expect(document.body.textContent).not.toContain(REFUSED);
 
     await flush(5000);
     expect(document.body.textContent).not.toContain("Domain added.");
@@ -126,11 +131,11 @@ describe("attack surface banners", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Add domain/ }));
     await flush();
-    expect(document.body.textContent).toContain("That is not a domain.");
+    expect(document.body.textContent).toContain(REFUSED);
 
     await flush(7999);
-    expect(document.body.textContent).toContain("That is not a domain.");
+    expect(document.body.textContent).toContain(REFUSED);
     await flush(1);
-    expect(document.body.textContent).not.toContain("That is not a domain.");
+    expect(document.body.textContent).not.toContain(REFUSED);
   });
 });
