@@ -1,15 +1,24 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   CAMPAIGN_TEMPLATES,
   V3_SUNSET_STAGES,
   V3_SUNSET_STAGE_IDS,
   isV3SunsetStageId,
-  v3SunsetNotice,
   formatSunsetDate,
   type V3SunsetKey,
+  type V3SunsetStageId,
 } from "@/lib/email/campaigns";
+import { v3SunsetNotice } from "@/lib/email/v3-sunset-email";
 import { MIGRATION_GUIDE_PATH } from "@/lib/api/deprecation";
-import { APP_URL } from "@/lib/config/client-constants";
+import { LOCALES, type Locale } from "@/lib/i18n/config";
+
+vi.mock("@/lib/config/server-app-url", () => ({
+  serverAppUrl: async () => APP,
+}));
+const APP = "https://scan.example.com";
+
+// The translator reaches the recipient lookup, which loads the pool.
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 
 /**
  * The API v3 sunset notice. Key names are the owner's text and the client
@@ -47,80 +56,113 @@ describe("the v3 sunset stages", () => {
   });
 });
 
+const notice = (
+  id: V3SunsetStageId,
+  keys: V3SunsetKey[] = [key()],
+  locale: Locale = "en",
+) => v3SunsetNotice(id, { sunset: SUNSET, keys }, locale);
+
 describe("v3SunsetNotice", () => {
-  it("escapes a key name and a client string", () => {
+  it("escapes a key name and a client string", async () => {
     const hostile = `</li><script>alert(1)</script>"x`;
-    const { html, subject } = v3SunsetNotice("t+2m", {
-      sunset: SUNSET,
-      keys: [key({ keyName: hostile, lastUsedClient: hostile })],
-    });
+    const { html, subject } = await notice("t+2m", [
+      key({ keyName: hostile, lastUsedClient: hostile }),
+    ]);
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
     expect(subject).not.toContain("<");
   });
 
-  it("says key or keys to match how many the owner has", () => {
-    const one = v3SunsetNotice("t+2m", { sunset: SUNSET, keys: [key()] }).html;
-    const two = v3SunsetNotice("t+2m", {
-      sunset: SUNSET,
-      keys: [key(), key({ keyPrefix: "vr_def456" })],
-    }).html;
+  it("says key or keys to match how many the owner has", async () => {
+    const one = (await notice("t+2m")).html;
+    const two = (await notice("t+2m", [key(), key({ keyPrefix: "vr_def456" })]))
+      .html;
     expect(one).toContain("Your key<");
     expect(one).not.toContain("Your keys");
     expect(two).toContain("Your keys");
   });
 
-  it("names the sunset date in the subject of every stage", () => {
+  it("names the sunset date in the subject of every stage", async () => {
     for (const id of V3_SUNSET_STAGE_IDS) {
-      const { subject } = v3SunsetNotice(id, { sunset: SUNSET, keys: [key()] });
-      expect(subject, id).toContain("Jun 1, 2027");
+      expect((await notice(id)).subject, id).toContain("Jun 1, 2027");
     }
   });
 
-  it("tells a key with no client name what that means", () => {
-    const { html } = v3SunsetNotice("t+4m", {
-      sunset: SUNSET,
-      keys: [key({ lastUsedClient: null })],
-    });
+  it("tells a key with no client name what that means", async () => {
+    const { html } = await notice("t+4m", [key({ lastUsedClient: null })]);
     expect(html).toContain("a client that did not name itself");
   });
 
-  it("tells release-day readers already on v4 there is nothing to do", () => {
-    const { html } = v3SunsetNotice("t0", {
-      sunset: SUNSET,
-      keys: [key({ lastUsedApiVersion: "v4", lastUsedClient: null })],
-    });
+  it("tells release-day readers already on v4 there is nothing to do", async () => {
+    const { html } = await notice("t0", [
+      key({ lastUsedApiVersion: "v4", lastUsedClient: null }),
+    ]);
     expect(html).toContain("already on v4");
     expect(html).toContain("there is nothing to do");
   });
 
-  it("links to the migration guide on this deployment and nowhere else", () => {
-    const { html } = v3SunsetNotice("t0", { sunset: SUNSET, keys: [key()] });
-    expect(html).toContain(`${APP_URL}${MIGRATION_GUIDE_PATH}`);
+  it("links to the migration guide on this deployment and nowhere else", async () => {
+    const { html } = await notice("t0");
+    expect(html).toContain(`${APP}${MIGRATION_GUIDE_PATH}`);
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
-      expect(href.startsWith(APP_URL) || href.startsWith("mailto:"), href).toBe(
+      expect(href.startsWith(APP) || href.startsWith("mailto:"), href).toBe(
         true,
       );
     }
   });
 
-  it("carries a plain-text part, a preheader and a template name per stage", () => {
-    const out = v3SunsetNotice("t-30d", { sunset: SUNSET, keys: [key()] });
+  it("carries a plain-text part, a preheader and a template name per stage", async () => {
+    const out = await notice("t-30d");
     expect(out.text).toContain("vr_abc123");
     expect(out.text).not.toContain("<");
     expect(out.preheader.length).toBeGreaterThan(20);
     expect(out.template).toBe("v3-sunset-notice-t-30d");
+    expect(out.locale).toBe("en");
   });
 
-  it("uses no dash punctuation", () => {
+  it("uses no dash punctuation", async () => {
     const banned = new RegExp(`[${String.fromCharCode(0x2014, 0x2013, 0xb7)}]`);
     for (const id of V3_SUNSET_STAGE_IDS) {
-      const out = v3SunsetNotice(id, { sunset: SUNSET, keys: [key()] });
+      const out = await notice(id);
       expect(out.subject + out.text + out.preheader).not.toMatch(banned);
     }
     for (const stage of V3_SUNSET_STAGES) {
       expect(stage.label + stage.when).not.toMatch(banned);
     }
+  });
+
+  it("reads every string from the recipient's catalog and formats the date for them", async () => {
+    const de = await notice(
+      "t+2m",
+      [key(), key({ keyPrefix: "vr_def456", lastUsedApiVersion: "v4" })],
+      "de",
+    );
+    expect(de.locale).toBe("de");
+    expect(de.subject).toContain("Erinnerung: Dein");
+    expect(de.subject).toContain("2027");
+    expect(de.subject).not.toContain("Jun 1");
+    expect(de.html).toContain("Deine Schlüssel");
+    expect(de.html).toContain("bereits auf v4");
+    expect(de.html).toContain("Migrationsleitfaden lesen");
+    expect(de.html).not.toContain("Reminder");
+    expect(de.preheader).toContain("endet am");
+  });
+});
+
+describe("v3SunsetNotice in every language", () => {
+  const cases = LOCALES.flatMap((locale) =>
+    V3_SUNSET_STAGE_IDS.map((id) => [locale, id] as const),
+  );
+  it.each(cases)("renders %s %s from the catalog", async (locale, id) => {
+    const out = await notice(
+      id,
+      [key(), key({ lastUsedClient: null }), key({ lastUsedApiVersion: null })],
+      locale,
+    );
+    for (const part of [out.subject, out.preheader, out.text, out.html]) {
+      expect(part).not.toMatch(/emailDigest|\{|undefined/);
+    }
+    expect(out.subject).toContain("2027");
   });
 });
 

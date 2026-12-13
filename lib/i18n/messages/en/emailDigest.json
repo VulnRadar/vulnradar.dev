@@ -1,1 +1,39 @@
-{}
+{
+  "bulkScan": {
+    "subject": "Bulk scan complete: {findings, plural, one {# finding} other {# findings}} across {urls, plural, one {# URL} other {# URLs}}",
+    "heading": "Bulk scan finished: {findings, plural, one {# finding} other {# findings}} across {urls, plural, one {# URL} other {# URLs}}",
+    "preheader": "{findings, plural, one {# finding} other {# findings}} across {done, number} of {total, plural, one {# URL} other {# URLs}} scanned.",
+    "lead": "{done, number} of {total, plural, one {# URL} other {# URLs}} scanned.",
+    "leadUnfinished": "{count, plural, one {# URL did not finish, so it is not in the numbers below.} other {# URLs did not finish, so they are not in the numbers below.}}",
+    "textSummary": "Your bulk scan finished. {done, number} of {total, plural, one {# URL} other {# URLs}} scanned, {findings, plural, one {# finding} other {# findings}} in total ({critical, number} critical, {high, number} high, {medium, number} medium, {low, number} low, {info, number} info).",
+    "textUnfinished": "{count, plural, one {# URL did not finish.} other {# URLs did not finish.}}",
+    "textViewReports": "View the full reports: {url}",
+    "stripLabel": "{findings, plural, one {# finding} other {# findings}} across {scans, plural, one {# scan} other {# scans}}",
+    "button": "Open the reports",
+    "lineFinished": "{url} ({count, plural, one {# finding} other {# findings}})",
+    "lineUnfinished": "{url} (did not finish)",
+    "rowFindings": "{count, plural, one {# finding} other {# findings}}",
+    "rowUnfinished": "Did not finish",
+    "more": "and {count, plural, one {# more URL} other {# more URLs}}"
+  },
+  "v3Sunset": {
+    "subjectFirst": "{app} API v3 is deprecated and stops on {date}",
+    "subjectReminder": "Reminder: your {app} API key still calls v3, which stops on {date}",
+    "subjectLast": "Last reminder: {app} API v3 stops on {date}",
+    "headingFirst": "API v3 is being retired",
+    "headingReminder": "Your API key still calls v3",
+    "leadFirst": "API v4 is out. API v3 keeps answering until {date}, and after that a v3 request gets an error instead of a result.",
+    "leadReminder": "The last call from {count, plural, one {the key} other {the keys}} below went to API v3, which stops answering on {date}. After that, a v3 request gets an error instead of a result.",
+    "keysPanel": "{count, plural, one {Your key} other {Your keys}}",
+    "keyOnV4": "{label}: already on v4",
+    "keyNoVersion": "{label}: no version recorded yet",
+    "keyLastCalled": "{label}: last called v3 from {client}",
+    "keyLastCalledUnnamed": "{label}: last called v3 from a client that did not name itself",
+    "nothingToDo": "If every key above is already on v4, there is nothing to do.",
+    "clients": "The CLI, the GitHub Action and the browser extension each speak v4 in their latest release, so updating them is the whole change.",
+    "script": "A script that calls the API itself moves from {from} to {to}. Some responses changed shape, and the migration guide lists every one.",
+    "button": "Read the migration guide",
+    "note": "You are getting this because you own an API key on {app}. Questions go to {support}.",
+    "preheader": "API v3 stops on {date}. The CLI, the GitHub Action and the browser extension each speak v4 in their latest release."
+  }
+}

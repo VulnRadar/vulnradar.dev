@@ -13,11 +13,12 @@ import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import {
   V3_SUNSET_RECENT_DAYS,
   isV3SunsetStageId,
-  v3SunsetNotice,
   type V3SunsetAudience,
   type V3SunsetKey,
   type V3SunsetStageId,
 } from "@/lib/email/campaigns";
+import { v3SunsetNotice } from "@/lib/email/v3-sunset-email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 
 export interface V3SunsetRecipient {
   userId: number;
@@ -195,10 +196,11 @@ export async function deliverV3SunsetNotice(
             userId: recipient.userId,
             userEmail: recipient.email,
             type: "api_keys",
-            emailContent: v3SunsetNotice(stage, {
-              sunset,
-              keys: recipient.keys,
-            }),
+            emailContent: await v3SunsetNotice(
+              stage,
+              { sunset, keys: recipient.keys },
+              await resolveRecipientLocale({ userId: recipient.userId }),
+            ),
           });
           tally[sent ? "sent" : "skipped"]++;
         } catch (err) {

@@ -43,11 +43,7 @@ import {
   emailCodeBlock,
   MONO_STACK,
 } from "@/lib/email/layout";
-import { htmlToText } from "@/lib/email/html-to-text";
-import { MIGRATION_GUIDE_PATH } from "@/lib/api/deprecation";
-import { PREFIX } from "@/lib/api/route-registry";
 import { formatDate } from "@/lib/ui/format-date";
-import { plural } from "@/lib/ui/plural";
 
 /**
  * The preference column a campaign is gated on.
@@ -631,17 +627,17 @@ export function isV3SunsetStageId(value: unknown): value is V3SunsetStageId {
  * the notice should say: converting the instant into any zone moves it a day
  * for somebody (midnight on the 1st is the 31st west of Greenwich), and the
  * mail cannot know where its reader is. So the leading YYYY-MM-DD is read as
- * written and rebuilt as a local date for formatDate. A value that does not
- * start with one falls back to the parsed instant.
+ * written and rebuilt as a local date for the formatter. A value that does
+ * not start with one falls back to the parsed instant.
  */
-export function formatSunsetDate(sunset: string): string {
+export function sunsetDay(sunset: string): Date {
   const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(sunset.trim());
-  if (day) {
-    return formatDate(
-      new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])),
-    );
-  }
-  return formatDate(new Date(sunset));
+  if (day) return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+  return new Date(sunset);
+}
+
+export function formatSunsetDate(sunset: string): string {
+  return formatDate(sunsetDay(sunset));
 }
 
 /** One key the notice names, as its owner would recognise it. */
@@ -650,75 +646,4 @@ export interface V3SunsetKey {
   keyPrefix: string;
   lastUsedApiVersion: "v3" | "v4" | null;
   lastUsedClient: string | null;
-}
-
-function sunsetKeyLine(key: V3SunsetKey): string {
-  const label = `${key.keyName} (${key.keyPrefix})`;
-  if (key.lastUsedApiVersion === "v4") return `${label}: already on v4`;
-  if (key.lastUsedApiVersion === null) {
-    return `${label}: no version recorded yet`;
-  }
-  return key.lastUsedClient
-    ? `${label}: last called v3 from ${key.lastUsedClient}`
-    : `${label}: last called v3 from a client that did not name itself`;
-}
-
-/**
- * The notice for one owner and the keys of theirs that put them in the
- * audience. `sunset` is the date API v3 stops answering (CONFIG_API_V3_SUNSET);
- * the caller refuses to send while it is empty.
- *
- * Key names and client strings are the owner's and the caller's text, so they
- * reach the markup only through emailBulletList, which escapes.
- */
-export function v3SunsetNotice(
-  stageId: V3SunsetStageId,
-  { sunset, keys }: { sunset: string; keys: readonly V3SunsetKey[] },
-): {
-  subject: string;
-  html: string;
-  text: string;
-  preheader: string;
-  template: string;
-} {
-  const date = formatSunsetDate(sunset);
-  const reminder = stageId !== "t0";
-  const last = stageId === "t-30d";
-
-  const subject = last
-    ? `Last reminder: ${APP_NAME} API v3 stops on ${date}`
-    : reminder
-      ? `Reminder: your ${APP_NAME} API key still calls v3, which stops on ${date}`
-      : `${APP_NAME} API v3 is deprecated and stops on ${date}`;
-  const heading = reminder
-    ? "Your API key still calls v3"
-    : "API v3 is being retired";
-  const lead = reminder
-    ? `The last call from the ${plural(keys.length, "key")} below went to API v3, which stops answering on ${date}. After that, a v3 request gets an error instead of a result.`
-    : `API v4 is out. API v3 keeps answering until ${date}, and after that a v3 request gets an error instead of a result.`;
-
-  const html = `
-      ${emailHeading(heading)}
-      ${emailLead(lead)}
-      ${emailPanel(`Your ${plural(keys.length, "key")}`, emailBulletList(keys.map(sunsetKeyLine)))}
-      ${reminder ? "" : emailParagraph("If every key above is already on v4, there is nothing to do.")}
-      ${emailParagraph(
-        "The CLI, the GitHub Action and the browser extension each speak v4 in their latest release, so updating them is the whole change.",
-      )}
-      ${emailParagraph(
-        `A script that calls the API itself moves from ${emailStrong(`${PREFIX.V3}/`)} to ${emailStrong(`${PREFIX.V4}/`)}. Some responses changed shape, and the migration guide lists every one.`,
-      )}
-      ${emailButton(APP_URL + MIGRATION_GUIDE_PATH, "Read the migration guide")}
-      ${emailNote(
-        `You are getting this because you own an API key on ${APP_NAME}. Questions go to ${emailLink(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL)}.`,
-      )}
-    `;
-
-  return {
-    subject,
-    html,
-    text: htmlToText(html),
-    preheader: `API v3 stops on ${date}. The CLI, the GitHub Action and the browser extension each speak v4 in their latest release.`,
-    template: `v3-sunset-notice-${stageId}`,
-  };
 }

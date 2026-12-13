@@ -343,7 +343,7 @@ describe("rendered through sendEmail", () => {
         trend: "up",
         windowDays: 7,
       }),
-      bulkScanCompleteEmail(
+      await bulkScanCompleteEmail(
         [
           {
             scanId: 1,
@@ -354,6 +354,7 @@ describe("rendered through sendEmail", () => {
           { scanId: 2, url: hostile, status: "failed", summary: null },
         ],
         "https://vulnradar.dev/history",
+        "en",
       ),
     ];
     for (const m of mails) {

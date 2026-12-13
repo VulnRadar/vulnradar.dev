@@ -34,6 +34,7 @@ import {
 } from "@/lib/email/bulk-scan-email";
 import { releaseBulkWaiting } from "@/lib/rate-limiting/concurrent-scans";
 import { logError } from "@/lib/logging/log";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { serverAppUrl } from "@/lib/config/server-app-url";
 import { ROUTES } from "@/lib/config/constants";
 
@@ -79,9 +80,10 @@ async function sendBatchSummary(
       userId,
       userEmail: user.rows[0].email,
       type: "scan_complete",
-      emailContent: bulkScanCompleteEmail(
+      emailContent: await bulkScanCompleteEmail(
         rows,
         `${await serverAppUrl()}${ROUTES.HISTORY}`,
+        await resolveRecipientLocale({ userId }),
       ),
     });
   } catch (err) {

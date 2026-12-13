@@ -1,1 +1,39 @@
-{}
+{
+  "bulkScan": {
+    "subject": "Escaneamento em lote concluído: {findings, plural, one {# resultado} other {# resultados}} em {urls, plural, one {# URL} other {# URLs}}",
+    "heading": "Escaneamento em lote terminou: {findings, plural, one {# resultado} other {# resultados}} em {urls, plural, one {# URL} other {# URLs}}",
+    "preheader": "{findings, plural, one {# resultado} other {# resultados}} após escanear {done, number} de {total, plural, one {# URL} other {# URLs}}.",
+    "lead": "Escaneamento concluído em {done, number} de {total, plural, one {# URL} other {# URLs}}.",
+    "leadUnfinished": "{count, plural, one {# URL não terminou, por isso não entra nos números abaixo.} other {# URLs não terminaram, por isso não entram nos números abaixo.}}",
+    "textSummary": "Seu escaneamento em lote terminou. Escaneamento concluído em {done, number} de {total, plural, one {# URL} other {# URLs}}, {findings, plural, one {# resultado} other {# resultados}} no total ({critical, number} críticos, {high, number} altos, {medium, number} médios, {low, number} baixos, {info, number} informativos).",
+    "textUnfinished": "{count, plural, one {# URL não terminou.} other {# URLs não terminaram.}}",
+    "textViewReports": "Ver os relatórios completos: {url}",
+    "stripLabel": "{findings, plural, one {# resultado} other {# resultados}} em {scans, plural, one {# escaneamento} other {# escaneamentos}}",
+    "button": "Abrir os relatórios",
+    "lineFinished": "{url} ({count, plural, one {# resultado} other {# resultados}})",
+    "lineUnfinished": "{url} (não terminou)",
+    "rowFindings": "{count, plural, one {# resultado} other {# resultados}}",
+    "rowUnfinished": "Não terminou",
+    "more": "e mais {count, plural, one {# URL} other {# URLs}}"
+  },
+  "v3Sunset": {
+    "subjectFirst": "A API v3 do {app} está obsoleta e termina em {date}",
+    "subjectReminder": "Lembrete: sua chave de API do {app} ainda chama a v3, que termina em {date}",
+    "subjectLast": "Último lembrete: a API v3 do {app} termina em {date}",
+    "headingFirst": "A API v3 está sendo aposentada",
+    "headingReminder": "Sua chave de API ainda chama a v3",
+    "leadFirst": "A API v4 já está no ar. A API v3 continua respondendo até {date}; depois disso, uma requisição à v3 recebe um erro em vez de um resultado.",
+    "leadReminder": "A última chamada {count, plural, one {da chave abaixo foi} other {das chaves abaixo foi}} para a API v3, que deixa de responder em {date}. Depois disso, uma requisição à v3 recebe um erro em vez de um resultado.",
+    "keysPanel": "{count, plural, one {Sua chave} other {Suas chaves}}",
+    "keyOnV4": "{label}: já está na v4",
+    "keyNoVersion": "{label}: nenhuma versão registrada ainda",
+    "keyLastCalled": "{label}: última chamada à v3 feita por {client}",
+    "keyLastCalledUnnamed": "{label}: última chamada à v3 feita por um cliente que não se identificou",
+    "nothingToDo": "Se todas as chaves acima já estão na v4, não há nada a fazer.",
+    "clients": "A CLI, a GitHub Action e a extensão do navegador falam v4 na versão mais recente de cada uma, então atualizá-las é toda a mudança.",
+    "script": "Um script que chama a API por conta própria passa de {from} para {to}. Algumas respostas mudaram de formato, e o guia de migração lista todas.",
+    "button": "Ler o guia de migração",
+    "note": "Você está recebendo isto porque tem uma chave de API no {app}. Dúvidas vão para {support}.",
+    "preheader": "A API v3 termina em {date}. A CLI, a GitHub Action e a extensão do navegador falam v4 na versão mais recente de cada uma."
+  }
+}

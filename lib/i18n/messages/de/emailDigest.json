@@ -1,1 +1,39 @@
-{}
+{
+  "bulkScan": {
+    "subject": "Stapelscan abgeschlossen: {findings, plural, one {# Fund} other {# Funde}} in {urls, plural, one {# URL} other {# URLs}}",
+    "heading": "Stapelscan beendet: {findings, plural, one {# Fund} other {# Funde}} in {urls, plural, one {# URL} other {# URLs}}",
+    "preheader": "{findings, plural, one {# Fund} other {# Funde}} in {done, number} von {total, plural, one {# URL} other {# URLs}} gescannt.",
+    "lead": "{done, number} von {total, plural, one {# URL} other {# URLs}} gescannt.",
+    "leadUnfinished": "{count, plural, one {# URL wurde nicht fertig und steht deshalb nicht in den Zahlen unten.} other {# URLs wurden nicht fertig und stehen deshalb nicht in den Zahlen unten.}}",
+    "textSummary": "Dein Stapelscan ist fertig. {done, number} von {total, plural, one {# URL} other {# URLs}} gescannt, insgesamt {findings, plural, one {# Fund} other {# Funde}} ({critical, number} kritisch, {high, number} hoch, {medium, number} mittel, {low, number} niedrig, {info, number} Info).",
+    "textUnfinished": "{count, plural, one {# URL wurde nicht fertig.} other {# URLs wurden nicht fertig.}}",
+    "textViewReports": "Die vollständigen Berichte ansehen: {url}",
+    "stripLabel": "{findings, plural, one {# Fund} other {# Funde}} in {scans, plural, one {# Scan} other {# Scans}}",
+    "button": "Berichte öffnen",
+    "lineFinished": "{url} ({count, plural, one {# Fund} other {# Funde}})",
+    "lineUnfinished": "{url} (nicht fertig geworden)",
+    "rowFindings": "{count, plural, one {# Fund} other {# Funde}}",
+    "rowUnfinished": "Nicht fertig geworden",
+    "more": "und {count, plural, one {# weitere URL} other {# weitere URLs}}"
+  },
+  "v3Sunset": {
+    "subjectFirst": "Die {app}-API v3 ist veraltet und endet am {date}",
+    "subjectReminder": "Erinnerung: Dein {app}-API-Schlüssel ruft noch v3 auf, das am {date} endet",
+    "subjectLast": "Letzte Erinnerung: Die {app}-API v3 endet am {date}",
+    "headingFirst": "API v3 wird eingestellt",
+    "headingReminder": "Dein API-Schlüssel ruft noch v3 auf",
+    "leadFirst": "API v4 ist da. API v3 antwortet noch bis zum {date}, danach bekommt eine v3-Anfrage einen Fehler statt eines Ergebnisses.",
+    "leadReminder": "Der letzte Aufruf {count, plural, one {des Schlüssels unten ging} other {der Schlüssel unten ging}} an API v3, die am {date} aufhört zu antworten. Danach bekommt eine v3-Anfrage einen Fehler statt eines Ergebnisses.",
+    "keysPanel": "{count, plural, one {Dein Schlüssel} other {Deine Schlüssel}}",
+    "keyOnV4": "{label}: bereits auf v4",
+    "keyNoVersion": "{label}: noch keine Version erfasst",
+    "keyLastCalled": "{label}: zuletzt als v3 aufgerufen von {client}",
+    "keyLastCalledUnnamed": "{label}: zuletzt als v3 aufgerufen von einem Client, der sich nicht zu erkennen gab",
+    "nothingToDo": "Wenn jeder Schlüssel oben schon auf v4 ist, musst du nichts tun.",
+    "clients": "Die CLI, die GitHub Action und die Browser-Erweiterung sprechen in ihrer neuesten Version jeweils v4, ein Update ist also die ganze Änderung.",
+    "script": "Ein Skript, das die API selbst aufruft, wechselt von {from} zu {to}. Einige Antworten haben ihre Form geändert, der Migrationsleitfaden listet jede davon auf.",
+    "button": "Migrationsleitfaden lesen",
+    "note": "Du bekommst diese Nachricht, weil du einen API-Schlüssel bei {app} hast. Fragen gehen an {support}.",
+    "preheader": "API v3 endet am {date}. Die CLI, die GitHub Action und die Browser-Erweiterung sprechen in ihrer neuesten Version jeweils v4."
+  }
+}

@@ -1,1 +1,39 @@
-{}
+{
+  "bulkScan": {
+    "subject": "一括スキャンが完了しました: {urls, plural, other {# 件の URL}}で{findings, plural, other {# 件の検出}}",
+    "heading": "一括スキャンが完了しました: {urls, plural, other {# 件の URL}}で{findings, plural, other {# 件の検出}}",
+    "preheader": "{total, plural, other {# 件の URL}}のうち {done, number} 件をスキャンし、{findings, plural, other {# 件の検出}}がありました。",
+    "lead": "{total, plural, other {# 件の URL}}のうち {done, number} 件のスキャンが完了しました。",
+    "leadUnfinished": "{count, plural, other {# 件の URL が完了しなかったため、以下の数字には含まれていません。}}",
+    "textSummary": "一括スキャンが完了しました。{total, plural, other {# 件の URL}}のうち {done, number} 件をスキャンし、検出は合計 {findings, plural, other {# 件}}でした（重大 {critical, number} 件、高 {high, number} 件、中 {medium, number} 件、低 {low, number} 件、情報 {info, number} 件）。",
+    "textUnfinished": "{count, plural, other {# 件の URL が完了しませんでした。}}",
+    "textViewReports": "レポートの全文はこちら: {url}",
+    "stripLabel": "{scans, plural, other {# 件のスキャン}}で{findings, plural, other {# 件の検出}}",
+    "button": "レポートを開く",
+    "lineFinished": "{url}（{count, plural, other {# 件の検出}}）",
+    "lineUnfinished": "{url}（完了しませんでした）",
+    "rowFindings": "{count, plural, other {# 件の検出}}",
+    "rowUnfinished": "完了しませんでした",
+    "more": "ほか {count, plural, other {# 件の URL}}"
+  },
+  "v3Sunset": {
+    "subjectFirst": "{app} API v3 は非推奨となり、{date}に終了します",
+    "subjectReminder": "リマインダー: {app} の API キーはまだ v3 を呼び出しており、v3 は{date}に終了します",
+    "subjectLast": "最後のリマインダー: {app} API v3 は{date}に終了します",
+    "headingFirst": "API v3 は廃止されます",
+    "headingReminder": "API キーはまだ v3 を呼び出しています",
+    "leadFirst": "API v4 を公開しました。API v3 は{date}まで応答し、その後の v3 へのリクエストは結果の代わりにエラーを返します。",
+    "leadReminder": "{count, plural, other {以下のキー}}からの直近の呼び出しは API v3 に送られており、API v3 は{date}に応答を終了します。その後の v3 へのリクエストは結果の代わりにエラーを返します。",
+    "keysPanel": "{count, plural, other {お使いのキー}}",
+    "keyOnV4": "{label}: すでに v4 です",
+    "keyNoVersion": "{label}: バージョンはまだ記録されていません",
+    "keyLastCalled": "{label}: {client} から最後に v3 を呼び出しました",
+    "keyLastCalledUnnamed": "{label}: 名前を名乗らないクライアントから最後に v3 を呼び出しました",
+    "nothingToDo": "上のキーがすべて v4 になっている場合は、対応は不要です。",
+    "clients": "CLI、GitHub Action、ブラウザー拡張機能はいずれも最新版で v4 に対応しているため、更新するだけで移行は完了します。",
+    "script": "API を直接呼び出すスクリプトは、{from} から {to} に移行してください。一部のレスポンスは形が変わっており、移行ガイドにすべて載せています。",
+    "button": "移行ガイドを読む",
+    "note": "このメールは、{app} で API キーをお持ちのためお送りしています。ご質問は {support} までお寄せください。",
+    "preheader": "API v3 は{date}に終了します。CLI、GitHub Action、ブラウザー拡張機能はいずれも最新版で v4 に対応しています。"
+  }
+}

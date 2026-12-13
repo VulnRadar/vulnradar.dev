@@ -16,7 +16,12 @@ import {
   emailRowList,
   severityStrip,
 } from "@/lib/email/layout";
-import { pluralize } from "@/lib/ui/plural";
+import type { Locale } from "@/lib/i18n/config";
+import { getTranslator } from "@/lib/i18n/translate";
+
+// The key is built from a namespace and a name, so the typed catalog cannot
+// check it here; the per-locale render tests fail on any missing one.
+type TranslationKey = Parameters<Awaited<ReturnType<typeof getTranslator>>>[0];
 
 /** One URL's outcome, as read back off its scan_history row. */
 export interface BulkScanOutcome {
@@ -37,19 +42,19 @@ export interface BulkScanOutcome {
 /** Rows listed in the body. A 1000-URL batch must not become a 1000-line email. */
 const MAX_LISTED = 25;
 
-function lineFor(o: BulkScanOutcome): string {
-  if (o.status !== "completed" || !o.summary) {
-    return `${o.url} (did not finish)`;
-  }
-  return `${o.url} (${pluralize(o.summary.total, "finding")})`;
-}
-
 /** `historyUrl` comes from the sender, which can await serverAppUrl(): the
- *  build-time APP_URL is the upstream origin on a pulled image. */
-export function bulkScanCompleteEmail(
+ *  build-time APP_URL is the upstream origin on a pulled image. `locale` is
+ *  the recipient's, and has no default: a caller that forgets to look it up
+ *  should not compile. */
+export async function bulkScanCompleteEmail(
   outcomes: BulkScanOutcome[],
   historyUrl: string,
+  locale: Locale,
 ) {
+  const t = await getTranslator(locale);
+  const k = (key: string, values?: Record<string, string | number>) =>
+    t(`emailDigest.bulkScan.${key}` as TranslationKey, values);
+
   const completed = outcomes.filter((o) => o.status === "completed");
   const notFinished = outcomes.length - completed.length;
   const totals = { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 };
@@ -60,33 +65,43 @@ export function bulkScanCompleteEmail(
     }
   }
 
-  const listed = outcomes.slice(0, MAX_LISTED).map(lineFor);
+  const listed = outcomes
+    .slice(0, MAX_LISTED)
+    .map((o) =>
+      o.status !== "completed" || !o.summary
+        ? k("lineUnfinished", { url: o.url })
+        : k("lineFinished", { url: o.url, count: o.summary.total }),
+    );
   const hidden = outcomes.length - listed.length;
-  const hiddenLine = hidden > 0 ? `and ${pluralize(hidden, "more URL")}` : "";
+  const hiddenLine = hidden > 0 ? k("more", { count: hidden }) : "";
   if (hiddenLine) listed.push(hiddenLine);
 
-  const viewLink = historyUrl;
-  const scanned = `${completed.length} of ${pluralize(outcomes.length, "URL")}`;
-  const findingCount = pluralize(totals.total, "finding");
-  const preheader = `${findingCount} across ${scanned} scanned.`;
+  const counts = {
+    findings: totals.total,
+    urls: completed.length,
+    done: completed.length,
+    total: outcomes.length,
+  };
+  const unfinished = notFinished > 0 ? { count: notFinished } : null;
 
   return {
     template: "bulkScanComplete",
-    preheader,
-    subject: `Bulk scan complete: ${findingCount} across ${pluralize(completed.length, "URL")}`,
-    text: `Your bulk scan finished. ${scanned} scanned, ${findingCount} in total (${totals.critical} critical, ${totals.high} high, ${totals.medium} medium, ${totals.low} low, ${totals.info} info).${notFinished > 0 ? ` ${pluralize(notFinished, "URL")} did not finish.` : ""}\n\n${listed.map((l) => `- ${l}`).join("\n")}\n\nView the full reports: ${viewLink}`,
+    locale,
+    preheader: k("preheader", counts),
+    subject: k("subject", counts),
+    text: `${k("textSummary", { ...totals, ...counts })}${unfinished ? ` ${k("textUnfinished", unfinished)}` : ""}\n\n${listed.map((l) => `- ${l}`).join("\n")}\n\n${k("textViewReports", { url: historyUrl })}`,
     html: `
-      ${emailHeading(`Bulk scan finished: ${findingCount} across ${pluralize(completed.length, "URL")}`)}
-      ${emailLead(`${scanned} scanned.${notFinished > 0 ? ` ${pluralize(notFinished, "URL")} did not finish, so ${notFinished === 1 ? "it is" : "they are"} not in the numbers below.` : ""}`)}
-      ${severityStrip(totals, `${findingCount} across ${pluralize(completed.length, "scan")}`)}
-      ${emailButton(viewLink, "Open the reports")}
+      ${emailHeading(k("heading", counts))}
+      ${emailLead(`${k("lead", counts)}${unfinished ? ` ${k("leadUnfinished", unfinished)}` : ""}`)}
+      ${severityStrip(totals, k("stripLabel", { findings: totals.total, scans: completed.length }))}
+      ${emailButton(historyUrl, k("button"))}
       ${emailRowList(
         outcomes.slice(0, MAX_LISTED).map((o) => ({
           name: o.url,
           value:
             o.status === "completed" && o.summary
-              ? pluralize(o.summary.total, "finding")
-              : "Did not finish",
+              ? k("rowFindings", { count: o.summary.total })
+              : k("rowUnfinished"),
           dim: o.status !== "completed" || !o.summary,
         })),
       )}

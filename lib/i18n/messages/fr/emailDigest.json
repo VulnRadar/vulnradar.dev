@@ -1,1 +1,39 @@
-{}
+{
+  "bulkScan": {
+    "subject": "Analyse en lot terminée : {findings, plural, one {# résultat} other {# résultats}} sur {urls, plural, one {# URL} other {# URL}}",
+    "heading": "Analyse en lot terminée : {findings, plural, one {# résultat} other {# résultats}} sur {urls, plural, one {# URL} other {# URL}}",
+    "preheader": "{findings, plural, one {# résultat} other {# résultats}} au total, analyse terminée pour {done, number} sur {total, plural, one {# URL} other {# URL}}.",
+    "lead": "Analyse terminée pour {done, number} sur {total, plural, one {# URL} other {# URL}}.",
+    "leadUnfinished": "{count, plural, one {# URL ne s'est pas terminée, elle n'est donc pas dans les chiffres ci-dessous.} other {# URL ne se sont pas terminées, elles ne sont donc pas dans les chiffres ci-dessous.}}",
+    "textSummary": "Votre analyse en lot est terminée. Analyse terminée pour {done, number} sur {total, plural, one {# URL} other {# URL}}, {findings, plural, one {# résultat} other {# résultats}} au total ({critical, number} critiques, {high, number} élevés, {medium, number} moyens, {low, number} faibles, {info, number} informatifs).",
+    "textUnfinished": "{count, plural, one {# URL ne s'est pas terminée.} other {# URL ne se sont pas terminées.}}",
+    "textViewReports": "Voir les rapports complets : {url}",
+    "stripLabel": "{findings, plural, one {# résultat} other {# résultats}} sur {scans, plural, one {# analyse} other {# analyses}}",
+    "button": "Ouvrir les rapports",
+    "lineFinished": "{url} ({count, plural, one {# résultat} other {# résultats}})",
+    "lineUnfinished": "{url} (non terminée)",
+    "rowFindings": "{count, plural, one {# résultat} other {# résultats}}",
+    "rowUnfinished": "Non terminée",
+    "more": "et {count, plural, one {# autre URL} other {# autres URL}}"
+  },
+  "v3Sunset": {
+    "subjectFirst": "L'API v3 de {app} est dépréciée et s'arrête le {date}",
+    "subjectReminder": "Rappel : votre clé d'API {app} appelle encore la v3, qui s'arrête le {date}",
+    "subjectLast": "Dernier rappel : l'API v3 de {app} s'arrête le {date}",
+    "headingFirst": "L'API v3 est retirée",
+    "headingReminder": "Votre clé d'API appelle encore la v3",
+    "leadFirst": "L'API v4 est disponible. L'API v3 répond jusqu'au {date}, puis une requête v3 reçoit une erreur au lieu d'un résultat.",
+    "leadReminder": "Le dernier appel {count, plural, one {de la clé ci-dessous est allé} other {des clés ci-dessous est allé}} à l'API v3, qui cesse de répondre le {date}. Ensuite, une requête v3 reçoit une erreur au lieu d'un résultat.",
+    "keysPanel": "{count, plural, one {Votre clé} other {Vos clés}}",
+    "keyOnV4": "{label} : déjà sur v4",
+    "keyNoVersion": "{label} : aucune version enregistrée pour l'instant",
+    "keyLastCalled": "{label} : dernier appel v3 depuis {client}",
+    "keyLastCalledUnnamed": "{label} : dernier appel v3 depuis un client qui ne s'est pas identifié",
+    "nothingToDo": "Si toutes les clés ci-dessus sont déjà sur v4, il n'y a rien à faire.",
+    "clients": "La CLI, la GitHub Action et l'extension de navigateur parlent chacune v4 dans leur dernière version : les mettre à jour suffit.",
+    "script": "Un script qui appelle lui-même l'API passe de {from} à {to}. Certaines réponses ont changé de forme, et le guide de migration les liste toutes.",
+    "button": "Lire le guide de migration",
+    "note": "Vous recevez ce message parce que vous possédez une clé d'API sur {app}. Les questions vont à {support}.",
+    "preheader": "L'API v3 s'arrête le {date}. La CLI, la GitHub Action et l'extension de navigateur parlent chacune v4 dans leur dernière version."
+  }
+}
