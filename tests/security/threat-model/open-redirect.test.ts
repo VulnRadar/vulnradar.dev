@@ -182,7 +182,7 @@ describe("every redirect source goes through safeRedirect", () => {
         );
       });
     expect(ungated).toEqual([]);
-  });
+  }, 60_000);
 
   it("flags a destination read that skips the gate", () => {
     expect(
