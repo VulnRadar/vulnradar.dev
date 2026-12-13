@@ -94,13 +94,38 @@ const USER_KIND: Record<string, string> = {
 };
 
 /**
+ * The entries a creator may name in message_key. A stored key outside this
+ * list shows the English the row was written with, so a row can never point
+ * the bell at some other part of the notifications catalog.
+ */
+const KEYED_ENTRIES: Record<
+  string,
+  { title: string; message: string; action?: string }
+> = {
+  teamInvite: { title: "teamInvite.title", message: "teamInvite.message" },
+  supportReply: {
+    title: "supportReply.title",
+    message: "supportReply.message",
+    action: "supportReply.action",
+  },
+  domainReverifyFailed: {
+    title: "domainReverifyFailed.title",
+    message: "domainReverifyFailed.message",
+    action: "domainReverifyFailed.action",
+  },
+};
+
+/**
  * The words of a row. A row written with a key is rendered from the catalog in
  * the reader's language; one without (written before 4.0), or whose key a later
  * catalog no longer has, shows the English it was stored with.
  */
 function userWords(n: UserNotification, t: Translate) {
-  const key = n.message_key;
-  if (!key || !t.has(`${key}.title`) || !t.has(`${key}.message`)) {
+  const entry =
+    n.message_key && Object.hasOwn(KEYED_ENTRIES, n.message_key)
+      ? KEYED_ENTRIES[n.message_key]
+      : null;
+  if (!entry || !t.has(entry.title) || !t.has(entry.message)) {
     return {
       title: n.title,
       message: n.message,
@@ -109,11 +134,12 @@ function userWords(n: UserNotification, t: Translate) {
   }
   const values = { app: APP_NAME, ...n.message_params };
   return {
-    title: t(`${key}.title`, values),
-    message: t(`${key}.message`, values),
-    actionLabel: t.has(`${key}.action`)
-      ? t(`${key}.action`)
-      : n.action_label || t("view"),
+    title: t(entry.title, values),
+    message: t(entry.message, values),
+    actionLabel:
+      entry.action && t.has(entry.action)
+        ? t(entry.action)
+        : n.action_label || t("view"),
   };
 }
 

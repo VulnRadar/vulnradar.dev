@@ -204,4 +204,11 @@ describe("a notification written with a key", () => {
     expect(unknown.title).toBe("Support replied to your ticket");
     expect(unknown.actions[0].label).toBe("Open ticket");
   });
+
+  it("never renders a stored key that names some other part of the catalog", async () => {
+    const de = await translatorFor("de");
+    // "version" has a title and a message too, but it belongs to the release row.
+    const stray = userItem(keyed({ message_key: "version" }), de);
+    expect(stray.title).toBe("Support replied to your ticket");
+  });
 });
