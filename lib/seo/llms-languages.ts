@@ -10,9 +10,9 @@ export function languagesSection(): string[] {
   return [
     "## Languages",
     "",
-    `The interface is available in ${names.length} languages: ${names.join(", ")}. What is translated is the navigation, the footer, the scan form, the results summary and the dashboard. The reader chooses in the account settings, or the language comes from a cookie or the browser's language setting.`,
+    `The interface is available in ${names.length} languages: ${names.join(", ")}. What is translated is the interface itself: the home page, pricing, sign-in, the scan form and results, the dashboard, account settings, support, and the emails an account receives. The reader chooses in the account settings, or the language comes from a cookie or the browser's language setting.`,
     "",
-    "Every page has one URL in every language, and the page a crawler fetches is always English. The documentation, the check guides, the pricing and the legal text are in English only.",
+    "Every page has one URL in every language, and the page a crawler fetches is always English. The documentation, the check guides and the legal text are in English only.",
     "",
   ];
 }
