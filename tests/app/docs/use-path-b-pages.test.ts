@@ -5,6 +5,7 @@ import { CREDIT_KINDS } from "@/components/billing/credit-kinds";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { UI_PATHS } from "@/lib/docs/ui-paths";
 import { englishSource } from "@/tests/components/profile/_english-source";
+import { withEnglish } from "../../components/scanner/_english";
 
 /**
  * The six pages docs-use-path-b rewrote to the guide and reference templates:
@@ -84,7 +85,7 @@ describe("/docs/reports", () => {
   });
 
   it("names the export menu entries the scan menu really has", () => {
-    const menu = read("components/scanner/scan-actions-menu.tsx");
+    const menu = withEnglish(read("components/scanner/scan-actions-menu.tsx"));
     for (const label of [
       "Export as JSON",
       "Export as CSV",
@@ -173,7 +174,7 @@ describe("/docs/ai", () => {
   });
 
   it("takes the menu labels from the scan menu and the off switch from the path table", () => {
-    const menu = read("components/scanner/scan-actions-menu.tsx");
+    const menu = withEnglish(read("components/scanner/scan-actions-menu.tsx"));
     for (const label of ["Verify with AI", "Generate AI summary"]) {
       expect(menu).toContain(label);
       expect(source).toContain(label);

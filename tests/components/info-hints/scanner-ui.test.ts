@@ -10,10 +10,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ROOT,
-  findInfoHints,
+  findInfoHintsInSource,
   handRolledHintsInSource,
-  textOutsideHints,
+  textOutsideHintsInSource,
 } from "../shared/_info-hint-ast";
+import { withEnglish } from "../scanner/_english";
 
 const SUMMARY = "components/scanner/scan-summary.tsx";
 const FORM = "components/scanner/scan-form.tsx";
@@ -21,7 +22,11 @@ const INVENTORY = "components/scanner/software-inventory-panel.tsx";
 const AUTH = "components/scanner/inline-auth-form.tsx";
 const LOOKUPS = "components/scanner/third-party-lookups-panel.tsx";
 
-const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const raw = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+// The scanner reads its words from the catalog; put the English back first.
+const read = (rel: string) => withEnglish(raw(rel));
+const findInfoHints = (rel: string) => findInfoHintsInSource(read(rel));
+const textOutsideHints = (rel: string) => textOutsideHintsInSource(read(rel));
 
 describe("SC-01 and SC-02: the grade readouts", () => {
   const hints = findInfoHints(SUMMARY);
@@ -37,7 +42,7 @@ describe("SC-01 and SC-02: the grade readouts", () => {
   });
 
   it("keeps the translated labels", () => {
-    const src = read(SUMMARY);
+    const src = raw(SUMMARY);
     expect(src).toContain('label={t("siteGradeHelp")}');
     expect(src).toContain('label={t("sslGradeHelp")}');
   });
@@ -48,8 +53,8 @@ describe("SC-01 and SC-02: the grade readouts", () => {
 });
 
 describe("SC-03 to SC-06: the scan form's lines are printed, not hinted", () => {
-  const src = read(FORM);
-  const panel = read("components/scanner/scan-options-panel.tsx");
+  const src = raw(FORM);
+  const panel = raw("components/scanner/scan-options-panel.tsx");
 
   it("needs no hint button: every option's line is on screen in the Options panel", () => {
     // The old form hid these four lines on a phone behind an (i). The options

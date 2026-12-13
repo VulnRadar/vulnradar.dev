@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { resolveMovedAnchor } from "@/lib/docs/moved-anchors";
 import { EXPIRY_PRESETS } from "@/components/scanner/share-expiry";
+import { withEnglish } from "../../components/scanner/_english";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const page = read("app/docs/sharing/page.tsx");
@@ -29,14 +30,14 @@ describe("/docs/sharing as a guide", () => {
   });
 
   it("names the share modal and the switches as the app does", () => {
-    const modal = read("components/scanner/share-modal.tsx");
+    const modal = withEnglish(read("components/scanner/share-modal.tsx"));
     for (const label of ["List in Public Scans", "Link expires"]) {
       expect(modal).toContain(label);
       expect(flat).toContain(label);
     }
-    expect(read("components/scanner/scan-actions-menu.tsx")).toContain(
-      "Share this scan",
-    );
+    expect(
+      withEnglish(read("components/scanner/scan-actions-menu.tsx")),
+    ).toContain("Share this scan");
     for (const preset of EXPIRY_PRESETS) {
       expect(preset.label.length).toBeGreaterThan(0);
     }

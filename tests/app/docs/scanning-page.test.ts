@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { MAX_SPEC_TARGETS } from "@/lib/scanner/spec-import";
 import { resolveMovedAnchor } from "@/lib/docs/moved-anchors";
+import { englishFor } from "../../components/scanner/_english";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const page = read("app/docs/scanning/page.tsx");
@@ -54,9 +55,15 @@ describe("/docs/scanning", () => {
   });
 
   it("names the sign-in methods the form offers", () => {
+    // The form names each method by a catalog key; the docs quote its English.
     const form = read("components/scanner/inline-auth-form.tsx");
-    for (const label of ["Form login", "Header / token", "Cookie"]) {
-      expect(form).toContain(`label: "${label}"`);
+    for (const [key, label] of [
+      ["authMethodForm", "Form login"],
+      ["authMethodHeader", "Header / token"],
+      ["authMethodCookie", "Cookie"],
+    ]) {
+      expect(form).toContain(`labelKey: "${key}"`);
+      expect(englishFor(key)).toBe(label);
       expect(flat).toContain(`method: "${label}"`);
     }
   });
