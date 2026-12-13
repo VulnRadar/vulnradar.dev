@@ -12,6 +12,7 @@ import "../../_helpers/dom";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { LOCALES } from "@/lib/i18n/config";
 import { PREF_GROUPS } from "@/components/auth/unsubscribe-prefs";
+import { PREFERENCE_COPY } from "@/lib/notifications/columns";
 import { flatten, loadLocale } from "../../lib/i18n/_messages";
 
 vi.mock("next/navigation", () => ({
@@ -147,6 +148,23 @@ describe("the preference table and the catalog", () => {
       "groupProduct",
     ]) {
       expect(own.get(`unsubscribe.${key}`), key).toBeTruthy();
+    }
+  });
+
+  it("keeps the English rows word for word with PREFERENCE_COPY", () => {
+    // The profile tab and the docs still read PREFERENCE_COPY; until one source
+    // feeds both, this is what stops the two wordings parting ways.
+    const en = CATALOG.en.unsubscribe.prefs as unknown as Record<
+      string,
+      { label: string; description: string }
+    >;
+    for (const group of PREF_GROUPS) {
+      for (const { key } of group.rows) {
+        expect(en[key].label, key).toBe(PREFERENCE_COPY[key].label);
+        expect(en[key].description, key).toBe(
+          PREFERENCE_COPY[key].description.replaceAll("VulnRadar", "{app}"),
+        );
+      }
     }
   });
 });
