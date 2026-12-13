@@ -25,6 +25,7 @@ import {
   ThumbsDown,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
@@ -50,11 +51,7 @@ import {
 // message-content.tsx is the one renderer the widget and the admin
 // conversation viewer share, so a link rel or code-block change lands in both.
 import { MarkdownContent } from "@/components/ai-chat/message-content";
-import {
-  createChatEventDecoder,
-  TOOL_ACTIVITY_FALLBACK,
-  TOOL_ACTIVITY_LABELS,
-} from "@/lib/ai/chat/stream-protocol";
+import { createChatEventDecoder } from "@/lib/ai/chat/stream-protocol";
 import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { fetchAiInfo } from "@/components/shared/ai-info";
@@ -68,10 +65,7 @@ import { useFooterStop } from "@/components/ai-chat/footer-stop";
 import { usePublishLauncherBottom } from "@/components/ai-chat/launcher-bottom";
 import { trapTabKey } from "@/components/ai-chat/focus-trap";
 import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
-import {
-  CopiedAnnouncement,
-  useCopyFeedback,
-} from "@/components/shared/copy-feedback";
+import { useCopyFeedback } from "@/components/shared/copy-feedback";
 
 type ProviderInfo = {
   configured: boolean;
@@ -167,13 +161,32 @@ function savePanelSize(w: number, h: number) {
   }
 }
 
+// The greeting's words are not stored: the panel prints t("welcome") for this
+// id, so a reader who changes language, or a history saved before the
+// translation, sees it in the language they have now.
+const WELCOME_ID = "welcome";
+const USER_ROLE = "user";
 function makeWelcome(): ChatMessage {
-  return {
-    id: "welcome",
-    role: "assistant",
-    content: `Hi, I'm ${BOT_NAME}. Ask me about a scan finding, how to fix it, the API, or self-hosting ${APP_NAME}.`,
-  };
+  return { id: WELCOME_ID, role: "assistant", content: "" };
 }
+
+// Tool name (lib/ai/chat/stream-protocol.ts) to the aiChat key that says what
+// the assistant is doing. A name this build does not know gets toolFallback.
+const TOOL_ACTIVITY_KEYS = {
+  search_knowledge: "toolSearchKnowledge",
+  read_knowledge: "toolReadKnowledge",
+  find_checks: "toolFindChecks",
+  get_check: "toolGetCheck",
+  get_release_notes: "toolGetReleaseNotes",
+  get_plans: "toolGetPlans",
+  get_product_facts: "toolGetProductFacts",
+  list_my_scans: "toolListMyScans",
+  get_scan: "toolGetScan",
+  get_my_account: "toolGetMyAccount",
+  get_my_stats: "toolGetMyStats",
+  list_my_api_keys: "toolListMyApiKeys",
+  list_my_domains: "toolListMyDomains",
+} as const;
 
 function uid(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID)
@@ -283,19 +296,20 @@ function ReplyFeedback({
   rating?: 1 | -1;
   onRate: (rating: 1 | -1 | 0) => void;
 }) {
+  const t = useTranslations("aiChat");
   const button =
     "relative inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors hover:bg-muted after:absolute after:-inset-2 sm:after:hidden";
   return (
     <div
       role="group"
-      aria-label="Was this reply helpful?"
+      aria-label={t("feedbackGroup")}
       className="mt-1 flex items-center gap-1"
     >
       <button
         type="button"
         aria-pressed={rating === 1}
-        aria-label="Helpful"
-        title="Helpful"
+        aria-label={t("helpful")}
+        title={t("helpful")}
         onClick={() => onRate(rating === 1 ? 0 : 1)}
         className={cn(
           button,
@@ -310,8 +324,8 @@ function ReplyFeedback({
       <button
         type="button"
         aria-pressed={rating === -1}
-        aria-label="Not helpful"
-        title="Not helpful"
+        aria-label={t("notHelpful")}
+        title={t("notHelpful")}
         onClick={() => onRate(rating === -1 ? 0 : -1)}
         className={cn(
           button,
@@ -328,6 +342,7 @@ function ReplyFeedback({
 }
 
 function CopyButton({ text }: { text: string }) {
+  const t = useTranslations("aiChat");
   const { copied: copiedKey, copy } = useCopyFeedback();
   const copied = copiedKey !== null;
 
@@ -343,8 +358,8 @@ function CopyButton({ text }: { text: string }) {
         // widens the tap area from 20px to 44px without moving the 20px icon
         // box, which would otherwise sit on top of the first line of the reply.
         className="absolute top-1 right-1 h-6 w-6 flex items-center justify-center rounded text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted after:absolute after:-inset-3 sm:after:hidden sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all touch-manipulation"
-        title={copied ? "Copied" : "Copy"}
-        aria-label={copied ? "Copied" : "Copy message"}
+        title={copied ? t("copied") : t("copy")}
+        aria-label={copied ? t("copied") : t("copyMessage")}
       >
         {copied ? (
           <Check className="h-2.5 w-2.5 text-[hsl(var(--success))]" />
@@ -352,7 +367,9 @@ function CopyButton({ text }: { text: string }) {
           <Copy className="h-2.5 w-2.5" />
         )}
       </button>
-      <CopiedAnnouncement copied={copied} noun="message" />
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? t("messageCopied") : ""}
+      </span>
     </Fragment>
   );
 }
@@ -465,18 +482,18 @@ function MessageBubble({
 // rather than a conversation. They are plain questions, because that is all the
 // chat takes: each one is answered by a lookup the assistant makes for itself,
 // the scan list, the release notes, the docs.
-const QUICK_PROMPTS = [
-  "Show my recent scans",
-  "What changed in the latest release?",
-  "How do I fix a Content Security Policy issue?",
-  `How do I self-host ${APP_NAME}?`,
-];
-
 function ConversationStarters({ onSelect }: { onSelect: (p: string) => void }) {
+  const t = useTranslations("aiChat");
+  const prompts = [
+    t("starterRecent"),
+    t("starterRelease"),
+    t("starterCsp"),
+    t("starterSelfHost", { app: APP_NAME }),
+  ];
   return (
     <div className="mt-3 w-full">
       <div className="space-y-1.5">
-        {QUICK_PROMPTS.map((p) => (
+        {prompts.map((p) => (
           <button
             key={p}
             type="button"
@@ -526,6 +543,7 @@ export function ChatWidget({
    *  the click that loaded this chunk opens the panel too. */
   defaultOpen?: boolean;
 }) {
+  const t = useTranslations("aiChat");
   const { me, isLoading: authLoading } = useAuth();
   const isLoggedIn = !!me?.userId;
   const viewerId = me?.userId ?? null;
@@ -1244,10 +1262,20 @@ export function ChatWidget({
     }
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: "Request failed." }));
+      // The route's own sentence is English, so the status picks the words.
       updateMessage(aiMsgId, (m) => ({
         ...m,
-        content: err.error || "That request did not go through. Send it again.",
+        content: t(
+          res.status === 401
+            ? "errorSignedOut"
+            : res.status === 429
+              ? "errorRateLimited"
+              : res.status === 403
+                ? "errorRestricted"
+                : res.status === 503
+                  ? "errorUnavailable"
+                  : "errorRequest",
+        ),
         failed: true,
         activity: undefined,
       }));
@@ -1260,7 +1288,7 @@ export function ChatWidget({
     const decoder = new TextDecoder();
     const events = createChatEventDecoder();
     let text = "";
-    let errorMessage: string | null = null;
+    let sawError = false;
     const apply = (chunk: string, final = false) => {
       const batch = final ? events.flush() : events.feed(chunk);
       for (const event of batch) {
@@ -1274,11 +1302,14 @@ export function ChatWidget({
         } else if (event.type === "tool") {
           updateMessage(aiMsgId, (m) => ({
             ...m,
-            activity:
-              TOOL_ACTIVITY_LABELS[event.name] ?? TOOL_ACTIVITY_FALLBACK,
+            activity: t(
+              TOOL_ACTIVITY_KEYS[
+                event.name as keyof typeof TOOL_ACTIVITY_KEYS
+              ] ?? "toolFallback",
+            ),
           }));
         } else if (event.type === "error") {
-          errorMessage = event.message;
+          sawError = true;
         }
       }
     };
@@ -1296,15 +1327,14 @@ export function ChatWidget({
     if (!text.trim()) {
       updateMessage(aiMsgId, (m) => ({
         ...m,
-        content: errorMessage ?? "No answer came back. Send it again.",
+        content: t(sawError ? "errorRequest" : "errorNoAnswer"),
         failed: true,
         activity: undefined,
       }));
-    } else if (errorMessage) {
-      const note = errorMessage;
+    } else if (sawError) {
       updateMessage(aiMsgId, (m) => ({
         ...m,
-        content: `${m.content}\n\n_${note}_`,
+        content: `${m.content}\n\n_${t("errorCutOff")}_`,
       }));
     }
     setMessages((prev) => {
@@ -1375,8 +1405,7 @@ export function ChatWidget({
       if ((err as { name?: string })?.name === "AbortError") return;
       updateMessage(aiMsgId, (m) => ({
         ...m,
-        content:
-          "That did not reach the model. Check your connection and send it again.",
+        content: t("errorNetwork"),
         failed: true,
         activity: undefined,
       }));
@@ -1407,6 +1436,18 @@ export function ChatWidget({
 
   // Anything beyond the canned welcome. Nothing to clear before that.
   const hasConversation = messages.some((m) => m.id !== "welcome");
+
+  const shownMessages = useMemo(
+    () =>
+      messages
+        .filter((m) => !m.contextCmd)
+        .map((m) =>
+          m.id === "welcome"
+            ? { ...m, content: t("welcome", { name: BOT_NAME, app: APP_NAME }) }
+            : m,
+        ),
+    [messages, t],
+  );
 
   // The rendered size: the remembered preference, never larger than the room
   // the window actually has.
@@ -1476,7 +1517,7 @@ export function ChatWidget({
           // Modal only as the full-screen sheet, where the page behind it is
           // locked and unreachable. The desktop panel leaves the page usable.
           aria-modal={isMobile ? true : undefined}
-          aria-label={`${BOT_NAME} AI assistant`}
+          aria-label={t("panelLabel", { name: BOT_NAME })}
           tabIndex={-1}
           {...tourAnchor("chatPanel")}
         >
@@ -1484,7 +1525,7 @@ export function ChatWidget({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize panel width"
+            aria-label={t("resizeWidthLabel")}
             aria-valuenow={Math.round(appliedWidth)}
             aria-valuemin={PANEL_MIN_WIDTH}
             aria-valuemax={PANEL_MAX_WIDTH}
@@ -1495,13 +1536,13 @@ export function ChatWidget({
               "hidden sm:block absolute left-0 top-0 bottom-0 w-1 cursor-col-resize z-10 hover:bg-primary/20 transition-colors rounded-l-lg",
               focus.ring,
             )}
-            title="Drag, or focus and press the arrow keys, to resize width"
+            title={t("resizeWidthHint")}
           />
           {/* Resize handle, desktop only: the top edge sets height */}
           <div
             role="separator"
             aria-orientation="horizontal"
-            aria-label="Resize panel height"
+            aria-label={t("resizeHeightLabel")}
             aria-valuenow={Math.round(appliedHeight)}
             aria-valuemin={PANEL_MIN_HEIGHT}
             aria-valuemax={PANEL_MAX_HEIGHT}
@@ -1512,7 +1553,7 @@ export function ChatWidget({
               "hidden sm:block absolute top-0 left-0 right-0 h-1 cursor-row-resize z-10 hover:bg-primary/20 transition-colors rounded-t-lg",
               focus.ring,
             )}
-            title="Drag, or focus and press the arrow keys, to resize height"
+            title={t("resizeHeightHint")}
           />
           {/* Header. Top padding grows for the notch/status bar now that the
               mobile sheet reaches the very top edge of the screen. */}
@@ -1539,7 +1580,7 @@ export function ChatWidget({
                   {BOT_NAME}
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">
-                  Security Assistant
+                  {t("role")}
                 </p>
               </div>
             </div>
@@ -1556,7 +1597,7 @@ export function ChatWidget({
                 (confirmClear ? (
                   <div className="flex items-center gap-1">
                     <span className="hidden sm:inline text-[11px] text-muted-foreground">
-                      Clear it?
+                      {t("clearPrompt")}
                     </span>
                     <Button
                       variant="ghost"
@@ -1564,7 +1605,7 @@ export function ChatWidget({
                       onClick={() => setConfirmClear(false)}
                       className="h-11 sm:h-8 px-2 text-[11px] text-muted-foreground hover:text-foreground touch-manipulation"
                     >
-                      Cancel
+                      {t("clearCancel")}
                     </Button>
                     <Button
                       variant="ghost"
@@ -1575,7 +1616,7 @@ export function ChatWidget({
                       }}
                       className="h-11 sm:h-8 px-2 text-[11px] text-destructive hover:text-destructive hover:bg-destructive/10 touch-manipulation"
                     >
-                      Clear
+                      {t("clearConfirm")}
                     </Button>
                   </div>
                 ) : (
@@ -1584,8 +1625,8 @@ export function ChatWidget({
                     size="sm"
                     onClick={() => setConfirmClear(true)}
                     className="h-11 w-11 sm:h-8 sm:w-8 p-0 text-muted-foreground/50 hover:text-foreground touch-manipulation"
-                    title="Clear conversation"
-                    aria-label="Clear conversation"
+                    title={t("clearConversation")}
+                    aria-label={t("clearConversation")}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -1601,7 +1642,7 @@ export function ChatWidget({
                 size="sm"
                 onClick={() => setIsOpen(false)}
                 className="h-11 w-11 p-0 text-muted-foreground hover:text-foreground touch-manipulation sm:hidden"
-                aria-label="Close"
+                aria-label={t("close")}
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -1615,14 +1656,13 @@ export function ChatWidget({
                 <Lock className="h-5 w-5 text-primary/60" />
               </div>
               <div className="space-y-1.5">
-                <p className="text-sm font-semibold">Sign in to use AI chat</p>
+                <p className="text-sm font-semibold">{t("gateTitle")}</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Ask questions about scan findings, how to fix issues, or how
-                  to set up {APP_NAME}.
+                  {t("gateBody", { app: APP_NAME })}
                 </p>
               </div>
               <Button asChild size="sm" className="px-5">
-                <a href="/login">Sign in</a>
+                <a href="/login">{t("signIn")}</a>
               </Button>
             </div>
           ) : (
@@ -1644,7 +1684,7 @@ export function ChatWidget({
                   aria-live="polite"
                   aria-relevant="additions text"
                   aria-busy={isStreaming}
-                  aria-label={`Conversation with ${BOT_NAME}`}
+                  aria-label={t("logLabel", { name: BOT_NAME })}
                   className="h-full overflow-y-auto overscroll-contain"
                   style={
                     { WebkitOverflowScrolling: "touch" } as React.CSSProperties
@@ -1660,61 +1700,61 @@ export function ChatWidget({
                     ref={logContentRef}
                     className="min-w-0 px-4 sm:px-3 py-4 space-y-4 sm:space-y-3"
                   >
-                    {messages
-                      .filter((m) => !m.contextCmd)
-                      .map((m) => (
-                        <div
-                          key={m.id}
-                          className={cn(
-                            "flex flex-col",
-                            m.role === "user" ? "items-end" : "items-start",
-                          )}
-                        >
-                          {/* Which side is which is carried by alignment and
+                    {shownMessages.map((m) => (
+                      <div
+                        key={m.id}
+                        className={cn(
+                          "flex flex-col",
+                          m.role === "user" ? "items-end" : "items-start",
+                        )}
+                      >
+                        {/* Which side is which is carried by alignment and
                             colour, neither of which a screen reader reads. */}
-                          <span className="sr-only">
-                            {m.role === "user" ? "You:" : `${BOT_NAME}:`}
-                          </span>
-                          {(() => {
-                            // A few words in is when a reply reads as one; before
-                            // that the dots (and what Vera is looking up) stay.
-                            const words = m.content.trim()
-                              ? m.content.trim().split(/\s+/).length
-                              : 0;
-                            const showDots =
-                              m.role === "assistant" &&
-                              !m.failed &&
-                              (m.content === "" ||
-                                (m.id === streamingMsgId && words < 6));
-                            return showDots ? (
-                              <ThinkingBubble activity={m.activity} />
-                            ) : (
-                              <MessageBubble
-                                content={m.content}
-                                role={m.role}
-                                isTyping={m.id === streamingMsgId}
-                                failed={m.failed}
-                              />
-                            );
-                          })()}
-                          {isLoggedIn &&
+                        <span className="sr-only">
+                          {m.role === "user"
+                            ? t("speakerYou")
+                            : t("speakerBot", { name: BOT_NAME })}
+                        </span>
+                        {(() => {
+                          // A few words in is when a reply reads as one; before
+                          // that the dots (and what Vera is looking up) stay.
+                          const words = m.content.trim()
+                            ? m.content.trim().split(/\s+/).length
+                            : 0;
+                          const showDots =
                             m.role === "assistant" &&
-                            m.index !== undefined &&
                             !m.failed &&
-                            m.content.trim() !== "" &&
-                            m.id !== streamingMsgId && (
-                              <ReplyFeedback
-                                rating={m.rating}
-                                onRate={(r) => void rateReply(m, r)}
-                              />
-                            )}
-                          {m.id === "welcome" && messages.length === 1 && (
-                            <ConversationStarters
-                              onSelect={(p) => sendMessage(p)}
+                            (m.content === "" ||
+                              (m.id === streamingMsgId && words < 6));
+                          return showDots ? (
+                            <ThinkingBubble activity={m.activity} />
+                          ) : (
+                            <MessageBubble
+                              content={m.content}
+                              role={m.role}
+                              isTyping={m.id === streamingMsgId}
+                              failed={m.failed}
+                            />
+                          );
+                        })()}
+                        {isLoggedIn &&
+                          m.role !== USER_ROLE &&
+                          m.index !== undefined &&
+                          !m.failed &&
+                          m.content.trim() !== "" &&
+                          m.id !== streamingMsgId && (
+                            <ReplyFeedback
+                              rating={m.rating}
+                              onRate={(r) => void rateReply(m, r)}
                             />
                           )}
-                        </div>
-                      ))}
+                        {m.id === WELCOME_ID && messages.length === 1 && (
+                          <ConversationStarters
+                            onSelect={(p) => sendMessage(p)}
+                          />
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -1727,7 +1767,7 @@ export function ChatWidget({
                     className="absolute bottom-3 right-3 flex items-center gap-1 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium bg-card border border-border/60 text-foreground shadow-md hover:bg-muted transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    Latest
+                    {t("latest")}
                   </button>
                 )}
               </div>
@@ -1756,8 +1796,8 @@ export function ChatWidget({
                         autoResize();
                       }}
                       onKeyDown={handleKeyDown}
-                      placeholder="Ask a question..."
-                      aria-label={`Message ${BOT_NAME}`}
+                      placeholder={t("composerPlaceholder")}
+                      aria-label={t("composerLabel", { name: BOT_NAME })}
                       {...tourAnchor("chatComposer")}
                       // Not disabled while a reply streams: disabling it threw
                       // focus out of the composer on every send. Only sending
@@ -1788,7 +1828,7 @@ export function ChatWidget({
                       size="sm"
                       disabled={!canSend}
                       className="relative h-11 w-11 sm:h-9 sm:w-9 p-0 shrink-0 rounded-md touch-manipulation"
-                      aria-label="Send"
+                      aria-label={t("send")}
                     >
                       {isStreaming ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1825,14 +1865,14 @@ export function ChatWidget({
               {kbOffset > 0 ? null : (
                 <div className="flex items-center gap-2 px-3 py-1.5 border-t border-border/20 shrink-0">
                   <p className="min-w-0 text-[11px] sm:text-[10px] text-muted-foreground/40 leading-snug">
-                    AI can be wrong. Verify anything critical yourself.
+                    {t("disclaimer")}
                   </p>
                   {providerLabel && (
                     <span
                       className="ml-auto shrink-0 max-w-[45%] truncate text-[11px] sm:text-[10px] text-muted-foreground/40"
-                      title={`Replies are generated by ${providerLabel}`}
+                      title={t("providerTitle", { provider: providerLabel })}
                     >
-                      via {providerLabel}
+                      {t("providerVia", { provider: providerLabel })}
                     </span>
                   )}
                 </div>
@@ -1870,14 +1910,13 @@ export function ChatWidget({
           // be drawn across it.
           style={launcherStyle(barLift, isOpen ? 0 : footerLift)}
           className={LAUNCHER_CLASS}
-          aria-label={isOpen ? "Close chat" : `Open ${BOT_NAME}`}
+          aria-label={
+            isOpen ? t("launcherClose") : t("launcherOpen", { name: BOT_NAME })
+          }
           aria-expanded={isOpen}
           {...tourAnchor("chatLauncher")}
         >
-          <LauncherFace
-            open={isOpen}
-            label={isOpen ? "Close chat" : undefined}
-          />
+          <LauncherFace open={isOpen} />
         </button>
       )}
     </>

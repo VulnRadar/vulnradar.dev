@@ -23,11 +23,24 @@ vi.mock("@/components/providers/auth-provider", () => ({
 async function mount() {
   const { render, screen, fireEvent, act, cleanup } =
     await import("@testing-library/react");
-  const { createElement } = await import("react");
   const { ChatWidgetMount } =
     await import("@/components/shared/chat-widget-mount");
-  const utils = render(createElement(ChatWidgetMount));
-  return { ...utils, screen, fireEvent, act, cleanup };
+  const { NextIntlClientProvider } = await import("next-intl");
+  const { CATALOG } = await import("@/lib/i18n/messages/catalog");
+  const tree = () => (
+    <NextIntlClientProvider locale="en" messages={CATALOG.en} timeZone="UTC">
+      <ChatWidgetMount />
+    </NextIntlClientProvider>
+  );
+  const utils = render(tree());
+  return {
+    ...utils,
+    rerender: () => utils.rerender(tree()),
+    screen,
+    fireEvent,
+    act,
+    cleanup,
+  };
 }
 
 /** Lets the idle callback and any pending import settle. */
@@ -209,10 +222,7 @@ describe("ChatWidgetMount", () => {
     await settle(act);
     expect(screen.getByTestId("widget")).toBeTruthy();
     h.pathname = "/docs";
-    const { createElement } = await import("react");
-    const { ChatWidgetMount } =
-      await import("@/components/shared/chat-widget-mount");
-    rerender(createElement(ChatWidgetMount));
+    rerender();
     expect(screen.getByTestId("widget")).toBeTruthy();
   });
 });

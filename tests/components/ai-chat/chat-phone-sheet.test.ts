@@ -52,7 +52,7 @@ describe("the launcher on desktop", () => {
   });
 
   it("carries the Ask AI tooltip, shown on hover and keyboard focus", () => {
-    expect(launcher).toContain('LAUNCHER_TOOLTIP = "Ask AI"');
+    expect(launcher).toContain('t("launcherAsk")');
     expect(launcher).toContain("group-hover:opacity-100");
     expect(launcher).toContain("group-focus-visible:opacity-100");
   });
@@ -83,14 +83,16 @@ describe("the sheet", () => {
   it("is a labelled dialog, modal only as the sheet", () => {
     expect(widget).toContain('role="dialog"');
     expect(widget).toContain("aria-modal={isMobile ? true : undefined}");
-    expect(widget).toMatch(/aria-label=\{`\$\{BOT_NAME\} AI assistant`\}/);
+    expect(widget).toContain(
+      'aria-label={t("panelLabel", { name: BOT_NAME })}',
+    );
   });
 
   it("keeps the assistant name in the header, with a 44px close control", () => {
     expect(widget).toContain("{BOT_NAME}");
-    expect(widget).toContain("Security Assistant");
+    expect(widget).toContain('{t("role")}');
     expect(widget).toMatch(/h-11 w-11 p-0 text-muted-foreground[^"]*sm:hidden/);
-    expect(widget).toContain('aria-label="Close"');
+    expect(widget).toContain('aria-label={t("close")}');
   });
 
   it("locks the page behind it and restores the scroll position exactly", () => {

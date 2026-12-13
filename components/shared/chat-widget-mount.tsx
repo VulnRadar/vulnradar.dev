@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/auth-provider";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 import {
@@ -133,6 +134,7 @@ function StaticLauncher({
   onOpen: () => void;
   onWarm: () => void;
 }) {
+  const t = useTranslations("aiChat");
   const footerLift = useFooterStop();
   usePublishLauncherBottom(String(launcherStyle(0, footerLift).bottom));
   return (
@@ -149,7 +151,7 @@ function StaticLauncher({
       // visitor opens the real one. Upgrade if that gets reported.
       style={launcherStyle(0, footerLift)}
       className={LAUNCHER_CLASS}
-      aria-label={`Open ${AI_BOT_NAME}`}
+      aria-label={t("launcherOpen", { name: AI_BOT_NAME })}
     >
       <LauncherFace />
     </button>

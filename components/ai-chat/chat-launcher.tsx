@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Sparkles, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
 import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
@@ -28,9 +29,6 @@ export const LAUNCHER_CLASS = cn(
   focus.ring,
 );
 
-/** What the launcher is called in the tooltip, and what a pointer user is told. */
-export const LAUNCHER_TOOLTIP = "Ask AI";
-
 // right-5 and h-11 w-11 above are this same inset and size as Tailwind literals.
 const BASE_BOTTOM = `${CHAT_LAUNCHER.inset}px`;
 
@@ -49,13 +47,8 @@ export function launcherStyle(barLift = 0, footerLift = 0): CSSProperties {
 }
 
 /** The icon and the tooltip: the children of every launcher button. */
-export function LauncherFace({
-  open = false,
-  label = LAUNCHER_TOOLTIP,
-}: {
-  open?: boolean;
-  label?: string;
-}) {
+export function LauncherFace({ open = false }: { open?: boolean }) {
+  const t = useTranslations("aiChat");
   return (
     <>
       {open ? (
@@ -69,7 +62,7 @@ export function LauncherFace({
         aria-hidden="true"
         className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
       >
-        {label}
+        {open ? t("launcherClose") : t("launcherAsk")}
       </span>
     </>
   );

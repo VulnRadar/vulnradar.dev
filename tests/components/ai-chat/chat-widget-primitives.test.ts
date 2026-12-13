@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 
 /**
@@ -26,11 +27,9 @@ describe("chat widget copy button", () => {
   it("announces the copy to screen readers, beside the button", () => {
     const fn = src.slice(src.indexOf("function CopyButton"));
     const body = fn.slice(0, fn.indexOf("// Reveals `raw`"));
-    expect(body).toContain(
-      '<CopiedAnnouncement copied={copied} noun="message"',
-    );
+    expect(body).toContain('{copied ? t("messageCopied") : ""}');
     expect(body.indexOf("</button>")).toBeLessThan(
-      body.indexOf("<CopiedAnnouncement"),
+      body.indexOf('role="status"'),
     );
   });
 });
@@ -38,7 +37,7 @@ describe("chat widget copy button", () => {
 describe("chat widget sign-in prompt", () => {
   it("is a Button, not a hand-rolled primary link", () => {
     expect(src).toMatch(
-      /<Button asChild[^>]*>\s*<a href="\/login">Sign in<\/a>\s*<\/Button>/,
+      /<Button asChild[^>]*>\s*<a href="\/login">\{t\("signIn"\)\}<\/a>\s*<\/Button>/,
     );
     expect(src).not.toMatch(/<a\s+href="\/login"\s+className=/);
   });
@@ -89,13 +88,19 @@ describe("the composer takes plain questions, not commands (D36)", () => {
   });
 
   it("starts the conversation with plain questions, one per lookup the chat makes", () => {
-    const starters = src.slice(
-      src.indexOf("const QUICK_PROMPTS = ["),
-      src.indexOf("function ConversationStarters"),
+    const starters = src.slice(src.indexOf("function ConversationStarters"));
+    const fn = starters.slice(0, starters.indexOf("return ("));
+    expect(fn).toContain('t("starterRecent")');
+    expect(fn).toContain('t("starterRelease")');
+    expect(CATALOG.en.aiChat.starterRecent).toBe("Show my recent scans");
+    expect(CATALOG.en.aiChat.starterRelease).toBe(
+      "What changed in the latest release?",
     );
-    expect(starters).toContain('"Show my recent scans"');
-    expect(starters).toContain('"What changed in the latest release?"');
-    expect(starters).not.toMatch(/"\//);
+    for (const key of ["starterRecent", "starterRelease", "starterCsp"]) {
+      expect(
+        CATALOG.en.aiChat[key as keyof typeof CATALOG.en.aiChat],
+      ).not.toMatch(/^\//);
+    }
     expect(src).not.toContain("onCommand");
   });
 
