@@ -8,6 +8,7 @@
  * nothing, and the result is announced through a live region that was already
  * on the page.
  */
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fireEvent,
@@ -110,7 +111,7 @@ describe("FindingRecheckButton", () => {
     expect(recheckButton()).toBeTruthy();
   });
 
-  it("shows the limiter's own message on a 429", async () => {
+  it("says a 429 in the reader's language rather than the limiter's English", async () => {
     const message =
       "You have used today's 20 re-checks. Run a full scan, or re-check again tomorrow.";
     fetchMock.mockResolvedValueOnce(
@@ -119,7 +120,9 @@ describe("FindingRecheckButton", () => {
     const { onFixed } = show();
     fireEvent.click(recheckButton()!);
 
-    await screen.findByText(message);
+    // A code with a sentence of its own is worded from the catalog.
+    await screen.findByText(CATALOG.en.errors.api.RATE_LIMITED);
+    expect(screen.queryByText(message)).toBeNull();
     expect(onFixed).not.toHaveBeenCalled();
     expect(recheckButton()).toBeTruthy();
   });
