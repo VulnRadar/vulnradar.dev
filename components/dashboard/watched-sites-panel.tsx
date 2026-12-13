@@ -53,6 +53,7 @@ export function WatchedSitesPanel({
   latestUrl: string | null;
 }) {
   const t = useTranslations("dashboard");
+  const devT = useTranslations("profileDeveloper");
   const fmt = useFormatters();
   const now = useNow();
   const { me } = useAuth();
@@ -139,12 +140,15 @@ export function WatchedSitesPanel({
         <>
           <ul className="flex flex-col divide-y divide-border">
             {rows.slice(0, WATCHED_ROWS).map((site) => {
-              const status = scheduleStatus({
-                ...site,
-                created_at: "",
-                last_run: site.last_run_at,
-                next_run: site.next_run_at,
-              });
+              const status = scheduleStatus(
+                {
+                  ...site,
+                  created_at: "",
+                  last_run: site.last_run_at,
+                  next_run: site.next_run_at,
+                },
+                devT,
+              );
               const frequencyKey =
                 FREQUENCY_KEYS[site.frequency as keyof typeof FREQUENCY_KEYS];
               return (

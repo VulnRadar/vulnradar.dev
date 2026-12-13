@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCopyFeedback } from "@/components/shared/copy-feedback";
 import { formatDate as formatAbsoluteDate } from "@/lib/ui/format-date";
@@ -181,7 +182,10 @@ export function ProfileDeveloperTab({
   );
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
-  const confirmCopy = confirmAction ? getConfirmCopy(confirmAction) : null;
+  const devT = useTranslations("profileDeveloper");
+  const confirmCopy = confirmAction
+    ? getConfirmCopy(confirmAction, devT)
+    : null;
 
   /** Opens the shared confirm dialog for a new action, clearing any error
    *  left over from the last one it guarded. */
