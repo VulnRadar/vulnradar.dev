@@ -60,11 +60,9 @@ describe("privacy policy audit log retention", () => {
 
 describe("privacy policy extension addresses", () => {
   it("narrows what Site Alerts sends to the URL without query string or fragment", () => {
+    expect(policy).toContain("hostname and its address");
     expect(policy).toContain(
-      "The hostname and the URL without its query string or fragment of pages you open",
-    );
-    expect(policy).toContain(
-      "A Site Alerts lookup drops the query string and the fragment",
+      "<strong>without the query string or the part after #</strong>",
     );
   });
 
