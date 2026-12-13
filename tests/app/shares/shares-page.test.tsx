@@ -101,7 +101,7 @@ describe("the shared-reports modal", () => {
       ).toBe("true"),
     );
     expect(document.body.textContent).toContain(
-      "visible to anyone on the public Public Scans directory",
+      "visible to anyone in the Public Scans directory",
     );
     expect(puts).toEqual([{ publiclyListed: true }]);
     // Addressed by the public id the row carries, not the numeric row id.
