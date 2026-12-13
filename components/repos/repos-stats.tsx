@@ -42,7 +42,7 @@ export function ReposStats({
       items={[
         {
           value: repos.length,
-          label: t("statRepos"),
+          label: repos.length === 1 ? t("statRepo") : t("statRepos"),
         },
         {
           value: scanned,

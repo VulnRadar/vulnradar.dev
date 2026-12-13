@@ -32,6 +32,7 @@
   "noMatchTitle": "Nenhum repo corresponde a esses filtros",
   "noMatchBody": "A busca considera o nome do repositório e a descrição dele.",
   "clearFilters": "Limpar filtros",
+  "statRepo": "Repo",
   "statRepos": "Repos",
   "statScanned": "Varridos",
   "statClean": "Sem problemas",

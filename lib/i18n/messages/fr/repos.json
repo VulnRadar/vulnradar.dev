@@ -32,6 +32,7 @@
   "noMatchTitle": "Aucun dépôt ne correspond à ces filtres",
   "noMatchBody": "La recherche porte sur le nom du dépôt et sa description.",
   "clearFilters": "Effacer les filtres",
+  "statRepo": "Dépôt",
   "statRepos": "Dépôts",
   "statScanned": "Analysés",
   "statClean": "Sans problème",

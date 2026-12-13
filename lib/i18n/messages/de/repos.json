@@ -32,6 +32,7 @@
   "noMatchTitle": "Keine Repos passen zu diesen Filtern",
   "noMatchBody": "Die Suche prüft den Namen und die Beschreibung des Repositorys.",
   "clearFilters": "Filter zurücksetzen",
+  "statRepo": "Repo",
   "statRepos": "Repos",
   "statScanned": "Gescannt",
   "statClean": "Ohne Befund",

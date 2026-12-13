@@ -32,6 +32,7 @@
   "noMatchTitle": "No repos match those filters",
   "noMatchBody": "Search matches on the repository name and its description.",
   "clearFilters": "Clear filters",
+  "statRepo": "Repo",
   "statRepos": "Repos",
   "statScanned": "Scanned",
   "statClean": "Came back clean",

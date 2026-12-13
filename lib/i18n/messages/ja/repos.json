@@ -32,6 +32,7 @@
   "noMatchTitle": "条件に一致するリポジトリはありません",
   "noMatchBody": "検索の対象は、リポジトリ名とその説明です。",
   "clearFilters": "フィルターをクリア",
+  "statRepo": "リポジトリ",
   "statRepos": "リポジトリ",
   "statScanned": "スキャン済み",
   "statClean": "問題なし",
