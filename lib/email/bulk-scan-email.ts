@@ -17,7 +17,7 @@ import {
   severityStrip,
 } from "@/lib/email/layout";
 import type { Locale } from "@/lib/i18n/config";
-import { getTranslator } from "@/lib/i18n/translate";
+import { getSeverityLabeller, getTranslator } from "@/lib/i18n/translate";
 
 // The key is built from a namespace and a name, so the typed catalog cannot
 // check it here; the per-locale render tests fail on any missing one.
@@ -52,6 +52,7 @@ export async function bulkScanCompleteEmail(
   locale: Locale,
 ) {
   const t = await getTranslator(locale);
+  const severityWord = await getSeverityLabeller(locale);
   const k = (key: string, values?: Record<string, string | number>) =>
     t(`emailDigest.bulkScan.${key}` as TranslationKey, values);
 
@@ -93,7 +94,17 @@ export async function bulkScanCompleteEmail(
     html: `
       ${emailHeading(k("heading", counts))}
       ${emailLead(`${k("lead", counts)}${unfinished ? ` ${k("leadUnfinished", unfinished)}` : ""}`)}
-      ${severityStrip(totals, k("stripLabel", { findings: totals.total, scans: completed.length }))}
+      ${severityStrip(
+        totals,
+        k("stripLabel", { findings: totals.total, scans: completed.length }),
+        {
+          critical: severityWord("critical"),
+          high: severityWord("high"),
+          medium: severityWord("medium"),
+          low: severityWord("low"),
+          info: severityWord("info"),
+        },
+      )}
       ${emailButton(historyUrl, k("button"))}
       ${emailRowList(
         outcomes.slice(0, MAX_LISTED).map((o) => ({

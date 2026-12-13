@@ -87,6 +87,22 @@ describe("bulkScanCompleteEmail", () => {
     expect(mail.subject).not.toMatch(/Bulk scan|finding/);
   });
 
+  it("prints the severity words in the recipient's language", async () => {
+    const de = await bulkScanCompleteEmail(
+      [outcome(1, "completed")],
+      HISTORY,
+      "de",
+    );
+    expect(de.html).toContain("Kritisch");
+    expect(de.html).not.toContain("Critical");
+    const en = await bulkScanCompleteEmail(
+      [outcome(1, "completed")],
+      HISTORY,
+      "en",
+    );
+    expect(en.html).toContain("Critical");
+  });
+
   it("formats the count the way the recipient's language writes it", async () => {
     const many = Array.from({ length: 1500 }, (_, i) =>
       outcome(i + 1, "completed"),

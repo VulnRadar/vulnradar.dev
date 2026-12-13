@@ -771,10 +771,14 @@ const SEVERITY_LABEL: Record<EmailSeverity, string> = {
  * `label` is the line above the bar ("12 findings in this scan"), already
  * escaped. Under 600px the word drops under its number (`.sv-l`), because
  * five "N Critical" columns do not fit in 280px.
+ *
+ * `labels` is the severity words in the recipient's language
+ * (getSeverityLabeller); left out, the English ones.
  */
 export function severityStrip(
   counts: Partial<Record<EmailSeverity, number>>,
   label: string,
+  labels: Record<EmailSeverity, string> = SEVERITY_LABEL,
 ): string {
   const shown = SEVERITY_ORDER.filter((s) => counts[s] !== undefined);
   const total = shown.reduce((sum, s) => sum + Math.max(0, counts[s] ?? 0), 0);
@@ -802,7 +806,7 @@ export function severityStrip(
     const empty = n <= 0;
     const dotColor = empty ? PALETTE.textFaint : SEVERITIES[s].light;
     const dotClass = empty ? C.faint : accentClass(s);
-    return `<td width="${cellWidth}%" valign="top" style="padding:0;font-family:${SANS_STACK};white-space:nowrap;"><span class="${dotClass}" style="font-size:14px;color:${dotColor};">${empty ? "&#9675;" : "&#9679;"}</span> <span class="${empty ? C.faint : C.text}" style="font-size:16px;font-weight:600;color:${empty ? PALETTE.textFaint : PALETTE.text};">${n}</span><span class="sv-l ${empty ? C.faint : C.body}" style="font-size:12.5px;color:${empty ? PALETTE.textFaint : PALETTE.textMuted};"> ${SEVERITY_LABEL[s]}</span></td>`;
+    return `<td width="${cellWidth}%" valign="top" style="padding:0;font-family:${SANS_STACK};white-space:nowrap;"><span class="${dotClass}" style="font-size:14px;color:${dotColor};">${empty ? "&#9675;" : "&#9679;"}</span> <span class="${empty ? C.faint : C.text}" style="font-size:16px;font-weight:600;color:${empty ? PALETTE.textFaint : PALETTE.text};">${n}</span><span class="sv-l ${empty ? C.faint : C.body}" style="font-size:12.5px;color:${empty ? PALETTE.textFaint : PALETTE.textMuted};"> ${escapeHtml(labels[s])}</span></td>`;
   });
 
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
