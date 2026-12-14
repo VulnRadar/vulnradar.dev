@@ -1,7 +1,7 @@
 /**
  * The referee's first payment (RF4, RF8). Called from invoice.payment_succeeded
- * after the webhook's own handling: a signed_up row whose referee pays inside
- * REFERRAL_DISCOUNT_WINDOW_DAYS moves to converted, then through the
+ * after the webhook's own handling: a signed_up row whose referee started the
+ * paying subscription inside REFERRAL_DISCOUNT_WINDOW_DAYS moves to converted, then through the
  * conversion rules to pending_payout (or rejected with its reason).
  *
  * Every Stripe read happens before the transaction, so a Stripe error leaves
@@ -205,7 +205,15 @@ export async function convertReferralForInvoice(
   const windowEnds =
     new Date(row.created_at).getTime() + settings.discountWindowDays * DAY_MS;
 
-  if (paidAt.getTime() > windowEnds) {
+  // The window is measured when the subscription started, not when it first
+  // charged (TR8): a trial begun on day 85 that charges on day 92 still counts,
+  // the same way checkout judged its discount when it created the subscription.
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  const startedAt = subscription.start_date
+    ? subscription.start_date * 1000
+    : paidAt.getTime();
+
+  if (startedAt > windowEnds) {
     const result = await inTransaction((client) =>
       transition(client, row.id, {
         from: "signed_up",
@@ -219,7 +227,6 @@ export async function convertReferralForInvoice(
     return;
   }
 
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   const plan = await resolvePlanFromStripeSubscription(stripe, subscription);
   // An unrecognised price is our catalog's fault, not the referrer's: leave the
   // row in signed_up rather than reject it as nothing_paid for good.

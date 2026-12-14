@@ -5,6 +5,7 @@ import { getPlanFromProductId, getPlanById } from "@/lib/billing/catalog";
 import type { Product } from "@/lib/billing/catalog";
 import {
   getOrCreateReferralCoupon,
+  getOrCreateReferralTrialCoupon,
   referralDiscountCents,
 } from "@/lib/billing/referral-coupon";
 import { getSettings } from "@/lib/config/runtime-config";
@@ -28,12 +29,22 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * rule is a line a test can reach. Everything comes from the session's own
  * rows; nothing from the client takes part.
  *
+ * The window is judged now, which is when the caller creates the
+ * subscription: a trial that starts inside it keeps the discount for the
+ * first paid invoice even when that charge lands after the window (TR8).
+ * `trial` picks the coupon that survives the $0 trial invoice.
+ *
  * Throws when Stripe or the database fails. The caller treats that as "no
  * discount": a missing discount must never block a purchase.
  */
 export async function referralDiscountFor(
   userId: number,
-  opts: { stripe: Stripe; product: Product; customerId: string | null },
+  opts: {
+    stripe: Stripe;
+    product: Product;
+    customerId: string | null;
+    trial?: boolean;
+  },
 ): Promise<ReferralDiscount | null> {
   if (!(await isReferralProgramOn())) return null;
   const plan = getPlanById(getPlanFromProductId(opts.product.id));
@@ -83,10 +94,8 @@ export async function referralDiscountFor(
     if (paid.data.some((invoice) => invoice.amount_paid > 0)) return null;
   }
 
-  const coupon = await getOrCreateReferralCoupon(
-    opts.stripe,
-    plan,
-    settings.REFERRAL_DISCOUNT_PERCENT,
-  );
+  const coupon = await (
+    opts.trial ? getOrCreateReferralTrialCoupon : getOrCreateReferralCoupon
+  )(opts.stripe, plan, settings.REFERRAL_DISCOUNT_PERCENT);
   return { referralId: String(row.id), ...coupon };
 }

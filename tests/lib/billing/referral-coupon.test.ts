@@ -10,8 +10,13 @@ import { getPlanById, type Plan } from "@/lib/billing/catalog";
 
 vi.mock("server-only", () => ({}));
 
-const { getOrCreateReferralCoupon, referralCouponId, referralDiscountCents } =
-  await import("@/lib/billing/referral-coupon");
+const {
+  getOrCreateReferralCoupon,
+  getOrCreateReferralTrialCoupon,
+  referralCouponId,
+  referralDiscountCents,
+  referralTrialCouponId,
+} = await import("@/lib/billing/referral-coupon");
 
 const plan = (id: string) => getPlanById(id) as Plan;
 
@@ -97,5 +102,50 @@ describe("getOrCreateReferralCoupon", () => {
       couponId: "vr_referral_core_supporter_250",
       amountCents: 250,
     });
+  });
+});
+
+describe("getOrCreateReferralTrialCoupon", () => {
+  it("has its own id, so it never collides with the once coupon of the same amount", () => {
+    expect(referralTrialCouponId(plan("pro_supporter"), 500)).toBe(
+      "vr_referral_trial_pro_supporter_500",
+    );
+    expect(referralTrialCouponId(plan("pro_supporter"), 500)).not.toBe(
+      referralCouponId(plan("pro_supporter"), 500),
+    );
+  });
+
+  it("creates the same amount repeating for one month, so the $0 trial invoice does not spend it", async () => {
+    retrieve.mockRejectedValue({ code: "resource_missing", statusCode: 404 });
+    create.mockResolvedValue({});
+    await expect(
+      getOrCreateReferralTrialCoupon(stripe, plan("pro_supporter"), 50),
+    ).resolves.toEqual({
+      couponId: "vr_referral_trial_pro_supporter_500",
+      amountCents: 500,
+    });
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "vr_referral_trial_pro_supporter_500",
+        amount_off: 500,
+        currency: "usd",
+        duration: "repeating",
+        duration_in_months: 1,
+      }),
+      {
+        idempotencyKey: expect.stringContaining(
+          "vr_referral_trial_pro_supporter_500",
+        ),
+      },
+    );
+  });
+
+  it("reuses the trial coupon Stripe already has", async () => {
+    retrieve.mockResolvedValue({ id: "vr_referral_trial_core_supporter_250" });
+    await getOrCreateReferralTrialCoupon(stripe, plan("core_supporter"), 50);
+    expect(retrieve).toHaveBeenCalledWith(
+      "vr_referral_trial_core_supporter_250",
+    );
+    expect(create).not.toHaveBeenCalled();
   });
 });

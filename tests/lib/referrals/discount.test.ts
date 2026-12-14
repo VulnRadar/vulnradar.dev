@@ -82,6 +82,24 @@ describe("referralDiscountFor", () => {
     expect(mockQuery.mock.calls[0][1]).toEqual([7]);
   });
 
+  it("hands a trial subscription the repeating variant of the same amount", async () => {
+    await expect(
+      referralDiscountFor(7, {
+        stripe,
+        product: product("core_supporter_monthly"),
+        customerId: "cus_1",
+        trial: true,
+      }),
+    ).resolves.toEqual({
+      referralId: "41",
+      couponId: "vr_referral_trial_core_supporter_250",
+      amountCents: 250,
+    });
+    expect(couponsRetrieve).toHaveBeenCalledWith(
+      "vr_referral_trial_core_supporter_250",
+    );
+  });
+
   it("takes the same amount off a yearly plan as a monthly one", async () => {
     await expect(ask("core_supporter_yearly")).resolves.toMatchObject({
       couponId: "vr_referral_core_supporter_250",
