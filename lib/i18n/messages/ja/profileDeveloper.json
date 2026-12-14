@@ -405,5 +405,10 @@
     "noLongerShared": "{domain} は {team} と共有されなくなりました。",
     "removed": "{domain} を削除しました。",
     "removeFailed": "ドメインを削除できませんでした。"
-  }
+  },
+  "tabOff": {
+    "title": "開発者向け機能は無効です",
+    "body": "このデプロイでは API キー、Webhook、スケジュールスキャンがすべて無効になっているため、ここで設定できることはありません。"
+  },
+  "alsoInHeading": "開発者のその他の項目"
 }

@@ -405,5 +405,10 @@
     "noLongerShared": "{domain} n’est plus partagé avec {team}.",
     "removed": "{domain} retiré.",
     "removeFailed": "Impossible de retirer le domaine."
-  }
+  },
+  "tabOff": {
+    "title": "Les fonctions développeur sont désactivées",
+    "body": "Cette installation a désactivé les clés d’API, les webhooks et les analyses planifiées, il n’y a donc rien à configurer ici."
+  },
+  "alsoInHeading": "Aussi dans Développeur"
 }

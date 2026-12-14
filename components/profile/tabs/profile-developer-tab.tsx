@@ -373,8 +373,8 @@ export function ProfileDeveloperTab({
     return (
       <EmptyState
         icon={Key}
-        title="Developer features are turned off"
-        description="API keys, webhooks and scheduled scans are all disabled on this deployment, so there is nothing to configure here."
+        title={devT("tabOff.title")}
+        description={devT("tabOff.body")}
       />
     );
   }
@@ -420,7 +420,7 @@ export function ProfileDeveloperTab({
             id="also-in-developer"
             className="text-base font-semibold tracking-tight text-foreground"
           >
-            Also in Developer
+            {devT("alsoInHeading")}
           </h2>
           <ul className="m-0 list-none divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card p-0">
             {pageLinks.map(({ href, label, note, icon: Icon, feature }) => (

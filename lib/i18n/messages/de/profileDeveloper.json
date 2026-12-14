@@ -405,5 +405,10 @@
     "noLongerShared": "{domain} wird nicht mehr mit {team} geteilt.",
     "removed": "{domain} entfernt.",
     "removeFailed": "Die Domain konnte nicht entfernt werden."
-  }
+  },
+  "tabOff": {
+    "title": "Entwicklerfunktionen sind ausgeschaltet",
+    "body": "API-Schlüssel, Webhooks und geplante Scans sind auf dieser Installation alle deaktiviert, hier gibt es also nichts einzurichten."
+  },
+  "alsoInHeading": "Ebenfalls unter Entwickler"
 }

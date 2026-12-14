@@ -405,5 +405,10 @@
     "noLongerShared": "{domain} não é mais compartilhado com {team}.",
     "removed": "{domain} removido.",
     "removeFailed": "Não foi possível remover o domínio."
-  }
+  },
+  "tabOff": {
+    "title": "Os recursos para desenvolvedores estão desativados",
+    "body": "Esta instalação está com as chaves de API, os webhooks e os escaneamentos agendados desativados, então não há nada para configurar aqui."
+  },
+  "alsoInHeading": "Também em Desenvolvedor"
 }

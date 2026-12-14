@@ -405,5 +405,10 @@
     "noLongerShared": "{domain} is no longer shared with {team}.",
     "removed": "{domain} removed.",
     "removeFailed": "Failed to remove domain."
-  }
+  },
+  "tabOff": {
+    "title": "Developer features are turned off",
+    "body": "API keys, webhooks and scheduled scans are all disabled on this deployment, so there is nothing to configure here."
+  },
+  "alsoInHeading": "Also in Developer"
 }

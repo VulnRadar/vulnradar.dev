@@ -63,10 +63,6 @@
     "count": 4,
     "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
   },
-  "components/profile/tabs/profile-developer-tab.tsx": {
-    "count": 2,
-    "reason": "the 'Developer features are turned off' notice is still a literal"
-  },
   "components/seo/scan-cta-form.tsx": {
     "count": 2,
     "reason": "the url placeholder is the only literal left"
