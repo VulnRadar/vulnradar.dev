@@ -90,5 +90,15 @@
     "title": "Eine verifizierte Domain muss erneut verifiziert werden",
     "message": "{domain} hat den Verifizierungseintrag von {app} nicht mehr, deshalb sind aktive Scans dafür ausgeschaltet. Veröffentliche den Eintrag erneut und verifiziere die Domain, um sie wieder einzuschalten.",
     "action": "Erneut verifizieren"
+  },
+  "referralEarned": {
+    "title": "Du hast Empfehlungsguthaben erhalten",
+    "message": "{amount} Guthaben liegt auf deinem Konto und wird von deiner nächsten Abo-Rechnung abgezogen.",
+    "action": "Abrechnung"
+  },
+  "referralReversed": {
+    "title": "Empfehlungsguthaben entfernt",
+    "message": "{amount} Empfehlungsguthaben wurde entfernt, {reason, select, disputed {weil die Zahlung, die es eingebracht hat, angefochten wurde} other {weil die Zahlung, die es eingebracht hat, erstattet wurde}}.",
+    "action": "Abrechnung"
   }
 }

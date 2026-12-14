@@ -113,6 +113,16 @@ const KEYED_ENTRIES: Record<
     message: "domainReverifyFailed.message",
     action: "domainReverifyFailed.action",
   },
+  referralEarned: {
+    title: "referralEarned.title",
+    message: "referralEarned.message",
+    action: "referralEarned.action",
+  },
+  referralReversed: {
+    title: "referralReversed.title",
+    message: "referralReversed.message",
+    action: "referralReversed.action",
+  },
 };
 
 /**

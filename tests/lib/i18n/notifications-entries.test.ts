@@ -12,6 +12,8 @@ const ENTRIES: Record<string, { params: string[] }> = {
   teamInvite: { params: ["team"] },
   supportReply: { params: ["ticketId", "subject"] },
   domainReverifyFailed: { params: ["domain", "app"] },
+  referralEarned: { params: ["amount"] },
+  referralReversed: { params: ["amount", "reason"] },
 };
 
 describe("the keyed notification entries", () => {

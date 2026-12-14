@@ -90,5 +90,15 @@
     "title": "Un dominio verificado necesita verificarse de nuevo",
     "message": "{domain} ya no tiene su registro de verificación de {app}, así que los escaneos activos contra él están desactivados. Publica el registro otra vez y verifica el dominio para volver a activarlos.",
     "action": "Verificar de nuevo"
+  },
+  "referralEarned": {
+    "title": "Has ganado crédito por recomendación",
+    "message": "Tienes {amount} de crédito en tu cuenta, que se descontará de tu próxima factura de suscripción.",
+    "action": "Facturación"
+  },
+  "referralReversed": {
+    "title": "Crédito por recomendación retirado",
+    "message": "Se retiraron {amount} de crédito por recomendación {reason, select, disputed {porque el pago que lo generó fue disputado} other {porque el pago que lo generó fue reembolsado}}.",
+    "action": "Facturación"
   }
 }

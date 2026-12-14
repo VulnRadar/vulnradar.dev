@@ -90,5 +90,15 @@
     "title": "A verified domain needs re-verification",
     "message": "{domain} no longer has its {app} verification record, so active scans against it are switched off. Publish the record again and verify the domain to turn them back on.",
     "action": "Re-verify"
+  },
+  "referralEarned": {
+    "title": "You earned referral credit",
+    "message": "{amount} of credit is on your account and comes off your next subscription invoice.",
+    "action": "Billing"
+  },
+  "referralReversed": {
+    "title": "Referral credit removed",
+    "message": "{amount} of referral credit was removed {reason, select, disputed {because the payment that earned it was disputed} other {because the payment that earned it was refunded}}.",
+    "action": "Billing"
   }
 }

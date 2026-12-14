@@ -90,5 +90,15 @@
     "title": "Um domínio verificado precisa ser verificado de novo",
     "message": "{domain} não tem mais o registro de verificação do {app}, então as varreduras ativas contra ele foram desativadas. Publique o registro de novo e verifique o domínio para reativá-las.",
     "action": "Verificar de novo"
+  },
+  "referralEarned": {
+    "title": "Você ganhou crédito de indicação",
+    "message": "{amount} de crédito estão na sua conta e serão descontados da sua próxima fatura de assinatura.",
+    "action": "Cobrança"
+  },
+  "referralReversed": {
+    "title": "Crédito de indicação removido",
+    "message": "{amount} de crédito de indicação foram removidos {reason, select, disputed {porque o pagamento que o gerou foi contestado} other {porque o pagamento que o gerou foi reembolsado}}.",
+    "action": "Cobrança"
   }
 }
