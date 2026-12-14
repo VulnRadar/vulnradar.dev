@@ -3,6 +3,7 @@
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/billing/stripe";
 import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
+import { ensureStripeCustomer } from "@/lib/billing/stripe-customer";
 import {
   getOrCreateStripePriceId,
   resolvePlanFromStripeSubscription,
@@ -205,52 +206,7 @@ export async function createSubscription(
     }
   }
 
-  async function createStripeCustomer(): Promise<string> {
-    const customer = await stripe!.customers.create({
-      email: user.email,
-      name: user.name ?? undefined,
-      metadata: { userId: String(userId) },
-    });
-    await pool.query(`UPDATE users SET stripe_customer_id = $1 WHERE id = $2`, [
-      customer.id,
-      userId,
-    ]);
-    return customer.id;
-  }
-
-  // A stored stripe_customer_id can go stale: the Stripe account was reset,
-  // the API key moved from live to test mode (or vice versa), or the
-  // customer was deleted directly in the dashboard. Any of those leaves a
-  // row pointing at a customer id Stripe no longer recognizes, and every
-  // downstream call (subscriptions.create, subscriptions.retrieve) fails
-  // with a generic "No such customer" 404 that has nothing to do with this
-  // checkout attempt itself. Verify it actually resolves before trusting
-  // it, and silently re-create rather than surfacing that as a checkout
-  // failure -- the customer is a Stripe-side implementation detail, not
-  // something the subscriber should ever have to know went missing.
-  //
-  // "Does not resolve" has to mean a 404 and nothing else. A bare catch here
-  // (which is what this was) also swallowed timeouts and 5xx, so a blip
-  // created a duplicate customer, repointed users.stripe_customer_id at it,
-  // and left the real customer's live subscription attached to an id nothing
-  // in this app refers to any more.
-  let customerId: string;
-  if (!user.stripe_customer_id) {
-    customerId = await createStripeCustomer();
-  } else {
-    let existing: Stripe.Customer | Stripe.DeletedCustomer | null = null;
-    try {
-      existing = await stripe.customers.retrieve(user.stripe_customer_id);
-    } catch (err) {
-      // Only a customer Stripe genuinely does not have is safe to replace;
-      // see isMissingStripeResource for why a bare catch here is not.
-      if (!isMissingStripeResource(err)) throw err;
-    }
-    customerId =
-      existing && !existing.deleted
-        ? user.stripe_customer_id
-        : await createStripeCustomer();
-  }
+  const customerId = await ensureStripeCustomer(stripe, userId, user);
 
   const metadata = {
     planId,

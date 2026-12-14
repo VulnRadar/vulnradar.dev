@@ -8,8 +8,8 @@ import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
  * is missing or Stripe no longer has it (an account reset, a test/live key
  * switch, a dashboard deletion). Only a genuine resource_missing counts as
  * gone: a timeout is thrown, because replacing a customer that still exists
- * would orphan its live subscription. The same repair createSubscription
- * does inline.
+ * would orphan its live subscription. createSubscription and the trial
+ * checkout both go through it, so the rule lives in one place.
  */
 export async function ensureStripeCustomer(
   stripe: Stripe,
