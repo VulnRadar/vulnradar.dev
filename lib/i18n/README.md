@@ -81,12 +81,18 @@ the comparisons):
   English source.
 - **Changelog entries.**
 - **The comparison pages under `/alternatives`.**
+- **The legal texts** under `/legal`. The words of a legal document are one
+  reviewed English source.
+- **The social card renderer** (`app/_og`). A URL's head and image never
+  change with the reader's language.
 - **The root error boundary** (`app/global-error.tsx`). It renders when the
   providers failed to load, so it cannot ask them for a language.
 
 `tests/repo/no-hardcoded-ui-english.test.ts` leaves exactly these alone and
-counts hard-coded English everywhere else in `app/` and `components/`. Its
-baseline only goes down: a translated surface reads its words from `t()`.
+counts hard-coded English everywhere else in `app/` and `components/`. Every
+file there must be at zero: the baseline lists only the files still English,
+each with a count and a reason, and a new file starts at zero. A translated
+surface reads its words from `t()`.
 
 ## URLs and search
 
