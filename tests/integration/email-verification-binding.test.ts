@@ -74,6 +74,11 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 // Issuing the new link is the real code unless a case makes it fail: the
 // change has to leave no old link live even then.
 let issueVerificationError: Error | null = null;
+// The addresses a forced failure refused. The case before the failing one
+// changes an address too, and its link is issued after its answer, so it can
+// still be on its way when the failure is switched on: a wait for "an error
+// was logged" could be satisfied by that one instead.
+const refusedIssues: string[] = [];
 vi.mock("@/lib/auth/email-verification", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/auth/email-verification")>();
@@ -82,7 +87,10 @@ vi.mock("@/lib/auth/email-verification", async (importOriginal) => {
     sendEmailVerification: async (
       ...args: Parameters<typeof actual.sendEmailVerification>
     ) => {
-      if (issueVerificationError) throw issueVerificationError;
+      if (issueVerificationError) {
+        refusedIssues.push(String(args[2]).toLowerCase());
+        throw issueVerificationError;
+      }
       return actual.sendEmailVerification(...args);
     },
   };
@@ -273,7 +281,7 @@ describeIntegration("email verification is bound to the mailed address", () => {
       await changeEmail(victim);
       // The new link is issued after the answer, so the failure is waited for
       // before the next link is allowed to succeed again.
-      await vi.waitFor(() => expect(logged).toHaveBeenCalled());
+      await vi.waitFor(() => expect(refusedIssues).toContain(victim));
       issueVerificationError = null;
       const res = await clickLink(token);
 
