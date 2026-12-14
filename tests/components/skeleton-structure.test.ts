@@ -560,7 +560,6 @@ const COMPONENT_PAIRS: Pair[] = [
  */
 const NOT_A_PAIR: Record<string, string> = {
   "components/ui/skeleton.tsx": "the block primitive itself",
-  "components/shared/skeleton-shapes.tsx": "admin-only shape helpers",
   "components/admin/shared/panel-skeleton.tsx":
     "the admin shape table, checked panel by panel in skeleton-invariants",
   "components/admin/ai-chats/conversation-skeleton.tsx":

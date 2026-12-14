@@ -64,7 +64,7 @@ const SKELETONS = walk("components").filter((f) =>
 );
 
 // components/ui/skeleton.tsx is the shimmer primitive itself and
-// components/shared/skeleton-shapes.tsx is the shape library. Neither stands
+// components/shared/skeleton holds the primitives built on it. Neither stands
 // in for a page, so neither is subject to the chrome rule.
 const PRIMITIVES = ["ui", "shared"];
 const PAGE_SKELETONS = SKELETONS.filter((f) => {

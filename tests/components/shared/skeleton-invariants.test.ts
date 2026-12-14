@@ -528,24 +528,15 @@ describe("a skeleton does not pulse through a reduced-motion setting", () => {
   });
 });
 
-describe("the old shape library is the admin console's alone", () => {
+describe("the old shape library stays gone", () => {
   // SkeletonRows and SkeletonLines drew placeholders from guesses; every
-  // other surface is built from components/shared/skeleton, which sizes a
-  // block from the line height of the thing it stands in for.
-  it("nothing outside components/admin imports skeleton-shapes", () => {
+  // surface, the admin console included, is built from
+  // components/shared/skeleton, which sizes a block from the line height of the
+  // thing it stands in for.
+  it("nothing imports skeleton-shapes", () => {
     const offenders = [...walkTsx("app"), ...walkTsx("components")].filter(
-      (file) =>
-        !file.startsWith("components/admin/") &&
-        file !== "components/shared/skeleton-shapes.tsx" &&
-        code(file).includes("shared/skeleton-shapes"),
+      (file) => code(file).includes("shared/skeleton-shapes"),
     );
     expect(offenders).toEqual([]);
-  });
-
-  it("only SkeletonRegion and SkeletonForm are left in it", () => {
-    const src = code("components/shared/skeleton-shapes.tsx");
-    expect(
-      [...src.matchAll(/export function (\w+)/g)].map((m) => m[1]),
-    ).toEqual(["SkeletonForm", "SkeletonRegion"]);
   });
 });
