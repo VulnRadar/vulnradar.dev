@@ -552,8 +552,8 @@ export const API = {
   REFERRALS: int("/referrals"),
   /** Admin > Referrals: the list and the totals (GET). */
   ADMIN_REFERRALS: int("/admin/referrals"),
-  /** Admin > Referrals: reject, hold or release one referral, or disable a
-   *  code (POST). */
+  /** Admin > Referrals: reject, hold, release or reverse one referral, or
+   *  disable a code (POST). Reverse is the one that moves money. */
   ADMIN_REFERRAL_ACTION: int("/admin/referrals/action"),
   BROWSER_SESSIONS: int("/browser/sessions"),
   BROWSER_SESSION_LOGS: int("/browser/sessions/logs"),

@@ -4,7 +4,7 @@
  * each time credit is earned or taken back.
  *
  * It sends nothing on its own schedule. runReferralMailPass() is armed by the
- * referral worker (lib/referrals/payout.ts), and reads what the ledger already
+ * referral worker (lib/referrals/worker.ts), and reads what the ledger already
  * wrote: referral_events of the last week joined to the referral and the
  * account. Each message is claimed in lifecycle_emails before it is sent and
  * sent only when the claim returned a row, so two passes or two instances

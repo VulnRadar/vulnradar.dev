@@ -179,12 +179,11 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
 
   // Referral payouts, expiry and mail. Always armed, so turning
   // REFERRALS_ENABLED on takes effect on the next tick; each tick does nothing
-  // while the program is off. See lib/referrals/worker.ts.
+  // while billing is off. See lib/referrals/worker.ts.
   try {
     const { schedulePeriodicReferralPass } =
       await import("@/lib/referrals/worker");
     schedulePeriodicReferralPass();
-    console.log(`[${appName}] Scheduled the referral pass.`);
   } catch (scheduleError) {
     console.error(
       `[${appName}] Failed to schedule the referral pass:`,
