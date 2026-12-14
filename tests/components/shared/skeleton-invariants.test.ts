@@ -514,10 +514,10 @@ describe("a skeleton does not pulse through a reduced-motion setting", () => {
   });
 });
 
-/** Each `<SkeletonBlock ...>` opening tag in a source, to its closing `>`. */
-function skeletonBlockTags(src: string): string[] {
+/** Each `<Name ...>` opening tag in a source, to its closing `>`. */
+function openingTags(src: string, name: string): string[] {
   const out: string[] = [];
-  for (const m of src.matchAll(/<SkeletonBlock\b/g)) {
+  for (const m of src.matchAll(new RegExp(`<${name}\\b`, "g"))) {
     let depth = 0;
     let i = m.index + 1;
     for (; i < src.length; i++) {
@@ -532,6 +532,13 @@ function skeletonBlockTags(src: string): string[] {
   return out;
 }
 
+/** The class tokens of a tag's string literals, variant prefixes removed. */
+function tagClasses(tag: string): string[] {
+  return [...tag.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)]
+    .flatMap((m) => (m[1] ?? m[2] ?? m[3]).split(/\s+/))
+    .map((t) => t.replace(/^.*:/, "").replace(/^!/, ""));
+}
+
 /**
  * A tag whose width or height prop sits beside a class that sizes the same
  * axis. The prop is written inline, and an inline style beats every class, so
@@ -539,9 +546,7 @@ function skeletonBlockTags(src: string): string[] {
  * not overridden by an inline width and stay allowed.
  */
 function sizeClash(tag: string): string | null {
-  const classes = [...tag.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)]
-    .flatMap((m) => (m[1] ?? m[2] ?? m[3]).split(/\s+/))
-    .map((t) => t.replace(/^.*:/, "").replace(/^!/, ""));
+  const classes = tagClasses(tag);
   if (/\swidth=/.test(tag) && classes.some((t) => /^(w|size)-/.test(t)))
     return "width";
   if (/\sheight=/.test(tag) && classes.some((t) => /^(h|size)-/.test(t)))
@@ -574,8 +579,27 @@ describe("a SkeletonBlock is sized by its prop or its class, not both", () => {
   it("no block in app/ or components/ has both", () => {
     const offenders = [...walkTsx("app"), ...walkTsx("components")].flatMap(
       (file) =>
-        skeletonBlockTags(code(file))
+        openingTags(code(file), "SkeletonBlock")
           .filter((tag) => sizeClash(tag) !== null)
+          .map((tag) => `${file}: ${tag.replace(/\s+/g, " ")}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("a SkeletonRegion carries no layout for its children", () => {
+  // The region wraps its children in an inner aria-hidden div, so a gap or a
+  // flex on the region lays out that one div and never reaches them. The team
+  // detail picture stacked its header and grid with no gap that way, 16px
+  // short of the loaded page.
+  const CHILD_LAYOUT =
+    /^(flex|inline-flex|grid|inline-grid|flex-(row|col)(-reverse)?|(grid-cols|grid-rows|items|justify|divide|divide-[xy])-.+|(gap|gap-[xy]|space-[xy])-.+)$/;
+
+  it("no region in app/ or components/ is given one", () => {
+    const offenders = [...walkTsx("app"), ...walkTsx("components")].flatMap(
+      (file) =>
+        openingTags(code(file), "SkeletonRegion")
+          .filter((tag) => tagClasses(tag).some((t) => CHILD_LAYOUT.test(t)))
           .map((tag) => `${file}: ${tag.replace(/\s+/g, " ")}`),
     );
     expect(offenders).toEqual([]);
