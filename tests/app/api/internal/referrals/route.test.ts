@@ -20,6 +20,7 @@ let codeRow: {
   disabled_at?: Date | null;
 } | null = null;
 let leaveUpdates = 0;
+let subscribed = false;
 let rateAllowed = true;
 const queries: { sql: string; params: unknown[] }[] = [];
 
@@ -58,6 +59,13 @@ vi.mock("@/lib/database/db", () => ({
       }
       if (sql.includes("FROM referral_click_days")) {
         return { rows: [{ n: "41" }] };
+      }
+      if (sql.includes("u.stripe_subscription_id IS NULL")) {
+        return {
+          rows: [
+            { n: subscribed ? "0" : "2", cents: subscribed ? "0" : "500" },
+          ],
+        };
       }
       if (sql.includes("FROM referrals") && sql.includes("count(*)")) {
         return {
@@ -104,6 +112,7 @@ beforeEach(() => {
     role: "user",
   };
   codeRow = null;
+  subscribed = false;
   leaveUpdates = 0;
   rateAllowed = true;
   queries.length = 0;
@@ -137,8 +146,17 @@ describe("GET /api/internal/referrals", () => {
         notQualified: 2,
       },
       nextExpiry: "2027-06-01T00:00:00.000Z",
+      nextExpiryCents: 500,
       program: { discountPercent: 40, rewardPercent: 25 },
     });
+  });
+
+  it("gives no expiry to a member with a live subscription, whose credit comes off their invoices", async () => {
+    codeRow = { code: "ABCD2345", left_at: null };
+    subscribed = true;
+    const body = await (await get()).json();
+    expect(body).not.toHaveProperty("nextExpiry");
+    expect(body).not.toHaveProperty("nextExpiryCents");
   });
 
   // RF11: nothing in the answer identifies a referee, and the only rows read
@@ -150,10 +168,12 @@ describe("GET /api/internal/referrals", () => {
     const fromReferrals = queries.filter((q) =>
       q.sql.includes("FROM referrals"),
     );
-    expect(fromReferrals).toHaveLength(1);
-    expect(fromReferrals[0].sql).toMatch(/WHERE referrer_user_id = \$1/);
-    expect(fromReferrals[0].sql).not.toMatch(/referee_/);
-    expect(fromReferrals[0].params).toEqual([1]);
+    expect(fromReferrals).toHaveLength(2);
+    for (const q of fromReferrals) {
+      expect(q.sql).toMatch(/WHERE (r\.)?referrer_user_id = \$1/);
+      expect(q.sql).not.toMatch(/referee_/);
+      expect(q.params[0]).toBe(1);
+    }
   });
 
   it("says why someone cannot join", async () => {

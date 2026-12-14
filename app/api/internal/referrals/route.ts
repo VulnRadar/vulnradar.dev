@@ -90,6 +90,25 @@ export const GET = withErrorHandling(async (request: Request) => {
     )
   ).rows[0];
 
+  // A subscriber has the credit applied to the next invoice, so the date is
+  // shown only to a member with none (the same rule as the earned mail), with
+  // the credit that falls due on it.
+  const expiring = totals?.next_expiry
+    ? (
+        await pool.query<{ n: string; cents: string }>(
+          `SELECT count(*) AS n,
+                  COALESCE(SUM(r.reward_cents - r.clawback_cents - r.expired_cents), 0) AS cents
+             FROM referrals r
+             JOIN users u ON u.id = r.referrer_user_id
+            WHERE r.referrer_user_id = $1 AND r.state = 'paid'
+              AND r.credit_expires_at = $2
+              AND u.stripe_subscription_id IS NULL`,
+          [session.userId, totals.next_expiry],
+        )
+      ).rows[0]
+    : null;
+  const expiringCents = Number(expiring?.cents ?? 0);
+
   const joined = !!codeRow && !codeRow.left_at;
   // Staff disabled the code (leaving sets disabled_at too, with left_at): the
   // member is still in the program, but the link no longer counts anyone, so
@@ -117,7 +136,12 @@ export const GET = withErrorHandling(async (request: Request) => {
       earnedCents: Number(totals?.earned_cents ?? 0),
       notQualified: Number(totals?.not_qualified ?? 0),
     },
-    ...(totals?.next_expiry ? { nextExpiry: totals.next_expiry } : {}),
+    ...(totals?.next_expiry && Number(expiring?.n ?? 0) > 0
+      ? {
+          nextExpiry: totals.next_expiry,
+          ...(expiringCents > 0 ? { nextExpiryCents: expiringCents } : {}),
+        }
+      : {}),
     // The admin's numbers, so the section and the billing and pricing lines
     // quote them instead of a copy typed into the client.
     program: {
