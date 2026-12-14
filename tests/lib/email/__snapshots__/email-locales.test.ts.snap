@@ -163,6 +163,18 @@ staffInvite
 paymentReceipt
   Deine VulnRadar-Zahlungsbestätigung
   12,00 $ für Pro Supporter am 1 September 2026.
+referralWelcome
+  2,50 $ Rabatt auf deine erste VulnRadar-Zahlung
+  Du hast dich über einen Empfehlungslink angemeldet. Der Rabatt wird bis zum 1. Dez. 2026 an der Kasse angerechnet.
+referralSignups
+  3 neue Anmeldungen über deinen Empfehlungslink
+  Du bekommst Guthaben, sobald die Person ihre erste Zahlung leistet.
+referralCreditEarned
+  Du hast 2,50 $ VulnRadar-Guthaben verdient
+  Eine Empfehlung hat ihre erste Zahlung geleistet, das Guthaben liegt auf deinem Konto.
+referralCreditReversed
+  2,50 $ Empfehlungsguthaben wurden entfernt
+  Die Zahlung, die es verdient hat, wurde erstattet.
 paymentFailed
   VulnRadar konnte deine Zahlung nicht verarbeiten
   12,00 $ für Pro Supporter wurde abgelehnt. Wir versuchen es erneut, aktualisiere die Karte also vorher.
@@ -382,6 +394,18 @@ staffInvite
 paymentReceipt
   Your VulnRadar payment receipt
   $12.00 for Pro Supporter on 1 September 2026.
+referralWelcome
+  $2.50 off your first VulnRadar payment
+  You signed up with a referral link. The discount is applied at checkout until Dec 1, 2026.
+referralSignups
+  3 new sign-ups on your referral link
+  You earn credit when they make their first payment.
+referralCreditEarned
+  You earned $2.50 of VulnRadar credit
+  A referral made its first payment, and the credit is on your account.
+referralCreditReversed
+  $2.50 of referral credit was removed
+  The payment that earned it was refunded.
 paymentFailed
   VulnRadar couldn't process your payment
   $12.00 for Pro Supporter was declined. We'll retry it, so update the card before then.
@@ -601,6 +625,18 @@ staffInvite
 paymentReceipt
   Tu recibo de pago de VulnRadar
   12,00 US$ por Pro Supporter el 1 September 2026.
+referralWelcome
+  2,50 US$ de descuento en tu primer pago de VulnRadar
+  Te registraste con un enlace de referido. El descuento se aplica al pagar hasta el 1 dic 2026.
+referralSignups
+  3 registros nuevos con tu enlace de referido
+  Ganas crédito cuando hagan su primer pago.
+referralCreditEarned
+  Ganaste 2,50 US$ de crédito de VulnRadar
+  Un referido hizo su primer pago y el crédito ya está en tu cuenta.
+referralCreditReversed
+  Se quitaron 2,50 US$ de crédito de referido
+  El pago que lo generó fue reembolsado.
 paymentFailed
   VulnRadar no pudo procesar tu pago
   Se rechazó el cargo de 12,00 US$ por Pro Supporter. Lo reintentaremos, así que actualiza la tarjeta antes.
@@ -820,6 +856,18 @@ staffInvite
 paymentReceipt
   Votre reçu de paiement VulnRadar
   12,00 $US pour Pro Supporter le 1 September 2026.
+referralWelcome
+  2,50 $US de remise sur votre premier paiement VulnRadar
+  Vous vous êtes inscrit avec un lien de parrainage. La remise est appliquée au paiement jusqu'au 1 déc. 2026.
+referralSignups
+  3 nouvelles inscriptions avec votre lien de parrainage
+  Vous gagnez du crédit quand la personne fait son premier paiement.
+referralCreditEarned
+  Vous avez gagné 2,50 $US de crédit VulnRadar
+  Un filleul a fait son premier paiement, et le crédit est sur votre compte.
+referralCreditReversed
+  2,50 $US de crédit de parrainage ont été retirés
+  Le paiement qui l'avait généré a été remboursé.
 paymentFailed
   VulnRadar n'a pas pu traiter votre paiement
   Le paiement de 12,00 $US pour Pro Supporter a été refusé. Nous réessaierons, mettez donc la carte à jour d'ici là.
@@ -1039,6 +1087,18 @@ staffInvite
 paymentReceipt
   VulnRadar のお支払い領収書
   1 September 2026 に Pro Supporter の $12.00 をお支払いいただきました。
+referralWelcome
+  VulnRadarの初回のお支払いが$2.50引きになります
+  紹介リンクから登録されました。割引は2026年12月1日まで、お支払い時に適用されます。
+referralSignups
+  あなたの紹介リンクから3件の新規登録がありました
+  その方が初回のお支払いをすると、クレジットがもらえます。
+referralCreditEarned
+  VulnRadarのクレジット$2.50を獲得しました
+  紹介した方が初回のお支払いを済ませ、クレジットがアカウントに入りました。
+referralCreditReversed
+  紹介クレジット$2.50を取り消しました
+  クレジットの元になったお支払いが返金されました。
 paymentFailed
   VulnRadar はお支払いを処理できませんでした
   Pro Supporter の $12.00 の請求が拒否されました。再試行しますので、それまでにカードを更新してください。
@@ -1258,6 +1318,18 @@ staffInvite
 paymentReceipt
   Seu recibo de pagamento do VulnRadar
   US$ 12,00 pelo Pro Supporter em 1 September 2026.
+referralWelcome
+  US$ 2,50 de desconto no seu primeiro pagamento do VulnRadar
+  Você se cadastrou com um link de indicação. O desconto é aplicado no checkout até 1 de dez. de 2026.
+referralSignups
+  3 novos cadastros com o seu link de indicação
+  Você ganha crédito quando a pessoa fizer o primeiro pagamento.
+referralCreditEarned
+  Você ganhou US$ 2,50 de crédito do VulnRadar
+  Uma indicação fez o primeiro pagamento e o crédito já está na sua conta.
+referralCreditReversed
+  US$ 2,50 de crédito de indicação foram removidos
+  O pagamento que o gerou foi reembolsado.
 paymentFailed
   O VulnRadar não conseguiu processar seu pagamento
   A cobrança de US$ 12,00 pelo Pro Supporter foi recusada. Vamos tentar de novo, então atualize o cartão antes disso.

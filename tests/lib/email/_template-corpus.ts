@@ -490,6 +490,40 @@ export async function buildTemplateCorpus(
       })),
     },
     {
+      name: "referralWelcome",
+      ...(await e.referralWelcomeEmail(locale, {
+        planName: "Core",
+        discountCents: 250,
+        currency: "usd",
+        percent: 50,
+        until: new Date("2026-12-01T00:00:00Z"),
+      })),
+    },
+    {
+      name: "referralSignups",
+      ...(await e.referralSignupsEmail(locale, {
+        count: 3,
+        day: new Date("2026-09-01T00:00:00Z"),
+        holdDays: 30,
+      })),
+    },
+    {
+      name: "referralCreditEarned",
+      ...(await e.referralCreditEarnedEmail(locale, {
+        amountCents: 250,
+        currency: "usd",
+        expiresAt: new Date("2027-09-01T00:00:00Z"),
+      })),
+    },
+    {
+      name: "referralCreditReversed",
+      ...(await e.referralCreditReversedEmail(locale, {
+        amountCents: 250,
+        currency: "usd",
+        reason: "refunded",
+      })),
+    },
+    {
       name: "paymentFailed",
       ...(await e.paymentFailedEmail(locale, {
         planName: "Pro Supporter",

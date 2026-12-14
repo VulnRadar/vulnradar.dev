@@ -83,5 +83,39 @@
     "disputed": "Deine Bank hat die Belastung angefochten, daher haben wir sie rückgängig gemacht.",
     "refunded": "Die Belastung wurde erstattet, daher haben wir sie rückgängig gemacht.",
     "note": "Dein Guthaben enthält sie nicht mehr. Wenn das nicht stimmt, schreib an {support}, und wir klären das."
+  },
+  "referral": {
+    "welcome": {
+      "subject": "{amount} Rabatt auf deine erste {app}-Zahlung",
+      "preheader": "Du hast dich über einen Empfehlungslink angemeldet. Der Rabatt wird bis zum {date} an der Kasse angerechnet.",
+      "heading": "Deine erste Zahlung ist {amount} günstiger",
+      "lead": "Du hast dich über einen Empfehlungslink angemeldet, deshalb ist deine erste Zahlung {amount} günstiger ({percent} % eines Monats {plan}). Der Rabatt wird bis zum {date} an der Kasse angerechnet.",
+      "plans": "Bei einem größeren Tarif sind es {percent} % des Monatspreises dieses Tarifs. Ein Jahrestarif bekommt einmal denselben Betrag erlassen.",
+      "button": "Tarife ansehen"
+    },
+    "signups": {
+      "subject": "{count, plural, one {Eine neue Anmeldung} other {# neue Anmeldungen}} über deinen Empfehlungslink",
+      "preheader": "Du bekommst Guthaben, sobald die Person ihre erste Zahlung leistet.",
+      "heading": "{count, plural, one {Jemand hat sich über deinen Empfehlungslink angemeldet} other {# Personen haben sich über deinen Empfehlungslink angemeldet}}",
+      "lead": "Das war am {date}. Du bekommst Guthaben, sobald die Person ihre erste Zahlung leistet, {days, plural, one {# Tag} other {# Tage}} nachdem sie verbucht wurde.",
+      "note": "Dein Bereich Empfehlungen zeigt Anzahlen und Beträge, nie wer sich angemeldet hat."
+    },
+    "earned": {
+      "subject": "Du hast {amount} {app}-Guthaben verdient",
+      "preheader": "Eine Empfehlung hat ihre erste Zahlung geleistet, das Guthaben liegt auf deinem Konto.",
+      "heading": "Du hast {amount} Guthaben verdient",
+      "lead": "Jemand, den du empfohlen hast, hat die erste Zahlung geleistet und sie ist verbucht, deshalb liegen {amount} Guthaben auf deinem Konto.",
+      "subscribed": "Es wird automatisch von deiner nächsten Abo-Rechnung abgezogen. Du musst nichts tun.",
+      "free": "Du hast gerade kein Abo, deshalb bleibt das Guthaben auf deinem Konto und wird von deiner ersten Abo-Rechnung abgezogen. Es verfällt am {date}, wenn du es bis dahin nicht genutzt hast.",
+      "terms": "Guthaben hat keinen Barwert und gilt nicht für einmalige Credit-Käufe."
+    },
+    "reversed": {
+      "subject": "{amount} Empfehlungsguthaben wurden entfernt",
+      "heading": "Empfehlungsguthaben entfernt",
+      "lead": "Wir haben {amount} Empfehlungsguthaben von deinem Konto entfernt.",
+      "reasonRefunded": "Die Zahlung, die es verdient hat, wurde erstattet.",
+      "reasonDisputed": "Die Zahlung, die es verdient hat, wurde angefochten.",
+      "note": "Entfernt wurde nur Guthaben, das du noch nicht ausgegeben hattest, dein Stand fällt also nie unter null."
+    }
   }
 }

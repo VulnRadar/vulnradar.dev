@@ -83,5 +83,39 @@
     "disputed": "Seu banco abriu uma contestação da cobrança, então a revertemos.",
     "refunded": "A cobrança foi reembolsada, então a revertemos.",
     "note": "Seu saldo não inclui mais esses créditos. Se algo parecer errado, escreva para {support} e vamos resolver."
+  },
+  "referral": {
+    "welcome": {
+      "subject": "{amount} de desconto no seu primeiro pagamento do {app}",
+      "preheader": "Você se cadastrou com um link de indicação. O desconto é aplicado no checkout até {date}.",
+      "heading": "Seu primeiro pagamento tem {amount} de desconto",
+      "lead": "Você se cadastrou com um link de indicação, então seu primeiro pagamento tem {amount} de desconto ({percent}% de um mês do {plan}). Ele é aplicado no checkout até {date}.",
+      "plans": "Em um plano maior, é {percent}% do preço mensal desse plano. Um plano anual recebe o mesmo valor de desconto, uma única vez.",
+      "button": "Ver planos"
+    },
+    "signups": {
+      "subject": "{count, plural, one {Um novo cadastro} other {# novos cadastros}} com o seu link de indicação",
+      "preheader": "Você ganha crédito quando a pessoa fizer o primeiro pagamento.",
+      "heading": "{count, plural, one {Alguém se cadastrou com o seu link de indicação} other {# pessoas se cadastraram com o seu link de indicação}}",
+      "lead": "Foi em {date}. Você ganha crédito quando a pessoa fizer o primeiro pagamento, {days, plural, one {# dia} other {# dias}} depois de ele ser confirmado.",
+      "note": "A sua seção de indicações mostra números e valores, nunca quem se cadastrou."
+    },
+    "earned": {
+      "subject": "Você ganhou {amount} de crédito do {app}",
+      "preheader": "Uma indicação fez o primeiro pagamento e o crédito já está na sua conta.",
+      "heading": "Você ganhou {amount} de crédito",
+      "lead": "Alguém que você indicou fez o primeiro pagamento e ele foi confirmado, então {amount} de crédito estão na sua conta.",
+      "subscribed": "Ele é descontado sozinho da sua próxima fatura de assinatura. Você não precisa fazer nada.",
+      "free": "Você não tem assinatura agora, então o crédito fica esperando na sua conta e é descontado da sua primeira fatura de assinatura. Ele expira em {date} se você não o tiver usado até lá.",
+      "terms": "O crédito não tem valor em dinheiro e não vale para compras avulsas de créditos."
+    },
+    "reversed": {
+      "subject": "{amount} de crédito de indicação foram removidos",
+      "heading": "Crédito de indicação removido",
+      "lead": "Removemos {amount} de crédito de indicação da sua conta.",
+      "reasonRefunded": "O pagamento que o gerou foi reembolsado.",
+      "reasonDisputed": "O pagamento que o gerou foi contestado.",
+      "note": "Só foi removido o crédito que você ainda não tinha gasto, então seu saldo nunca fica abaixo de zero."
+    }
   }
 }

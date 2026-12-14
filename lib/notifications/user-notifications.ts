@@ -17,7 +17,11 @@ import { getSetting } from "@/lib/config/runtime-config";
  */
 
 export type UserNotificationType =
-  "team_invite" | "support_reply" | "domain_reverify_failed" | "cert_expiry";
+  | "team_invite"
+  | "support_reply"
+  | "domain_reverify_failed"
+  | "cert_expiry"
+  | "referral_credit";
 
 /**
  * The words of a notification as a catalog key and its values, so the bell

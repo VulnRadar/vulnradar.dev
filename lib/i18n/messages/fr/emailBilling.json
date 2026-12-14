@@ -83,5 +83,39 @@
     "disputed": "Votre banque a ouvert une contestation sur le paiement, nous l'avons donc annulé.",
     "refunded": "Le paiement a été remboursé, nous l'avons donc annulé.",
     "note": "Votre solde ne les inclut plus. Si quelque chose vous semble incorrect, écrivez à {support} et nous réglerons cela."
+  },
+  "referral": {
+    "welcome": {
+      "subject": "{amount} de remise sur votre premier paiement {app}",
+      "preheader": "Vous vous êtes inscrit avec un lien de parrainage. La remise est appliquée au paiement jusqu'au {date}.",
+      "heading": "Votre premier paiement est réduit de {amount}",
+      "lead": "Vous vous êtes inscrit avec un lien de parrainage, donc votre premier paiement est réduit de {amount} ({percent} % d'un mois de {plan}). La remise est appliquée au paiement jusqu'au {date}.",
+      "plans": "Sur une offre supérieure, c'est {percent} % du prix mensuel de cette offre. Une offre annuelle reçoit la même remise, une seule fois.",
+      "button": "Voir les offres"
+    },
+    "signups": {
+      "subject": "{count, plural, one {Une nouvelle inscription} other {# nouvelles inscriptions}} avec votre lien de parrainage",
+      "preheader": "Vous gagnez du crédit quand la personne fait son premier paiement.",
+      "heading": "{count, plural, one {Quelqu'un s'est inscrit avec votre lien de parrainage} other {# personnes se sont inscrites avec votre lien de parrainage}}",
+      "lead": "C'était le {date}. Vous gagnez du crédit quand la personne fait son premier paiement, {days, plural, one {# jour} other {# jours}} après son encaissement.",
+      "note": "Votre section Parrainage affiche des nombres et des montants, jamais qui s'est inscrit."
+    },
+    "earned": {
+      "subject": "Vous avez gagné {amount} de crédit {app}",
+      "preheader": "Un filleul a fait son premier paiement, et le crédit est sur votre compte.",
+      "heading": "Vous avez gagné {amount} de crédit",
+      "lead": "Une personne que vous avez parrainée a fait son premier paiement et il est encaissé, donc {amount} de crédit sont sur votre compte.",
+      "subscribed": "Il est déduit tout seul de votre prochaine facture d'abonnement. Vous n'avez rien à faire.",
+      "free": "Vous n'avez pas d'abonnement pour le moment, donc le crédit attend sur votre compte et sera déduit de votre première facture d'abonnement. Il expire le {date} si vous ne l'avez pas utilisé d'ici là.",
+      "terms": "Le crédit n'a aucune valeur en espèces et ne s'applique pas aux achats ponctuels de crédits."
+    },
+    "reversed": {
+      "subject": "{amount} de crédit de parrainage ont été retirés",
+      "heading": "Crédit de parrainage retiré",
+      "lead": "Nous avons retiré {amount} de crédit de parrainage de votre compte.",
+      "reasonRefunded": "Le paiement qui l'avait généré a été remboursé.",
+      "reasonDisputed": "Le paiement qui l'avait généré a été contesté.",
+      "note": "Seul le crédit que vous n'aviez pas dépensé a été retiré, donc votre solde ne passe jamais sous zéro."
+    }
   }
 }

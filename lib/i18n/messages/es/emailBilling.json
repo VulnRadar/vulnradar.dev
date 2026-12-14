@@ -83,5 +83,39 @@
     "disputed": "Tu banco abrió una disputa sobre el cargo, así que lo revertimos.",
     "refunded": "El cargo se reembolsó, así que lo revertimos.",
     "note": "Tu saldo ya no los incluye. Si algo no te cuadra, escribe a {support} y lo resolvemos."
+  },
+  "referral": {
+    "welcome": {
+      "subject": "{amount} de descuento en tu primer pago de {app}",
+      "preheader": "Te registraste con un enlace de referido. El descuento se aplica al pagar hasta el {date}.",
+      "heading": "Tu primer pago tiene {amount} de descuento",
+      "lead": "Te registraste con un enlace de referido, así que tu primer pago tiene {amount} de descuento ({percent} % de un mes de {plan}). Se aplica al pagar hasta el {date}.",
+      "plans": "En un plan mayor es el {percent} % del precio mensual de ese plan. Un plan anual recibe el mismo importe de descuento, una sola vez.",
+      "button": "Ver planes"
+    },
+    "signups": {
+      "subject": "{count, plural, one {Un registro nuevo} other {# registros nuevos}} con tu enlace de referido",
+      "preheader": "Ganas crédito cuando hagan su primer pago.",
+      "heading": "{count, plural, one {Alguien se registró con tu enlace de referido} other {# personas se registraron con tu enlace de referido}}",
+      "lead": "Fue el {date}. Ganas crédito cuando hagan su primer pago, {days, plural, one {# día} other {# días}} después de que se confirme.",
+      "note": "Tu sección de referidos muestra cifras e importes, nunca quién se registró."
+    },
+    "earned": {
+      "subject": "Ganaste {amount} de crédito de {app}",
+      "preheader": "Un referido hizo su primer pago y el crédito ya está en tu cuenta.",
+      "heading": "Ganaste {amount} de crédito",
+      "lead": "Alguien a quien referiste hizo su primer pago y ya está confirmado, así que tienes {amount} de crédito en tu cuenta.",
+      "subscribed": "Se descuenta solo de tu próxima factura de suscripción. No tienes que hacer nada.",
+      "free": "Ahora mismo no tienes suscripción, así que el crédito espera en tu cuenta y se descuenta de tu primera factura de suscripción. Caduca el {date} si no lo has usado antes.",
+      "terms": "El crédito no tiene valor en efectivo y no se aplica a compras únicas de créditos."
+    },
+    "reversed": {
+      "subject": "Se quitaron {amount} de crédito de referido",
+      "heading": "Crédito de referido retirado",
+      "lead": "Quitamos {amount} de crédito de referido de tu cuenta.",
+      "reasonRefunded": "El pago que lo generó fue reembolsado.",
+      "reasonDisputed": "El pago que lo generó fue disputado.",
+      "note": "Solo se quitó el crédito que no habías gastado, así que tu saldo nunca baja de cero."
+    }
   }
 }

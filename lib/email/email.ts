@@ -284,6 +284,9 @@ const HEADER_LABELS: Record<string, MessageKey> = {
   planCancelled: "email.layout.label.billing",
   subscriptionChanged: "email.layout.label.billing",
   creditRefund: "email.layout.label.billing",
+  referralWelcome: "email.layout.label.billing",
+  referralCreditEarned: "email.layout.label.billing",
+  referralCreditReversed: "email.layout.label.billing",
   supportTicketReceived: "email.layout.label.support",
   supportTicketReply: "email.layout.label.support",
   supportTicketStatusChanged: "email.layout.label.support",
@@ -3553,6 +3556,170 @@ export async function planCancelledEmail(
       ])}
       ${emailNote(note, "warn")}
       ${emailButton(pricingUrl, button)}
+    `,
+  };
+}
+
+/**
+ * The referral program's mail (lib/referrals/mailer.ts). None of it names the
+ * person on the other side of a referral: the referrer sees counts and
+ * amounts, and the referee is told only about their own discount.
+ */
+export async function referralWelcomeEmail(
+  locale: Locale,
+  input: {
+    /** The cheapest paid plan, which the lead uses as its worked example. */
+    planName: string;
+    discountCents: number;
+    currency: string;
+    percent: number;
+    until: Date | string;
+  },
+) {
+  const t = await getTranslator(locale);
+  const amount = formatMoney(input.discountCents, input.currency, locale);
+  const date =
+    createFormatters(locale, { timeZone: "UTC" }).date(input.until) ??
+    String(input.until);
+  const pricingUrl = `${APP_URL}${ROUTES.PRICING}`;
+  const values = { amount, percent: input.percent, date };
+  const safe = {
+    ...values,
+    amount: escapeHtml(amount),
+    date: escapeHtml(date),
+  };
+  const button = t("emailBilling.referral.welcome.button");
+  const plans = t("emailBilling.referral.welcome.plans", values);
+  return {
+    template: "referralWelcome",
+    locale,
+    preheader: t("emailBilling.referral.welcome.preheader", values),
+    subject: t("emailBilling.referral.welcome.subject", {
+      app: APP_NAME,
+      amount,
+    }),
+    text: `${t("emailBilling.referral.welcome.lead", { ...values, plan: input.planName })}\n\n${plans}\n\n${field(t, button, pricingUrl)}`,
+    html: `
+      ${emailHeading(t("emailBilling.referral.welcome.heading", safe))}
+      ${emailLead(
+        t("emailBilling.referral.welcome.lead", {
+          ...safe,
+          plan: escapeHtml(input.planName),
+        }),
+      )}
+      ${emailParagraph(t("emailBilling.referral.welcome.plans", safe))}
+      ${emailButton(pricingUrl, button)}
+    `,
+  };
+}
+
+export async function referralSignupsEmail(
+  locale: Locale,
+  input: {
+    count: number;
+    /** The UTC day the sign-ups were on. */
+    day: Date | string;
+    holdDays: number;
+  },
+) {
+  const t = await getTranslator(locale);
+  const date =
+    createFormatters(locale, { timeZone: "UTC" }).date(input.day) ??
+    String(input.day);
+  const values = { count: input.count, date, days: input.holdDays };
+  const lead = t("emailBilling.referral.signups.lead", values);
+  const safeLead = t("emailBilling.referral.signups.lead", {
+    ...values,
+    date: escapeHtml(date),
+  });
+  const note = t("emailBilling.referral.signups.note");
+  return {
+    template: "referralSignups",
+    locale,
+    preheader: t("emailBilling.referral.signups.preheader"),
+    subject: t("emailBilling.referral.signups.subject", values),
+    text: `${t("emailBilling.referral.signups.heading", values)}\n\n${lead}\n\n${note}`,
+    html: `
+      ${emailHeading(t("emailBilling.referral.signups.heading", values))}
+      ${emailLead(safeLead)}
+      ${emailParagraph(emailQuiet(note))}
+    `,
+  };
+}
+
+export async function referralCreditEarnedEmail(
+  locale: Locale,
+  input: {
+    amountCents: number;
+    currency: string;
+    /** Set for a referrer with no subscription: when the unspent credit ends. */
+    expiresAt?: Date | string | null;
+  },
+) {
+  const t = await getTranslator(locale);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
+  const manageUrl = `${APP_URL}/profile?tab=billing`;
+  const manage = t("emailBilling.manageButton");
+  const expires = input.expiresAt
+    ? (createFormatters(locale, { timeZone: "UTC" }).date(input.expiresAt) ??
+      String(input.expiresAt))
+    : null;
+  const when = expires
+    ? t("emailBilling.referral.earned.free", { date: expires })
+    : t("emailBilling.referral.earned.subscribed");
+  const safeWhen = expires
+    ? t("emailBilling.referral.earned.free", { date: escapeHtml(expires) })
+    : when;
+  const safeAmount = escapeHtml(amount);
+  const terms = t("emailBilling.referral.earned.terms");
+  return {
+    template: "referralCreditEarned",
+    locale,
+    preheader: t("emailBilling.referral.earned.preheader"),
+    subject: t("emailBilling.referral.earned.subject", {
+      app: APP_NAME,
+      amount,
+    }),
+    text: `${t("emailBilling.referral.earned.lead", { amount })}\n\n${when} ${terms}\n\n${field(t, manage, manageUrl)}`,
+    html: `
+      ${emailHeading(t("emailBilling.referral.earned.heading", { amount: safeAmount }))}
+      ${emailLead(t("emailBilling.referral.earned.lead", { amount: safeAmount }))}
+      ${emailParagraph(safeWhen)}
+      ${emailParagraph(emailQuiet(terms))}
+      ${emailButton(manageUrl, manage)}
+    `,
+  };
+}
+
+export async function referralCreditReversedEmail(
+  locale: Locale,
+  input: {
+    amountCents: number;
+    currency: string;
+    reason: "refunded" | "disputed";
+  },
+) {
+  const t = await getTranslator(locale);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
+  const manageUrl = `${APP_URL}/profile?tab=billing`;
+  const manage = t("emailBilling.manageButton");
+  const reason =
+    input.reason === "disputed"
+      ? t("emailBilling.referral.reversed.reasonDisputed")
+      : t("emailBilling.referral.reversed.reasonRefunded");
+  const note = t("emailBilling.referral.reversed.note");
+  return {
+    template: "referralCreditReversed",
+    locale,
+    preheader: reason,
+    subject: t("emailBilling.referral.reversed.subject", { amount }),
+    text: `${t("emailBilling.referral.reversed.lead", { amount })} ${reason}\n\n${note}\n\n${field(t, manage, manageUrl)}`,
+    html: `
+      ${emailHeading(t("emailBilling.referral.reversed.heading"))}
+      ${emailLead(t("emailBilling.referral.reversed.lead", { amount: escapeHtml(amount) }))}
+      ${emailParagraph(reason)}
+      ${emailParagraph(emailQuiet(note))}
+      ${emailButton(manageUrl, manage)}
     `,
   };
 }

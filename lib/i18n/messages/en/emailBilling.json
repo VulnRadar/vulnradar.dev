@@ -83,5 +83,39 @@
     "disputed": "Your bank opened a dispute on the charge, so we reversed it.",
     "refunded": "The charge was refunded, so we reversed it.",
     "note": "Your balance no longer includes them. If this doesn't look right, email {support} and we'll sort it out."
+  },
+  "referral": {
+    "welcome": {
+      "subject": "{amount} off your first {app} payment",
+      "preheader": "You signed up with a referral link. The discount is applied at checkout until {date}.",
+      "heading": "Your first payment is {amount} off",
+      "lead": "You signed up with a referral link, so your first payment is {amount} off ({percent}% of a month of {plan}). It is applied at checkout until {date}.",
+      "plans": "On a bigger plan it is {percent}% of that plan's monthly price. A yearly plan gets the same amount off, once.",
+      "button": "See plans"
+    },
+    "signups": {
+      "subject": "{count, plural, one {A new sign-up} other {# new sign-ups}} on your referral link",
+      "preheader": "You earn credit when they make their first payment.",
+      "heading": "{count, plural, one {Someone signed up with your referral link} other {# people signed up with your referral link}}",
+      "lead": "That was on {date}. You earn credit when they make their first payment, {days, plural, one {# day} other {# days}} after it clears.",
+      "note": "Your Referrals section shows counts and amounts, never who signed up."
+    },
+    "earned": {
+      "subject": "You earned {amount} of {app} credit",
+      "preheader": "A referral made its first payment, and the credit is on your account.",
+      "heading": "You earned {amount} of credit",
+      "lead": "Someone you referred made their first payment and it has cleared, so {amount} of credit is on your account.",
+      "subscribed": "It comes off your next subscription invoice by itself. There is nothing to do.",
+      "free": "You have no subscription right now, so the credit waits on your account and comes off your first subscription invoice. It expires on {date} if you have not used it by then.",
+      "terms": "Credit has no cash value and does not apply to one-time credit purchases."
+    },
+    "reversed": {
+      "subject": "{amount} of referral credit was removed",
+      "heading": "Referral credit removed",
+      "lead": "We removed {amount} of referral credit from your account.",
+      "reasonRefunded": "The payment that earned it was refunded.",
+      "reasonDisputed": "The payment that earned it was disputed.",
+      "note": "Only credit you had not spent was removed, so your balance never goes below zero."
+    }
   }
 }
