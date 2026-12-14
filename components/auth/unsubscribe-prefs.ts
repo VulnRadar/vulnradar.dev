@@ -12,6 +12,7 @@
  * Component can import.
  */
 
+import { BILLING_ENABLED } from "@/lib/config/client-constants";
 import {
   PREFERENCE_COPY,
   type NotificationPrefs,
@@ -85,7 +86,9 @@ export const PREF_GROUPS: PrefGroup[] = [
       "email_product_updates",
       "email_tips_guides",
       "email_reminders",
-      "email_referrals",
+      // A build with billing compiled out has no referral program, so it
+      // never sends this mail and draws nothing referral-related (RF1).
+      ...(BILLING_ENABLED ? (["email_referrals"] as const) : []),
     ),
   },
 ];

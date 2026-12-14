@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { PREF_GROUPS } from "@/components/auth/unsubscribe-prefs";
 import {
   PREFERENCE_COPY,
@@ -51,5 +51,25 @@ describe("PREF_GROUPS", () => {
 
   it("keeps the Critical findings switch", () => {
     expect(rows.map((row) => row.key)).toContain("email_critical_findings");
+  });
+});
+
+describe("PREF_GROUPS on a build with billing compiled out", () => {
+  it("leaves out the referral sign-ups row, since there is no program to send it", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/config/client-constants", async (importOriginal) => ({
+      ...(await importOriginal<object>()),
+      BILLING_ENABLED: false,
+    }));
+    try {
+      const { PREF_GROUPS: groups } =
+        await import("@/components/auth/unsubscribe-prefs");
+      const keys = groups.flatMap((group) => group.rows.map((row) => row.key));
+      expect(keys).not.toContain("email_referrals");
+      expect(keys).toContain("email_reminders");
+    } finally {
+      vi.doUnmock("@/lib/config/client-constants");
+      vi.resetModules();
+    }
   });
 });
