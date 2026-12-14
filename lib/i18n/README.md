@@ -81,6 +81,10 @@ the comparisons):
   English source.
 - **Changelog entries.**
 - **The comparison pages under `/alternatives`.**
+- **The brand kit** (`/brand`, `components/brand`). It is a reference page for
+  press and partners, with colour values, clear-space rules and download
+  names that are quoted from the brand guidelines, so it reads like `/docs`
+  and stays one English source (decided 2026-12-14).
 - **The legal texts** under `/legal`. The words of a legal document are one
   reviewed English source. The /legal index, its layout and
   `components/legal` are page chrome, not legal text, and are counted (they

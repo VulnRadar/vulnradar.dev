@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("assets");
   return (
     <RouteError
-      area="Assets"
-      title="Couldn’t load your assets"
-      description="Something went wrong while loading the hosts you have scanned. Nothing has been lost."
+      area={t("area")}
+      title={t("errorTitle")}
+      description={t("errorBody")}
       error={error}
       reset={reset}
     />

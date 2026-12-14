@@ -1,6 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AssetsTruncatedNotice } from "@/components/assets/assets-truncated-notice";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 function text(html: string): string {
   return html.replace(/<[^>]+>/g, " ");

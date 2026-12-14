@@ -5,11 +5,15 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import "../../_helpers/dom";
 import { AssetsStats } from "@/components/assets/assets-stats";
 import type { AssetRow } from "@/components/assets/assets-types";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 function asset(host: string, safetyRating: AssetRow["safetyRating"]): AssetRow {
   return {

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +36,8 @@ import { ListSearchInput } from "@/components/shared/list-filter-bar";
 
 export default function AssetsPage() {
   const router = useRouter();
+  const t = useTranslations("assets");
+  const tc = useTranslations("common");
 
   const [assets, setAssets] = useState<AssetRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,7 +110,7 @@ export default function AssetsPage() {
           router.push("/login");
           return;
         }
-        setListError("Couldn't load your hosts.");
+        setListError("loadFailed");
         return;
       }
       const data = await res.json();
@@ -119,7 +122,7 @@ export default function AssetsPage() {
       if (isAbort(error) || !ticket.isCurrent()) return;
       // Was setAssets([]), which turned a dropped connection into a positive
       // claim that this account has never scanned anything.
-      setListError("Couldn't reach the server to load your hosts.");
+      setListError("unreachable");
     } finally {
       // A superseded request leaves the skeleton to the one that replaced it.
       if (ticket.isCurrent()) setLoading(false);
@@ -187,9 +190,9 @@ export default function AssetsPage() {
       {/* Title first, view switcher under it. The tabs used to render above
             the H1, which put nav chrome ahead of the thing that names the
             page. */}
-      <div aria-label="Assets" className="pb-1">
+      <div aria-label={t("area")} className="pb-1">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          {scope === "all" ? "All public hosts" : "Assets"}
+          {scope === "all" ? t("headingAll") : t("headingMine")}
         </h1>
         {/* The count is of the rows on this page, not a lifetime total: the
               API returns at most HISTORY_LIST_MAX_ROWS hosts (ALL_HOSTS_MAX for
@@ -204,13 +207,13 @@ export default function AssetsPage() {
               what is about to be counted is honest at both moments. */}
           {loading
             ? scope === "all"
-              ? "Reading every public host on file..."
-              : "Reading the hosts across your recent scans..."
+              ? t("readingAll")
+              : t("readingMine")
             : listError
-              ? "We couldn't read this list just now."
+              ? t("readFailedNow")
               : scope === "all"
-                ? `The ${assets.length} most recently scanned ${assets.length === 1 ? "host" : "hosts"} with a public scan on file.`
-                : `${assets.length} distinct ${assets.length === 1 ? "host" : "hosts"} across your recent scans, most recently scanned first.`}
+                ? t("subtitleAll", { count: assets.length })
+                : t("subtitleMine", { count: assets.length })}
         </p>
       </div>
 
@@ -232,13 +235,13 @@ export default function AssetsPage() {
             same height and rung as the search field below it. */}
       <div
         role="group"
-        aria-label="Asset scope"
+        aria-label={t("scopeLabel")}
         className="inline-flex h-10 w-fit items-center rounded-md border border-border bg-card p-1"
       >
         {(
           [
-            { key: "mine", label: "My scans" },
-            { key: "all", label: "All public hosts" },
+            { key: "mine", label: t("scopeMine") },
+            { key: "all", label: t("scopeAll") },
           ] as const
         ).map((opt) => (
           <button
@@ -274,8 +277,8 @@ export default function AssetsPage() {
           <ListSearchInput
             value={filter}
             onChange={setFilter}
-            placeholder="Search by host..."
-            label="Filter assets by host"
+            placeholder={t("searchPlaceholder")}
+            label={t("searchLabel")}
             className="flex-none"
           />
         </div>
@@ -299,8 +302,8 @@ export default function AssetsPage() {
         <EmptyState
           icon={AlertTriangle}
           tone="error"
-          title={listError}
-          description="Your scans are unaffected. This page just could not read the list of hosts."
+          title={t(listError as "loadFailed" | "unreachable")}
+          description={t("loadFailedBody")}
           action={
             <Button
               variant="outline"
@@ -308,7 +311,7 @@ export default function AssetsPage() {
               className="bg-transparent"
               onClick={fetchAssets}
             >
-              Retry
+              {tc("tryAgain")}
             </Button>
           }
         />

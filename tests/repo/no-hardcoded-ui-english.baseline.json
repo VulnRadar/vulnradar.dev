@@ -1,51 +1,7 @@
 {
-  "app/assets/error.tsx": {
-    "count": 1,
-    "reason": "the assets page was never in a 4.0 translation cluster"
-  },
-  "app/assets/page.tsx": {
-    "count": 15,
-    "reason": "the assets page was never in a 4.0 translation cluster"
-  },
   "app/legal/page.tsx": {
     "count": 8,
     "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
-  },
-  "components/assets/asset-row.tsx": {
-    "count": 6,
-    "reason": "the assets surface was never in a 4.0 translation cluster"
-  },
-  "components/assets/assets-empty-state.tsx": {
-    "count": 4,
-    "reason": "the assets surface was never in a 4.0 translation cluster"
-  },
-  "components/assets/assets-stats.tsx": {
-    "count": 1,
-    "reason": "the assets surface was never in a 4.0 translation cluster"
-  },
-  "components/assets/assets-table.tsx": {
-    "count": 4,
-    "reason": "the assets surface was never in a 4.0 translation cluster"
-  },
-  "components/assets/assets-truncated-notice.tsx": {
-    "count": 6,
-    "reason": "the assets surface was never in a 4.0 translation cluster"
-  },
-  "components/brand/brand-guidelines.tsx": {
-    "count": 49,
-    "reason": "the brand kit page is not translated yet, owner call: translate it or add it to 'What stays English'"
-  },
-  "components/brand/brand-kit.tsx": {
-    "count": 65,
-    "reason": "the brand kit page is not translated yet, owner call: translate it or add it to 'What stays English'"
-  },
-  "components/brand/copy-hex.tsx": {
-    "count": 1,
-    "reason": "the brand kit page is not translated yet, owner call: translate it or add it to 'What stays English'"
-  },
-  "components/brand/lockup-downloads.tsx": {
-    "count": 8,
-    "reason": "the brand kit page is not translated yet, owner call: translate it or add it to 'What stays English'"
   },
   "components/legal/legal-nav.tsx": {
     "count": 1,

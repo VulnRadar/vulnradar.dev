@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Clock, Lock } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { ROUTES, SEVERITY_LEVELS } from "@/lib/config/client-constants";
-import {
-  VERDICT,
-  SAFETY_RATING_LABEL,
-} from "@/components/public-scans/public-scans-types";
+import { VERDICT } from "@/components/public-scans/public-scans-types";
 import { SeverityPill } from "@/components/history/severity-pill";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { formatRelativeTime, type AssetRow } from "./assets-types";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
+import type { AssetRow } from "./assets-types";
+
+const VERDICT_WORD = {
+  safe: "verdictClean",
+  caution: "verdictCaution",
+  unsafe: "verdictExploitable",
+} as const;
 
 /**
  * The History list for one host: its own scans, private ones included, which
@@ -39,6 +44,9 @@ export function AssetRowItem({
   asset: AssetRow;
   scope?: "mine" | "all";
 }) {
+  const t = useTranslations("assets");
+  const fmt = useFormatters();
+  const now = useNow();
   const verdict = VERDICT[asset.safetyRating];
   const summary = asset.summary || {};
   const owned = scope === "mine";
@@ -61,16 +69,14 @@ export function AssetRowItem({
           {asset.host}
         </Link>
         <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <span>
-            {asset.scanCount} {asset.scanCount === 1 ? "scan" : "scans"}
-          </span>
+          <span>{t("scanCount", { count: asset.scanCount })}</span>
           {!asset.isPublic && (
             <span className="inline-flex items-center gap-0.5">
               <Lock aria-hidden className="h-2.5 w-2.5" />
               {/* The row is one link, so this cannot be a hint button. On My
                   scans the link goes to History, because a private scan has
                   no public host page to open. */}
-              {owned ? "private, opens History" : "private"}
+              {owned ? t("privateOpensHistory") : t("private")}
             </span>
           )}
           {owned && asset.isPublic && (
@@ -78,7 +84,7 @@ export function AssetRowItem({
               href={ROUTES.HOST(asset.host)}
               className="relative z-10 -my-1.5 rounded-sm py-1.5 text-primary underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Public report
+              {t("publicReport")}
             </Link>
           )}
         </p>
@@ -87,14 +93,16 @@ export function AssetRowItem({
       {/* Verdict */}
       <div className="flex items-center">
         <span className={cn("text-xs font-medium", verdict.text)}>
-          {SAFETY_RATING_LABEL[asset.safetyRating]}
+          {t(VERDICT_WORD[asset.safetyRating])}
         </span>
       </div>
 
       {/* Severity counts from the latest scan */}
       <div className="flex flex-wrap items-center gap-1">
         {asset.findingsCount === 0 ? (
-          <span className="text-xs text-muted-foreground">0 findings</span>
+          <span className="text-xs text-muted-foreground">
+            {t("noFindings")}
+          </span>
         ) : (
           <>
             <SeverityPill
@@ -124,10 +132,10 @@ export function AssetRowItem({
       {/* Last scanned */}
       <div
         className="flex items-center gap-1 text-[11px] text-muted-foreground sm:justify-end"
-        title={formatDateTime(asset.latestScannedAt)}
+        title={fmt.dateTime(asset.latestScannedAt) ?? undefined}
       >
         <Clock aria-hidden className="h-3 w-3 shrink-0" />
-        {formatRelativeTime(asset.latestScannedAt)}
+        {fmt.relativeTime(asset.latestScannedAt, now) ?? ""}
       </div>
     </div>
   );

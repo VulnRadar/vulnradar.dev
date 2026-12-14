@@ -26,7 +26,7 @@ import { ROOT, countByFile, ratchet } from "./_source-files";
  *   UPDATE_I18N_BASELINE=1 npx vitest run tests/repo/no-hardcoded-ui-english.test.ts
  *
  * Not counted on purpose (see lib/i18n/README.md, "What stays English in 4.0"):
- * the admin and staff pages, /docs, the /checks pages, /alternatives, the
+ * the admin and staff pages, /docs, the brand kit, the /checks pages, /alternatives, the
  * changelog entries, the legal texts, the dev pages, the social card renderer
  * (a URL's head and image never change with the reader's language) and the
  * root error boundary (it cannot assume the providers loaded).
@@ -60,6 +60,7 @@ const EXCLUDED = [
   "app/_og/",
   "app/alternatives/",
   "app/changelog/",
+  "components/brand/",
   "components/changelog/",
   "app/global-error.tsx",
 ];

@@ -20,6 +20,3 @@ export interface AssetRow {
   safetyRating: SafetyRating;
   isPublic: boolean;
 }
-
-// Canonical relative-time formatter (see lib/ui/relative-time.ts).
-export { formatRelativeTime } from "@/lib/ui/relative-time";

@@ -1,6 +1,7 @@
 "use client";
 
 import { Globe, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -27,17 +28,18 @@ export function AssetsEmptyState({
   hasResults,
   onClearFilter,
 }: AssetsEmptyStateProps) {
+  const t = useTranslations("assets");
   if (!hasAssets) {
     return (
       <EmptyState
         icon={Globe}
-        title="No assets yet"
-        description="Every host you scan shows up here once, no matter how many times you rescan it."
+        title={t("emptyTitle")}
+        description={t("emptyBody")}
         action={
           <Button asChild size="sm">
             <a href={ROUTES.DASHBOARD}>
               <Globe aria-hidden className="mr-2 h-3.5 w-3.5" />
-              Scan your first host
+              {t("scanFirst")}
             </a>
           </Button>
         }
@@ -50,8 +52,8 @@ export function AssetsEmptyState({
       <EmptyState
         icon={Search}
         size="sm"
-        title="Nothing matches that search"
-        description="Try a different hostname fragment."
+        title={t("noMatchTitle")}
+        description={t("noMatchBody")}
         action={
           <Button
             variant="outline"
@@ -59,7 +61,7 @@ export function AssetsEmptyState({
             onClick={onClearFilter}
             className="bg-transparent"
           >
-            Clear search
+            {t("clearSearch")}
           </Button>
         }
       />

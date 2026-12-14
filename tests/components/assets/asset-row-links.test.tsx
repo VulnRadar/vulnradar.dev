@@ -8,6 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AssetRow } from "@/components/assets/assets-types";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("next/link", () => ({
   default: ({
     href,

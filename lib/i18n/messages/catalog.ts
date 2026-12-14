@@ -7,6 +7,7 @@
  * tests/lib/i18n/catalog.test.ts fails while this file is out of date.
  */
 import deAiChat from "./de/aiChat.json";
+import deAssets from "./de/assets.json";
 import deAttackSurface from "./de/attackSurface.json";
 import deAuth from "./de/auth.json";
 import deBadge from "./de/badge.json";
@@ -55,6 +56,7 @@ import deTheme from "./de/theme.json";
 import deTour from "./de/tour.json";
 import deUnsubscribe from "./de/unsubscribe.json";
 import enAiChat from "./en/aiChat.json";
+import enAssets from "./en/assets.json";
 import enAttackSurface from "./en/attackSurface.json";
 import enAuth from "./en/auth.json";
 import enBadge from "./en/badge.json";
@@ -103,6 +105,7 @@ import enTheme from "./en/theme.json";
 import enTour from "./en/tour.json";
 import enUnsubscribe from "./en/unsubscribe.json";
 import esAiChat from "./es/aiChat.json";
+import esAssets from "./es/assets.json";
 import esAttackSurface from "./es/attackSurface.json";
 import esAuth from "./es/auth.json";
 import esBadge from "./es/badge.json";
@@ -151,6 +154,7 @@ import esTheme from "./es/theme.json";
 import esTour from "./es/tour.json";
 import esUnsubscribe from "./es/unsubscribe.json";
 import frAiChat from "./fr/aiChat.json";
+import frAssets from "./fr/assets.json";
 import frAttackSurface from "./fr/attackSurface.json";
 import frAuth from "./fr/auth.json";
 import frBadge from "./fr/badge.json";
@@ -199,6 +203,7 @@ import frTheme from "./fr/theme.json";
 import frTour from "./fr/tour.json";
 import frUnsubscribe from "./fr/unsubscribe.json";
 import jaAiChat from "./ja/aiChat.json";
+import jaAssets from "./ja/assets.json";
 import jaAttackSurface from "./ja/attackSurface.json";
 import jaAuth from "./ja/auth.json";
 import jaBadge from "./ja/badge.json";
@@ -247,6 +252,7 @@ import jaTheme from "./ja/theme.json";
 import jaTour from "./ja/tour.json";
 import jaUnsubscribe from "./ja/unsubscribe.json";
 import ptBRAiChat from "./pt-BR/aiChat.json";
+import ptBRAssets from "./pt-BR/assets.json";
 import ptBRAttackSurface from "./pt-BR/attackSurface.json";
 import ptBRAuth from "./pt-BR/auth.json";
 import ptBRBadge from "./pt-BR/badge.json";
@@ -298,6 +304,7 @@ import ptBRUnsubscribe from "./pt-BR/unsubscribe.json";
 export const CATALOG = {
   de: {
     aiChat: deAiChat,
+    assets: deAssets,
     attackSurface: deAttackSurface,
     auth: deAuth,
     badge: deBadge,
@@ -348,6 +355,7 @@ export const CATALOG = {
   },
   en: {
     aiChat: enAiChat,
+    assets: enAssets,
     attackSurface: enAttackSurface,
     auth: enAuth,
     badge: enBadge,
@@ -398,6 +406,7 @@ export const CATALOG = {
   },
   es: {
     aiChat: esAiChat,
+    assets: esAssets,
     attackSurface: esAttackSurface,
     auth: esAuth,
     badge: esBadge,
@@ -448,6 +457,7 @@ export const CATALOG = {
   },
   fr: {
     aiChat: frAiChat,
+    assets: frAssets,
     attackSurface: frAttackSurface,
     auth: frAuth,
     badge: frBadge,
@@ -498,6 +508,7 @@ export const CATALOG = {
   },
   ja: {
     aiChat: jaAiChat,
+    assets: jaAssets,
     attackSurface: jaAttackSurface,
     auth: jaAuth,
     badge: jaBadge,
@@ -548,6 +559,7 @@ export const CATALOG = {
   },
   "pt-BR": {
     aiChat: ptBRAiChat,
+    assets: ptBRAssets,
     attackSurface: ptBRAttackSurface,
     auth: ptBRAuth,
     badge: ptBRBadge,

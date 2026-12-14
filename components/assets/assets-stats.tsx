@@ -1,6 +1,6 @@
 "use client";
 
-import { plural } from "@/lib/ui/plural";
+import { useTranslations } from "next-intl";
 import { StatSummary } from "@/components/shared/stat-summary";
 import type { AssetRow } from "./assets-types";
 
@@ -12,6 +12,7 @@ import type { AssetRow } from "./assets-types";
  * because the bar needs a whole to be a share of.
  */
 export function AssetsStats({ assets }: { assets: AssetRow[] }) {
+  const t = useTranslations("assets");
   const total = assets.length;
   if (total === 0) return null;
 
@@ -21,23 +22,28 @@ export function AssetsStats({ assets }: { assets: AssetRow[] }) {
   return (
     <div
       role="group"
-      aria-label="Hosts by verdict"
+      aria-label={t("statsLabel")}
       data-skeleton-section="summary"
     >
       <StatSummary
         total={total}
-        totalLabel={plural(total, "host")}
+        totalLabel={t(total === 1 ? "hostSingular" : "hostPlural")}
         parts={[
-          { key: "clean", label: "Clean", count: count("safe"), tone: "ok" },
+          {
+            key: "clean",
+            label: t("verdictClean"),
+            count: count("safe"),
+            tone: "ok",
+          },
           {
             key: "caution",
-            label: "Caution",
+            label: t("verdictCaution"),
             count: count("caution"),
             tone: "warn",
           },
           {
             key: "exploitable",
-            label: "Exploitable",
+            label: t("verdictExploitable"),
             count: count("unsafe"),
             tone: "severity-critical",
           },
