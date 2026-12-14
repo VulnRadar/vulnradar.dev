@@ -3704,13 +3704,12 @@ export async function referralCreditReversedEmail(
   const amount = formatMoney(input.amountCents, input.currency, locale);
   const manageUrl = `${APP_URL}/profile?tab=billing`;
   const manage = t("emailBilling.manageButton");
-  const reason = t(
-    {
-      disputed: "emailBilling.referral.reversed.reasonDisputed",
-      refunded: "emailBilling.referral.reversed.reasonRefunded",
-      staff: "emailBilling.referral.reversed.reasonStaff",
-    }[input.reason],
-  );
+  const reason =
+    input.reason === "disputed"
+      ? t("emailBilling.referral.reversed.reasonDisputed")
+      : input.reason === "staff"
+        ? t("emailBilling.referral.reversed.reasonStaff")
+        : t("emailBilling.referral.reversed.reasonRefunded");
   const note = t("emailBilling.referral.reversed.note");
   return {
     template: "referralCreditReversed",

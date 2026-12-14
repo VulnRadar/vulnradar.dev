@@ -31,7 +31,7 @@ function mount(status: number) {
     stats: {},
   };
   const fetchMock = vi.fn(
-    async () => new Response(JSON.stringify(answer), { status }),
+    async (_url: string) => new Response(JSON.stringify(answer), { status }),
   );
   vi.stubGlobal("fetch", fetchMock);
   const props = {
