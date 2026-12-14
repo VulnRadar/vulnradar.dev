@@ -176,7 +176,7 @@ export const PUBLIC_PATHS = [
   // account, so a 307 to /login would make every link do nothing. With the
   // trailing slash: the match is a prefix, and "/r" alone would also make
   // /repos and /reports public.
-  "/r/",
+  `${ROUTES.REFERRAL_LINK}/`,
 
   // ─── Public Host Reports ─────────────────────────────────────────
   // app/host/[hostname]/page.tsx is a public host-report lookup for any

@@ -4,7 +4,7 @@ import pool from "@/lib/database/db";
 import { ApiResponse, parseBody, withErrorHandling } from "@/lib/api/api-utils";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
-import { ERROR_MESSAGES } from "@/lib/config/constants";
+import { ERROR_MESSAGES, ROUTES } from "@/lib/config/constants";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import {
   isReferralProgramOn,
@@ -33,7 +33,7 @@ async function joinCandidate(userId: number) {
 }
 
 function shareLink(baseUrl: string, code: string): string {
-  return `${baseUrl}/r/${code}`;
+  return `${baseUrl}${ROUTES.REFERRAL_LINK}/${code}`;
 }
 
 /**
