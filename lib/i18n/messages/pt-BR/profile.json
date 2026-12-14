@@ -81,6 +81,10 @@
     "data": {
       "label": "Dados",
       "description": "Exporte ou exclua seus dados"
+    },
+    "referrals": {
+      "label": "Indicações",
+      "description": "Seu link, crédito e cadastros"
     }
   },
   "githubConnect": {

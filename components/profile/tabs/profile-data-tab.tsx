@@ -23,6 +23,7 @@ import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
+import { ForfeitedCreditNotice } from "@/components/referrals/forfeited-credit-notice";
 import type {
   DataRequestInfo,
   ProfileTabProps,
@@ -625,6 +626,7 @@ export function ProfileDataTab({
               />
             </div>
           )}
+          <ForfeitedCreditNotice />
           <p className="text-xs text-muted-foreground">{t("teamsNote")}</p>
         </div>
       </ConfirmDialog>

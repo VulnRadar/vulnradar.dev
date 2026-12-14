@@ -1,0 +1,98 @@
+{
+  "cluster": "polish-ui-referrals",
+  "seed": "REFERRALS_ENABLED and BILLING_ENABLED on, REFERRAL_TERMS_VERSION 1.0. Four verified member accounts: one never joined, one joined with a code, 30 link opens, 4 sign-ups, 2 paid, $5.00 pending and $7.50 earned with $5.00 expiring in 90 days, one that left, and one whose email is not verified. A referee account with a first monthly Core checkout still open.",
+  "routes": [
+    {
+      "path": "/profile?tab=referrals",
+      "auth": "user",
+      "seed": "The member who never joined, then the joined member, then the member who left, then the one with an unverified email (one sign-in each).",
+      "states": [
+        { "name": "not joined", "open": null, "mockup": null },
+        {
+          "name": "join dialog",
+          "open": "[data-qa=\"referrals-section\"] button[data-primary-action]",
+          "mockup": null
+        },
+        {
+          "name": "joined with link, code and stats",
+          "open": null,
+          "mockup": null
+        },
+        {
+          "name": "leave confirm",
+          "open": "[data-qa=\"referrals-section\"] button.text-destructive",
+          "mockup": null
+        },
+        { "name": "left", "open": null, "mockup": null },
+        {
+          "name": "not eligible, email unverified",
+          "open": null,
+          "mockup": null
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=billing",
+      "auth": "user",
+      "seed": "The joined member, on a paid plan.",
+      "states": [
+        {
+          "name": "referral line under the plan",
+          "open": "[data-qa=\"profile-sections\"] button",
+          "mockup": null
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=data",
+      "auth": "user",
+      "seed": "The joined member with $5.00 of referral credit pending.",
+      "states": [
+        {
+          "name": "delete dialog with forfeited credit",
+          "open": "[data-qa=\"delete-account\"]",
+          "mockup": null
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "auth": "user",
+      "seed": "A signed-in member while the program is on.",
+      "states": [
+        {
+          "name": "referral line under the plans",
+          "open": "main",
+          "mockup": null
+        }
+      ]
+    },
+    {
+      "path": "/signup?ref={referralCode}",
+      "auth": "anonymous",
+      "seed": "The joined member's code.",
+      "states": [
+        { "name": "code line with remove", "open": "form", "mockup": null }
+      ]
+    },
+    {
+      "path": "/checkout/{coreMonthlyProductId}",
+      "auth": "user",
+      "seed": "A referee who signed up with the code, has never paid, inside the discount window.",
+      "states": [{ "name": "discount line", "open": "main", "mockup": null }]
+    },
+    {
+      "path": "/admin?tab=referrals",
+      "auth": "staff",
+      "seed": "A staff account with the billing role and one seeded referral per state, one of them paid.",
+      "states": [
+        { "name": "list", "open": "main", "mockup": null },
+        {
+          "name": "reverse confirm",
+          "open": "[data-qa=\"referral-reverse\"]",
+          "mockup": null
+        }
+      ]
+    }
+  ]
+}

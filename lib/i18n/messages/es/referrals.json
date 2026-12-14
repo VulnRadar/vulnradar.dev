@@ -1,0 +1,73 @@
+{
+  "title": "Referidos",
+  "intro": "Comparte tu enlace. Cuando alguien que refieras se registre y se suscriba, ganas crédito para tu próxima factura.",
+  "loading": "Cargando referidos",
+  "loadFailedTitle": "No se pudieron cargar tus referidos",
+  "loadFailedBody": "Algo salió mal al leer los datos de tus referidos. Inténtalo de nuevo en un momento.",
+  "tryAgain": "Reintentar",
+  "notEligible": {
+    "title": "Todavía no puedes unirte",
+    "program_off": "El programa de referidos no está activo ahora mismo.",
+    "unverified": "Verifica tu correo para unirte al programa de referidos.",
+    "disabled": "Esta cuenta está desactivada, así que no puede referir a nadie.",
+    "staff": "Las cuentas del personal no pueden unirse al programa de referidos.",
+    "impersonating": "No puedes unirte al programa de referidos ni dejarlo mientras tienes la sesión iniciada como otro usuario.",
+    "goToGeneral": "Ir a General"
+  },
+  "howItWorks": {
+    "share": "Recibes un enlace y un código para compartir. El crédito llega solo cuando alguien que referiste paga.",
+    "amounts": "Esa persona recibe un {discountPercent} % de descuento en su primer pago. Tú recibes crédito por el {rewardPercent} % del precio mensual de su plan, que se descuenta de tu próxima factura de suscripción. No tiene valor en efectivo."
+  },
+  "join": {
+    "rowTitle": "Refiere a gente y gana crédito",
+    "button": "Unirme al programa de referidos",
+    "title": "Unirte al programa de referidos",
+    "description": "Recibes un enlace y un código personales. Lee las condiciones antes de unirte.",
+    "agree": "Acepto las <terms>condiciones del programa de referidos</terms>",
+    "cancel": "Cancelar",
+    "submit": "Unirme",
+    "joining": "Uniéndote",
+    "failed": "No se pudo unir al programa de referidos. Inténtalo de nuevo."
+  },
+  "link": {
+    "linkRow": "Tu enlace",
+    "codeRow": "Tu código",
+    "copyLink": "Copiar enlace",
+    "copyCode": "Copiar código",
+    "copied": "Copiado",
+    "share": "Compartir",
+    "shareTitle": "Prueba {app}",
+    "nounLink": "enlace",
+    "nounCode": "código"
+  },
+  "stats": {
+    "title": "Cómo va",
+    "linkOpens": "Aperturas del enlace",
+    "signUps": "Registros",
+    "paid": "Pagados",
+    "creditEarned": "Crédito ganado",
+    "creditPending": "Crédito pendiente",
+    "notQualified": "No cualificaron",
+    "notQualifiedLabel": "Sobre los referidos que no cualificaron",
+    "notQualifiedHint": "Registros que no pueden generar crédito, como un primer pago reembolsado o una dirección que ya había sido referida. Aquí nunca aparece quién se registró."
+  },
+  "expiry": {
+    "withAmount": "{amount} de crédito caduca el {date} si no te suscribes antes.",
+    "noAmount": "Parte de tu crédito caduca el {date} si no te suscribes antes."
+  },
+  "leave": {
+    "title": "Dejar el programa de referidos",
+    "description": "Tu enlace deja de funcionar y el código no se vuelve a emitir.",
+    "button": "Dejar el programa",
+    "confirmTitle": "¿Dejar el programa de referidos?",
+    "confirmBody": "Tu enlace deja de funcionar y el código no se vuelve a emitir. El crédito que ya está pendiente se paga igualmente.",
+    "confirmLabel": "Dejar el programa"
+  },
+  "left": {
+    "body": "Dejaste el programa de referidos el {date}. Tu enlace ya no funciona. El crédito que ya estaba pendiente se paga igualmente."
+  },
+  "entry": {
+    "billing": "Refiere a alguien: obtiene un {percent} % de descuento en el primer mes y tú ganas crédito."
+  },
+  "forfeit": "El crédito de referidos que no se te haya pagado ({amount}) se pierde al eliminar la cuenta."
+}

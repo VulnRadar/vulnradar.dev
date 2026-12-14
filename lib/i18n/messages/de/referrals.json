@@ -1,0 +1,73 @@
+{
+  "title": "Empfehlungen",
+  "intro": "Teile deinen Link. Wenn sich jemand über dich anmeldet und ein Abo abschließt, bekommst du Guthaben für deine nächste Rechnung.",
+  "loading": "Empfehlungen werden geladen",
+  "loadFailedTitle": "Deine Empfehlungen konnten nicht geladen werden",
+  "loadFailedBody": "Beim Lesen deiner Empfehlungsdaten ist etwas schiefgegangen. Versuche es gleich noch einmal.",
+  "tryAgain": "Erneut versuchen",
+  "notEligible": {
+    "title": "Du kannst noch nicht teilnehmen",
+    "program_off": "Das Empfehlungsprogramm läuft gerade nicht.",
+    "unverified": "Bestätige deine E-Mail-Adresse, um am Empfehlungsprogramm teilzunehmen.",
+    "disabled": "Dieses Konto ist deaktiviert und kann niemanden empfehlen.",
+    "staff": "Mitarbeiterkonten können dem Empfehlungsprogramm nicht beitreten.",
+    "impersonating": "Beitritt und Austritt sind nicht möglich, solange du als anderer Nutzer angemeldet bist.",
+    "goToGeneral": "Zu Allgemein"
+  },
+  "howItWorks": {
+    "share": "Du bekommst einen Link und einen Code zum Teilen. Guthaben gibt es erst, nachdem jemand, den du empfohlen hast, bezahlt hat.",
+    "amounts": "Die neue Person bekommt {discountPercent} % Rabatt auf die erste Zahlung. Du bekommst Guthaben in Höhe von {rewardPercent} % des Monatspreises ihres Tarifs, abgezogen von deiner nächsten Abo-Rechnung. Es hat keinen Barwert."
+  },
+  "join": {
+    "rowTitle": "Leute empfehlen, Guthaben verdienen",
+    "button": "Am Empfehlungsprogramm teilnehmen",
+    "title": "Am Empfehlungsprogramm teilnehmen",
+    "description": "Du bekommst einen persönlichen Link und Code. Lies die Bedingungen, bevor du teilnimmst.",
+    "agree": "Ich stimme den <terms>Bedingungen des Empfehlungsprogramms</terms> zu",
+    "cancel": "Abbrechen",
+    "submit": "Teilnehmen",
+    "joining": "Wird beigetreten",
+    "failed": "Die Teilnahme am Empfehlungsprogramm hat nicht geklappt. Versuche es erneut."
+  },
+  "link": {
+    "linkRow": "Dein Link",
+    "codeRow": "Dein Code",
+    "copyLink": "Link kopieren",
+    "copyCode": "Code kopieren",
+    "copied": "Kopiert",
+    "share": "Teilen",
+    "shareTitle": "{app} ausprobieren",
+    "nounLink": "Link",
+    "nounCode": "Code"
+  },
+  "stats": {
+    "title": "So läuft es",
+    "linkOpens": "Link-Aufrufe",
+    "signUps": "Anmeldungen",
+    "paid": "Bezahlt",
+    "creditEarned": "Verdientes Guthaben",
+    "creditPending": "Ausstehendes Guthaben",
+    "notQualified": "Nicht qualifiziert",
+    "notQualifiedLabel": "Zu nicht qualifizierten Empfehlungen",
+    "notQualifiedHint": "Anmeldungen, die kein Guthaben bringen können, etwa wegen einer erstatteten ersten Zahlung oder einer Adresse, die schon empfohlen wurde. Hier steht nie, wer sich angemeldet hat."
+  },
+  "expiry": {
+    "withAmount": "{amount} Guthaben verfallen am {date}, wenn du bis dahin kein Abo abschließt.",
+    "noAmount": "Ein Teil deines Guthabens verfällt am {date}, wenn du bis dahin kein Abo abschließt."
+  },
+  "leave": {
+    "title": "Empfehlungsprogramm verlassen",
+    "description": "Dein Link funktioniert nicht mehr und der Code wird nicht noch einmal vergeben.",
+    "button": "Programm verlassen",
+    "confirmTitle": "Empfehlungsprogramm verlassen?",
+    "confirmBody": "Dein Link funktioniert nicht mehr und der Code wird nicht noch einmal vergeben. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt.",
+    "confirmLabel": "Programm verlassen"
+  },
+  "left": {
+    "body": "Du hast das Empfehlungsprogramm am {date} verlassen. Dein Link funktioniert nicht mehr. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt."
+  },
+  "entry": {
+    "billing": "Jemanden empfehlen: Er oder sie bekommt {percent} % Rabatt auf den ersten Monat, du bekommst Guthaben."
+  },
+  "forfeit": "Dein nicht ausgezahltes Empfehlungsguthaben ({amount}) verfällt, wenn das Konto gelöscht wird."
+}

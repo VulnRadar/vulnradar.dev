@@ -23,6 +23,7 @@ const TABS = [
   ["security", "profile-security-tab", "ProfileSecurityTab"],
   ["social", "profile-social-tab", "ProfileSocialTab"],
   ["billing", "profile-billing-tab", "ProfileBillingTab"],
+  ["referrals", "profile-referrals-tab", "ProfileReferralsTab"],
   ["developer", "profile-developer-tab", "ProfileDeveloperTab"],
   ["notifications", "profile-notifications-tab", "ProfileNotificationsTab"],
   ["privacy", "profile-privacy-tab", "ProfilePrivacyTab"],

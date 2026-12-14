@@ -31,9 +31,11 @@ import type {
 } from "@/components/profile/types";
 import { countPendingChanges } from "@/components/profile/types";
 import {
+  PROFILE_REFERRALS_SECTION,
   PROFILE_SECTION_GROUPS,
   resolveProfileTab,
 } from "@/components/profile/profile-sections";
+import { useReferralStatus } from "@/components/referrals/use-referral-status";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
@@ -67,6 +69,7 @@ const tabChunks = {
   security: () => import("@/components/profile/tabs/profile-security-tab"),
   social: () => import("@/components/profile/tabs/profile-social-tab"),
   billing: () => import("@/components/profile/tabs/profile-billing-tab"),
+  referrals: () => import("@/components/profile/tabs/profile-referrals-tab"),
   developer: () => import("@/components/profile/tabs/profile-developer-tab"),
   notifications: () =>
     import("@/components/profile/tabs/profile-notifications-tab"),
@@ -91,6 +94,10 @@ const ProfileSocialTab = dynamic(
 );
 const ProfileBillingTab = dynamic(
   () => tabChunks.billing().then((m) => ({ default: m.ProfileBillingTab })),
+  { ssr: false, loading: tabLoading },
+);
+const ProfileReferralsTab = dynamic(
+  () => tabChunks.referrals().then((m) => ({ default: m.ProfileReferralsTab })),
   { ssr: false, loading: tabLoading },
 );
 const ProfileDeveloperTab = dynamic(
@@ -132,7 +139,10 @@ const prefetchTab = (id: ProfileTab) => {
 // the label, a sheet row the label and then its description, and no label is
 // the start of another. The labels are the reader's language's, so the caller
 // passes them in.
-const ALL_SECTIONS = PROFILE_SECTION_GROUPS.flatMap((g) => g.sections);
+const ALL_SECTIONS = [
+  ...PROFILE_SECTION_GROUPS.flatMap((g) => g.sections),
+  PROFILE_REFERRALS_SECTION,
+];
 function sectionUnder(
   target: EventTarget | null,
   labelOf: (id: ProfileTab) => string,
@@ -193,8 +203,18 @@ function ProfileContent() {
   // is the value the deployment was built with, so the nav does not reflow
   // after paint.
   const clientConfig = useClientConfig();
+  // Referrals exists only while the program is on, which only the route can
+  // say. It is listed once it has answered yes. A link straight to it holds
+  // the page on it while the answer is on its way, and drops to General if
+  // the answer is no, so a shared ?tab=referrals never shows a dead panel.
+  const referral = useReferralStatus();
+  const referralsLinked =
+    target.kind === "section" && target.id === "referrals";
   const tabEnabled = (tab: ProfileTab): boolean =>
-    profileTabEnabled(tab, clientConfig);
+    tab === "referrals"
+      ? referral.status.kind === "ready" ||
+        (referralsLinked && referral.status.kind !== "off")
+      : profileTabEnabled(tab, clientConfig);
   // A ?tab= pointing at a disabled tab lands on General rather than on a panel
   // the nav no longer offers a way back from.
   const activeProfileTabSafe: ProfileTab =
@@ -765,7 +785,10 @@ function ProfileContent() {
   // with nothing under it.
   const pickerGroups = PROFILE_SECTION_GROUPS.map((group) => ({
     label: t(`groups.${group.key}`),
-    items: group.sections
+    items: (group.key === "account"
+      ? [...group.sections, PROFILE_REFERRALS_SECTION]
+      : group.sections
+    )
       .filter((section) => tabEnabled(section.id))
       .map((section) => ({
         id: section.id,
@@ -904,6 +927,22 @@ function ProfileContent() {
                   pendingChanges={pendingChanges}
                   setPendingChanges={setPendingChanges}
                   preloadedBillingInfo={billingInfo}
+                />
+              )}
+
+              {onTab("referrals") && (
+                <ProfileReferralsTab
+                  user={user}
+                  loading={loading}
+                  error={error}
+                  success={success}
+                  setError={setError}
+                  setSuccess={setSuccess}
+                  onTabChange={handleProfileTabChange}
+                  pendingChanges={pendingChanges}
+                  setPendingChanges={setPendingChanges}
+                  referral={referral.status}
+                  reloadReferral={referral.reload}
                 />
               )}
 

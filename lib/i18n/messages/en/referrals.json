@@ -1,0 +1,73 @@
+{
+  "title": "Referrals",
+  "intro": "Share your link. When someone you refer signs up and subscribes, you earn credit toward your next invoice.",
+  "loading": "Loading referrals",
+  "loadFailedTitle": "Could not load your referrals",
+  "loadFailedBody": "Something went wrong reading your referral details. Try again in a moment.",
+  "tryAgain": "Try again",
+  "notEligible": {
+    "title": "You cannot join yet",
+    "program_off": "The referral program is not running right now.",
+    "unverified": "Verify your email to join the referral program.",
+    "disabled": "This account is disabled, so it cannot refer anyone.",
+    "staff": "Staff accounts cannot join the referral program.",
+    "impersonating": "Joining or leaving the referral program is not available while you are signed in as another user.",
+    "goToGeneral": "Go to General"
+  },
+  "howItWorks": {
+    "share": "You get a link and a code to share. Credit arrives only after someone you referred pays.",
+    "amounts": "They get {discountPercent}% off their first payment. You get credit worth {rewardPercent}% of their plan's monthly price, taken off your next subscription invoice. It has no cash value."
+  },
+  "join": {
+    "rowTitle": "Refer people, earn credit",
+    "button": "Join the referral program",
+    "title": "Join the referral program",
+    "description": "You get a personal link and code. Read the terms before you join.",
+    "agree": "I agree to the <terms>Referral program terms</terms>",
+    "cancel": "Cancel",
+    "submit": "Join",
+    "joining": "Joining",
+    "failed": "Could not join the referral program. Try again."
+  },
+  "link": {
+    "linkRow": "Your link",
+    "codeRow": "Your code",
+    "copyLink": "Copy link",
+    "copyCode": "Copy code",
+    "copied": "Copied",
+    "share": "Share",
+    "shareTitle": "Try {app}",
+    "nounLink": "link",
+    "nounCode": "code"
+  },
+  "stats": {
+    "title": "How it is going",
+    "linkOpens": "Link opens",
+    "signUps": "Sign-ups",
+    "paid": "Paid",
+    "creditEarned": "Credit earned",
+    "creditPending": "Credit pending",
+    "notQualified": "Did not qualify",
+    "notQualifiedLabel": "About referrals that did not qualify",
+    "notQualifiedHint": "Sign-ups that cannot earn credit, such as a refunded first payment or an address that was already referred. Nothing here says who signed up."
+  },
+  "expiry": {
+    "withAmount": "{amount} of credit expires on {date} if you do not subscribe before then.",
+    "noAmount": "Some of your credit expires on {date} if you do not subscribe before then."
+  },
+  "leave": {
+    "title": "Leave the referral program",
+    "description": "Your link stops working and the code is not issued again.",
+    "button": "Leave the program",
+    "confirmTitle": "Leave the referral program?",
+    "confirmBody": "Your link stops working and the code is not issued again. Credit already pending still pays out.",
+    "confirmLabel": "Leave the program"
+  },
+  "left": {
+    "body": "You left the referral program on {date}. Your link no longer works. Credit already pending still pays out."
+  },
+  "entry": {
+    "billing": "Refer someone: they get {percent}% off a first month, you get credit."
+  },
+  "forfeit": "Your unpaid referral credit ({amount}) is forfeited when the account is deleted."
+}

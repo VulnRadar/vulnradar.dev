@@ -155,5 +155,6 @@
   "ctaBodyPaid": "{free} analyses par jour avec l'offre gratuite, sans carte, sans agent à installer. {plan} commence à {price} par mois quand il vous en faut plus.",
   "ctaStart": "Commencer à analyser gratuitement",
   "ctaDocs": "Lire la documentation",
-  "loading": "Chargement des tarifs"
+  "loading": "Chargement des tarifs",
+  "referralLine": "Parrainez quelqu'un : cette personne obtient {percent} % de réduction sur le premier mois, vous gagnez un crédit."
 }

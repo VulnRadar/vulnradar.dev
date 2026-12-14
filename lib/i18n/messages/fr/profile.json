@@ -81,6 +81,10 @@
     "data": {
       "label": "Données",
       "description": "Exportez ou supprimez vos données"
+    },
+    "referrals": {
+      "label": "Parrainages",
+      "description": "Votre lien, crédit et inscriptions"
     }
   },
   "githubConnect": {

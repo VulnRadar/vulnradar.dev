@@ -155,5 +155,6 @@
   "ctaBodyPaid": "{free} escaneamentos por dia no plano grátis, sem cartão, sem agente para instalar. O {plan} começa em {price} por mês quando você precisar de mais.",
   "ctaStart": "Comece a escanear grátis",
   "ctaDocs": "Leia a documentação",
-  "loading": "Carregando os preços"
+  "loading": "Carregando os preços",
+  "referralLine": "Indique alguém: a pessoa ganha {percent}% de desconto no primeiro mês e você ganha crédito."
 }

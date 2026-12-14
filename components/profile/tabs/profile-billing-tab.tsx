@@ -44,6 +44,7 @@ import {
 import { ModalShell } from "@/components/ui/modal-shell";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { ReferralEntryLine } from "@/components/referrals/referral-entry-line";
 
 /** Whole minutes, one decimal only when there's a fractional remainder worth
  *  showing (e.g. "1.5 min" for 90s, but "3 min" for 180s, not "3.0 min"). */
@@ -55,6 +56,7 @@ function formatMinutes(seconds: number, locale: string): string {
 
 export function ProfileBillingTab({
   user,
+  onTabChange,
   setError,
   setSuccess,
   preloadedBillingInfo,
@@ -985,6 +987,11 @@ export function ProfileBillingTab({
             )}
           </CardContent>
         </Card>
+        <ReferralEntryLine
+          variant="billing"
+          onOpen={() => onTabChange("referrals")}
+          className="mt-3"
+        />
       </section>
 
       {/* The four usage meters. A rule above the first one separates "what

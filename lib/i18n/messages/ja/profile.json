@@ -81,6 +81,10 @@
     "data": {
       "label": "データ",
       "description": "データのエクスポートと削除"
+    },
+    "referrals": {
+      "label": "紹介",
+      "description": "リンク、クレジット、登録数"
     }
   },
   "githubConnect": {

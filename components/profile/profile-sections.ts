@@ -3,6 +3,7 @@ import {
   CreditCard,
   Database,
   Eye,
+  Gift,
   Link2,
   Lock,
   Sparkles,
@@ -115,6 +116,19 @@ export const PROFILE_SECTION_GROUPS: ProfileSectionGroup[] = [
   },
 ];
 
+/**
+ * Referrals is not in the groups above because most instances never show it:
+ * billing off, or the program off, and the section is not listed at all. The
+ * page puts it after Billing while the program is on (app/profile/page.tsx),
+ * and ?tab=referrals is a valid address only then.
+ */
+export const PROFILE_REFERRALS_SECTION: ProfileSection = {
+  id: "referrals",
+  label: "Referrals",
+  description: "Your link, credit and sign-ups",
+  icon: Gift,
+};
+
 export const PROFILE_SECTION_IDS: ProfileTab[] = PROFILE_SECTION_GROUPS.flatMap(
   (g) => g.sections.map((s) => s.id),
 );
@@ -175,6 +189,9 @@ export function resolveProfileTab(
     Object.hasOwn(MOVED_TABS, dtab.toLowerCase())
   ) {
     return { kind: "page", href: MOVED_TABS[dtab.toLowerCase()] };
+  }
+  if (raw === PROFILE_REFERRALS_SECTION.id) {
+    return { kind: "section", id: PROFILE_REFERRALS_SECTION.id };
   }
   if ((PROFILE_SECTION_IDS as string[]).includes(raw)) {
     return { kind: "section", id: raw as ProfileTab };

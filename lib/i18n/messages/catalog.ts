@@ -42,6 +42,7 @@ import dePricing from "./de/pricing.json";
 import deProfile from "./de/profile.json";
 import deProfileDeveloper from "./de/profileDeveloper.json";
 import dePublicScans from "./de/publicScans.json";
+import deReferrals from "./de/referrals.json";
 import deRepos from "./de/repos.json";
 import deResult from "./de/result.json";
 import deScan from "./de/scan.json";
@@ -88,6 +89,7 @@ import enPricing from "./en/pricing.json";
 import enProfile from "./en/profile.json";
 import enProfileDeveloper from "./en/profileDeveloper.json";
 import enPublicScans from "./en/publicScans.json";
+import enReferrals from "./en/referrals.json";
 import enRepos from "./en/repos.json";
 import enResult from "./en/result.json";
 import enScan from "./en/scan.json";
@@ -134,6 +136,7 @@ import esPricing from "./es/pricing.json";
 import esProfile from "./es/profile.json";
 import esProfileDeveloper from "./es/profileDeveloper.json";
 import esPublicScans from "./es/publicScans.json";
+import esReferrals from "./es/referrals.json";
 import esRepos from "./es/repos.json";
 import esResult from "./es/result.json";
 import esScan from "./es/scan.json";
@@ -180,6 +183,7 @@ import frPricing from "./fr/pricing.json";
 import frProfile from "./fr/profile.json";
 import frProfileDeveloper from "./fr/profileDeveloper.json";
 import frPublicScans from "./fr/publicScans.json";
+import frReferrals from "./fr/referrals.json";
 import frRepos from "./fr/repos.json";
 import frResult from "./fr/result.json";
 import frScan from "./fr/scan.json";
@@ -226,6 +230,7 @@ import jaPricing from "./ja/pricing.json";
 import jaProfile from "./ja/profile.json";
 import jaProfileDeveloper from "./ja/profileDeveloper.json";
 import jaPublicScans from "./ja/publicScans.json";
+import jaReferrals from "./ja/referrals.json";
 import jaRepos from "./ja/repos.json";
 import jaResult from "./ja/result.json";
 import jaScan from "./ja/scan.json";
@@ -272,6 +277,7 @@ import ptBRPricing from "./pt-BR/pricing.json";
 import ptBRProfile from "./pt-BR/profile.json";
 import ptBRProfileDeveloper from "./pt-BR/profileDeveloper.json";
 import ptBRPublicScans from "./pt-BR/publicScans.json";
+import ptBRReferrals from "./pt-BR/referrals.json";
 import ptBRRepos from "./pt-BR/repos.json";
 import ptBRResult from "./pt-BR/result.json";
 import ptBRScan from "./pt-BR/scan.json";
@@ -321,6 +327,7 @@ export const CATALOG = {
     profile: deProfile,
     profileDeveloper: deProfileDeveloper,
     publicScans: dePublicScans,
+    referrals: deReferrals,
     repos: deRepos,
     result: deResult,
     scan: deScan,
@@ -369,6 +376,7 @@ export const CATALOG = {
     profile: enProfile,
     profileDeveloper: enProfileDeveloper,
     publicScans: enPublicScans,
+    referrals: enReferrals,
     repos: enRepos,
     result: enResult,
     scan: enScan,
@@ -417,6 +425,7 @@ export const CATALOG = {
     profile: esProfile,
     profileDeveloper: esProfileDeveloper,
     publicScans: esPublicScans,
+    referrals: esReferrals,
     repos: esRepos,
     result: esResult,
     scan: esScan,
@@ -465,6 +474,7 @@ export const CATALOG = {
     profile: frProfile,
     profileDeveloper: frProfileDeveloper,
     publicScans: frPublicScans,
+    referrals: frReferrals,
     repos: frRepos,
     result: frResult,
     scan: frScan,
@@ -513,6 +523,7 @@ export const CATALOG = {
     profile: jaProfile,
     profileDeveloper: jaProfileDeveloper,
     publicScans: jaPublicScans,
+    referrals: jaReferrals,
     repos: jaRepos,
     result: jaResult,
     scan: jaScan,
@@ -561,6 +572,7 @@ export const CATALOG = {
     profile: ptBRProfile,
     profileDeveloper: ptBRProfileDeveloper,
     publicScans: ptBRPublicScans,
+    referrals: ptBRReferrals,
     repos: ptBRRepos,
     result: ptBRResult,
     scan: ptBRScan,

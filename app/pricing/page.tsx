@@ -23,6 +23,7 @@ import {
 import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PricingFaq } from "@/components/pricing/pricing-faq";
 import { PricingCta } from "@/components/pricing/pricing-cta";
+import { ReferralEntryLine } from "@/components/referrals/referral-entry-line";
 import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
@@ -282,6 +283,12 @@ export default function PricingPage() {
         selectedPlanId={selectedPlanId}
         onSelectPlan={setSelectedPlanId}
       />
+
+      {isLoggedIn && (
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <ReferralEntryLine variant="pricing" className="py-4 sm:py-6" />
+        </div>
+      )}
 
       <PricingFeatures
         selectedPlanId={selectedPlanId}

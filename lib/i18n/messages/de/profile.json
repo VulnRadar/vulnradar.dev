@@ -81,6 +81,10 @@
     "data": {
       "label": "Daten",
       "description": "Daten exportieren oder löschen"
+    },
+    "referrals": {
+      "label": "Empfehlungen",
+      "description": "Dein Link, Guthaben und Anmeldungen"
     }
   },
   "githubConnect": {

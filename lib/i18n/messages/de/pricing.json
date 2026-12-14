@@ -155,5 +155,6 @@
   "ctaBodyPaid": "{free} Scans pro Tag im kostenlosen Tarif, ohne Karte, ohne Agent zum Installieren. {plan} beginnt bei {price} im Monat, wenn du mehr brauchst.",
   "ctaStart": "Kostenlos mit dem Scannen starten",
   "ctaDocs": "Dokumentation lesen",
-  "loading": "Preise werden geladen"
+  "loading": "Preise werden geladen",
+  "referralLine": "Jemanden empfehlen: Er oder sie bekommt {percent} % Rabatt auf den ersten Monat, du bekommst Guthaben."
 }

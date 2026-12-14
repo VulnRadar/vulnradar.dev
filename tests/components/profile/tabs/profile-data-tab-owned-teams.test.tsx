@@ -229,7 +229,9 @@ describe("the delete account dialog and owned teams", () => {
 
     const button = await fillAndFindDelete();
     await waitFor(() => expect(button.disabled).toBe(false));
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(
+      mockFetch.mock.calls.some(([url]) => url === API.ACCOUNT_DELETE_BLOCKERS),
+    ).toBe(false);
   });
 
   it("says nothing was deleted when the request never got an answer", async () => {

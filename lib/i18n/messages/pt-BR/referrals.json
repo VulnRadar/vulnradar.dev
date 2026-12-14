@@ -1,0 +1,73 @@
+{
+  "title": "Indicações",
+  "intro": "Compartilhe seu link. Quando alguém que você indicar se cadastrar e assinar, você ganha crédito para a próxima fatura.",
+  "loading": "Carregando indicações",
+  "loadFailedTitle": "Não foi possível carregar suas indicações",
+  "loadFailedBody": "Algo deu errado ao ler os dados das suas indicações. Tente de novo em instantes.",
+  "tryAgain": "Tentar de novo",
+  "notEligible": {
+    "title": "Você ainda não pode participar",
+    "program_off": "O programa de indicações não está ativo no momento.",
+    "unverified": "Confirme seu e-mail para participar do programa de indicações.",
+    "disabled": "Esta conta está desativada e não pode indicar ninguém.",
+    "staff": "Contas da equipe não podem participar do programa de indicações.",
+    "impersonating": "Entrar no programa de indicações ou sair dele não é possível enquanto você está conectado como outro usuário.",
+    "goToGeneral": "Ir para Geral"
+  },
+  "howItWorks": {
+    "share": "Você recebe um link e um código para compartilhar. O crédito só chega depois que alguém que você indicou pagar.",
+    "amounts": "A pessoa ganha {discountPercent}% de desconto no primeiro pagamento. Você ganha crédito de {rewardPercent}% do preço mensal do plano dela, abatido da sua próxima fatura de assinatura. Ele não tem valor em dinheiro."
+  },
+  "join": {
+    "rowTitle": "Indique pessoas e ganhe crédito",
+    "button": "Participar do programa de indicações",
+    "title": "Participar do programa de indicações",
+    "description": "Você recebe um link e um código pessoais. Leia os termos antes de participar.",
+    "agree": "Concordo com os <terms>termos do programa de indicações</terms>",
+    "cancel": "Cancelar",
+    "submit": "Participar",
+    "joining": "Entrando",
+    "failed": "Não foi possível entrar no programa de indicações. Tente de novo."
+  },
+  "link": {
+    "linkRow": "Seu link",
+    "codeRow": "Seu código",
+    "copyLink": "Copiar link",
+    "copyCode": "Copiar código",
+    "copied": "Copiado",
+    "share": "Compartilhar",
+    "shareTitle": "Experimente o {app}",
+    "nounLink": "link",
+    "nounCode": "código"
+  },
+  "stats": {
+    "title": "Como está indo",
+    "linkOpens": "Aberturas do link",
+    "signUps": "Cadastros",
+    "paid": "Pagos",
+    "creditEarned": "Crédito ganho",
+    "creditPending": "Crédito pendente",
+    "notQualified": "Não qualificados",
+    "notQualifiedLabel": "Sobre as indicações que não se qualificaram",
+    "notQualifiedHint": "Cadastros que não podem gerar crédito, como um primeiro pagamento reembolsado ou um endereço que já foi indicado. Nada aqui diz quem se cadastrou."
+  },
+  "expiry": {
+    "withAmount": "{amount} de crédito expira em {date} se você não assinar antes disso.",
+    "noAmount": "Parte do seu crédito expira em {date} se você não assinar antes disso."
+  },
+  "leave": {
+    "title": "Sair do programa de indicações",
+    "description": "Seu link deixa de funcionar e o código não é emitido de novo.",
+    "button": "Sair do programa",
+    "confirmTitle": "Sair do programa de indicações?",
+    "confirmBody": "Seu link deixa de funcionar e o código não é emitido de novo. O crédito que já está pendente continua sendo pago.",
+    "confirmLabel": "Sair do programa"
+  },
+  "left": {
+    "body": "Você saiu do programa de indicações em {date}. Seu link não funciona mais. O crédito que já estava pendente continua sendo pago."
+  },
+  "entry": {
+    "billing": "Indique alguém: a pessoa ganha {percent}% de desconto no primeiro mês e você ganha crédito."
+  },
+  "forfeit": "O crédito de indicação ainda não pago ({amount}) é perdido quando a conta é excluída."
+}

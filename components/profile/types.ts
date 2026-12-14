@@ -228,6 +228,7 @@ export type ProfileTab =
   | "security"
   | "social"
   | "billing"
+  | "referrals"
   | "developer"
   | "notifications"
   | "privacy"

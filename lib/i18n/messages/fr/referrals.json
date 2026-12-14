@@ -1,0 +1,73 @@
+{
+  "title": "Parrainages",
+  "intro": "Partagez votre lien. Quand une personne que vous parrainez s'inscrit et s'abonne, vous gagnez un crédit sur votre prochaine facture.",
+  "loading": "Chargement des parrainages",
+  "loadFailedTitle": "Impossible de charger vos parrainages",
+  "loadFailedBody": "Un problème est survenu à la lecture de vos données de parrainage. Réessayez dans un instant.",
+  "tryAgain": "Réessayer",
+  "notEligible": {
+    "title": "Vous ne pouvez pas encore participer",
+    "program_off": "Le programme de parrainage n'est pas actif pour le moment.",
+    "unverified": "Vérifiez votre adresse e-mail pour rejoindre le programme de parrainage.",
+    "disabled": "Ce compte est désactivé et ne peut donc parrainer personne.",
+    "staff": "Les comptes de l'équipe ne peuvent pas rejoindre le programme de parrainage.",
+    "impersonating": "Rejoindre ou quitter le programme de parrainage est impossible tant que vous êtes connecté sous un autre utilisateur.",
+    "goToGeneral": "Aller à Général"
+  },
+  "howItWorks": {
+    "share": "Vous recevez un lien et un code à partager. Le crédit n'arrive qu'une fois que la personne parrainée a payé.",
+    "amounts": "Elle obtient {discountPercent} % de réduction sur son premier paiement. Vous obtenez un crédit de {rewardPercent} % du prix mensuel de son offre, déduit de votre prochaine facture d'abonnement. Il n'a aucune valeur en espèces."
+  },
+  "join": {
+    "rowTitle": "Parrainez, gagnez du crédit",
+    "button": "Rejoindre le programme de parrainage",
+    "title": "Rejoindre le programme de parrainage",
+    "description": "Vous recevez un lien et un code personnels. Lisez les conditions avant de rejoindre.",
+    "agree": "J'accepte les <terms>conditions du programme de parrainage</terms>",
+    "cancel": "Annuler",
+    "submit": "Rejoindre",
+    "joining": "Inscription en cours",
+    "failed": "Impossible de rejoindre le programme de parrainage. Réessayez."
+  },
+  "link": {
+    "linkRow": "Votre lien",
+    "codeRow": "Votre code",
+    "copyLink": "Copier le lien",
+    "copyCode": "Copier le code",
+    "copied": "Copié",
+    "share": "Partager",
+    "shareTitle": "Essayez {app}",
+    "nounLink": "lien",
+    "nounCode": "code"
+  },
+  "stats": {
+    "title": "Où en êtes-vous",
+    "linkOpens": "Ouvertures du lien",
+    "signUps": "Inscriptions",
+    "paid": "Payés",
+    "creditEarned": "Crédit gagné",
+    "creditPending": "Crédit en attente",
+    "notQualified": "Non qualifiés",
+    "notQualifiedLabel": "À propos des parrainages non qualifiés",
+    "notQualifiedHint": "Inscriptions qui ne peuvent pas donner de crédit, par exemple un premier paiement remboursé ou une adresse déjà parrainée. Rien ici ne dit qui s'est inscrit."
+  },
+  "expiry": {
+    "withAmount": "{amount} de crédit expirent le {date} si vous ne vous abonnez pas d'ici là.",
+    "noAmount": "Une partie de votre crédit expire le {date} si vous ne vous abonnez pas d'ici là."
+  },
+  "leave": {
+    "title": "Quitter le programme de parrainage",
+    "description": "Votre lien cesse de fonctionner et le code n'est plus attribué.",
+    "button": "Quitter le programme",
+    "confirmTitle": "Quitter le programme de parrainage ?",
+    "confirmBody": "Votre lien cesse de fonctionner et le code n'est plus attribué. Le crédit déjà en attente est quand même versé.",
+    "confirmLabel": "Quitter le programme"
+  },
+  "left": {
+    "body": "Vous avez quitté le programme de parrainage le {date}. Votre lien ne fonctionne plus. Le crédit déjà en attente est quand même versé."
+  },
+  "entry": {
+    "billing": "Parrainez quelqu'un : cette personne obtient {percent} % de réduction sur le premier mois, vous gagnez un crédit."
+  },
+  "forfeit": "Votre crédit de parrainage non versé ({amount}) est perdu à la suppression du compte."
+}

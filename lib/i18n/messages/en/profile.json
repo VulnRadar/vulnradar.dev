@@ -81,6 +81,10 @@
     "data": {
       "label": "Data",
       "description": "Export or delete your data"
+    },
+    "referrals": {
+      "label": "Referrals",
+      "description": "Your link, credit and sign-ups"
     }
   },
   "githubConnect": {
