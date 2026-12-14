@@ -44,6 +44,12 @@ vi.mock("@/lib/billing/stripe-catalog", async (importOriginal) => ({
     mockGetOrCreateStripePriceId(...args),
 }));
 
+// No account here signed up through a referral; stripe-referral.test.ts
+// covers the ones that did.
+vi.mock("@/lib/referrals/discount", () => ({
+  referralDiscountFor: async () => null,
+}));
+
 const mockCreditAiCreditPurchase = vi.fn();
 const mockGetAiCreditBalance = vi.fn();
 vi.mock("@/lib/billing/ai-usage", () => ({

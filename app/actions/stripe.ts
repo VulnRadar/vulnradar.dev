@@ -43,6 +43,10 @@ import { sendEmail, creditPurchaseReceiptEmail } from "@/lib/email/email";
 import { normalizeLocale } from "@/lib/i18n/recipient-locale";
 import { createFormatters } from "@/lib/i18n/format";
 import type { CreditKind } from "@/lib/billing/credit-reversal-ledger";
+import {
+  referralDiscountFor,
+  type ReferralDiscount,
+} from "@/lib/referrals/discount";
 
 /** A billing period's length in days, for comparing one against another. */
 function periodDays(
@@ -86,7 +90,13 @@ async function switchInvoicedNow(
 }
 
 export type CreateSubscriptionResult =
-  | { kind: "new"; clientSecret: string; subscriptionId: string }
+  | {
+      kind: "new";
+      clientSecret: string;
+      subscriptionId: string;
+      /** The referral discount on this first invoice, when one applied. */
+      discountCents?: number;
+    }
   | { kind: "switched"; subscriptionId: string }
   // An upgrade whose charge did not go through. Stripe keeps the old price
   // and the plan is unchanged; see the switch branch of createSubscription.
@@ -329,10 +339,25 @@ export async function createSubscription(
 
   const priceId = await getOrCreateStripePriceId(stripe, product);
 
+  // Only a brand new subscription can carry the referee discount; a switch
+  // never does. A failure here costs the discount, never the purchase: the
+  // referral still converts on payment and the referrer still earns.
+  let referral: ReferralDiscount | null = null;
+  try {
+    referral = await referralDiscountFor(userId, {
+      stripe,
+      product,
+      customerId,
+    });
+  } catch (err) {
+    console.error("[Stripe] referral discount skipped:", err);
+  }
+
   // Create subscription with default_incomplete so client collects payment via Elements
   const subscription = await stripe.subscriptions.create({
     customer: customerId,
     items: [{ price: priceId }],
+    ...(referral && { discounts: [{ coupon: referral.couponId }] }),
     payment_behavior: "default_incomplete",
     payment_settings: {
       save_default_payment_method: "on_subscription",
@@ -346,7 +371,9 @@ export async function createSubscription(
     // what threw "Failed to create payment intent" here despite the
     // subscription (and its webhook events) existing correctly in Stripe.
     expand: ["latest_invoice.confirmation_secret"],
-    metadata,
+    metadata: referral
+      ? { ...metadata, referral_id: referral.referralId }
+      : metadata,
   });
 
   // Stripe's Invoice object no longer exposes `payment_intent` directly (the
@@ -376,7 +403,54 @@ export async function createSubscription(
     kind: "new",
     clientSecret,
     subscriptionId: subscription.id,
+    ...(referral && { discountCents: referral.amountCents }),
   };
+}
+
+/**
+ * The referral discount the checkout page shows before payment, or null.
+ *
+ * The same answer createSubscription acts on, asked before the card form
+ * mounts, because the subscription itself is only created on submit. An
+ * account already paying gets null: a plan switch never carries the discount.
+ * Any failure is null too; the page then shows the full price, which is
+ * what a failed coupon lookup at submit would charge.
+ */
+export async function previewReferralDiscount(
+  productId: string,
+): Promise<{ discountCents: number } | null> {
+  const sessionUser = await getSession();
+  if (!sessionUser) return null;
+  // Nothing can be bought through an impersonation, so there is nothing to
+  // preview, and the coupon lookup below can write to Stripe.
+  throwIfImpersonating(sessionUser, "Changing the account's plan");
+  const product = PRODUCTS.find((p) => p.id === productId);
+  const stripe = getStripe();
+  if (!product || !stripe) return null;
+  try {
+    const { rows } = await pool.query(
+      `SELECT stripe_customer_id, stripe_subscription_id, subscription_status
+         FROM users WHERE id = $1`,
+      [sessionUser.userId],
+    );
+    const user = rows[0];
+    if (
+      !user ||
+      (user.stripe_subscription_id &&
+        LIVE_SUBSCRIPTION_STATUSES.includes(user.subscription_status))
+    ) {
+      return null;
+    }
+    const referral = await referralDiscountFor(sessionUser.userId, {
+      stripe,
+      product,
+      customerId: user.stripe_customer_id ?? null,
+    });
+    return referral ? { discountCents: referral.amountCents } : null;
+  } catch (err) {
+    console.error("[Stripe] referral discount preview failed:", err);
+    return null;
+  }
 }
 
 export interface ConfirmSubscriptionResult {
