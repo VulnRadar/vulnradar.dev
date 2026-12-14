@@ -239,7 +239,7 @@ export type ReferralActionOutcome =
       /** One line for the audit row and the panel's notice. */
       message: string;
     }
-  | { ok: false; status: 404 | 409 | 503; error: string };
+  | { ok: false; status: 403 | 404 | 409 | 503; error: string };
 
 const REFUSED_VERB: Record<
   Exclude<ReferralStaffAction, "disable_code">,
@@ -272,6 +272,15 @@ export async function applyReferralAction(input: {
   ]);
   const row = rows[0];
   if (!row) return { ok: false, status: 404, error: "No such referral." };
+  // The rule the credit grant keeps (no staff action on your own balance): a
+  // staff member who is the referrer could otherwise release their own hold.
+  if (staffId === row.referrer_user_id || staffId === row.referee_user_id) {
+    return {
+      ok: false,
+      status: 403,
+      error: "You cannot change a referral you are part of.",
+    };
+  }
   const target = row.referrer_user_id;
   if (
     !referralActionAllowed(action, {

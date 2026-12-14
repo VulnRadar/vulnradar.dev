@@ -293,6 +293,18 @@ describe("applyReferralAction", () => {
     expect(mockClawBack).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["referrer", { referrer_user_id: 1 }],
+    ["referee", { referee_user_id: 1 }],
+  ] as const)(
+    "refuses staff who are the %s of the referral",
+    async (_who, over) => {
+      rowIs({ on_hold: true, ...over });
+      expect(await act("release")).toMatchObject({ ok: false, status: 403 });
+      expect(mockSetHold).not.toHaveBeenCalled();
+    },
+  );
+
   it("answers 409 when another writer moved the row first", async () => {
     rowIs({ state: "converted" });
     mockTransition.mockResolvedValue("stale");
