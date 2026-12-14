@@ -106,29 +106,9 @@ export function Footer() {
               {t("product")}
             </h3>
             <ul className="text-sm text-muted-foreground">
-              <li>
-                <Link href={ROUTES.DASHBOARD} className={listLinkClass}>
-                  {t("scanner")}
-                </Link>
-              </li>
-              <li>
-                <Link href={ROUTES.HISTORY} className={listLinkClass}>
-                  {t("history")}
-                </Link>
-              </li>
-              <li>
-                <Link href={ROUTES.COMPARE} className={listLinkClass}>
-                  {t("compare")}
-                </Link>
-              </li>
-              <li>
-                <Link href={ROUTES.BADGE} className={listLinkClass}>
-                  {t("badges")}
-                </Link>
-              </li>
-              {/* Scanner, History, Compare and Badges all need a session, so a
-                  logged-out visitor's Product column was a list of redirects to
-                  /login. These two need no account. */}
+              {/* Scanner, History, Compare and Badges all need a session, so
+                  this public footer links none of them: for a signed-out
+                  visitor, and for a crawler, each was a redirect to /login. */}
               <li>
                 <Link href="/tools" className={listLinkClass}>
                   {t("freeTools")}
