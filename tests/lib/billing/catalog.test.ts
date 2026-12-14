@@ -3,6 +3,7 @@ import {
   PLANS,
   PRODUCTS,
   getPlanById,
+  shortPlanName,
   getFreePlan,
   isPaidPlan,
   getPaidPlans,
@@ -137,6 +138,20 @@ describe("getPlanById", () => {
 
   it("returns undefined for an unknown id", () => {
     expect(getPlanById("not_a_real_plan")).toBeUndefined();
+  });
+});
+
+describe("shortPlanName", () => {
+  it("names every paid plan the way the pricing columns do", () => {
+    expect(getPaidPlans().map((p) => shortPlanName(p.name))).toEqual([
+      "Core",
+      "Pro",
+      "Elite",
+    ]);
+  });
+
+  it("leaves a name without the suffix alone", () => {
+    expect(shortPlanName("Free")).toBe("Free");
   });
 });
 

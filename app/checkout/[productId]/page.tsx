@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { PLANS, PRODUCTS, getPlanFromProductId } from "@/lib/billing/catalog";
+import {
+  PLANS,
+  PRODUCTS,
+  getPlanFromProductId,
+  shortPlanName,
+} from "@/lib/billing/catalog";
 import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 import { ACTIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-status";
 import { isStaffRole } from "@/lib/auth/permissions-client";
@@ -360,7 +365,7 @@ export default function CheckoutPage({
                 {trialMode ? (
                   <TrialSummary
                     days={trialDays}
-                    planName={planNameOf(planId!).replace(" Supporter", "")}
+                    planName={shortPlanName(planNameOf(planId!))}
                     interval={product.interval}
                     firstChargeCents={firstChargeCents}
                     className="text-xs text-muted-foreground mt-3"

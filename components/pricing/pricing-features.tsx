@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { InfoHint } from "@/components/shared/info-hint";
 import { PlanSwitcher } from "./plan-switcher";
 import { DEFAULT_PHONE_PLAN_ID } from "./pricing-sections";
-import { PLANS } from "@/lib/billing/catalog";
+import { PLANS, shortPlanName } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
@@ -285,7 +285,7 @@ export function PricingFeatures({
   const sections = buildSections(usePlanLimits(), { t, fmt });
   const planNames = PLANS.map((p) => ({
     id: p.id,
-    name: p.name.replace(" Supporter", ""),
+    name: shortPlanName(p.name),
   }));
   const selectedIndex = Math.max(
     0,

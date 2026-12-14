@@ -12,7 +12,7 @@ import {
 } from "@/lib/config/client-constants";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
-import { PLANS as LIB_PLANS } from "@/lib/billing/catalog";
+import { PLANS as LIB_PLANS, shortPlanName } from "@/lib/billing/catalog";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { PricingHero } from "@/components/pricing/pricing-hero";
@@ -109,7 +109,7 @@ function buildPlans(limits: AllPlanLimits, t: Translate, fmt: Formatters) {
     return {
       id: libPlan.id,
       stripeId: libPlan.id === "free" ? null : libPlan.id,
-      name: libPlan.name.replace(" Supporter", ""),
+      name: shortPlanName(libPlan.name),
       positioning: POSITIONED_PLANS.includes(libPlan.id)
         ? t(`positioning.${libPlan.id}`)
         : libPlan.description,

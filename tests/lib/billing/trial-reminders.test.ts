@@ -177,7 +177,7 @@ describe("runTrialReminderPass", () => {
     });
     expect(createPreview).toHaveBeenCalledWith({ subscription: "sub_trial" });
     expect(mockTemplate).toHaveBeenCalledWith("de", {
-      planName: "Pro Supporter",
+      planName: "Pro",
       days: 7,
       trialEnd: new Date(TRIAL_END * 1000),
       amountCents: 500,
@@ -205,7 +205,8 @@ describe("runTrialReminderPass", () => {
       actionUrl: "/profile?tab=billing&cancel=1",
       relatedType: "trial",
       relatedId: 41,
-      params: { plan: "Pro Supporter" },
+      title: "Your Pro trial ends soon",
+      params: { plan: "Pro" },
     });
     const { params, message } = mockBell.mock.calls[0][0];
     expect(params.amount).toMatch(/5,00/);

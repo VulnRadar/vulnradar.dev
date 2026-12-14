@@ -9,7 +9,7 @@ import {
   CONFIG_REFERRAL_MAX_REWARDS_PER_YEAR,
   CONFIG_REFERRAL_REWARD_PERCENT,
 } from "@/lib/config/config-values";
-import { getPaidPlans } from "@/lib/billing/catalog";
+import { getPaidPlans, shortPlanName } from "@/lib/billing/catalog";
 import {
   REFERRAL_TERMS_DATE,
   REFERRAL_TERMS_VERSION,
@@ -45,7 +45,7 @@ function amountsAt(percent: number): string {
   return getPaidPlans()
     .map(
       (p) =>
-        `${p.name.replace(/ Supporter$/, "")} ${usd((p.priceInCents * percent) / 100)}`,
+        `${shortPlanName(p.name)} ${usd((p.priceInCents * percent) / 100)}`,
     )
     .join(", ");
 }

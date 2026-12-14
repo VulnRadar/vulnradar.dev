@@ -8,7 +8,7 @@ import {
   CONFIG_DEMO_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 import { STAFF_ROLES } from "@/lib/rate-limiting/daily-limits";
-import { PLANS } from "@/lib/billing/catalog";
+import { PLANS, shortPlanName } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -47,7 +47,7 @@ const QUOTA_TONE: Record<string, string> = {
 };
 
 const plans = PLANS.map((plan, i) => ({
-  plan: plan.name.replace(" Supporter", ""),
+  plan: shortPlanName(plan.name),
   scans: quota(plan.limits.dailyScans),
   api: quota(plan.limits.apiRequestsPerDay),
   concurrent: quota(plan.limits.concurrentScans),

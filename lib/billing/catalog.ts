@@ -333,6 +333,11 @@ export function getPlanById(planId: string): Plan | undefined {
   return PLANS.find((p) => p.id === planId);
 }
 
+/** "Pro", the name the pricing columns, checkout and trial notices use. */
+export function shortPlanName(name: string): string {
+  return name.replace(/ Supporter$/, "");
+}
+
 export function getFreePlan(): Plan {
   return PLANS.find((p) => p.id === "free")!;
 }

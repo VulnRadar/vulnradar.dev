@@ -1,7 +1,7 @@
 import pool from "@/lib/database/db";
 import { BILLING_ENABLED } from "@/lib/config/constants";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
-import { PRODUCTS, getPlanById } from "@/lib/billing/catalog";
+import { PRODUCTS, getPlanById, shortPlanName } from "@/lib/billing/catalog";
 import { checkTrialEligibility } from "@/lib/billing/trial-eligibility";
 
 /**
@@ -85,8 +85,7 @@ export async function trialNoticeFor(
   const plan = getPlanById(row.plan);
   if (!product || !plan) return null;
   return {
-    // "Pro", the way the pricing columns and the checkout summary say it.
-    planName: plan.name.replace(" Supporter", ""),
+    planName: shortPlanName(plan.name),
     endsAt: new Date(row.trial_end).toISOString(),
     amountCents: product.priceInCents,
     interval,

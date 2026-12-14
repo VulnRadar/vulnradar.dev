@@ -33,7 +33,11 @@ import {
   APP_NAME,
 } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
-import { getPaidPlans, getPlanById } from "@/lib/billing/catalog";
+import {
+  getPaidPlans,
+  getPlanById,
+  shortPlanName,
+} from "@/lib/billing/catalog";
 import { createBillingPortalSession } from "@/app/actions/stripe";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { ProfileTabProps, BillingInfo } from "../types";
@@ -622,7 +626,7 @@ export function ProfileBillingTab({
                   <InlineAlert tone="warning" live="off" className="mt-2">
                     {trialSubscription?.currentPeriodEnd
                       ? t("trialCanceled", {
-                          plan: planLabel.replace(" Supporter", ""),
+                          plan: shortPlanName(planLabel),
                           date: d(trialSubscription.currentPeriodEnd),
                         })
                       : billingInfo.subscription.currentPeriodEnd
