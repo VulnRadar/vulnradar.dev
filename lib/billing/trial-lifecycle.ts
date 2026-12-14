@@ -6,7 +6,9 @@
  *                               subscription to the claim the checkout made)
  *   updated, trialing + cancel  trialing -> canceled (access stays to the end)
  *   updated, trialing again     canceled -> trialing
- *   updated, active             -> converted (the first charge went through)
+ *   updated, active             -> converted (the trial is over and billing
+ *                               started; the first charge can still fail
+ *                               and leave it past_due)
  *   deleted, or ended unpaid    -> ended, unless it had converted
  *
  * Only a subscription the trial checkout created carries trialClaimId in its
