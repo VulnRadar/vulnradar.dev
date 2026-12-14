@@ -2,6 +2,8 @@ import pool from "@/lib/database/db";
 import { BILLING_ENABLED } from "@/lib/config/constants";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { PRODUCTS, getPlanById, shortPlanName } from "@/lib/billing/catalog";
+import { referralDiscountCents } from "@/lib/billing/referral-coupon";
+import { isReferralProgramOn } from "@/lib/referrals/program";
 import {
   checkTrialEligibility,
   isTrialProgramOn,
@@ -53,7 +55,10 @@ export interface TrialNotice {
  * TRIAL_REMINDER_HOURS. A cancelled trial is not 'trialing' any more, so it
  * never shows a notice about a charge that is not coming. It keeps answering
  * while TRIALS_ENABLED is off, because switching the program off must not hide
- * a charge that was already promised.
+ * a charge that was already promised. The amount is the first invoice: a member
+ * who signed up through a referral still carries the trial coupon (TR8), so the
+ * notice says the discounted figure the checkout summary and the reminder mail
+ * say, not the list price.
  */
 export async function trialNoticeFor(
   userId: number,
@@ -66,8 +71,12 @@ export async function trialNoticeFor(
     plan: string;
     billing_interval: string;
     trial_end: Date;
+    referred: boolean;
   }>(
-    `SELECT plan, billing_interval, trial_end
+    `SELECT plan, billing_interval, trial_end,
+            EXISTS (SELECT 1 FROM referrals r
+                     WHERE r.referee_user_id = trial_claims.user_id
+                       AND r.state = 'signed_up' AND NOT r.on_hold) AS referred
        FROM trial_claims
       WHERE user_id = $1
         AND state = 'trialing'
@@ -85,10 +94,17 @@ export async function trialNoticeFor(
   );
   const plan = getPlanById(row.plan);
   if (!product || !plan) return null;
+  const discountCents =
+    row.referred && (await isReferralProgramOn())
+      ? referralDiscountCents(
+          plan,
+          await getSetting("REFERRAL_DISCOUNT_PERCENT"),
+        )
+      : 0;
   return {
     planName: shortPlanName(plan.name),
     endsAt: new Date(row.trial_end).toISOString(),
-    amountCents: product.priceInCents,
+    amountCents: Math.max(0, product.priceInCents - discountCents),
     interval,
   };
 }

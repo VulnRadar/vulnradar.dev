@@ -17,11 +17,14 @@ vi.mock("@/lib/billing/trial-eligibility", () => ({
     Boolean(settings.BILLING_ENABLED && settings.TRIALS_ENABLED),
 }));
 
+vi.mock("server-only", () => ({}));
+
 vi.mock("@/lib/config/constants", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   BILLING_ENABLED: true,
 }));
 
+const { PRODUCTS } = await import("@/lib/billing/catalog");
 const { trialOfferFor, trialNoticeFor } =
   await import("@/lib/billing/trial-offer");
 
@@ -32,6 +35,8 @@ beforeEach(() => {
     TRIALS_ENABLED: true,
     TRIAL_DAYS: 7,
     TRIAL_REMINDER_HOURS: 48,
+    REFERRALS_ENABLED: true,
+    REFERRAL_DISCOUNT_PERCENT: 50,
   };
 });
 
@@ -118,6 +123,42 @@ describe("trialNoticeFor", () => {
     expect(sql).toContain("state = 'trialing'");
     expect(sql).toContain("trial_end <= NOW()");
     expect(params).toEqual([9, 48]);
+  });
+
+  it("states the discounted first invoice for a referred member, the way the checkout and the mail do", async () => {
+    query.mockResolvedValue({
+      rows: [
+        {
+          plan: "pro_supporter",
+          billing_interval: "year",
+          trial_end: endsAt,
+          referred: true,
+        },
+      ],
+    });
+    const yearly = PRODUCTS.find(
+      (p) => p.planId === "pro_supporter" && p.interval === "year",
+    )!;
+    const notice = await trialNoticeFor(9);
+    // 50% of the MONTHLY price ($10), off whatever interval was bought.
+    expect(notice?.amountCents).toBe(yearly.priceInCents - 500);
+    // The referral is read from a live, not-on-hold signed_up row.
+    expect(query.mock.calls[0][0]).toMatch(
+      /r\.state = 'signed_up' AND NOT r\.on_hold/,
+    );
+  });
+
+  it("states the full price when the referral program is off or the member was not referred", async () => {
+    const row = {
+      plan: "pro_supporter",
+      billing_interval: "month",
+      trial_end: endsAt,
+    };
+    query.mockResolvedValue({ rows: [{ ...row, referred: false }] });
+    expect((await trialNoticeFor(9))?.amountCents).toBe(1000);
+    settings.REFERRALS_ENABLED = false;
+    query.mockResolvedValue({ rows: [{ ...row, referred: true }] });
+    expect((await trialNoticeFor(9))?.amountCents).toBe(1000);
   });
 
   it("uses the reminder window from the setting", async () => {

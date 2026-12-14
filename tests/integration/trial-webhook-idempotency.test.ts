@@ -5,7 +5,15 @@ import Stripe from "stripe";
 import pool from "@/lib/database/db";
 import { flushAuditEvents } from "@/lib/audit/record";
 import { DUE_SQL } from "@/lib/billing/trial-reminders";
-import { describeIntegration, createUser, unique } from "./_db";
+import { PRODUCTS } from "@/lib/billing/catalog";
+import { trialNoticeFor } from "@/lib/billing/trial-offer";
+import {
+  describeIntegration,
+  createUser,
+  unique,
+  setSettings,
+  clearSettings,
+} from "./_db";
 
 /**
  * The trial ledger moved by the real Stripe webhook route against a real
@@ -222,6 +230,88 @@ describeIntegration("Stripe webhook: the trial ledger", () => {
     );
     expect((await claimRow(t.claimId)).state).toBe("converted");
     expect(await auditCount("billing.trial_ended", t.user.id)).toBe(0);
+  });
+
+  it("moves the claim to the plan a trial was switched to, and the conversion names it", async () => {
+    const t = await trialingMember();
+    live.set(t.subId, t.sub());
+    await deliver(unique("evt"), "customer.subscription.created", t.sub());
+
+    const switched = (over: Record<string, unknown> = {}) => {
+      const s = t.sub(over);
+      return {
+        ...s,
+        metadata: { ...(s.metadata as object), planId: "core_supporter" },
+        items: {
+          data: [
+            {
+              ...(s.items as { data: object[] }).data[0],
+              price: {
+                unit_amount: 5000,
+                recurring: { interval: "year", interval_count: 1 },
+              },
+            },
+          ],
+        },
+      };
+    };
+    live.set(t.subId, switched());
+    await deliverRepeatedly(
+      unique("evt"),
+      "customer.subscription.updated",
+      switched(),
+    );
+    const { rows } = await pool.query<{
+      plan: string;
+      billing_interval: string;
+      state: string;
+    }>("SELECT plan, billing_interval, state FROM trial_claims WHERE id = $1", [
+      t.claimId,
+    ]);
+    expect(rows[0]).toEqual({
+      plan: "core_supporter",
+      billing_interval: "year",
+      state: "trialing",
+    });
+
+    // What the dashboard says it will charge is the plan it was switched to,
+    // less the referral discount the trial coupon carries.
+    await setSettings({
+      BILLING_ENABLED: true,
+      REFERRALS_ENABLED: true,
+      REFERRAL_DISCOUNT_PERCENT: 50,
+    });
+    await pool.query(
+      `INSERT INTO referrals
+         (referee_user_id, referee_email_hash, code, state, source)
+       VALUES ($1, $2, 'SWITCHED', 'signed_up', 'link')`,
+      [t.user.id, hash()],
+    );
+    await pool.query(
+      `UPDATE trial_claims SET trial_end = NOW() + interval '1 day'
+        WHERE id = $1`,
+      [t.claimId],
+    );
+    const yearly = PRODUCTS.find(
+      (p) => p.planId === "core_supporter" && p.interval === "year",
+    )!;
+    const notice = await trialNoticeFor(t.user.id);
+    expect(notice).toMatchObject({ planName: "Core", interval: "year" });
+    expect(notice?.amountCents).toBe(yearly.priceInCents - 250);
+    await clearSettings();
+    live.set(t.subId, switched({ status: "active" }));
+    await deliver(
+      unique("evt"),
+      "customer.subscription.updated",
+      switched({ status: "active" }),
+    );
+    await flushAuditEvents();
+    const audit = await pool.query<{ metadata: { plan: string } }>(
+      `SELECT metadata FROM admin_audit_log
+        WHERE action = 'billing.trial_converted' AND target_user_id = $1`,
+      [t.user.id],
+    );
+    expect(audit.rows[0]?.metadata.plan).toBe("core_supporter");
   });
 
   it("cancels once, returns to trialing, and ends once when the trial runs out unpaid", async () => {

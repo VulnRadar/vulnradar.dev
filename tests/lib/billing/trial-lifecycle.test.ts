@@ -16,6 +16,7 @@ interface Claim {
   id: number;
   user_id: number | null;
   plan: string;
+  billing_interval: string;
   state: string;
   stripe_subscription_id: string | null;
   trial_end: Date | null;
@@ -29,6 +30,17 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[]) => {
     number | null,
     Date | null,
   ];
+  if (/SET plan = \$2, billing_interval = \$3/.test(sql)) {
+    const [, plan, interval] = params as [string, string, string];
+    const hit = claims.find(
+      (c) =>
+        c.stripe_subscription_id === sub &&
+        ["trialing", "canceled"].includes(c.state) &&
+        (c.plan !== plan || c.billing_interval !== interval),
+    );
+    if (hit) Object.assign(hit, { plan, billing_interval: interval });
+    return { rows: [] };
+  }
   if (sql.trimStart().startsWith("SELECT")) {
     return {
       rows: claims.filter(
@@ -105,6 +117,7 @@ beforeEach(() => {
     id: 41,
     user_id: 7,
     plan: "pro_supporter",
+    billing_interval: "month",
     state: "claimed",
     stripe_subscription_id: null,
     trial_end: null,
@@ -231,6 +244,59 @@ describe("customer.subscription.updated", () => {
     await twice(event("customer.subscription.updated", "evt_resume"), sub());
     expect(claim().state).toBe("trialing");
     expect(audited()).toEqual([["billing.trial_canceled", 41]]);
+  });
+
+  it("follows a plan switch during the trial, so the claim and its audit name what will charge", async () => {
+    const switched = (planId: string, interval: string) =>
+      sub({
+        metadata: { userId: "7", trialClaimId: "41", planId },
+        items: {
+          data: [{ price: { recurring: { interval } } }],
+        } as unknown as Stripe.Subscription["items"],
+      });
+    await twice(
+      event("customer.subscription.updated", "evt_switch"),
+      switched("core_supporter", "year"),
+    );
+    expect(claim()).toMatchObject({
+      plan: "core_supporter",
+      billing_interval: "year",
+      state: "trialing",
+    });
+    // A cancel after the switch keeps the new plan too.
+    await applyTrialSubscriptionEvent(
+      event("customer.subscription.updated", "evt_cancel"),
+      { ...switched("core_supporter", "year"), cancel_at_period_end: true },
+    );
+    expect(claim()).toMatchObject({
+      plan: "core_supporter",
+      state: "canceled",
+    });
+    expect(mockAudit.mock.calls[0][0].metadata.plan).toBe("core_supporter");
+  });
+
+  it("ignores a plan the catalog does not know and an interval that is not a month or a year", async () => {
+    const withPlan = (planId: string, interval: string) =>
+      sub({
+        metadata: { userId: "7", trialClaimId: "41", planId },
+        items: {
+          data: [{ price: { recurring: { interval } } }],
+        } as unknown as Stripe.Subscription["items"],
+      });
+    for (const [planId, interval] of [
+      ["legacy", "month"],
+      ["free", "month"],
+      ["pro_supporter", "week"],
+    ]) {
+      await applyTrialSubscriptionEvent(
+        event("customer.subscription.updated"),
+        withPlan(planId, interval),
+      );
+    }
+    expect(claim()).toMatchObject({
+      plan: "pro_supporter",
+      billing_interval: "month",
+    });
   });
 
   it("links a claim first when the update arrives before the created event", async () => {

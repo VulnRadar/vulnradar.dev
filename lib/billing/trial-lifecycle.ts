@@ -6,6 +6,9 @@
  *                               subscription to the claim the checkout made)
  *   updated, trialing + cancel  trialing -> canceled (access stays to the end)
  *   updated, trialing again     canceled -> trialing
+ *   updated, trialing           the claim's plan and interval follow the
+ *                               subscription, so a switch during the trial
+ *                               (TR7) is what the notice and the audit name
  *   updated, active             -> converted (the trial is over and billing
  *                               started; the first charge can still fail
  *                               and leave it past_due)
@@ -25,6 +28,7 @@
 import type Stripe from "stripe";
 import pool from "@/lib/database/db";
 import { emitAuditEvent } from "@/lib/audit/record";
+import { getPlanById, isPaidPlan } from "@/lib/billing/catalog";
 
 interface MovedClaim {
   id: number | string;
@@ -70,6 +74,12 @@ const END_SQL = `UPDATE trial_claims
     SET state = 'ended', stripe_subscription_id = $1, updated_at = NOW()
   WHERE ${CLAIM_MATCH} AND state IN ('claimed', 'failed', 'trialing', 'canceled')
   RETURNING id, user_id, plan`;
+
+/** What the trial will charge is the subscription's plan, not the claim's first. */
+const PLAN_SQL = `UPDATE trial_claims
+    SET plan = $2, billing_interval = $3, updated_at = NOW()
+  WHERE stripe_subscription_id = $1 AND state IN ('trialing', 'canceled')
+    AND (plan IS DISTINCT FROM $2 OR billing_interval IS DISTINCT FROM $3)`;
 
 /** Statuses Stripe leaves a subscription in once it will never charge again. */
 const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"]);
@@ -170,6 +180,16 @@ export async function applyTrialSubscriptionEvent(
     // An update can arrive before the created event: link first, so a cancel
     // in it is not lost. The start is still audited by the created event.
     await move(LINK_SQL, [...params, trialEnd]);
+    const planId = subscription.metadata?.planId;
+    const interval = subscription.items?.data?.[0]?.price?.recurring?.interval;
+    if (
+      planId &&
+      isPaidPlan(planId) &&
+      getPlanById(planId) &&
+      (interval === "month" || interval === "year")
+    ) {
+      await pool.query(PLAN_SQL, [subscription.id, planId, interval]);
+    }
     if (subscription.cancel_at_period_end) {
       const canceled = await move(CANCEL_SQL, params);
       if (canceled) {
