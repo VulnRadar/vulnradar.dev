@@ -278,37 +278,25 @@ describe("every admin section reserves the shape it arrives in", () => {
     expect(shapedStripCells(SHAPES.get(tab)!)).toEqual(realStripCells(src));
   });
 
-  // A panel whose second card the placeholder never heard of grows by roughly
-  // 130px of header the moment its chunk lands. Five panels stack two cards
-  // and Engine Feedback stacks four; the old one-shape-fits-all fallback drew
-  // one for all of them.
-  const CONDITIONAL_HEADERS: Record<string, number> = {
-    // The install-log card only exists while a job is running, so it is not
-    // part of the shape this panel rests at.
-    updater: 1,
-  };
-
   // A card drawn by a child component carries its header in that component's
   // file, so counting the panel's own file alone reads one short. Engine
   // Feedback's fourth card was missed exactly that way.
   const CHILD_PANEL_FILES: Record<string, string[]> = {
     "engine-feedback": ["components/admin/features/promoted-rules-panel.tsx"],
-    // Revenue is a composition: the headline strip lives in its own file.
-    "billing-overview": [
-      "components/admin/features/revenue/revenue-headline.tsx",
-    ],
   };
 
+  // A panel whose second card the placeholder never heard of grows by roughly
+  // 130px of header the moment its chunk lands. Five panels stack two cards
+  // and Engine Feedback stacks four; the old one-shape-fits-all fallback drew
+  // one for all of them.
   it.each(SHAPED)("%s reserves one card per panel header", (tab) => {
     const src = [FILES.get(tab)!, ...(CHILD_PANEL_FILES[tab] ?? [])]
       .map(code)
       .join("\n");
-    const real =
-      (src.match(/<AdminPanelHeader\b/g) ?? []).length -
-      (CONDITIONAL_HEADERS[tab] ?? 0);
+    const real = (src.match(/<AdminPanelHeader\b/g) ?? []).length;
     const shape = SHAPES.get(tab)!;
-    // A fact panel (Backups, Updater) draws its own header, as does the
-    // System Health card.
+    // A card with no header of its own (Audit's entries, both Referrals
+    // cards) reserves none.
     const cards = [...shape.matchAll(/\{\s*section:[^}]*\}/g)];
     const reserved = cards.filter((c) => !/header:\s*"none"/.test(c[0])).length;
     expect(reserved).toBe(real);

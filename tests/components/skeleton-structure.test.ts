@@ -536,7 +536,8 @@ const COMPONENT_PAIRS: Pair[] = [
   },
   // Admin: the console's chrome and the panels that draw their own picture.
   // The panels that take their shape from ADMIN_PANEL_SHAPES are checked
-  // against their panels by skeleton-invariants.test.ts, which reads the table.
+  // against their panels by admin-skeletons.test.ts; Revenue's picture is
+  // checked by revenue-source.test.ts.
   {
     skeleton: "components/admin/admin-skeleton.tsx",
     via: "AdminSkeleton",
@@ -552,6 +553,16 @@ const COMPONENT_PAIRS: Pair[] = [
       "components/admin/features/backup-targets-panel.tsx::BackupTargetsPanel",
     ],
   },
+  {
+    skeleton: "components/admin/panel-skeletons.tsx",
+    via: "UpdaterSkeleton",
+    loaded: ["components/admin/features/updater-manager.tsx"],
+  },
+  {
+    skeleton: "components/admin/panel-skeletons.tsx",
+    via: "NotificationsSkeleton",
+    loaded: ["components/admin/notifications/notifications-manager.tsx"],
+  },
 ];
 
 /**
@@ -560,7 +571,7 @@ const COMPONENT_PAIRS: Pair[] = [
  */
 const NOT_A_PAIR: Record<string, string> = {
   "components/admin/shared/panel-skeleton.tsx":
-    "the admin shape table, checked panel by panel in skeleton-invariants",
+    "the admin shape table, checked panel by panel in admin-skeletons",
   "components/admin/ai-chats/conversation-skeleton.tsx":
     "an admin route picture whose loaded twin is a dynamic transcript",
   "components/admin/scans/scan-inspector-skeleton.tsx":
