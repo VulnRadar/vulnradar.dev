@@ -79,6 +79,8 @@ export async function mustMove(
 interface PaidCharge {
   chargeId: string | null;
   fingerprint: string | null;
+  /** Already refunded or disputed: the refund webhook found no converted row to reverse. */
+  undone: "refunded" | "disputed" | null;
 }
 
 async function paidCharge(
@@ -86,17 +88,22 @@ async function paidCharge(
   invoice: Stripe.Invoice,
 ): Promise<PaidCharge> {
   const pi = invoicePaymentIntentId(invoice);
-  if (!pi) return { chargeId: null, fingerprint: null };
+  if (!pi) return { chargeId: null, fingerprint: null, undone: null };
   const intent = await stripe.paymentIntents.retrieve(pi, {
     expand: ["latest_charge"],
   });
   const charge = intent.latest_charge;
   if (!charge || typeof charge === "string") {
-    return { chargeId: charge ?? null, fingerprint: null };
+    return { chargeId: charge ?? null, fingerprint: null, undone: null };
   }
   return {
     chargeId: charge.id,
     fingerprint: charge.payment_method_details?.card?.fingerprint ?? null,
+    undone: charge.disputed
+      ? "disputed"
+      : (charge.amount_refunded ?? 0) > 0
+        ? "refunded"
+        : null,
   };
 }
 
@@ -271,7 +278,9 @@ export async function convertReferralForInvoice(
 
     const referrer = row.referrer_user_id;
     let reason: ReferralReason | null = null;
-    if (charge.fingerprint && referrerCards.has(charge.fingerprint)) {
+    if (charge.undone) {
+      reason = charge.undone;
+    } else if (charge.fingerprint && referrerCards.has(charge.fingerprint)) {
       reason = "same_card";
     } else if (
       referrer !== null &&

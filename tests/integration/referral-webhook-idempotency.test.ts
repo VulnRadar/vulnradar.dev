@@ -90,6 +90,25 @@ describeIntegration(
       });
     });
 
+    it("rejects a payment that was refunded before it converted", async () => {
+      // The refund's webhook came first and found no converted row to reverse.
+      const pair = await referralPair();
+      const { invoice } = paidInvoice(pair.customerId);
+      stripeState.charge = { amount_refunded: 100 };
+
+      await deliver(unique("evt"), "invoice.payment_succeeded", invoice);
+
+      expect(await moves(pair.referralId)).toEqual([
+        "signed_up>converted",
+        "converted>rejected",
+      ]);
+      const { rows } = await pool.query<{ reason: string }>(
+        "SELECT reason FROM referral_events WHERE referral_id = $1 AND to_state = 'rejected'",
+        [pair.referralId],
+      );
+      expect(rows).toEqual([{ reason: "refunded" }]);
+    });
+
     it("reverses once on the same charge.refunded delivered again", async () => {
       const pair = await referralPair();
       const { invoice, chargeId } = paidInvoice(pair.customerId);

@@ -68,6 +68,8 @@ export const stripeState = {
   txns: [] as BalanceTxn[],
   /** Card fingerprints saved on a customer. */
   cards: new Map<string, string[]>(),
+  /** Extra fields on every payment's charge, e.g. amount_refunded. */
+  charge: {} as Record<string, unknown>,
 };
 
 function asyncList<T>(items: T[]) {
@@ -97,6 +99,7 @@ export const referralStripe = {
       latest_charge: {
         id: `ch_for_${id}`,
         payment_method_details: { card: { fingerprint: "fp_referee" } },
+        ...stripeState.charge,
       },
     }),
   },
@@ -147,6 +150,7 @@ export function resetStripeState(): void {
   stripeState.balances.clear();
   stripeState.txns.length = 0;
   stripeState.cards.clear();
+  stripeState.charge = {};
 }
 
 /** Deliver a signed event to the real webhook route. */
