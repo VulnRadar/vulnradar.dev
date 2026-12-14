@@ -39,7 +39,9 @@ function targetExists(href: string): boolean {
 
 describe("the docs redirects", () => {
   it("are read by next.config.mjs and answer 308, not 301", async () => {
-    const rows = await nextConfig.redirects!();
+    const rows = (await nextConfig.redirects!()).filter((r) =>
+      r.source.startsWith("/docs"),
+    );
     expect(rows).toEqual(
       DOCS_REDIRECTS.map(({ source, destination, permanent }) => ({
         source,
