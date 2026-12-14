@@ -214,6 +214,11 @@ export async function convertReferralForInvoice(
 
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   const plan = await resolvePlanFromStripeSubscription(stripe, subscription);
+  // An unrecognised price is our catalog's fault, not the referrer's: leave the
+  // row in signed_up rather than reject it as nothing_paid for good.
+  if (!plan) {
+    throw new Error(`subscription ${subscriptionId} has no known plan`);
+  }
   const interval =
     subscription.items?.data?.[0]?.price?.recurring?.interval ?? null;
   const charge = await paidCharge(stripe, invoice);
@@ -253,7 +258,7 @@ export async function convertReferralForInvoice(
         WHERE id = $1`,
       [
         row.id,
-        plan || null,
+        plan,
         interval,
         discount,
         invoice.id,
@@ -324,7 +329,7 @@ export async function convertReferralForInvoice(
     targetUserId: row.referrer_user_id,
     metadata: {
       referralId: row.id,
-      plan: plan || "unknown",
+      plan,
       interval: interval ?? "unknown",
       rewardCents: outcome.reason ? 0 : reward,
       onHold: outcome.onHold,

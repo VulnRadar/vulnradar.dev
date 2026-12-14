@@ -71,7 +71,11 @@ function fakeStripe(
   opts: {
     balance?: number;
     customerMissing?: boolean;
-    txns?: Array<{ id: string; metadata: Record<string, string> }>;
+    txns?: Array<{
+      id: string;
+      amount?: number;
+      metadata: Record<string, string>;
+    }>;
     invoices?: Array<Record<string, unknown>>;
   } = {},
 ) {
@@ -88,8 +92,9 @@ function fakeStripe(
       }),
       create: vi.fn(async (..._args: unknown[]) => ({ id: "cus_new" })),
       listBalanceTransactions: vi.fn(() => asyncList(opts.txns ?? [])),
-      createBalanceTransaction: vi.fn(async (..._args: unknown[]) => ({
+      createBalanceTransaction: vi.fn(async (...args: unknown[]) => ({
         id: "cbtxn_new",
+        amount: (args[1] as { amount: number }).amount,
       })),
     },
     invoices: { list: vi.fn(() => asyncList(opts.invoices ?? [])) },
@@ -426,7 +431,12 @@ describe("reverseReferralForCharge", () => {
 
   function lockedAs(row: Record<string, unknown>) {
     on(/FROM referrals WHERE id = \$1 FOR UPDATE/, [
-      { remaining: 250, stripe_customer_id: "cus_a", ...row },
+      {
+        remaining: 250,
+        stripe_customer_id: "cus_a",
+        referrer_user_id: 1,
+        ...row,
+      },
     ]);
   }
 
@@ -502,6 +512,26 @@ describe("reverseReferralForCharge", () => {
       /clawback_cents = clawback_cents/.test(c.sql),
     );
     expect(stored?.params).toEqual([7, 250]);
+    expect(
+      stripe.customers.createBalanceTransaction.mock.calls[0][1],
+    ).toMatchObject({ description: "VulnRadar referral credit reversed" });
+  });
+
+  it("locks the row before the referrer, the order the payout and expiry use", async () => {
+    on(/WHERE \(\$1::text IS NOT NULL AND first_charge_id = \$1\)/, found);
+    lockedAs({ state: "paid" });
+    await reverseReferralForCharge(
+      fakeStripe({ balance: -900 }) as unknown as Stripe,
+      event,
+      { chargeId: "ch_1", invoiceId: null, reason: "refunded" },
+    );
+    const sqls = db.calls.map((c) => c.sql);
+    const rowLock = sqls.findIndex((q) =>
+      /FROM referrals WHERE id = \$1 FOR UPDATE/.test(q),
+    );
+    const referrerLock = sqls.findIndex((q) => /pg_advisory_xact_lock/.test(q));
+    expect(rowLock).toBeGreaterThanOrEqual(0);
+    expect(referrerLock).toBeGreaterThan(rowLock);
   });
 
   it("stops the claw-back at what is left on the balance", async () => {
@@ -540,6 +570,7 @@ describe("reverseReferralForCharge", () => {
       txns: [
         {
           id: "cbtxn_c",
+          amount: 180,
           metadata: { referral_id: "7", referral_action: "clawback" },
         },
       ],
@@ -550,6 +581,11 @@ describe("reverseReferralForCharge", () => {
       reason: "refunded",
     });
     expect(stripe.customers.createBalanceTransaction).not.toHaveBeenCalled();
+    // What Stripe holds is what was clawed back, not what this retry planned.
+    const stored = db.calls.find((c) =>
+      /clawback_cents = clawback_cents/.test(c.sql),
+    );
+    expect(stored?.params).toEqual([7, 180]);
   });
 
   it("changes nothing when the row is already reversed or rejected", async () => {

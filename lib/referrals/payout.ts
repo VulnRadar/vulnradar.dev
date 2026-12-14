@@ -31,6 +31,13 @@ const STRIPE = { kind: "stripe" } as const;
 
 type BalanceAction = "payout" | "clawback" | "expire";
 
+// The customer can see these on their balance history.
+const DESCRIPTIONS: Record<BalanceAction, string> = {
+  payout: `${APP_NAME} referral credit`,
+  clawback: `${APP_NAME} referral credit reversed`,
+  expire: `${APP_NAME} referral credit expired`,
+};
+
 async function lockReferrer(client: PoolClient, referrerId: number) {
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
     `referral-balance:${referrerId}`,
@@ -80,7 +87,7 @@ async function moveBalance(
     {
       amount: amountCents,
       currency: "usd",
-      description: `${APP_NAME} referral credit`,
+      description: DESCRIPTIONS[action],
       metadata: {
         referral_id: String(referralId),
         referral_action: action,
@@ -441,13 +448,16 @@ async function expireOne(
       await creditAvailable(stripe, row.stripe_customer_id),
     );
     if (amount > 0) {
-      await moveBalance(
-        stripe,
-        row.stripe_customer_id,
-        row.id,
-        "expire",
-        amount,
-      );
+      // A retry after a lost commit finds the earlier movement; record that.
+      amount = (
+        await moveBalance(
+          stripe,
+          row.stripe_customer_id,
+          row.id,
+          "expire",
+          amount,
+        )
+      ).amount;
     }
   }
   await client.query(
@@ -539,22 +549,25 @@ export async function reverseReferralForCharge(
   if (!found) return;
 
   const clawback = await inTransaction(async (client) => {
-    if (found.referrer_user_id !== null) {
-      await lockReferrer(client, found.referrer_user_id);
-    }
+    // Row first, then the referrer: the order payout and expiry take them in,
+    // so a refund racing an expiry of the same row cannot deadlock.
     const { rows: locked } = await client.query<{
       state: ReferralState;
       remaining: number;
       stripe_customer_id: string | null;
+      referrer_user_id: number | null;
     }>(
       `SELECT state,
               (COALESCE(reward_cents, 0) - clawback_cents - expired_cents) AS remaining,
-              stripe_customer_id
+              stripe_customer_id, referrer_user_id
          FROM referrals WHERE id = $1 FOR UPDATE`,
       [found.id],
     );
     const row = locked[0];
     if (!row) return null;
+    if (row.referrer_user_id !== null) {
+      await lockReferrer(client, row.referrer_user_id);
+    }
 
     if (row.state === "converted" || row.state === "pending_payout") {
       const moved = await transition(client, found.id, {
@@ -568,7 +581,7 @@ export async function reverseReferralForCharge(
     }
     if (row.state !== "paid") return null;
 
-    const amount =
+    let amount =
       row.stripe_customer_id && row.remaining > 0
         ? Math.min(
             row.remaining,
@@ -585,13 +598,16 @@ export async function reverseReferralForCharge(
     });
     if (moved !== "moved") return null;
     if (amount > 0 && row.stripe_customer_id) {
-      await moveBalance(
-        stripe,
-        row.stripe_customer_id,
-        found.id,
-        "clawback",
-        amount,
-      );
+      // A retry after a lost commit finds the earlier claw-back; record that.
+      amount = (
+        await moveBalance(
+          stripe,
+          row.stripe_customer_id,
+          found.id,
+          "clawback",
+          amount,
+        )
+      ).amount;
     }
     await client.query(
       `UPDATE referrals

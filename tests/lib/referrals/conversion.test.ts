@@ -363,6 +363,13 @@ describe("convertReferralForInvoice", () => {
     },
   );
 
+  it("leaves the row in signed_up when the subscription's plan is unknown", async () => {
+    await expect(
+      convert(fakeStripe({ productId: "not_a_plan" })),
+    ).rejects.toThrow(/no known plan/);
+    expect(ledger.transition).not.toHaveBeenCalled();
+  });
+
   it("rejects a reward of nothing as nothing_paid", async () => {
     settings.values.rewardPercent = 0;
     await convert();
