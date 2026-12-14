@@ -251,10 +251,13 @@ async function payOne(
     year_count: number;
     lifetime_cents: number;
   }>(
-    `SELECT count(*) FILTER (WHERE paid_at > now() - interval '365 days')::int AS year_count,
-            COALESCE(sum(reward_cents), 0)::int AS lifetime_cents
+    // Every reward ever paid out, reversed ones included, at what the referrer
+    // kept: a reversal after the credit was spent claws back less than it paid.
+    `SELECT count(*) FILTER (WHERE paid_at > now() - interval '365 days'
+                               AND reward_cents > clawback_cents)::int AS year_count,
+            COALESCE(sum(reward_cents - clawback_cents), 0)::int AS lifetime_cents
        FROM referrals
-      WHERE referrer_user_id = $1 AND state = 'paid'`,
+      WHERE referrer_user_id = $1 AND paid_at IS NOT NULL`,
     [referrerId],
   );
   const { year_count, lifetime_cents } = totals[0] ?? {

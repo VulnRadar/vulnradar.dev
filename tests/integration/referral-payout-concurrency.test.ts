@@ -102,6 +102,53 @@ describeIntegration("referrals: concurrent payouts and conversions", () => {
     expect(reasons).toEqual([{ reason: "cap_reached" }]);
   });
 
+  it("counts a reward reversed after it was spent toward the yearly cap", async () => {
+    const referrer = await createUser();
+    const customer = unique("cus");
+    await pool.query("UPDATE users SET stripe_customer_id = $1 WHERE id = $2", [
+      customer,
+      referrer.id,
+    ]);
+    for (let i = 0; i < 11; i++) {
+      await insertReferralRow(referrer.id, null, {
+        state: "paid",
+        reward_cents: 250,
+        paid_at: new Date(),
+        stripe_customer_id: customer,
+      });
+    }
+    // Refunded after the referrer spent part of it: 100 came back, 150 kept.
+    await insertReferralRow(referrer.id, null, {
+      state: "reversed",
+      reward_cents: 250,
+      clawback_cents: 100,
+      paid_at: new Date(),
+      stripe_customer_id: customer,
+    });
+    // Fully clawed back: the referrer kept nothing, so it does not count.
+    await insertReferralRow(referrer.id, null, {
+      state: "reversed",
+      reward_cents: 250,
+      clawback_cents: 250,
+      paid_at: new Date(),
+      stripe_customer_id: customer,
+    });
+    const due = await insertReferralRow(referrer.id, null, {
+      state: "pending_payout",
+      reward_cents: 250,
+      payout_due_at: new Date(Date.now() - 60_000),
+    });
+
+    await runPayoutPass(referralStripe as never);
+
+    const { rows } = await pool.query<{ reason: string }>(
+      "SELECT reason FROM referral_events WHERE referral_id = $1 AND to_state = 'rejected'",
+      [due],
+    );
+    expect(rows).toEqual([{ reason: "cap_reached" }]);
+    expect(stripeState.txns).toEqual([]);
+  });
+
   it("converts once when two payments for one referee arrive at the same moment", async () => {
     const pair = await referralPair();
     const first = paidInvoice(pair.customerId);
