@@ -180,6 +180,24 @@ describe("eventSentence", () => {
     );
   });
 
+  it("reads an expiry as expired credit, not a hold", () => {
+    expect(
+      eventSentence(
+        event({
+          fromState: "paid",
+          toState: "paid",
+          reason: "credit_expired",
+          amountCents: 300,
+        }),
+      ),
+    ).toBe("$3.00 of unspent credit expired. By VulnRadar.");
+    expect(
+      eventSentence(
+        event({ fromState: "paid", toState: "paid", reason: "credit_expired" }),
+      ),
+    ).toBe("Credit expired, none was left to remove. By VulnRadar.");
+  });
+
   it("falls back to the code for a reason this build does not know", () => {
     expect(
       eventSentence(

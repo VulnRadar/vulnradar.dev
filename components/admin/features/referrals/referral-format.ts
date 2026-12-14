@@ -62,7 +62,12 @@ export function eventSentence(event: ReferralEventRow): string {
       ? formatCents(event.amountCents)
       : null;
   let what: string;
-  if (event.fromState !== null && event.fromState === event.toState) {
+  if (event.reason === "credit_expired") {
+    // The expiry pass records paid to paid, which is not a hold.
+    what = amount
+      ? `${amount} of unspent credit expired`
+      : "Credit expired, none was left to remove";
+  } else if (event.fromState !== null && event.fromState === event.toState) {
     // setHold() writes the state it found on both sides, and a release
     // carries the reason hold_released.
     what =
