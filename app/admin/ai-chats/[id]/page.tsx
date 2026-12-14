@@ -272,7 +272,10 @@ export default function AdminConversationPage({ params }: PageProps) {
 
       {!loading && detail && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl border border-border/50 bg-card/50">
+          <div
+            data-skeleton-section="user"
+            className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl border border-border/50 bg-card/50"
+          >
             <div className="flex items-center gap-3 flex-1 min-w-0">
               {detail.userId ? (
                 <UserAvatar
@@ -336,7 +339,7 @@ export default function AdminConversationPage({ params }: PageProps) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div data-skeleton-section="messages" className="flex flex-col gap-3">
             {detail.messages.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-12">
                 This conversation has no stored messages.

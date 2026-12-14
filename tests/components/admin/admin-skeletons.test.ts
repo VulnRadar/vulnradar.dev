@@ -200,6 +200,10 @@ describe("the standalone skeletons", () => {
     const html = render(createElement(ConversationSkeleton));
     expect(html.startsWith('<div role="status" aria-busy="true"')).toBe(true);
     expect(sectionNames(html)).toEqual(["user", "messages"]);
+    expect(sectionNames(read("app/admin/ai-chats/[id]/page.tsx"))).toEqual([
+      "user",
+      "messages",
+    ]);
     expect(html).not.toMatch(/(?<!motion-safe:)animate-pulse/);
   });
 
