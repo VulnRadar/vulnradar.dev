@@ -126,6 +126,8 @@
     "perMonth": "{price}/mes",
     "discount": "Descuento anual ({percent})",
     "discountIncluded": "Incluido",
+    "referralDiscount": "Descuento por recomendación, solo en este primer pago",
+    "referralDiscountAmount": "-{price}",
     "effectiveMonthly": "{price}/mes efectivo",
     "billedMonthly": "Facturación mensual",
     "renewsYearly": "Se renueva cada año por {price} hasta que canceles. Sin prueba y sin cuota de alta aparte.",

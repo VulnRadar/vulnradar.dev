@@ -23,6 +23,7 @@ import { useFormatters } from "@/lib/i18n/hooks";
 import { CheckoutShell } from "@/components/billing/checkout-shell";
 import { PaymentFormSkeleton } from "@/components/billing/checkout-status";
 import { CheckoutMessage } from "@/components/billing/checkout-message";
+import { previewReferralDiscount } from "@/app/actions/stripe";
 
 export default function CheckoutPage({
   params,
@@ -38,6 +39,7 @@ export default function CheckoutPage({
   const [hasActiveSubscription, setHasActiveSubscription] = useState(false);
   const [isStaffAccount, setIsStaffAccount] = useState(false);
   const [checkoutComplete, setCheckoutComplete] = useState(false);
+  const [discountCents, setDiscountCents] = useState(0);
 
   const product = PRODUCTS.find((p) => p.id === productId);
   const planId = product ? getPlanFromProductId(product.id) : null;
@@ -68,6 +70,12 @@ export default function CheckoutPage({
   const yearlyDiscount =
     isYearly && plan ? 1 - monthlyPrice / (plan.priceInCents / 100) / 12 : 0;
   const planNameOf = (id: string) => PLANS.find((p) => p.id === id)?.name ?? id;
+  // The server only ever offers a referral discount on a new subscription, so
+  // it never applies to the switch panel an active subscriber sees.
+  const referralCents = hasActiveSubscription ? 0 : discountCents;
+  const dueTodayCents = product
+    ? Math.max(0, product.priceInCents - referralCents)
+    : 0;
 
   useEffect(() => {
     // An unknown productId is knowable synchronously from PRODUCTS -- the
@@ -77,7 +85,14 @@ export default function CheckoutPage({
 
     async function checkAuth() {
       try {
-        const meRes = await fetch(API.AUTH.ME);
+        // Asked alongside the session, so the form mounts once with the
+        // amount the first invoice will actually be. Any failure is no
+        // discount, which is also what the server would charge.
+        const [meRes, referral] = await Promise.all([
+          fetch(API.AUTH.ME),
+          previewReferralDiscount(productId).catch(() => null),
+        ]);
+        setDiscountCents(referral?.discountCents ?? 0);
         if (!meRes.ok) {
           router.push(`${ROUTES.LOGIN}?redirect=/checkout/${productId}`);
           return;
@@ -264,6 +279,16 @@ export default function CheckoutPage({
                       <span>{t("checkout.discountIncluded")}</span>
                     </div>
                   )}
+                  {referralCents > 0 && (
+                    <div className="flex justify-between gap-3 text-[hsl(var(--success))]">
+                      <span>{t("checkout.referralDiscount")}</span>
+                      <span className="font-medium tabular-nums">
+                        {t("checkout.referralDiscountAmount", {
+                          price: price(referralCents),
+                        })}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <Separator className="my-4" />
@@ -272,7 +297,7 @@ export default function CheckoutPage({
                   <span className="font-semibold">{t("totalToday")}</span>
                   <div className="text-right">
                     <span className="text-2xl font-semibold tabular-nums">
-                      {price(Math.round(monthlyPrice * 100))}
+                      {price(dueTodayCents)}
                     </span>
                     <p className="text-xs text-muted-foreground">
                       {isYearly
@@ -342,7 +367,7 @@ export default function CheckoutPage({
                 <StripeCheckout
                   productId={productId}
                   planName={plan.name}
-                  amountCents={product.priceInCents}
+                  amountCents={dueTodayCents}
                   hasActiveSubscription={hasActiveSubscription}
                   onSuccess={() => setCheckoutComplete(true)}
                 />

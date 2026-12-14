@@ -126,6 +126,8 @@
     "perMonth": "{price}/月",
     "discount": "年払い割引({percent}オフ)",
     "discountIncluded": "適用済み",
+    "referralDiscount": "紹介割引(この初回のお支払いのみ)",
+    "referralDiscountAmount": "-{price}",
     "effectiveMonthly": "月あたり{price}",
     "billedMonthly": "毎月請求",
     "renewsYearly": "解約するまで毎年{price}で更新されます。無料トライアルも、別途の初期費用もありません。",

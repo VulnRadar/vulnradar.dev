@@ -126,6 +126,8 @@
     "perMonth": "{price}/mo",
     "discount": "Annual discount ({percent} off)",
     "discountIncluded": "Included",
+    "referralDiscount": "Referral discount, this first payment only",
+    "referralDiscountAmount": "-{price}",
     "effectiveMonthly": "{price}/mo effective",
     "billedMonthly": "Billed monthly",
     "renewsYearly": "Renews every year at {price} until you cancel. No trial, no separate setup fee.",

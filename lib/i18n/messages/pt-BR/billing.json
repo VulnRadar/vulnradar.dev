@@ -126,6 +126,8 @@
     "perMonth": "{price}/mês",
     "discount": "Desconto anual ({percent})",
     "discountIncluded": "Incluído",
+    "referralDiscount": "Desconto de indicação, só neste primeiro pagamento",
+    "referralDiscountAmount": "-{price}",
     "effectiveMonthly": "{price}/mês efetivo",
     "billedMonthly": "Cobrado mensalmente",
     "renewsYearly": "Renova todo ano por {price} até você cancelar. Sem período de teste e sem taxa de adesão à parte.",

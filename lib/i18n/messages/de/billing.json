@@ -126,6 +126,8 @@
     "perMonth": "{price}/Monat",
     "discount": "Jahresrabatt ({percent})",
     "discountIncluded": "Inklusive",
+    "referralDiscount": "Empfehlungsrabatt, nur auf diese erste Zahlung",
+    "referralDiscountAmount": "-{price}",
     "effectiveMonthly": "effektiv {price}/Monat",
     "billedMonthly": "Monatliche Abrechnung",
     "renewsYearly": "Verlängert sich jedes Jahr für {price}, bis du kündigst. Keine Testphase, keine separate Einrichtungsgebühr.",

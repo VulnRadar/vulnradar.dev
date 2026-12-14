@@ -126,6 +126,8 @@
     "perMonth": "{price}/mois",
     "discount": "Remise annuelle ({percent})",
     "discountIncluded": "Incluse",
+    "referralDiscount": "Remise de parrainage, sur ce premier paiement uniquement",
+    "referralDiscountAmount": "-{price}",
     "effectiveMonthly": "{price}/mois en équivalent",
     "billedMonthly": "Facturé chaque mois",
     "renewsYearly": "Se renouvelle chaque année à {price} jusqu’à résiliation. Sans essai et sans frais de mise en service.",
