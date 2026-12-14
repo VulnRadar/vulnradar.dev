@@ -38,13 +38,17 @@ function inGerman() {
 
 const PREFS = { email_scan_complete: true, email_product_updates: false };
 
-function stubServer(failBulk: boolean) {
+function stubServer(failBulk: boolean, referralsOn = true) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (_url: string, init?: RequestInit) => {
       if (!init?.method) {
         return new Response(
-          JSON.stringify({ email: "a***@example.com", prefs: PREFS }),
+          JSON.stringify({
+            email: "a***@example.com",
+            prefs: PREFS,
+            referralsOn,
+          }),
         );
       }
       return failBulk
@@ -95,6 +99,17 @@ describe("/unsubscribe in German", () => {
       screen.getByRole("button", { name: de.unsubscribeAll }),
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain("Scan finished");
+  });
+
+  it("leaves out the referral sign-ups row while the program is off", async () => {
+    stubServer(false, false);
+    inGerman();
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("a***@example.com"),
+    );
+    const prefs = de.prefs as unknown as Record<string, { label: string }>;
+    expect(screen.queryByText(prefs.email_referrals.label)).toBeNull();
+    expect(screen.getByText(prefs.email_reminders.label)).toBeTruthy();
   });
 
   it("explains a failed unsubscribe in German, not with the API's sentence", async () => {

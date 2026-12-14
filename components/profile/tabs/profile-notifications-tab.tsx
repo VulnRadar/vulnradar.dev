@@ -14,7 +14,8 @@ import {
 } from "@/lib/notifications/columns";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { InfoHint } from "@/components/shared/info-hint";
-import { API, BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
+import { useReferralStatus } from "@/components/referrals/use-referral-status";
+import { BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
 import {
   SettingRow,
@@ -129,20 +130,9 @@ export function ProfileNotificationsTab({
   // The referral sign-ups switch is drawn only while the program runs. The
   // member's referrals route answers 404 whenever it does not (billing off,
   // or REFERRALS_ENABLED off), so its answer is the program's state, and a
-  // build without billing never asks.
-  const [referralsOn, setReferralsOn] = useState(false);
-  useEffect(() => {
-    if (!BILLING_ENABLED) return;
-    let live = true;
-    fetch(API.REFERRALS)
-      .then((res) => {
-        if (live && res.ok) setReferralsOn(true);
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
+  // build without billing never asks. The same shared read the page makes.
+  const referralsOn =
+    useReferralStatus(BILLING_ENABLED).status.kind === "ready";
 
   // null means "we do not know", not "everything is on". The parent only
   // calls setNotifPrefs when the GET succeeded, so falling back to the

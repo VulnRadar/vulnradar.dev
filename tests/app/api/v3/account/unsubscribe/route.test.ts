@@ -12,6 +12,11 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
+const program = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/referrals/program", () => ({
+  isReferralProgramOn: async () => program.on,
+}));
+
 const { GET, POST } = await import("@/app/api/v3/account/unsubscribe/route");
 
 // The token column is a UUID, so a token has to look like one to be looked up.
@@ -28,6 +33,7 @@ const SECURITY_COLUMNS = [
 ];
 
 beforeEach(() => {
+  program.on = false;
   mockQuery.mockReset();
 });
 
@@ -82,6 +88,19 @@ describe("GET /api/v3/account/unsubscribe", () => {
     // Columns never explicitly stored still fall back to the default (true).
     expect(json.prefs.email_webhooks).toBe(true);
   });
+
+  it.each([true, false])(
+    "says whether the referral program runs (%s), for the sign-ups row",
+    async (on) => {
+      program.on = on;
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ id: 5, email: "someone@example.com" }],
+      });
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      const json = await (await GET(req(`?token=${GOOD}`))).json();
+      expect(json.referralsOn).toBe(on);
+    },
+  );
 
   it.each([
     ["someone@example.com", "so***@example.com"],

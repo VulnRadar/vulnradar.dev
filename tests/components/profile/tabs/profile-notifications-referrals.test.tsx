@@ -24,7 +24,15 @@ import { DEFAULT_PREFERENCES } from "@/lib/notifications/columns";
 type Props = ComponentProps<typeof ProfileNotificationsTab>;
 
 function mount(status: number) {
-  const fetchMock = vi.fn(async () => new Response("{}", { status }));
+  const answer = {
+    eligible: true,
+    joined: false,
+    termsVersion: "1",
+    stats: {},
+  };
+  const fetchMock = vi.fn(
+    async () => new Response(JSON.stringify(answer), { status }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   const props = {
     setPendingChanges: () => undefined,
@@ -47,6 +55,14 @@ describe("the referral sign-ups switch", () => {
       await screen.findByRole("switch", { name: "Referral sign-ups" }),
     ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(API.REFERRALS);
+  });
+
+  it("asks the referrals route once", async () => {
+    const fetchMock = mount(200);
+    await screen.findByRole("switch", { name: "Referral sign-ups" });
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url === API.REFERRALS),
+    ).toHaveLength(1);
   });
 
   it("stays out while the program is off", async () => {

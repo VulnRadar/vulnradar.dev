@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/database/db";
 import { withErrorHandling } from "@/lib/api/api-utils";
+import { isReferralProgramOn } from "@/lib/referrals/program";
 import {
   DEFAULT_PREFERENCES,
   UNSUBSCRIBABLE_COLUMNS,
@@ -71,7 +72,14 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
     ]),
   );
 
-  return NextResponse.json({ email: redactEmail(email), prefs });
+  // Whether the referral sign-ups row means anything: the page cannot ask the
+  // member-only referrals route, and a compiled-in switch says nothing about
+  // REFERRALS_ENABLED.
+  return NextResponse.json({
+    email: redactEmail(email),
+    prefs,
+    referralsOn: await isReferralProgramOn(),
+  });
 });
 
 // POST: turn off one category, update several, or unsubscribe from all.

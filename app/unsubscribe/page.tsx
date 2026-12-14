@@ -46,6 +46,7 @@ function UnsubscribeContent() {
   const [invalid, setInvalid] = useState(false);
   const [email, setEmail] = useState("");
   const [prefs, setPrefs] = useState<EmailPrefs | null>(null);
+  const [referralsOn, setReferralsOn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [unsubscribedAll, setUnsubscribedAll] = useState(false);
@@ -69,8 +70,13 @@ function UnsubscribeContent() {
           setInvalid(true);
           return;
         }
-        const data = (await res.json()) as { email: string; prefs: EmailPrefs };
+        const data = (await res.json()) as {
+          email: string;
+          prefs: EmailPrefs;
+          referralsOn?: boolean;
+        };
         setEmail(data.email);
+        setReferralsOn(data.referralsOn === true);
         setPrefs(data.prefs);
         serverPrefsRef.current = data.prefs;
       })
@@ -231,37 +237,42 @@ function UnsubscribeContent() {
                   {t(GROUP_WORDS[group.label])}
                 </p>
                 <div className="divide-y divide-border/40 rounded-lg border border-border/50 overflow-hidden">
-                  {group.rows.map(({ key }) => (
-                    // The Switch itself is a 24px-tall target with the row's
-                    // padding outside its hit area, which is well under the 44px
-                    // touch minimum. The whole row is the target now, and the
-                    // Switch stops swallowing pointer events so the two cannot
-                    // both fire; it stays focusable, so Tab plus Space still works.
-                    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the Switch inside is the keyboard control; the row only widens the pointer target
-                    <div
-                      key={key}
-                      onClick={() => {
-                        if (!saving) handleToggle(key, !(prefs?.[key] ?? true));
-                      }}
-                      className="flex items-start justify-between gap-4 px-4 py-3.5 bg-card/30 cursor-pointer transition-colors hover:bg-card/60"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground">
-                          {t(`prefs.${key}.label`)}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                          {t(`prefs.${key}.description`, { app: APP_NAME })}
-                        </p>
+                  {group.rows
+                    .filter(
+                      ({ key }) => key !== "email_referrals" || referralsOn,
+                    )
+                    .map(({ key }) => (
+                      // The Switch itself is a 24px-tall target with the row's
+                      // padding outside its hit area, which is well under the 44px
+                      // touch minimum. The whole row is the target now, and the
+                      // Switch stops swallowing pointer events so the two cannot
+                      // both fire; it stays focusable, so Tab plus Space still works.
+                      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the Switch inside is the keyboard control; the row only widens the pointer target
+                      <div
+                        key={key}
+                        onClick={() => {
+                          if (!saving)
+                            handleToggle(key, !(prefs?.[key] ?? true));
+                        }}
+                        className="flex items-start justify-between gap-4 px-4 py-3.5 bg-card/30 cursor-pointer transition-colors hover:bg-card/60"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-foreground">
+                            {t(`prefs.${key}.label`)}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                            {t(`prefs.${key}.description`, { app: APP_NAME })}
+                          </p>
+                        </div>
+                        <Switch
+                          checked={prefs?.[key] ?? true}
+                          onCheckedChange={(val) => handleToggle(key, val)}
+                          disabled={saving}
+                          aria-label={t(`prefs.${key}.label`)}
+                          className="shrink-0 mt-0.5 pointer-events-none"
+                        />
                       </div>
-                      <Switch
-                        checked={prefs?.[key] ?? true}
-                        onCheckedChange={(val) => handleToggle(key, val)}
-                        disabled={saving}
-                        aria-label={t(`prefs.${key}.label`)}
-                        className="shrink-0 mt-0.5 pointer-events-none"
-                      />
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </div>
             ))}
