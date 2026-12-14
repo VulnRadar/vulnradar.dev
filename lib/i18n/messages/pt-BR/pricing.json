@@ -114,7 +114,8 @@
     "trial": {
       "q": "Há período de teste nos planos pagos?",
       "a": "Não, porque o plano grátis é o teste. {scans} escaneamentos por dia com histórico ilimitado, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite.",
-      "aDays": "Não, porque o plano grátis é o teste. {scans} escaneamentos por dia com {days} dias de histórico, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite."
+      "aDays": "Não, porque o plano grátis é o teste. {scans} escaneamentos por dia com {days} dias de histórico, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite.",
+      "aOn": "Sim: um teste grátis de {trialDays} dias em qualquer plano pago, um por pessoa. É preciso um cartão para começar, e nada é cobrado se você cancelar antes do fim. O plano grátis continua grátis, com {scans} escaneamentos por dia e sem cartão."
     },
     "switching": {
       "q": "O que acontece se eu trocar de plano no meio do mês?",

@@ -11,6 +11,7 @@ import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { PricingCards, type Plan } from "@/components/pricing/pricing-cards";
 import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 import { PLANS } from "@/lib/billing/catalog";
+import { PricingFaq } from "@/components/pricing/pricing-faq";
 
 type Locale = "en" | "de";
 
@@ -144,5 +145,17 @@ describe("the trial on /pricing", () => {
     expect(out).toContain(escaped(de.trialLine.replace("{days}", "7")));
     expect(out).toContain(de.startTrial.replace("{days}", "7"));
     expect(out).not.toContain("free trial");
+  });
+});
+
+describe("the trial question in the pricing FAQ", () => {
+  it("answers yes with the trial length while a trial is offered", () => {
+    const out = html(<PricingFaq trialDays={7} />);
+    expect(out).toContain("Yes: a 7-day free trial on any paid plan");
+    expect(out).not.toContain("the free tier is the trial");
+  });
+
+  it("keeps the no answer when there is no offer", () => {
+    expect(html(<PricingFaq />)).toContain("the free tier is the trial");
   });
 });

@@ -114,7 +114,8 @@
     "trial": {
       "q": "¿Hay prueba en los planes de pago?",
       "a": "No, porque el nivel gratuito es la prueba. {scans} análisis al día con historial ilimitado, sin tarjeta, durante el tiempo que quieras. Mejora cuando llegues al límite.",
-      "aDays": "No, porque el nivel gratuito es la prueba. {scans} análisis al día con {days} días de historial, sin tarjeta, durante el tiempo que quieras. Mejora cuando llegues al límite."
+      "aDays": "No, porque el nivel gratuito es la prueba. {scans} análisis al día con {days} días de historial, sin tarjeta, durante el tiempo que quieras. Mejora cuando llegues al límite.",
+      "aOn": "Sí: una prueba gratuita de {trialDays} días en cualquier plan de pago, una por persona. Para empezarla hace falta una tarjeta, y no se cobra nada si cancelas antes de que termine. El nivel gratuito sigue siendo gratis, con {scans} análisis al día y sin tarjeta."
     },
     "switching": {
       "q": "¿Qué pasa si cambio de plan a mitad de mes?",

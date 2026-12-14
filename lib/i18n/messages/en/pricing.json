@@ -114,7 +114,8 @@
     "trial": {
       "q": "Is there a trial on the paid plans?",
       "a": "No, because the free tier is the trial. {scans} scans a day with unlimited history, no card, for as long as you want. Upgrade when you hit the ceiling.",
-      "aDays": "No, because the free tier is the trial. {scans} scans a day with {days}-day history, no card, for as long as you want. Upgrade when you hit the ceiling."
+      "aDays": "No, because the free tier is the trial. {scans} scans a day with {days}-day history, no card, for as long as you want. Upgrade when you hit the ceiling.",
+      "aOn": "Yes: a {trialDays}-day free trial on any paid plan, one per person. A card is needed to start it, and nothing is charged if you cancel before it ends. The free tier stays free as well, with {scans} scans a day and no card."
     },
     "switching": {
       "q": "What happens if I switch plans mid-month?",

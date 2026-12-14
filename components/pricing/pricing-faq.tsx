@@ -26,8 +26,9 @@ export const PRICING_FAQ_IDS = [
 type FaqId = (typeof PRICING_FAQ_IDS)[number];
 
 /** Two answers read the retention config, so they have a version per case. */
-function answerKey(id: FaqId): string {
+function answerKey(id: FaqId, trialDays?: number): string {
   const forever = FREE_RETENTION === -1;
+  if (id === "trial" && trialDays) return "faq.trial.aOn";
   if (id === "trial") return forever ? "faq.trial.a" : "faq.trial.aDays";
   if (id === "downgrade") {
     return forever ? "faq.downgrade.a" : "faq.downgrade.aDays";
@@ -35,7 +36,12 @@ function answerKey(id: FaqId): string {
   return `faq.${id}.a`;
 }
 
-export function PricingFaq() {
+/**
+ * `trialDays` is the trial the page was offered. shortcut: a member the
+ * server refuses a trial gets no offer and so reads the "No" answer even with
+ * trials on; give the FAQ the program switch on its own if that confuses.
+ */
+export function PricingFaq({ trialDays }: { trialDays?: number } = {}) {
   const t = useTranslations("pricing");
   return (
     // The page surface again, between the alt table above and the contrast CTA
@@ -65,10 +71,11 @@ export function PricingFaq() {
                   />
                 </summary>
                 <p className="max-w-[68ch] pb-4 text-sm leading-relaxed text-muted-foreground">
-                  {t(answerKey(id), {
+                  {t(answerKey(id, trialDays), {
                     app: APP_NAME,
                     scans: FREE_SCANS,
                     days: FREE_RETENTION,
+                    trialDays: trialDays ?? 0,
                   })}
                 </p>
               </details>

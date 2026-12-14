@@ -315,7 +315,7 @@ export default function PricingPage() {
         selectedPlanId={selectedPlanId}
         onSelectPlan={setSelectedPlanId}
       />
-      <PricingFaq />
+      <PricingFaq trialDays={trial?.days} />
       <PricingCta isLoggedIn={isLoggedIn} />
     </PublicPageShell>
   );

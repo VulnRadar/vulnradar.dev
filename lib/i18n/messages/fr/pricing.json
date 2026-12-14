@@ -114,7 +114,8 @@
     "trial": {
       "q": "Y a-t-il un essai pour les forfaits payants ?",
       "a": "Non, car l'offre gratuite est l'essai. {scans} analyses par jour avec un historique illimité, sans carte, aussi longtemps que vous voulez. Passez à un forfait quand vous atteignez la limite.",
-      "aDays": "Non, car l'offre gratuite est l'essai. {scans} analyses par jour avec {days} jours d'historique, sans carte, aussi longtemps que vous voulez. Passez à un forfait quand vous atteignez la limite."
+      "aDays": "Non, car l'offre gratuite est l'essai. {scans} analyses par jour avec {days} jours d'historique, sans carte, aussi longtemps que vous voulez. Passez à un forfait quand vous atteignez la limite.",
+      "aOn": "Oui : un essai gratuit de {trialDays} jours sur chaque forfait payant, un par personne. Une carte est nécessaire pour le démarrer, et rien n'est débité si vous résiliez avant la fin. L'offre gratuite reste gratuite, avec {scans} analyses par jour et sans carte."
     },
     "switching": {
       "q": "Que se passe-t-il si je change de forfait en cours de mois ?",

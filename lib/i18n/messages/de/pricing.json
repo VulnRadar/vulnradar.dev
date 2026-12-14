@@ -114,7 +114,8 @@
     "trial": {
       "q": "Gibt es eine Testphase für die Bezahltarife?",
       "a": "Nein, denn der kostenlose Tarif ist die Testphase. {scans} Scans pro Tag mit unbegrenztem Verlauf, ohne Karte, so lange du willst. Upgrade, wenn du an die Grenze stößt.",
-      "aDays": "Nein, denn der kostenlose Tarif ist die Testphase. {scans} Scans pro Tag mit {days} Tagen Verlauf, ohne Karte, so lange du willst. Upgrade, wenn du an die Grenze stößt."
+      "aDays": "Nein, denn der kostenlose Tarif ist die Testphase. {scans} Scans pro Tag mit {days} Tagen Verlauf, ohne Karte, so lange du willst. Upgrade, wenn du an die Grenze stößt.",
+      "aOn": "Ja: {trialDays} Tage kostenlos auf jedem Bezahltarif, einmal pro Person. Zum Start ist eine Karte nötig, und wenn du vor dem Ende kündigst, wird nichts abgebucht. Der kostenlose Tarif bleibt außerdem kostenlos, mit {scans} Scans pro Tag und ohne Karte."
     },
     "switching": {
       "q": "Was passiert, wenn ich mitten im Monat den Tarif wechsle?",
