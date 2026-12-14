@@ -15,22 +15,28 @@ import { ROOT, countByFile, ratchet } from "./_source-files";
  * Words that arrive through t() or getTranslations() are calls, not literals,
  * so they never count.
  *
- * tests/repo/no-hardcoded-ui-english.baseline.json records today's count per
- * file. A file whose count rises fails. A file whose count fell is printed and
- * does not fail, so the wave 8f3 clusters that translate a surface never edit
- * the baseline; i18n-coverage-lock (wave 8g) sets it to zero. To rewrite it:
+ * Every file that is not excluded below must be at zero. The baseline lists
+ * only the files that are not yet, each with its count and a one-line reason
+ * that says why it is still English. A file above its recorded count fails, a
+ * file below it fails too (lower the number, or delete the entry at zero), and
+ * a file that is not in the baseline starts at zero, so a new page cannot ship
+ * English-only. To rewrite the counts after translating a surface (reasons are
+ * kept, a new entry gets an empty one that the test then asks you to fill):
  *
  *   UPDATE_I18N_BASELINE=1 npx vitest run tests/repo/no-hardcoded-ui-english.test.ts
  *
  * Not counted on purpose (see lib/i18n/README.md, "What stays English in 4.0"):
  * the admin and staff pages, /docs, the /checks pages, /alternatives, the
- * changelog entries, the dev pages and the root error boundary (it cannot
- * assume the providers loaded).
+ * changelog entries, the legal texts, the dev pages, the social card renderer
+ * (a URL's head and image never change with the reader's language) and the
+ * root error boundary (it cannot assume the providers loaded).
  */
 const BASELINE_FILE = path.join(
   ROOT,
   "tests/repo/no-hardcoded-ui-english.baseline.json",
 );
+
+type Entry = { count: number; reason: string };
 
 const EXCLUDED = [
   "app/admin/",
@@ -40,6 +46,8 @@ const EXCLUDED = [
   "app/docs/",
   "components/docs/",
   "app/checks/",
+  "app/legal/",
+  "app/_og/",
   "app/alternatives/",
   "app/changelog/",
   "components/changelog/",
@@ -246,17 +254,35 @@ describe("hard-coded English on translated surfaces", () => {
       : countEnglish(src, file),
   );
 
+  const read = () =>
+    JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as Record<string, Entry>;
+
   if (process.env.UPDATE_I18N_BASELINE === "1") {
+    const kept = read();
     writeFileSync(
       BASELINE_FILE,
-      `${JSON.stringify(Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1))), null, 2)}\n`,
+      `${JSON.stringify(
+        Object.fromEntries(
+          Object.entries(counts)
+            .filter(([, count]) => count > 0)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(([file, count]) => [
+              file,
+              { count, reason: kept[file]?.reason ?? "" },
+            ]),
+        ),
+        null,
+        2,
+      )}\n`,
     );
   }
-  const baseline = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as Record<
-    string,
-    number
-  >;
-  const { over, stale } = ratchet(counts, baseline);
+  const baseline = read();
+  const { over, stale } = ratchet(
+    counts,
+    Object.fromEntries(
+      Object.entries(baseline).map(([file, entry]) => [file, entry.count]),
+    ),
+  );
 
   it("finds English where there is some", () => {
     // Guards the walk: a moved folder or a broken parser would count nothing
@@ -269,20 +295,26 @@ describe("hard-coded English on translated surfaces", () => {
     expect(Object.keys(admin).length).toBeGreaterThan(50);
   });
 
-  it("never grows a file past its recorded count", () => {
+  it("holds every file to zero unless the baseline records it", () => {
     expect(
       over,
       "move the words into lib/i18n/messages/<locale>/<namespace>.json and read them with t()",
     ).toEqual([]);
   });
 
-  it("lists the files that now have less (informational: never fails)", () => {
-    if (stale.length > 0) {
-      console.info(
-        `${stale.length} files have less hard-coded English than the baseline records:\n  ${stale.join("\n  ")}`,
-      );
-    }
-    expect(Array.isArray(stale)).toBe(true);
+  it("keeps the baseline at what the files hold today", () => {
+    expect(
+      stale,
+      "translated: lower the count, or delete the entry at zero (UPDATE_I18N_BASELINE=1)",
+    ).toEqual([]);
+  });
+
+  it("gives every remaining file a reason", () => {
+    expect(
+      Object.entries(baseline)
+        .filter(([, entry]) => entry.count < 1 || !entry.reason.trim())
+        .map(([file]) => file),
+    ).toEqual([]);
   });
 
   it("keeps excluded surfaces out of the baseline", () => {
