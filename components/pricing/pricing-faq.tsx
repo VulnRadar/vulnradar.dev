@@ -37,9 +37,9 @@ function answerKey(id: FaqId, trialDays?: number): string {
 }
 
 /**
- * `trialDays` is the trial the page was offered. shortcut: a member the
- * server refuses a trial gets no offer and so reads the "No" answer even with
- * trials on; give the FAQ the program switch on its own if that confuses.
+ * `trialDays` is the length of the trial program while it is on, whoever is
+ * looking: a member the server will not give one still reads that paid plans
+ * have a trial, because they do.
  */
 export function PricingFaq({ trialDays }: { trialDays?: number } = {}) {
   const t = useTranslations("pricing");

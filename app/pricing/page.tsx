@@ -25,6 +25,7 @@ import { PricingFaq } from "@/components/pricing/pricing-faq";
 import { PricingCta } from "@/components/pricing/pricing-cta";
 import { ReferralEntryLine } from "@/components/referrals/referral-entry-line";
 import { getTrialOffer } from "@/app/actions/trial";
+import type { TrialOffer } from "@/lib/billing/trial-offer";
 import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
@@ -194,7 +195,7 @@ export default function PricingPage() {
   // Asked of the server, never worked out here: who is eligible is a
   // database question (an earlier trial, an earlier payment, a gift). Any
   // failure leaves it null, which is the ordinary Subscribe buttons.
-  const [trial, setTrial] = useState<{ days: number } | null>(null);
+  const [trial, setTrial] = useState<TrialOffer | null>(null);
   useEffect(() => {
     if (!BILLING_ENABLED) return;
     let cancelled = false;
@@ -302,7 +303,7 @@ export default function PricingPage() {
         universal={universalCopy(t)}
         selectedPlanId={selectedPlanId}
         onSelectPlan={setSelectedPlanId}
-        trial={trial}
+        trial={trial?.eligible ? trial : null}
       />
 
       {isLoggedIn && (

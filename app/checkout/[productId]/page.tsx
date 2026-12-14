@@ -120,7 +120,7 @@ export default function CheckoutPage({
           getTrialOffer().catch(() => null),
         ]);
         setDiscountCents(referral?.discountCents ?? 0);
-        setTrialDays(offer?.days ?? null);
+        setTrialDays(offer?.eligible ? offer.days : null);
         if (!meRes.ok) {
           router.push(`${ROUTES.LOGIN}?redirect=/checkout/${productId}`);
           return;

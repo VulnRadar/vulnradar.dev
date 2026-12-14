@@ -2,7 +2,10 @@ import pool from "@/lib/database/db";
 import { BILLING_ENABLED } from "@/lib/config/constants";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { PRODUCTS, getPlanById, shortPlanName } from "@/lib/billing/catalog";
-import { checkTrialEligibility } from "@/lib/billing/trial-eligibility";
+import {
+  checkTrialEligibility,
+  isTrialProgramOn,
+} from "@/lib/billing/trial-eligibility";
 
 /**
  * What the trial screens (pricing, checkout, the dashboard notice) ask the
@@ -13,31 +16,29 @@ import { checkTrialEligibility } from "@/lib/billing/trial-eligibility";
 
 export interface TrialOffer {
   days: number;
+  /** Whether this visitor may start one. The program being on is the offer. */
+  eligible: boolean;
 }
 
 /**
- * The trial a visitor can be offered, or null for nothing to say. A signed-out
- * visitor is shown the offer whenever the program is on, because who they are
- * is not known yet and the server decides again at checkout. A member who is
- * not eligible (already trialled, has paid before, gifted, staff) gets null,
- * which is the normal Subscribe flow with no trial copy, and so does an
- * admin impersonating them, who could not start one either.
+ * The trial program as this visitor sees it, or null while it is off. `days`
+ * is what the program offers, so the pricing FAQ can say trials exist whoever
+ * is asking; `eligible` is what the card buttons and the checkout act on. A
+ * signed-out visitor is eligible whenever the program is on, because who they
+ * are is not known yet and the server decides again at checkout. A member who
+ * is not (already trialled, has paid before, gifted, staff) gets the normal
+ * Subscribe flow with no trial copy, and so does an admin impersonating them,
+ * who could not start one either.
  */
 export async function trialOfferFor(
   userId: number | null,
   impersonatedBy?: number,
 ): Promise<TrialOffer | null> {
-  if (!BILLING_ENABLED) return null;
-  const s = await getSettings(["BILLING_ENABLED", "TRIALS_ENABLED"]);
-  if (!s.BILLING_ENABLED || !s.TRIALS_ENABLED) return null;
-  if (userId !== null) {
-    const eligibility = await checkTrialEligibility({
-      userId,
-      impersonatedBy,
-    });
-    if (!eligibility.ok) return null;
-  }
-  return { days: await getSetting("TRIAL_DAYS") };
+  if (!(await isTrialProgramOn())) return null;
+  const eligible =
+    userId === null ||
+    (await checkTrialEligibility({ userId, impersonatedBy })).ok;
+  return { days: await getSetting("TRIAL_DAYS"), eligible };
 }
 
 export interface TrialNotice {

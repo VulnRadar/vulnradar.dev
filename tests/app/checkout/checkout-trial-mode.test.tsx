@@ -78,7 +78,7 @@ const me = (over: Record<string, unknown> = {}) =>
 
 beforeEach(() => {
   previewReferralDiscount.mockResolvedValue(null);
-  getTrialOffer.mockResolvedValue({ days: 7 });
+  getTrialOffer.mockResolvedValue({ days: 7, eligible: true });
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => me()),
@@ -140,6 +140,13 @@ describe("checkout in trial mode", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Start your subscription",
     );
+  });
+
+  it("is the ordinary paid checkout when the program is on but this member is not eligible", async () => {
+    getTrialOffer.mockResolvedValue({ days: 7, eligible: false });
+    await open();
+    expect(document.querySelector('[data-qa="paid-checkout"]')).not.toBeNull();
+    expect(screen.queryByText(/Today: \$0\.00/)).toBeNull();
   });
 
   it("is the ordinary paid checkout for an account that already subscribes", async () => {

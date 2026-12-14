@@ -13,6 +13,8 @@ vi.mock("@/lib/config/runtime-config", () => ({
 const checkTrialEligibility = vi.fn();
 vi.mock("@/lib/billing/trial-eligibility", () => ({
   checkTrialEligibility: (...args: unknown[]) => checkTrialEligibility(...args),
+  isTrialProgramOn: async () =>
+    Boolean(settings.BILLING_ENABLED && settings.TRIALS_ENABLED),
 }));
 
 vi.mock("@/lib/config/constants", async (importOriginal) => ({
@@ -36,37 +38,49 @@ beforeEach(() => {
 describe("trialOfferFor", () => {
   it("offers a signed-out visitor the configured days without asking who they are", async () => {
     settings.TRIAL_DAYS = 10;
-    await expect(trialOfferFor(null)).resolves.toEqual({ days: 10 });
+    await expect(trialOfferFor(null)).resolves.toEqual({
+      days: 10,
+      eligible: true,
+    });
     expect(checkTrialEligibility).not.toHaveBeenCalled();
   });
 
   it("offers an eligible member the trial", async () => {
     checkTrialEligibility.mockResolvedValue({ ok: true });
-    await expect(trialOfferFor(5)).resolves.toEqual({ days: 7 });
+    await expect(trialOfferFor(5)).resolves.toEqual({
+      days: 7,
+      eligible: true,
+    });
     expect(checkTrialEligibility).toHaveBeenCalledWith({ userId: 5 });
   });
 
-  it("asks with the impersonating admin, so an impersonation is never offered one", async () => {
+  it("asks with the impersonating admin, so an impersonation is never eligible", async () => {
     checkTrialEligibility.mockResolvedValue({
       ok: false,
       reason: "impersonating",
       message: "no",
     });
-    await expect(trialOfferFor(5, 1)).resolves.toBeNull();
+    await expect(trialOfferFor(5, 1)).resolves.toEqual({
+      days: 7,
+      eligible: false,
+    });
     expect(checkTrialEligibility).toHaveBeenCalledWith({
       userId: 5,
       impersonatedBy: 1,
     });
   });
 
-  it("offers an ineligible member nothing, whatever the reason", async () => {
+  it("still reports the program to an ineligible member, so the FAQ can say trials exist", async () => {
     for (const reason of ["used_account", "paid_before", "gifted", "staff"]) {
       checkTrialEligibility.mockResolvedValue({
         ok: false,
         reason,
         message: "no",
       });
-      await expect(trialOfferFor(5)).resolves.toBeNull();
+      await expect(trialOfferFor(5)).resolves.toEqual({
+        days: 7,
+        eligible: false,
+      });
     }
   });
 
