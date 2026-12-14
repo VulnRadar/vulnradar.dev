@@ -559,7 +559,6 @@ const COMPONENT_PAIRS: Pair[] = [
  * primitives and the admin shape table are what pictures are made from.
  */
 const NOT_A_PAIR: Record<string, string> = {
-  "components/ui/skeleton.tsx": "the block primitive itself",
   "components/admin/shared/panel-skeleton.tsx":
     "the admin shape table, checked panel by panel in skeleton-invariants",
   "components/admin/ai-chats/conversation-skeleton.tsx":

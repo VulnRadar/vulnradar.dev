@@ -388,9 +388,10 @@ describe("admin placeholders draw what the panel draws", () => {
   });
 
   it("nothing in the admin panel pulses through a reduced-motion setting", () => {
-    // Every placeholder goes through components/ui/skeleton.tsx, which pairs
-    // animate-pulse with motion-reduce:animate-none. A hand-rolled one does
-    // not, and the email preview's 600px block was exactly that.
+    // Every placeholder goes through SkeletonBlock in
+    // components/shared/skeleton, which pulses only under motion-safe. A
+    // hand-rolled one does not, and the email preview's 600px block was
+    // exactly that.
     const offenders = ADMIN_FILES.filter((file) =>
       [...code(file).matchAll(/animate-pulse/g)].some((m) => {
         const line = code(file).slice(
@@ -499,10 +500,7 @@ describe("a skeleton does not pulse through a reduced-motion setting", () => {
   // screen with them. Under prefers-reduced-motion every block is a static tint.
   // The one block that animates is the primitive, so this pins its class, and
   // then pins that nothing hand-rolls a pulse without the same condition.
-  it("the primitives pulse only under motion-safe", () => {
-    expect(code("components/ui/skeleton.tsx")).toContain(
-      "motion-safe:animate-pulse",
-    );
+  it("the primitive pulses only under motion-safe", () => {
     expect(code("components/shared/skeleton/index.tsx")).toContain(
       "motion-safe:animate-pulse",
     );
@@ -536,6 +534,18 @@ describe("the old shape library stays gone", () => {
   it("nothing imports skeleton-shapes", () => {
     const offenders = [...walkTsx("app"), ...walkTsx("components")].filter(
       (file) => code(file).includes("shared/skeleton-shapes"),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  // The shadcn block lost its last caller in the same rebuild. A new import
+  // brings back a second primitive whose blocks are not sized from a line.
+  it("nothing imports or restores components/ui/skeleton", () => {
+    expect(fs.existsSync(path.join(ROOT, "components/ui/skeleton.tsx"))).toBe(
+      false,
+    );
+    const offenders = [...walkTsx("app"), ...walkTsx("components")].filter(
+      (file) => code(file).includes("components/ui/skeleton"),
     );
     expect(offenders).toEqual([]);
   });

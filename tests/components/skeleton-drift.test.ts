@@ -63,10 +63,9 @@ const SKELETONS = walk("components").filter((f) =>
   /skeleton/i.test(f.split(/[\\/]/).pop() ?? ""),
 );
 
-// components/ui/skeleton.tsx is the shimmer primitive itself and
-// components/shared/skeleton holds the primitives built on it. Neither stands
-// in for a page, so neither is subject to the chrome rule.
-const PRIMITIVES = ["ui", "shared"];
+// components/shared/skeleton holds the primitives every picture is drawn
+// from. It stands in for no page, so it is not subject to the chrome rule.
+const PRIMITIVES = ["shared"];
 const PAGE_SKELETONS = SKELETONS.filter((f) => {
   const parts = f.split(/[\\/]/);
   return !PRIMITIVES.includes(parts[1] ?? "");
