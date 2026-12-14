@@ -65,6 +65,17 @@ function slice(src: string, name: string): string | null {
 /** A component that is a loading picture, as opposed to real page parts. */
 const SKELETONISH = /Skeleton|Bones$|Blocks$/;
 
+/**
+ * Pictures whose sections are not counted. What fills the admin content area depends on
+ * ?tab=, which the admin chrome's skeleton cannot know, so it reads as the
+ * chrome alone; admin-skeletons.test.ts checks each tab's picture against its
+ * own panel.
+ */
+const SECTIONS_NOT_COUNTED = new Set([
+  "AdminPanelSkeleton",
+  "ChromeOnlyPanelSkeleton",
+]);
+
 /** Where `name` is defined, starting from `file`: itself, an import, a barrel. */
 function definition(file: string, name: string): string | null {
   const src = code(file);
@@ -129,7 +140,7 @@ function read(file: string, name?: string, expand = false, depth = 0): Read {
     const from = definition(file, tag);
     if (!from) continue;
     const inner = read(from, tag, true, depth + 1);
-    sections.push(...inner.sections);
+    if (!SECTIONS_NOT_COUNTED.has(tag)) sections.push(...inner.sections);
     text += `\n${inner.text}`;
   }
   return { sections, text };
