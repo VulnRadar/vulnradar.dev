@@ -286,7 +286,7 @@ export default function PricingPage() {
 
       {isLoggedIn && (
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ReferralEntryLine variant="pricing" className="py-4 sm:py-6" />
+          <ReferralEntryLine variant="pricing" className="py-5" />
         </div>
       )}
 
