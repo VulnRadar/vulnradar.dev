@@ -29,6 +29,10 @@ interface OAuthButtonsProps {
    *  rides in an HttpOnly cookie the page cannot clear, so the start route
    *  drops it (`&ref=none`) before the provider's callback can attach it. */
   withoutReferral?: boolean;
+  /** The code the sign-up form shows. It can differ from the cookie (a
+   *  typed ?ref beats a /r link), so it rides along for the start route to
+   *  store, or the provider sign-up would use the cookie's code instead. */
+  referralCode?: string | null;
 }
 
 type ConfiguredProvider = {
@@ -78,6 +82,7 @@ export function OAuthButtons({
   intent,
   redirectTo,
   withoutReferral,
+  referralCode,
 }: OAuthButtonsProps) {
   const t = useTranslations("auth");
   const providers = useOAuthProviders();
@@ -96,7 +101,7 @@ export function OAuthButtons({
 
   const startUrl = (provider: string) =>
     withRedirect(
-      `${API.AUTH.OAUTH_START(provider)}?intent=${intent}${withoutReferral ? "&ref=none" : ""}`,
+      `${API.AUTH.OAUTH_START(provider)}?intent=${intent}${withoutReferral ? "&ref=none" : referralCode ? `&ref=${encodeURIComponent(referralCode)}` : ""}`,
       redirectTo,
     );
   const withProvider = (provider: string) =>

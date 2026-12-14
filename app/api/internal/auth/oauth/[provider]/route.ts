@@ -9,7 +9,8 @@
 
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { resolveAppUrl } from "@/lib/config/runtime-config";
+import { cookies } from "next/headers";
+import { getSetting, resolveAppUrl } from "@/lib/config/runtime-config";
 import { API } from "@/lib/config/client-constants";
 import { FROZEN } from "@/lib/api/frozen-paths";
 import {
@@ -31,6 +32,7 @@ import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { referralCookieName } from "@/lib/referrals/attribution";
+import { normaliseReferralCode } from "@/lib/referrals/code";
 import { getClientIp } from "@/lib/api/request-utils";
 import { ApiResponse } from "@/lib/api/api-utils";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
@@ -176,6 +178,23 @@ export async function GET(
       sameSite: "lax",
       path: "/",
       maxAge: 0,
+    });
+  }
+  // The form shows ?ref ahead of the cookie, so a different code on the form
+  // is the one the visitor means: carry it, or the callback would attribute
+  // the sign-up to the code the cookie held.
+  const shown =
+    intent === "signup" ? normaliseReferralCode(searchParams.get("ref")) : null;
+  const held = normaliseReferralCode(
+    (await cookies()).get(referralCookieName())?.value,
+  );
+  if (shown && shown !== held) {
+    response.cookies.set(referralCookieName(), shown, {
+      httpOnly: true,
+      secure: cookiesRequireHttps(),
+      sameSite: "lax",
+      path: "/",
+      maxAge: (await getSetting("REFERRAL_ATTRIBUTION_DAYS")) * 24 * 60 * 60,
     });
   }
   return response;

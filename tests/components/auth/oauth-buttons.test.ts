@@ -75,6 +75,12 @@ describe("OAuthButtons start href", () => {
     expect(startHref(value)).toBe(BARE);
   });
 
+  it("carries the code the sign-up form shows, which can differ from the cookie's", () => {
+    expect(
+      startHref(undefined, { intent: "signup", referralCode: "ABCD2345" }),
+    ).toBe(`${API.AUTH.OAUTH_START("github")}?intent=signup&ref=ABCD2345`);
+  });
+
   it("asks the start route to drop the referral cookie once the code was removed", () => {
     expect(
       startHref(undefined, { intent: "signup", withoutReferral: true }),

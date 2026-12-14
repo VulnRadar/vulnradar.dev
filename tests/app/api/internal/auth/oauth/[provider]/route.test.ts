@@ -215,6 +215,38 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       expect(referralCookie(res)).toMatch(/Max-Age=0/i);
     });
 
+    it("stores the code the form shows when it differs from the cookie", async () => {
+      cookieState.set("vr_ref", "AAAA2222");
+      const res = await GET(
+        oauthRequest("github", "intent=signup&ref=BBBB3333"),
+        ctx("github"),
+      );
+      expect(referralCookie(res)).toMatch(/^(__Host-)?vr_ref=BBBB3333;/);
+    });
+
+    it("leaves the cookie alone when the form shows the one it holds", async () => {
+      cookieState.set("vr_ref", "AAAA2222");
+      const res = await GET(
+        oauthRequest("github", "intent=signup&ref=AAAA2222"),
+        ctx("github"),
+      );
+      expect(referralCookie(res)).toBeUndefined();
+    });
+
+    it("ignores a ref on a sign-in, and one that is not a code", async () => {
+      for (const query of [
+        "intent=login&ref=BBBB3333",
+        "intent=signup&ref=not a code",
+      ]) {
+        expect(
+          referralCookie(
+            await GET(oauthRequest("github", query), ctx("github")),
+          ),
+          query,
+        ).toBeUndefined();
+      }
+    });
+
     it("leaves the cookie alone without it, and on a sign-in", async () => {
       for (const query of ["intent=signup", "intent=login&ref=none"]) {
         const res = await GET(oauthRequest("github", query), ctx("github"));

@@ -318,6 +318,7 @@ export function SignupForm({
         intent="signup"
         redirectTo={redirectTo}
         withoutReferral={referralRemoved}
+        referralCode={referral?.code}
       />
 
       <p className="text-sm text-muted-foreground">
