@@ -32,7 +32,7 @@ import {
 } from "@/lib/referrals/program";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const TRIAL_RETRY_MS = 7 * DAY_MS;
+const FIRST_CHARGE_GRACE_MS = 7 * DAY_MS;
 const STRIPE = { kind: "stripe" } as const;
 
 /** RF4: a share of the plan's monthly price, never more than was paid. */
@@ -213,12 +213,16 @@ export async function convertReferralForInvoice(
   const startedAt = subscription.start_date
     ? subscription.start_date * 1000
     : paidAt.getTime();
-  // Only a trial may push the first charge past the window, and only by its
-  // own length plus Stripe's retries; a subscription that started in time but
-  // went unpaid for months does not earn the reward.
-  const chargeDeadline = subscription.trial_end
-    ? Math.max(windowEnds, subscription.trial_end * 1000 + TRIAL_RETRY_MS)
-    : windowEnds;
+  // The first charge may land past the window only by a week after the trial
+  // ended, or after the start when there was none (checkout creates the
+  // subscription before the card is confirmed, and an unpaid one expires in
+  // 23 hours); a subscription that started in time but went unpaid for months
+  // does not earn the reward.
+  const chargeDeadline = Math.max(
+    windowEnds,
+    (subscription.trial_end ?? subscription.start_date ?? 0) * 1000 +
+      FIRST_CHARGE_GRACE_MS,
+  );
 
   if (startedAt > windowEnds || paidAt.getTime() > chargeDeadline) {
     const result = await inTransaction((client) =>

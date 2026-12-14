@@ -356,6 +356,21 @@ describe("convertReferralForInvoice", () => {
     expect(moves()).toEqual(["signed_up>rejected:window_passed"]);
   });
 
+  it("converts a checkout started just before the window closed and paid just after it", async () => {
+    // The window ends an hour before the payment; the subscription was created
+    // half an hour before that and its card confirmed afterwards.
+    on(/FROM referrals r\s+JOIN users referee/, [
+      candidate({
+        created_at: new Date((NOW - 3600) * 1000 - 90 * 24 * 60 * 60 * 1000),
+      }),
+    ]);
+    await convert(fakeStripe({ startDate: NOW - 5400 }));
+    expect(moves()).toEqual([
+      "signed_up>converted",
+      "converted>pending_payout",
+    ]);
+  });
+
   it("rejects a trial's first charge more than a week after the trial ended", async () => {
     on(/FROM referrals r\s+JOIN users referee/, [
       candidate({ created_at: new Date("2026-08-01T00:00:00Z") }),
