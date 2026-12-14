@@ -340,11 +340,7 @@ export default function SharesPage() {
             it wraps onto its own line, so it is reserved rather than left out:
             otherwise everything under it moves down when the list lands. */}
         {loading ? (
-          <SkeletonBlock
-            width={176}
-            height={40}
-            className="shrink-0 max-sm:w-full"
-          />
+          <SkeletonBlock className="h-10 w-44 shrink-0 max-sm:h-11 max-sm:w-full" />
         ) : (
           shares.length > 0 && (
             <Button
