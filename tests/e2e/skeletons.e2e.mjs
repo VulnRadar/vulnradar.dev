@@ -16,6 +16,7 @@ import { expect, test } from "@playwright/test";
 import {
   VIEWPORTS,
   expectNone,
+  ignoreClosed,
   openPage,
   resolvePath,
 } from "./lib/harness.mjs";
@@ -71,7 +72,7 @@ const HOLD_MS = 1500;
 async function holdApi(context) {
   await context.route("**/api/**", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
-    await route.fallback();
+    await route.fallback().catch(ignoreClosed);
   });
   await context.addInitScript(() => {
     window.__vrShifts = [];

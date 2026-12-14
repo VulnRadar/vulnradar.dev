@@ -182,6 +182,8 @@ for (const [label, as, routePath] of [
 }
 
 test("the audit's numbers, measured again", async ({ browser }) => {
+  // One test loads every route in turn, and settle() alone can wait 12s on a page.
+  test.setTimeout(ALL_ROUTES.length * 15_000);
   const viewport = VIEWPORTS[375];
   const numbers = {
     measuredAt: new Date().toISOString(),

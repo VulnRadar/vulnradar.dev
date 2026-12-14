@@ -221,17 +221,26 @@ export async function applyIntercepts(page, intercepts = []) {
         return route.fallback();
       if (i.delayMs)
         await new Promise((resolve) => setTimeout(resolve, i.delayMs));
-      if (i.abort) return route.abort("internetdisconnected");
-      if (i.status || i.body !== undefined) {
-        return route.fulfill({
-          status: i.status ?? 200,
-          contentType: "application/json",
-          body: JSON.stringify(fixture(i.body ?? {})),
-        });
-      }
-      return route.fallback();
+      const answer = i.abort
+        ? route.abort("internetdisconnected")
+        : i.status || i.body !== undefined
+          ? route.fulfill({
+              status: i.status ?? 200,
+              contentType: "application/json",
+              body: JSON.stringify(fixture(i.body ?? {})),
+            })
+          : route.fallback();
+      await answer.catch(ignoreClosed);
     });
   }
+}
+
+/**
+ * A held answer can outlive its test, and answering a closed page throws into
+ * whichever test the worker is running by then. Any other error still throws.
+ */
+export function ignoreClosed(err) {
+  if (!/has been closed/.test(String(err?.message))) throw err;
 }
 
 /** Reach a state: its `after` state first, then each `open` selector, then its steps. */
