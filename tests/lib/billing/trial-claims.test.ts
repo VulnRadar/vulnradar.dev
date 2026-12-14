@@ -19,14 +19,12 @@ const {
   TRIAL_STATES,
   claimTrial,
   grantExtraTrial,
-  markCanceled,
-  markConverted,
-  markEnded,
   markFailed,
   markTrialing,
   releaseClaim,
   trialHash,
 } = await import("@/lib/billing/trial-claims");
+const claims = await import("@/lib/billing/trial-claims");
 const { TRIAL_STATE_VALUES } =
   await import("@/lib/database/schema/07-trials.mjs");
 
@@ -139,6 +137,13 @@ describe("releaseClaim", () => {
 });
 
 describe("the moves", () => {
+  it("leaves the Stripe-driven moves to trial-lifecycle, which lets a canceled trial run on", () => {
+    expect(Object.keys(claims).filter((k) => k.startsWith("mark"))).toEqual([
+      "markFailed",
+      "markTrialing",
+    ]);
+  });
+
   it.each([
     ["markFailed", () => markFailed(5, "sub_1"), "failed", ["claimed"]],
     [
@@ -151,14 +156,6 @@ describe("the moves", () => {
       "trialing",
       ["claimed", "failed"],
     ],
-    [
-      "markConverted",
-      () => markConverted(5),
-      "converted",
-      ["trialing", "failed"],
-    ],
-    ["markCanceled", () => markCanceled(5), "canceled", ["trialing", "failed"]],
-    ["markEnded", () => markEnded(5), "ended", ["trialing", "failed"]],
   ] as const)(
     "%s moves only from its starting states",
     async (_name, run, to, from) => {
@@ -172,7 +169,7 @@ describe("the moves", () => {
 
   it("changes nothing the second time", async () => {
     mockQuery.mockResolvedValueOnce({ rowCount: 0 });
-    expect(await markConverted(5)).toBe(false);
+    expect(await markFailed(5, "sub_1")).toBe(false);
   });
 
   it("records the subscription and the trial end on trialing", async () => {

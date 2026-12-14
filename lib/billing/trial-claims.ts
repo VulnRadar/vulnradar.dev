@@ -153,7 +153,9 @@ async function move(
 /*
  * The moves below each run once: a repeat finds the row already moved and
  * changes nothing, so a replayed webhook or a retried request is harmless.
- * converted, canceled and ended are final.
+ * Only converted and ended are final. The moves Stripe drives after the trial
+ * starts (cancel, uncancel, convert, end) live in trial-lifecycle.ts, where a
+ * canceled trial can go back to trialing or on to converted or ended.
  */
 
 /** Stripe created the subscription but recording it failed. */
@@ -174,26 +176,6 @@ export function markTrialing(
     ", stripe_subscription_id = $4, trial_end = $5",
     [sub.subscriptionId, sub.trialEnd],
   );
-}
-
-/** The first paid invoice after the trial. */
-export function markConverted(id: number) {
-  return move(
-    id,
-    "converted",
-    ["trialing", "failed"],
-    ", converted_at = now()",
-  );
-}
-
-/** Cancelled by the member before the trial ever charged. */
-export function markCanceled(id: number) {
-  return move(id, "canceled", ["trialing", "failed"], ", canceled_at = now()");
-}
-
-/** Over without a charge for any other reason (no card left, payment failed). */
-export function markEnded(id: number) {
-  return move(id, "ended", ["trialing", "failed"]);
 }
 
 export type GrantResult =
