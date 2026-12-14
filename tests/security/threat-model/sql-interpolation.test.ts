@@ -180,6 +180,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 3,
     why: "match clause is one of three fixed strings; stamp and ownership fragments are built over literal placeholders",
   },
+  "lib/billing/trial-claims.ts": {
+    sites: 1,
+    why: "move() splices the SET tail its callers pass, each a literal in this file with $4 and $5 placeholders for the values",
+  },
   "lib/billing/token-reservation.ts": {
     sites: 7,
     why: "usage table, balance column and kind clause come from two fixed ledger descriptions",
