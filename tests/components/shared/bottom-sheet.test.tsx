@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import "../../_helpers/dom";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 function Harness({ description }: { description?: string }) {
   const [open, setOpen] = useState(false);

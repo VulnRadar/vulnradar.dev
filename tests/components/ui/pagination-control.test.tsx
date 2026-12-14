@@ -11,6 +11,10 @@ import {
   PaginationControl,
 } from "@/components/ui/pagination-control";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 function render(over: Partial<Parameters<typeof PaginationControl>[0]> = {}) {
   return renderToStaticMarkup(
     <PaginationControl

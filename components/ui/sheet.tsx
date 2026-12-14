@@ -4,6 +4,7 @@ import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/ui/utils";
 import {
@@ -116,6 +117,7 @@ const SheetContent = React.forwardRef<
     // back only to a rendered <SheetTrigger>, and a sheet opened from state has
     // none. See components/ui/dialog-focus.ts.
     const focus = useDialogFocusRestore(onCloseAutoFocus);
+    const t = useTranslations("common");
     return (
       <SheetPortal>
         <DialogFocusOrigin originRef={focus.originRef} />
@@ -140,7 +142,7 @@ const SheetContent = React.forwardRef<
           </SheetTierContext.Provider>
           <SheetPrimitive.Close className={modalCloseChip}>
             <X className="h-4 w-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("close")}</span>
           </SheetPrimitive.Close>
         </SheetPrimitive.Content>
       </SheetPortal>

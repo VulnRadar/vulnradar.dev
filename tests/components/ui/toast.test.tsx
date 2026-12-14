@@ -22,6 +22,10 @@ import {
   type ToastProps,
 } from "@/components/ui/toast";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 function renderToast(props: ToastProps = {}, onOpenChange = vi.fn()) {
   const utils = render(
     <ToastProvider>
@@ -102,7 +106,7 @@ describe("toast variants", () => {
 describe("toast controls", () => {
   it("has a labelled close control that is 44px on a phone and over 24px beyond", () => {
     const { toast, onOpenChange } = renderToast();
-    const close = screen.getByRole("button", { name: "Dismiss" });
+    const close = screen.getByRole("button", { name: "Dismiss toast" });
     expect(close.className).toContain("size-11");
     expect(close.className).toContain("sm:size-7");
     fireEvent.click(close);
@@ -137,7 +141,7 @@ describe("toast controls", () => {
 
   it("never moves a control: no scale or translate on press or hover", () => {
     renderToast();
-    for (const name of ["Dismiss", "Undo"]) {
+    for (const name of ["Dismiss toast", "Undo"]) {
       const cls = screen.getByRole("button", { name }).className;
       expect(cls).not.toMatch(/(hover|active):(scale|translate)/);
     }
@@ -165,7 +169,7 @@ describe("toast timer", () => {
     const onPause = vi.fn();
     const onResume = vi.fn();
     const { toast } = renderToast({ onPause, onResume });
-    const close = screen.getByRole("button", { name: "Dismiss" });
+    const close = screen.getByRole("button", { name: "Dismiss toast" });
     act(() => {
       close.focus();
       fireEvent.focusIn(close);

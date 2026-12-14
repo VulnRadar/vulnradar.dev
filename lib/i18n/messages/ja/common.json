@@ -154,5 +154,18 @@
   "limitPlanAllows": "お使いのプランでは{subject}を {limit, number} 件まで利用できます",
   "limitPlanStops": "お使いのプランの上限です",
   "limitPlanKeeps": "すでにあるものは、そのまま残ります。",
-  "skipToContent": "メインコンテンツへスキップ"
+  "skipToContent": "メインコンテンツへスキップ",
+  "toastShowFewer": "表示を減らす",
+  "toastMore": "ほか{count, number}件",
+  "paginationLabel": "ページ送り",
+  "paginationPageOf": "{total}ページ中{page}ページ目",
+  "paginationRange": "{total}件中{from}件目から{to}件目",
+  "paginationShow": "表示件数",
+  "paginationShowPerPage": "1ページに{size}件表示",
+  "paginationFirst": "最初のページ",
+  "paginationPrevious": "前のページ",
+  "paginationNext": "次のページ",
+  "paginationLast": "最後のページ",
+  "paginationPage": "{page}ページ",
+  "paginationOf": "全{total}ページ"
 }

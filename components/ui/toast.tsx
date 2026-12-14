@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as ToastPrimitives from "@radix-ui/react-toast";
 import { cva, type VariantProps } from "class-variance-authority";
+import { useTranslations } from "next-intl";
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from "lucide-react";
 
 import {
@@ -248,24 +249,27 @@ ToastAction.displayName = ToastPrimitives.Action.displayName;
 const ToastClose = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Close>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Close>
->(({ className, ...props }, ref) => (
-  <ToastPrimitives.Close
-    ref={ref}
-    aria-label="Dismiss"
-    className={cn(
-      // Always visible: a touch device never produces hover, so a hover-only
-      // close left phones with no way to dismiss. 44px target on a phone
-      // (pulled back into the toast's padding so the row height does not
-      // grow), 28px from sm up, both over the 24px floor in WCAG 2.5.8.
-      "-mr-2 -mt-3 flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:-mr-1 sm:-mt-1.5 sm:size-7",
-      className,
-    )}
-    toast-close=""
-    {...props}
-  >
-    <X aria-hidden="true" className="size-4" />
-  </ToastPrimitives.Close>
-));
+>(({ className, ...props }, ref) => {
+  const t = useTranslations("common");
+  return (
+    <ToastPrimitives.Close
+      ref={ref}
+      aria-label={t("dismissToast")}
+      className={cn(
+        // Always visible: a touch device never produces hover, so a hover-only
+        // close left phones with no way to dismiss. 44px target on a phone
+        // (pulled back into the toast's padding so the row height does not
+        // grow), 28px from sm up, both over the 24px floor in WCAG 2.5.8.
+        "-mr-2 -mt-3 flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:-mr-1 sm:-mt-1.5 sm:size-7",
+        className,
+      )}
+      toast-close=""
+      {...props}
+    >
+      <X aria-hidden="true" className="size-4" />
+    </ToastPrimitives.Close>
+  );
+});
 ToastClose.displayName = ToastPrimitives.Close.displayName;
 
 const ToastTitle = React.forwardRef<

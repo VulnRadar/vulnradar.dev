@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 
 import { useToast } from "@/components/ui/use-toast";
 import {
@@ -30,6 +31,7 @@ export const MAX_VISIBLE_TOASTS = 3;
  * exit, and does not count against the cap.
  */
 export function Toaster() {
+  const t = useTranslations("common");
   const { toasts } = useToast();
   const [expanded, setExpanded] = React.useState(false);
 
@@ -84,7 +86,9 @@ export function Toaster() {
               onClick={() => setExpanded((v) => !v)}
               className="min-h-11 rounded-md border border-border bg-card px-3 text-xs font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-7"
             >
-              {expanded ? "Show fewer" : `+${hidden} more`}
+              {expanded
+                ? t("toastShowFewer")
+                : t("toastMore", { count: hidden })}
             </button>
           </li>
         )}

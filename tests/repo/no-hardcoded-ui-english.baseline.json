@@ -62,29 +62,5 @@
   "components/seo/scan-cta-form.tsx": {
     "count": 2,
     "reason": "the url placeholder is the only literal left"
-  },
-  "components/ui/dialog.tsx": {
-    "count": 1,
-    "reason": "shared primitive with a built-in English label (Close, Dismiss, pagination), needs a t() label from its caller"
-  },
-  "components/ui/modal-shell.tsx": {
-    "count": 1,
-    "reason": "shared primitive with a built-in English label (Close, Dismiss, pagination), needs a t() label from its caller"
-  },
-  "components/ui/pagination-control.tsx": {
-    "count": 10,
-    "reason": "shared primitive with a built-in English label (Close, Dismiss, pagination), needs a t() label from its caller"
-  },
-  "components/ui/sheet.tsx": {
-    "count": 1,
-    "reason": "shared primitive with a built-in English label (Close, Dismiss, pagination), needs a t() label from its caller"
-  },
-  "components/ui/toast.tsx": {
-    "count": 1,
-    "reason": "shared primitive with a built-in English label (Close, Dismiss, pagination), needs a t() label from its caller"
-  },
-  "components/ui/toaster.tsx": {
-    "count": 2,
-    "reason": "shared primitive with a built-in English label (Close, Dismiss, pagination), needs a t() label from its caller"
   }
 }

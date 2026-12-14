@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/ui/utils";
 import {
@@ -95,6 +96,7 @@ const DialogContent = React.forwardRef<
     // Radix returns focus only to a rendered <DialogTrigger>, and most dialogs
     // here open from state. See components/ui/dialog-focus.ts.
     const focus = useDialogFocusRestore(onCloseAutoFocus);
+    const t = useTranslations("common");
     return (
       <DialogPortal>
         <DialogFocusOrigin originRef={focus.originRef} />
@@ -145,7 +147,7 @@ const DialogContent = React.forwardRef<
             </DialogTierContext.Provider>
             <DialogPrimitive.Close className={modalCloseChip}>
               <X className="h-4 w-4" />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t("close")}</span>
             </DialogPrimitive.Close>
           </DialogPrimitive.Content>
         </div>

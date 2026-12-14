@@ -4,12 +4,16 @@
  * more" line that expands, the short action form, and a viewport placed by the
  * numbers in lib/ui/overlay-offsets.ts rather than its own.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
 import { MAX_VISIBLE_TOASTS, Toaster } from "@/components/ui/toaster";
 import { toast } from "@/components/ui/use-toast";
 import { CHAT_LAUNCHER, TAB_BAR_HEIGHT } from "@/lib/ui/overlay-offsets";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const open: Array<{ dismiss: () => void }> = [];
 

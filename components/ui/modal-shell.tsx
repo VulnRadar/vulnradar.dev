@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/ui/utils";
 import { useModalA11y } from "@/lib/hooks/use-modal-a11y";
@@ -90,6 +91,7 @@ export function ModalShell({
   panelProps,
   children,
 }: ModalShellProps) {
+  const t = useTranslations("common");
   const { dialogProps, titleProps, descriptionProps } = useModalA11y({
     open,
     onClose,
@@ -181,7 +183,7 @@ export function ModalShell({
           type="button"
           onClick={onClose}
           className={modalCloseChip}
-          aria-label="Close"
+          aria-label={t("close")}
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

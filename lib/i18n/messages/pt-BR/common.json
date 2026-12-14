@@ -154,5 +154,18 @@
   "limitPlanAllows": "Seu plano permite {limit, number} {subject}",
   "limitPlanStops": "O seu plano termina aqui",
   "limitPlanKeeps": "Tudo o que você já tem continua como está.",
-  "skipToContent": "Pular para o conteúdo principal"
+  "skipToContent": "Pular para o conteúdo principal",
+  "toastShowFewer": "Mostrar menos",
+  "toastMore": "+{count, number} mais",
+  "paginationLabel": "Paginação",
+  "paginationPageOf": "Página {page} de {total}",
+  "paginationRange": "{from} a {to} de {total}",
+  "paginationShow": "Mostrar",
+  "paginationShowPerPage": "Mostrar {size} por página",
+  "paginationFirst": "Primeira página",
+  "paginationPrevious": "Página anterior",
+  "paginationNext": "Próxima página",
+  "paginationLast": "Última página",
+  "paginationPage": "Página {page}",
+  "paginationOf": "de {total}"
 }

@@ -14,6 +14,10 @@ import {
   type SectionPickerGroup,
 } from "@/components/shared/section-picker";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 const GROUPS: SectionPickerGroup[] = [
   {
     label: "Account",

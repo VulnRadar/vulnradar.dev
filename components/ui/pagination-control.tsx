@@ -7,6 +7,7 @@ import {
   ChevronsRight,
 } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { toggles } from "@/lib/ui/animations";
 
@@ -78,6 +79,7 @@ export function PaginationControl({
   const showSizeSelector =
     pageSize !== undefined && onPageSizeChange !== undefined;
   const sizeLabelId = useId();
+  const t = useTranslations("common");
 
   function getVisiblePages() {
     const pages: (number | "ellipsis")[] = [];
@@ -100,10 +102,10 @@ export function PaginationControl({
   // "Showing X to Y of Z" label
   const rangeLabel = (() => {
     if (totalItems === undefined || pageSize === undefined)
-      return `Page ${currentPage} of ${totalPages}`;
+      return t("paginationPageOf", { page: currentPage, total: totalPages });
     const from = (currentPage - 1) * pageSize + 1;
     const to = Math.min(currentPage * pageSize, totalItems);
-    return `${from} to ${to} of ${totalItems}`;
+    return t("paginationRange", { from, to, total: totalItems });
   })();
 
   // Hide the whole thing only when there isn't enough content for even the
@@ -122,7 +124,7 @@ export function PaginationControl({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={t("paginationLabel")}
       className={cn(
         "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3",
         className,
@@ -140,7 +142,7 @@ export function PaginationControl({
             id={sizeLabelId}
             className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider"
           >
-            Show
+            {t("paginationShow")}
           </span>
           <div
             role="group"
@@ -151,7 +153,7 @@ export function PaginationControl({
               <button
                 key={size}
                 type="button"
-                aria-label={`Show ${size} per page`}
+                aria-label={t("paginationShowPerPage", { size })}
                 onClick={() => {
                   if (size !== pageSize) onPageSizeChange(size);
                 }}
@@ -194,7 +196,7 @@ export function PaginationControl({
           <PageArrowButton
             disabled={currentPage <= 1}
             onActivate={() => onPageChange(1)}
-            label="First page"
+            label={t("paginationFirst")}
             className="max-sm:hidden"
           >
             <ChevronsLeft className="h-4 w-4" />
@@ -202,7 +204,7 @@ export function PaginationControl({
           <PageArrowButton
             disabled={currentPage <= 1}
             onActivate={() => onPageChange(currentPage - 1)}
-            label="Previous page"
+            label={t("paginationPrevious")}
           >
             <ChevronLeft className="h-4 w-4" />
           </PageArrowButton>
@@ -229,7 +231,7 @@ export function PaginationControl({
                       : "max-sm:hidden text-muted-foreground hover:text-foreground hover:bg-muted/50",
                   )}
                   onClick={() => onPageChange(p)}
-                  aria-label={`Page ${p}`}
+                  aria-label={t("paginationPage", { page: p })}
                   aria-current={p === currentPage ? "page" : undefined}
                 >
                   {p}
@@ -239,20 +241,20 @@ export function PaginationControl({
           </div>
           {/* The numbers collapse to the current page on a phone, so the page count has to be said. */}
           <span className="mr-1 text-xs text-muted-foreground sm:hidden">
-            of {totalPages}
+            {t("paginationOf", { total: totalPages })}
           </span>
 
           <PageArrowButton
             disabled={currentPage >= totalPages}
             onActivate={() => onPageChange(currentPage + 1)}
-            label="Next page"
+            label={t("paginationNext")}
           >
             <ChevronRight className="h-4 w-4" />
           </PageArrowButton>
           <PageArrowButton
             disabled={currentPage >= totalPages}
             onActivate={() => onPageChange(totalPages)}
-            label="Last page"
+            label={t("paginationLast")}
             className="max-sm:hidden"
           >
             <ChevronsRight className="h-4 w-4" />
