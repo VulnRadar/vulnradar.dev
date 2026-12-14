@@ -241,6 +241,23 @@ export interface UserBilling {
     plan: string | null;
     stripeInvoiceId: string | null;
   }[];
+  trial: UserTrial;
+}
+
+/** The free trial on the billing card (lib/admin/user-detail.ts). */
+export interface UserTrial {
+  /** Their latest trial, or null when they never started one. */
+  last: {
+    state: string;
+    plan: string;
+    trialEnd: string | null;
+    convertedAt: string | null;
+    canceledAt: string | null;
+  } | null;
+  /** The one extra trial staff allowed, and whether it was taken. */
+  extra: { reason: string | null; used: boolean } | null;
+  /** Had a trial and no extra yet. */
+  canGrantExtra: boolean;
 }
 
 /** A finding as the scan inspector lists it: enough to tell what the scan

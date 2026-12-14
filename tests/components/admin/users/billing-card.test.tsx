@@ -35,15 +35,36 @@ const billing: UserBilling = {
       stripeInvoiceId: "in_1",
     },
   ],
+  trial: { last: null, extra: null, canGrantExtra: false },
 };
 
 const render = (
   u: Partial<UserDetail["user"]> = {},
   b: Partial<UserBilling> = {},
+  canGrantTrial = false,
 ) =>
   renderToStaticMarkup(
-    <BillingCard user={{ ...user, ...u }} billing={{ ...billing, ...b }} />,
+    <BillingCard
+      user={{ ...user, ...u }}
+      billing={{ ...billing, ...b }}
+      canGrantTrial={canGrantTrial}
+    />,
   );
+
+const trial = (t: Partial<UserBilling["trial"]>): Partial<UserBilling> => ({
+  trial: { last: null, extra: null, canGrantExtra: false, ...t },
+});
+const last = (
+  state: string,
+  dates: Partial<NonNullable<UserBilling["trial"]["last"]>> = {},
+) => ({
+  state,
+  plan: "core_supporter",
+  trialEnd: null,
+  convertedAt: null,
+  canceledAt: null,
+  ...dates,
+});
 
 describe("BillingCard", () => {
   it("shows what Stripe bills, when it renews, and the payments", () => {
@@ -116,6 +137,62 @@ describe("BillingCard", () => {
     expect(html).toContain("No live Stripe subscription");
     expect(html).toContain("No payments recorded.");
     expect(html).not.toContain("dashboard.stripe.com");
+  });
+
+  it("says which trial the account had and where refusals are", () => {
+    expect(render()).toContain("Free trial");
+    expect(render()).toContain("None");
+    expect(render()).toContain(
+      "Refused trial attempts and their reasons are in the audit log.",
+    );
+    expect(
+      render(
+        {},
+        trial({ last: last("trialing", { trialEnd: "2027-01-09T12:00:00Z" }) }),
+      ),
+    ).toContain("Core Supporter: trialing until Jan 9, 2027");
+    expect(
+      render(
+        {},
+        trial({
+          last: last("converted", { convertedAt: "2026-12-09T12:00:00Z" }),
+        }),
+      ),
+    ).toContain("Core Supporter: converted on Dec 9, 2026");
+    expect(render({}, trial({ last: last("canceled") }))).toContain(
+      "Core Supporter: cancelled<",
+    );
+    expect(render({}, trial({ last: last("ended") }))).toContain(
+      "Core Supporter: ended",
+    );
+  });
+
+  it("offers one more trial only to GRANT_PREMIUM, only once", () => {
+    const used = trial({ last: last("ended"), canGrantExtra: true });
+    expect(render({}, used, true)).toContain("Allow one more trial");
+    // Support sees the state but not the action.
+    expect(render({}, used, false)).not.toContain("Allow one more trial");
+    // Never trialled: nothing to allow again.
+    expect(render({}, trial({}), true)).not.toContain("Allow one more trial");
+
+    const granted = render(
+      {},
+      trial({
+        last: last("ended"),
+        extra: { reason: "Card was declined", used: false },
+      }),
+      true,
+    );
+    expect(granted).not.toContain("Allow one more trial");
+    expect(granted).toContain("One more trial is allowed and not used yet.");
+    expect(granted).toContain("Reason: Card was declined");
+    expect(
+      render(
+        {},
+        trial({ last: last("trialing"), extra: { reason: null, used: true } }),
+        true,
+      ),
+    ).toContain("Their one extra trial was used.");
   });
 
   it("keeps the house copy rules", () => {

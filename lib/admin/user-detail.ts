@@ -55,6 +55,23 @@ export interface UserBillingBundle {
     plan: string | null;
     stripeInvoiceId: string | null;
   }[];
+  trial: UserTrialBundle;
+}
+
+/** The free trial as the billing card shows it (trial_claims). */
+export interface UserTrialBundle {
+  /** Their latest trial, or null when they never started one. */
+  last: {
+    state: string;
+    plan: string;
+    trialEnd: string | null;
+    convertedAt: string | null;
+    canceledAt: string | null;
+  } | null;
+  /** The one extra trial staff allowed, and whether it was taken. */
+  extra: { reason: string | null; used: boolean } | null;
+  /** Had a trial and no extra yet: what "Allow one more trial" needs. */
+  canGrantExtra: boolean;
 }
 
 /** The last paid invoices the billing card lists. */
@@ -244,7 +261,29 @@ export function buildUserDetailSql(flags: UserDetailFlags): string {
               ORDER BY occurred_at DESC, id DESC
               LIMIT ${USER_PAYMENTS_LIMIT}`,
             "bp.occurred_at DESC, bp.id DESC",
-          )}
+          )},
+          -- An extra trial staff allowed is a row with an empty plan until
+          -- the person claims it (lib/admin/trial-extra.ts), so the latest
+          -- trial is the latest row with a plan.
+          'trial_last', ${jsonRow(
+            "tl",
+            `SELECT state, plan, trial_end, converted_at, canceled_at
+               FROM trial_claims
+              WHERE user_id = u.id AND plan <> ''
+              ORDER BY id DESC
+              LIMIT 1`,
+          )},
+          'trial_extra', ${jsonRow(
+            "tx",
+            `SELECT extra_reason AS reason, plan <> '' AS used
+               FROM trial_claims
+              WHERE user_id = u.id AND extra_granted_by IS NOT NULL
+              ORDER BY id DESC
+              LIMIT 1`,
+          )},
+          'trial_used', EXISTS (
+            SELECT 1 FROM trial_claims
+             WHERE user_id = u.id AND extra_granted_by IS NULL)
         ) AS ${COLUMN.billing}`,
     );
   }
@@ -359,6 +398,15 @@ interface BillingColumn {
     plan: string | null;
     stripe_invoice_id: string | null;
   }[];
+  trial_last?: {
+    state: string;
+    plan: string;
+    trial_end: string | null;
+    converted_at: string | null;
+    canceled_at: string | null;
+  } | null;
+  trial_extra?: { reason: string | null; used: boolean } | null;
+  trial_used?: boolean;
 }
 
 function toBillingBundle(column: BillingColumn | undefined): UserBillingBundle {
@@ -382,5 +430,22 @@ function toBillingBundle(column: BillingColumn | undefined): UserBillingBundle {
       plan: p.plan,
       stripeInvoiceId: p.stripe_invoice_id,
     })),
+    trial: toTrialBundle(column),
+  };
+}
+
+function toTrialBundle(column: BillingColumn | undefined): UserTrialBundle {
+  const last = column?.trial_last ?? null;
+  const extra = column?.trial_extra ?? null;
+  return {
+    last: last && {
+      state: last.state,
+      plan: last.plan,
+      trialEnd: iso(last.trial_end),
+      convertedAt: iso(last.converted_at),
+      canceledAt: iso(last.canceled_at),
+    },
+    extra: extra && { reason: extra.reason, used: extra.used === true },
+    canGrantExtra: column?.trial_used === true && !extra,
   };
 }

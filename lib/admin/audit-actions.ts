@@ -457,6 +457,15 @@ export const AUDIT_ACTIONS = {
     verb: "disabled the referral code of",
     icon: "link-2-off",
   },
+  // Admin > Users > Billing: one more free trial for a person who had theirs.
+  // The reason is in the row's details.
+  "trial.extra_granted": {
+    category: "subscriptions",
+    tone: "primary",
+    label: "Extra Trial Allowed",
+    verb: "allowed one more free trial for",
+    icon: "gift",
+  },
 
   // ── Notifications
   send_notification: {

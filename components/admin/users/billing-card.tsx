@@ -1,8 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { CreditCard } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  EditDialog,
+  useEditDialogError,
+} from "@/components/shared/edit-dialog";
 import {
   StatusPill,
   type AdminStatusTone,
@@ -20,7 +27,13 @@ import { DUNNING_POLICY_ATTEMPTS } from "@/lib/admin/revenue/types";
 import { formatDate } from "@/lib/ui/format-date";
 import { isLiveSubscriptionStatus } from "@/lib/billing/subscription-status";
 import { billingChipLabel } from "@/components/admin/users/user-filters";
-import type { UserBilling, UserDetail } from "@/components/admin/types";
+import { API } from "@/lib/config/client-constants";
+import { EXTRA_TRIAL_REASON_MAX } from "@/lib/admin/trial-extra-shared";
+import type {
+  UserBilling,
+  UserDetail,
+  UserTrial,
+} from "@/components/admin/types";
 
 /**
  * Admin > Users > one account: what Stripe bills them and how that is going.
@@ -52,12 +65,175 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** One line for the account's latest trial: "Core Supporter: trialing until Jan 9, 2027". */
+export function trialStatusLine(last: UserTrial["last"]): string {
+  if (!last) return "None";
+  const on = (date: string | null) => (date ? ` on ${formatDate(date)}` : "");
+  const state: Record<string, string> = {
+    claimed: "starting",
+    trialing: last.trialEnd
+      ? `trialing until ${formatDate(last.trialEnd)}`
+      : "trialing",
+    converted: `converted${on(last.convertedAt)}`,
+    canceled: `cancelled${on(last.canceledAt)}`,
+    ended: "ended",
+    failed: "did not start",
+  };
+  return `${planName(last.plan)}: ${state[last.state] ?? last.state}`;
+}
+
+/** POSTs the grant; the server's sentence on a refusal, nothing on success. */
+export async function requestExtraTrial(
+  userId: number,
+  reason: string,
+): Promise<string | undefined> {
+  const res = await fetch(API.ADMIN_TRIAL_EXTRA, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId, reason }),
+  });
+  if (res.ok) return undefined;
+  const body = await res.json().catch(() => null);
+  return typeof body?.error === "string"
+    ? body.error
+    : "The extra trial could not be allowed.";
+}
+
+function ReasonField({
+  reason,
+  setReason,
+}: {
+  reason: string;
+  setReason: (value: string) => void;
+}) {
+  const id = useId();
+  const { error, errorId } = useEditDialogError();
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>Reason (required)</Label>
+      <Textarea
+        id={id}
+        name="reason"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        maxLength={EXTRA_TRIAL_REASON_MAX}
+        rows={4}
+        required
+        autoFocus
+        aria-invalid={!!error}
+        aria-describedby={error ? errorId : undefined}
+      />
+      <p className="text-xs text-muted-foreground">
+        Kept in the audit log. Up to {EXTRA_TRIAL_REASON_MAX} characters.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The reason lives here, not in the card, so a refused save leaves the dialog
+ * open with what was typed (EditDialog keeps it open on a returned message).
+ */
+export function ExtraTrialDialog({
+  userId,
+  onClose,
+  onGranted,
+}: {
+  userId: number;
+  onClose: () => void;
+  onGranted: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const trimmed = reason.trim();
+  return (
+    <EditDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="Allow one more trial"
+      description="They can start one more free trial of any plan. This can be granted once per person."
+      saveLabel="Allow trial"
+      dirty={reason !== ""}
+      canSave={trimmed !== "" && trimmed.length <= EXTRA_TRIAL_REASON_MAX}
+      onSave={async () => {
+        const refused = await requestExtraTrial(userId, trimmed);
+        if (refused) return refused;
+        onGranted(trimmed);
+      }}
+    >
+      <ReasonField reason={reason} setReason={setReason} />
+    </EditDialog>
+  );
+}
+
+function TrialSection({
+  userId,
+  trial,
+  canGrant,
+}: {
+  userId: number;
+  trial: UserTrial;
+  canGrant: boolean;
+}) {
+  const [granting, setGranting] = useState(false);
+  // Set by a grant made here, so the card shows it without a reload.
+  const [grantedReason, setGrantedReason] = useState<string | null>(null);
+  const extra =
+    grantedReason === null
+      ? trial.extra
+      : { reason: grantedReason, used: false };
+
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 space-y-1">
+        <p className="text-xs text-muted-foreground">Free trial</p>
+        <p className="text-sm font-medium text-foreground">
+          {trialStatusLine(trial.last)}
+        </p>
+        {extra && (
+          <p className="break-words text-xs text-muted-foreground">
+            {extra.used
+              ? "Their one extra trial was used."
+              : "One more trial is allowed and not used yet."}
+            {extra.reason && <> Reason: {extra.reason}</>}
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Refused trial attempts and their reasons are in the audit log.
+        </p>
+      </div>
+      {canGrant && trial.canGrantExtra && !extra && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="shrink-0"
+          onClick={() => setGranting(true)}
+        >
+          Allow one more trial
+        </Button>
+      )}
+      {granting && (
+        <ExtraTrialDialog
+          userId={userId}
+          onClose={() => setGranting(false)}
+          onGranted={(reason) => {
+            setGrantedReason(reason);
+            setGranting(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function BillingCard({
   user,
   billing,
+  canGrantTrial = false,
 }: {
   user: UserDetail["user"];
   billing: UserBilling;
+  /** The viewer holds GRANT_PREMIUM, which the extra trial route asks for. */
+  canGrantTrial?: boolean;
 }) {
   const leaving = billingChipLabel(user) === "Leaving";
   const status = user.subscription_status
@@ -159,6 +335,12 @@ export function BillingCard({
             </div>
           </div>
         )}
+
+        <TrialSection
+          userId={user.id}
+          trial={billing.trial}
+          canGrant={canGrantTrial}
+        />
 
         <div>
           <p className="mb-2 text-xs text-muted-foreground">Last payments</p>
