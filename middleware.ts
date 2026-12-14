@@ -46,13 +46,14 @@ const NONCE_HEADER = "x-nonce";
  */
 const REQUEST_ID_HEADER = "x-request-id";
 
-/** 128 bits of entropy, base64-encoded -- the standard CSP nonce shape. */
+/**
+ * 128 bits of entropy, hex-encoded. Base64 starts with "/" one time in 64, and
+ * Google read those nonces in the page as relative links and reported them.
+ */
 function generateNonce(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /**

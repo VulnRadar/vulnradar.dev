@@ -137,6 +137,17 @@ describe("middleware: security headers", () => {
     expect(a).not.toBe(b);
   });
 
+  it("makes a nonce that cannot be read as a path", () => {
+    // Base64 nonces starting with "/" showed up in Search Console as URLs.
+    for (let i = 0; i < 200; i++) {
+      const csp =
+        middleware(makeRequest("/landing")).headers.get(
+          "Content-Security-Policy",
+        ) ?? "";
+      expect(csp).toMatch(/'nonce-[0-9a-f]{32}'/);
+    }
+  });
+
   it("still allowlists style-src 'unsafe-inline' for styled-jsx (out of scope for the nonce rewrite)", () => {
     const res = middleware(makeRequest("/landing"));
     const csp = res.headers.get("Content-Security-Policy") ?? "";
