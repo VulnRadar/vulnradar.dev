@@ -776,8 +776,11 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
           <Link href="/docs/architecture" className={LINK}>
             Architecture
           </Link>{" "}
-          page. Adding a detection check? How a check is registered and run is
-          under{" "}
+          page. Adding a detection check? The steps are in{" "}
+          <a href="#adding-a-check" className={LINK}>
+            Adding a check
+          </a>
+          , and how a check is registered and run is under{" "}
           <Link href="/docs/architecture#scanner" className={LINK}>
             Architecture, Scanner Engine
           </Link>
@@ -871,6 +874,168 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
             webhooks route folders.
           </li>
         </ol>
+      </DocsSection>
+
+      <DocsSection id="adding-a-check" title="Adding a check">
+        <p>
+          A passive check reads what a scan already fetched and says what it
+          proves. It is declared in one file, with its metadata beside its
+          detection, and it does not merge without a case that fires it and a
+          case that must leave it quiet.
+        </p>
+        <ol>
+          <li>
+            <strong className="text-foreground">Pick a pack.</strong> A pack is
+            one file under <InlineCode>lib/scanner/packs/</InlineCode>, named
+            for what its checks look at (<InlineCode>csp-depth</InlineCode>,{" "}
+            <InlineCode>exposed-vcs-config</InlineCode>,{" "}
+            <InlineCode>takeover-proof</InlineCode> and so on). It exports the
+            lists its checks go in: <InlineCode>pageChecks</InlineCode>,{" "}
+            <InlineCode>tlsChecks</InlineCode>,{" "}
+            <InlineCode>dnsChecks</InlineCode>,{" "}
+            <InlineCode>pathProbes</InlineCode> and{" "}
+            <InlineCode>referenced</InlineCode>. The shapes are in{" "}
+            <InlineCode>lib/scanner/packs/types.ts</InlineCode>, and{" "}
+            <InlineCode>lib/scanner/packs/index.ts</InlineCode> loads every pack
+            and fails at import on an id that appears twice. If no pack fits,
+            open an issue before adding a new pack file.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Declare the check with its evidence class.
+            </strong>{" "}
+            The metadata (id, title, category, severity, description, risk,
+            explanation, fix steps, code examples, references, CWE and OWASP)
+            and the detection live in the same object. The ID is permanent: it
+            is diffed between scans and gated in CI, so it never changes once
+            shipped. A pack check also names its{" "}
+            <InlineCode>evidenceClass</InlineCode>, and the class sets how
+            confident the finding may be.
+          </li>
+        </ol>
+        <DocsTable
+          caption="The four evidence classes in lib/scanner/evidence-class.ts"
+          columns={[
+            {
+              key: "class",
+              header: "Class",
+              className: "font-mono whitespace-nowrap",
+            },
+            {
+              key: "use",
+              header: "Use it when the scanner",
+              className: "w-full",
+            },
+          ]}
+          data={[
+            {
+              class: "proof",
+              use: "retrieved the problem itself: a Git ref file, a credential in a provider's own prefixed format, a redirect to its own canary.",
+            },
+            {
+              class: "observed",
+              use: "read a fact straight off the response or a record: a header, a cookie attribute, a TLS parameter, a DNS record.",
+            },
+            {
+              class: "inferred",
+              use: "matched a pattern that usually means the problem but can match harmless code, such as a regular expression over HTML or script.",
+            },
+            {
+              class: "heuristic",
+              use: "has a weak signal. Prefer not to ship these.",
+            },
+          ]}
+        />
+        <p>
+          Choose the class by what the evidence is, not by how sure you feel. A
+          check cannot set a confidence outside its class&apos;s range, and a
+          check that can only guess from a body pattern is{" "}
+          <InlineCode>inferred</InlineCode> however clean the pattern looks. The
+          class also decides how the finding is presented, so claiming{" "}
+          <InlineCode>proof</InlineCode> for a guess is the mistake a reviewer
+          looks for first.
+        </p>
+        <ol start={3}>
+          <li>
+            <strong className="text-foreground">
+              Add a true-positive and a look-alike.
+            </strong>{" "}
+            Both go in{" "}
+            <InlineCode>
+              tests/fixtures/scanner-corpus/&lt;group&gt;/&lt;case&gt;/
+            </InlineCode>{" "}
+            as a stored response with an <InlineCode>expect.json</InlineCode>.
+            The true positive is the real thing and names your check in{" "}
+            <InlineCode>mustFire</InlineCode>. The look-alike only resembles it
+            (the same string quoted in a blog post, a documented example key, a
+            single-page app answering every path with its index page) and names
+            your check in <InlineCode>mustNotFire</InlineCode>, or{" "}
+            <InlineCode>&quot;*&quot;</InlineCode> for nothing above info. The
+            look-alike is the one that earns the check its place, so write it
+            first and make it hard. Path probes and DNS checks add{" "}
+            <InlineCode>probes.json</InlineCode> or{" "}
+            <InlineCode>dns.json</InlineCode> to the case, and a path check is
+            judged against the soft-404 baseline the same way a scan judges it.
+            The file formats are in{" "}
+            <InlineCode>tests/fixtures/scanner-corpus/README.md</InlineCode>.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Keep every fixture honest.
+            </strong>{" "}
+            A case is synthetic, or recorded from a site this project runs.
+            Never fetch one from somebody else&apos;s site, for the test or to
+            make the fixture. Anything shaped like a secret must be fake, and
+            the case&apos;s <InlineCode>comment</InlineCode> says why: a
+            documentation placeholder, a published test value, or a random
+            string that belongs to no account. Name the case for what it shows,
+            never for a site.
+          </li>
+          <li>
+            <strong className="text-foreground">Run the corpus.</strong>
+          </li>
+        </ol>
+        <CodeBlock
+          language="bash"
+          code={`npx vitest run tests/lib/scanner/corpus tests/repo/check-fixture-coverage.test.ts`}
+        />
+        <p>
+          The first runs every check over every stored case, and the second is
+          the coverage rule. When a case is missing, it prints one line per
+          check:
+        </p>
+        <CodeBlock
+          language="text"
+          code={`your-check-id needs a true-positive case naming it in mustFire and a look-alike case naming it (or "*") in mustNotFire: add a case under tests/fixtures/scanner-corpus/<group>/<case>/ (see its README.md)`}
+        />
+        <p>
+          It names only the half that is missing. Do not add your id to{" "}
+          <InlineCode>legacy-uncovered.json</InlineCode>: that list holds the
+          checks that predate the rule, and it only shrinks. If your check fires
+          on a look-alike you wrote, fix the check. Only an existing check with
+          a false positive goes in <InlineCode>known-fp.json</InlineCode>, with
+          a note saying why the finding is wrong, and an entry that stops firing
+          fails until it is removed.
+        </p>
+        <DocsCallout variant="info" title="Active probes are a different kind">
+          <p>
+            Everything above is passive: it reads responses the scan already
+            has, or a path from the pack probe list fetched with GET or HEAD. An{" "}
+            <em>active probe</em> sends its own payload to the target (a canary
+            in a form field, a crafted parameter), so it is opt-in, files its
+            findings under the <InlineCode>active-probes</InlineCode> category
+            and runs only when a scan asks for it by name, on a target whose
+            domain the user has verified. A pack check can never use that
+            category. A new probe goes in{" "}
+            <InlineCode>lib/scanner/active-probes/</InlineCode>, follows the
+            contract at the top of its <InlineCode>shared.ts</InlineCode>, is
+            listed in{" "}
+            <InlineCode>lib/scanner/active-probe-catalog.ts</InlineCode> and is
+            proposed in an issue before it is written, because it is the only
+            kind of check that puts a request on somebody else&apos;s site that
+            the user did not make.
+          </p>
+        </DocsCallout>
       </DocsSection>
 
       <DocsSection id="adding-a-docs-page" title="Adding a docs page">

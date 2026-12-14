@@ -89,6 +89,12 @@ authentication gate or sit on the reviewed anonymous list
 (`tests/repo/route-auth-guard.test.ts`). The scripts that moved the 4.0.0 route
 tree are described in `scripts/README.md`; a new route does not need them.
 
+## Adding a check
+
+Declare it in one pack under `lib/scanner/packs/`, with its `evidenceClass` (`proof`, `observed`, `inferred` or `heuristic`, from `lib/scanner/evidence-class.ts`).
+Add a true-positive case and a look-alike case under `tests/fixtures/scanner-corpus/`, synthetic or from your own site and never fetched from someone else's; `tests/repo/check-fixture-coverage.test.ts` fails without both.
+Run `npx vitest run tests/lib/scanner/corpus tests/repo/check-fixture-coverage.test.ts`; the full walk-through, and how an opt-in active probe differs, is at [Adding a check](https://vulnradar.dev/docs/contributing#adding-a-check) on the contributing page.
+
 ## Before you open a PR
 
 CI gates on more than a build and a lint. Run the local equivalent of the

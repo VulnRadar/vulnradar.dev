@@ -332,6 +332,127 @@ describe("Adding a docs page", () => {
   });
 });
 
+describe("Adding a check", () => {
+  const adding = flat(section("adding-a-check"));
+  const guide = read("CONTRIBUTING.md");
+  const command =
+    "npx vitest run tests/lib/scanner/corpus tests/repo/check-fixture-coverage.test.ts";
+
+  it("names the evidence classes the type declares, and no other", async () => {
+    const { CLASS_BASE } = await import("@/lib/scanner/evidence-class");
+    for (const cls of Object.keys(CLASS_BASE)) {
+      expect(adding).toContain(cls);
+    }
+    expect(Object.keys(CLASS_BASE).sort()).toEqual([
+      "heuristic",
+      "inferred",
+      "observed",
+      "proof",
+    ]);
+    expect(existsSync(path.join(ROOT, "lib/scanner/evidence-class.ts"))).toBe(
+      true,
+    );
+  });
+
+  it("names the pack folder, its two shared files and the five lists a pack exports", () => {
+    expect(adding).toContain("lib/scanner/packs/");
+    expect(adding).toContain("lib/scanner/packs/types.ts");
+    expect(adding).toContain("lib/scanner/packs/index.ts");
+    for (const list of [
+      "pageChecks",
+      "tlsChecks",
+      "dnsChecks",
+      "pathProbes",
+      "referenced",
+    ]) {
+      expect(adding, list).toContain(list);
+    }
+  });
+
+  it("names the fixture folder and files that exist", () => {
+    expect(adding).toContain("tests/fixtures/scanner-corpus/<group>/<case>/");
+    for (const file of [
+      "tests/fixtures/scanner-corpus/README.md",
+      "tests/lib/scanner/corpus/known-fp.json",
+      "tests/lib/scanner/corpus/legacy-uncovered.json",
+      "tests/repo/check-fixture-coverage.test.ts",
+    ]) {
+      expect(existsSync(path.join(ROOT, file)), file).toBe(true);
+    }
+    expect(adding).toContain("tests/fixtures/scanner-corpus/README.md");
+    expect(adding).toContain("legacy-uncovered.json");
+    expect(adding).toContain("known-fp.json");
+    for (const field of [
+      "mustFire",
+      "mustNotFire",
+      "probes.json",
+      "dns.json",
+    ]) {
+      expect(adding, field).toContain(field);
+    }
+  });
+
+  it("asks for both kinds of case and forbids fetching someone else's site", () => {
+    expect(adding).toContain("true-positive");
+    expect(adding).toContain("look-alike");
+    expect(adding).toContain("Never fetch one from somebody else&apos;s site");
+    expect(flat(read("tests/fixtures/scanner-corpus/README.md"))).toContain(
+      "Nothing is fetched from anyone else's site",
+    );
+  });
+
+  it("gives a command whose test files exist, in the page and in CONTRIBUTING.md", () => {
+    expect(adding).toContain(command);
+    expect(guide).toContain(command);
+    expect(existsSync(path.join(ROOT, "tests/lib/scanner/corpus"))).toBe(true);
+    expect(
+      existsSync(path.join(ROOT, "tests/repo/check-fixture-coverage.test.ts")),
+    ).toBe(true);
+  });
+
+  it("prints the line the coverage rule prints when a case is missing", () => {
+    const rule = read("tests/repo/check-fixture-coverage.test.ts");
+    expect(rule).toContain("a true-positive case naming it in mustFire");
+    expect(rule).toContain(
+      'a look-alike case naming it (or "*") in mustNotFire',
+    );
+    expect(rule).toContain(
+      "add a case under tests/fixtures/scanner-corpus/<group>/<case>/ (see its README.md)",
+    );
+    expect(adding).toContain(
+      'needs a true-positive case naming it in mustFire and a look-alike case naming it (or "*") in mustNotFire: add a case under tests/fixtures/scanner-corpus/<group>/<case>/ (see its README.md)',
+    );
+  });
+
+  it("says an active probe is opt-in and lives where the active probes do", () => {
+    expect(adding).toContain("opt-in");
+    expect(adding).toContain("lib/scanner/active-probes/");
+    expect(adding).toContain("lib/scanner/active-probe-catalog.ts");
+    expect(adding).toContain("A pack check can never use that category.");
+    expect(
+      existsSync(path.join(ROOT, "lib/scanner/active-probes/shared.ts")),
+    ).toBe(true);
+    expect(
+      existsSync(path.join(ROOT, "lib/scanner/active-probe-catalog.ts")),
+    ).toBe(true);
+  });
+
+  it("is in the table of contents and linked from CONTRIBUTING.md, in three lines", () => {
+    expect(read("components/docs/toc/contributing.ts")).toContain(
+      'id: "adding-a-check"',
+    );
+    expect(guide).toContain("/docs/contributing#adding-a-check");
+    const body = guide
+      .slice(
+        guide.indexOf("## Adding a check"),
+        guide.indexOf("## Before you open a PR"),
+      )
+      .split("\n")
+      .filter((l) => l.trim() && !l.startsWith("#"));
+    expect(body).toHaveLength(3);
+  });
+});
+
 describe("Debugging", () => {
   it("has the local-run troubleshooting rows, with the user names right", () => {
     const rows = section("debugging");
