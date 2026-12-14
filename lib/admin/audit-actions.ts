@@ -418,6 +418,45 @@ export const AUDIT_ACTIONS = {
     verb: "adjusted the credit balance of",
     icon: "coins",
   },
+  // Admin > Referrals. The target is the referrer: the person whose credit
+  // or code the action changes.
+  "referral.hold": {
+    category: "subscriptions",
+    tone: "warning",
+    label: "Referral Held",
+    verb: "put a referral on hold for",
+    icon: "pause",
+  },
+  "referral.release": {
+    category: "subscriptions",
+    tone: "neutral",
+    label: "Referral Released",
+    verb: "released a held referral for",
+    icon: "play",
+  },
+  "referral.reject": {
+    category: "subscriptions",
+    tone: "destructive",
+    label: "Referral Rejected",
+    verb: "rejected a referral for",
+    icon: "x-circle",
+  },
+  // High, not destructive: reversing a paid referral takes credit back off
+  // the referrer's Stripe balance.
+  "referral.reverse": {
+    category: "subscriptions",
+    tone: "high",
+    label: "Referral Reversed",
+    verb: "reversed a referral for",
+    icon: "undo-2",
+  },
+  "referral.disable_code": {
+    category: "subscriptions",
+    tone: "destructive",
+    label: "Referral Code Disabled",
+    verb: "disabled the referral code of",
+    icon: "link-2-off",
+  },
 
   // ── Notifications
   send_notification: {
