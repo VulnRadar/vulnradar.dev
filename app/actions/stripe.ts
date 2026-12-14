@@ -47,6 +47,12 @@ import {
   referralDiscountFor,
   type ReferralDiscount,
 } from "@/lib/referrals/discount";
+import {
+  setupTrial,
+  startTrial,
+  type TrialSetupResult,
+  type TrialStartResult,
+} from "@/lib/billing/trial-subscription";
 
 /** A billing period's length in days, for comparing one against another. */
 function periodDays(
@@ -468,6 +474,43 @@ export async function previewReferralDiscount(
     console.error("[Stripe] referral discount preview failed:", err);
     return null;
   }
+}
+
+/**
+ * The card step of a trial checkout: a SetupIntent for the client to confirm
+ * with Elements. Grants nothing and claims nothing (TR3).
+ */
+export async function createTrialSetup(
+  productId: string,
+): Promise<TrialSetupResult> {
+  const sessionUser = await getSession();
+  if (!sessionUser) throw new Error("User must be logged in to start a trial");
+  throwIfImpersonating(sessionUser, "Starting a trial");
+  return setupTrial(sessionUser.userId, productId);
+}
+
+/**
+ * Starts the trial on the card the SetupIntent verified, then writes the
+ * account's plan the way a paid checkout does, so access does not wait on a
+ * webhook a self-hosted server may never receive.
+ */
+export async function startTrialCheckout(
+  productId: string,
+  setupIntentId: string,
+): Promise<TrialStartResult> {
+  const sessionUser = await getSession();
+  if (!sessionUser) throw new Error("User must be logged in to start a trial");
+  throwIfImpersonating(sessionUser, "Starting a trial");
+  const result = await startTrial(sessionUser.userId, productId, setupIntentId);
+  if (result.ok) {
+    try {
+      await confirmSubscription(result.subscriptionId);
+    } catch (err) {
+      // The subscription exists; customer.subscription.created writes the plan.
+      console.error("[Stripe] trial plan write deferred to webhook:", err);
+    }
+  }
+  return result;
 }
 
 export interface ConfirmSubscriptionResult {

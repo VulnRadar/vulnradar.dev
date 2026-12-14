@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * A plan switch during a trial (TR7): the trial end stays where it was and
- * nothing is invoiced, whichever way the switch goes. The pool and Stripe are
- * faked; the existing-subscription branch of createSubscription is the real
- * code.
+ * The trial actions and a plan switch during a trial (TR7). The actions only
+ * add the session: the user comes from it, never from the client, and an
+ * impersonation session is refused before anything reaches Stripe. A switch
+ * keeps the trial end and invoices nothing, whichever way it goes. The pool,
+ * Stripe and lib/billing/trial-subscription are faked; the existing
+ * subscription branch of createSubscription is the real code.
  */
 
 const mockQuery = vi.fn();
@@ -30,7 +32,11 @@ vi.mock("@/lib/referrals/discount", () => ({
   referralDiscountFor: async () => null,
 }));
 
-const { createSubscription } = await import("@/app/actions/stripe");
+const trial = vi.hoisted(() => ({ setupTrial: vi.fn(), startTrial: vi.fn() }));
+vi.mock("@/lib/billing/trial-subscription", () => trial);
+
+const { createSubscription, createTrialSetup, startTrialCheckout } =
+  await import("@/app/actions/stripe");
 
 function trialingSubscription(productId: string, interval: "month" | "year") {
   return {
@@ -116,4 +122,64 @@ describe("createSubscription while trialing", () => {
       expect(stripe.subscriptions.create).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("trial actions", () => {
+  it("take the user from the session", async () => {
+    trial.setupTrial.mockResolvedValue({ ok: true, clientSecret: "s" });
+    await createTrialSetup("pro_supporter_monthly");
+    expect(trial.setupTrial).toHaveBeenCalledWith(7, "pro_supporter_monthly");
+
+    trial.startTrial.mockResolvedValue({ ok: false, reason: "used_card" });
+    await startTrialCheckout("pro_supporter_monthly", "seti_1");
+    expect(trial.startTrial).toHaveBeenCalledWith(
+      7,
+      "pro_supporter_monthly",
+      "seti_1",
+    );
+  });
+
+  it("refuse an impersonation session before anything reaches Stripe", async () => {
+    mockGetSession.mockResolvedValue({ userId: 7, impersonatedBy: 1 });
+    await expect(createTrialSetup("pro_supporter_monthly")).rejects.toThrow(
+      /impersonation/,
+    );
+    await expect(
+      startTrialCheckout("pro_supporter_monthly", "seti_1"),
+    ).rejects.toThrow(/impersonation/);
+    expect(trial.setupTrial).not.toHaveBeenCalled();
+    expect(trial.startTrial).not.toHaveBeenCalled();
+  });
+
+  it("refuse a signed-out caller", async () => {
+    mockGetSession.mockResolvedValue(null);
+    await expect(createTrialSetup("pro_supporter_monthly")).rejects.toThrow(
+      /logged in/,
+    );
+    await expect(
+      startTrialCheckout("pro_supporter_monthly", "seti_1"),
+    ).rejects.toThrow(/logged in/);
+  });
+
+  it("write the plan right away once the trial started", async () => {
+    trial.startTrial.mockResolvedValue({
+      ok: true,
+      subscriptionId: "sub_trial",
+      trialEnd: 1_800_000_000,
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      ...trialingSubscription("pro_supporter_monthly", "month"),
+      customer: "cus_1",
+      metadata: { userId: "7", productId: "pro_supporter_monthly" },
+    });
+    await expect(
+      startTrialCheckout("pro_supporter_monthly", "seti_1"),
+    ).resolves.toMatchObject({ ok: true });
+    const write = mockQuery.mock.calls.find(([sql]) =>
+      /UPDATE users SET\s+plan = \$1/.test(sql),
+    );
+    expect(write?.[1]).toEqual(
+      expect.arrayContaining(["pro_supporter", "sub_trial", "trialing"]),
+    );
+  });
 });
