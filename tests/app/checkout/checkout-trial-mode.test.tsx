@@ -11,7 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Suspense } from "react";
 
 vi.mock("next-intl", async (importOriginal) =>
-  (await import("../shared/_intl")).englishIntl(await importOriginal()),
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
 );
 // Stable, like the real router: the page re-reads the session when it changes.
 const router = { push: vi.fn() };
