@@ -547,12 +547,6 @@ export const API = {
   CHECKOUT_VERIFY_SUBSCRIPTION: int("/checkout/verify-subscription"),
   SUBSCRIPTION_CANCEL: int("/billing/subscription/cancel"),
   SUBSCRIPTION_REACTIVATE: int("/billing/subscription/reactivate"),
-  /** A free trial's first step: a SetupIntent for the card, nothing claimed
-   *  and no access yet (POST { productId }). */
-  TRIAL_SETUP: int("/billing/trial/setup"),
-  /** Start the trial once that card is confirmed (POST { productId,
-   *  setupIntentId }). */
-  TRIAL_START: int("/billing/trial/start"),
   /** The signed-in member's referral code, counts and amounts (GET), and
    *  joining or leaving the program. 404 while the program is off. */
   REFERRALS: int("/referrals"),

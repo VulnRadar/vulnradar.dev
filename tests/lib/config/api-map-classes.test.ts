@@ -58,8 +58,6 @@ const BASES: Record<string, string> = {
  * be missing. Remove an entry once its route has landed.
  */
 const ROUTE_BUILT_LATER: Record<string, string> = {
-  TRIAL_SETUP: "trial-checkout, wave 8f6",
-  TRIAL_START: "trial-checkout, wave 8f6",
   ADMIN_TRIAL_EXTRA: "admin-trials, wave 8f6",
 };
 
