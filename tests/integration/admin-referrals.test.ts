@@ -1,9 +1,13 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { createHash } from "node:crypto";
 import type Stripe from "stripe";
 import pool from "@/lib/database/db";
 import { applyReferralAction } from "@/lib/admin/referrals";
 import { describeIntegration, createUser, unique } from "./_db";
+
+// The claw-back's module graph reaches lib/billing/stripe-catalog, which is
+// server-only; Next resolves that import to an empty module, plain Node does not.
+vi.mock("server-only", () => ({}));
 
 /**
  * Admin > Referrals against a real PostgreSQL, with Stripe faked.
