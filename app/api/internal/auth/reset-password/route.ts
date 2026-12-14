@@ -221,6 +221,16 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       "DELETE FROM discord_connections WHERE user_id = $1 RETURNING access_token, refresh_token",
       [resetToken.user_id],
     );
+    // Anyone can sign up with an address they do not own, and the referral
+    // code is theirs to pick. Until the address is proven, the person who
+    // resets the password is the first one known to own it, so a referral
+    // that has not converted yet goes; the address can be referred again.
+    await client.query(
+      `DELETE FROM referrals
+        WHERE referee_user_id = $1 AND state = 'signed_up'
+          AND EXISTS (SELECT 1 FROM users WHERE id = $1 AND email_verified_at IS NULL)`,
+      [resetToken.user_id],
+    );
 
     await client.query("COMMIT");
 

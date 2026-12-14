@@ -198,4 +198,30 @@ describeIntegration("granting repo access from a second account", () => {
       saveGithubConnection({ userId: second.id, ...grant }),
     ).rejects.toMatchObject({ code: "23505" });
   });
+
+  it("drops a referral picked before the address was proven, and keeps one after", async () => {
+    const referrer = await createUser();
+    const unproven = await createUser();
+    const proven = await createUser();
+    await pool.query(
+      "UPDATE users SET email_verified_at = now() WHERE id = $1",
+      [proven.id],
+    );
+    for (const referee of [unproven, proven]) {
+      await pool.query(
+        `INSERT INTO referrals (referrer_user_id, referee_user_id, referee_email_hash, code, state, source)
+         VALUES ($1, $2, $3, 'ABCD2345', 'signed_up', 'link')`,
+        [referrer.id, referee.id, unique("hash").padEnd(64, "0").slice(0, 64)],
+      );
+    }
+
+    expect((await resetWithLink(unproven.id)).status).toBe(200);
+    expect((await resetWithLink(proven.id)).status).toBe(200);
+
+    const { rows } = await pool.query<{ referee_user_id: number }>(
+      "SELECT referee_user_id FROM referrals WHERE referrer_user_id = $1",
+      [referrer.id],
+    );
+    expect(rows).toEqual([{ referee_user_id: proven.id }]);
+  });
 });
