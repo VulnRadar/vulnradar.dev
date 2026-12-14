@@ -10,6 +10,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PERSONAS, VALUES } from "./lib/personas.mjs";
 import { ALL_ROUTES } from "./lib/core-routes.mjs";
+import { assertFreshDatabase, assertLocalDatabase } from "./lib/seed-guard.mjs";
 
 interface Step {
   fill?: string;
@@ -230,5 +231,41 @@ describe("the seed", () => {
       if (host === "example.com") continue;
       expect(host).toMatch(/\.test$/);
     }
+  });
+});
+
+describe("the seed's target guard", () => {
+  it.each([
+    "postgresql://u:p@localhost:5432/db",
+    "postgresql://u:p@127.0.0.1:54329/db",
+    "postgresql://u:p@[::1]:5432/db",
+  ])("accepts %s", (url) => {
+    expect(() => assertLocalDatabase(url)).not.toThrow();
+  });
+
+  it.each([
+    "postgresql://u:p@db.internal.example.com:5432/db",
+    "postgresql://u:p@10.0.0.5:5432/db",
+    "postgresql://u:p@localhost.evil.test/db",
+    "not a url",
+  ])("refuses %s", (url) => {
+    expect(() => assertLocalDatabase(url)).toThrow(/fresh local database/);
+  });
+
+  it("refuses a database that already has an account the seed did not make", async () => {
+    const count = (n: number) => async () => ({ rows: [{ n }] });
+    await expect(assertFreshDatabase(count(0))).resolves.toBeUndefined();
+    await expect(assertFreshDatabase(count(2))).rejects.toThrow(
+      /2 real account/,
+    );
+  });
+
+  it("asks only about accounts outside the seed's own domain", async () => {
+    let sql = "";
+    await assertFreshDatabase(async (text: string) => {
+      sql = text;
+      return { rows: [{ n: 0 }] };
+    });
+    expect(sql).toContain("NOT LIKE '%@layout-gate.test'");
   });
 });
