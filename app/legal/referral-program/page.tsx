@@ -125,8 +125,8 @@ export default function ReferralProgramPage() {
         <p>
           The new member gets {discountPercent}% of the plan&apos;s monthly
           price off the first invoice of their first paid subscription, once. On
-          the current prices that is {discountAmounts}. On a monthly plan it
-          reads as the first month at half price. On a yearly plan it is the
+          the current prices that is {discountAmounts}. On a monthly plan that
+          is {discountPercent}% off the first month. On a yearly plan it is the
           same amount off the first year, so a yearly sign-up never costs more
           than a monthly one.
         </p>

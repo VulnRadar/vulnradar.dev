@@ -188,7 +188,7 @@ function stripJsx(s) {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#39;|&apos;|&rsquo;/g, "'")
     .replace(/&mdash;/g, "-")
     .replace(/&amp;/g, "&")
     .replace(/\{\s*\/\*[^*]*\*\/\s*\}/g, " ")
