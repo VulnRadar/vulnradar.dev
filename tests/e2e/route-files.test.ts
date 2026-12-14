@@ -9,7 +9,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PERSONAS, VALUES } from "./lib/personas.mjs";
-import { ALL_ROUTES } from "./lib/core-routes.mjs";
+import { ADMIN_TABS, ALL_ROUTES } from "./lib/core-routes.mjs";
+import { VALID_TABS } from "@/components/admin/nav";
 import { assertFreshDatabase, assertLocalDatabase } from "./lib/seed-guard.mjs";
 
 interface Step {
@@ -198,6 +199,14 @@ describe("hooks a state opens on", () => {
     expect(reverse?.after, "the button lives in the drawer").toBeDefined();
     const drawer = route?.states.find((s) => s.name === reverse?.after);
     expect(drawer?.open).toContain("referral-row");
+  });
+});
+
+describe("the admin tabs the layout gate loads", () => {
+  it("are the admin panel's own tabs, so a new tab cannot be left out", () => {
+    expect([...(ADMIN_TABS as string[])].sort()).toEqual(
+      [...VALID_TABS].sort(),
+    );
   });
 });
 
