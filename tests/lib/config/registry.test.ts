@@ -510,3 +510,11 @@ describe("constants nothing read", () => {
     },
   );
 });
+
+describe("TRIAL_DAYS", () => {
+  it("cannot be set past the month the referral trial coupon covers", () => {
+    expect(validateSettingValue("TRIAL_DAYS", "28").ok).toBe(true);
+    expect(validateSettingValue("TRIAL_DAYS", "29").ok).toBe(false);
+    expect(validateSettingValue("TRIAL_DAYS", "30").ok).toBe(false);
+  });
+});

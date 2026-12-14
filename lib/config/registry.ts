@@ -1748,9 +1748,9 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_TRIAL_DAYS,
     group: "Billing",
     label: "Free trial length (days)",
-    help: "How long a new trial lasts before the first charge. A change applies to trials started after it, never to one already running.",
+    help: "How long a new trial lasts before the first charge, up to 28 days. A change applies to trials started after it, never to one already running.",
     min: 1,
-    max: 30,
+    max: 28,
   },
   TRIAL_REMINDER_HOURS: {
     tier: "runtime",

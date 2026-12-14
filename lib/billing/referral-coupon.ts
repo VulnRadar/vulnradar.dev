@@ -59,9 +59,8 @@ export async function getOrCreateReferralCoupon(
  * this one repeats for a single month: Stripe counts that month from the
  * subscription's start and the first paid invoice, a trial length later,
  * still falls inside it, and the second one a month after that does not.
- * shortcut: a trial longer than 28 days can end after a February month has
- * run out and lose the discount; TRIAL_DAYS allows up to 30, cap it at 28 or
- * attach the coupon when the trial converts if longer trials are ever used.
+ * TRIAL_DAYS is capped at 28 in the settings registry for this reason: a
+ * longer trial could end after the month has run out and lose the discount.
  */
 export async function getOrCreateReferralTrialCoupon(
   stripe: Stripe,
