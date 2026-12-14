@@ -7485,6 +7485,36 @@ const CHANGELOG: Release[] = [
         desc: "The billing docs now explain the free trial: any paid plan, a card up front, charged at the end unless you cancel, one trial per person, and how it combines with a referral discount. The referral terms say the discount comes off the first paid invoice after a trial.",
         category: "changed",
       },
+      {
+        icon: Layout,
+        label: "Admin loading states match the loaded panels",
+        desc: "Every admin tab, the scan inspector and the AI conversation page now show a loading placeholder laid out as the same panels, in the same order, as the finished page, so far less moves when the data arrives. Screen readers hear one loading message for the section, and the pulse stops when reduced motion is on.",
+        category: "admin",
+      },
+      {
+        icon: Users,
+        label: "Referrals no longer shows its heading twice while loading",
+        desc: "The Referrals tab drew its title and subtitle once from the page and once from its placeholder while waiting for data. It now draws them once.",
+        category: "fixed",
+      },
+      {
+        icon: Layout,
+        label: "Loading screens match their pages",
+        desc: "The placeholders shown while hosts, credits, checkout, the dashboard, scan reports, pricing, public scans, shared links and the email preferences page load are now drawn from the same rows, columns and line heights as the finished page, including the phone layout, so much less moves when the data arrives.",
+        category: "improved",
+      },
+      {
+        icon: Eye,
+        label: "Loading states respect reduced motion",
+        desc: "Loading placeholders no longer pulse when your system asks for reduced motion, and each loading area is announced once to screen readers instead of twice.",
+        category: "accessibility",
+      },
+      {
+        icon: Languages,
+        label: "Loading labels in six languages",
+        desc: "The loading labels on the hosts, scan and public scans pages were English only. They are now also translated in German, Spanish, French, Japanese and Brazilian Portuguese.",
+        category: "improved",
+      },
     ],
   },
   {

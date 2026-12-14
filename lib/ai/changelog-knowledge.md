@@ -2434,6 +2434,16 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Near the end of a trial (the last 48 hours by default) the dashboard says when it ends and what will be charged, with a button to the billing page. The billing page shows the end date, the card and the amount, and a Cancel trial button that asks first. You keep your plan until the trial ends and are not charged.
 - [BookOpen] **[CHANGED]** **Free trial documented**
   The billing docs now explain the free trial: any paid plan, a card up front, charged at the end unless you cancel, one trial per person, and how it combines with a referral discount. The referral terms say the discount comes off the first paid invoice after a trial.
+- [Layout] **[ADMIN]** **Admin loading states match the loaded panels**
+  Every admin tab, the scan inspector and the AI conversation page now show a loading placeholder laid out as the same panels, in the same order, as the finished page, so far less moves when the data arrives. Screen readers hear one loading message for the section, and the pulse stops when reduced motion is on.
+- [Users] **[FIXED]** **Referrals no longer shows its heading twice while loading**
+  The Referrals tab drew its title and subtitle once from the page and once from its placeholder while waiting for data. It now draws them once.
+- [Layout] **[IMPROVED]** **Loading screens match their pages**
+  The placeholders shown while hosts, credits, checkout, the dashboard, scan reports, pricing, public scans, shared links and the email preferences page load are now drawn from the same rows, columns and line heights as the finished page, including the phone layout, so much less moves when the data arrives.
+- [Eye] **[ACCESSIBILITY]** **Loading states respect reduced motion**
+  Loading placeholders no longer pulse when your system asks for reduced motion, and each loading area is announced once to screen readers instead of twice.
+- [Languages] **[IMPROVED]** **Loading labels in six languages**
+  The loading labels on the hosts, scan and public scans pages were English only. They are now also translated in German, Spanish, French, Japanese and Brazilian Portuguese.
 
 ---
 
@@ -4742,6 +4752,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 2063
+- **Total changes documented:** 2068
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
