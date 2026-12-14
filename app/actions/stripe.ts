@@ -287,6 +287,23 @@ export async function createSubscription(
         { id: existingSubscription.items.data[0].id, price: priceId },
       ];
 
+      // A switch during a trial keeps the trial's end and never starts a new
+      // one (TR7). Nothing has been paid yet, so there is nothing to prorate,
+      // and the invoice-now path below would charge the card mid-trial. Leaving
+      // trial_end out of the update is what keeps it.
+      if (existingSubscription.status === "trialing") {
+        const updated = await stripe.subscriptions.update(
+          existingSubscriptionId,
+          {
+            items,
+            proration_behavior: "none",
+            cancel_at_period_end: false,
+            metadata,
+          },
+        );
+        return { kind: "switched", subscriptionId: updated.id };
+      }
+
       // create_prorations grants the new price now and puts the difference on
       // the NEXT renewal invoice, so an upgrade followed by a cancel before
       // that renewal never paid for the higher tier at all. An upgrade or a
