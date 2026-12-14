@@ -9,10 +9,9 @@ import { describeIntegration, createUser, unique } from "./_db";
  * Admin > Users > Billing > "Allow one more trial" against a real PostgreSQL.
  *
  * What a faked pool cannot show: two staff members allowing the extra trial
- * at the same moment. The lock on the person's email hash has to make one of
- * them write the placeholder and the other find it, so the person ends up
- * with one extra, not two. The trial_claims unique indexes skip extra rows,
- * so nothing in the schema would catch a second one.
+ * at the same moment. trial_claims' UNIQUE indexes WHERE extra have to leave
+ * the person with one 'granted' row, not two, and the loser has to come back
+ * as a refusal rather than a 500.
  */
 
 const hash = (seed: string) => createHash("sha256").update(seed).digest("hex");
@@ -56,11 +55,11 @@ describeIntegration("allowing one more free trial", () => {
 
     const { rows } = await pool.query(
       `SELECT state, plan, extra_reason FROM trial_claims
-        WHERE user_id = $1 AND extra_granted_by IS NOT NULL`,
+        WHERE user_id = $1 AND extra`,
       [user.id],
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ state: "claimed", plan: "" });
+    expect(rows[0]).toMatchObject({ state: "granted", plan: null });
   });
 
   it("refuses a second extra later, and one for someone who never trialled", async () => {
@@ -121,7 +120,7 @@ describeIntegration("allowing one more free trial", () => {
       reason: "Card was declined",
     });
     bundle = await fetchUserDetailBundle(user.id, BILLING_ONLY);
-    // The placeholder has no plan, so the latest trial is still the old one.
+    // The granted row has no plan, so the latest trial is still the old one.
     expect(bundle?.billing?.trial.last?.state).toBe("ended");
     expect(bundle?.billing?.trial.extra).toEqual({
       reason: "Card was declined",

@@ -137,7 +137,7 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     why: "ROW_SELECT and the WHERE are module constants; the state, hold and code filters and the page bounds are $n",
   },
   "lib/admin/user-detail.ts": {
-    sites: 3,
+    sites: 4,
     why: "jsonList and jsonRow are called with literal aliases and subqueries; the extra list is fixed subqueries picked by permission flags",
   },
   "lib/admin/users-query.ts": {

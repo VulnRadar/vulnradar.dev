@@ -262,28 +262,28 @@ export function buildUserDetailSql(flags: UserDetailFlags): string {
               LIMIT ${USER_PAYMENTS_LIMIT}`,
             "bp.occurred_at DESC, bp.id DESC",
           )},
-          -- An extra trial staff allowed is a row with an empty plan until
-          -- the person claims it (lib/admin/trial-extra.ts), so the latest
-          -- trial is the latest row with a plan.
+          -- An extra trial staff allowed is a 'granted' row with no plan
+          -- until the person starts it (lib/billing/trial-claims.ts), so the
+          -- latest trial is the latest row past that state.
           'trial_last', ${jsonRow(
             "tl",
             `SELECT state, plan, trial_end, converted_at, canceled_at
                FROM trial_claims
-              WHERE user_id = u.id AND plan <> ''
+              WHERE user_id = u.id AND state <> 'granted'
               ORDER BY id DESC
               LIMIT 1`,
           )},
           'trial_extra', ${jsonRow(
             "tx",
-            `SELECT extra_reason AS reason, plan <> '' AS used
+            `SELECT extra_reason AS reason, state <> 'granted' AS used
                FROM trial_claims
-              WHERE user_id = u.id AND extra_granted_by IS NOT NULL
+              WHERE user_id = u.id AND extra
               ORDER BY id DESC
               LIMIT 1`,
           )},
           'trial_used', EXISTS (
             SELECT 1 FROM trial_claims
-             WHERE user_id = u.id AND extra_granted_by IS NULL)
+             WHERE user_id = u.id AND NOT extra)
         ) AS ${COLUMN.billing}`,
     );
   }
