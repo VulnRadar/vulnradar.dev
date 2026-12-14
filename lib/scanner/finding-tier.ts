@@ -1,5 +1,6 @@
 import { RETIRED_CHECK_REDIRECTS } from "@/lib/seo/retired-checks";
 import { extractCheckId } from "./check-id";
+import { packChecks } from "./packs";
 
 /**
  * Which bucket a finding counts in when the safety rating and the danger
@@ -25,6 +26,10 @@ import { extractCheckId } from "./check-id";
  * as hardening, anything lower counts for nothing). List an id only to
  * overrule that. tests/lib/scanner/finding-tier.test.ts fails on an id that is
  * listed twice or that no scan can emit, so the table cannot rot.
+ *
+ * A check pack (lib/scanner/packs) declares its check's tier beside the check
+ * instead. The tables below still win, and the test fails on an id that is in
+ * both.
  */
 export type FindingTier =
   "exploitable" | "hardening" | "informational" | "other";
@@ -182,14 +187,18 @@ export const LISTED_CHECK_IDS: Readonly<
   informational: INFORMATIONAL_IDS,
 };
 
-const TIER_BY_CHECK_ID = new Map<string, FindingTier>(
-  (
+// A pack's declared tiers go in first, so the listed ones overwrite them.
+const TIER_BY_CHECK_ID = new Map<string, FindingTier>([
+  ...packChecks.flatMap(({ check }) =>
+    check.tier ? [[check.id, check.tier] as const] : [],
+  ),
+  ...(
     Object.entries(LISTED_CHECK_IDS) as [
       Exclude<FindingTier, "other">,
       readonly string[],
     ][]
   ).flatMap(([tier, ids]) => ids.map((id) => [id, tier] as const)),
-);
+]);
 
 /**
  * A stored scan can carry an id this release retired. It keeps the tier of the

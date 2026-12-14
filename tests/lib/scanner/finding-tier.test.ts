@@ -4,6 +4,7 @@ import { RETIRED_CHECK_REDIRECTS } from "@/lib/seo/retired-checks";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
 import { pageChecks } from "@/lib/scanner/checks/page-checks";
+import { packChecks } from "@/lib/scanner/packs";
 
 // Everything the registry, the page checks and the async layer can report.
 const EMITTABLE_IDS = new Set<string>([
@@ -32,6 +33,22 @@ describe("the tier table", () => {
       return false;
     }).map(({ id }) => id);
     expect(repeated).toEqual([]);
+  });
+
+  it("lists no check that its pack already gives a tier", () => {
+    const declared = new Set(
+      packChecks.filter(({ check }) => check.tier).map(({ check }) => check.id),
+    );
+    expect(LISTED.filter(({ id }) => declared.has(id))).toEqual([]);
+  });
+
+  it("gives every check pack check the tier it declares", () => {
+    for (const { check } of packChecks) {
+      if (check.tier)
+        expect(tierOf({ id: check.id, severity: "low" }), check.id).toBe(
+          check.tier,
+        );
+    }
   });
 
   it("gives every listed check the tier it is listed under", () => {

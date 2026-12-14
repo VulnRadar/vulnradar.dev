@@ -13,6 +13,22 @@ import {
 } from "@/app/tools/api-scanner/featured-checks";
 import { LEGACY_DEDUPE_GROUPS } from "@/lib/scanner/dedupe";
 import { pageCheckGroups } from "@/lib/scanner/checks/page-checks";
+import { packChecks } from "@/lib/scanner/packs";
+
+describe("check pack checks", () => {
+  it("each have a page in their own category", () => {
+    for (const { check } of packChecks) {
+      expect(getCheckById(check.id), check.id).toMatchObject({
+        category: check.category,
+        cwe: check.cwe,
+      });
+      expect(
+        getChecksInCategory(check.category).map((c) => c.id),
+        check.id,
+      ).toContain(check.id);
+    }
+  });
+});
 
 const CHECKS = getAllChecks();
 

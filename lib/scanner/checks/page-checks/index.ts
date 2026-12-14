@@ -18,6 +18,7 @@ import { frameworkFingerprintChecks } from "./framework-fingerprint";
 import { jwtChecks } from "./jwt";
 import { linkChecks } from "./links";
 import { disclosureChecks } from "./disclosure";
+import { packPageChecks } from "../../packs";
 
 export const pageChecks: PageCheck[] = [
   ...cspChecks,
@@ -31,6 +32,8 @@ export const pageChecks: PageCheck[] = [
   ...jwtChecks,
   ...linkChecks,
   ...disclosureChecks,
+  // Page checks declared in the check packs (lib/scanner/packs).
+  ...packPageChecks,
 ];
 
 // Fail fast in development if a copy-pasted check ever ships a duplicate ID:

@@ -31,8 +31,12 @@ import * as tls from "tls";
 import { generateId, type EvidenceFn as DetectFn } from "../_helpers";
 import type { Vulnerability, Severity } from "../types";
 import { safeFetch, validateScanTarget } from "../safe-fetch";
-import { readTlsHandshake } from "../tls-handshake";
+import { readTlsHandshake, type TlsHandshake } from "../tls-handshake";
 import { SCANNER_UA } from "../user-agent";
+import { packFinding, packTlsChecks, TLS_PACK_METHOD } from "../packs";
+import type { TlsPackCheck, TlsPackTarget } from "../packs/types";
+import { logError } from "@/lib/logging/log";
+import { currentScanId } from "@/lib/database/request-context";
 
 function makeTlsVuln(
   checkId: string,
@@ -745,8 +749,40 @@ function inspectHandshake(
 }
 
 /**
+ * Runs the check packs' TLS checks over one handshake. A check that throws is
+ * logged with its id and skipped, the way the engine treats a page check, so
+ * one broken check costs its own finding and nothing else.
+ */
+export function runTlsPackChecks(
+  handshake: TlsHandshake,
+  target: TlsPackTarget,
+  checks: readonly TlsPackCheck[] = packTlsChecks,
+): { findings: Vulnerability[]; errored: string[] } {
+  const findings: Vulnerability[] = [];
+  const errored: string[] = [];
+  for (const check of checks) {
+    try {
+      const result = check.run(handshake, target);
+      if (!result) continue;
+      const distinguish = Array.isArray(result);
+      for (const hit of distinguish ? result : [result])
+        findings.push(
+          packFinding(check, TLS_PACK_METHOD, hit, target.url, distinguish),
+        );
+    } catch (err) {
+      errored.push(check.id);
+      logError("scanner", `check "${check.id}" threw and did not run`, err, {
+        scanId: currentScanId() ?? undefined,
+        url: target.url,
+      });
+    }
+  }
+  return { findings, errored };
+}
+
+/**
  * Derives every certificate and negotiation finding that can be read off the
- * shared handshake (tls-handshake.ts).
+ * shared handshake (tls-handshake.ts), the check packs' TLS checks included.
  */
 export async function checkTlsHandshakeDetails(
   hostname: string,
@@ -755,18 +791,22 @@ export async function checkTlsHandshakeDetails(
 ): Promise<Vulnerability[]> {
   const hs = await readTlsHandshake(hostname, url, port);
   if (!hs || !hs.cert) return [];
+  const packs = runTlsPackChecks(hs, { hostname, url, port }).findings;
   try {
-    return inspectHandshake(hostname, url, {
-      authorized: hs.authorized,
-      cert: hs.cert as unknown as InspectablePeerCert,
-      cipher: hs.cipher,
-      ephemeral: hs.ephemeral,
-      protocol: hs.protocol,
-      stapled: hs.stapled,
-    });
+    return [
+      ...inspectHandshake(hostname, url, {
+        authorized: hs.authorized,
+        cert: hs.cert as unknown as InspectablePeerCert,
+        cipher: hs.cipher,
+        ephemeral: hs.ephemeral,
+        protocol: hs.protocol,
+        stapled: hs.stapled,
+      }),
+      ...packs,
+    ];
   } catch {
-    /* inspection failed; report nothing rather than guessing */
-    return [];
+    /* inspection failed; report nothing of its own rather than guessing */
+    return packs;
   }
 }
 

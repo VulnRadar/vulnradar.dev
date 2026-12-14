@@ -60,6 +60,7 @@ import { detectors as clientSideDetectors } from "./checks/client-side";
 import { detectors as supplyChainDetectors } from "./checks/supply-chain";
 import { detectors as hostValidationDetectors } from "./checks/host-validation";
 import { pageChecks } from "./checks/page-checks";
+import { packChecks, packPageChecks } from "./packs";
 
 // `tls`, `dns`, `email` checks live in their own async modules because they
 // need DNS/TLS sockets. Those modules export `run*Checks` entrypoints, not
@@ -285,8 +286,9 @@ for (const def of legacyCheckDefs) {
 // write-up for its /checks page (the page reads checks-data only), so the
 // legacy entry stands and the synthetic one is skipped.
 const legacyIds = new Set(legacyCheckDefs.map((d) => d.id));
+const packIds = new Set(packChecks.map(({ check }) => check.id));
 const pageCheckDefs: CheckDef[] = pageChecks
-  .filter((pc) => !legacyIds.has(pc.id))
+  .filter((pc) => !legacyIds.has(pc.id) && !packIds.has(pc.id))
   .map((pc) => ({
     id: pc.id,
     type: pc.method,
@@ -302,7 +304,41 @@ const pageCheckDefs: CheckDef[] = pageChecks
     references: pc.references ?? [],
   }));
 
-export const allCheckDefs: CheckDef[] = [...legacyCheckDefs, ...pageCheckDefs];
+// A check pack carries its own write-up, so unlike a PageCheck its id may not
+// also be a checks-data entry. Its page checks are in `pageChecks` (spread
+// there from the packs); any other kind sharing an id with one is a clash.
+const packPageIds = new Set(packPageChecks.map((c) => c.id));
+const pageCheckIds = new Set(pageChecks.map((pc) => pc.id));
+const packCheckDefs: CheckDef[] = packChecks.map(({ check, method }) => {
+  if (
+    legacyIds.has(check.id) ||
+    (!packPageIds.has(check.id) && pageCheckIds.has(check.id))
+  ) {
+    throw new Error(`Check pack id ${check.id} is already a check`);
+  }
+  return {
+    id: check.id,
+    type: method,
+    title: check.title,
+    category: check.category,
+    severity: check.severity,
+    description: check.description,
+    evidence: check.description,
+    riskImpact: check.riskImpact,
+    explanation: check.explanation,
+    fixSteps: check.fixSteps,
+    codeExamples: check.codeExamples,
+    references: check.references,
+    cwe: check.cwe,
+    owasp: check.owasp,
+  };
+});
+
+export const allCheckDefs: CheckDef[] = [
+  ...legacyCheckDefs,
+  ...pageCheckDefs,
+  ...packCheckDefs,
+];
 
 const defById: Record<string, CheckDef> = {};
 for (const def of allCheckDefs) {

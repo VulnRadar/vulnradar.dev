@@ -12,6 +12,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { findChecks } from "@/lib/ai/chat/check-search";
+import { SAMPLE_IDS } from "../../lib/scanner/packs/_sample-pack";
 import {
   SOURCES,
   buildIndex,
@@ -24,8 +25,8 @@ import {
  * files. What the compiler still owes the build is the counts module and the
  * page-id module, and that is all it should write.
  *
- * The compiler resolves its root from its own location, so it runs here from a
- * copy in a temp directory: the real generated files are never touched.
+ * The compiler runs here with CHECKS_COMPILE_ROOT pointing at a copy of its
+ * inputs in a temp directory: the real generated files are never touched.
  */
 
 const REAL_ROOT = process.cwd();
@@ -41,29 +42,42 @@ function copySeoSources(to: string) {
     cpSync(path.join(REAL_ROOT, file), path.join(to, file));
   }
 }
+/** A temp copy of the compiler's inputs, with no earlier generated files. */
+function inputsCopy(prefix: string): string {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  for (const input of [
+    "lib/scanner/checks-data",
+    "lib/scanner/checks/page-checks",
+    "lib/scanner/packs",
+  ]) {
+    cpSync(path.join(REAL_ROOT, input), path.join(dir, input), {
+      recursive: true,
+    });
+  }
+  for (const out of ["lib/ai", "lib/config", "lib/seo", "lib/scanner"]) {
+    mkdirSync(path.join(dir, out), { recursive: true });
+  }
+  copySeoSources(dir);
+  return dir;
+}
+
+function compile(dir: string, env: Record<string, string> = {}): string {
+  return execFileSync(
+    process.execPath,
+    [path.join(REAL_ROOT, "scripts/knowledge/compile-checks-knowledge.mjs")],
+    {
+      encoding: "utf8",
+      env: { ...process.env, ...env, CHECKS_COMPILE_ROOT: dir },
+    },
+  );
+}
+
 let root = "";
 let output = "";
 
 beforeAll(() => {
-  root = mkdtempSync(path.join(tmpdir(), "checks-compile-"));
-  for (const dir of [
-    "scripts/knowledge",
-    "lib/scanner/checks-data",
-    "lib/scanner/checks/page-checks",
-  ]) {
-    cpSync(path.join(REAL_ROOT, dir), path.join(root, dir), {
-      recursive: true,
-    });
-  }
-  for (const dir of ["lib/ai", "lib/config", "lib/seo", "lib/scanner"]) {
-    mkdirSync(path.join(root, dir), { recursive: true });
-  }
-  copySeoSources(root);
-  output = execFileSync(
-    process.execPath,
-    [path.join(root, "scripts/knowledge/compile-checks-knowledge.mjs")],
-    { encoding: "utf8" },
-  );
+  root = inputsCopy("checks-compile-");
+  output = compile(root);
 });
 
 afterAll(() => {
@@ -81,6 +95,45 @@ describe("compile-checks-knowledge", () => {
     expect(
       existsSync(path.join(root, "lib/seo/check-page-ids.generated.ts")),
     ).toBe(true);
+  });
+
+  it("counts a check pack's checks, gives each a page id and a page date", () => {
+    const withSample = inputsCopy("checks-packs-");
+    try {
+      cpSync(
+        path.join(REAL_ROOT, "tests/lib/scanner/packs/_sample-pack.ts"),
+        path.join(withSample, "lib/scanner/packs/sample.ts"),
+      );
+      compile(withSample);
+      const read = (dir: string, file: string) =>
+        readFileSync(path.join(dir, file), "utf8");
+      const count = (dir: string) =>
+        Number(
+          read(dir, "lib/config/check-stats.generated.ts").match(
+            /EXACT_CHECK_COUNT = (\d+);/,
+          )?.[1],
+        );
+      expect(count(withSample)).toBe(count(root) + SAMPLE_IDS.length);
+      const pageIds = read(withSample, "lib/seo/check-page-ids.generated.ts");
+      const dates = JSON.parse(
+        read(withSample, "lib/seo/checks-last-modified.generated.json"),
+      );
+      const before = JSON.parse(
+        read(root, "lib/seo/checks-last-modified.generated.json"),
+      );
+      for (const id of SAMPLE_IDS) {
+        expect(pageIds).toContain(`  "${id}",`);
+        expect(dates[id]?.hash, id).toMatch(/^[0-9a-f]{16}$/);
+      }
+      // The pages that list checks move with them; a check page does not.
+      expect(dates["/checks"].hash).not.toBe(before["/checks"].hash);
+      expect(dates["/checks/category/dns"].hash).not.toBe(
+        before["/checks/category/dns"].hash,
+      );
+      expect(dates["hsts-missing"].hash).toBe(before["hsts-missing"].hash);
+    } finally {
+      rmSync(withSample, { recursive: true, force: true });
+    }
   });
 
   it("writes neither markdown file", () => {
@@ -176,26 +229,9 @@ describe("the page dates", () => {
     new Date().getUTCHours() >= 10 ? "Pacific/Kiritimati" : "Etc/GMT+12";
 
   it("dates a page with no earlier entry by the local date, with no git history needed", () => {
-    const tmp = mkdtempSync(path.join(tmpdir(), "checks-dates-"));
+    const tmp = inputsCopy("checks-dates-");
     try {
-      for (const dir of [
-        "scripts/knowledge",
-        "lib/scanner/checks-data",
-        "lib/scanner/checks/page-checks",
-      ]) {
-        cpSync(path.join(REAL_ROOT, dir), path.join(tmp, dir), {
-          recursive: true,
-        });
-      }
-      for (const dir of ["lib/ai", "lib/config", "lib/seo", "lib/scanner"]) {
-        mkdirSync(path.join(tmp, dir), { recursive: true });
-      }
-      copySeoSources(tmp);
-      execFileSync(
-        process.execPath,
-        [path.join(tmp, "scripts/knowledge/compile-checks-knowledge.mjs")],
-        { encoding: "utf8", env: { ...process.env, TZ: zone } },
-      );
+      compile(tmp, { TZ: zone });
       const localToday = new Date().toLocaleDateString("sv-SE", {
         timeZone: zone,
       });

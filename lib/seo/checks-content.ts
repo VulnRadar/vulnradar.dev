@@ -3,10 +3,12 @@
 // Reads the 18 checks-data JSON files once (static imports, the same way
 // lib/scanner/registry.ts bundles them) and exposes a small, page-friendly
 // API: every documented check, lookup by id, grouping by category, and a
-// count map. Deliberately JSON-only -- it does NOT pull in the detector
-// modules the registry wires up, so a page that only lists checks never drags
-// scan-engine code into its render path. check-see-also.ts is separate for
-// that reason: it does load the detectors, and only the per-check page uses it.
+// count map. It does NOT pull in the detector modules the registry wires up,
+// so a page that only lists checks never drags the legacy scan engine into its
+// render path. check-see-also.ts is separate for that reason: it does load the
+// detectors, and only the per-check page uses it. The one exception is the
+// check packs (lib/scanner/packs), which declare a check's write-up and its
+// detection in one object, so their pages come from the pack itself.
 //
 // Every count here is derived from the same list the pages render, so a
 // category page's "N checks" number always equals the number of links on it.
@@ -16,6 +18,7 @@
 
 import type { Category, Severity } from "@/lib/scanner/types";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
+import { packChecks } from "@/lib/scanner/packs";
 
 import headers from "@/lib/scanner/checks-data/headers.json";
 import ssl from "@/lib/scanner/checks-data/ssl.json";
@@ -133,8 +136,14 @@ function normalise(raw: RawCheck): SeoCheck {
 // scanner (that registry is separate) and must not surface as public /checks
 // pages, sitemap entries, or the public check count, where the internal marker
 // would otherwise leak into the title, H1, and OG card.
+// A pack check's page follows its category's checks-data entries.
 const ALL_CHECKS: SeoCheck[] = SEO_CATEGORIES.flatMap((cat) =>
-  RAW_BY_CATEGORY[cat].map(normalise),
+  [
+    ...RAW_BY_CATEGORY[cat],
+    ...packChecks
+      .map(({ check }) => check)
+      .filter((check) => check.category === cat),
+  ].map(normalise),
 ).filter((c) => !c.title.includes("(disabled duplicate)"));
 
 const BY_ID = new Map<string, SeoCheck>(ALL_CHECKS.map((c) => [c.id, c]));

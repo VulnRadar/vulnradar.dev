@@ -5,6 +5,7 @@ import {
   collectPageIds,
   renderPageIdsModule,
 } from "../../../scripts/knowledge/check-page-ids.mjs";
+import { packCheckSources } from "../../../scripts/knowledge/pack-checks.mjs";
 
 /**
  * The /checks id space written out for client code. The compiler runs on every
@@ -93,9 +94,18 @@ describe("renderPageIdsModule", () => {
   });
 });
 
+// Each check pack check's id, read the way compile-checks-knowledge.mjs does.
+function packIds(): { id: string }[] {
+  return packCheckSources(
+    path.join(process.cwd(), "lib", "scanner", "packs"),
+  ).map(({ id }: { id: string }) => ({ id }));
+}
+
 describe("the committed check-page-ids.generated.ts", () => {
-  it("is what the compiler writes for the checks-data on disk", () => {
-    const expected = renderPageIdsModule(collectPageIds(loadAll()));
+  it("is what the compiler writes for the checks-data and the check packs on disk", () => {
+    const expected = renderPageIdsModule(
+      collectPageIds({ ...loadAll(), "check-packs": packIds() }),
+    );
     const committed = readFileSync(
       path.join(process.cwd(), "lib", "seo", "check-page-ids.generated.ts"),
       "utf8",

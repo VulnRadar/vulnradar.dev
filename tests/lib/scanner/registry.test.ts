@@ -30,6 +30,7 @@ import { METHOD_CONFIDENCE } from "@/lib/scanner/check-types";
 import { methodForLegacyType } from "@/lib/scanner/confidence";
 import { listedEvidence, resolveEvidence } from "@/lib/scanner/evidence-class";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
+import { packChecks } from "@/lib/scanner/packs";
 import type { Category } from "@/lib/scanner/types";
 
 const EXPECTED_CATEGORIES = ALL_CATEGORIES;
@@ -62,6 +63,18 @@ describe("detection registry", () => {
     const counts = getCategoryCounts();
     for (const cat of EXPECTED_CATEGORIES) {
       expect(counts[cat] as number).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("defines every check pack check once, with its CWE, OWASP category and method", () => {
+    for (const { check, method } of packChecks) {
+      const defs = allCheckDefs.filter((d) => d.id === check.id);
+      expect(defs, check.id).toHaveLength(1);
+      expect(defs[0], check.id).toMatchObject({
+        type: method,
+        cwe: check.cwe,
+        owasp: check.owasp,
+      });
     }
   });
 
