@@ -89,7 +89,7 @@ export function ReferralTotalsList({ totals }: { totals: ReferralTotals }) {
   return (
     <div
       data-skeleton-section="totals"
-      className="overflow-x-auto rounded-xl border border-border bg-card"
+      className="relative overflow-x-auto rounded-xl border border-border bg-card"
     >
       <table className="w-full text-sm">
         <caption className="sr-only">Referral program totals</caption>
