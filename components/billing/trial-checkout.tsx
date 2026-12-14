@@ -12,7 +12,7 @@ import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { API } from "@/lib/config/client-constants";
+import { createTrialSetup, startTrialCheckout } from "@/app/actions/stripe";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
 import { PaymentFormSkeleton, stripeAppearance } from "./checkout-status";
@@ -103,26 +103,13 @@ export function TrialSummary({
   );
 }
 
-/** A refusal arrives as a reason code on a non-2xx answer. Anything else is a failure to try again. */
-async function post(
-  url: string,
-  body: Record<string, string>,
-): Promise<
-  | { ok: true; data: Record<string, unknown> }
-  | { ok: false; reason: TrialRefusalReason | null }
-> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data: Record<string, unknown> = await res.json().catch(() => ({}));
-  if (res.ok) return { ok: true, data };
-  return {
-    ok: false,
-    reason:
-      typeof data.reason === "string" ? toRefusalReason(data.reason) : null,
-  };
+/**
+ * A refusal the page can word sends the reader to the paid checkout with its
+ * reason. card_not_confirmed and stripe_failed are failures to try again.
+ */
+function deniedReason(reason: string): TrialRefusalReason | null {
+  const known = toRefusalReason(reason);
+  return known === "unknown" ? null : known;
 }
 
 function TrialForm({
@@ -150,15 +137,11 @@ function TrialForm({
     if (!(await validateCard())) return;
 
     try {
-      const setup = await post(API.TRIAL_SETUP, { productId });
+      const setup = await createTrialSetup(productId);
       if (!setup.ok) {
-        if (setup.reason) onRefused(setup.reason);
+        const reason = deniedReason(setup.reason);
+        if (reason) onRefused(reason);
         else fail(t("trial.startFailed"));
-        return;
-      }
-      const clientSecret = setup.data.clientSecret;
-      if (typeof clientSecret !== "string") {
-        fail(t("trial.startFailed"));
         return;
       }
 
@@ -167,7 +150,7 @@ function TrialForm({
       // card's fingerprint.
       const { error: confirmError, setupIntent } = await stripe.confirmSetup({
         elements,
-        clientSecret,
+        clientSecret: setup.clientSecret,
         confirmParams: { return_url: window.location.href },
         redirect: "if_required",
       });
@@ -180,13 +163,13 @@ function TrialForm({
         return;
       }
 
-      const started = await post(API.TRIAL_START, {
-        productId,
-        setupIntentId: setupIntent.id,
-      });
+      const started = await startTrialCheckout(productId, setupIntent.id);
       if (!started.ok) {
-        if (started.reason) onRefused(started.reason);
-        else fail(t("trial.startFailed"));
+        const reason = deniedReason(started.reason);
+        if (reason) onRefused(reason);
+        else if (started.reason === "card_not_confirmed") {
+          fail(t("trial.cardNotVerified"));
+        } else fail(t("trial.startFailed"));
         return;
       }
       onStarted();

@@ -46,6 +46,19 @@ describe("trialOfferFor", () => {
     expect(checkTrialEligibility).toHaveBeenCalledWith({ userId: 5 });
   });
 
+  it("asks with the impersonating admin, so an impersonation is never offered one", async () => {
+    checkTrialEligibility.mockResolvedValue({
+      ok: false,
+      reason: "impersonating",
+      message: "no",
+    });
+    await expect(trialOfferFor(5, 1)).resolves.toBeNull();
+    expect(checkTrialEligibility).toHaveBeenCalledWith({
+      userId: 5,
+      impersonatedBy: 1,
+    });
+  });
+
   it("offers an ineligible member nothing, whatever the reason", async () => {
     for (const reason of ["used_account", "paid_before", "gifted", "staff"]) {
       checkTrialEligibility.mockResolvedValue({

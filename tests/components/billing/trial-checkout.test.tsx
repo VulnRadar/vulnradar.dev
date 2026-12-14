@@ -23,9 +23,15 @@ vi.mock("@stripe/react-stripe-js", () => ({
   useElements: () => ({ submit }),
 }));
 
+const createTrialSetup = vi.fn();
+const startTrialCheckout = vi.fn();
+vi.mock("@/app/actions/stripe", () => ({
+  createTrialSetup: (...a: unknown[]) => createTrialSetup(...a),
+  startTrialCheckout: (...a: unknown[]) => startTrialCheckout(...a),
+}));
+
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Intl } from "@/tests/_helpers/intl";
-import { API } from "@/lib/config/client-constants";
 
 const {
   TrialCheckout,
@@ -35,18 +41,20 @@ const {
   trialChargeDate,
 } = await import("@/components/billing/trial-checkout");
 
-const fetchMock = vi.fn();
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status });
+const setupOk = (id: string) => ({
+  ok: true,
+  clientSecret: `${id}_secret_x`,
+  setupIntentId: id,
+});
+const denied = (reason: string) => ({ ok: false, reason, message: "English" });
 
 beforeEach(() => {
   submit.mockResolvedValue({});
-  vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.clearAllMocks();
-  fetchMock.mockReset();
+  createTrialSetup.mockReset();
+  startTrialCheckout.mockReset();
 });
 
 function open() {
@@ -153,9 +161,12 @@ describe("a sentence for every refusal", () => {
 
 describe("starting a trial", () => {
   it("verifies the card, confirms the SetupIntent, then starts, sending only ids", async () => {
-    fetchMock
-      .mockResolvedValueOnce(json({ clientSecret: "seti_1_secret_x" }))
-      .mockResolvedValueOnce(json({ ok: true }));
+    createTrialSetup.mockResolvedValue(setupOk("seti_1"));
+    startTrialCheckout.mockResolvedValue({
+      ok: true,
+      subscriptionId: "sub_1",
+      trialEnd: null,
+    });
     confirmSetup.mockResolvedValue({
       setupIntent: { id: "seti_1", status: "succeeded" },
     });
@@ -166,24 +177,18 @@ describe("starting a trial", () => {
 
     expect(onRefused).not.toHaveBeenCalled();
     expect(submit).toHaveBeenCalledTimes(1);
-    const [setupUrl, setupInit] = fetchMock.mock.calls[0];
-    expect(setupUrl).toBe(API.TRIAL_SETUP);
-    expect(JSON.parse(setupInit.body)).toEqual({
-      productId: "pro_supporter_monthly",
-    });
+    expect(createTrialSetup).toHaveBeenCalledWith("pro_supporter_monthly");
     expect(confirmSetup).toHaveBeenCalledWith(
       expect.objectContaining({
         clientSecret: "seti_1_secret_x",
         redirect: "if_required",
       }),
     );
-    const [startUrl, startInit] = fetchMock.mock.calls[1];
-    expect(startUrl).toBe(API.TRIAL_START);
     // No price, no length, no fingerprint, no discount: the server owns those.
-    expect(JSON.parse(startInit.body)).toEqual({
-      productId: "pro_supporter_monthly",
-      setupIntentId: "seti_1",
-    });
+    expect(startTrialCheckout).toHaveBeenCalledWith(
+      "pro_supporter_monthly",
+      "seti_1",
+    );
   });
 
   it("does not call the server when the card form does not validate", async () => {
@@ -195,14 +200,12 @@ describe("starting a trial", () => {
     expect(
       await screen.findByText("Your card number is incomplete."),
     ).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(createTrialSetup).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
   });
 
   it("hands a refusal at setup to the page with its reason", async () => {
-    fetchMock.mockResolvedValueOnce(
-      json({ error: "no", reason: "used_account" }, 403),
-    );
+    createTrialSetup.mockResolvedValue(denied("used_account"));
     const { onStarted, onRefused } = open();
     fireEvent.click(startButton());
     await waitFor(() => expect(onRefused).toHaveBeenCalledWith("used_account"));
@@ -211,9 +214,8 @@ describe("starting a trial", () => {
   });
 
   it("hands a refusal at start (the card was used before) to the page", async () => {
-    fetchMock
-      .mockResolvedValueOnce(json({ clientSecret: "seti_2_secret_x" }))
-      .mockResolvedValueOnce(json({ error: "no", reason: "used_card" }, 409));
+    createTrialSetup.mockResolvedValue(setupOk("seti_2"));
+    startTrialCheckout.mockResolvedValue(denied("used_card"));
     confirmSetup.mockResolvedValue({
       setupIntent: { id: "seti_2", status: "succeeded" },
     });
@@ -224,33 +226,45 @@ describe("starting a trial", () => {
   });
 
   it("shows Stripe's own message when it declines the card, and starts nothing", async () => {
-    fetchMock.mockResolvedValueOnce(json({ clientSecret: "seti_3_secret_x" }));
+    createTrialSetup.mockResolvedValue(setupOk("seti_3"));
     confirmSetup.mockResolvedValue({
       error: { message: "Your card was declined." },
     });
     const { onStarted } = open();
     fireEvent.click(startButton());
     expect(await screen.findByText("Your card was declined.")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(startTrialCheckout).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
   });
 
   it("does not start when the SetupIntent did not succeed", async () => {
-    fetchMock.mockResolvedValueOnce(json({ clientSecret: "seti_4_secret_x" }));
+    createTrialSetup.mockResolvedValue(setupOk("seti_4"));
     confirmSetup.mockResolvedValue({
       setupIntent: { id: "seti_4", status: "requires_action" },
     });
     const { onStarted } = open();
     fireEvent.click(startButton());
     expect(await screen.findByText(/did not verify the card/)).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(startTrialCheckout).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
   });
 
-  it("says nothing was charged when the server fails without a reason", async () => {
-    fetchMock
-      .mockResolvedValueOnce(json({ clientSecret: "seti_5_secret_x" }))
-      .mockResolvedValueOnce(json({ error: "boom" }, 500));
+  it("asks for the card again when the server did not accept the confirmed card", async () => {
+    createTrialSetup.mockResolvedValue(setupOk("seti_6"));
+    startTrialCheckout.mockResolvedValue(denied("card_not_confirmed"));
+    confirmSetup.mockResolvedValue({
+      setupIntent: { id: "seti_6", status: "succeeded" },
+    });
+    const { onStarted, onRefused } = open();
+    fireEvent.click(startButton());
+    expect(await screen.findByText(/did not verify the card/)).toBeTruthy();
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+
+  it("says nothing was charged when Stripe fails on the server", async () => {
+    createTrialSetup.mockResolvedValue(setupOk("seti_5"));
+    startTrialCheckout.mockResolvedValue(denied("stripe_failed"));
     confirmSetup.mockResolvedValue({
       setupIntent: { id: "seti_5", status: "succeeded" },
     });
@@ -265,8 +279,8 @@ describe("starting a trial", () => {
     expect(onStarted).not.toHaveBeenCalled();
   });
 
-  it("says nothing was charged when the network fails", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  it("says nothing was charged when the server action throws", async () => {
+    createTrialSetup.mockRejectedValue(new Error("Failed to fetch"));
     const { onStarted } = open();
     fireEvent.click(startButton());
     expect(

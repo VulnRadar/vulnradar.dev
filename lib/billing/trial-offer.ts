@@ -20,16 +20,21 @@ export interface TrialOffer {
  * visitor is shown the offer whenever the program is on, because who they are
  * is not known yet and the server decides again at checkout. A member who is
  * not eligible (already trialled, has paid before, gifted, staff) gets null,
- * which is the normal Subscribe flow with no trial copy.
+ * which is the normal Subscribe flow with no trial copy, and so does an
+ * admin impersonating them, who could not start one either.
  */
 export async function trialOfferFor(
   userId: number | null,
+  impersonatedBy?: number,
 ): Promise<TrialOffer | null> {
   if (!BILLING_ENABLED) return null;
   const s = await getSettings(["BILLING_ENABLED", "TRIALS_ENABLED"]);
   if (!s.BILLING_ENABLED || !s.TRIALS_ENABLED) return null;
   if (userId !== null) {
-    const eligibility = await checkTrialEligibility({ userId });
+    const eligibility = await checkTrialEligibility({
+      userId,
+      impersonatedBy,
+    });
     if (!eligibility.ok) return null;
   }
   return { days: await getSetting("TRIAL_DAYS") };

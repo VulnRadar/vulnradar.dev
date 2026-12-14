@@ -16,7 +16,10 @@ import {
 export async function getTrialOffer(): Promise<TrialOffer | null> {
   try {
     const session = await getSession();
-    return await trialOfferFor(session?.userId ?? null);
+    return await trialOfferFor(
+      session?.userId ?? null,
+      session?.impersonatedBy,
+    );
   } catch (err) {
     console.error("[Trial] offer lookup failed:", err);
     return null;

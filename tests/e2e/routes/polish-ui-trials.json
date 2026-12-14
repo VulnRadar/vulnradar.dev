@@ -1,6 +1,6 @@
 {
   "cluster": "polish-ui-trials",
-  "seed": "BILLING_ENABLED and TRIALS_ENABLED on, TRIAL_DAYS 7, TRIAL_REMINDER_HOURS 48, Stripe in test mode. Four verified accounts: one that has never paid and never trialled (eligible), one that already used its trial, one in a running trial of Pro monthly that ends in 2 days (card ending 4242), one in a running trial of Pro monthly that ends in 5 days and has been canceled. The checkout refusal state needs the start route to answer used_card for the card the eligible account enters (use the seeded Stripe test card that another account has already trialled with).",
+  "seed": "BILLING_ENABLED and TRIALS_ENABLED on, TRIAL_DAYS 7, TRIAL_REMINDER_HOURS 48, Stripe in test mode. Four verified accounts: one that has never paid and never trialled (eligible), one that already used its trial, one in a running trial of Pro monthly that ends in 2 days (card ending 4242), one in a running trial of Pro monthly that ends in 5 days and has been canceled. The checkout refusal state needs the trial start to answer used_card for the card the eligible account enters (use the seeded Stripe test card that another account has already trialled with).",
   "routes": [
     {
       "path": "/pricing",
