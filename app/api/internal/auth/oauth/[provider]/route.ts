@@ -30,6 +30,7 @@ import { loginNonceCookieName } from "@/lib/auth/cookie-names";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
+import { referralCookieName } from "@/lib/referrals/attribution";
 import { getClientIp } from "@/lib/api/request-utils";
 import { ApiResponse } from "@/lib/api/api-utils";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
@@ -166,6 +167,17 @@ export async function GET(
     path: "/",
     maxAge: Math.ceil(OAUTH_STATE_TTL_MS / 1000),
   });
+  // The sign-up form's Remove only changes what the form posts; the callback
+  // reads the HttpOnly referral cookie, so it has to go here.
+  if (intent === "signup" && searchParams.get("ref") === "none") {
+    response.cookies.set(referralCookieName(), "", {
+      httpOnly: true,
+      secure: cookiesRequireHttps(),
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
+  }
   return response;
 }
 

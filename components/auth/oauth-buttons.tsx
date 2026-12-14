@@ -25,6 +25,10 @@ interface OAuthButtonsProps {
   intent: "login" | "signup";
   /** Where to land afterwards. Sent to the start route as `&redirect=`. */
   redirectTo?: string;
+  /** The visitor removed the referral code on the sign-up form. The code
+   *  rides in an HttpOnly cookie the page cannot clear, so the start route
+   *  drops it (`&ref=none`) before the provider's callback can attach it. */
+  withoutReferral?: boolean;
 }
 
 type ConfiguredProvider = {
@@ -70,7 +74,11 @@ function ProviderButton({
  * set up, so a self-hosted instance with no OAuth apps
  * registered sees exactly the password form and nothing else.
  */
-export function OAuthButtons({ intent, redirectTo }: OAuthButtonsProps) {
+export function OAuthButtons({
+  intent,
+  redirectTo,
+  withoutReferral,
+}: OAuthButtonsProps) {
   const t = useTranslations("auth");
   const providers = useOAuthProviders();
 
@@ -88,7 +96,7 @@ export function OAuthButtons({ intent, redirectTo }: OAuthButtonsProps) {
 
   const startUrl = (provider: string) =>
     withRedirect(
-      `${API.AUTH.OAUTH_START(provider)}?intent=${intent}`,
+      `${API.AUTH.OAUTH_START(provider)}?intent=${intent}${withoutReferral ? "&ref=none" : ""}`,
       redirectTo,
     );
   const withProvider = (provider: string) =>

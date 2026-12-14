@@ -36,12 +36,16 @@ import { API } from "@/lib/config/client-constants";
 
 type ButtonElement = React.ReactElement<{ onStart: (id: string) => void }>;
 
-function startHref(redirectTo?: string): string {
+function startHref(
+  redirectTo?: string,
+  props: Partial<Parameters<typeof OAuthButtons>[0]> = {},
+): string {
   const location = { href: "" };
   vi.stubGlobal("window", { location });
   const tree = OAuthButtons({
     intent: "login",
     redirectTo,
+    ...props,
   }) as React.ReactElement<{ children: React.ReactNode[] }>;
   const button = tree.props.children.find(
     (child) => (child as ButtonElement | null)?.props?.onStart,
@@ -69,5 +73,11 @@ describe("OAuthButtons start href", () => {
     ["a tab inside a double slash", "/\t/evil.example"],
   ])("adds nothing for %s", (_label, value) => {
     expect(startHref(value)).toBe(BARE);
+  });
+
+  it("asks the start route to drop the referral cookie once the code was removed", () => {
+    expect(
+      startHref(undefined, { intent: "signup", withoutReferral: true }),
+    ).toBe(`${API.AUTH.OAUTH_START("github")}?intent=signup&ref=none`);
   });
 });

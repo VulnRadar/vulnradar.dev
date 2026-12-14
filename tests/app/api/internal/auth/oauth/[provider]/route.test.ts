@@ -197,6 +197,32 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
     });
   });
 
+  // The sign-up form's Remove cannot clear the HttpOnly referral cookie, so
+  // a GitHub or Discord sign-up after it would still have been attributed.
+  describe("?ref=none from a sign-up whose referral code was removed", () => {
+    function referralCookie(res: Response) {
+      return res.headers
+        .getSetCookie()
+        .find((c) => /^(__Host-)?vr_ref=/.test(c));
+    }
+
+    it("expires the referral cookie before the provider sends the visitor back", async () => {
+      const res = await GET(
+        oauthRequest("github", "intent=signup&ref=none"),
+        ctx("github"),
+      );
+      expect(res.status).toBe(307);
+      expect(referralCookie(res)).toMatch(/Max-Age=0/i);
+    });
+
+    it("leaves the cookie alone without it, and on a sign-in", async () => {
+      for (const query of ["intent=signup", "intent=login&ref=none"]) {
+        const res = await GET(oauthRequest("github", query), ctx("github"));
+        expect(referralCookie(res), query).toBeUndefined();
+      }
+    });
+  });
+
   // ?redirect= is how a team invite or an emailed scan link survives a sign-in.
   describe("?redirect= on a plain sign-in", () => {
     function signedPayload(res: Response) {

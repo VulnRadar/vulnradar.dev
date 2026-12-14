@@ -314,7 +314,11 @@ export function SignupForm({
         )}
       </Button>
 
-      <OAuthButtons intent="signup" redirectTo={redirectTo} />
+      <OAuthButtons
+        intent="signup"
+        redirectTo={redirectTo}
+        withoutReferral={referralRemoved}
+      />
 
       <p className="text-sm text-muted-foreground">
         {t.rich("haveAccount", {
