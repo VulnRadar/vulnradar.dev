@@ -359,6 +359,8 @@ function ReferralListRow({
     <button
       type="button"
       onClick={onOpen}
+      data-qa="referral-row"
+      data-state={row.state}
       className={cn(
         "flex w-full min-h-11 flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-muted/40 sm:px-5",
         focus.ring,

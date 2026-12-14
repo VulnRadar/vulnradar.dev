@@ -152,6 +152,54 @@ describe("the layout gate's route lists", () => {
   );
 });
 
+describe("hooks a state opens on", () => {
+  const sources = ["components", "app"]
+    .flatMap((dir) =>
+      (
+        fs.readdirSync(path.join(__dirname, "..", "..", dir), {
+          recursive: true,
+          encoding: "utf8",
+        }) as string[]
+      )
+        .filter((f) => f.endsWith(".tsx"))
+        .map((f) => path.join(__dirname, "..", "..", dir, f)),
+    )
+    .map((f) => fs.readFileSync(f, "utf8"))
+    .join("\n");
+
+  it("every data-qa selector in a route list is rendered by a component", () => {
+    const missing: string[] = [];
+    for (const { file, routes } of lists) {
+      for (const route of routes) {
+        for (const state of route.states) {
+          for (const step of [state.open ?? []].flat()) {
+            const selector = typeof step === "string" ? step : step.see;
+            for (const [, qa] of selector.matchAll(/data-qa="([^"]+)"/g)) {
+              const literal = sources.includes(`data-qa="${qa}"`);
+              const templated = [
+                ...sources.matchAll(/data-qa=\{`([^`$]*)\$\{/g),
+              ].some((m) => qa.startsWith(m[1]));
+              if (!literal && !templated)
+                missing.push(`${file}: ${route.path} ${state.name} ${qa}`);
+            }
+          }
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("the admin referrals reverse button is reached through a row, not from the list", () => {
+    const route = lists
+      .flatMap((l) => l.routes)
+      .find((r) => r.path === "/admin?tab=referrals");
+    const reverse = route?.states.find((s) => s.name === "reverse confirm");
+    expect(reverse?.after, "the button lives in the drawer").toBeDefined();
+    const drawer = route?.states.find((s) => s.name === reverse?.after);
+    expect(drawer?.open).toContain("referral-row");
+  });
+});
+
 describe("the seed", () => {
   it.each(personas)("creates the account %s", (key) => {
     expect(SEED).toContain(`user("${key}"`);

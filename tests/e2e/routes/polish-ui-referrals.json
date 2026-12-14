@@ -120,9 +120,15 @@
           "mockup": null
         },
         {
+          "name": "detail drawer",
+          "open": "[data-qa=\"referral-row\"][data-state=\"paid\"]",
+          "mockup": null
+        },
+        {
           "name": "reverse confirm",
           "open": "[data-qa=\"referral-reverse\"]",
-          "mockup": null
+          "mockup": null,
+          "after": "detail drawer"
         }
       ],
       "as": "staff"
