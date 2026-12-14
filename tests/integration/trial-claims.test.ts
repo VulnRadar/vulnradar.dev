@@ -1,4 +1,4 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import pool from "@/lib/database/db";
 import { deleteUserAccountData } from "@/lib/auth/account-deletion";
 import {
@@ -9,6 +9,10 @@ import {
   type TrialClaimInput,
 } from "@/lib/billing/trial-claims";
 import { describeIntegration, createUser, unique } from "./_db";
+
+// lib/billing/trial-claims is server-only; Next resolves that import to an
+// empty module, plain Node does not.
+vi.mock("server-only", () => ({}));
 
 /**
  * One trial per person, against the real boot schema. What a faked pool

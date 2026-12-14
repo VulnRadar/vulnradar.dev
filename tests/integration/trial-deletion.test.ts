@@ -1,4 +1,4 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import pool from "@/lib/database/db";
 import { deleteUserAccountData } from "@/lib/auth/account-deletion";
 import {
@@ -8,6 +8,10 @@ import {
 } from "@/lib/billing/trial-claims";
 import { normaliseEmail } from "@/lib/referrals/abuse";
 import { describeIntegration, createUser, unique } from "./_db";
+
+// lib/billing/trial-claims is server-only; Next resolves that import to an
+// empty module, plain Node does not.
+vi.mock("server-only", () => ({}));
 
 /**
  * What account deletion does to the trial ledger (TR1): the row stays, the

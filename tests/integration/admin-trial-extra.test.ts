@@ -1,9 +1,13 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { grantExtraTrial } from "@/lib/admin/trial-extra";
 import { fetchUserDetailBundle } from "@/lib/admin/user-detail";
 import { describeIntegration, createUser, unique } from "./_db";
+
+// lib/billing/trial-claims is server-only; Next resolves that import to an
+// empty module, plain Node does not.
+vi.mock("server-only", () => ({}));
 
 /**
  * Admin > Users > Billing > "Allow one more trial" against a real PostgreSQL.
