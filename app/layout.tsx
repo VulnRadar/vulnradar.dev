@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TosGate } from "@/components/auth/tos-gate";
 import { BackupCodesMount } from "@/components/shared/backup-codes-mount";
@@ -187,6 +187,7 @@ export default async function RootLayout({
   // browser offers to translate against.
   const locale = await getLocale();
   const messages = await getMessages();
+  const t = await getTranslations("common");
 
   // MAINTENANCE_MODE. Enforced here rather than in middleware.ts because the
   // switch is a database-backed registry setting and middleware compiles to
@@ -278,7 +279,7 @@ export default async function RootLayout({
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
         >
-          Skip to main content
+          {t("skipToContent")}
         </a>
         <OrganizationStructuredData />
         {/* Follow the OS, and fall back to dark when the OS cannot be read.

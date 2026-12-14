@@ -7,10 +7,6 @@
     "count": 15,
     "reason": "the assets page was never in a 4.0 translation cluster"
   },
-  "app/layout.tsx": {
-    "count": 1,
-    "reason": "the skip-to-content link in the root layout is a literal; the layout is a server component outside the intl provider, so it needs getTranslations"
-  },
   "components/assets/asset-row.tsx": {
     "count": 6,
     "reason": "the assets surface was never in a 4.0 translation cluster"

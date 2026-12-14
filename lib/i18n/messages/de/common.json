@@ -153,5 +153,6 @@
   "limitPlanInUse": "{used, number} von {limit, number} {subject} belegt",
   "limitPlanAllows": "Dein Tarif erlaubt {limit, number} {subject}",
   "limitPlanStops": "Hier endet dein Tarif",
-  "limitPlanKeeps": "Alles, was du schon hast, bleibt unverändert."
+  "limitPlanKeeps": "Alles, was du schon hast, bleibt unverändert.",
+  "skipToContent": "Zum Hauptinhalt springen"
 }

@@ -153,5 +153,6 @@
   "limitPlanInUse": "{subject}を {limit, number} 件中 {used, number} 件使用中",
   "limitPlanAllows": "お使いのプランでは{subject}を {limit, number} 件まで利用できます",
   "limitPlanStops": "お使いのプランの上限です",
-  "limitPlanKeeps": "すでにあるものは、そのまま残ります。"
+  "limitPlanKeeps": "すでにあるものは、そのまま残ります。",
+  "skipToContent": "メインコンテンツへスキップ"
 }

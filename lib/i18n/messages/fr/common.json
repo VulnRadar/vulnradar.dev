@@ -153,5 +153,6 @@
   "limitPlanInUse": "{used, number} sur {limit, number} {subject} utilisés",
   "limitPlanAllows": "Votre offre autorise {limit, number} {subject}",
   "limitPlanStops": "Votre offre s'arrête ici",
-  "limitPlanKeeps": "Tout ce que vous avez déjà reste tel quel."
+  "limitPlanKeeps": "Tout ce que vous avez déjà reste tel quel.",
+  "skipToContent": "Aller au contenu principal"
 }
