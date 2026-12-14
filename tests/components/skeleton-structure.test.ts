@@ -574,21 +574,15 @@ const NOT_A_PAIR: Record<string, string> = {
 };
 
 /**
- * Admin routes whose loaded twin is a dynamic page with no section markers of
- * its own yet, so there is nothing to compare against. They are still regions.
+ * Admin routes paired with their loaded twin in admin-skeletons.test.ts rather
+ * than here. They are still regions.
  */
 const UNMARKED_ROUTES: Record<string, string> = {
   "app/admin/ai-chats/[id]/loading.tsx":
-    "an AI transcript: bubbles of a conversation that is not known until it loads",
+    "the conversation picture, checked against the page in admin-skeletons",
   "app/admin/scans/[id]/loading.tsx":
-    "the scan inspector: three cards whose loaded twin is a single dynamic panel",
+    "the scan inspector picture, checked against its panels in admin-skeletons",
 };
-
-/**
- * Routes that still draw a hand-rolled status region instead of SkeletonRegion,
- * which the admin skeleton work moves onto the primitives.
- */
-const LEGACY_REGION = new Set(["app/admin/ai-chats/[id]/loading.tsx"]);
 
 const isSkeletonFile = (rel: string) =>
   /(^|\/)[\w-]*skeleton[\w-]*\.tsx$/.test(rel);
@@ -736,7 +730,7 @@ describe("a loading route is a region", () => {
       "SkeletonRegion",
     );
     expect(
-      direct || viaComponent || LEGACY_REGION.has(file),
+      direct || viaComponent,
       `${file} renders no SkeletonRegion, so a screen reader is told nothing ` +
         `is loading`,
     ).toBe(true);

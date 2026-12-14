@@ -239,8 +239,6 @@ describe("skeleton drift guard", () => {
     "app/checkout/success/loading.tsx",
     "app/teams/join/loading.tsx",
   ]);
-  // Still a hand-rolled status region, until the admin skeleton work moves it.
-  const LEGACY_REGION = new Set(["app/admin/ai-chats/[id]/loading.tsx"]);
 
   it.each(LOADINGS)("%s does not render the whole body", (file) => {
     const src = stripComments(readFileSync(file, "utf8"));
@@ -274,7 +272,7 @@ describe("skeleton drift guard", () => {
         ),
       ].join("\n");
       expect(
-        /SkeletonRegion/.test(text) || LEGACY_REGION.has(file),
+        /SkeletonRegion/.test(text),
         `${file} renders no SkeletonRegion, directly or through the skeleton ` +
           `component it imports`,
       ).toBe(true);
