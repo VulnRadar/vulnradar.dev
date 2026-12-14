@@ -89,7 +89,7 @@ export function HealthCardSkeleton() {
             <SkeletonBlock width={224} height={16} />
           </div>
         </div>
-        <SkeletonBlock width={36} height={36} className="sm:w-[6.5rem]" />
+        <SkeletonBlock className="size-9 sm:w-[6.5rem]" />
       </div>
       <HealthListSkeleton />
     </CardBones>
