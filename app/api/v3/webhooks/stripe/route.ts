@@ -222,6 +222,22 @@ function stripeId(
   return typeof ref === "string" ? ref : ref.id;
 }
 
+/** A charge's invoice, which only payloads from older pinned API versions
+ *  still carry; narrowed by checking the value rather than asserting a type. */
+function legacyChargeInvoiceId(charge: Stripe.Charge): string | null {
+  if (!("invoice" in charge)) return null;
+  const ref: unknown = charge.invoice;
+  if (typeof ref === "string") return ref || null;
+  if (
+    ref &&
+    typeof ref === "object" &&
+    "id" in ref &&
+    typeof ref.id === "string"
+  )
+    return ref.id;
+  return null;
+}
+
 /**
  * Receipt and clawback notice for a one-time credit purchase.
  *
@@ -2197,10 +2213,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         chargeId: charge.id,
         // Gone from the current Charge type; an account pinned to an older
         // API version still sends it.
-        invoiceId: stripeId(
-          (charge as unknown as { invoice?: string | { id: string } | null })
-            .invoice,
-        ),
+        invoiceId: legacyChargeInvoiceId(charge),
         reason: "refunded",
       });
     } else if (event.type === "charge.dispute.created") {
