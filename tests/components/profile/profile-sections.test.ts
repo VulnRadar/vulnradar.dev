@@ -241,7 +241,11 @@ describe("every request the changed sections make is the one they made", () => {
       "API.KEY_REVOKE(keyId)": 1,
       "link.list.url": 1,
     },
-    "components/profile/tabs/profile-notifications-tab.tsx": {},
+    // The one read added since: whether the referral program runs, which
+    // decides if the referral sign-ups switch is drawn.
+    "components/profile/tabs/profile-notifications-tab.tsx": {
+      "API.REFERRALS": 1,
+    },
   };
 
   it.each(Object.keys(CALLS))("%s", (file) => {
