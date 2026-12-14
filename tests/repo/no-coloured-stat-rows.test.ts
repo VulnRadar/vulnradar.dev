@@ -16,10 +16,10 @@
  *    or bar is fine: it says which part is which. A coloured big number is the
  *    thing the owner rejected.
  *
- * KNOWN is the ratchet: today's offending files and their counts. It fails
- * when a file's count RISES or a new file appears, and never when a count
- * falls, so the clusters that fix their page do not have to edit this file.
- * ui-refresh-qa-gate (wave 8g) empties the map.
+ * KNOWN is empty, so any coloured big-number row in app/ or components/
+ * fails. It used to list the files still offending, with their counts, until
+ * ui-refresh-qa-gate (wave 8g) emptied it. Never add an entry without a
+ * reason the owner agreed.
  */
 import fs from "node:fs";
 import path from "node:path";
