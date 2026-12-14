@@ -21,10 +21,7 @@ export function DeveloperTabSkeleton() {
             </div>
             <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
               <SkeletonBlock height={36} className="w-full sm:w-36" />
-              <SkeletonBlock
-                height={36}
-                className="h-11 w-full sm:h-9 sm:w-28"
-              />
+              <SkeletonBlock className="h-11 w-full sm:h-9 sm:w-28" />
             </div>
           </div>
           <SkeletonBlock width="100%" height={70} className="rounded-lg" />
@@ -39,7 +36,7 @@ export function DeveloperTabSkeleton() {
                   <SkeletonBlock width="30%" height={16} />
                   <SkeletonBlock width="70%" height={18} />
                 </div>
-                <SkeletonBlock height={36} className="size-11 sm:h-9 sm:w-40" />
+                <SkeletonBlock className="size-11 sm:h-9 sm:w-40" />
               </div>
               <SkeletonBlock width={180} height={22} />
               <div className="flex flex-col gap-1.5">

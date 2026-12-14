@@ -48,8 +48,8 @@ function RowSkeleton() {
         <SkeletonBlock width="30%" height={16} className="mt-0.5" />
       </div>
       <div className="flex justify-end gap-0.5 max-sm:col-start-3 max-sm:row-start-1 max-sm:self-start sm:col-start-4 sm:row-span-2 sm:row-start-1 lg:col-start-6 lg:row-span-1">
-        <SkeletonBlock width={32} height={32} className="max-sm:size-11" />
-        <SkeletonBlock width={32} height={32} className="max-sm:size-11" />
+        <SkeletonBlock className="size-8 max-sm:size-11" />
+        <SkeletonBlock className="size-8 max-sm:size-11" />
       </div>
       <SkeletonBlock
         width={96}
@@ -62,11 +62,7 @@ function RowSkeleton() {
           height={20}
           className="sm:hidden lg:block lg:col-start-4 lg:row-start-1"
         />
-        <SkeletonBlock
-          width={132}
-          height={28}
-          className="max-sm:h-11 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center lg:col-start-5 lg:row-span-1"
-        />
+        <SkeletonBlock className="h-7 w-[132px] max-sm:h-11 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center lg:col-start-5 lg:row-span-1" />
       </div>
     </div>
   );

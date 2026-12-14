@@ -116,7 +116,7 @@ export function ModalLoading({
             </div>
             <div className="flex flex-col gap-2">
               <SkeletonBlock width={88} height={16} />
-              <SkeletonBlock height={44} className="sm:h-9" />
+              <SkeletonBlock className="h-11 sm:h-9" />
             </div>
             <SkeletonBlock height={48} />
           </div>

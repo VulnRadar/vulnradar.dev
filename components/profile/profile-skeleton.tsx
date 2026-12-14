@@ -30,8 +30,8 @@ export function ProfileDataSkeleton() {
                 <SkeletonBlock width={110} height={20} />
                 <SkeletonBlock width={170} height={18} />
                 <div className="mt-2.5 flex gap-2">
-                  <SkeletonBlock height={32} className="h-11 w-24 sm:h-8" />
-                  <SkeletonBlock height={32} className="h-11 w-32 sm:h-8" />
+                  <SkeletonBlock className="h-11 w-24 sm:h-8" />
+                  <SkeletonBlock className="h-11 w-32 sm:h-8" />
                 </div>
               </div>
             </div>
@@ -44,9 +44,7 @@ export function ProfileDataSkeleton() {
                   <SkeletonBlock width={90} height={18} />
                   <SkeletonBlock width="50%" height={20} />
                 </div>
-                {i === 1 && (
-                  <SkeletonBlock height={32} className="h-11 w-44 sm:h-8" />
-                )}
+                {i === 1 && <SkeletonBlock className="h-11 w-44 sm:h-8" />}
               </div>
             ))}
           </div>
@@ -94,7 +92,7 @@ export function ProfileSkeleton() {
       className="lg:px-8 flex flex-col gap-6"
     >
       <div className="flex flex-col gap-1">
-        <SkeletonBlock width={210} height={32} className="h-7 sm:h-8" />
+        <SkeletonBlock width={210} className="h-7 sm:h-8" />
         <SkeletonBlock width={300} height={20} />
       </div>
 

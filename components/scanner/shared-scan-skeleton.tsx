@@ -19,19 +19,15 @@ export function SharedScanSkeleton() {
           data-skeleton-section="head"
           className="flex flex-wrap items-center gap-x-2.5 gap-y-2 sm:flex-nowrap sm:gap-3.5"
         >
-          <SkeletonBlock width={36} height={36} className="max-sm:size-11" />
+          <SkeletonBlock className="size-9 max-sm:size-11" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <SkeletonBlock width="60%" height={32} className="max-w-[18rem]" />
             <SkeletonBlock width="80%" height={16} className="max-w-lg" />
           </div>
           <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-end">
-            <SkeletonBlock width={104} height={36} className="max-sm:h-11" />
-            <SkeletonBlock
-              width={116}
-              height={36}
-              className="rounded-full max-sm:h-11"
-            />
-            <SkeletonBlock width={36} height={36} className="max-sm:size-11" />
+            <SkeletonBlock className="h-9 w-[104px] max-sm:h-11" />
+            <SkeletonBlock className="h-9 w-[116px] rounded-full max-sm:h-11" />
+            <SkeletonBlock className="size-9 max-sm:size-11" />
           </div>
         </div>
 
