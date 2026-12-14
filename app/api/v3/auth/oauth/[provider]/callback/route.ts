@@ -75,6 +75,12 @@ import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { linkWouldTakeCreatingSlot } from "@/lib/auth/creating-identity";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
+import { logError } from "@/lib/logging/log";
+import {
+  attachReferral,
+  pickReferralCode,
+  referralCookieName,
+} from "@/lib/referrals/attribution";
 
 // Separate cookie from the password-login AUTH_2FA_PENDING_COOKIE (see
 // lib/config/constants.ts) and distinct from Discord's own
@@ -316,6 +322,29 @@ export async function GET(
       }
 
       await persistGithubLogin(provider, created.id, userInfo.login);
+
+      // Only here, where the account was just made: a sign-in or a link never
+      // attaches a referral (RF3). The cookie is the only source, since this
+      // flow has no form field. See the password signup route for the catch.
+      const referralCookie = referralCookieName();
+      try {
+        await attachReferral({
+          userId: created.id,
+          email: normalizedEmail,
+          ip,
+          ...pickReferralCode(
+            undefined,
+            cookieStore.get(referralCookie)?.value,
+          ),
+        });
+      } catch (err) {
+        logError("referrals", "referral attach threw", err, {
+          userId: created.id,
+        });
+      }
+      if (cookieStore.get(referralCookie)) {
+        deleteAuthCookie(cookieStore, referralCookie);
+      }
 
       await createSession(created.id, ip, userAgent);
       return NextResponse.redirect(`${baseUrl}${afterSignIn}`);

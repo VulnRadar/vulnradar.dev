@@ -334,6 +334,18 @@ const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
 });
 vi.stubGlobal("fetch", mockFetch);
 
+// Faked at its own module boundary (tests/lib/referrals/attribution.test.ts
+// proves what it writes): here only whether the callback calls it.
+const mockAttachReferral = vi.fn(async (_input: unknown) => {});
+vi.mock("@/lib/referrals/attribution", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/referrals/attribution")>();
+  return {
+    ...actual,
+    attachReferral: (input: unknown) => mockAttachReferral(input),
+  };
+});
+
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const {
   DEVICE_TRUST_COOKIE_NAME,
@@ -2116,5 +2128,78 @@ describe("the redirect_uri sent with the token exchange", () => {
     expect(
       exchangeRedirectUri("https://github.com/login/oauth/access_token"),
     ).toBe(`http://localhost${oauthCallbackUrl("github")}`);
+  });
+});
+
+describe("referral capture", () => {
+  beforeEach(() => {
+    mockAttachReferral.mockReset();
+    mockAttachReferral.mockResolvedValue(undefined);
+  });
+
+  it("attributes a newly created account to the link's code and spends the cookie", async () => {
+    const state = signLoginState("discord");
+    cookieState.set("vr_ref", "ABCD2345");
+
+    const res = await GET(
+      callbackRequest("discord", { code: "somecode", state }),
+      ctx("discord"),
+    );
+
+    expect(locationOf(res).pathname).toBe("/dashboard");
+    expect(mockAttachReferral).toHaveBeenCalledTimes(1);
+    expect(mockAttachReferral.mock.calls[0][0]).toEqual({
+      userId: 900,
+      email: idpUser.email,
+      ip: "unknown",
+      code: "ABCD2345",
+      source: "link",
+    });
+    expect(cookieState.has("vr_ref")).toBe(false);
+  });
+
+  it("still creates the account and signs in when attaching throws", async () => {
+    const state = signLoginState("discord");
+    cookieState.set("vr_ref", "ABCD2345");
+    mockAttachReferral.mockRejectedValueOnce(new Error("boom"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await GET(
+        callbackRequest("discord", { code: "somecode", state }),
+        ctx("discord"),
+      );
+      expect(insertUserCalls).toHaveLength(1);
+      expect(sessionInsertCalls).toHaveLength(1);
+      expect(locationOf(res).pathname).toBe("/dashboard");
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  it("never attaches when an existing account signs in", async () => {
+    userByEmailRow = { id: 77, auth_provider: "discord", disabled_at: null };
+    const state = signLoginState("discord", { intent: "login" });
+    cookieState.set("vr_ref", "ABCD2345");
+
+    await GET(
+      callbackRequest("discord", { code: "somecode", state }),
+      ctx("discord"),
+    );
+
+    expect(mockAttachReferral).not.toHaveBeenCalled();
+    expect(cookieState.get("vr_ref")).toBe("ABCD2345");
+  });
+
+  it("never attaches when an identity already linked signs in", async () => {
+    byProviderIdRow = { id: 55, disabled_at: null };
+    const state = signLoginState("discord", { intent: "login" });
+    cookieState.set("vr_ref", "ABCD2345");
+
+    await GET(
+      callbackRequest("discord", { code: "somecode", state }),
+      ctx("discord"),
+    );
+
+    expect(mockAttachReferral).not.toHaveBeenCalled();
   });
 });

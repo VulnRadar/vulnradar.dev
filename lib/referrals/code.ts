@@ -1,0 +1,75 @@
+import { randomBytes } from "node:crypto";
+import pool from "@/lib/database/db";
+
+/** Crockford base32: no I, L, O or U, so a code read aloud or typed from a
+ *  screenshot has no 1/I, 0/O look-alikes. */
+const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const LENGTH = 8;
+const CODE_SHAPE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
+const MAX_ATTEMPTS = 5;
+
+/** 8 characters from 40 random bits. 256 is a multiple of 32, so masking
+ *  each byte to 5 bits keeps every character equally likely. */
+export function generateReferralCode(): string {
+  const bytes = randomBytes(LENGTH);
+  let out = "";
+  for (const byte of bytes) out += ALPHABET[byte & 31];
+  return out;
+}
+
+/** The code as it is stored, or null for anything that cannot be one.
+ *  Case is forgiven because people type codes; nothing else is. */
+export function normaliseReferralCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const upper = value.trim().toUpperCase();
+  return CODE_SHAPE.test(upper) ? upper : null;
+}
+
+export type JoinResult =
+  | { joined: true; code: string; created: boolean }
+  | { joined: false; leftAt: Date };
+
+/**
+ * Give the user a code, or return the one they already have.
+ *
+ * A candidate is refused when it was ever issued before, not only when it is
+ * live: referral_codes.code catches a live or disabled one, and referrals.code
+ * and referral_click_days.code catch one whose row is gone (a deleted
+ * referrer's code cascades away, its referrals and counters stay). Reissuing
+ * one would hand the new owner somebody else's history and old links.
+ */
+export async function joinWithNewCode(
+  userId: number,
+  termsVersion: string,
+): Promise<JoinResult> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const existing = await pool.query<{ code: string; left_at: Date | null }>(
+      "SELECT code, left_at FROM referral_codes WHERE user_id = $1",
+      [userId],
+    );
+    const row = existing.rows[0];
+    if (row) {
+      return row.left_at
+        ? { joined: false, leftAt: row.left_at }
+        : { joined: true, code: row.code, created: false };
+    }
+
+    const candidate = generateReferralCode();
+    // ON CONFLICT DO NOTHING covers both a second join racing this one (the
+    // user_id key) and a candidate another user just took (the code key); the
+    // loop reads which it was.
+    const inserted = await pool.query<{ code: string }>(
+      `INSERT INTO referral_codes (user_id, code, terms_version)
+       SELECT $1, $2, $3
+        WHERE NOT EXISTS (SELECT 1 FROM referrals WHERE code = $2)
+          AND NOT EXISTS (SELECT 1 FROM referral_click_days WHERE code = $2)
+       ON CONFLICT DO NOTHING
+       RETURNING code`,
+      [userId, candidate, termsVersion],
+    );
+    if (inserted.rows[0]) {
+      return { joined: true, code: inserted.rows[0].code, created: true };
+    }
+  }
+  throw new Error("no unused referral code after several attempts");
+}

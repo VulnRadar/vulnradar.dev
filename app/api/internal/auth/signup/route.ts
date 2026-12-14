@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { createUser, getUserByEmail } from "@/lib/auth";
 import {
@@ -36,6 +36,12 @@ import {
 import { signupsPausedResponse } from "@/lib/admin/service-state";
 import { logError } from "@/lib/logging/log";
 import { verifyTurnstile } from "@/lib/auth/turnstile";
+import { deleteAuthCookie } from "@/lib/auth/cookie-names";
+import {
+  attachReferral,
+  pickReferralCode,
+  referralCookieName,
+} from "@/lib/referrals/attribution";
 
 // Long enough for a slow Gravatar answer, short enough that a
 // hung socket cannot hold the signup request open.
@@ -54,6 +60,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     password: string;
     name: string;
     turnstileToken?: string;
+    ref?: unknown;
   }>(request);
   if (!parsed.success) return ApiResponse.badRequest(parsed.error);
   const { password, name, turnstileToken } = parsed.data;
@@ -69,6 +76,16 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       : parsed.data.email;
 
   const ip = await getClientIp();
+  const referralCookie = request.cookies.get(referralCookieName())?.value;
+  // The referral cookie is spent by this sign-up either way. Cleared on both
+  // the new-account and the existing-account answer, so the response headers
+  // say no more about whether the address was registered than the body does.
+  const spendReferralCookie = (res: NextResponse) => {
+    if (referralCookie !== undefined) {
+      deleteAuthCookie(res.cookies, referralCookieName());
+    }
+    return res;
+  };
 
   // Verify Turnstile captcha only if enabled. verifyTurnstile is the one
   // siteverify call the contact form and support tickets also use: 400 for a
@@ -206,10 +223,12 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         });
       });
     });
-    return ApiResponse.success({
-      message: SUCCESS_MESSAGES.SIGNUP,
-      requiresVerification: true,
-    });
+    return spendReferralCookie(
+      ApiResponse.success({
+        message: SUCCESS_MESSAGES.SIGNUP,
+        requiresVerification: true,
+      }),
+    );
   }
 
   // Create user
@@ -230,6 +249,20 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     locale,
     user.id,
   ]);
+
+  // attachReferral logs its own failures and never throws; the catch is the
+  // second line of that promise, because nothing about a referral may cost
+  // someone the account they just created.
+  try {
+    await attachReferral({
+      userId: user.id,
+      email,
+      ip,
+      ...pickReferralCode(parsed.data.ref, referralCookie),
+    });
+  } catch (err) {
+    logError("referrals", "referral attach threw", err, { userId: user.id });
+  }
 
   // Try to fetch Gravatar or other avatar services (non-blocking)
   setImmediate(async () => {
@@ -302,8 +335,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     });
   });
 
-  return ApiResponse.success({
-    message: SUCCESS_MESSAGES.SIGNUP,
-    requiresVerification: true,
-  });
+  return spendReferralCookie(
+    ApiResponse.success({
+      message: SUCCESS_MESSAGES.SIGNUP,
+      requiresVerification: true,
+    }),
+  );
 });

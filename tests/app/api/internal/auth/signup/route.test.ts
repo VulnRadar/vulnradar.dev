@@ -156,6 +156,19 @@ const mockFetch = vi.fn(
 );
 vi.stubGlobal("fetch", mockFetch);
 
+// Faked at its own module boundary: what attachReferral writes is proved in
+// tests/lib/referrals/attribution.test.ts and the integration tier. Here the
+// question is only whether the route calls it, with what, and survives it.
+const mockAttachReferral = vi.fn(async (_input: unknown) => {});
+vi.mock("@/lib/referrals/attribution", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/referrals/attribution")>();
+  return {
+    ...actual,
+    attachReferral: (input: unknown) => mockAttachReferral(input),
+  };
+});
+
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { APP_NAME } = await import("@/lib/config/constants");
 const { POST } = await import("@/app/api/internal/auth/signup/route");
@@ -912,4 +925,77 @@ describe("POST /api/v3/auth/signup", () => {
     );
     expect(call?.[1]?.signal).toBeInstanceOf(AbortSignal);
   }, 20_000);
+});
+
+describe("POST /api/v3/auth/signup: referral capture", () => {
+  beforeEach(() => {
+    mockAttachReferral.mockReset();
+    mockAttachReferral.mockResolvedValue(undefined);
+  });
+
+  const body = {
+    name: "Alex Morgan",
+    email: "alex@example.com",
+    password: STRONG_PASSWORD,
+  };
+
+  it("attributes the new account to the code the form sent", async () => {
+    const res = await POST(postSignup({ ...body, ref: "abcd2345" }));
+    expect(res.status).toBe(200);
+    expect(mockAttachReferral).toHaveBeenCalledTimes(1);
+    expect(mockAttachReferral.mock.calls[0][0]).toEqual({
+      userId: 100,
+      email: "alex@example.com",
+      ip: "203.0.113.7",
+      code: "ABCD2345",
+      source: "form",
+    });
+  });
+
+  it("falls back to the link's cookie and spends it", async () => {
+    const res = await POST(postSignup(body, { cookie: "vr_ref=ABCD2345" }));
+    expect(mockAttachReferral.mock.calls[0][0]).toMatchObject({
+      code: "ABCD2345",
+      source: "link",
+    });
+    expect(res.headers.get("set-cookie")).toMatch(/^vr_ref=;/);
+  });
+
+  it("removing the code on the form wins over the cookie", async () => {
+    await POST(postSignup({ ...body, ref: "" }, { cookie: "vr_ref=ABCD2345" }));
+    expect(mockAttachReferral.mock.calls[0][0]).toMatchObject({ code: null });
+  });
+
+  it("still creates the account when attaching the referral throws", async () => {
+    mockAttachReferral.mockRejectedValueOnce(new Error("boom"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(postSignup({ ...body, ref: "ABCD2345" }));
+      expect(res.status).toBe(200);
+      expect(insertedUserCalls).toHaveLength(1);
+      expect(verificationTokenInserts).toHaveLength(1);
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  // The existing-account answer must look like the new-account one, headers
+  // included, so the cookie is spent there too and nothing is attributed.
+  it("attributes nothing to an address that already has an account, and spends the cookie alike", async () => {
+    existingUserRow = {
+      id: 5,
+      email: "alex@example.com",
+      name: "Alex",
+      password_hash: "x",
+    };
+    const res = await POST(postSignup(body, { cookie: "vr_ref=ABCD2345" }));
+    expect(res.status).toBe(200);
+    expect(mockAttachReferral).not.toHaveBeenCalled();
+    expect(res.headers.get("set-cookie")).toMatch(/^vr_ref=;/);
+  });
+
+  it("sets no cookie header when there was no referral cookie", async () => {
+    const res = await POST(postSignup(body));
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
 });
