@@ -221,6 +221,8 @@ describe("the billing section during a trial", () => {
     open(info());
     expect(await screen.findByText("Cancel your trial?")).toBeTruthy();
     expect(cancelCalls()).toHaveLength(0);
+    // A remount or a reload must not ask a second time.
+    expect(window.location.search).toBe("?tab=billing");
   });
 
   it("does not open the confirm without the parameter", () => {

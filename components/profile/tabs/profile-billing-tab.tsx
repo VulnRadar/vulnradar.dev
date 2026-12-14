@@ -45,6 +45,7 @@ import { ModalShell } from "@/components/ui/modal-shell";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
+import { removeQueryParam } from "@/lib/ui/url-state";
 import { ReferralEntryLine } from "@/components/referrals/referral-entry-line";
 
 /** Whole minutes, one decimal only when there's a fractional remainder worth
@@ -286,6 +287,8 @@ export function ProfileBillingTab({
       return;
     }
     cancelLinkHandled.current = true;
+    // Dropped from the URL so a remount or a reload does not ask again.
+    removeQueryParam("cancel", { replace: true });
     askCancelTrial();
     // askCancelTrial reads the latest render's billing state; the ref makes this one-shot.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
