@@ -70,15 +70,17 @@ interface SocialLinksProps {
 export function SocialLinks({ className, iconClassName }: SocialLinksProps) {
   return (
     <>
-      {SOCIAL_LINKS.map(({ id, label, url, path }) => {
+      {SOCIAL_LINKS.map(({ id, label, url }) => {
         const Mark = MARKS[id];
         return (
           <a
             key={id}
-            // Our own short link, not the profile URL: the address is then
-            // ours to print, paste and change. middleware.ts redirects it.
-            // Falls back to the real URL so a link never renders dead.
-            href={path ?? url}
+            // The profile URL itself, from the same config the short links
+            // (/discord and so on) redirect to. Linking the short link made
+            // every page hand crawlers a redirect, which Search Console lists
+            // as a page that is not indexed. The short links are for copies
+            // outside the site: print, paste, a slide.
+            href={url}
             target="_blank"
             rel="noopener noreferrer"
             // The link has no text, so without this it announces as its own

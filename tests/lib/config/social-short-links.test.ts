@@ -84,9 +84,10 @@ describe("social short links", () => {
     if (loginAt > -1) expect(socialAt).toBeLessThan(loginAt);
   });
 
-  it("is what the rendered links actually use", () => {
+  it("is not what the site's own links use, so crawlers meet no redirect", () => {
     const socialLinks = read("components/shared/social-links.tsx");
-    expect(socialLinks).toContain("href={path ?? url}");
+    expect(socialLinks).toContain("href={url}");
+    expect(socialLinks).not.toContain("path ??");
     // The footer's repository icon is the exception: it links the
     // repository directly so crawlers see which repository this site is
     // (another project shares the name). /github still redirects for people.
