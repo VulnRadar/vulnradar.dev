@@ -72,6 +72,8 @@ export const REFERRAL_REASONS = {
   referrer_deleted:
     "The referrer deleted their account before the reward was paid.",
   staff_rejected: "Staff reviewed this referral and rejected it.",
+  window_passed: "The first payment came after the discount window closed.",
+  nothing_paid: "The first payment had nothing to earn a reward from.",
   // On hold for staff review
   same_network:
     "The new account signed up from a network the referrer recently used.",

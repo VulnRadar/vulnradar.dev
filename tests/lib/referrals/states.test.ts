@@ -78,6 +78,8 @@ describe("the reason codes", () => {
       "same_card",
       "cap_reached",
       "referrer_deleted",
+      "window_passed",
+      "nothing_paid",
       "same_network",
       "shared_domain",
       "referrer_disabled",
