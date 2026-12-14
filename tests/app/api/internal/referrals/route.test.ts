@@ -21,6 +21,10 @@ const queries: { sql: string; params: unknown[] }[] = [];
 
 vi.mock("@/lib/referrals/program", () => ({
   isReferralProgramOn: vi.fn(async () => programOn),
+  readReferralSettings: vi.fn(async () => ({
+    discountPercent: 40,
+    rewardPercent: 25,
+  })),
 }));
 vi.mock("@/lib/referrals/states", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -129,6 +133,7 @@ describe("GET /api/internal/referrals", () => {
         notQualified: 2,
       },
       nextExpiry: "2027-06-01T00:00:00.000Z",
+      program: { discountPercent: 40, rewardPercent: 25 },
     });
   });
 

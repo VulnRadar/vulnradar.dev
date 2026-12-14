@@ -6,7 +6,10 @@ import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
-import { isReferralProgramOn } from "@/lib/referrals/program";
+import {
+  isReferralProgramOn,
+  readReferralSettings,
+} from "@/lib/referrals/program";
 import { REFERRAL_TERMS_VERSION } from "@/lib/referrals/states";
 import { canJoin } from "@/lib/referrals/eligibility";
 import { joinWithNewCode } from "@/lib/referrals/code";
@@ -84,6 +87,7 @@ export const GET = withErrorHandling(async (request: Request) => {
   ).rows[0];
 
   const joined = !!codeRow && !codeRow.left_at;
+  const settings = await readReferralSettings();
   return ApiResponse.success({
     eligible: eligibility.ok,
     ...(eligibility.ok ? {} : { reason: eligibility.reason }),
@@ -105,6 +109,12 @@ export const GET = withErrorHandling(async (request: Request) => {
       notQualified: Number(totals?.not_qualified ?? 0),
     },
     ...(totals?.next_expiry ? { nextExpiry: totals.next_expiry } : {}),
+    // The admin's numbers, so the section and the billing and pricing lines
+    // quote them instead of a copy typed into the client.
+    program: {
+      discountPercent: settings.discountPercent,
+      rewardPercent: settings.rewardPercent,
+    },
   });
 });
 
