@@ -7524,8 +7524,32 @@ const CHANGELOG: Release[] = [
       {
         icon: Mail,
         label: "Unsubscribe confirmation heading",
-        desc: 'The "Unsubscribed." heading uses the normal text colour like every other page title instead of green. The message itself is unchanged.',
+        desc: "The 'Unsubscribed.' heading uses the normal text colour like every other page title instead of green. The message itself is unchanged.",
         category: "changed",
+      },
+      {
+        icon: Languages,
+        label: "Skip link in your language",
+        desc: "The skip to main content link that keyboard and screen reader users reach first on every page was English for everyone. It now reads in your language.",
+        category: "accessibility",
+      },
+      {
+        icon: Languages,
+        label: "Developer tab notice in your language",
+        desc: "On the Developer tab of your profile, the notice shown when API keys, webhooks and scheduled scans are all turned off, the Also in Developer heading, its webhook and schedule rows with their counts, the Never label on a key that has not been used, and the message for a failed copy now read in your language.",
+        category: "improved",
+      },
+      {
+        icon: Languages,
+        label: "Dialogs, toasts and page controls in your language",
+        desc: "The Close button on dialogs and side panels, the Dismiss button on notifications, the Show fewer and more line on a stack of notifications, and the pagination on History, Shared links, Public scans and Assets, including the range and the per-page buttons, were English on every translated page. They now read in your language.",
+        category: "improved",
+      },
+      {
+        icon: Languages,
+        label: "Assets page in your language",
+        desc: "The Assets page, with its filters, counts, empty states, table and error screen, is now translated, and its times and dates follow your language. The brand kit stays in English, like the docs, because it is a reference for press and partners.",
+        category: "improved",
       },
     ],
   },

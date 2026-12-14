@@ -2447,7 +2447,15 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Gauge] **[IMPROVED]** **Skeleton and layout shift checks**
   Loading placeholders are now checked against the pages they stand in for: a section that moves or changes height when the data arrives, any layout shift, a missing screen-reader label, or a placeholder that keeps animating when reduced motion is on fails the check.
 - [Mail] **[CHANGED]** **Unsubscribe confirmation heading**
-  The "Unsubscribed." heading uses the normal text colour like every other page title instead of green. The message itself is unchanged.
+  The 'Unsubscribed.' heading uses the normal text colour like every other page title instead of green. The message itself is unchanged.
+- [Languages] **[ACCESSIBILITY]** **Skip link in your language**
+  The skip to main content link that keyboard and screen reader users reach first on every page was English for everyone. It now reads in your language.
+- [Languages] **[IMPROVED]** **Developer tab notice in your language**
+  On the Developer tab of your profile, the notice shown when API keys, webhooks and scheduled scans are all turned off, the Also in Developer heading, its webhook and schedule rows with their counts, the Never label on a key that has not been used, and the message for a failed copy now read in your language.
+- [Languages] **[IMPROVED]** **Dialogs, toasts and page controls in your language**
+  The Close button on dialogs and side panels, the Dismiss button on notifications, the Show fewer and more line on a stack of notifications, and the pagination on History, Shared links, Public scans and Assets, including the range and the per-page buttons, were English on every translated page. They now read in your language.
+- [Languages] **[IMPROVED]** **Assets page in your language**
+  The Assets page, with its filters, counts, empty states, table and error screen, is now translated, and its times and dates follow your language. The brand kit stays in English, like the docs, because it is a reference for press and partners.
 
 ---
 
@@ -4756,6 +4764,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 2070
+- **Total changes documented:** 2074
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
