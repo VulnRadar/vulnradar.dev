@@ -1183,6 +1183,7 @@ than a monthly one.
 account is created.
 - It applies only to the first paid subscription, and only to an account that has never paid before.
 - It never applies to one-time credit purchases.
+- After a free trial, the discount comes off the first paid invoice, not the free trial invoice.
 
 ### 4. What the Referrer Gets
 When the new member's first payment succeeds, the referrer earns

@@ -5295,6 +5295,7 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - **Overview** (`#overview`)
 - **What each plan includes** (`#plans`)
 - **Upgrading and downgrading** (`#upgrading`)
+- **Free trial** (`#free-trial`)
 - **Credits** (`#credits`)
 - **Cancelling and reactivating** (`#cancelling`)
 - **Failed payments and lapses** (`#lapses`)
@@ -5310,8 +5311,8 @@ What each plan raises, how to change plan, how the three credit balances work, a
 > **INFO: An operator can change these numbers**
 > On a self-hosted instance every limit above is an admin setting, not a hard-coded constant. The values shown here are the shipped defaults; the running instance reads its own settings, so a self-hosted deployment can raise or lower any of them without touching the code. See the Administration page.
 
-> **INFO: There is no free trial of a paid plan**
-> The free tier is the trial. It is not time-limited, it needs no card, and it runs the same engine, so you can find out whether the scanner is useful before any money changes hands.
+> **INFO: One trial per person, across all plans**
+> You get one trial, ever. Whichever plan you trial, you cannot trial it again or trial a different one. It is checked against the account, its email address (normalised, so plus-addressing and dots do not make a new one) and the card, and an earlier trial on an account that was later deleted still counts. A refunded or disputed first charge does not make you eligible again. A trial is for an account that has never paid for VulnRadar: verified, not disabled, not staff, with no gifted plan, and not on a disposable email address. Someone who has paid before, then cancelled, does not get a trial on the way back.
 
 > **WARNING: A refunded or disputed purchase is reversed**
 > If a credit purchase is fully refunded or charged back, the credits it bought are removed from the balance, floored at zero so a spent balance cannot go negative. A partial refund is recorded but does not remove credits. A refund that arrives before the credits do stops them from being granted, and a dispute decided in your favour gives back exactly the credits it took.
@@ -5385,7 +5386,11 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - On a self-hosted instance every limit above is an admin setting, not a hard-coded constant. The values shown here are the shipped defaults; the running instance reads its own settings, so a self-hosted deployment can raise or lower any of them without touching the code. See the Administration page.
 - Pick a plan on /pricing and choose monthly or yearly. That takes you to a checkout page which collects payment through Stripe; card details are entered in Stripe's own hosted fields and never reach our servers. The new limits apply as soon as Stripe confirms the payment.
 - Moving between paid plans switches the subscription you already have, on the card already on file. A higher plan, or a different billing period, charges the prorated difference to that card straight away, and the new plan starts once that charge goes through; if it is declined, you stay on the plan you had. A lower plan on the same billing period charges nothing at the time: the unused part of the period comes off your next invoice. Invoices, receipts, and your saved payment method live in the Stripe billing portal, reachable from Profile > Billing under "Manage billing".
-- The free tier is the trial. It is not time-limited, it needs no card, and it runs the same engine, so you can find out whether the scanner is useful before any money changes hands.
+- Where free trials are switched on, any paid plan can be tried first, monthly or yearly. A card is required before the trial starts: it is collected and checked through the same Stripe fields as a purchase, and nothing is switched on until that check has passed. The trial runs for the TRIAL_DAYS setting, 7 days as it ships, with the full limits of the plan you picked. When it ends, the subscription charges that plan's price to the card by itself. You get an email and an in-app notice shortly before that happens, whatever your marketing preferences say.
+- You get one trial, ever. Whichever plan you trial, you cannot trial it again or trial a different one. It is checked against the account, its email address (normalised, so plus-addressing and dots do not make a new one) and the card, and an earlier trial on an account that was later deleted still counts. A refunded or disputed first charge does not make you eligible again.
+- A trial is for an account that has never paid for VulnRadar: verified, not disabled, not staff, with no gifted plan, and not on a disposable email address. Someone who has paid before, then cancelled, does not get a trial on the way back.
+- A referral discount and a trial can go together. The discount does not get spent on the free trial: it comes off the first paid invoice once the trial ends, as the referral program terms say.
+- For operators, TRIALS_ENABLED turns trials on and TRIAL_DAYS sets the length. Trials ship off, and they do nothing unless billing is on as well: with billing off there is nothing to trial and no trial controls render. The free tier needs no card and is not time-limited, so it works as a trial of the scanner whether or not paid trials are on.
 - Three features meter usage because each one costs real money per call to a third party. Each has an allowance included with your plan, and each has a matching credit balance you can top up. Credits are spent only after the included allowance for that period is gone, they are a one-off purchase rather than a subscription, and they do not expire with the billing period.
 - All three are bought from Profile > Billing, which shows the current balance beside each buy button. A purchase is credited once and only once: if the confirmation and the Stripe webhook both arrive, the second one is ignored rather than doubling your balance.
 - If a credit purchase is fully refunded or charged back, the credits it bought are removed from the balance, floored at zero so a spent balance cannot go negative. A partial refund is recorded but does not remove credits. A refund that arrives before the credits do stops them from being granted, and a dispute decided in your favour gives back exactly the credits it took.
