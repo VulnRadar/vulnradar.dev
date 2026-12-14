@@ -146,10 +146,15 @@ describeIntegration("trial claims", () => {
 
     const extra = await claimFor({ userId: user.id, email: user.email });
     expect(extra).toMatchObject({ ok: true, extra: true });
-    expect(await claimFor({ userId: user.id, email: user.email })).toEqual({
-      ok: false,
-      reason: "used_account",
-    });
+    // The same account and the same address, both spent: Postgres names the
+    // index it checks first, and that order follows index creation, which a
+    // restore (sql-backup.test.ts runs one earlier) changes. Either is the
+    // refusal.
+    const third = await claimFor({ userId: user.id, email: user.email });
+    expect(third.ok).toBe(false);
+    expect(["used_account", "used_email"]).toContain(
+      (third as { reason: string }).reason,
+    );
     expect(
       await grantExtraTrial({
         userId: user.id,
