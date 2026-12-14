@@ -303,7 +303,7 @@ export function QueueStatusManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="queue" className="overflow-hidden">
         <AdminPanelHeader
           icon={ListOrdered}
           tone={backedUp ? "crit" : "info"}

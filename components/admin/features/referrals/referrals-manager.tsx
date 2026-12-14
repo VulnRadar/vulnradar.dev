@@ -164,7 +164,10 @@ export function ReferralsManager() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div
+        data-skeleton-section="heading"
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+      >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight text-foreground">
@@ -211,7 +214,7 @@ export function ReferralsManager() {
       )}
 
       {loading ? (
-        <AdminPanelSkeleton tab="referrals" />
+        <AdminPanelSkeleton tab="referrals" bodyOnly />
       ) : !data ? (
         <EmptyState
           tone="error"

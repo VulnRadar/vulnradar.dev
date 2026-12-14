@@ -1,7 +1,10 @@
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ADMIN_PANEL_SHAPES, PanelSkeleton } from "@/components/admin/shared";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { AdminPanelSkeleton } from "@/components/admin/shared/panel-skeleton";
+import {
+  CardBones,
+  PanelHeaderBones,
+} from "@/components/admin/shared/skeleton-parts";
 import { ADMIN_NAV_GROUPS, type AdminTabKey } from "@/components/admin/nav";
 
 /**
@@ -19,40 +22,40 @@ import { ADMIN_NAV_GROUPS, type AdminTabKey } from "@/components/admin/nav";
  * whichever section ?tab= names. The title block is not waiting on anything,
  * so it is real text on the first frame in both callers.
  *
- * The body used to be two stat bars over an eight-row user table. That was
- * the shape of the old landing tab: Overview has been the landing tab since
- * AUDIT-014#qols-02, so the skeleton drew counters and a table, then a status
- * list arrived in their place. The width was stale for the same reason,
- * max-w-7xl against the page's max-w-6xl, so the content edge jumped too.
+ * The one announcement is the panel's: the sidebar is decoration, so it is
+ * hidden from assistive tech and the panel carries the busy region, named
+ * after the section. Wrapping both in one region as well would announce the
+ * same load twice.
  */
 export function AdminDataSkeleton({ tab }: { tab?: AdminTabKey }) {
   return (
-    <SkeletonRegion label="Loading admin panel" className="lg:flex-row gap-6">
-      <aside className="w-full min-w-0 lg:w-52 shrink-0">
-        {/* The phone layout opens with a section-picker button, which the
-            placeholder left out entirely, so on mobile the health card sat
-            where the button lands and everything shifted down by its height
-            once the panel hydrated. */}
-        <div className="lg:hidden mb-4 h-[42px] rounded-lg border border-border bg-card animate-pulse motion-reduce:animate-none" />
+    <div className="flex flex-col gap-6 lg:flex-row">
+      <aside aria-hidden className="w-full min-w-0 shrink-0 lg:w-52">
+        {/* The phone layout opens with a section-picker button (42px), so on
+            mobile the panel sits below it from the first frame. */}
+        <div className="mb-4 lg:hidden">
+          <SkeletonBlock width="100%" height={42} className="rounded-lg" />
+        </div>
 
         {/* Group and item counts come from ADMIN_NAV_GROUPS, not from a
-            hand-typed list. The hand-typed one said four groups of
-            [6, 4, 2, 4]; the table has had seven groups and 21 items for a
-            while, so the sidebar grew by three whole groups the moment the
-            role resolved. Permissions can only ever remove items from this,
-            so the full table is the right shape to reserve. */}
+            hand-typed list. Permissions can only ever remove items from this,
+            so the full table is the right shape to reserve. A group label is
+            an 11px line at the body's line height, an item is px-2.5 py-2 at
+            text-sm: 36px. */}
         <div
           data-skeleton-section="sidebar"
-          className="hidden lg:flex flex-col gap-5"
+          className="hidden flex-col gap-5 lg:flex"
         >
           {ADMIN_NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <Skeleton className="h-2.5 w-16 mb-1.5 ml-2" />
+              <SkeletonBlock width={64} height={16} className="mb-1.5 ml-2" />
               <div className="flex flex-col gap-0.5">
                 {group.items.map((item) => (
-                  <Skeleton
+                  <SkeletonBlock
                     key={item.key}
-                    className="h-9 rounded-lg bg-muted/60"
+                    width="100%"
+                    height={36}
+                    className="rounded-md"
                   />
                 ))}
               </div>
@@ -63,20 +66,14 @@ export function AdminDataSkeleton({ tab }: { tab?: AdminTabKey }) {
 
       <div
         data-skeleton-section="content"
-        className="flex-1 min-w-0 flex flex-col gap-6"
+        className="flex min-w-0 flex-1 flex-col gap-6"
       >
         {/* The section the URL asked for, when the caller knows it. Without
-            `tab` this was always the Overview health card, so every deep link
-            (/admin?tab=users and the twenty others) drew a status list and
-            then replaced it with a stat strip over a table: a different
-            section, not a rougher version of the same one. */}
-        {tab ? (
-          <PanelSkeleton {...ADMIN_PANEL_SHAPES[tab]} />
-        ) : (
-          <ChromeOnlyPanelSkeleton />
-        )}
+            `tab` this cannot be more than the one element every section's
+            first card has. */}
+        {tab ? <AdminPanelSkeleton tab={tab} /> : <ChromeOnlyPanelSkeleton />}
       </div>
-    </SkeletonRegion>
+    </div>
   );
 }
 
@@ -91,12 +88,17 @@ export function AdminDataSkeleton({ tab }: { tab?: AdminTabKey }) {
  *
  * So this draws the one element every section's first card has, a panel
  * header, and stops. Under-reserving is the lesser error: the alternative is
- * to guess a body, and a guessed body is wrong for twenty of the twenty-one
- * destinations. AdminContent takes over within a frame of mounting and it
- * does know the tab.
+ * to guess a body, and a guessed body is wrong for most of the destinations.
+ * AdminContent takes over within a frame of mounting and it does know the tab.
  */
 function ChromeOnlyPanelSkeleton() {
-  return <PanelSkeleton cards={[{ body: "none" }]} />;
+  return (
+    <SkeletonRegion label="Loading admin panel">
+      <CardBones section="panel">
+        <PanelHeaderBones />
+      </CardBones>
+    </SkeletonRegion>
+  );
 }
 
 export function AdminSkeleton() {

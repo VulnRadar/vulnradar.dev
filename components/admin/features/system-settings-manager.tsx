@@ -669,7 +669,11 @@ export function SystemSettingsManager() {
         </InlineAlert>
       )}
 
-      <Card id="settings-panel" className="overflow-hidden">
+      <Card
+        data-skeleton-section="settings"
+        id="settings-panel"
+        className="overflow-hidden"
+      >
         <AdminPanelHeader
           icon={Settings}
           title="System Settings"
@@ -893,7 +897,11 @@ export function SystemSettingsManager() {
         </CardContent>
       </Card>
 
-      <Card id="settings-cleanup" className="overflow-hidden">
+      <Card
+        data-skeleton-section="cleanup"
+        id="settings-cleanup"
+        className="overflow-hidden"
+      >
         <AdminPanelHeader
           icon={Trash2}
           tone="crit"

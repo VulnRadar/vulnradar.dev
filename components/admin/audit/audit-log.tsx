@@ -202,40 +202,44 @@ export function AuditLog({
           also the time filter, so the number on the tile is the number of rows
           the filter leaves. */}
       {auditStats && !isInitialLoad ? (
-        <StatCards
-          items={[
-            {
-              label: "Last 24 hours",
-              value: auditStats.last24h,
-              onClick: () =>
-                applyFilters({
-                  range: filters.range === "24h" ? "all" : "24h",
-                }),
-              active: filters.range === "24h",
-            },
-            {
-              label: "Last 7 days",
-              value: auditStats.last7d,
-              onClick: () =>
-                applyFilters({ range: filters.range === "7d" ? "all" : "7d" }),
-              active: filters.range === "7d",
-            },
-            {
-              label: "Staff active (7d)",
-              value: auditStats.activeAdmins7d,
-            },
-            {
-              label: "On accounts (7d)",
-              value: auditStats.userActions7d,
-            },
-          ]}
-        />
+        <div data-skeleton-section="stats">
+          <StatCards
+            items={[
+              {
+                label: "Last 24 hours",
+                value: auditStats.last24h,
+                onClick: () =>
+                  applyFilters({
+                    range: filters.range === "24h" ? "all" : "24h",
+                  }),
+                active: filters.range === "24h",
+              },
+              {
+                label: "Last 7 days",
+                value: auditStats.last7d,
+                onClick: () =>
+                  applyFilters({
+                    range: filters.range === "7d" ? "all" : "7d",
+                  }),
+                active: filters.range === "7d",
+              },
+              {
+                label: "Staff active (7d)",
+                value: auditStats.activeAdmins7d,
+              },
+              {
+                label: "On accounts (7d)",
+                value: auditStats.userActions7d,
+              },
+            ]}
+          />
+        </div>
       ) : (
         <StatBarSkeleton segments={4} />
       )}
 
       {/* Filters */}
-      <Card id="audit-filters">
+      <Card data-skeleton-section="filters" id="audit-filters">
         {/* border-b-0: this card is the header, so the grammar's own divider
             would draw a stray line just above the card border. */}
         <AdminPanelHeader
@@ -276,7 +280,11 @@ export function AuditLog({
       </Card>
 
       {/* Log entries */}
-      <Card id="audit-log-entries" className="overflow-hidden">
+      <Card
+        data-skeleton-section="entries"
+        id="audit-log-entries"
+        className="overflow-hidden"
+      >
         {view === "loading" ? (
           // auditPageSize, not a literal six: this panel's page size is a
           // control, so a fixed six was wrong for every setting but one.

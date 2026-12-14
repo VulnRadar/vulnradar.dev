@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { VALID_TABS } from "@/components/admin/nav";
+import { OWN_PANEL_SKELETONS } from "@/components/admin/panel-skeletons";
 import {
   HEALTH_CHECK_KEYS,
   HEALTH_ROW_COUNT,
@@ -126,7 +127,7 @@ describe("the admin skeleton derives its nav from the real nav table", () => {
   it("draws the section the URL asked for rather than always Overview", () => {
     const src = code("components/admin/admin-skeleton.tsx");
     expect(src).toMatch(/AdminDataSkeleton\(\{\s*tab/);
-    expect(src).toContain("ADMIN_PANEL_SHAPES[tab]");
+    expect(src).toContain("<AdminPanelSkeleton tab={tab} />");
     expect(code("app/admin/page.tsx")).toContain(
       "<AdminDataSkeleton tab={activeTab} />",
     );
@@ -220,7 +221,10 @@ describe("every admin section reserves the shape it arrives in", () => {
   it("has a shape for every routable destination", () => {
     // Record<AdminTabKey, PanelShape> already makes a missing key a type
     // error. This catches the other half: a key here that VALID_TABS dropped.
-    expect([...SHAPES.keys()].sort()).toEqual([...VALID_TABS].sort());
+    // The four destinations with their own picture are not in the table.
+    expect(
+      [...SHAPES.keys(), ...Object.keys(OWN_PANEL_SKELETONS)].sort(),
+    ).toEqual([...VALID_TABS].sort());
   });
 
   it("found the panel file behind every tab", () => {
@@ -265,15 +269,14 @@ describe("every admin section reserves the shape it arrives in", () => {
     return cells;
   }
 
-  it.each([...FILES.keys()])(
-    "%s reserves the stat strip the panel renders",
-    (tab) => {
-      const src = [FILES.get(tab)!, ...(CHILD_PANEL_FILES[tab] ?? [])]
-        .map(code)
-        .join("\n");
-      expect(shapedStripCells(SHAPES.get(tab)!)).toEqual(realStripCells(src));
-    },
-  );
+  const SHAPED = [...FILES.keys()].filter((tab) => SHAPES.has(tab));
+
+  it.each(SHAPED)("%s reserves the stat strip the panel renders", (tab) => {
+    const src = [FILES.get(tab)!, ...(CHILD_PANEL_FILES[tab] ?? [])]
+      .map(code)
+      .join("\n");
+    expect(shapedStripCells(SHAPES.get(tab)!)).toEqual(realStripCells(src));
+  });
 
   // A panel whose second card the placeholder never heard of grows by roughly
   // 130px of header the moment its chunk lands. Five panels stack two cards
@@ -296,7 +299,7 @@ describe("every admin section reserves the shape it arrives in", () => {
     ],
   };
 
-  it.each([...FILES.keys()])("%s reserves one card per panel header", (tab) => {
+  it.each(SHAPED)("%s reserves one card per panel header", (tab) => {
     const src = [FILES.get(tab)!, ...(CHILD_PANEL_FILES[tab] ?? [])]
       .map(code)
       .join("\n");
@@ -306,12 +309,8 @@ describe("every admin section reserves the shape it arrives in", () => {
     const shape = SHAPES.get(tab)!;
     // A fact panel (Backups, Updater) draws its own header, as does the
     // System Health card.
-    const cards = [
-      ...shape.matchAll(/\{\s*(?:header|filterRows|body)[^}]*\}/g),
-    ];
-    const reserved =
-      cards.filter((c) => !/header:\s*"(none|plain)"/.test(c[0])).length +
-      (/facts:/.test(shape) ? 1 : 0);
+    const cards = [...shape.matchAll(/\{\s*section:[^}]*\}/g)];
+    const reserved = cards.filter((c) => !/header:\s*"none"/.test(c[0])).length;
     expect(reserved).toBe(real);
   });
 
@@ -379,10 +378,13 @@ describe("admin placeholders draw what the panel draws", () => {
     // AdminPanelHeader is `flex flex-col gap-3 sm:flex-row`. Side by side at
     // every width, the placeholder was one row where the real header is two on
     // a phone.
-    const src = code("components/admin/shared/skeleton.tsx");
-    const start = src.indexOf("export function PanelHeaderSkeleton");
+    const src = code("components/admin/shared/skeleton-parts.tsx");
+    const start = src.indexOf("export function PanelHeaderBones");
     const header = src.slice(start, src.indexOf("export function", start + 1));
     expect(header).toContain("sm:flex-row");
+    expect(code("components/admin/shared/skeleton.tsx")).toContain(
+      "<PanelHeaderBones",
+    );
   });
 
   it("nothing in the admin panel pulses through a reduced-motion setting", () => {
@@ -425,9 +427,10 @@ describe("there is one Skeleton primitive", () => {
   // components/admin/shared/skeleton.tsx declared a second one whose default
   // radius was `rounded` against the app-wide `rounded-md`, so every admin
   // placeholder sat a rung below every other placeholder in the product.
-  it("the admin barrel re-exports the ui primitive instead of redefining it", () => {
+  it("the admin barrel draws from the shared primitives and defines no block of its own", () => {
     const src = code("components/admin/shared/skeleton.tsx");
-    expect(src).toContain('from "@/components/ui/skeleton"');
+    expect(src).toContain('from "@/components/shared/skeleton"');
+    expect(src).not.toContain('from "@/components/ui/skeleton"');
     expect(src).not.toMatch(/export function Skeleton\s*\(/);
   });
 });

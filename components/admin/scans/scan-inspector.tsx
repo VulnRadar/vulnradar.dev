@@ -118,6 +118,7 @@ function Outcome({ scan }: { scan: AdminScanDetail }) {
   return (
     <section
       aria-labelledby="scan-outcome"
+      data-skeleton-section="outcome"
       className="rounded-xl border border-border bg-card p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -197,6 +198,7 @@ function Findings({ scan }: { scan: AdminScanDetail }) {
   return (
     <section
       aria-labelledby="scan-findings"
+      data-skeleton-section="findings"
       className="rounded-xl border border-border bg-card"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/50 px-4 py-3 sm:px-5">
@@ -259,6 +261,7 @@ function Facts({ scan }: { scan: AdminScanDetail }) {
   return (
     <section
       aria-labelledby="scan-facts"
+      data-skeleton-section="facts"
       className="rounded-xl border border-border bg-card p-4 sm:p-5"
     >
       <h2
@@ -335,6 +338,7 @@ function Meta({ scan }: { scan: AdminScanDetail }) {
   return (
     <section
       aria-labelledby="scan-meta"
+      data-skeleton-section="meta"
       className="rounded-xl border border-border bg-card p-4 sm:p-5"
     >
       <h2

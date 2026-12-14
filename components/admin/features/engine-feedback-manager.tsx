@@ -720,7 +720,10 @@ export function EngineFeedbackManager() {
           all, so the two numbers that decide whether anything on this page
           needs doing were buried inside the tables below it. The verdict goes
           first, in the support inbox's shape, and the explanation follows it. */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div
+        data-skeleton-section="heading"
+        className="flex flex-wrap items-start justify-between gap-3"
+      >
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight text-foreground">

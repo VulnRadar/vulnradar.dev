@@ -608,36 +608,38 @@ export function IPRulesManager() {
         {loading && rules.length === 0 ? (
           <StatBarSkeleton segments={4} />
         ) : (
-          <StatCards
-            items={[
-              {
-                label: "All Rules",
-                value: rules.length,
-                onClick: () => setTypeFilter("all"),
-                active: typeFilter === "all",
-              },
-              {
-                label: "Block list",
-                value: blacklistCount,
-                onClick: () => setTypeFilter("blacklist"),
-                active: typeFilter === "blacklist",
-              },
-              {
-                label: "Allow list",
-                value: whitelistCount,
-                onClick: () => setTypeFilter("whitelist"),
-                active: typeFilter === "whitelist",
-              },
-              {
-                label: "Total Hits",
-                value: totalHits,
-              },
-            ]}
-          />
+          <div data-skeleton-section="stats">
+            <StatCards
+              items={[
+                {
+                  label: "All Rules",
+                  value: rules.length,
+                  onClick: () => setTypeFilter("all"),
+                  active: typeFilter === "all",
+                },
+                {
+                  label: "Block list",
+                  value: blacklistCount,
+                  onClick: () => setTypeFilter("blacklist"),
+                  active: typeFilter === "blacklist",
+                },
+                {
+                  label: "Allow list",
+                  value: whitelistCount,
+                  onClick: () => setTypeFilter("whitelist"),
+                  active: typeFilter === "whitelist",
+                },
+                {
+                  label: "Total Hits",
+                  value: totalHits,
+                },
+              ]}
+            />
+          </div>
         )}
 
         {/* Add Rule Card */}
-        <Card>
+        <Card data-skeleton-section="add">
           <AdminPanelHeader
             icon={Plus}
             title="Add Access Rule"
@@ -796,7 +798,7 @@ export function IPRulesManager() {
         </Card>
 
         {/* Rules List */}
-        <Card className="overflow-hidden">
+        <Card data-skeleton-section="list" className="overflow-hidden">
           <AdminPanelHeader
             icon={Globe}
             title="Access Rules"

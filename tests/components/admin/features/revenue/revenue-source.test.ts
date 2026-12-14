@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ADMIN_PANEL_SHAPES } from "@/components/admin/shared/panel-skeleton";
 
 const ROOT = process.cwd();
 const REVENUE_DIR = "components/admin/features/revenue";
@@ -192,16 +191,17 @@ describe("Revenue hints", () => {
 });
 
 describe("Revenue skeleton matches the loaded page", () => {
-  const shape = ADMIN_PANEL_SHAPES["billing-overview"];
+  const skeleton = read("components/admin/panel-skeletons.tsx");
 
   it("reserves the five-cell headline strip", () => {
-    expect(shape.stats).toBe(5);
+    // Four cards and one details row, which is how StatCards lays five out.
+    expect(skeleton).toContain("<StatCardsSkeleton cards={4} rows={1} />");
     const labels =
       code(`${REVENUE_DIR}/revenue-headline.tsx`).match(/\blabel:/g) ?? [];
     expect(labels).toHaveLength(5);
   });
 
-  it("reserves the first four panels in the order the page draws them", () => {
+  it("reserves the panels in the order the page draws them", () => {
     const jsx = [
       ...code(MANAGER).matchAll(/<(\w+Panel)\s+(?:data|report)=/g),
     ].map((m) => m[1]);
@@ -213,16 +213,26 @@ describe("Revenue skeleton matches the loaded page", () => {
       "PlanMixPanel",
       "AiUsagePanel",
     ]);
-    expect(shape.cards?.map((c) => c.body)).toEqual([
-      "rows",
-      "chart",
-      "rows",
-      "rows",
+    const body = skeleton.slice(
+      skeleton.indexOf("function RevenueBones"),
+      skeleton.indexOf("export function RevenueSkeleton"),
+    );
+    const sections = [...body.matchAll(/section="([a-z-]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(sections).toEqual([
+      "headline",
+      "attention",
+      "trend",
+      "payments",
+      "renewals",
+      "plan-mix",
+      "ai-usage",
     ]);
   });
 
   it("draws the chart block at the chart's own height", () => {
-    const skeleton = read("components/admin/shared/panel-skeleton.tsx");
-    expect(skeleton).toMatch(/case "chart":[\s\S]*?h-40/);
+    expect(skeleton).toContain('<SkeletonBlock width="100%" height={160} />');
+    expect(code(`${REVENUE_DIR}/trend-panel.tsx`)).toContain("height={160}");
   });
 });

@@ -723,35 +723,40 @@ export function MassEmailManager() {
   return (
     <div className="space-y-4">
       {/* Stats */}
-      <StatCards
-        items={[
-          {
-            label: "Total Broadcasts",
-            value: messages.length,
-            onClick: () => setHistoryFilter("all"),
-            active: historyFilter === "all",
-          },
-          {
-            label: "Drafts",
-            value: drafts.length,
-            onClick: () => setHistoryFilter("draft"),
-            active: historyFilter === "draft",
-          },
-          {
-            label: "Sent",
-            value: sent.length,
-            onClick: () => setHistoryFilter("sent"),
-            active: historyFilter === "sent",
-          },
-          // A "Contributors" segment used to sit here: a new Set(...).size over
-          // created_by_name, with no tone, nothing filtering on it and no
-          // decision it could inform. Every other segment in this strip filters
-          // the list below it.
-        ]}
-      />
+      <div data-skeleton-section="stats">
+        <StatCards
+          items={[
+            {
+              label: "Total Broadcasts",
+              value: messages.length,
+              onClick: () => setHistoryFilter("all"),
+              active: historyFilter === "all",
+            },
+            {
+              label: "Drafts",
+              value: drafts.length,
+              onClick: () => setHistoryFilter("draft"),
+              active: historyFilter === "draft",
+            },
+            {
+              label: "Sent",
+              value: sent.length,
+              onClick: () => setHistoryFilter("sent"),
+              active: historyFilter === "sent",
+            },
+            // A "Contributors" segment used to sit here: a new Set(...).size over
+            // created_by_name, with no tone, nothing filtering on it and no
+            // decision it could inform. Every other segment in this strip filters
+            // the list below it.
+          ]}
+        />
+      </div>
 
       {/* Compose */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-skeleton-section="compose"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <AdminPanelHeader
           icon={Mail}
           title="Compose Broadcast"
@@ -1080,7 +1085,10 @@ export function MassEmailManager() {
       </div>
 
       {/* Broadcasts list */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-skeleton-section="history"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <AdminPanelHeader
           icon={Send}
           title="Broadcasts"

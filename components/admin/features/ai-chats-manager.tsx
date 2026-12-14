@@ -248,7 +248,7 @@ export function AIChatsManager() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <div data-skeleton-section="heading">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
           AI Conversations
         </h2>
@@ -261,64 +261,69 @@ export function AIChatsManager() {
       {loading && conversations.length === 0 ? (
         <StatBarSkeleton segments={6} />
       ) : (
-        <StatCards
-          items={[
-            // Signed-in vs guest is an identity split, not a verdict, so
-            // these carry chart hues rather than the ok/warn palette. "All
-            // (this page)" was tone "success", which said a raw count of
-            // stored conversations was good news.
-            {
-              label: "All",
-              value: signals.allConversations,
-              onClick: () => chooseIdentity("all"),
-              active: identityFilter === "all",
-            },
-            {
-              label: "Signed-in",
-              value: signals.signedInConversations,
-              onClick: () => chooseIdentity("signed-in"),
-              active: identityFilter === "signed-in",
-            },
-            // Whole-table signals, and the two filters a moderator actually
-            // needs: which answers people said were wrong, and which replies
-            // failed. Both filter on the server, unlike the page-scoped ones.
-            //
-            // Each counts conversations, the rows its filter opens. They
-            // counted ratings and failed replies, so one chat with four bad
-            // replies read as 4 on a tile that opened one row.
-            {
-              label: "Rated unhelpful (7 days)",
-              value:
-                signals.unhelpfulConversationsLast7Days ??
-                signals.unhelpfulLast7Days,
-              onClick: () => chooseQuality("unhelpful"),
-              active: quality === "unhelpful",
-            },
-            {
-              label: "With a failed reply (7 days)",
-              value:
-                signals.erroredConversationsLast7Days ??
-                signals.errorsLast7Days,
-              onClick: () => chooseQuality("errored"),
-              active: quality === "errored",
-            },
-            {
-              label: "Guests",
-              value: signals.allConversations - signals.signedInConversations,
-              onClick: () => chooseIdentity("guest"),
-              active: identityFilter === "guest",
-            },
-            {
-              label: "Messages (this page)",
-              value: messageCountOnPage,
-            },
-          ]}
-        />
+        <div data-skeleton-section="stats">
+          <StatCards
+            items={[
+              // Signed-in vs guest is an identity split, not a verdict, so
+              // these carry chart hues rather than the ok/warn palette. "All
+              // (this page)" was tone "success", which said a raw count of
+              // stored conversations was good news.
+              {
+                label: "All",
+                value: signals.allConversations,
+                onClick: () => chooseIdentity("all"),
+                active: identityFilter === "all",
+              },
+              {
+                label: "Signed-in",
+                value: signals.signedInConversations,
+                onClick: () => chooseIdentity("signed-in"),
+                active: identityFilter === "signed-in",
+              },
+              // Whole-table signals, and the two filters a moderator actually
+              // needs: which answers people said were wrong, and which replies
+              // failed. Both filter on the server, unlike the page-scoped ones.
+              //
+              // Each counts conversations, the rows its filter opens. They
+              // counted ratings and failed replies, so one chat with four bad
+              // replies read as 4 on a tile that opened one row.
+              {
+                label: "Rated unhelpful (7 days)",
+                value:
+                  signals.unhelpfulConversationsLast7Days ??
+                  signals.unhelpfulLast7Days,
+                onClick: () => chooseQuality("unhelpful"),
+                active: quality === "unhelpful",
+              },
+              {
+                label: "With a failed reply (7 days)",
+                value:
+                  signals.erroredConversationsLast7Days ??
+                  signals.errorsLast7Days,
+                onClick: () => chooseQuality("errored"),
+                active: quality === "errored",
+              },
+              {
+                label: "Guests",
+                value: signals.allConversations - signals.signedInConversations,
+                onClick: () => chooseIdentity("guest"),
+                active: identityFilter === "guest",
+              },
+              {
+                label: "Messages (this page)",
+                value: messageCountOnPage,
+              },
+            ]}
+          />
+        </div>
       )}
 
       {loadError && <InlineAlert tone="error">{loadError}</InlineAlert>}
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-skeleton-section="directory"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <AdminPanelHeader
           icon={MessageCircle}
           title="Conversations"

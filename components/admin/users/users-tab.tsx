@@ -180,35 +180,40 @@ export function UsersTab({
           clears the filters and Disabled applies the status filter, so the
           numbers here are also the way into the rows behind them. */}
       {stats && (
-        <StatCards
-          items={[
-            {
-              label: "Total users",
-              value: Number(stats.total_users),
-              onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
-              active: !filtersActive,
-            },
-            { label: "Scans in the last 24h", value: Number(stats.scans_24h) },
-            {
-              label: "New users in 7 days",
-              value: Number(stats.new_users_7d),
-            },
-            {
-              label: "Disabled",
-              value: Number(stats.disabled_users),
-              onClick: () =>
-                onFiltersChange({
-                  ...filters,
-                  status: filters.status === "disabled" ? "all" : "disabled",
-                }),
-              active: filters.status === "disabled",
-            },
-          ]}
-          details={detailGroups(stats, filters, onFiltersChange)}
-        />
+        <div data-skeleton-section="stats">
+          <StatCards
+            items={[
+              {
+                label: "Total users",
+                value: Number(stats.total_users),
+                onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
+                active: !filtersActive,
+              },
+              {
+                label: "Scans in the last 24h",
+                value: Number(stats.scans_24h),
+              },
+              {
+                label: "New users in 7 days",
+                value: Number(stats.new_users_7d),
+              },
+              {
+                label: "Disabled",
+                value: Number(stats.disabled_users),
+                onClick: () =>
+                  onFiltersChange({
+                    ...filters,
+                    status: filters.status === "disabled" ? "all" : "disabled",
+                  }),
+                active: filters.status === "disabled",
+              },
+            ]}
+            details={detailGroups(stats, filters, onFiltersChange)}
+          />
+        </div>
       )}
 
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="directory" className="overflow-hidden">
         <AdminPanelHeader
           icon={Users}
           title="User Directory"

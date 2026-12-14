@@ -3,7 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import {
   cashChartData,
   cashTrendSummary,
@@ -22,7 +22,7 @@ const TrendChart = dynamic(
   () => import("./trend-chart").then((m) => ({ default: m.TrendChart })),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-40 w-full" />,
+    loading: () => <SkeletonBlock width="100%" height={160} />,
   },
 );
 

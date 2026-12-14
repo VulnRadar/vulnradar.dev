@@ -356,46 +356,48 @@ export function SecurityAlertsManager() {
       )}
 
       {/* Severity stats, doubling as the severity filter */}
-      <StatCards
-        className="mb-4"
-        items={[
-          {
-            // Every unresolved alert, from the server's count: the list itself
-            // is one page, narrowed by the severity filter.
-            label: "All Alerts",
-            value: unresolvedTotal,
-            onClick: () => setSelectedSeverity("all"),
-            active: selectedSeverity === "all",
-          },
-          {
-            label: "Critical",
-            value: severityStats.critical,
-            onClick: () => setSelectedSeverity("critical"),
-            active: selectedSeverity === "critical",
-          },
-          {
-            label: "High",
-            value: severityStats.high,
-            onClick: () => setSelectedSeverity("high"),
-            active: selectedSeverity === "high",
-          },
-          {
-            label: "Medium",
-            value: severityStats.medium,
-            onClick: () => setSelectedSeverity("medium"),
-            active: selectedSeverity === "medium",
-          },
-          {
-            label: "Low",
-            value: severityStats.low,
-            onClick: () => setSelectedSeverity("low"),
-            active: selectedSeverity === "low",
-          },
-        ]}
-      />
+      <div data-skeleton-section="stats">
+        <StatCards
+          className="mb-4"
+          items={[
+            {
+              // Every unresolved alert, from the server's count: the list itself
+              // is one page, narrowed by the severity filter.
+              label: "All Alerts",
+              value: unresolvedTotal,
+              onClick: () => setSelectedSeverity("all"),
+              active: selectedSeverity === "all",
+            },
+            {
+              label: "Critical",
+              value: severityStats.critical,
+              onClick: () => setSelectedSeverity("critical"),
+              active: selectedSeverity === "critical",
+            },
+            {
+              label: "High",
+              value: severityStats.high,
+              onClick: () => setSelectedSeverity("high"),
+              active: selectedSeverity === "high",
+            },
+            {
+              label: "Medium",
+              value: severityStats.medium,
+              onClick: () => setSelectedSeverity("medium"),
+              active: selectedSeverity === "medium",
+            },
+            {
+              label: "Low",
+              value: severityStats.low,
+              onClick: () => setSelectedSeverity("low"),
+              active: selectedSeverity === "low",
+            },
+          ]}
+        />
+      </div>
 
       {/* Alerts List Card */}
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="list" className="overflow-hidden">
         <AdminPanelHeader
           icon={ShieldAlert}
           tone={headerTone}

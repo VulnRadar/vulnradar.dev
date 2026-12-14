@@ -579,31 +579,33 @@ export function BlockedDataManager() {
         {loading && blockedRules.length === 0 ? (
           <StatBarSkeleton segments={3} />
         ) : (
-          <StatCards
-            items={[
-              {
-                label: "Blocked Rules",
-                value: blockedRules.length,
-              },
-              {
-                // Only the rules an operator has expanded contribute to this:
-                // the panel never fetches match counts for rules nobody opened,
-                // so it read 0 on load and crept up as you clicked. The label
-                // says what the number is instead of implying a platform-wide
-                // total the client does not have.
-                label: "Scans Found So Far",
-                value: totalScansFound,
-              },
-              {
-                label: "Block Attempts",
-                value: blockedRules.reduce((sum, r) => sum + r.hit_count, 0),
-              },
-            ]}
-          />
+          <div data-skeleton-section="stats">
+            <StatCards
+              items={[
+                {
+                  label: "Blocked Rules",
+                  value: blockedRules.length,
+                },
+                {
+                  // Only the rules an operator has expanded contribute to this:
+                  // the panel never fetches match counts for rules nobody opened,
+                  // so it read 0 on load and crept up as you clicked. The label
+                  // says what the number is instead of implying a platform-wide
+                  // total the client does not have.
+                  label: "Scans Found So Far",
+                  value: totalScansFound,
+                },
+                {
+                  label: "Block Attempts",
+                  value: blockedRules.reduce((sum, r) => sum + r.hit_count, 0),
+                },
+              ]}
+            />
+          </div>
         )}
 
         {/* Free-form lookup: any host or URL, no blacklist rule required */}
-        <Card className="overflow-hidden">
+        <Card data-skeleton-section="lookup" className="overflow-hidden">
           <AdminPanelHeader
             icon={Search}
             title="Look Up Any Host or URL"
@@ -734,7 +736,7 @@ export function BlockedDataManager() {
         </Card>
 
         {/* Blocked Rules List */}
-        <Card className="overflow-hidden">
+        <Card data-skeleton-section="list" className="overflow-hidden">
           {/* Default (blue) tile, not the destructive one this header used to
               carry: the header tone reports whether the panel's subject is in
               trouble, and a list of blocks that exist is the normal state. A

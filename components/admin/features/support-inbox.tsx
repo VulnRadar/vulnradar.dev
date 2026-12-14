@@ -559,7 +559,10 @@ function TicketInbox() {
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div
+        data-skeleton-section="heading"
+        className="flex flex-wrap items-start justify-between gap-3"
+      >
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight text-foreground">

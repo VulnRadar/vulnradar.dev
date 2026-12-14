@@ -292,7 +292,10 @@ export function ContentManager() {
         {/* A hand-rolled rounded-xl pane rather than a <Card>: its CardHeader
             also inherited ui/card.tsx's p-6, so this panel's header padding
             was wider than every sibling's. */}
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          data-skeleton-section="list"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
           <AdminPanelHeader
             icon={tab === "hosts" ? Globe : Share2}
             title={tab === "hosts" ? "Public Host Directory" : "Public Shares"}

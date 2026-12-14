@@ -1,12 +1,10 @@
+import type { ComponentType } from "react";
+import { cn } from "@/lib/ui/utils";
 import { ALL_ADMIN_NAV_ITEMS, type AdminTabKey } from "@/components/admin/nav";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  SkeletonForm,
-  SkeletonRegion,
-} from "@/components/shared/skeleton-shapes";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { OWN_PANEL_SKELETONS } from "@/components/admin/panel-skeletons";
 import {
   DataTableSkeleton,
-  FactPanelSkeleton,
   HealthCardSkeleton,
   LogListSkeleton,
   PanelHeaderSkeleton,
@@ -15,18 +13,23 @@ import {
   SettingsFieldsSkeleton,
   StatBarSkeleton,
 } from "./skeleton";
+import { CardBones } from "./skeleton-parts";
 
 /**
- * One table describing the shape of every admin destination, and one component
- * that draws it.
+ * One table describing the shape of every admin destination that does not own
+ * a loading picture, and one component that draws it.
  *
- * This lived inside app/admin/page.tsx, where only the dynamic() fallbacks
- * could reach it. Three other places need the same answer and each had its own:
- * app/admin/loading.tsx drew the Overview health card for all 21 tabs, several
- * panels drew a third shape from their own pre-fetch branch, and none of the
- * three agreed with the others. Keyed by AdminTabKey, so a destination added to
- * VALID_TABS without a shape here is a type error rather than a tab that
+ * Four destinations (Backups, Updater, Site Notifications, Revenue) draw their
+ * own picture from components/admin/panel-skeletons.tsx, so they are not in
+ * the table: AdminPanelSkeleton below picks that picture first. The other
+ * seventeen are keyed by AdminTabKey, so a destination added to VALID_TABS
+ * with neither a picture nor a shape is a type error rather than a tab that
  * silently loads as something else.
+ *
+ * Every block is drawn from the shared skeleton primitives, with the heights
+ * of the loaded lines, and every top-level region carries the
+ * data-skeleton-section name the loaded panel's matching region carries, in
+ * the same order.
  *
  * The shapes are read off the real panels. What is not derivable stays honest
  * about it: a count that only the loaded data knows is reserved at the number
@@ -48,154 +51,239 @@ type BodyKind =
   | "form"
   /** Scanner Queue's in-card count strip over its two age cells. */
   | "queue"
-  /** A short block of explanatory prose (Blocked Data's warning card). */
-  | "note"
-  /** A fixed-height chart block (Revenue). */
-  | "chart"
   /** Nothing below the header. */
   | "none";
 
 export interface CardShape {
+  /** The data-skeleton-section the loaded card carries. */
+  section: string;
   /**
    * "panel" is AdminPanelHeader: a 32px icon tile, a title, a subtitle and an
-   * action cluster. "plain" is the hand-rolled band Revenue uses, one line of
-   * title and hint on a muted ground with no tile and no subtitle. "none"
-   * is a card that starts straight into its body.
+   * action cluster. "none" is a card that starts straight into its body.
    */
-  header?: "panel" | "plain" | "none";
+  header?: "panel" | "none";
   /** Control rows below the heading: a search field, a chip row, or both. */
   filterRows?: number;
   body?: BodyKind;
   /** Rows in the body. The panel's own page size where it has one. */
   rows?: number;
+  /** Table bodies: widths of the columns after the first. */
+  columns?: number[];
+  /** Table bodies: the round lead the user and staff directories have. */
+  avatar?: boolean;
 }
 
 export interface PanelShape {
   /**
    * The panel opens with a bare h2 and a paragraph above its cards instead of
-   * putting its title in the first card's header. Three do.
+   * putting its title in the first card's header. Three do, in three
+   * grammars: "stack" (Referrals: a column below sm, a row above it, with
+   * Refresh), "wrap" (Support tickets and Engine feedback: a wrapping row) and
+   * "plain" (AI Conversations: the title and one line, nothing beside them).
    */
-  heading?: boolean;
+  heading?: "stack" | "wrap" | "plain";
   /** Cells in the panel's stat strip, or one entry per strip for the panels
    *  that stack two (the user directory does). Omitted means no strip. */
   stats?: number | number[];
   /** Rows of the details card under the stat cards, when the panel has one. */
   statRows?: number;
-  /** Panels that open with a fact grid and an action row (Backups, Updater)
-   *  rather than a header over a body. */
-  facts?: number;
   /** Overview is the System Health card and nothing else. */
   health?: boolean;
   /** Support tickets is a two-pane mail layout, not a stack of cards. */
   panes?: boolean;
-  /** The cards below all of the above, in order. Defaults to a single
-   *  header-over-table card. */
+  /** The cards below all of the above, in order. */
   cards?: CardShape[];
 }
 
-export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
+export type ShapedAdminTab = Exclude<
+  AdminTabKey,
+  keyof typeof OWN_PANEL_SKELETONS
+>;
+
+export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
   overview: { health: true },
-  "queue-status": { cards: [{ body: "queue" }] },
-  "error-logs": { cards: [{ filterRows: 1, body: "logs" }] },
-  "email-logs": { cards: [{ filterRows: 1, body: "logs" }] },
-  backup: { facts: 3, cards: [{ body: "logs", rows: 5 }] },
-  // Updater's second card only exists while an install job is running, so it
-  // is not part of the resting shape.
-  updater: { facts: 4 },
+  "queue-status": { cards: [{ section: "queue", body: "queue" }] },
+  "error-logs": {
+    cards: [{ section: "list", filterRows: 1, body: "logs" }],
+  },
+  "email-logs": {
+    cards: [{ section: "list", filterRows: 1, body: "logs" }],
+  },
   // Four headline cards, then the details card of grouped rows.
   users: {
     stats: 4,
     statRows: 10,
-    cards: [{ filterRows: 1, body: "table" }],
+    cards: [
+      {
+        section: "directory",
+        filterRows: 1,
+        body: "table",
+        avatar: true,
+        columns: [96, 80, 72, 64],
+      },
+    ],
   },
-  teams: { cards: [{ filterRows: 1, body: "table" }] },
-  admins: { stats: 5, cards: [{ body: "table" }] },
+  teams: {
+    cards: [
+      {
+        section: "directory",
+        filterRows: 1,
+        body: "table",
+        columns: [72, 96, 80, 64],
+      },
+    ],
+  },
+  admins: {
+    stats: 5,
+    cards: [
+      {
+        section: "directory",
+        body: "table",
+        avatar: true,
+        columns: [88, 72, 96, 64],
+      },
+    ],
+  },
   // Two cards: the filter card carries the category chips and the search box
   // and has no body at all, and the entries below it are a bare table with no
   // header of their own.
   audit: {
     stats: 4,
     cards: [
-      { filterRows: 2, body: "none" },
-      { header: "none", body: "table" },
+      { section: "filters", filterRows: 2, body: "none" },
+      {
+        section: "entries",
+        header: "none",
+        body: "table",
+        columns: [96, 112, 160, 24],
+      },
     ],
   },
-  "support-tickets": { heading: true, panes: true },
+  "support-tickets": { heading: "wrap", panes: true },
   "ai-chats": {
-    heading: true,
+    heading: "plain",
     stats: 6,
-    cards: [{ filterRows: 1, body: "table" }],
+    cards: [
+      {
+        section: "directory",
+        filterRows: 1,
+        body: "table",
+        columns: [64, 64, 96],
+      },
+    ],
   },
-  "security-alerts": { stats: 5, cards: [{ body: "rows", rows: 4 }] },
+  "security-alerts": {
+    stats: 5,
+    cards: [{ section: "list", body: "rows", rows: 4 }],
+  },
   "access-rules": {
     stats: 4,
-    cards: [{ body: "form" }, { filterRows: 1, body: "table" }],
+    cards: [
+      { section: "add", body: "form" },
+      {
+        section: "list",
+        filterRows: 1,
+        body: "table",
+        columns: [80, 72, 64, 64, 56],
+      },
+    ],
   },
   "blocked-data": {
     stats: 3,
     cards: [
-      { header: "none", body: "note" },
-      { body: "form" },
-      { filterRows: 1, body: "rows", rows: 5 },
+      { section: "lookup", body: "none", filterRows: 1 },
+      { section: "list", filterRows: 1, body: "rows", rows: 5 },
     ],
   },
-  content: { cards: [{ filterRows: 1, body: "table" }] },
+  content: {
+    cards: [
+      {
+        section: "list",
+        filterRows: 1,
+        body: "table",
+        columns: [96, 80, 64],
+      },
+    ],
+  },
   broadcast: {
     stats: 3,
-    cards: [{ body: "form" }, { body: "rows", rows: 5 }],
+    cards: [
+      { section: "compose", body: "form" },
+      { section: "history", body: "rows", rows: 5 },
+    ],
   },
-  notifications: { stats: 4, cards: [{ body: "rows", rows: 5 }] },
   // The key list under its filter chips, then the four sunset notice stages.
   "api-key-versions": {
     cards: [
-      { filterRows: 1, body: "rows", rows: 6 },
-      { body: "rows", rows: 4 },
-    ],
-  },
-  "billing-overview": {
-    stats: 5,
-    // Headline strip, one attention row, the chart block, then the payments
-    // and renewals lists. The plan mix and the usage panel sit below the
-    // fold and arrive with the data.
-    cards: [
-      { header: "plain", body: "rows", rows: 1 },
-      { header: "plain", body: "chart" },
-      { header: "plain", body: "rows", rows: 5 },
-      { header: "plain", body: "rows", rows: 3 },
+      { section: "keys", filterRows: 1, body: "rows", rows: 6 },
+      { section: "stages", body: "rows", rows: 4 },
     ],
   },
   // A bare heading, the nine-line totals table, then the referral list under
   // its two filter rows. Neither card has a header of its own.
   referrals: {
-    heading: true,
+    heading: "stack",
     cards: [
-      { header: "none", body: "rows", rows: 9 },
-      { header: "none", filterRows: 2, body: "rows", rows: 6 },
+      { section: "totals", header: "none", body: "rows", rows: 9 },
+      {
+        section: "list",
+        header: "none",
+        filterRows: 2,
+        body: "rows",
+        rows: 6,
+      },
     ],
   },
   settings: {
-    cards: [{ filterRows: 1, body: "settings" }, { body: "none" }],
+    cards: [
+      { section: "settings", filterRows: 1, body: "settings" },
+      { section: "cleanup", body: "none" },
+    ],
   },
   "engine-feedback": {
-    heading: true,
+    heading: "wrap",
     cards: [
-      { filterRows: 1, body: "table" },
-      { body: "table", rows: 4 },
-      { body: "table", rows: 3 },
+      {
+        section: "checks",
+        filterRows: 1,
+        body: "table",
+        rows: 6,
+        columns: [64, 64, 48, 48, 40, 48, 48, 48, 48, 56],
+      },
+      {
+        section: "tags",
+        body: "table",
+        rows: 4,
+        columns: [64, 56, 56],
+      },
+      {
+        section: "candidates",
+        body: "table",
+        rows: 3,
+        columns: [48, 48, 64],
+      },
       // Promoted rules, drawn by its own component below the three above.
-      { body: "table", rows: 2 },
+      {
+        section: "promoted",
+        body: "table",
+        rows: 2,
+        columns: [96, 80, 72, 64],
+      },
     ],
   },
 };
 
-const DEFAULT_CARDS: CardShape[] = [{ body: "table" }];
+const DEFAULT_CARDS: CardShape[] = [{ section: "list", body: "table" }];
 
-function CardBody({ body, rows }: { body: BodyKind; rows: number }) {
+function CardBody({ card }: { card: CardShape }) {
+  const { body = "table", rows = 6, columns, avatar } = card;
   switch (body) {
     case "table":
-      //: the card around it already draws the border, and the
-      // real body is a CardContent at p-0 with the table flush inside it.
-      return <DataTableSkeleton rows={rows} />;
+      // The card around it already draws the border, and the real body is a
+      // CardContent at p-0 with the table flush inside it.
+      return (
+        <DataTableSkeleton rows={rows} columns={columns} avatar={avatar} />
+      );
     case "rows":
       return <RowListSkeleton rows={rows} />;
     case "logs":
@@ -207,29 +295,22 @@ function CardBody({ body, rows }: { body: BodyKind; rows: number }) {
         </div>
       );
     case "form":
+      // Three label and field pairs: a 16px label over a 36px field, 20px
+      // apart, at the card's own padding.
       return (
-        <div className="p-4 sm:p-5">
-          <SkeletonForm fields={3} />
+        <div className="flex flex-col gap-5 p-4 sm:p-5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <SkeletonBlock width={112} height={16} />
+              <SkeletonBlock width="100%" height={36} />
+            </div>
+          ))}
         </div>
       );
     case "queue":
       return (
-        <div className="px-4 sm:px-5 py-5">
+        <div className="px-4 py-5 sm:px-5">
           <QueueBodySkeleton />
-        </div>
-      );
-    case "note":
-      return (
-        <div className="p-4 space-y-2">
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-2/3" />
-        </div>
-      );
-    case "chart":
-      return (
-        <div className="p-4 sm:p-5">
-          <Skeleton className="h-40 w-full" />
         </div>
       );
     case "none":
@@ -237,22 +318,83 @@ function CardBody({ body, rows }: { body: BodyKind; rows: number }) {
   }
 }
 
-function PanelCard({
-  header = "panel",
-  filterRows = 0,
-  body = "table",
-  rows = 6,
-}: CardShape) {
+function PanelCard({ card }: { card: CardShape }) {
+  const { section, header = "panel", filterRows = 0 } = card;
   return (
-    <div className="rounded-lg border border-border/50 bg-card/50 overflow-hidden">
+    <CardBones section={section}>
       {header === "panel" && <PanelHeaderSkeleton filterRows={filterRows} />}
-      {header === "plain" && (
-        <div className="flex h-12 items-center border-b border-border/40 bg-muted/30 px-4 sm:px-5">
-          <Skeleton className="h-4 w-28" />
+      {header === "none" && filterRows > 0 && (
+        <div className="flex flex-col gap-3 border-b border-border/50 p-4 sm:p-5">
+          {Array.from({ length: filterRows }).map((_, i) => (
+            <SkeletonBlock key={i} width="100%" height={36} />
+          ))}
         </div>
       )}
-      <CardBody body={body} rows={rows} />
+      <CardBody card={card} />
+    </CardBones>
+  );
+}
+
+/** The bare h2 and paragraph some panels open with, and their Refresh button. */
+function HeadingBones({ kind }: { kind: "stack" | "wrap" | "plain" }) {
+  return (
+    <div
+      data-skeleton-section="heading"
+      className={cn(
+        "flex gap-3",
+        kind === "stack" &&
+          "flex-col sm:flex-row sm:items-start sm:justify-between",
+        kind === "wrap" && "flex-wrap items-start justify-between",
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <SkeletonBlock width={176} height={kind === "plain" ? 24 : 28} />
+        <SkeletonBlock width="54ch" height={20} />
+      </div>
+      {kind !== "plain" && <SkeletonBlock width={104} height={36} />}
     </div>
+  );
+}
+
+/** Four filter chips over the two panes of the support inbox. */
+function PanesBones() {
+  return (
+    <>
+      <div className="flex gap-1.5">
+        {[64, 80, 96, 72].map((w, i) => (
+          <SkeletonBlock
+            key={i}
+            width={w}
+            height={28}
+            className="rounded-full"
+          />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:h-[38rem] lg:grid-cols-[minmax(0,21rem)_1fr]">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div data-skeleton-section="list">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="flex flex-col gap-1 border-b border-border/40 px-4 py-3 pl-5 last:border-b-0"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <SkeletonBlock width="50%" height={20} />
+                  <SkeletonBlock width={40} height={16} />
+                </div>
+                <SkeletonBlock width="66%" height={16} />
+                <SkeletonBlock width="100%" height={39} />
+                <SkeletonBlock width="33%" height={20} className="mt-0.5" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div
+          data-skeleton-section="thread"
+          className="hidden rounded-xl border border-border bg-card lg:block"
+        />
+      </div>
+    </>
   );
 }
 
@@ -261,16 +403,33 @@ function PanelCard({
  * destination.
  *
  * The name comes from the nav table, so it is the same word the operator
- * clicked and it cannot drift from it. Every caller that draws a whole tab goes
- * through this rather than PanelSkeleton directly: the fallbacks announced
- * nothing at all, so a screen reader user got silence between clicking a
- * section and its content arriving.
+ * clicked and it cannot drift from it. A destination with its own picture
+ * (OWN_PANEL_SKELETONS) draws that, which is already a labelled region; every
+ * other goes through the shape table.
+ *
+ * `bodyOnly` is for a panel that has already drawn its own heading while it
+ * waits (Referrals): it leaves the table's heading out so the page does not
+ * show two.
  */
-export function AdminPanelSkeleton({ tab }: { tab: AdminTabKey }) {
+export function AdminPanelSkeleton({
+  tab,
+  bodyOnly = false,
+}: {
+  tab: AdminTabKey;
+  bodyOnly?: boolean;
+}) {
+  const Own = (
+    OWN_PANEL_SKELETONS as Partial<Record<AdminTabKey, ComponentType>>
+  )[tab];
+  if (Own) return <Own />;
   const label = ALL_ADMIN_NAV_ITEMS.find((item) => item.key === tab)?.label;
+  const shape = ADMIN_PANEL_SHAPES[tab as ShapedAdminTab];
   return (
     <SkeletonRegion label={label ? `Loading ${label}` : "Loading section"}>
-      <PanelSkeleton {...ADMIN_PANEL_SHAPES[tab]} />
+      <PanelSkeleton
+        {...shape}
+        heading={bodyOnly ? undefined : shape.heading}
+      />
     </SkeletonRegion>
   );
 }
@@ -282,16 +441,14 @@ export function AdminPanelSkeleton({ tab }: { tab: AdminTabKey }) {
  * the whole point of the table is that the fallback, the route skeleton and
  * the panel's own pre-fetch state cannot describe the same tab differently.
  *
- * No live region of its own. AdminDataSkeleton already wraps the sidebar and
- * the panel in one, and a second nested status region means the same load is
- * announced twice. AdminPanelSkeleton above is the labelled entry point for
- * callers that are not already inside a region.
+ * No live region of its own: AdminPanelSkeleton above is the labelled entry
+ * point, and a second nested status region means the same load is announced
+ * twice.
  */
 export function PanelSkeleton({
   heading,
   stats,
   statRows,
-  facts,
   health,
   panes,
   cards = DEFAULT_CARDS,
@@ -299,16 +456,8 @@ export function PanelSkeleton({
   if (health) return <HealthCardSkeleton />;
 
   return (
-    <div className={facts !== undefined ? "space-y-6" : "space-y-4"}>
-      {heading && (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-2">
-            <Skeleton className="h-6 w-44" />
-            <Skeleton className="h-4 w-full max-w-[54ch]" />
-          </div>
-          <Skeleton className="h-9 w-24 rounded-md shrink-0" />
-        </div>
-      )}
+    <div className="space-y-4">
+      {heading && <HeadingBones kind={heading} />}
 
       {/* The strip sits above the cards, which is where every panel that has
           one puts it (see components/admin/users/users-tab.tsx). Scanner Queue
@@ -322,34 +471,10 @@ export function PanelSkeleton({
         </div>
       )}
 
-      {facts !== undefined && <FactPanelSkeleton facts={facts} />}
-
       {panes ? (
-        <>
-          {/* The filter chip row above the panes. */}
-          <div className="flex gap-1.5">
-            {[16, 20, 24, 18].map((w, i) => (
-              <Skeleton
-                key={i}
-                className="h-6 rounded-full"
-                style={{ width: `${w * 0.25}rem` }}
-              />
-            ))}
-          </div>
-          <div className="grid gap-4 lg:h-[38rem] lg:grid-cols-[minmax(0,21rem)_1fr]">
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
-              <RowListSkeleton
-                rows={4}
-                lead="none"
-                lines={3}
-                trailing={false}
-              />
-            </div>
-            <div className="hidden lg:block rounded-xl border border-border bg-card" />
-          </div>
-        </>
+        <PanesBones />
       ) : (
-        cards.map((card, i) => <PanelCard key={i} {...card} />)
+        cards.map((card) => <PanelCard key={card.section} card={card} />)
       )}
     </div>
   );

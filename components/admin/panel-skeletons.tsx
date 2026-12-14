@@ -167,6 +167,37 @@ function RevenueRowsBones({ rows }: { rows: number }) {
   );
 }
 
+/** The seven regions the loaded Revenue page stacks under its heading. */
+function RevenueBones() {
+  return (
+    <div className="space-y-4">
+      <div data-skeleton-section="headline" className="space-y-2">
+        <StatCardsSkeleton cards={4} rows={1} />
+        <SkeletonBlock width="55%" height={16} />
+      </div>
+      <RevenuePanelBones section="attention">
+        <RevenueRowsBones rows={2} />
+      </RevenuePanelBones>
+      <RevenuePanelBones section="trend">
+        <div className="space-y-3 p-4 sm:p-5">
+          <SkeletonBlock width="100%" height={160} />
+          <SkeletonBlock width="60%" height={16} />
+        </div>
+      </RevenuePanelBones>
+      <RevenuePanelBones section="payments">
+        <RevenueRowsBones rows={5} />
+      </RevenuePanelBones>
+      <RevenuePanelBones section="renewals">
+        <RevenueRowsBones rows={4} />
+      </RevenuePanelBones>
+      <RevenuePanelBones section="plan-mix">
+        <RevenueRowsBones rows={3} />
+      </RevenuePanelBones>
+      <RevenuePanelBones section="ai-usage" />
+    </div>
+  );
+}
+
 /**
  * The seven regions the loaded Revenue page stacks under its heading, in
  * order: the headline cards (four and a details row, as StatCards lays five
@@ -176,31 +207,7 @@ function RevenueRowsBones({ rows }: { rows: number }) {
 export function RevenueSkeleton() {
   return (
     <SkeletonRegion label="Loading revenue">
-      <div className="space-y-4">
-        <div data-skeleton-section="headline" className="space-y-2">
-          <StatCardsSkeleton cards={4} rows={1} />
-          <SkeletonBlock width="55%" height={16} />
-        </div>
-        <RevenuePanelBones section="attention">
-          <RevenueRowsBones rows={2} />
-        </RevenuePanelBones>
-        <RevenuePanelBones section="trend">
-          <div className="space-y-3 p-4 sm:p-5">
-            <SkeletonBlock width="100%" height={160} />
-            <SkeletonBlock width="60%" height={16} />
-          </div>
-        </RevenuePanelBones>
-        <RevenuePanelBones section="payments">
-          <RevenueRowsBones rows={5} />
-        </RevenuePanelBones>
-        <RevenuePanelBones section="renewals">
-          <RevenueRowsBones rows={4} />
-        </RevenuePanelBones>
-        <RevenuePanelBones section="plan-mix">
-          <RevenueRowsBones rows={3} />
-        </RevenuePanelBones>
-        <RevenuePanelBones section="ai-usage" />
-      </div>
+      <RevenueBones />
     </SkeletonRegion>
   );
 }
@@ -208,19 +215,34 @@ export function RevenueSkeleton() {
 /**
  * The Revenue panel before its chunk lands: the heading row the panel draws
  * itself (title, one line of subtitle, the Refresh button) over the data
- * regions.
+ * regions, as one busy region.
  */
 export function RevenuePanelSkeleton() {
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <SkeletonBlock width={96} height={28} />
-          <SkeletonBlock width={256} height={20} />
+    <SkeletonRegion label="Loading revenue">
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <SkeletonBlock width={96} height={28} />
+            <SkeletonBlock width={256} height={20} />
+          </div>
+          <SkeletonBlock width={104} height={36} />
         </div>
-        <SkeletonBlock width={104} height={36} />
+        <RevenueBones />
       </div>
-      <RevenueSkeleton />
-    </div>
+    </SkeletonRegion>
   );
 }
+
+/**
+ * The destinations that draw their own picture instead of a row of the shape
+ * table in components/admin/shared/panel-skeleton.tsx. The admin shell's route
+ * fallback and the shape table's entry point both read this, so they cannot
+ * disagree about which tab has its own.
+ */
+export const OWN_PANEL_SKELETONS = {
+  backup: BackupSkeleton,
+  updater: UpdaterSkeleton,
+  notifications: NotificationsSkeleton,
+  "billing-overview": RevenuePanelSkeleton,
+} as const;

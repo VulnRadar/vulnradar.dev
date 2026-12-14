@@ -296,7 +296,7 @@ export function TeamsList({
 
       <div className="space-y-4">
         {/* Teams table */}
-        <Card className="overflow-hidden">
+        <Card data-skeleton-section="directory" className="overflow-hidden">
           <AdminPanelHeader
             icon={UsersRound}
             title="Team Directory"

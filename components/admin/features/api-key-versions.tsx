@@ -5,13 +5,11 @@ import { AlertTriangle, KeyRound, RefreshCw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import { useConfirm } from "@/components/shared/use-confirm";
 import {
-  ADMIN_PANEL_SHAPES,
   AdminPanelHeader,
+  AdminPanelSkeleton,
   EmptyState,
-  PanelSkeleton,
   StatusPill,
   type AdminStatusTone,
 } from "@/components/admin/shared";
@@ -155,11 +153,7 @@ export function ApiKeyVersionsManager() {
   }
 
   if (loading && !data) {
-    return (
-      <SkeletonRegion label="Loading API key versions">
-        <PanelSkeleton {...ADMIN_PANEL_SHAPES["api-key-versions"]} />
-      </SkeletonRegion>
-    );
+    return <AdminPanelSkeleton tab="api-key-versions" />;
   }
 
   const refreshButton = (
@@ -183,7 +177,10 @@ export function ApiKeyVersionsManager() {
     <div className="space-y-4">
       {confirmDialog}
 
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <section
+        data-skeleton-section="keys"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <AdminPanelHeader
           icon={KeyRound}
           title="API keys by version"
@@ -303,7 +300,10 @@ export function ApiKeyVersionsManager() {
       </section>
 
       {data && (
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <section
+          data-skeleton-section="stages"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
           <AdminPanelHeader
             icon={Send}
             tone={data.sunset ? "info" : "neutral"}

@@ -3,9 +3,13 @@ import { ArrowLeft } from "lucide-react";
 import { ROUTES } from "@/lib/config/client-constants";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  SkeletonBlock,
+  SkeletonPanel,
+  SkeletonRegion,
+} from "@/components/shared/skeleton";
 
-const BUBBLE_WIDTHS = ["w-2/3", "w-1/2", "w-3/5", "w-2/5"];
+const BUBBLE_WIDTHS = ["66%", "50%", "60%", "40%"];
 
 /**
  * The page's own title block. It needs no data, so it lives here rather than
@@ -59,51 +63,55 @@ export function ConversationRouteSkeleton() {
  * Mirrors AdminConversationPage's loaded layout (the user info card, then
  * alternating message bubbles) so the loading state doesn't reflow into a
  * differently-shaped page once the conversation fetch resolves.
+ *
+ * The user card is the quieter nested panel tone at p-4, as the loaded one is.
+ * Its name line is text-sm (20px) over a text-xs email line (16px) with no gap
+ * between them, which is the avatar's 36px; the right column is the three
+ * text-xs lines (Started, Last message, Session id) at gap-1.
  */
 export function ConversationSkeleton() {
   return (
-    <div
-      className="space-y-6"
-      role="status"
-      aria-live="polite"
-      aria-label="Loading conversation"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl border border-border bg-card">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <Skeleton className="h-9 w-9 rounded-full shrink-0" />
-          {/* Two adjacent <p> with no gap between them, not a space-y stack. */}
-          <div className="min-w-0 space-y-0.5">
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-        </div>
-        {/* Three lines: Started, Last message, Session id. The fourth was
-            missing, so the card was a row short and, stacked on mobile, took
-            the whole transcript down with it. gap-1, not gap-1.5. */}
-        <div className="flex flex-col gap-1 items-start sm:items-end shrink-0">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-4 w-28" />
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {BUBBLE_WIDTHS.map((width, i) => (
-          <div
-            key={i}
-            // A transcript always opens with the user's question, so the
-            // alternation starts on the right. It started on the left, which
-            // put every bubble on the wrong side of the thread.
-            className={`flex ${i % 2 === 0 ? "justify-end" : "justify-start"}`}
+    <SkeletonRegion label="Loading conversation">
+      <div className="space-y-6">
+        <div data-skeleton-section="user">
+          <SkeletonPanel
+            nested
+            className="flex flex-col gap-4 sm:flex-row sm:items-center sm:p-4"
           >
-            <Skeleton
-              className={`h-14 ${width} max-w-[85%] sm:max-w-[70%] rounded-lg ${
-                i % 2 === 0 ? "rounded-tr-sm" : "rounded-tl-sm"
-              }`}
-            />
-          </div>
-        ))}
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <SkeletonBlock width={36} height={36} className="rounded-full" />
+              <div className="flex min-w-0 flex-col">
+                <SkeletonBlock width={128} height={20} />
+                <SkeletonBlock width={160} height={16} />
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-col items-start gap-1 sm:items-end">
+              <SkeletonBlock width={144} height={16} />
+              <SkeletonBlock width={160} height={16} />
+              <SkeletonBlock width={112} height={16} />
+            </div>
+          </SkeletonPanel>
+        </div>
+
+        <div data-skeleton-section="messages" className="flex flex-col gap-3">
+          {BUBBLE_WIDTHS.map((width, i) => (
+            <div
+              key={i}
+              // A transcript always opens with the user's question, so the
+              // alternation starts on the right.
+              className={`flex ${i % 2 === 0 ? "justify-end" : "justify-start"}`}
+            >
+              <SkeletonBlock
+                width={width}
+                height={56}
+                className={`max-w-[85%] rounded-lg sm:max-w-[70%] ${
+                  i % 2 === 0 ? "rounded-tr-sm" : "rounded-tl-sm"
+                }`}
+              />
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </SkeletonRegion>
   );
 }

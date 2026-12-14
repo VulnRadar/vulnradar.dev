@@ -243,7 +243,7 @@ export function ErrorLogsManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="list" className="overflow-hidden">
         <AdminPanelHeader
           icon={Bug}
           // Amber rather than the permanent red tile this panel used to

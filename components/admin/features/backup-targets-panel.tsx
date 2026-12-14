@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   AdminPanelHeader,
-  Skeleton,
   SkeletonRegion,
   StatusPill,
 } from "@/components/admin/shared";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { formatRelativeTime } from "@/components/admin/utils";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
@@ -325,7 +325,7 @@ export function BackupTargetsPanel() {
             </InlineAlert>
           ) : (
             <SkeletonRegion label="Loading off-site targets">
-              <Skeleton className="h-14 w-full" />
+              <SkeletonBlock width="100%" height={56} />
             </SkeletonRegion>
           )}
         </CardContent>
