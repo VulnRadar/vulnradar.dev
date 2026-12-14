@@ -16,7 +16,7 @@
  * counts and amounts; the referee is told about their own discount.
  */
 import pool from "@/lib/database/db";
-import { getSetting } from "@/lib/config/runtime-config";
+import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { ROUTES } from "@/lib/config/constants";
 import {
   isEmailConfigured,
@@ -34,7 +34,7 @@ import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { createUserNotification } from "@/lib/notifications/user-notifications";
 import { CLAIM_SQL } from "@/lib/notifications/lifecycle-constants";
 import { logError } from "@/lib/logging/log";
-import { isReferralProgramOn, readReferralSettings } from "./program";
+import { isReferralProgramOn } from "./program";
 
 export const REFERRAL_MAIL_BATCH = 50;
 
@@ -54,15 +54,19 @@ const REACHABLE = (alias: string) =>
 
 /**
  * Referees whose sign-up is still waiting for a first payment and whose
- * address is confirmed. A referee who already paid (or whose row was rejected)
- * is not told about a discount they can no longer use.
+ * address is confirmed: the rows checkout would discount (lib/referrals/
+ * discount.ts). A referee who already paid, whose row was rejected or put on
+ * hold, or whose window has passed is not told about a discount they cannot
+ * use. The window, not a week, bounds it, so a referee who confirms their
+ * address late is still welcomed while the discount lasts.
  */
 export const WELCOME_SQL = `
   SELECT r.referee_user_id AS user_id, u.email, r.created_at
     FROM referrals r
     JOIN users u ON u.id = r.referee_user_id
    WHERE r.state = 'signed_up'
-     AND r.created_at >= NOW() - INTERVAL '7 days'
+     AND NOT r.on_hold
+     AND r.created_at > NOW() - make_interval(days => $2)
      AND ${REACHABLE("u")}
      AND ${CLAIMED("u.id", "referral_welcome", "'once'")}
    ORDER BY r.id
@@ -97,7 +101,8 @@ export const SIGNUPS_SQL = `
 
 export const EARNED_SQL = `
   SELECT r.id AS referral_id, r.referrer_user_id AS user_id, u.email,
-         r.reward_cents, r.credit_expires_at, u.plan
+         r.reward_cents, r.credit_expires_at,
+         u.stripe_subscription_id IS NULL AS unsubscribed
     FROM referral_events e
     JOIN referrals r ON r.id = e.referral_id
     JOIN users u ON u.id = r.referrer_user_id
@@ -146,7 +151,7 @@ interface EarnedRow {
   email: string;
   reward_cents: number;
   credit_expires_at: Date | string | null;
-  plan: string | null;
+  unsubscribed: boolean;
 }
 interface ReversedRow {
   referral_id: number | string;
@@ -230,14 +235,26 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
   // already marked as sent.
   if (!(await isReferralProgramOn()) || !isEmailConfigured()) return stats;
 
-  const settings = await readReferralSettings();
+  const settings = await getSettings([
+    "REFERRAL_DISCOUNT_PERCENT",
+    "REFERRAL_DISCOUNT_WINDOW_DAYS",
+    "REFERRAL_HOLD_DAYS",
+  ]);
   const billingUrl = `${ROUTES.PROFILE}?tab=billing`;
 
-  const welcome = await pool.query<WelcomeRow>(WELCOME_SQL, [
-    REFERRAL_MAIL_BATCH,
-  ]);
-  stats.candidates += welcome.rows.length;
   const [example] = getPaidPlans();
+  const discountCents = Math.round(
+    (example.priceInCents * settings.REFERRAL_DISCOUNT_PERCENT) / 100,
+  );
+  // A discount of nothing is not worth a welcome, and checkout gives none.
+  const welcome =
+    discountCents > 0
+      ? await pool.query<WelcomeRow>(WELCOME_SQL, [
+          REFERRAL_MAIL_BATCH,
+          settings.REFERRAL_DISCOUNT_WINDOW_DAYS,
+        ])
+      : { rows: [] as WelcomeRow[] };
+  stats.candidates += welcome.rows.length;
   for (const row of welcome.rows) {
     await claimAndSend(
       stats,
@@ -250,14 +267,12 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
           to: row.email,
           ...(await referralWelcomeEmail(locale, {
             planName: example.name,
-            discountCents: Math.round(
-              (example.priceInCents * settings.discountPercent) / 100,
-            ),
+            discountCents,
             currency: CURRENCY,
-            percent: settings.discountPercent,
+            percent: settings.REFERRAL_DISCOUNT_PERCENT,
             until: new Date(
               new Date(row.created_at).getTime() +
-                settings.discountWindowDays * DAY_MS,
+                settings.REFERRAL_DISCOUNT_WINDOW_DAYS * DAY_MS,
             ),
           })),
         });
@@ -289,7 +304,7 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
               {
                 count: row.signups,
                 day: new Date(`${row.day}T00:00:00Z`),
-                holdDays: settings.holdDays,
+                holdDays: settings.REFERRAL_HOLD_DAYS,
               },
             ),
           }),
@@ -314,9 +329,9 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
           ...(await referralCreditEarnedEmail(locale, {
             amountCents: row.reward_cents,
             currency: CURRENCY,
-            // A referrer on a plan has the credit applied to the next
-            // invoice; only one with no subscription has a date to watch.
-            expiresAt: row.plan === "free" ? row.credit_expires_at : null,
+            // A subscriber has the credit applied to the next invoice; a
+            // referrer with none (free or on a gift, RF6) has a date to watch.
+            expiresAt: row.unsubscribed ? row.credit_expires_at : null,
           })),
         });
         await notify({

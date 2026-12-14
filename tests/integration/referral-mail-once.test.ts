@@ -33,14 +33,10 @@ vi.mock("@/lib/notifications/notifications", () => ({
   ),
 }));
 // The program's own switches belong to referral-ledger-core; this suite is
-// about what the mail pass does once the program is on.
+// about what the mail pass does once the program is on. The REFERRAL_*
+// settings keep their shipped defaults.
 vi.mock("@/lib/referrals/program", () => ({
   isReferralProgramOn: async () => true,
-  readReferralSettings: async () => ({
-    discountPercent: 50,
-    discountWindowDays: 90,
-    holdDays: 30,
-  }),
 }));
 
 /**
@@ -228,10 +224,17 @@ describeIntegration("referral mail, against the real schema", () => {
     expect(await claimsOf(referrer.id)).toEqual([]);
   });
 
-  it("does not welcome a rejected sign-up or one that already paid", async () => {
+  it("does not welcome a rejected, held or paid sign-up", async () => {
     const referrer = await verifiedUser();
     const rejected = await verifiedUser();
     const paid = await verifiedUser();
+    const held = await verifiedUser();
+    const h = await seedReferral({
+      referrer: referrer.id,
+      referee: held.id,
+      state: "signed_up",
+    });
+    await pool.query("UPDATE referrals SET on_hold = true WHERE id = $1", [h]);
     const a = await seedReferral({
       referrer: referrer.id,
       referee: rejected.id,
@@ -249,6 +252,7 @@ describeIntegration("referral mail, against the real schema", () => {
 
     expect(mailTo(rejected.email)).toHaveLength(0);
     expect(mailTo(paid.email)).toHaveLength(0);
+    expect(mailTo(held.email)).toHaveLength(0);
     // Only the converted one counts toward the note: the rejected row does not.
     const day = (await claimsOf(referrer.id)).filter((c) =>
       c.startsWith("referral_signups|"),
@@ -265,7 +269,7 @@ describeIntegration("referral mail, against the real schema", () => {
       referee: referee.id,
       state: "signed_up",
     });
-    // Seconds ago: still inside today's UTC day unless it is just past midnight.
+    // One second into today's UTC day, which has not ended whatever the hour.
     await pool.query(
       `INSERT INTO referral_events (referral_id, from_state, to_state, actor_kind, created_at)
        VALUES ($1, NULL, 'signed_up', 'system', date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + INTERVAL '1 second')`,

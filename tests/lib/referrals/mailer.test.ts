@@ -13,19 +13,22 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
-const settings = vi.hoisted(() => ({ FEATURE_EMAIL_NOTIFICATIONS: true }));
+const settings = vi.hoisted(() => ({
+  FEATURE_EMAIL_NOTIFICATIONS: true,
+  REFERRAL_DISCOUNT_PERCENT: 50,
+  REFERRAL_DISCOUNT_WINDOW_DAYS: 90,
+  REFERRAL_HOLD_DAYS: 30,
+}));
 vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: vi.fn(async (key: keyof typeof settings) => settings[key]),
+  getSettings: vi.fn(async (keys: (keyof typeof settings)[]) =>
+    Object.fromEntries(keys.map((k) => [k, settings[k]])),
+  ),
 }));
 
 const program = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/referrals/program", () => ({
   isReferralProgramOn: vi.fn(async () => program.on),
-  readReferralSettings: vi.fn(async () => ({
-    discountPercent: 50,
-    discountWindowDays: 90,
-    holdDays: 30,
-  })),
 }));
 
 const mail = vi.hoisted(() => ({ configured: true }));
@@ -95,7 +98,7 @@ const earnedRow = {
   email: "referrer@example.com",
   reward_cents: 250,
   credit_expires_at: new Date("2027-12-01T00:00:00Z"),
-  plan: "free",
+  unsubscribed: true,
 };
 const reversedRow = {
   referral_id: 6,
@@ -175,6 +178,7 @@ beforeEach(() => {
   mockBell.mockReset();
   mockBell.mockResolvedValue(undefined);
   settings.FEATURE_EMAIL_NOTIFICATIONS = true;
+  settings.REFERRAL_DISCOUNT_PERCENT = 50;
   program.on = true;
   mail.configured = true;
 });
@@ -263,7 +267,25 @@ describe("runReferralMailPass", () => {
 
   it("selects a welcome only for a verified referee whose sign-up is still unpaid", () => {
     expect(WELCOME_SQL).toContain("r.state = 'signed_up'");
+    expect(WELCOME_SQL).toContain("NOT r.on_hold");
     expect(WELCOME_SQL).toContain("email_verified_at IS NOT NULL");
+  });
+
+  it("bounds the welcome by the discount window and skips it when the discount is zero", async () => {
+    serve({ welcome: [welcomeRow] });
+    settings.REFERRAL_DISCOUNT_PERCENT = 0;
+
+    await runReferralMailPass();
+
+    expect(mockQuery.mock.calls.some(([sql]) => sql === WELCOME_SQL)).toBe(
+      false,
+    );
+    expect(mockSendEmail).not.toHaveBeenCalled();
+
+    settings.REFERRAL_DISCOUNT_PERCENT = 50;
+    await runReferralMailPass();
+    const call = mockQuery.mock.calls.find(([sql]) => sql === WELCOME_SQL);
+    expect(call?.[1]).toEqual([REFERRAL_MAIL_BATCH, 90]);
   });
 
   it("names the discount and its end date for the referee, from the program settings", async () => {
@@ -291,7 +313,7 @@ describe("runReferralMailPass", () => {
     serve({
       earned: [
         earnedRow,
-        { ...earnedRow, referral_id: 9, user_id: 22, plan: "core" },
+        { ...earnedRow, referral_id: 9, user_id: 22, unsubscribed: false },
       ],
     });
 
@@ -398,7 +420,9 @@ describe("runReferralMailPass", () => {
     await runReferralMailPass();
 
     const limits = mockQuery.mock.calls
-      .filter(([, params]) => Array.isArray(params) && params.length === 1)
+      .filter(([sql]) =>
+        [WELCOME_SQL, SIGNUPS_SQL, EARNED_SQL, REVERSED_SQL].includes(sql),
+      )
       .map(([, params]) => (params as number[])[0]);
     expect(limits).toEqual([
       REFERRAL_MAIL_BATCH,
