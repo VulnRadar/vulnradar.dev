@@ -2442,6 +2442,12 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The Referrals tab drew its title and subtitle once from the page and once from its placeholder while waiting for data. It now draws them once.
 - [Languages] **[IMPROVED]** **Loading labels in six languages**
   The loading labels on the hosts, scan and public scans pages were English only. They are now also translated in German, Spanish, French, Japanese and Brazilian Portuguese.
+- [Smartphone] **[ACCESSIBILITY]** **Layout gate on every page**
+  Public, app and admin pages are now checked on narrow phones, a regular phone, a tablet and a desktop, in both themes, on each pull request that touches the interface. The check fails on sideways scrolling, blocked scripts, overlapping text, accessibility violations at WCAG 2.1 AA, icons off their heading's centre line, controls too small to tap, and dialogs whose buttons are not stacked on a phone. Screens that need a live payment, GitHub or a real scan are not covered yet.
+- [Gauge] **[IMPROVED]** **Skeleton and layout shift checks**
+  Loading placeholders are now checked against the pages they stand in for: a section that moves or changes height when the data arrives, any layout shift, a missing screen-reader label, or a placeholder that keeps animating when reduced motion is on fails the check.
+- [Mail] **[CHANGED]** **Unsubscribe confirmation heading**
+  The "Unsubscribed." heading uses the normal text colour like every other page title instead of green. The message itself is unchanged.
 
 ---
 
@@ -4750,6 +4756,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 2067
+- **Total changes documented:** 2070
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

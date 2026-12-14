@@ -7509,6 +7509,24 @@ const CHANGELOG: Release[] = [
         desc: "The loading labels on the hosts, scan and public scans pages were English only. They are now also translated in German, Spanish, French, Japanese and Brazilian Portuguese.",
         category: "improved",
       },
+      {
+        icon: Smartphone,
+        label: "Layout gate on every page",
+        desc: "Public, app and admin pages are now checked on narrow phones, a regular phone, a tablet and a desktop, in both themes, on each pull request that touches the interface. The check fails on sideways scrolling, blocked scripts, overlapping text, accessibility violations at WCAG 2.1 AA, icons off their heading's centre line, controls too small to tap, and dialogs whose buttons are not stacked on a phone. Screens that need a live payment, GitHub or a real scan are not covered yet.",
+        category: "accessibility",
+      },
+      {
+        icon: Gauge,
+        label: "Skeleton and layout shift checks",
+        desc: "Loading placeholders are now checked against the pages they stand in for: a section that moves or changes height when the data arrives, any layout shift, a missing screen-reader label, or a placeholder that keeps animating when reduced motion is on fails the check.",
+        category: "improved",
+      },
+      {
+        icon: Mail,
+        label: "Unsubscribe confirmation heading",
+        desc: 'The "Unsubscribed." heading uses the normal text colour like every other page title instead of green. The message itself is unchanged.',
+        category: "changed",
+      },
     ],
   },
   {
