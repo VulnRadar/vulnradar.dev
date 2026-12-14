@@ -12,10 +12,14 @@
  * static render never runs, so their wiring is read from the source, as
  * tests/app/admin/failed-fetch-states.test.ts does.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const { AuditLog } = await import("@/components/admin/audit/audit-log");
 const { EMPTY_AUDIT_FILTERS } =

@@ -5,8 +5,12 @@
  * analyst holds the audit log without it. The target's name was a link that
  * could only end in a refusal toast, so it is plain text for those roles.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const { AuditLog } = await import("@/components/admin/audit/audit-log");
 const { EMPTY_AUDIT_FILTERS } =

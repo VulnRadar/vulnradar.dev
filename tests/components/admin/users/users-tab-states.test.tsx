@@ -6,8 +6,12 @@
  * total whatever the filters had narrowed the list to. And "1 scans" and
  * "1 API keys" printed in the activity column.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const { UsersTab } = await import("@/components/admin/users/users-tab");
 

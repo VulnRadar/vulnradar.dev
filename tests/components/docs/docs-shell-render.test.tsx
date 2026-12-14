@@ -32,6 +32,10 @@ import { DocsHero } from "@/components/docs/docs-hero";
 import { docsPageContext } from "@/components/docs/docs-nav";
 import { DocsTocSpy } from "@/app/docs/docs-toc-spy";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 function shellHtml(path: string, children: ReactNode = <p>Body</p>): string {
   pathname = path;
   return renderToStaticMarkup(<DocsShell>{children}</DocsShell>);

@@ -14,6 +14,10 @@ import { LegalNav } from "@/components/legal/legal-nav";
 import { LegalToc } from "@/components/legal/legal-toc";
 import { LEGAL_NAV_PAGES } from "@/components/legal/legal-pages";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 

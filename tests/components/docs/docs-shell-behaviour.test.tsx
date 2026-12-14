@@ -52,6 +52,10 @@ import { scrollRailToItem } from "@/components/docs/docs-toc";
 import { DocsTocSpy } from "@/app/docs/docs-toc-spy";
 import type { NavSection } from "@/components/docs/docs-types";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 beforeEach(() => {
   replace.mockClear();
   push.mockClear();

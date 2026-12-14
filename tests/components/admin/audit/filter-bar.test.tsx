@@ -4,12 +4,16 @@
  * click, so these pin what is on screen before one: the search box, the
  * Filters button and its count, the chips, and the controls' labels.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   EMPTY_AUDIT_FILTERS,
   type AuditFilters,
 } from "@/components/admin/audit/audit-filters";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const { AuditFilterBar, AuditFilterControls } =
   await import("@/components/admin/audit/audit-filter-bar");

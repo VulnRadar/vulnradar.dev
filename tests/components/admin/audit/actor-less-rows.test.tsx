@@ -4,9 +4,13 @@
  * and `admin_email.split("@")` threw in render and took the whole admin panel
  * to its error boundary.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AuditEntry } from "@/components/admin/types";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const { AuditLog } = await import("@/components/admin/audit/audit-log");
 const { ActorCell } = await import("@/components/admin/audit/audit-actor");

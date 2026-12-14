@@ -41,6 +41,10 @@ import SecurityPage from "@/app/security/page";
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
 import { loadLocale } from "../../lib/i18n/_messages";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const source = readFileSync(path.join(ROOT, "app/security/page.tsx"), "utf8");
 

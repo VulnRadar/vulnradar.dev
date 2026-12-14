@@ -4,11 +4,15 @@
  * throwing, say who acted without leaning on a missing email, and carry no
  * dash or middle dot in its copy.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Table, TableBody } from "@/components/ui/table";
 import { Sheet } from "@/components/ui/sheet";
 import type { AuditEntry } from "@/components/admin/types";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const { AuditLog } = await import("@/components/admin/audit/audit-log");
 const { AuditTableRow, AuditCard } =
