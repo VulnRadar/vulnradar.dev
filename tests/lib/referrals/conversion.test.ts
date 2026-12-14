@@ -95,6 +95,7 @@ function fakeStripe(
     productId?: string;
     interval?: string;
     startDate?: number;
+    trialEnd?: number;
     payerFingerprint?: string;
     referrerFingerprints?: string[];
   } = {},
@@ -111,6 +112,7 @@ function fakeStripe(
       retrieve: vi.fn(async () => ({
         id: "sub_1",
         start_date: opts.startDate,
+        trial_end: opts.trialEnd,
         metadata: { productId: opts.productId ?? "core_supporter_monthly" },
         items: {
           data: [
@@ -325,7 +327,24 @@ describe("convertReferralForInvoice", () => {
 
   it("measures the window from the subscription's start, so a trial begun inside it converts when it charges after it", async () => {
     // Signed up 2026-08-01 with a 90 day window (ends 2026-10-30); the trial
-    // started on day 85 and its first charge, on 2026-12-01, is past the end.
+    // started on day 85, ended 2026-11-30, and its first charge, on
+    // 2026-12-01, is past the end.
+    on(/FROM referrals r\s+JOIN users referee/, [
+      candidate({ created_at: new Date("2026-08-01T00:00:00Z") }),
+    ]);
+    await convert(
+      fakeStripe({
+        startDate: Math.floor(Date.parse("2026-10-25T00:00:00Z") / 1000),
+        trialEnd: Math.floor(Date.parse("2026-11-30T00:00:00Z") / 1000),
+      }),
+    );
+    expect(moves()).toEqual([
+      "signed_up>converted",
+      "converted>pending_payout",
+    ]);
+  });
+
+  it("rejects a subscription started inside the window but first paid weeks after it, with no trial", async () => {
     on(/FROM referrals r\s+JOIN users referee/, [
       candidate({ created_at: new Date("2026-08-01T00:00:00Z") }),
     ]);
@@ -334,10 +353,20 @@ describe("convertReferralForInvoice", () => {
         startDate: Math.floor(Date.parse("2026-10-25T00:00:00Z") / 1000),
       }),
     );
-    expect(moves()).toEqual([
-      "signed_up>converted",
-      "converted>pending_payout",
+    expect(moves()).toEqual(["signed_up>rejected:window_passed"]);
+  });
+
+  it("rejects a trial's first charge more than a week after the trial ended", async () => {
+    on(/FROM referrals r\s+JOIN users referee/, [
+      candidate({ created_at: new Date("2026-08-01T00:00:00Z") }),
     ]);
+    await convert(
+      fakeStripe({
+        startDate: Math.floor(Date.parse("2026-10-25T00:00:00Z") / 1000),
+        trialEnd: Math.floor(Date.parse("2026-11-23T00:00:00Z") / 1000),
+      }),
+    );
+    expect(moves()).toEqual(["signed_up>rejected:window_passed"]);
   });
 
   it("still rejects a subscription that started after the window, however it is paid", async () => {
