@@ -35,12 +35,7 @@ import {
   type SortDirection,
 } from "@/components/admin/shared";
 import { SkeletonRegion } from "@/components/shared/skeleton";
-import {
-  BackupSkeleton,
-  NotificationsSkeleton,
-  RevenuePanelSkeleton,
-  UpdaterSkeleton,
-} from "@/components/admin/panel-skeletons";
+import { NotificationsSkeleton } from "@/components/admin/panel-skeletons";
 import {
   CardBones,
   PanelHeaderBones,
@@ -152,26 +147,18 @@ import {
 // key here rather than a shape object is what makes that true.
 //
 // The four panels that draw their own loading picture (Backups, Updater,
-// Revenue, Site Notifications) use that same picture here, so the fallback and
-// the panel's own pre-fetch state are one component and the sequence does not
-// change shape between them. Every other tab still draws its ADMIN_PANEL_SHAPES
-// entry until its panel gets its own.
-const OWN_FALLBACKS: Partial<Record<AdminTabKey, React.ComponentType>> = {
-  backup: BackupSkeleton,
-  updater: UpdaterSkeleton,
-  "billing-overview": RevenuePanelSkeleton,
-  notifications: NotificationsSkeleton,
-};
+// Revenue, Site Notifications) get it through AdminPanelSkeleton, which looks
+// them up in OWN_PANEL_SKELETONS first, so the fallback and the panel's own
+// pre-fetch state are one component and the sequence does not change shape
+// between them.
 const panel = (
   tab: AdminTabKey,
   load: () => Promise<{ default: React.ComponentType }>,
-): React.ComponentType => {
-  const Own = OWN_FALLBACKS[tab];
-  return dynamic(load, {
+): React.ComponentType =>
+  dynamic(load, {
     ssr: false,
-    loading: () => (Own ? <Own /> : <AdminPanelSkeleton tab={tab} />),
+    loading: () => <AdminPanelSkeleton tab={tab} />,
   });
-};
 
 const IPRulesManager = panel("access-rules", () =>
   import("@/components/admin/features/ip-rules-manager").then((m) => ({
@@ -214,7 +201,7 @@ const SupportInbox = panel("support-tickets", () =>
   })),
 );
 // Updater and Backups open with a fact grid; their fallback is their own
-// loading picture (OWN_FALLBACKS above), not a stat strip over a table.
+// loading picture (OWN_PANEL_SKELETONS), not a stat strip over a table.
 const UpdaterManager = panel("updater", () =>
   import("@/components/admin/features/updater-manager").then((m) => ({
     default: m.UpdaterManager,

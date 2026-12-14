@@ -161,10 +161,17 @@ describe("the page's code-split fallbacks", () => {
   const PAGE = read("app/admin/page.tsx");
 
   it("uses a panel's own loading picture for the panels that have one", () => {
-    expect(PAGE).toMatch(/backup: BackupSkeleton/);
-    expect(PAGE).toMatch(/updater: UpdaterSkeleton/);
-    expect(PAGE).toMatch(/"billing-overview": RevenuePanelSkeleton/);
-    expect(PAGE).toMatch(/notifications: NotificationsSkeleton/);
+    // The page's fallback is AdminPanelSkeleton, which draws a panel's own
+    // picture from OWN_PANEL_SKELETONS before falling back to the shape table.
+    expect(PAGE).toContain("loading: () => <AdminPanelSkeleton tab={tab} />");
+    const OWN = read("components/admin/panel-skeletons.tsx");
+    expect(OWN).toMatch(/backup: BackupSkeleton/);
+    expect(OWN).toMatch(/updater: UpdaterSkeleton/);
+    expect(OWN).toMatch(/"billing-overview": RevenuePanelSkeleton/);
+    expect(OWN).toMatch(/notifications: NotificationsSkeleton/);
+    expect(read("components/admin/shared/panel-skeleton.tsx")).toContain(
+      "OWN_PANEL_SKELETONS",
+    );
     expect(PAGE).toContain("<NotificationsSkeleton />");
   });
 
