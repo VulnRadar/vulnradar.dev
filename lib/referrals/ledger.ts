@@ -98,11 +98,13 @@ export async function transition(
   // not already set it; the amounts and Stripe ids are the caller's to write.
   await client.query(
     `UPDATE referrals
-        SET state = $2,
-            reject_reason = CASE WHEN $2 = 'rejected' THEN $3 ELSE reject_reason END,
-            converted_at = CASE WHEN $2 = 'converted' THEN COALESCE(converted_at, now()) ELSE converted_at END,
-            paid_at = CASE WHEN $2 = 'paid' THEN COALESCE(paid_at, now()) ELSE paid_at END,
-            reversed_at = CASE WHEN $2 = 'reversed' THEN COALESCE(reversed_at, now()) ELSE reversed_at END,
+        -- $2 is cast once per use: state is varchar and the literals are
+        -- text, so an uncast $2 gets two different deduced types.
+        SET state = $2::text,
+            reject_reason = CASE WHEN $2::text = 'rejected' THEN $3 ELSE reject_reason END,
+            converted_at = CASE WHEN $2::text = 'converted' THEN COALESCE(converted_at, now()) ELSE converted_at END,
+            paid_at = CASE WHEN $2::text = 'paid' THEN COALESCE(paid_at, now()) ELSE paid_at END,
+            reversed_at = CASE WHEN $2::text = 'reversed' THEN COALESCE(reversed_at, now()) ELSE reversed_at END,
             updated_at = now()
       WHERE id = $1`,
     [referralId, to, reason ?? null],
