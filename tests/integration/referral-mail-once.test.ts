@@ -37,7 +37,11 @@ vi.mock("@/lib/notifications/notifications", () => ({
 // settings keep their shipped defaults.
 vi.mock("@/lib/referrals/program", () => ({
   isReferralProgramOn: async () => true,
+  referralLedgerRuns: async () => true,
 }));
+// The mailer reads the discount through referral-coupon, which imports
+// server-only; Next resolves that to an empty module, plain Node does not.
+vi.mock("server-only", () => ({}));
 
 /**
  * The referral mail pass against a real PostgreSQL and the real boot schema:

@@ -31,6 +31,7 @@ vi.mock("@/lib/billing/stripe", async () => {
 vi.mock("@/lib/referrals/program", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/referrals/program")>()),
   isReferralProgramOn: async () => true,
+  referralLedgerRuns: async () => true,
 }));
 vi.mock("@/lib/email/email", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/email/email")>()),
