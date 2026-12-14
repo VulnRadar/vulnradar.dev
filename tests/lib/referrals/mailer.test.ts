@@ -59,6 +59,12 @@ vi.mock("@/lib/email/email", () => ({
   })),
 }));
 
+const coupon = vi.hoisted(() => ({ cents: null as number | null }));
+vi.mock("@/lib/billing/referral-coupon", () => ({
+  referralDiscountCents: (plan: { priceInCents: number }, percent: number) =>
+    coupon.cents ?? Math.round((plan.priceInCents * percent) / 100),
+}));
+
 const mockNotify = vi.fn();
 vi.mock("@/lib/notifications/notifications", () => ({
   sendNotificationEmail: (...args: unknown[]) => mockNotify(...args),
@@ -182,6 +188,7 @@ beforeEach(() => {
   settings.REFERRAL_DISCOUNT_PERCENT = 50;
   program.on = true;
   program.ledger = true;
+  coupon.cents = null;
   mail.configured = true;
 });
 
@@ -314,6 +321,18 @@ describe("runReferralMailPass", () => {
     // 50% of the cheapest paid plan's month.
     expect(sent.input.discountCents).toBe(250);
     expect(sent.input.until).toEqual(new Date("2027-03-01T10:00:00Z"));
+  });
+
+  it("quotes the discount checkout charges, not its own rounding", async () => {
+    coupon.cents = 123;
+    serve({ welcome: [welcomeRow] });
+
+    await runReferralMailPass();
+
+    const sent = mockSendEmail.mock.calls[0][0] as {
+      input: { discountCents: number };
+    };
+    expect(sent.input.discountCents).toBe(123);
   });
 
   it("gives the expiry date only to a referrer with no subscription", async () => {

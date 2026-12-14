@@ -141,8 +141,8 @@ export function loadReferralStatus(fresh = false): Promise<ReferralStatus> {
   return inflight;
 }
 
-/** Whole dollars and cents of a minor-unit amount, in the reader's language. */
-export function formatCents(fmt: Formatters, cents: number): string {
+/** A credit amount with its cents, in the reader's language (the admin screens use formatCents in referral-format.ts). */
+export function formatCreditAmount(fmt: Formatters, cents: number): string {
   return (
     fmt.number(cents / 100, { style: "currency", currency: "USD" }) ??
     `${(cents / 100).toFixed(2)}`

@@ -27,6 +27,7 @@ import {
   sendEmail,
 } from "@/lib/email/email";
 import { getPaidPlans } from "@/lib/billing/catalog";
+import { referralDiscountCents } from "@/lib/billing/referral-coupon";
 import { createFormatters } from "@/lib/i18n/format";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import type { Locale } from "@/lib/i18n/config";
@@ -251,8 +252,9 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
   const billingUrl = `${ROUTES.PROFILE}?tab=billing`;
 
   const [example] = getPaidPlans();
-  const discountCents = Math.round(
-    (example.priceInCents * settings.REFERRAL_DISCOUNT_PERCENT) / 100,
+  const discountCents = referralDiscountCents(
+    example,
+    settings.REFERRAL_DISCOUNT_PERCENT,
   );
   // A discount of nothing is not worth a welcome, and checkout gives none.
   // The welcome and the sign-up note are entry mail: they stop with the

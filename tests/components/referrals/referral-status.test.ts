@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  formatCents,
+  formatCreditAmount,
   loadReferralStatus,
   parseReferralData,
 } from "@/components/referrals/referral-status";
@@ -92,9 +92,9 @@ describe("loadReferralStatus", () => {
   });
 });
 
-describe("formatCents", () => {
+describe("formatCreditAmount", () => {
   it("formats a minor-unit amount in the reader's language", () => {
-    expect(formatCents(createFormatters("en"), 750)).toBe("$7.50");
-    expect(formatCents(createFormatters("de"), 750)).toMatch(/7,50/);
+    expect(formatCreditAmount(createFormatters("en"), 750)).toBe("$7.50");
+    expect(formatCreditAmount(createFormatters("de"), 750)).toMatch(/7,50/);
   });
 });

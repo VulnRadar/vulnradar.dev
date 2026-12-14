@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useReferralStatus } from "@/components/referrals/use-referral-status";
-import { formatCents } from "@/components/referrals/referral-status";
+import { formatCreditAmount } from "@/components/referrals/referral-status";
 
 /**
  * One line in the delete-account dialog: unpaid referral credit goes with the
@@ -21,7 +21,7 @@ export function ForfeitedCreditNotice() {
   return (
     <p className="text-sm text-foreground">
       {t("forfeit", {
-        amount: formatCents(fmt, status.data.stats.pendingCents),
+        amount: formatCreditAmount(fmt, status.data.stats.pendingCents),
       })}
     </p>
   );

@@ -21,7 +21,7 @@ import {
 } from "@/components/shared/copy-feedback";
 import { JoinDialog } from "@/components/referrals/join-dialog";
 import {
-  formatCents,
+  formatCreditAmount,
   type ReferralData,
   type ReferralStatus,
 } from "@/components/referrals/referral-status";
@@ -175,11 +175,11 @@ function Results({ data }: { data: ReferralData }) {
           { label: t("stats.paid"), value: n(stats.paidConversions) },
           {
             label: t("stats.creditEarned"),
-            value: formatCents(fmt, stats.earnedCents),
+            value: formatCreditAmount(fmt, stats.earnedCents),
           },
           {
             label: t("stats.creditPending"),
-            value: formatCents(fmt, stats.pendingCents),
+            value: formatCreditAmount(fmt, stats.pendingCents),
           },
           {
             label: t("stats.notQualified"),
@@ -201,7 +201,7 @@ function Results({ data }: { data: ReferralData }) {
             if (!date) return null;
             return data.nextExpiryCents
               ? t("expiry.withAmount", {
-                  amount: formatCents(fmt, data.nextExpiryCents),
+                  amount: formatCreditAmount(fmt, data.nextExpiryCents),
                   date,
                 })
               : t("expiry.noAmount", { date });
