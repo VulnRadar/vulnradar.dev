@@ -82,6 +82,10 @@
     "email_reminders": {
       "label": "Lembretes",
       "description": "Um lembrete uma semana depois do seu primeiro escaneamento, só se você ainda não monitora nenhum site, e um aviso se você não voltou há um tempo."
+    },
+    "email_referrals": {
+      "label": "Cadastros pelo seu link de indicação",
+      "description": "No máximo um e-mail por dia quando alguém se cadastrar com seu link de indicação."
     }
   }
 }

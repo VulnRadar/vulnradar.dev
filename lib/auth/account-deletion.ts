@@ -3,6 +3,8 @@ import {
   findBlockingTeams,
   TeamOwnershipBlockedError,
 } from "@/lib/auth/team-ownership-guard";
+import { transition } from "@/lib/referrals/ledger";
+import type { ReferralState } from "@/lib/referrals/states";
 
 /**
  * The single, exhaustive list of DELETEs that make up "permanently erase
@@ -124,6 +126,33 @@ export async function deleteUserAccountData(
   await client.query("DELETE FROM gifted_subscriptions WHERE user_id = $1", [
     userId,
   ]);
+
+  // Referrals (RF10). A reward not yet paid is forfeited, through the ledger
+  // so each forfeit is an event like any other move. A paid one stays. Every
+  // row, paid or not, outlives the account with referrer_user_id and
+  // referee_user_id nulled by their SET NULL keys, the way billing_events
+  // keeps its rows: states, amounts and the keyed email digest, no person.
+  // The code itself goes with the user (referral_codes cascades); its click
+  // counts are keyed by code, not by user, so they are removed here.
+  const unpaid = await client.query<{ id: string; state: ReferralState }>(
+    `SELECT id, state FROM referrals
+      WHERE referrer_user_id = $1
+        AND state IN ('signed_up', 'converted', 'pending_payout')
+      FOR UPDATE`,
+    [userId],
+  );
+  for (const row of unpaid.rows) {
+    await transition(client, Number(row.id), {
+      from: row.state,
+      to: "rejected",
+      actor: { kind: "system" },
+      reason: "referrer_deleted",
+    });
+  }
+  await client.query(
+    "DELETE FROM referral_click_days WHERE code IN (SELECT code FROM referral_codes WHERE user_id = $1)",
+    [userId],
+  );
 
   // Teams
   await client.query("DELETE FROM team_members WHERE user_id = $1", [userId]);

@@ -82,6 +82,10 @@
     "email_reminders": {
       "label": "Erinnerungen",
       "description": "Eine Erinnerung eine Woche nach deinem ersten Scan, nur wenn du noch keine Website beobachtest, und eine Nachricht, wenn du länger nicht mehr da warst."
+    },
+    "email_referrals": {
+      "label": "Anmeldungen über deinen Empfehlungslink",
+      "description": "Höchstens eine E-Mail pro Tag, wenn sich Leute über deinen Empfehlungslink anmelden."
     }
   }
 }

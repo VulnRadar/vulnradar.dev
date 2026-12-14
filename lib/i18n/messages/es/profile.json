@@ -219,6 +219,10 @@
       "email_reminders": {
         "label": "Recordatorios",
         "description": "Un recordatorio una semana después de tu primer escaneo, solo si aún no vigilas ningún sitio, y una nota si llevas tiempo sin volver."
+      },
+      "email_referrals": {
+        "label": "Registros con tu enlace de referido",
+        "description": "Como máximo un correo al día cuando alguien se registra con tu enlace de referido."
       }
     }
   },

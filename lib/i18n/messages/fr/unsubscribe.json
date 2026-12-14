@@ -82,6 +82,10 @@
     "email_reminders": {
       "label": "Rappels",
       "description": "Un rappel une semaine après votre première analyse, seulement si vous ne surveillez pas encore de site, et une note si vous n'êtes pas revenu depuis un moment."
+    },
+    "email_referrals": {
+      "label": "Inscriptions parrainées",
+      "description": "Au plus un e-mail par jour lorsque des personnes s’inscrivent avec votre lien de parrainage."
     }
   }
 }

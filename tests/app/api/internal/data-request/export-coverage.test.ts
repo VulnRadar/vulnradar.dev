@@ -33,7 +33,7 @@ const ROUTE = join(process.cwd(), "app/api/internal/data-request/route.ts");
  * was overlooked.
  */
 const USER_LINKED_COLUMN =
-  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|recipient|created_by|email)$/;
+  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|recipient|created_by|email|referrer_user_id|referee_user_id)$/;
 
 /**
  * Not exported, each for a reason. Keep this in step with the comment at the
@@ -83,6 +83,10 @@ const DELIBERATELY_EXCLUDED = new Map<string, string>([
   [
     "rate_limits",
     "transient counter, derivable from the usage rows that are exported",
+  ],
+  [
+    "referral_events",
+    "the move-by-move history of a referral; the states, reasons, amounts and dates it records are exported from referrals itself, and actor_user_id names the staff member who moved it, not the account holder",
   ],
   [
     "staff_invites",
@@ -176,6 +180,35 @@ describe("data export covers every table that holds personal data", () => {
       (table) => !existing.has(table),
     );
     expect(gone).toEqual([]);
+  });
+
+  it("reads the three referral tables and says why it skips the fourth", () => {
+    const queried = tablesQueriedByRoute();
+    for (const table of [
+      "referral_codes",
+      "referral_click_days",
+      "referrals",
+    ]) {
+      expect(queried.has(table), table).toBe(true);
+    }
+    expect(DELIBERATELY_EXCLUDED.has("referral_events")).toBe(true);
+    expect(schemaTables.get("referrals")?.sort()).toEqual([
+      "referee_user_id",
+      "referrer_user_id",
+    ]);
+  });
+
+  it("never hands a referrer anything that names who they referred", () => {
+    const source = readFileSync(ROUTE, "utf8");
+    const asReferrer = [
+      ...source.matchAll(
+        /SELECT([\s\S]{0,400}?)FROM referrals WHERE referrer_user_id/g,
+      ),
+    ].map(([, columns]) => columns);
+    expect(asReferrer).toHaveLength(1);
+    expect(asReferrer[0]).not.toMatch(
+      /referee_|first_paid|first_invoice|first_charge|card_fp|signup_network|stripe_|\bplan\b/,
+    );
   });
 
   it("never reads the credential tables", () => {

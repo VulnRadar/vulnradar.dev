@@ -81,6 +81,11 @@ export const PREF_GROUPS: PrefGroup[] = [
   },
   {
     label: "Product",
-    rows: rows("email_product_updates", "email_tips_guides", "email_reminders"),
+    rows: rows(
+      "email_product_updates",
+      "email_tips_guides",
+      "email_reminders",
+      "email_referrals",
+    ),
   },
 ];

@@ -28,7 +28,7 @@ const EXTRA_DDL = [
 ];
 
 const USER_LINKED_COLUMN =
-  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email)$/;
+  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email|referrer_user_id|referee_user_id|actor_user_id|disabled_by)$/;
 
 /**
  * Columns where leaving the row behind with a null person is the intended
@@ -96,6 +96,22 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
   [
     "billing_events.user_id",
     "the payment ledger, kept for accounting (owner decision D5, and said so in the privacy policy). The table never holds a name, an email, card details or a raw Stripe payload, and `detail` carries only decline codes, dispute dates and discount counts, so with the person nulled a row is amount, currency, dates, plan and the Stripe object ids",
+  ],
+  [
+    "referrals.referrer_user_id",
+    "a referral is money, kept like billing_events (RF10): the deletion path forfeits every unpaid reward first, and what survives is states, amounts, dates, Stripe ids and two keyed digests (email, card fingerprint) that give back neither, with no person's id",
+  ],
+  [
+    "referrals.referee_user_id",
+    "as referrer_user_id: a deleted referee's payment still earns the referrer's reward, so the row stays with the referee id nulled and only the keyed email digest, which is what keeps the address from being referred twice",
+  ],
+  [
+    "referral_events.actor_user_id",
+    "the staff member who moved a referral; the event is the record of a money move and carries no personal data of theirs once the id is gone",
+  ],
+  [
+    "referral_codes.disabled_by",
+    "the staff member who disabled someone else's code; the code row belongs to its member and goes with them, this only names staff",
   ],
   [
     "sessions.impersonated_by",
@@ -177,6 +193,27 @@ describe("account deletion reaches every column that links a row to a person", (
         "ANONYMISED_ON_PURPOSE in this file, saying what survives and why " +
         "that is acceptable.",
     ).toEqual([]);
+  });
+
+  it("classifies all four referral tables", () => {
+    const byTable = (table: string) =>
+      links
+        .filter((l) => l.table === table)
+        .map((l) => `${l.column} ${l.onDelete}`)
+        .sort();
+    expect(byTable("referral_codes")).toEqual([
+      "disabled_by SET NULL",
+      "user_id CASCADE",
+    ]);
+    expect(byTable("referrals")).toEqual([
+      "referee_user_id SET NULL",
+      "referrer_user_id SET NULL",
+    ]);
+    expect(byTable("referral_events")).toEqual(["actor_user_id SET NULL"]);
+    // Keyed by code, not by person, so no column above reaches it: the
+    // deletion path removes the deleted member's counts by their code.
+    expect(byTable("referral_click_days")).toEqual([]);
+    expect(explicitlyDeleted().has("referral_click_days")).toBe(true);
   });
 
   it("has no FK that would block an erasure outright", () => {

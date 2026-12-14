@@ -45,6 +45,9 @@ export const NOTIFICATION_COLUMNS = {
   product_updates: "email_product_updates",
   tips_guides: "email_tips_guides",
   reminders: "email_reminders",
+  // Only the daily "people signed up with your link" mail. The reward earned
+  // and reversed mails are billing mail and go out whatever this says.
+  referrals: "email_referrals",
 } as const;
 
 export type NotificationType = keyof typeof NOTIFICATION_COLUMNS;
@@ -85,7 +88,7 @@ export const ALWAYS_ON_COLUMNS: ReadonlySet<NotificationColumn> =
  * Columns that start OFF for an account that never chose.
  *
  * Mirrors `DEFAULT false` in lib/database/schema/01-core.mjs and the later
- * ALTERs in 02-features.mjs.
+ * ALTERs in 02-features.mjs and 06-referrals.mjs.
  * tests/lib/notifications/columns.test.ts reads the DDL and fails when this
  * list and the schema disagree, which is the check that was missing when the
  * copies drifted.
@@ -290,6 +293,11 @@ export const PREFERENCE_COPY: Readonly<
     label: "Reminders",
     description:
       "One reminder a week after your first scan, only if you are not watching a site yet, and one note if you have not been back in a while.",
+  },
+  email_referrals: {
+    label: "Referral sign-ups",
+    description:
+      "At most one email a day when people sign up with your referral link.",
   },
 };
 

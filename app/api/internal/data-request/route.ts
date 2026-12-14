@@ -280,6 +280,10 @@ export async function POST(_request: NextRequest) {
       contactSubmissionsData,
       aiChatEventsData,
       aiMessageFeedbackData,
+      referralCodeData,
+      referralClickDaysData,
+      referralsMadeData,
+      referralUsedData,
     ] = await runInBatches([
       // Core user data (excluding password_hash, totp_secret, backup_codes for security).
       // pending_email is an address the account asked to move to and has not
@@ -932,6 +936,57 @@ export async function POST(_request: NextRequest) {
       `,
           [session.userId, EXPORT_MAX_ROWS],
         ),
+
+      // The referral program. The caller's code, never the staff member who
+      // disabled it.
+      () =>
+        pool.query(
+          `
+        SELECT code, terms_version, joined_at, left_at, disabled_at, disabled_reason
+        FROM referral_codes WHERE user_id = $1
+      `,
+          [session.userId],
+        ),
+
+      // Clicks on that code, a count per day with nothing about who clicked.
+      () =>
+        pool.query(
+          `
+        SELECT d.day, d.clicks
+        FROM referral_click_days d
+        JOIN referral_codes c ON c.code = d.code
+        WHERE c.user_id = $1
+        ORDER BY d.day DESC
+        LIMIT $2
+      `,
+          [session.userId, EXPORT_MAX_ROWS],
+        ),
+
+      // The caller's referrals as referrer: state, reasons, their reward and
+      // the dates. Never the referee's id, email digest, plan or payment, the
+      // same as the Referrals section shows them (RF11).
+      () =>
+        pool.query(
+          `
+        SELECT state, on_hold, hold_reason, reject_reason, reward_cents,
+               clawback_cents, expired_cents, converted_at, payout_due_at,
+               paid_at, credit_expires_at, reversed_at, created_at
+        FROM referrals WHERE referrer_user_id = $1
+        ORDER BY created_at DESC
+        LIMIT $2
+      `,
+          [session.userId, EXPORT_MAX_ROWS],
+        ),
+
+      // The caller's own sign-up through someone's code, if there was one.
+      () =>
+        pool.query(
+          `
+        SELECT code, state, discount_cents, plan, billing_interval, created_at
+        FROM referrals WHERE referee_user_id = $1
+      `,
+          [session.userId],
+        ),
     ]);
 
     // Remove user_id from notification_preferences for cleaner export
@@ -999,6 +1054,15 @@ export async function POST(_request: NextRequest) {
       billingHistory: billingHistoryData.rows,
       billingLedger: billingEventsData.rows,
       giftedSubscriptions: giftedSubscriptionsData.rows,
+
+      // Referral program: your code, its clicks, who you referred (as
+      // counts and amounts) and the code you signed up with.
+      referrals: {
+        code: referralCodeData.rows[0] || null,
+        clicksByDay: referralClickDaysData.rows,
+        asReferrer: referralsMadeData.rows,
+        asReferee: referralUsedData.rows[0] || null,
+      },
 
       // Teams
       teamsOwned: teamsOwnedData.rows,

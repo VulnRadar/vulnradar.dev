@@ -14,7 +14,7 @@ import {
 } from "@/lib/notifications/columns";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { InfoHint } from "@/components/shared/info-hint";
-import { ROUTES } from "@/lib/config/client-constants";
+import { API, BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
 import {
   SettingRow,
@@ -94,7 +94,12 @@ const GROUPS: {
     // the token-gated /unsubscribe page; this mirrors its Product group.
     id: "product",
     emailOnly: true,
-    columns: ["email_product_updates", "email_tips_guides", "email_reminders"],
+    columns: [
+      "email_product_updates",
+      "email_tips_guides",
+      "email_reminders",
+      "email_referrals",
+    ],
   },
 ];
 
@@ -120,6 +125,24 @@ export function ProfileNotificationsTab({
   // FEATURE_EMAIL_NOTIFICATIONS silences everything except security mail, so
   // with it off only the switches that still decide something are drawn.
   const { featureEmailNotifications } = useClientConfig();
+
+  // The referral sign-ups switch is drawn only while the program runs. The
+  // member's referrals route answers 404 whenever it does not (billing off,
+  // or REFERRALS_ENABLED off), so its answer is the program's state, and a
+  // build without billing never asks.
+  const [referralsOn, setReferralsOn] = useState(false);
+  useEffect(() => {
+    if (!BILLING_ENABLED) return;
+    let live = true;
+    fetch(API.REFERRALS)
+      .then((res) => {
+        if (live && res.ok) setReferralsOn(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // null means "we do not know", not "everything is on". The parent only
   // calls setNotifPrefs when the GET succeeded, so falling back to the
@@ -302,6 +325,7 @@ export function ProfileNotificationsTab({
               .filter(
                 (key) => featureEmailNotifications || isSecurityColumn(key),
               )
+              .filter((key) => key !== "email_referrals" || referralsOn)
               .map((key) => {
                 const label = t(`columns.${key}.label`);
                 const alwaysOn = ALWAYS_ON_COLUMNS.has(key);

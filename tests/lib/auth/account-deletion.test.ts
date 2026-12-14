@@ -121,6 +121,56 @@ describe("deleteUserAccountData", () => {
     expect(call?.[1]).toEqual([11]);
   });
 
+  // RF10: a deleted referrer's unpaid rewards are forfeited through the
+  // ledger, and the click counts keyed by their code go.
+  it("forfeits the referrer's unpaid rewards and removes their click counts", async () => {
+    const base = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.trimStart().startsWith("SELECT id, state FROM referrals")) {
+        return { rows: [{ id: "5", state: "pending_payout" }] };
+      }
+      if (sql.startsWith("SELECT state FROM referrals")) {
+        return { rows: [{ state: "pending_payout" }] };
+      }
+      if (sql.includes("INSERT INTO referral_events")) {
+        return { rows: [{ id: 1 }] };
+      }
+      return base(sql, params);
+    });
+    await deleteUserAccountData(fakeClient, 11);
+    const calls = mockQuery.mock.calls as [string, unknown[]][];
+    const select = calls.find(([sql]) =>
+      sql.trimStart().startsWith("SELECT id, state FROM referrals"),
+    );
+    expect(select?.[0]).toMatch(/referrer_user_id = \$1/);
+    expect(select?.[0]).toMatch(/'signed_up', 'converted', 'pending_payout'/);
+    const event = calls.find(([sql]) =>
+      sql.includes("INSERT INTO referral_events"),
+    );
+    expect(event?.[1]).toEqual([
+      5,
+      "pending_payout",
+      "rejected",
+      "system",
+      null,
+      null,
+      "referrer_deleted",
+      null,
+    ]);
+    const update = calls.find(([sql]) =>
+      sql.trimStart().startsWith("UPDATE referrals"),
+    );
+    expect(update?.[1]).toEqual([5, "rejected", "referrer_deleted"]);
+    const clicks = calls.findIndex(([sql]) =>
+      sql.startsWith("DELETE FROM referral_click_days"),
+    );
+    expect(clicks).toBeGreaterThanOrEqual(0);
+    expect(calls[clicks][1]).toEqual([11]);
+    expect(clicks).toBeLessThan(
+      calls.findIndex(([sql]) => sql === "DELETE FROM users WHERE id = $1"),
+    );
+  });
+
   // F1: admin_id was ON DELETE CASCADE, so erasing a staff member erased the
   // record of everything they had done to other accounts.
   it("labels the staff member's own rows and detaches them inside a savepoint before the user row goes", async () => {

@@ -47,6 +47,7 @@ describe("DEFAULT_PREFERENCES", () => {
       // not by the CREATE TABLE.
       ...ddlDefaults(read("lib/notifications/digest-schema.ts")),
       ...ddlDefaults(read("lib/database/schema/02-features.mjs")),
+      ...ddlDefaults(read("lib/database/schema/06-referrals.mjs")),
     };
     for (const column of ALL_COLUMNS) {
       expect(
@@ -80,6 +81,7 @@ describe("the column list", () => {
       read("lib/database/schema/01-core.mjs"),
       read("lib/notifications/digest-schema.ts"),
       read("lib/database/schema/02-features.mjs"),
+      read("lib/database/schema/06-referrals.mjs"),
     ].join("\n");
     const defaults = ddlDefaults(ddl);
     for (const column of ALL_COLUMNS) {
@@ -251,6 +253,32 @@ describe("the reminder and certificate expiry columns", () => {
         column,
       ).toHaveLength(2);
     }
+  });
+});
+
+describe("the referral sign-ups column", () => {
+  it("is an ordinary category: on by default, one-click unsubscribable, not security mail", () => {
+    expect(NOTIFICATION_COLUMNS.referrals).toBe("email_referrals");
+    expect(DEFAULT_PREFERENCES.email_referrals).toBe(true);
+    expect(ALWAYS_ON_COLUMNS.has("email_referrals")).toBe(false);
+    expect(isSecurityNotification("referrals")).toBe(false);
+    expect(UNSUBSCRIBABLE_COLUMNS).toContain("email_referrals");
+  });
+
+  it("promises at most one email a day", () => {
+    expect(PREFERENCE_COPY.email_referrals).toEqual({
+      label: "Referral sign-ups",
+      description:
+        "At most one email a day when people sign up with your referral link.",
+    });
+  });
+
+  it("is added to a booted database by a migration-mirrored ALTER", () => {
+    expect(read("lib/database/schema/06-referrals.mjs")).toMatch(
+      /ADD COLUMN IF NOT EXISTS email_referrals BOOLEAN NOT NULL DEFAULT true/,
+    );
+    const migration = read("scripts/migrate/versions/2.0.0-to-3.0.0.mjs");
+    expect(migration.match(/column: "email_referrals"/g)).toHaveLength(2);
   });
 });
 

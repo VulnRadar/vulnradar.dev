@@ -82,6 +82,10 @@
     "email_reminders": {
       "label": "Reminders",
       "description": "One reminder a week after your first scan, only if you are not watching a site yet, and one note if you have not been back in a while."
+    },
+    "email_referrals": {
+      "label": "Referral sign-ups",
+      "description": "At most one email a day when people sign up with your referral link."
     }
   }
 }

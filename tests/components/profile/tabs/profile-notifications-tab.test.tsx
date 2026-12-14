@@ -48,6 +48,9 @@ describe("ProfileNotificationsTab", () => {
 
   it("shows every column under the shared label and description", () => {
     for (const column of ALL_COLUMNS) {
+      // Drawn only once the referral program answers, which a static render
+      // never waits for; profile-notifications-referrals.test.tsx covers it.
+      if (column === "email_referrals") continue;
       const { label, description } = PREFERENCE_COPY[column];
       expect(html, column).toContain(asHtml(label));
       // The digest's second half moved into its InfoHint, so the page prints
@@ -88,6 +91,12 @@ describe("ProfileNotificationsTab", () => {
     expect(cert).toBeGreaterThan(scans);
     expect(cert).toBeLessThan(apiSection);
     expect(reminders).toBeGreaterThan(product);
+  });
+
+  it("leaves the referral sign-ups switch out until the program answers", () => {
+    expect(html).not.toContain(
+      `aria-label="${PREFERENCE_COPY.email_referrals.label}"`,
+    );
   });
 
   it("names the badge the row really has", () => {

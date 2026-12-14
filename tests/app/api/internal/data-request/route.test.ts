@@ -900,6 +900,44 @@ describe("POST /api/v3/data-request", () => {
     expect(insertCalls).toHaveLength(0);
   });
 
+  it("exports the referral section: code, clicks, rows as referrer and the code used", async () => {
+    routeQueries();
+    const base = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (/FROM referral_codes WHERE user_id/.test(sql)) {
+        return { rows: [{ code: "7K3M9QXR", terms_version: "1.0" }] };
+      }
+      if (/FROM referral_click_days/.test(sql)) {
+        return { rows: [{ day: "2026-12-01", clicks: 4 }] };
+      }
+      if (/FROM referrals WHERE referrer_user_id/.test(sql)) {
+        return { rows: [{ state: "paid", reward_cents: 500 }] };
+      }
+      if (/FROM referrals WHERE referee_user_id/.test(sql)) {
+        return { rows: [{ code: "A2B3C4D5", discount_cents: 250 }] };
+      }
+      return base(sql, params);
+    });
+    const json = await (await POST(postRequest())).json();
+    expect(json.data.referrals).toEqual({
+      code: { code: "7K3M9QXR", terms_version: "1.0" },
+      clicksByDay: [{ day: "2026-12-01", clicks: 4 }],
+      asReferrer: [{ state: "paid", reward_cents: 500 }],
+      asReferee: { code: "A2B3C4D5", discount_cents: 250 },
+    });
+  });
+
+  it("exports an empty referral section for an account that never took part", async () => {
+    routeQueries();
+    const json = await (await POST(postRequest())).json();
+    expect(json.data.referrals).toEqual({
+      code: null,
+      clicksByDay: [],
+      asReferrer: [],
+      asReferee: null,
+    });
+  });
+
   it("strips id and user_id from the exported notification preferences", async () => {
     routeQueries({
       priorDownloadAt: null,

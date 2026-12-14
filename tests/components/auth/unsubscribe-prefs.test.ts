@@ -40,12 +40,13 @@ describe("PREF_GROUPS", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("puts certificate expiry with the scan mail and reminders with product mail", () => {
+  it("puts certificate expiry with the scan mail, and reminders and referral sign-ups with product mail", () => {
     const groupOf = (key: string) =>
       PREF_GROUPS.find((group) => group.rows.some((row) => row.key === key))
         ?.label;
     expect(groupOf("email_cert_expiry")).toBe("Scanning");
     expect(groupOf("email_reminders")).toBe("Product");
+    expect(groupOf("email_referrals")).toBe("Product");
   });
 
   it("keeps the Critical findings switch", () => {
