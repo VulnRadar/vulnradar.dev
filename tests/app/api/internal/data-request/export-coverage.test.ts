@@ -211,6 +211,19 @@ describe("data export covers every table that holds personal data", () => {
     );
   });
 
+  it("exports the trial ledger without its digests or the granting staff member", () => {
+    expect(tablesQueriedByRoute().has("trial_claims")).toBe(true);
+    const source = readFileSync(ROUTE, "utf8");
+    const trials = [
+      ...source.matchAll(/SELECT([\s\S]{0,400}?)FROM trial_claims/g),
+    ].map(([, columns]) => columns);
+    expect(trials).toHaveLength(1);
+    expect(trials[0]).toMatch(/\bplan\b/);
+    expect(trials[0]).not.toMatch(
+      /_hash|extra_granted_by|extra_reason|stripe_/,
+    );
+  });
+
   it("never reads the credential tables", () => {
     const queried = tablesQueriedByRoute();
     for (const table of [

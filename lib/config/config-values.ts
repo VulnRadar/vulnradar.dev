@@ -1731,6 +1731,12 @@ export const CONFIG_REFERRAL_LIFETIME_CAP_CENTS = 24000;
 export const CONFIG_REFERRAL_CREDIT_EXPIRY_DAYS = 365;
 export const CONFIG_REFERRAL_SIGNUPS_PER_CODE_PER_DAY = 20;
 
+// FREE TRIALS (lib/billing/trial-eligibility.ts reads these). Off until the
+// owner has run a trial end to end in Stripe test mode.
+export const CONFIG_TRIALS_ENABLED = false;
+export const CONFIG_TRIAL_DAYS = 7;
+export const CONFIG_TRIAL_REMINDER_HOURS = 48;
+
 // Per-resource plan limits. -1 means unlimited, 0 means the plan does not
 // include the resource at all. Mirrors lib/billing/catalog.ts's PLANS at
 // the moment these were split out into the registry; catalog.ts keeps its

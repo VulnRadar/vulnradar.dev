@@ -938,6 +938,25 @@ describe("POST /api/v3/data-request", () => {
     });
   });
 
+  it("exports the account's free trials", async () => {
+    routeQueries();
+    const base = mockQuery.getMockImplementation()!;
+    const trial = {
+      plan: "pro_supporter",
+      billing_interval: "month",
+      state: "trialing",
+      extra: false,
+      trial_end: "2026-12-21T00:00:00.000Z",
+    };
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) =>
+      /FROM trial_claims WHERE user_id/.test(sql)
+        ? { rows: [trial] }
+        : base(sql, params),
+    );
+    const json = await (await POST(postRequest())).json();
+    expect(json.data.trials).toEqual([trial]);
+  });
+
   it("strips id and user_id from the exported notification preferences", async () => {
     routeQueries({
       priorDownloadAt: null,

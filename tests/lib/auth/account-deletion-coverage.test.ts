@@ -28,7 +28,7 @@ const EXTRA_DDL = [
 ];
 
 const USER_LINKED_COLUMN =
-  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email|referrer_user_id|referee_user_id|actor_user_id|disabled_by)$/;
+  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email|referrer_user_id|referee_user_id|actor_user_id|disabled_by|extra_granted_by)$/;
 
 /**
  * Columns where leaving the row behind with a null person is the intended
@@ -112,6 +112,14 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
   [
     "referral_codes.disabled_by",
     "the staff member who disabled someone else's code; the code row belongs to its member and goes with them, this only names staff",
+  ],
+  [
+    "trial_claims.user_id",
+    "the free trial ledger (TR1): the row stays with the account id nulled so the same person cannot delete an account and trial again. What survives is plan, interval, state, dates, the Stripe subscription id and two keyed digests (normalised email, card fingerprint) that give back neither",
+  ],
+  [
+    "trial_claims.extra_granted_by",
+    "the staff member who allowed a person one more trial; the claim belongs to that person, this only names staff, and the extra flag and reason keep the row an extra once the id is gone",
   ],
   [
     "sessions.impersonated_by",
@@ -214,6 +222,15 @@ describe("account deletion reaches every column that links a row to a person", (
     // deletion path removes the deleted member's counts by their code.
     expect(byTable("referral_click_days")).toEqual([]);
     expect(explicitlyDeleted().has("referral_click_days")).toBe(true);
+  });
+
+  it("keeps the trial ledger with the person's id nulled", () => {
+    const columns = links
+      .filter((l) => l.table === "trial_claims")
+      .map((l) => `${l.column} ${l.onDelete}`)
+      .sort();
+    expect(columns).toEqual(["extra_granted_by SET NULL", "user_id SET NULL"]);
+    expect(explicitlyDeleted().has("trial_claims")).toBe(false);
   });
 
   it("has no FK that would block an erasure outright", () => {

@@ -286,6 +286,9 @@ import {
   CONFIG_REFERRAL_LIFETIME_CAP_CENTS,
   CONFIG_REFERRAL_CREDIT_EXPIRY_DAYS,
   CONFIG_REFERRAL_SIGNUPS_PER_CODE_PER_DAY,
+  CONFIG_TRIALS_ENABLED,
+  CONFIG_TRIAL_DAYS,
+  CONFIG_TRIAL_REMINDER_HOURS,
   CONFIG_BILLING_FREE_API_KEYS,
   CONFIG_BILLING_CORE_SUPPORTER_API_KEYS,
   CONFIG_BILLING_PRO_SUPPORTER_API_KEYS,
@@ -1727,6 +1730,37 @@ export const SETTINGS_REGISTRY = {
     help: "Max scans an elite supporter may have running at once. Kept modest even at the top tier -- this shares one process's resources with every other scan currently running, for every user.",
     min: -1,
     max: 1000,
+  },
+  // Free trials run only while the compiled CONFIG_BILLING_ENABLED, the
+  // runtime BILLING_ENABLED and TRIALS_ENABLED are all on
+  // (lib/billing/trial-eligibility.ts).
+  TRIALS_ENABLED: {
+    tier: "runtime",
+    type: "bool",
+    default: CONFIG_TRIALS_ENABLED,
+    group: "Billing",
+    label: "Free trials",
+    help: "Lets an account that has never paid start a free trial of any paid plan, once per person: an account, email address or card that has had a trial before is refused, deleted accounts included. A card is required up front, and the plan charges at the end of the trial unless it is cancelled. Needs billing on as well. Turning it off stops new trials only; trials already running carry on.",
+  },
+  TRIAL_DAYS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_TRIAL_DAYS,
+    group: "Billing",
+    label: "Free trial length (days)",
+    help: "How long a new trial lasts before the first charge. A change applies to trials started after it, never to one already running.",
+    min: 1,
+    max: 30,
+  },
+  TRIAL_REMINDER_HOURS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_TRIAL_REMINDER_HOURS,
+    group: "Billing",
+    label: "Trial ending reminder (hours before)",
+    help: "How long before a trial ends the member gets the reminder email and the notice in the app, with a link to cancel. It is billing mail, so it goes out whatever their email preferences say.",
+    min: 24,
+    max: 96,
   },
 
   // REFERRALS

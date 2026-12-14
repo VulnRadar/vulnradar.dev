@@ -154,6 +154,10 @@ export async function deleteUserAccountData(
     [userId],
   );
 
+  // Free trial claims (TR1) are kept on purpose: trial_claims.user_id is SET
+  // NULL with the account and the keyed email and card digests stay, so
+  // deleting an account and signing up again never earns a second trial.
+
   // Teams
   await client.query("DELETE FROM team_members WHERE user_id = $1", [userId]);
   await client.query("DELETE FROM team_invites WHERE invited_by = $1", [

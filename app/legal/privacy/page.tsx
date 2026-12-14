@@ -572,6 +572,16 @@ export default async function PrivacyPage() {
               sees who you are.
             </>,
             <>
+              <strong>Free trials:</strong> if you start a free trial, we keep a
+              record of it: the plan, its dates and how it ended, with keyed
+              hashes of your email address (normalised the same way) and of your
+              card&apos;s fingerprint as Stripe reports it. The card itself is
+              never stored here. The hashes are keyed with a server secret, so
+              the record on its own reveals no address or card. It stays after
+              you delete your account, with the link to the account removed,
+              because it is what limits each person to one free trial.
+            </>,
+            <>
               <strong>Security alerts:</strong> {securityAlertDays} days, then
               automatically deleted; deleting your account deletes them
               immediately.

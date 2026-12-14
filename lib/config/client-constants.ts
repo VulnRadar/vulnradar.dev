@@ -547,6 +547,12 @@ export const API = {
   CHECKOUT_VERIFY_SUBSCRIPTION: int("/checkout/verify-subscription"),
   SUBSCRIPTION_CANCEL: int("/billing/subscription/cancel"),
   SUBSCRIPTION_REACTIVATE: int("/billing/subscription/reactivate"),
+  /** A free trial's first step: a SetupIntent for the card, nothing claimed
+   *  and no access yet (POST { productId }). */
+  TRIAL_SETUP: int("/billing/trial/setup"),
+  /** Start the trial once that card is confirmed (POST { productId,
+   *  setupIntentId }). */
+  TRIAL_START: int("/billing/trial/start"),
   /** The signed-in member's referral code, counts and amounts (GET), and
    *  joining or leaving the program. 404 while the program is off. */
   REFERRALS: int("/referrals"),
@@ -555,6 +561,9 @@ export const API = {
   /** Admin > Referrals: reject, hold, release or reverse one referral, or
    *  disable a code (POST). Reverse is the one that moves money. */
   ADMIN_REFERRAL_ACTION: int("/admin/referrals/action"),
+  /** Admin > Users > Billing: allow one more free trial, with a reason
+   *  (POST). Once per person. */
+  ADMIN_TRIAL_EXTRA: int("/admin/trials/extra"),
   BROWSER_SESSIONS: int("/browser/sessions"),
   BROWSER_SESSION_LOGS: int("/browser/sessions/logs"),
   VERSION: FROZEN.VERSION,

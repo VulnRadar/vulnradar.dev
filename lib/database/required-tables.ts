@@ -75,4 +75,7 @@ export const REQUIRED_TABLES = [
   "referral_click_days",
   "referrals",
   "referral_events",
+  // The free trial ledger. Starting a trial claims its row here first, so
+  // without it no trial can start.
+  "trial_claims",
 ] as const;

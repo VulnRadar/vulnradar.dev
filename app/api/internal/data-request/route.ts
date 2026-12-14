@@ -284,6 +284,7 @@ export async function POST(_request: NextRequest) {
       referralClickDaysData,
       referralsMadeData,
       referralUsedData,
+      trialClaimsData,
     ] = await runInBatches([
       // Core user data (excluding password_hash, totp_secret, backup_codes for security).
       // pending_email is an address the account asked to move to and has not
@@ -987,6 +988,20 @@ export async function POST(_request: NextRequest) {
       `,
           [session.userId],
         ),
+
+      // Free trials: plan, state and dates. Never the keyed email and card
+      // digests, which only exist to refuse a second trial, nor the staff
+      // member who allowed an extra one.
+      () =>
+        pool.query(
+          `
+        SELECT plan, billing_interval, state, extra, trial_end, reminded_at,
+               converted_at, canceled_at, created_at
+        FROM trial_claims WHERE user_id = $1
+        ORDER BY created_at DESC
+      `,
+          [session.userId],
+        ),
     ]);
 
     // Remove user_id from notification_preferences for cleaner export
@@ -1054,6 +1069,7 @@ export async function POST(_request: NextRequest) {
       billingHistory: billingHistoryData.rows,
       billingLedger: billingEventsData.rows,
       giftedSubscriptions: giftedSubscriptionsData.rows,
+      trials: trialClaimsData.rows,
 
       // Referral program: your code, its clicks, who you referred (as
       // counts and amounts) and the code you signed up with.
