@@ -114,6 +114,7 @@
       "heading": "Crédito de indicação removido",
       "lead": "Removemos {amount} de crédito de indicação da sua conta.",
       "reasonRefunded": "O pagamento que o gerou foi reembolsado.",
+      "reasonStaff": "Nossa equipe analisou esta indicação e removeu o crédito.",
       "reasonDisputed": "O pagamento que o gerou foi contestado.",
       "note": "Só foi removido o crédito que você ainda não tinha gasto, então seu saldo nunca fica abaixo de zero."
     }

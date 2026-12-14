@@ -350,6 +350,25 @@ describe("runReferralMailPass", () => {
     ).toEqual(["disputed", "refunded", "refunded"]);
   });
 
+  it("tells the referrer staff reversed it, not that the payment was refunded", async () => {
+    serve({
+      reversed: [{ ...reversedRow, referral_id: 7, reason: "staff_reversed" }],
+    });
+
+    await runReferralMailPass();
+
+    expect(
+      (mockSendEmail.mock.calls[0][0] as { input: { reason: string } }).input
+        .reason,
+    ).toBe("staff");
+    expect(mockBell.mock.calls[0][0]).toMatchObject({
+      params: { reason: "staff" },
+    });
+    expect(JSON.stringify(mockBell.mock.calls[0][0])).toContain(
+      "after our team reviewed the referral",
+    );
+  });
+
   it("writes no claim and sends nothing while mail is not configured", async () => {
     mail.configured = false;
     serve(all());

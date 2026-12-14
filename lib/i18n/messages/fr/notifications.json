@@ -98,7 +98,7 @@
   },
   "referralReversed": {
     "title": "Crédit de parrainage retiré",
-    "message": "{amount} de crédit de parrainage ont été retirés {reason, select, disputed {car le paiement qui l’a généré a été contesté} other {car le paiement qui l’a généré a été remboursé}}.",
+    "message": "{amount} de crédit de parrainage ont été retirés {reason, select, disputed {car le paiement qui l’a généré a été contesté} staff {après examen du parrainage par notre équipe} other {car le paiement qui l’a généré a été remboursé}}.",
     "action": "Facturation"
   }
 }

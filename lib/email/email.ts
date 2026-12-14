@@ -3697,17 +3697,20 @@ export async function referralCreditReversedEmail(
   input: {
     amountCents: number;
     currency: string;
-    reason: "refunded" | "disputed";
+    reason: "refunded" | "disputed" | "staff";
   },
 ) {
   const t = await getTranslator(locale);
   const amount = formatMoney(input.amountCents, input.currency, locale);
   const manageUrl = `${APP_URL}/profile?tab=billing`;
   const manage = t("emailBilling.manageButton");
-  const reason =
-    input.reason === "disputed"
-      ? t("emailBilling.referral.reversed.reasonDisputed")
-      : t("emailBilling.referral.reversed.reasonRefunded");
+  const reason = t(
+    {
+      disputed: "emailBilling.referral.reversed.reasonDisputed",
+      refunded: "emailBilling.referral.reversed.reasonRefunded",
+      staff: "emailBilling.referral.reversed.reasonStaff",
+    }[input.reason],
+  );
   const note = t("emailBilling.referral.reversed.note");
   return {
     template: "referralCreditReversed",

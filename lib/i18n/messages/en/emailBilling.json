@@ -114,6 +114,7 @@
       "heading": "Referral credit removed",
       "lead": "We removed {amount} of referral credit from your account.",
       "reasonRefunded": "The payment that earned it was refunded.",
+      "reasonStaff": "Our team reviewed this referral and removed the credit.",
       "reasonDisputed": "The payment that earned it was disputed.",
       "note": "Only credit you had not spent was removed, so your balance never goes below zero."
     }

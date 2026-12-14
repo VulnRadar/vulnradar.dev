@@ -114,6 +114,7 @@
       "heading": "Crédit de parrainage retiré",
       "lead": "Nous avons retiré {amount} de crédit de parrainage de votre compte.",
       "reasonRefunded": "Le paiement qui l'avait généré a été remboursé.",
+      "reasonStaff": "Notre équipe a examiné ce parrainage et retiré le crédit.",
       "reasonDisputed": "Le paiement qui l'avait généré a été contesté.",
       "note": "Seul le crédit que vous n'aviez pas dépensé a été retiré, donc votre solde ne passe jamais sous zéro."
     }

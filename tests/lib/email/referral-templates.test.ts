@@ -152,6 +152,18 @@ describe("referralCreditReversedEmail", () => {
     expect(mail.text).toContain("The payment that earned it was disputed.");
     expect(mail.preheader).toContain("disputed");
   });
+
+  it("says staff removed it, not that a payment was refunded", async () => {
+    const mail = await e.referralCreditReversedEmail("en", {
+      amountCents: 250,
+      currency: "usd",
+      reason: "staff",
+    });
+    expect(mail.text).toContain(
+      "Our team reviewed this referral and removed the credit.",
+    );
+    expect(mail.text).not.toContain("refunded");
+  });
 });
 
 describe("every language", () => {
@@ -174,6 +186,11 @@ describe("every language", () => {
           amountCents: 250,
           currency: "usd",
           reason: "disputed",
+        }),
+        await e.referralCreditReversedEmail(locale, {
+          amountCents: 250,
+          currency: "usd",
+          reason: "staff",
         }),
       ];
       for (const mail of mails) {

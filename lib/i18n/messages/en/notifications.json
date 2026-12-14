@@ -98,7 +98,7 @@
   },
   "referralReversed": {
     "title": "Referral credit removed",
-    "message": "{amount} of referral credit was removed {reason, select, disputed {because the payment that earned it was disputed} other {because the payment that earned it was refunded}}.",
+    "message": "{amount} of referral credit was removed {reason, select, disputed {because the payment that earned it was disputed} staff {after our team reviewed the referral} other {because the payment that earned it was refunded}}.",
     "action": "Billing"
   }
 }

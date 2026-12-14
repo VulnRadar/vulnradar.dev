@@ -85,6 +85,7 @@ export const REFERRAL_REASONS = {
   // Reversed, or clawed back after payout
   refunded: "The first payment was refunded.",
   disputed: "The first payment was disputed.",
+  staff_reversed: "Staff reviewed this referral and reversed it.",
   credit_expired: "The credit was not used within its expiry period.",
 } as const;
 

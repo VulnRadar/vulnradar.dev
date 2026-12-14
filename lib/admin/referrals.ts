@@ -352,6 +352,7 @@ export async function applyReferralAction(input: {
             from: "pending_payout",
             to: "reversed",
             actor,
+            reason: "staff_reversed",
           }),
         );
         if (result !== "moved")
@@ -371,7 +372,10 @@ export async function applyReferralAction(input: {
             "Stripe is not configured, so paid credit cannot be taken back.",
         };
       }
-      const clawed = await clawBackReferral(stripe, referralId, { actor });
+      const clawed = await clawBackReferral(stripe, referralId, {
+        actor,
+        reason: "staff_reversed",
+      });
       if (clawed === null) return { ok: false, status: 409, error: CHANGED };
       return {
         ok: true,

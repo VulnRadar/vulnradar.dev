@@ -231,6 +231,7 @@ describe("applyReferralAction", () => {
       from: "pending_payout",
       to: "reversed",
       actor: { kind: "staff", userId: 1 },
+      reason: "staff_reversed",
     });
     expect(mockClawBack).not.toHaveBeenCalled();
     expect(getStripe).not.toHaveBeenCalled();
@@ -242,6 +243,7 @@ describe("applyReferralAction", () => {
     expect(mockClawBack).toHaveBeenCalledTimes(1);
     expect(mockClawBack).toHaveBeenCalledWith(stripe, 9, {
       actor: { kind: "staff", userId: 1 },
+      reason: "staff_reversed",
     });
     expect(mockTransition).not.toHaveBeenCalled();
     expect(out).toMatchObject({ ok: true });

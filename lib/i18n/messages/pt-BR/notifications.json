@@ -98,7 +98,7 @@
   },
   "referralReversed": {
     "title": "Crédito de indicação removido",
-    "message": "{amount} de crédito de indicação foram removidos {reason, select, disputed {porque o pagamento que o gerou foi contestado} other {porque o pagamento que o gerou foi reembolsado}}.",
+    "message": "{amount} de crédito de indicação foram removidos {reason, select, disputed {porque o pagamento que o gerou foi contestado} staff {depois que nossa equipe analisou a indicação} other {porque o pagamento que o gerou foi reembolsado}}.",
     "action": "Cobrança"
   }
 }

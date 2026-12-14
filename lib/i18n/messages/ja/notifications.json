@@ -98,7 +98,7 @@
   },
   "referralReversed": {
     "title": "紹介クレジットが取り消されました",
-    "message": "{reason, select, disputed {獲得の元になった支払いに異議が申し立てられたため} other {獲得の元になった支払いが返金されたため}}、{amount} の紹介クレジットが取り消されました。",
+    "message": "{reason, select, disputed {獲得の元になった支払いに異議が申し立てられたため} staff {担当チームが紹介を確認したため} other {獲得の元になった支払いが返金されたため}}、{amount} の紹介クレジットが取り消されました。",
     "action": "請求"
   }
 }

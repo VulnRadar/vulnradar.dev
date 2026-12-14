@@ -114,6 +114,7 @@
       "heading": "Empfehlungsguthaben entfernt",
       "lead": "Wir haben {amount} Empfehlungsguthaben von deinem Konto entfernt.",
       "reasonRefunded": "Die Zahlung, die es verdient hat, wurde erstattet.",
+      "reasonStaff": "Unser Team hat diese Empfehlung geprüft und das Guthaben entfernt.",
       "reasonDisputed": "Die Zahlung, die es verdient hat, wurde angefochten.",
       "note": "Entfernt wurde nur Guthaben, das du noch nicht ausgegeben hattest, dein Stand fällt also nie unter null."
     }

@@ -114,6 +114,7 @@
       "heading": "Crédito de referido retirado",
       "lead": "Quitamos {amount} de crédito de referido de tu cuenta.",
       "reasonRefunded": "El pago que lo generó fue reembolsado.",
+      "reasonStaff": "Nuestro equipo revisó este referido y quitó el crédito.",
       "reasonDisputed": "El pago que lo generó fue disputado.",
       "note": "Solo se quitó el crédito que no habías gastado, así que tu saldo nunca baja de cero."
     }

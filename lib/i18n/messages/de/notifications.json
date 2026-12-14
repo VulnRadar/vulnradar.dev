@@ -98,7 +98,7 @@
   },
   "referralReversed": {
     "title": "Empfehlungsguthaben entfernt",
-    "message": "{amount} Empfehlungsguthaben wurde entfernt, {reason, select, disputed {weil die Zahlung, die es eingebracht hat, angefochten wurde} other {weil die Zahlung, die es eingebracht hat, erstattet wurde}}.",
+    "message": "{amount} Empfehlungsguthaben wurde entfernt, {reason, select, disputed {weil die Zahlung, die es eingebracht hat, angefochten wurde} staff {nachdem unser Team die Empfehlung geprüft hat} other {weil die Zahlung, die es eingebracht hat, erstattet wurde}}.",
     "action": "Abrechnung"
   }
 }

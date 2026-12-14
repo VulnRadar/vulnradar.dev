@@ -224,6 +224,12 @@ function money(locale: Locale, cents: number): string {
   );
 }
 
+const REVERSED_WHY = {
+  refunded: "because the payment that earned it was refunded",
+  disputed: "because the payment that earned it was disputed",
+  staff: "after our team reviewed the referral",
+} as const;
+
 /** One pass, at most REFERRAL_MAIL_BATCH claims of each kind. */
 export async function runReferralMailPass(): Promise<ReferralMailStats> {
   const stats: ReferralMailStats = {
@@ -369,7 +375,9 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
         const locale = await resolveRecipientLocale({ userId: row.user_id });
         const reason = /dispute/i.test(row.reason ?? "")
           ? "disputed"
-          : "refunded";
+          : row.reason === "staff_reversed"
+            ? "staff"
+            : "refunded";
         await sendEmail({
           to: row.email,
           ...(await referralCreditReversedEmail(locale, {
@@ -382,7 +390,7 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
           userId: row.user_id,
           type: "referral_credit",
           title: "Referral credit removed",
-          message: `${money("en", row.amount_cents)} of referral credit was removed because the payment that earned it was ${reason}.`,
+          message: `${money("en", row.amount_cents)} of referral credit was removed ${REVERSED_WHY[reason]}.`,
           key: "referralReversed",
           params: { amount: money(locale, row.amount_cents), reason },
           actionLabel: "Billing",
