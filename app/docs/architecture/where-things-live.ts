@@ -161,6 +161,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Rate limit buckets, daily quotas and concurrent-scan slots.",
     doc: "/docs/rate-limits",
   },
+  "lib/referrals": {
+    what: "The referral program: codes, the ledger, payouts and its mail.",
+    doc: "/docs/billing#referrals",
+  },
   "lib/reports": {
     what: "SARIF, Markdown, CSV, PDF and compliance reports.",
     doc: "/docs/reports",
@@ -325,6 +329,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
   "components/public-scans": {
     what: "The public scans directory.",
     doc: "/docs/sharing",
+  },
+  "components/referrals": {
+    what: "The Referrals section in account settings and its entry lines.",
+    doc: "/docs/billing#referrals",
   },
   "components/repos": {
     what: "GitHub repository scans at /repos.",
