@@ -220,7 +220,8 @@ describe("mail in the recipient's language", () => {
     }
     expect(calls).toBeGreaterThan(60);
     expect(offenders).toEqual([]);
-  });
+    // Parses every .ts and .tsx file in app/ and lib/.
+  }, 60_000);
 
   it("never pins a message to English at the call site", () => {
     const offenders: string[] = [];
