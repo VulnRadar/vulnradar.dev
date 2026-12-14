@@ -38,10 +38,7 @@ const BROADCAST_ONLY: Partial<Record<NotificationType, string>> = {
  * An entry may only stay while nothing sends under it: the cluster that adds
  * the sender removes it here, which the last test below enforces.
  */
-const SENDER_BUILT_LATER: Partial<Record<NotificationType, string>> = {
-  referrals:
-    "referral-emails sends the daily referral sign-ups mail under email_referrals",
-};
+const SENDER_BUILT_LATER: Partial<Record<NotificationType, string>> = {};
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(join(process.cwd(), dir), {
