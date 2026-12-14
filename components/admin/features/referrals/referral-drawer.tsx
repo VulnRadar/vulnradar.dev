@@ -237,6 +237,7 @@ function DrawerBody({
               key={action}
               type="button"
               size="sm"
+              data-qa={`referral-${action}`}
               // One red button: the action that moves money. The others
               // still confirm, in red where they cannot be undone.
               variant={action === "reverse" ? "destructive" : "outline"}
