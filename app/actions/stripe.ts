@@ -9,9 +9,12 @@ import {
 } from "@/lib/billing/stripe-catalog";
 import {
   PRODUCTS,
+  getPlanById,
   getPlanFromProductId,
   type Product,
 } from "@/lib/billing/catalog";
+import { getOrCreateReferralTrialCoupon } from "@/lib/billing/referral-coupon";
+import { getSetting } from "@/lib/config/runtime-config";
 import { getAiCreditTier } from "@/lib/billing/ai-credit-catalog";
 import {
   creditAiCreditPurchase,
@@ -298,10 +301,30 @@ export async function createSubscription(
       // and the invoice-now path below would charge the card mid-trial. Leaving
       // trial_end out of the update is what keeps it.
       if (existingSubscription.status === "trialing") {
+        // The trial's referral coupon is a fixed amount for the plan it was
+        // made for and has not been spent yet, so the new plan gets its own
+        // (TR8): a yearly plan's amount would otherwise cover a cheaper
+        // monthly plan's whole first invoice.
+        const newPlan = getPlanById(planId);
+        const discounts =
+          existingSubscription.metadata?.referral_id && newPlan
+            ? [
+                {
+                  coupon: (
+                    await getOrCreateReferralTrialCoupon(
+                      stripe,
+                      newPlan,
+                      await getSetting("REFERRAL_DISCOUNT_PERCENT"),
+                    )
+                  ).couponId,
+                },
+              ]
+            : undefined;
         const updated = await stripe.subscriptions.update(
           existingSubscriptionId,
           {
             items,
+            ...(discounts && { discounts }),
             proration_behavior: "none",
             cancel_at_period_end: false,
             metadata,

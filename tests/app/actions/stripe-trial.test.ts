@@ -31,6 +31,14 @@ vi.mock("@/lib/billing/stripe-catalog", async (importOriginal) => ({
 vi.mock("@/lib/referrals/discount", () => ({
   referralDiscountFor: async () => null,
 }));
+const coupon = vi.hoisted(() => ({ trial: vi.fn() }));
+vi.mock("@/lib/billing/referral-coupon", () => ({
+  getOrCreateReferralTrialCoupon: coupon.trial,
+}));
+vi.mock("@/lib/config/runtime-config", () => ({
+  getSetting: async (key: string) =>
+    key === "REFERRAL_DISCOUNT_PERCENT" ? 20 : undefined,
+}));
 
 const trial = vi.hoisted(() => ({ setupTrial: vi.fn(), startTrial: vi.fn() }));
 vi.mock("@/lib/billing/trial-subscription", () => trial);
@@ -119,9 +127,33 @@ describe("createSubscription while trialing", () => {
       });
       expect(params).not.toHaveProperty("trial_end");
       expect(params).not.toHaveProperty("payment_behavior");
+      expect(params).not.toHaveProperty("discounts");
       expect(stripe.subscriptions.create).not.toHaveBeenCalled();
     },
   );
+
+  it("moves a referee's unspent trial coupon to the new plan's amount", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      ...trialingSubscription("elite_supporter_yearly", "year"),
+      metadata: { referral_id: "41" },
+    });
+    coupon.trial.mockResolvedValue({
+      couponId: "vr_referral_trial_core_supporter_100",
+      amountCents: 100,
+    });
+
+    await createSubscription("core_supporter_monthly");
+
+    expect(coupon.trial).toHaveBeenCalledWith(
+      stripe,
+      expect.objectContaining({ id: "core_supporter" }),
+      20,
+    );
+    expect(stripe.subscriptions.update.mock.calls[0][1]).toMatchObject({
+      discounts: [{ coupon: "vr_referral_trial_core_supporter_100" }],
+      proration_behavior: "none",
+    });
+  });
 });
 
 describe("trial actions", () => {
