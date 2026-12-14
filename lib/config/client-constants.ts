@@ -547,6 +547,14 @@ export const API = {
   CHECKOUT_VERIFY_SUBSCRIPTION: int("/checkout/verify-subscription"),
   SUBSCRIPTION_CANCEL: int("/billing/subscription/cancel"),
   SUBSCRIPTION_REACTIVATE: int("/billing/subscription/reactivate"),
+  /** The signed-in member's referral code, counts and amounts (GET), and
+   *  joining or leaving the program. 404 while the program is off. */
+  REFERRALS: int("/referrals"),
+  /** Admin > Referrals: the list and the totals (GET). */
+  ADMIN_REFERRALS: int("/admin/referrals"),
+  /** Admin > Referrals: reject, hold or release one referral, or disable a
+   *  code (POST). */
+  ADMIN_REFERRAL_ACTION: int("/admin/referrals/action"),
   BROWSER_SESSIONS: int("/browser/sessions"),
   BROWSER_SESSION_LOGS: int("/browser/sessions/logs"),
   VERSION: FROZEN.VERSION,
@@ -610,6 +618,10 @@ export const ROUTES = {
   LEGAL_PRIVACY: "/legal/privacy",
   LEGAL_DISCLAIMER: "/legal/disclaimer",
   LEGAL_ACCEPTABLE_USE: "/legal/acceptable-use",
+  /** The referral program terms, versioned apart from the main Terms. */
+  REFERRAL_TERMS: "/legal/referral-program",
+  /** A referral link is this base plus the member's code. */
+  REFERRAL_LINK: "/r",
   GDPR_REQUEST: "/legal/privacy#gdpr",
   CHANGELOG: "/changelog",
   DOCS: "/docs",

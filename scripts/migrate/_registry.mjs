@@ -230,6 +230,10 @@ export const VERSIONS = [
         "finding_translations",
         "lifecycle_emails",
         "mrr_snapshots",
+        "referral_click_days",
+        "referral_codes",
+        "referral_events",
+        "referrals",
       ]),
       tables: new Set([
         // AUDIT-013 migrate-01 / migrate-09: this list is no longer
@@ -288,6 +292,10 @@ export const VERSIONS = [
         "processed_stripe_events",
         "promoted_auto_tag_rules",
         "rate_limits",
+        "referral_click_days",
+        "referral_codes",
+        "referral_events",
+        "referrals",
         "scan_finding_feedback",
         "scan_history",
         "scan_history_teams",

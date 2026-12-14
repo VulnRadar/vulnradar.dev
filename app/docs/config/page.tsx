@@ -59,6 +59,7 @@ const SETTINGS_GROUP_IDS = [
   { id: "settings-seo", group: "SEO" },
   { id: "settings-features", group: "Features" },
   { id: "settings-billing", group: "Billing" },
+  { id: "settings-referrals", group: "Referrals" },
   { id: "settings-rate-limits", group: "Rate Limits" },
   { id: "settings-scanning", group: "Scanning" },
   { id: "settings-authentication", group: "Authentication" },

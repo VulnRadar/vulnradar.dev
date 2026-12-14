@@ -250,6 +250,12 @@ import {
   BILLING_EVENTS_SQL,
   MRR_SNAPSHOTS_SQL,
 } from "../../../lib/database/schema/05-billing-ledger.mjs";
+import {
+  REFERRAL_CLICK_DAYS_SQL,
+  REFERRAL_CODES_SQL,
+  REFERRAL_EVENTS_SQL,
+  REFERRALS_SQL,
+} from "../../../lib/database/schema/06-referrals.mjs";
 
 export const from = "2.0.0";
 export const to = "3.0.0";
@@ -970,7 +976,10 @@ export const upgrade = {
     "from billing_history. check_overrides: an admin's expiring per-check " +
     "override from the Engine Feedback panel. lifecycle_emails, the " +
     "send-once ledger for reminder and certificate mail, and " +
-    "backup_targets, the off-site backup destinations. Also CLEARS the " +
+    "backup_targets, the off-site backup destinations. The referral " +
+    "program: referral_codes, referral_click_days (a click count per code " +
+    "and day, nothing about the visitor), referrals and referral_events, " +
+    "plus the email_referrals preference. Also CLEARS the " +
     "stored Google sign-in data (google_id, google_email, google_name, " +
     "google_avatar_url) and marks every account whose only way in was " +
     "Google as google_removed; the clear is one-way, so a 3.9.1 binary on " +
@@ -1030,6 +1039,12 @@ export const upgrade = {
     { name: "lifecycle_emails", sql: LIFECYCLE_EMAILS_SQL },
     { name: "backup_targets", sql: BACKUP_TARGETS_SQL },
     { name: "finding_translations", sql: FINDING_TRANSLATIONS_SQL },
+    // The referral program (lib/database/schema/06-referrals.mjs). referrals
+    // before referral_events, which references it.
+    { name: "referral_codes", sql: REFERRAL_CODES_SQL },
+    { name: "referral_click_days", sql: REFERRAL_CLICK_DAYS_SQL },
+    { name: "referrals", sql: REFERRALS_SQL },
+    { name: "referral_events", sql: REFERRAL_EVENTS_SQL },
   ],
 
   addColumns: [
@@ -1772,6 +1787,12 @@ export const upgrade = {
     {
       table: "notification_preferences",
       column: "email_cert_expiry",
+      definition: "BOOLEAN NOT NULL DEFAULT true",
+    },
+    // The referral sign-ups mail category.
+    {
+      table: "notification_preferences",
+      column: "email_referrals",
       definition: "BOOLEAN NOT NULL DEFAULT true",
     },
     {
@@ -2598,12 +2619,12 @@ export const upgrade = {
       destructive: true,
     },
     // lifecycle_emails' inline CHECK only reaches a table created by this
-    // step; one created before 'google_removed' was a kind is widened here,
-    // as the boot path's VALUE_SET_CHECKS entry does.
+    // step; one created before 'google_removed' and the referral kinds were
+    // kinds is widened here, as the boot path's VALUE_SET_CHECKS entry does.
     {
-      sql: "ALTER TABLE lifecycle_emails DROP CONSTRAINT IF EXISTS lifecycle_emails_kind_check, ADD CONSTRAINT lifecycle_emails_kind_check CHECK (kind IN ('watch_reminder', 'dormant_note', 'cert_expiry', 'google_removed'))",
+      sql: "ALTER TABLE lifecycle_emails DROP CONSTRAINT IF EXISTS lifecycle_emails_kind_check, ADD CONSTRAINT lifecycle_emails_kind_check CHECK (kind IN ('watch_reminder', 'dormant_note', 'cert_expiry', 'google_removed', 'referral_welcome', 'referral_signups', 'referral_earned', 'referral_reversed'))",
       label:
-        "Widen lifecycle_emails_kind_check to allow kind = 'google_removed'",
+        "Widen lifecycle_emails_kind_check to allow 'google_removed' and the four referral kinds",
       destructive: false,
     },
     // The per-kind AI usage key replaces the one-row-per-window primary key
@@ -2717,7 +2738,10 @@ export const downgrade = {
     "the record of which reminder and certificate mail was sent " +
     "(lifecycle_emails), so a newer release sent again would repeat them, " +
     "every off-site backup target with its sealed credentials " +
-    "(backup_targets), the two email preferences for that mail, and each " +
+    "(backup_targets), the two email preferences for that mail, every " +
+    "referral code, click count, referral and referral event (referral_codes, " +
+    "referral_click_days, referrals, referral_events) with the email_referrals " +
+    "preference, so unpaid referral rewards are lost, and each " +
     "account's tour and getting-started state (users.ui_state). Also DELETES what kind of " +
     "actor wrote each audit row, its severity, non-user target, request " +
     "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
@@ -2758,6 +2782,11 @@ export const downgrade = {
     "check_overrides",
     "lifecycle_emails",
     "backup_targets",
+    // Children before parents: referral_events references referrals.
+    "referral_events",
+    "referrals",
+    "referral_click_days",
+    "referral_codes",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url
     // columns and user_ai_configs' ai_disabled column are NOT listed
@@ -2912,6 +2941,7 @@ export const downgrade = {
     { table: "email_2fa_codes", column: "purpose" },
     { table: "notification_preferences", column: "email_reminders" },
     { table: "notification_preferences", column: "email_cert_expiry" },
+    { table: "notification_preferences", column: "email_referrals" },
     { table: "users", column: "ui_state" },
   ],
 

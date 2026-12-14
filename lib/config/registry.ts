@@ -276,6 +276,16 @@ import {
   CONFIG_BILLING_VERIFY_CODE_EXPIRY_MINUTES,
   CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
   CONFIG_BILLING_STRIPE_WEBHOOK_LOOKUP_LIMIT,
+  CONFIG_REFERRALS_ENABLED,
+  CONFIG_REFERRAL_DISCOUNT_PERCENT,
+  CONFIG_REFERRAL_REWARD_PERCENT,
+  CONFIG_REFERRAL_HOLD_DAYS,
+  CONFIG_REFERRAL_ATTRIBUTION_DAYS,
+  CONFIG_REFERRAL_DISCOUNT_WINDOW_DAYS,
+  CONFIG_REFERRAL_MAX_REWARDS_PER_YEAR,
+  CONFIG_REFERRAL_LIFETIME_CAP_CENTS,
+  CONFIG_REFERRAL_CREDIT_EXPIRY_DAYS,
+  CONFIG_REFERRAL_SIGNUPS_PER_CODE_PER_DAY,
   CONFIG_BILLING_FREE_API_KEYS,
   CONFIG_BILLING_CORE_SUPPORTER_API_KEYS,
   CONFIG_BILLING_PRO_SUPPORTER_API_KEYS,
@@ -370,6 +380,7 @@ export type SettingGroup =
   | "SEO"
   | "Features"
   | "Billing"
+  | "Referrals"
   | "Rate Limits"
   | "Scanning"
   | "Authentication"
@@ -1716,6 +1727,111 @@ export const SETTINGS_REGISTRY = {
     help: "Max scans an elite supporter may have running at once. Kept modest even at the top tier -- this shares one process's resources with every other scan currently running, for every user.",
     min: -1,
     max: 1000,
+  },
+
+  // REFERRALS
+  //
+  // The program runs only while the compiled CONFIG_BILLING_ENABLED, the
+  // runtime BILLING_ENABLED and REFERRALS_ENABLED are all on
+  // (lib/referrals/program.ts). Edits are audited like every other setting.
+
+  REFERRALS_ENABLED: {
+    tier: "runtime",
+    type: "bool",
+    default: CONFIG_REFERRALS_ENABLED,
+    group: "Referrals",
+    label: "Referral program",
+    help: "Members can join, share a code, and earn credit when someone they referred pays. Needs billing on as well. Turning it off hides the program, makes referral links go to plain signup and stops the payout worker; rewards already earned stay as they are.",
+  },
+  REFERRAL_DISCOUNT_PERCENT: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_DISCOUNT_PERCENT,
+    group: "Referrals",
+    label: "Referee discount (%)",
+    help: "Taken off the first invoice of the new member's first paid plan, as a percent of that plan's monthly price. A yearly plan gets the same amount off, not the percent of the year, so a yearly signup never costs more than a monthly one. 0 gives no discount.",
+    min: 0,
+    max: 90,
+  },
+  REFERRAL_REWARD_PERCENT: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_REWARD_PERCENT,
+    group: "Referrals",
+    label: "Referrer reward (%)",
+    help: "Credit the referrer earns, as a percent of the new member's plan's monthly price, and never more than that member actually paid on the first invoice before tax. Paid as Stripe balance that only reduces the referrer's next subscription invoice. It has no cash value.",
+    min: 0,
+    max: 100,
+  },
+  REFERRAL_HOLD_DAYS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_HOLD_DAYS,
+    group: "Referrals",
+    label: "Days before a reward pays out",
+    help: "How long a reward waits after the new member's first payment. A refund or a dispute inside this window cancels the reward before any credit moves.",
+    min: 14,
+    max: 120,
+  },
+  REFERRAL_ATTRIBUTION_DAYS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_ATTRIBUTION_DAYS,
+    group: "Referrals",
+    label: "Referral link cookie (days)",
+    help: "How long the cookie a referral link sets is kept. It holds only the code. The first link clicked wins; a later link does not replace it.",
+    min: 1,
+    max: 90,
+  },
+  REFERRAL_DISCOUNT_WINDOW_DAYS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_DISCOUNT_WINDOW_DAYS,
+    group: "Referrals",
+    label: "Discount valid for (days after signup)",
+    help: "A referred account that has not paid within this many days of signing up loses the discount. The discount only ever applies to an account that has never paid.",
+    min: 7,
+    max: 365,
+  },
+  REFERRAL_MAX_REWARDS_PER_YEAR: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_MAX_REWARDS_PER_YEAR,
+    group: "Referrals",
+    label: "Rewards per referrer per year",
+    help: "Most rewards one referrer can earn in any rolling year. A referral over the cap is rejected as cap reached, and the new member keeps the discount. 0 pays no rewards at all.",
+    min: 0,
+    max: 100,
+  },
+  REFERRAL_LIFETIME_CAP_CENTS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_LIFETIME_CAP_CENTS,
+    group: "Referrals",
+    label: "Lifetime reward cap (cents)",
+    help: "Most credit one referrer can ever earn, in cents. A reward that would go over it is rejected as cap reached.",
+    min: 0,
+    max: 1000000,
+  },
+  REFERRAL_CREDIT_EXPIRY_DAYS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_CREDIT_EXPIRY_DAYS,
+    group: "Referrals",
+    label: "Unused credit expires after (days)",
+    help: "Credit still unspent this long after payout, with no subscription invoice in between, is removed. Never more than the reward and never more than the balance, so it can't leave a debt. The member's Referrals section shows the date.",
+    min: 30,
+    max: 1095,
+  },
+  REFERRAL_SIGNUPS_PER_CODE_PER_DAY: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_REFERRAL_SIGNUPS_PER_CODE_PER_DAY,
+    group: "Referrals",
+    label: "Sign-ups per code per day before review",
+    help: "More sign-ups than this on one code in a day puts the extra referrals on hold for staff review instead of rejecting them, since a post that goes viral looks the same as a script.",
+    min: 1,
+    max: 10000,
   },
 
   // RATE LIMITS

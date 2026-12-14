@@ -27,6 +27,7 @@ export const toc: TocItem[] = [
   { id: "settings-seo", label: "SEO settings", level: 2 },
   { id: "settings-features", label: "Features settings", level: 2 },
   { id: "settings-billing", label: "Billing settings", level: 2 },
+  { id: "settings-referrals", label: "Referrals settings", level: 2 },
   { id: "settings-rate-limits", label: "Rate Limits settings", level: 2 },
   { id: "settings-scanning", label: "Scanning settings", level: 2 },
   { id: "settings-authentication", label: "Authentication settings", level: 2 },

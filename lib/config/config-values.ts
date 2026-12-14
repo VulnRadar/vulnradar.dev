@@ -1717,6 +1717,20 @@ export const CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS = 24;
 // (lib/billing/stripe-webhook-setup.ts).
 export const CONFIG_BILLING_STRIPE_WEBHOOK_LOOKUP_LIMIT = 100;
 
+// REFERRAL PROGRAM (lib/referrals/program.ts reads these). Off until the
+// owner has run it end to end in Stripe test mode. Percentages are of the
+// referee plan's monthly price, whichever interval they buy.
+export const CONFIG_REFERRALS_ENABLED = false;
+export const CONFIG_REFERRAL_DISCOUNT_PERCENT = 50;
+export const CONFIG_REFERRAL_REWARD_PERCENT = 50;
+export const CONFIG_REFERRAL_HOLD_DAYS = 30;
+export const CONFIG_REFERRAL_ATTRIBUTION_DAYS = 30;
+export const CONFIG_REFERRAL_DISCOUNT_WINDOW_DAYS = 90;
+export const CONFIG_REFERRAL_MAX_REWARDS_PER_YEAR = 12;
+export const CONFIG_REFERRAL_LIFETIME_CAP_CENTS = 24000;
+export const CONFIG_REFERRAL_CREDIT_EXPIRY_DAYS = 365;
+export const CONFIG_REFERRAL_SIGNUPS_PER_CODE_PER_DAY = 20;
+
 // Per-resource plan limits. -1 means unlimited, 0 means the plan does not
 // include the resource at all. Mirrors lib/billing/catalog.ts's PLANS at
 // the moment these were split out into the registry; catalog.ts keeps its

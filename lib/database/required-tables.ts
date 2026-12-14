@@ -68,4 +68,11 @@ export const REQUIRED_TABLES = [
   // The cache of check text in the reader's language. Without it a finding
   // shown in another language is translated again on every view.
   "finding_translations",
+  // The referral program. Signup attribution, the Stripe webhook and the
+  // payout worker all write here, and account deletion forfeits unpaid
+  // rewards here, so without them a deletion fails and a reward is lost.
+  "referral_codes",
+  "referral_click_days",
+  "referrals",
+  "referral_events",
 ] as const;
