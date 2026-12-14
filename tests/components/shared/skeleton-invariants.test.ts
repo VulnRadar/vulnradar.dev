@@ -514,6 +514,74 @@ describe("a skeleton does not pulse through a reduced-motion setting", () => {
   });
 });
 
+/** Each `<SkeletonBlock ...>` opening tag in a source, to its closing `>`. */
+function skeletonBlockTags(src: string): string[] {
+  const out: string[] = [];
+  for (const m of src.matchAll(/<SkeletonBlock\b/g)) {
+    let depth = 0;
+    let i = m.index + 1;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (c === '"' || c === "'" || c === "`") i = src.indexOf(c, i + 1);
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    out.push(src.slice(m.index, i + 1));
+  }
+  return out;
+}
+
+/**
+ * A tag whose width or height prop sits beside a class that sizes the same
+ * axis. The prop is written inline, and an inline style beats every class, so
+ * the class (usually the responsive one) never applies. max-w and min-w are
+ * not overridden by an inline width and stay allowed.
+ */
+function sizeClash(tag: string): string | null {
+  const classes = [...tag.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)]
+    .flatMap((m) => (m[1] ?? m[2] ?? m[3]).split(/\s+/))
+    .map((t) => t.replace(/^.*:/, "").replace(/^!/, ""));
+  if (/\swidth=/.test(tag) && classes.some((t) => /^(w|size)-/.test(t)))
+    return "width";
+  if (/\sheight=/.test(tag) && classes.some((t) => /^(h|size)-/.test(t)))
+    return "height";
+  return null;
+}
+
+describe("a SkeletonBlock is sized by its prop or its class, not both", () => {
+  // Patched by hand three times in one wave: height={36} beside max-sm:h-11
+  // stayed 36px on a phone, and width={176} beside w-full stayed 176px.
+  it("reads the clash it is looking for", () => {
+    expect(
+      sizeClash('<SkeletonBlock height={32} className="h-11 w-24 sm:h-8" />'),
+    ).toBe("height");
+    expect(
+      sizeClash(
+        '<SkeletonBlock width={36} className="size-9 sm:w-[6.5rem]" />',
+      ),
+    ).toBe("width");
+    expect(
+      sizeClash('<SkeletonBlock width={210} className="h-7 sm:h-8" />'),
+    ).toBeNull();
+    expect(
+      sizeClash(
+        '<SkeletonBlock width={240} height={20} className="max-w-full" />',
+      ),
+    ).toBeNull();
+  });
+
+  it("no block in app/ or components/ has both", () => {
+    const offenders = [...walkTsx("app"), ...walkTsx("components")].flatMap(
+      (file) =>
+        skeletonBlockTags(code(file))
+          .filter((tag) => sizeClash(tag) !== null)
+          .map((tag) => `${file}: ${tag.replace(/\s+/g, " ")}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("the old shape library stays gone", () => {
   // SkeletonRows and SkeletonLines drew placeholders from guesses; every
   // surface, the admin console included, is built from
