@@ -234,16 +234,78 @@ export default function BillingDocsPage() {
           <DocsUiPath to="profile.billing" /> under &ldquo;Manage
           billing&rdquo;.
         </p>
+      </DocsSection>
+
+      <DocsSection id="free-trial" title="Free trial">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Where free trials are switched on, any paid plan can be tried first,
+          monthly or yearly. A card is required before the trial starts: it is
+          collected and checked through the same Stripe fields as a purchase,
+          and nothing is switched on until that check has passed. The trial runs
+          for the <InlineCode>TRIAL_DAYS</InlineCode> setting, 7 days as it
+          ships, with the full limits of the plan you picked. When it ends, the
+          subscription charges that plan&rsquo;s price to the card by itself.
+          You get an email and an in-app notice shortly before that happens,
+          whatever your marketing preferences say.
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Cancelling is free.</strong>{" "}
+            Cancel from <DocsUiPath to="profile.billing" /> at any point in the
+            trial and nothing is charged. You keep the plan until the trial
+            would have ended, then drop to free. The reminder&rsquo;s Cancel
+            link opens that page with the confirmation already showing, so you
+            sign in first and it is one click.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Switching plan keeps the end date.
+            </strong>{" "}
+            Moving to another plan during the trial does not start a new trial
+            or move the date the first charge happens.
+          </li>
+          <li>
+            <strong className="text-foreground">A removed card ends it.</strong>{" "}
+            If the card is gone when the trial ends, the subscription is
+            cancelled rather than left running unpaid.
+          </li>
+        </ul>
         <DocsCallout
           variant="info"
-          title="There is no free trial of a paid plan"
+          title="One trial per person, across all plans"
         >
           <p>
-            The free tier is the trial. It is not time-limited, it needs no
-            card, and it runs the same engine, so you can find out whether the
-            scanner is useful before any money changes hands.
+            You get one trial, ever. Whichever plan you trial, you cannot trial
+            it again or trial a different one. It is checked against the
+            account, its email address (normalised, so plus-addressing and dots
+            do not make a new one) and the card, and an earlier trial on an
+            account that was later deleted still counts. A refunded or disputed
+            first charge does not make you eligible again.
+          </p>
+          <p>
+            A trial is for an account that has never paid for {APP_NAME}:
+            verified, not disabled, not staff, with no gifted plan, and not on a
+            disposable email address. Someone who has paid before, then
+            cancelled, does not get a trial on the way back.
           </p>
         </DocsCallout>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          A referral discount and a trial can go together. The discount does not
+          get spent on the free trial: it comes off the first paid invoice once
+          the trial ends, as the{" "}
+          <Link href="/legal/referral-program" className={LINK}>
+            referral program terms
+          </Link>{" "}
+          say.
+        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          For operators, <InlineCode>TRIALS_ENABLED</InlineCode> turns trials on
+          and <InlineCode>TRIAL_DAYS</InlineCode> sets the length. Trials ship
+          off, and they do nothing unless billing is on as well: with billing
+          off there is nothing to trial and no trial controls render. The free
+          tier needs no card and is not time-limited, so it works as a trial of
+          the scanner whether or not paid trials are on.
+        </p>
       </DocsSection>
 
       <DocsSection id="credits" title="Credits">

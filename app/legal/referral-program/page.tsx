@@ -138,6 +138,7 @@ export default function ReferralProgramPage() {
             </>,
             "It applies only to the first paid subscription, and only to an account that has never paid before.",
             "It never applies to one-time credit purchases.",
+            "After a free trial, the discount comes off the first paid invoice, not the free trial invoice.",
           ]}
         />
       </LegalSection>
