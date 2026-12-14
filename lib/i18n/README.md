@@ -82,7 +82,9 @@ the comparisons):
 - **Changelog entries.**
 - **The comparison pages under `/alternatives`.**
 - **The legal texts** under `/legal`. The words of a legal document are one
-  reviewed English source.
+  reviewed English source. The /legal index, its layout and
+  `components/legal` are page chrome, not legal text, and are counted (they
+  sit in the baseline until translated).
 - **The social card renderer** (`app/_og`). A URL's head and image never
   change with the reader's language.
 - **The root error boundary** (`app/global-error.tsx`). It renders when the

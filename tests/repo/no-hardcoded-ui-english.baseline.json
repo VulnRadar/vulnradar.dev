@@ -7,6 +7,10 @@
     "count": 15,
     "reason": "the assets page was never in a 4.0 translation cluster"
   },
+  "app/legal/page.tsx": {
+    "count": 8,
+    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
+  },
   "components/assets/asset-row.tsx": {
     "count": 6,
     "reason": "the assets surface was never in a 4.0 translation cluster"

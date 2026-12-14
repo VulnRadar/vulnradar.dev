@@ -38,6 +38,16 @@ const BASELINE_FILE = path.join(
 
 type Entry = { count: number; reason: string };
 
+/**
+ * The legal texts stay English, their chrome does not: the /legal index and
+ * layout are page chrome like components/legal, so they are counted and sit
+ * in the baseline until they are translated.
+ */
+const COUNTED_INSIDE_EXCLUDED = new Set([
+  "app/legal/page.tsx",
+  "app/legal/layout.tsx",
+]);
+
 const EXCLUDED = [
   "app/admin/",
   "components/admin/",
@@ -137,6 +147,13 @@ function isToastCall(call: ts.CallExpression): boolean {
     ts.isIdentifier(callee.expression) &&
     callee.expression.text === "toast" &&
     TOAST_METHODS.has(callee.name.text)
+  );
+}
+
+export function isExcluded(file: string): boolean {
+  return (
+    !COUNTED_INSIDE_EXCLUDED.has(file) &&
+    EXCLUDED.some((prefix) => file.startsWith(prefix))
   );
 }
 
@@ -247,11 +264,18 @@ describe("countEnglish", () => {
   });
 });
 
+describe("what the ratchet leaves alone", () => {
+  it("skips the legal texts but counts the /legal index and layout", () => {
+    expect(isExcluded("app/legal/terms/page.tsx")).toBe(true);
+    expect(isExcluded("app/legal/page.tsx")).toBe(false);
+    expect(isExcluded("app/legal/layout.tsx")).toBe(false);
+    expect(isExcluded("app/docs/page.tsx")).toBe(true);
+  });
+});
+
 describe("hard-coded English on translated surfaces", () => {
   const counts = countByFile(["app", "components"], (src, file) =>
-    EXCLUDED.some((prefix) => file.startsWith(prefix))
-      ? 0
-      : countEnglish(src, file),
+    isExcluded(file) ? 0 : countEnglish(src, file),
   );
 
   const read = () =>
@@ -318,10 +342,8 @@ describe("hard-coded English on translated surfaces", () => {
   });
 
   it("keeps excluded surfaces out of the baseline", () => {
-    expect(
-      Object.keys(baseline).filter((file) =>
-        EXCLUDED.some((prefix) => file.startsWith(prefix)),
-      ),
-    ).toEqual([]);
+    expect(Object.keys(baseline).filter((file) => isExcluded(file))).toEqual(
+      [],
+    );
   });
 });
