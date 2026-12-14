@@ -573,9 +573,9 @@ const NOT_A_PAIR: Record<string, string> = {
   "components/admin/shared/panel-skeleton.tsx":
     "the admin shape table, checked panel by panel in admin-skeletons",
   "components/admin/ai-chats/conversation-skeleton.tsx":
-    "an admin route picture whose loaded twin is a dynamic transcript",
+    "the conversation picture, paired with the page in admin-skeletons",
   "components/admin/scans/scan-inspector-skeleton.tsx":
-    "an admin route picture whose loaded twin is a dynamic inspector",
+    "the scan inspector picture, paired with its panels in admin-skeletons",
   "components/admin/shared/skeleton.tsx":
     "the admin placeholder building blocks, as the primitives are for the app",
   "components/admin/shared/skeleton-parts.tsx":
