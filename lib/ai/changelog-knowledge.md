@@ -295,7 +295,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Wrench] **[IMPROVED]** **Dashboard, History and Scan Results Polish**
   A sweep of the signed-in pages. Bulk scans now show their queuing progress, which never appeared before. On phones, the scan form now explains why port scanning is unavailable when the real reason is a scan that signs in first, not an unverified domain. History's filters match every other list, the whole search box is clickable, and filters only appear once you have enough scans to need them. Every copy button now waits the same length of time before resetting and tells screen reader users that the copy worked. Search boxes no longer show two clear buttons at once, and several small labels are easier to read.
 - [Wrench] **[IMPROVED]** **Steadier Pages While They Load**
-  Several pages, including assets, public scans and repositories, jumped or changed shape when their content finished loading, because the placeholder shown while loading did not match the real layout. They now match. The same scan verdict reads Clean, Caution or Exploitable on every page, including the badge page, which said Safe and Unsafe. Closing a support ticket now asks first, because a closed ticket cannot be reopened. Dates on team invites, domains and repositories use the same format as the rest of the app.
+  Several pages jumped or changed shape when their content finished loading, because the placeholder shown while loading did not match the real layout. The placeholders for assets, repositories, hosts, credits, checkout, the dashboard, scan reports, pricing, public scans, shared links and the email preferences page are now drawn from the same rows, columns and line heights as the finished page, including the phone layout, so much less moves when the data arrives. Across the app and the admin panel, placeholders no longer pulse when your system asks for reduced motion, and each loading area is announced once to screen readers instead of twice. The same scan verdict reads Clean, Caution or Exploitable on every page, including the badge page, which said Safe and Unsafe. Closing a support ticket now asks first, because a closed ticket cannot be reopened. Dates on team invites, domains and repositories use the same format as the rest of the app.
 - [ShieldCheck] **[CHANGED]** **Anything That Changes Your Data Asks First**
   About thirty controls across the app and the staff panel did what they did the moment you clicked them. They now ask first, and say what will happen: making a scan public or listing it in the public directory, signing out one session, removing a trusted device, removing your profile picture, scanning a site again, stopping a scan in progress, changing a teammate's role, cancelling an invite, applying a status to every selected finding at once, and setting a finding back to Open, which is the one that also clears its note, assignee and due date. On the staff side the same now applies to failing stuck scans, unlisting somebody's report, closing a support ticket, pausing a blocking rule, renaming a team, replacing a site-wide notice, and every quota reset. Switches that simply flip back, like pausing a webhook, still act immediately. Changing a teammate's role, setting a status for every selected finding and renaming a team in the staff panel now ask in their own dialog, which names the change and waits for Save, rather than with a second confirmation after the choice.
 - [UserCog] **[FIXED]** **Your Settings Pages, Reviewed Screen by Screen**
@@ -2290,8 +2290,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Link previews for check pages, host reports and shared reports have a new look: the VulnRadar logo, the host or check name in large type, the site grade, and the same severity strip as the result page. Reports with no grade show no grade tile.
 - [Link2] **[IMPROVED]** **Clearer unavailable link card**
   A shared report link that is private, expired or revoked now unfurls a plain card that says so and shows nothing about the report.
-- [Server] **[ADMIN]** **Admin panels no longer jump while loading**
-  The loading placeholders for Backups, Updater, Revenue, Site Notifications, Staff, support tickets, contact messages, email logs, engine feedback, account history and the user detail panel now match the real panels, so nothing moves when the data arrives. Screen readers hear one 'Loading ...' status, and the pulse stops for people who ask for less motion.
+- [Server] **[ADMIN]** **Admin loading states match the loaded panels**
+  Every admin tab, the scan inspector and the AI conversation page now show a loading placeholder laid out as the same panels, in the same order, as the finished page, so far less moves when the data arrives. That includes Backups, Updater, Revenue, Site Notifications, Staff, support tickets, contact messages, email logs, engine feedback, account history and the user detail panel.
 - [Table2] **[ADMIN]** **Teams table Members column is right-aligned**
   The Members count in the admin Teams table now lines up on the right like the other numeric columns.
 - [Smartphone] **[ADMIN]** **Phone admin section picker shows the group**
@@ -2438,14 +2438,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Near the end of a trial (the last 48 hours by default) the dashboard says when it ends and what will be charged, with a button to the billing page. The billing page shows the end date, the card and the amount, and a Cancel trial button that asks first. You keep your plan until the trial ends and are not charged.
 - [BookOpen] **[CHANGED]** **Free trial documented**
   The billing docs now explain the free trial: any paid plan, a card up front, charged at the end unless you cancel, one trial per person, and how it combines with a referral discount. The referral terms say the discount comes off the first paid invoice after a trial.
-- [Layout] **[ADMIN]** **Admin loading states match the loaded panels**
-  Every admin tab, the scan inspector and the AI conversation page now show a loading placeholder laid out as the same panels, in the same order, as the finished page, so far less moves when the data arrives. Screen readers hear one loading message for the section, and the pulse stops when reduced motion is on.
 - [Users] **[FIXED]** **Referrals no longer shows its heading twice while loading**
   The Referrals tab drew its title and subtitle once from the page and once from its placeholder while waiting for data. It now draws them once.
-- [Layout] **[IMPROVED]** **Loading screens match their pages**
-  The placeholders shown while hosts, credits, checkout, the dashboard, scan reports, pricing, public scans, shared links and the email preferences page load are now drawn from the same rows, columns and line heights as the finished page, including the phone layout, so much less moves when the data arrives.
-- [Eye] **[ACCESSIBILITY]** **Loading states respect reduced motion**
-  Loading placeholders no longer pulse when your system asks for reduced motion, and each loading area is announced once to screen readers instead of twice.
 - [Languages] **[IMPROVED]** **Loading labels in six languages**
   The loading labels on the hosts, scan and public scans pages were English only. They are now also translated in German, Spanish, French, Japanese and Brazilian Portuguese.
 
@@ -4756,6 +4750,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 2070
+- **Total changes documented:** 2067
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

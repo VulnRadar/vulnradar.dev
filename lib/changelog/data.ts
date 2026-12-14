@@ -1044,7 +1044,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Wrench,
         label: "Steadier Pages While They Load",
-        desc: "Several pages, including assets, public scans and repositories, jumped or changed shape when their content finished loading, because the placeholder shown while loading did not match the real layout. They now match. The same scan verdict reads Clean, Caution or Exploitable on every page, including the badge page, which said Safe and Unsafe. Closing a support ticket now asks first, because a closed ticket cannot be reopened. Dates on team invites, domains and repositories use the same format as the rest of the app.",
+        desc: "Several pages jumped or changed shape when their content finished loading, because the placeholder shown while loading did not match the real layout. The placeholders for assets, repositories, hosts, credits, checkout, the dashboard, scan reports, pricing, public scans, shared links and the email preferences page are now drawn from the same rows, columns and line heights as the finished page, including the phone layout, so much less moves when the data arrives. Across the app and the admin panel, placeholders no longer pulse when your system asks for reduced motion, and each loading area is announced once to screen readers instead of twice. The same scan verdict reads Clean, Caution or Exploitable on every page, including the badge page, which said Safe and Unsafe. Closing a support ticket now asks first, because a closed ticket cannot be reopened. Dates on team invites, domains and repositories use the same format as the rest of the app.",
         category: "improved",
       },
       {
@@ -7053,8 +7053,8 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: Server,
-        label: "Admin panels no longer jump while loading",
-        desc: "The loading placeholders for Backups, Updater, Revenue, Site Notifications, Staff, support tickets, contact messages, email logs, engine feedback, account history and the user detail panel now match the real panels, so nothing moves when the data arrives. Screen readers hear one 'Loading ...' status, and the pulse stops for people who ask for less motion.",
+        label: "Admin loading states match the loaded panels",
+        desc: "Every admin tab, the scan inspector and the AI conversation page now show a loading placeholder laid out as the same panels, in the same order, as the finished page, so far less moves when the data arrives. That includes Backups, Updater, Revenue, Site Notifications, Staff, support tickets, contact messages, email logs, engine feedback, account history and the user detail panel.",
         category: "admin",
       },
       {
@@ -7498,28 +7498,10 @@ const CHANGELOG: Release[] = [
         category: "changed",
       },
       {
-        icon: Layout,
-        label: "Admin loading states match the loaded panels",
-        desc: "Every admin tab, the scan inspector and the AI conversation page now show a loading placeholder laid out as the same panels, in the same order, as the finished page, so far less moves when the data arrives. Screen readers hear one loading message for the section, and the pulse stops when reduced motion is on.",
-        category: "admin",
-      },
-      {
         icon: Users,
         label: "Referrals no longer shows its heading twice while loading",
         desc: "The Referrals tab drew its title and subtitle once from the page and once from its placeholder while waiting for data. It now draws them once.",
         category: "fixed",
-      },
-      {
-        icon: Layout,
-        label: "Loading screens match their pages",
-        desc: "The placeholders shown while hosts, credits, checkout, the dashboard, scan reports, pricing, public scans, shared links and the email preferences page load are now drawn from the same rows, columns and line heights as the finished page, including the phone layout, so much less moves when the data arrives.",
-        category: "improved",
-      },
-      {
-        icon: Eye,
-        label: "Loading states respect reduced motion",
-        desc: "Loading placeholders no longer pulse when your system asks for reduced motion, and each loading area is announced once to screen readers instead of twice.",
-        category: "accessibility",
       },
       {
         icon: Languages,
