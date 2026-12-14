@@ -164,6 +164,15 @@ export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
       { header: "plain", body: "rows", rows: 3 },
     ],
   },
+  // A bare heading, the nine-line totals table, then the referral list under
+  // its two filter rows. Neither card has a header of its own.
+  referrals: {
+    heading: true,
+    cards: [
+      { header: "none", body: "rows", rows: 9 },
+      { header: "none", filterRows: 2, body: "rows", rows: 6 },
+    ],
+  },
   settings: {
     cards: [{ filterRows: 1, body: "settings" }, { body: "none" }],
   },

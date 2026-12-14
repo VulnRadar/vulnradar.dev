@@ -250,6 +250,11 @@ const BillingOverviewManager = panel("billing-overview", () =>
     default: m.BillingOverviewManager,
   })),
 );
+const ReferralsManager = panel("referrals", () =>
+  import("@/components/admin/features/referrals/referrals-manager").then(
+    (m) => ({ default: m.ReferralsManager }),
+  ),
+);
 const ApiKeyVersionsManager = panel("api-key-versions", () =>
   import("@/components/admin/features/api-key-versions").then((m) => ({
     default: m.ApiKeyVersionsManager,
@@ -2021,6 +2026,7 @@ function AdminContent() {
               {activeTab === "email-logs" && <EmailLogsManager />}
               {activeTab === "engine-feedback" && <EngineFeedbackManager />}
               {activeTab === "billing-overview" && <BillingOverviewManager />}
+              {activeTab === "referrals" && <ReferralsManager />}
               {activeTab === "api-key-versions" && <ApiKeyVersionsManager />}
             </div>
           </div>

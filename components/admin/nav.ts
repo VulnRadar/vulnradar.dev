@@ -26,6 +26,7 @@ import {
   DatabaseBackup,
   DownloadCloud,
   Gauge,
+  Gift,
   Globe,
   History,
   KeyRound,
@@ -70,6 +71,7 @@ export const VALID_TABS = [
   "email-logs",
   "engine-feedback",
   "billing-overview",
+  "referrals",
   "api-key-versions",
 ] as const;
 
@@ -122,8 +124,8 @@ export interface AdminNavGroup {
  *   Messaging       Tell users something, unprompted. Only these three do:
  *                   API Versions is here because its one action is the
  *                   v3 sunset notice to the owners of the keys it lists.
- *   Billing         Money. Still one destination, but it is genuinely its own
- *                   job and nothing else belongs beside it.
+ *   Billing         Money: Revenue, and Referrals, the credit the referral
+ *                   program owes and pays.
  *   Configuration   Change how the system behaves. Both entries are
  *                   write-once-and-watch, not read-often.
  *
@@ -290,6 +292,14 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         key: "billing-overview",
         label: "Revenue",
         icon: Wallet,
+        permission: STAFF_PERMISSIONS.VIEW_BILLING_OVERVIEW,
+      },
+      {
+        // Readable with the Revenue grant; its actions need GRANT_CREDITS,
+        // which the panel checks before it enables a button.
+        key: "referrals",
+        label: "Referrals",
+        icon: Gift,
         permission: STAFF_PERMISSIONS.VIEW_BILLING_OVERVIEW,
       },
     ],

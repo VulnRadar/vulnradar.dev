@@ -64,6 +64,21 @@ describe("admin nav table", () => {
     );
   });
 
+  it("lists Referrals under Billing, after Revenue, on the Revenue grant", () => {
+    // Read with VIEW_BILLING_OVERVIEW; its actions need GRANT_CREDITS, which
+    // the route checks and the panel disables buttons for.
+    const billing = ADMIN_NAV_GROUPS.find((g) => g.label === "Billing")!;
+    expect(billing.items.map((i) => i.key)).toEqual([
+      "billing-overview",
+      "referrals",
+    ]);
+    const item = billing.items[1];
+    expect(item.label).toBe("Referrals");
+    expect(item.permission).toBe(STAFF_PERMISSIONS.VIEW_BILLING_OVERVIEW);
+    expect(canSeeAdminNavItem(item, "billing", hasStaffPermission)).toBe(true);
+    expect(canSeeAdminNavItem(item, "support", hasStaffPermission)).toBe(false);
+  });
+
   it("shows the Audit Log to ops as well as to the roles that read the whole log", () => {
     // ops holds VIEW_SYSTEM_EVENTS only, and the audit routes narrow what it
     // gets to system events (owner decision D4).
