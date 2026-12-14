@@ -1122,7 +1122,14 @@ export function UserDetailPanel({
       {/* Null for a role without VIEW_BILLING_OVERVIEW: the server leaves the
           amounts and payments out of the record. */}
       {!detailLoading && detail.billing && (
-        <BillingCard user={u} billing={detail.billing} />
+        <BillingCard
+          user={u}
+          billing={detail.billing}
+          canGrantTrial={hasStaffPermission(
+            callerRole,
+            STAFF_PERMISSIONS.GRANT_PREMIUM,
+          )}
+        />
       )}
 
       {/* Role + Badge management. Gated on the permissions these controls
