@@ -3,7 +3,8 @@
  * Every 15 minutes, which is far finer than the 30-day hold and the yearly
  * expiry need; it only sets how soon after the due time a credit lands.
  *
- * Nothing runs while the program is off (RF1) or Stripe is not configured,
+ * Nothing runs while billing is off or Stripe is not configured (switching
+ * REFERRALS_ENABLED off does not stop it: earned rewards still pay out),
  * and each step has its own catch, so a failing payout pass still lets the
  * mail go out.
  */
@@ -11,14 +12,14 @@ import { APP_NAME } from "@/lib/config/constants";
 import { getStripe } from "@/lib/billing/stripe";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { logError } from "@/lib/logging/log";
-import { isReferralProgramOn } from "@/lib/referrals/program";
+import { referralLedgerRuns } from "@/lib/referrals/program";
 import { runExpiryPass, runPayoutPass } from "@/lib/referrals/payout";
 import { runReferralMailPass } from "@/lib/referrals/mailer";
 
 export const REFERRAL_PASS_INTERVAL_MS = 15 * 60 * 1000;
 
 export async function runReferralPass(): Promise<void> {
-  if (!(await isReferralProgramOn())) return;
+  if (!(await referralLedgerRuns())) return;
   const stripe = getStripe();
   if (!stripe) return;
   const steps: Array<[string, () => Promise<unknown>]> = [

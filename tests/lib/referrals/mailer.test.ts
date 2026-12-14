@@ -26,9 +26,10 @@ vi.mock("@/lib/config/runtime-config", () => ({
   ),
 }));
 
-const program = vi.hoisted(() => ({ on: true }));
+const program = vi.hoisted(() => ({ on: true, ledger: true }));
 vi.mock("@/lib/referrals/program", () => ({
   isReferralProgramOn: vi.fn(async () => program.on),
+  referralLedgerRuns: vi.fn(async () => program.ledger),
 }));
 
 const mail = vi.hoisted(() => ({ configured: true }));
@@ -180,6 +181,7 @@ beforeEach(() => {
   settings.FEATURE_EMAIL_NOTIFICATIONS = true;
   settings.REFERRAL_DISCOUNT_PERCENT = 50;
   program.on = true;
+  program.ledger = true;
   mail.configured = true;
 });
 
@@ -360,13 +362,24 @@ describe("runReferralMailPass", () => {
     expect(stats.sent).toBe(0);
   });
 
-  it("writes nothing while the program is off", async () => {
+  it("writes nothing while billing is off", async () => {
     program.on = false;
+    program.ledger = false;
     serve(all());
 
     await runReferralMailPass();
 
     expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("with only the program switched off, still sends the earned and reversed mail but not the welcome or the sign-up note", async () => {
+    program.on = false;
+    serve(all());
+
+    await runReferralMailPass();
+
+    const kinds = claimWrites().map(([, params]) => (params as string[])[1]);
+    expect(kinds).toEqual(["referral_earned", "referral_reversed"]);
   });
 
   it("holds the optional note back, unclaimed, while the deployment turned optional mail off", async () => {

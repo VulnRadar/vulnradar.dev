@@ -14,6 +14,18 @@ export async function isReferralProgramOn(): Promise<boolean> {
   return s.BILLING_ENABLED && s.REFERRALS_ENABLED;
 }
 
+/**
+ * Whether the money side runs: conversion, payout, expiry, reversal and the
+ * earned and reversed mail. REFERRALS_ENABLED only gates the entry points, so
+ * switching the program off never strands a reward that was already earned
+ * (terms section 8). Billing, compiled and runtime, still has to be on.
+ */
+export async function referralLedgerRuns(): Promise<boolean> {
+  if (!BILLING_ENABLED) return false;
+  const s = await getSettings(["BILLING_ENABLED"]);
+  return s.BILLING_ENABLED;
+}
+
 export interface ReferralSettings {
   discountPercent: number;
   rewardPercent: number;

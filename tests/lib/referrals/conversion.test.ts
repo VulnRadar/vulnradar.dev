@@ -43,7 +43,7 @@ const settings = vi.hoisted(() => ({
   } as Record<string, number>,
 }));
 vi.mock("@/lib/referrals/program", () => ({
-  isReferralProgramOn: async () => settings.on,
+  referralLedgerRuns: async () => settings.on,
   readReferralSettings: async () => settings.values,
 }));
 
@@ -204,7 +204,7 @@ describe("firstPaidCents", () => {
 });
 
 describe("convertReferralForInvoice", () => {
-  it("does nothing while the program is off", async () => {
+  it("does nothing while billing is off", async () => {
     settings.on = false;
     await convert();
     expect(db.calls).toEqual([]);

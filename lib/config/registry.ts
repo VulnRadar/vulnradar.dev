@@ -1741,7 +1741,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_REFERRALS_ENABLED,
     group: "Referrals",
     label: "Referral program",
-    help: "Members can join, share a code, and earn credit when someone they referred pays. Needs billing on as well. Turning it off hides the program, makes referral links go to plain signup and stops the payout worker; rewards already earned stay as they are.",
+    help: "Members can join, share a code, and earn credit when someone they referred pays. Needs billing on as well. Turning it off hides the program and makes referral links go to plain signup. Referrals already recorded still convert, pay out, expire and reverse, and their earned and reversed mail still goes out.",
   },
   REFERRAL_DISCOUNT_PERCENT: {
     tier: "runtime",

@@ -27,6 +27,7 @@ vi.mock("@/lib/config/runtime-config", async () => {
 import {
   isReferralProgramOn,
   readReferralSettings,
+  referralLedgerRuns,
 } from "@/lib/referrals/program";
 
 beforeEach(() => {
@@ -54,6 +55,22 @@ describe("isReferralProgramOn", () => {
     stored.REFERRALS_ENABLED = true;
     compiled.BILLING_ENABLED = false;
     expect(await isReferralProgramOn()).toBe(false);
+  });
+});
+
+describe("referralLedgerRuns", () => {
+  it("runs with REFERRALS_ENABLED off, which is how it ships", async () => {
+    expect(await referralLedgerRuns()).toBe(true);
+  });
+
+  it("stops when the runtime billing switch is off", async () => {
+    stored.BILLING_ENABLED = false;
+    expect(await referralLedgerRuns()).toBe(false);
+  });
+
+  it("stops when the build has billing compiled out", async () => {
+    compiled.BILLING_ENABLED = false;
+    expect(await referralLedgerRuns()).toBe(false);
   });
 });
 

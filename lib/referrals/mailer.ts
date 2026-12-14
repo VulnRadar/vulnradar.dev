@@ -34,7 +34,7 @@ import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { createUserNotification } from "@/lib/notifications/user-notifications";
 import { CLAIM_SQL } from "@/lib/notifications/lifecycle-constants";
 import { logError } from "@/lib/logging/log";
-import { isReferralProgramOn } from "./program";
+import { isReferralProgramOn, referralLedgerRuns } from "./program";
 
 export const REFERRAL_MAIL_BATCH = 50;
 
@@ -234,7 +234,8 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
   };
   // Checked before any claim: turning mail on later must not find messages
   // already marked as sent.
-  if (!(await isReferralProgramOn()) || !isEmailConfigured()) return stats;
+  if (!(await referralLedgerRuns()) || !isEmailConfigured()) return stats;
+  const entryOpen = await isReferralProgramOn();
 
   const settings = await getSettings([
     "REFERRAL_DISCOUNT_PERCENT",
@@ -248,8 +249,10 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
     (example.priceInCents * settings.REFERRAL_DISCOUNT_PERCENT) / 100,
   );
   // A discount of nothing is not worth a welcome, and checkout gives none.
+  // The welcome and the sign-up note are entry mail: they stop with the
+  // program, while the earned and reversed mail below follows the ledger.
   const welcome =
-    discountCents > 0
+    entryOpen && discountCents > 0
       ? await pool.query<WelcomeRow>(WELCOME_SQL, [
           REFERRAL_MAIL_BATCH,
           settings.REFERRAL_DISCOUNT_WINDOW_DAYS,
@@ -284,7 +287,7 @@ export async function runReferralMailPass(): Promise<ReferralMailStats> {
 
   // The sign-up note is optional mail: the deployment switch and the
   // email_referrals preference both govern it, unlike the billing mail below.
-  if (await getSetting("FEATURE_EMAIL_NOTIFICATIONS")) {
+  if (entryOpen && (await getSetting("FEATURE_EMAIL_NOTIFICATIONS"))) {
     const signups = await pool.query<SignupsRow>(SIGNUPS_SQL, [
       REFERRAL_MAIL_BATCH,
     ]);

@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/referrals/program", () => ({
-  isReferralProgramOn: async () => state.on,
+  referralLedgerRuns: async () => state.on,
 }));
 vi.mock("@/lib/billing/stripe", () => ({ getStripe: () => state.stripe }));
 
@@ -58,7 +58,7 @@ describe("runReferralPass", () => {
     expect(passes.runPayoutPass).toHaveBeenCalledWith(state.stripe);
   });
 
-  it("does nothing while the program is off", async () => {
+  it("does nothing while billing is off", async () => {
     state.on = false;
     await runReferralPass();
     expect(state.order).toEqual([]);

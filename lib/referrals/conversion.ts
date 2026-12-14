@@ -27,7 +27,7 @@ import {
 } from "@/lib/referrals/ledger";
 import type { ReferralReason } from "@/lib/referrals/states";
 import {
-  isReferralProgramOn,
+  referralLedgerRuns,
   readReferralSettings,
 } from "@/lib/referrals/program";
 
@@ -161,8 +161,8 @@ async function sharesVerifiedDomain(
 }
 
 /**
- * Convert the paying referee's referral. Does nothing while the program is
- * off, for an invoice that charged nothing, or for one that is not a
+ * Convert the paying referee's referral. Does nothing while billing is off
+ * (REFERRALS_ENABLED does not stop a referral already recorded), for an invoice that charged nothing, or for one that is not a
  * subscription's (a credit purchase is a PaymentIntent and never reaches here).
  */
 export async function convertReferralForInvoice(
@@ -176,7 +176,7 @@ export async function convertReferralForInvoice(
       : (invoice.customer?.id ?? null);
   const subscriptionId = invoiceSubscriptionId(invoice);
   if (!customerId || !subscriptionId || invoice.amount_paid <= 0) return;
-  if (!(await isReferralProgramOn())) return;
+  if (!(await referralLedgerRuns())) return;
 
   const { rows } = await pool.query<Candidate>(
     `SELECT r.id::int AS id, r.referrer_user_id, r.referee_user_id,
