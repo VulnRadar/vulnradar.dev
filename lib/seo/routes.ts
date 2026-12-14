@@ -12,6 +12,7 @@ import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { DOCS_LAST_MODIFIED } from "@/lib/docs/last-modified.generated";
 import { pageDate } from "@/lib/seo/page-dates";
 import { TERMS_UPDATED_AT } from "@/lib/config/constants";
+import { REFERRAL_TERMS_DATE } from "@/lib/referrals/states";
 import { CHANGELOG } from "@/lib/changelog/data";
 import { releaseIsoDate } from "@/components/changelog/release-meta";
 import {
@@ -90,6 +91,8 @@ export const STATIC_PUBLIC_ROUTES: readonly PublicRoute[] = [
     "/legal/accessibility",
     "/legal/dmca",
   ].map((path) => ({ path, lastModified: TERMS_UPDATED_AT })),
+  // Its own date and version: the main Terms date forces re-acceptance.
+  { path: "/legal/referral-program", lastModified: REFERRAL_TERMS_DATE },
 ];
 
 // Generated SEO routes. Built from the exact same loaders the pages use, so

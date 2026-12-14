@@ -437,6 +437,32 @@ export default function BillingDocsPage() {
         </DocsCallout>
       </DocsSection>
 
+      <DocsSection id="referrals" title="Referrals">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          A member can share a referral code. The person who signs up with it
+          gets a discount on their first paid plan, and the member gets billing
+          credit once that payment has stood for a while without being refunded
+          or disputed. The credit comes off the member&rsquo;s next subscription
+          invoice, has no cash value, and never pays for the one-time credit
+          purchases above. The amounts, the limits and what does not qualify are
+          in the{" "}
+          <Link href="/legal/referral-program" className={LINK}>
+            referral program terms
+          </Link>
+          , which carry their own version and date.
+        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          For operators, every number is a setting in the{" "}
+          <Link href="/docs/config#settings-referrals" className={LINK}>
+            Referrals group
+          </Link>
+          , and <InlineCode>REFERRALS_ENABLED</InlineCode> turns the program on.
+          It ships off, and it does nothing unless billing is on as well: with
+          billing off, no referral page renders and a referral link goes to
+          plain sign-up.
+        </p>
+      </DocsSection>
+
       <DocsSection id="self-hosted" title="Self-hosted instances">
         <p className="text-sm leading-relaxed text-muted-foreground">
           Billing is a feature of the hosted service, not a requirement of the

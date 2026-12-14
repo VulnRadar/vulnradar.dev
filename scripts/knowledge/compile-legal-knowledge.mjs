@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Compile the legal pages (Terms, Privacy, Acceptable Use, Disclaimer,
-// DMCA, Accessibility) into a single knowledge file the assistant
+// DMCA, Accessibility, Referral Program) into a single knowledge file the assistant
 // searches on demand with its search_knowledge tool.
 //
 // Why a build step: the legal pages live in `app/legal/*/page.tsx` as
@@ -43,6 +43,13 @@ const PAGES = [
     slug: "accessibility",
     label: "Accessibility Statement",
     route: "/legal/accessibility",
+  },
+  {
+    slug: "referral-program",
+    label: "Referral Program Terms",
+    route: "/legal/referral-program",
+    // Its own version and date, never the Terms date.
+    dateFrom: "referral",
   },
 ];
 
@@ -88,6 +95,15 @@ const RETENTION_BINDINGS = {
   auditLogDays: "CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
   systemEventDays: "CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
   errorLogDays: "CONFIG_CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
+  // The referral program terms page (app/legal/referral-program/page.tsx).
+  discountPercent: "CONFIG_REFERRAL_DISCOUNT_PERCENT",
+  rewardPercent: "CONFIG_REFERRAL_REWARD_PERCENT",
+  holdDays: "CONFIG_REFERRAL_HOLD_DAYS",
+  attributionDays: "CONFIG_REFERRAL_ATTRIBUTION_DAYS",
+  discountWindowDays: "CONFIG_REFERRAL_DISCOUNT_WINDOW_DAYS",
+  maxRewardsPerYear: "CONFIG_REFERRAL_MAX_REWARDS_PER_YEAR",
+  creditExpiryDays: "CONFIG_REFERRAL_CREDIT_EXPIRY_DAYS",
+  lifetimeCapCents: "CONFIG_REFERRAL_LIFETIME_CAP_CENTS",
 };
 
 /** Shipped defaults for RETENTION_BINDINGS, resolved once from config-values.ts. */
@@ -112,10 +128,45 @@ function readRetentionDefaults() {
 
 const RETENTION_DEFAULTS = readRetentionDefaults();
 
+function usd(cents) {
+  const dollars = cents / 100;
+  return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
+}
+
+/**
+ * The referral page's money bindings, which the page computes from the plan
+ * catalog and the referral defaults: "Core $2.50, Pro $5, Elite $10" at a
+ * percent of each paid plan's monthly price, and the lifetime cap in dollars.
+ */
+function readReferralAmounts() {
+  const catalogPath = join(ROOT, "lib", "billing", "catalog.ts");
+  if (!existsSync(catalogPath) || !RETENTION_DEFAULTS.discountPercent)
+    return {};
+  const plans = [
+    ...readFileSync(catalogPath, "utf8").matchAll(
+      /name:\s*"([^"]+) Supporter",[\s\S]*?priceInCents:\s*(\d+),/g,
+    ),
+  ];
+  const at = (percent) =>
+    plans
+      .map(
+        ([, name, cents]) => `${name} ${usd((Number(cents) * percent) / 100)}`,
+      )
+      .join(", ");
+  return {
+    discountAmounts: at(Number(RETENTION_DEFAULTS.discountPercent)),
+    rewardAmounts: at(Number(RETENTION_DEFAULTS.rewardPercent)),
+    lifetimeCap: usd(Number(RETENTION_DEFAULTS.lifetimeCapCents)),
+  };
+}
+
+const REFERRAL_AMOUNTS = readReferralAmounts();
+
 function substituteBareExpressions(s) {
   return s.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (full, name) => {
     if (name in STATIC_SUBSTITUTIONS) return STATIC_SUBSTITUTIONS[name];
     if (name in RETENTION_DEFAULTS) return RETENTION_DEFAULTS[name];
+    if (name in REFERRAL_AMOUNTS) return REFERRAL_AMOUNTS[name];
     return full;
   });
 }
@@ -309,8 +360,18 @@ function readTermsUpdatedAt() {
   return m ? m[1] : null;
 }
 
+function readReferralTermsDate() {
+  const statesPath = join(ROOT, "lib", "referrals", "states.ts");
+  if (!existsSync(statesPath)) return null;
+  const m = readFileSync(statesPath, "utf8").match(
+    /REFERRAL_TERMS_DATE\s*=\s*"([^"]+)"/,
+  );
+  return m ? m[1] : null;
+}
+
 function build() {
   const lastUpdated = readTermsUpdatedAt();
+  const referralDate = readReferralTermsDate();
   const rendered = [];
   let totalSections = 0;
 
@@ -338,7 +399,13 @@ function build() {
       process.exit(1);
     }
     totalSections += sections.length;
-    rendered.push(renderPage(page, lastUpdated, sections));
+    rendered.push(
+      renderPage(
+        page,
+        page.dateFrom === "referral" ? referralDate : lastUpdated,
+        sections,
+      ),
+    );
   }
 
   const out = [

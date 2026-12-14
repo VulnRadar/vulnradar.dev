@@ -18,6 +18,7 @@ import {
 } from "@/lib/seo/routes";
 import { APP_NAME, APP_URL, TERMS_UPDATED_AT } from "@/lib/config/constants";
 import { pageDate } from "@/lib/seo/page-dates";
+import { REFERRAL_TERMS_DATE } from "@/lib/referrals/states";
 import { getAllChecks, SEO_CATEGORIES } from "@/lib/seo/checks-content";
 import { getAllAlternatives } from "@/lib/seo/alternatives";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
@@ -306,6 +307,7 @@ describe("sitemap lastmod", () => {
     if (path.startsWith("/checks/category/")) return pageDate(path);
     if (path.startsWith("/checks/")) return pageDate(path.slice(8));
     if (path.startsWith("/alternatives/")) return pageDate(path);
+    if (path === "/legal/referral-program") return REFERRAL_TERMS_DATE;
     if (path.startsWith("/legal")) return TERMS_UPDATED_AT;
     if (path.startsWith("/docs")) return "2026-03-04";
     return undefined;

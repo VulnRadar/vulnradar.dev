@@ -24,7 +24,7 @@ describe("LegalNav", () => {
     for (const page of LEGAL_NAV_PAGES) {
       expect(html).toContain(`href="${page.href}"`);
     }
-    expect(LEGAL_NAV_PAGES).toHaveLength(6);
+    expect(LEGAL_NAV_PAGES).toHaveLength(7);
   });
 
   it("marks the current document and gives every tab a 44px row", () => {

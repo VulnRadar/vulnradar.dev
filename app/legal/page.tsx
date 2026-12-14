@@ -42,6 +42,12 @@ const legalPages = [
     description:
       "How to file a copyright notice or a counter-notification, and where it goes.",
   },
+  {
+    href: "/legal/referral-program",
+    title: "Referral Program Terms",
+    description:
+      "Who can join, how a referral is counted, what each side gets and when, and when credit is taken back. Versioned and dated on its own.",
+  },
 ];
 
 export default async function LegalIndexPage() {
@@ -67,8 +73,10 @@ export default async function LegalIndexPage() {
           Legal
         </h1>
         <p className="max-w-prose text-sm text-muted-foreground">
-          The documents that govern using {APP_NAME}. All six were last revised{" "}
-          <time dateTime={termsUpdatedAt}>{lastUpdatedDisplay}</time>.
+          The documents that govern using {APP_NAME}. The first six were last
+          revised <time dateTime={termsUpdatedAt}>{lastUpdatedDisplay}</time>.
+          The referral program terms are separate, with their own version and
+          date.
         </p>
         <LegalLanguageNotice className="mt-5" />
       </div>

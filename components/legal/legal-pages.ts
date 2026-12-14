@@ -5,6 +5,7 @@ import {
   FileText,
   Accessibility,
   Copyright,
+  Gift,
   type LucideIcon,
 } from "lucide-react";
 
@@ -57,5 +58,11 @@ export const LEGAL_NAV_PAGES: readonly LegalNavPage[] = [
     label: "DMCA Policy",
     shortLabel: "DMCA",
     icon: Copyright,
+  },
+  {
+    href: "/legal/referral-program",
+    label: "Referral Program",
+    shortLabel: "Referrals",
+    icon: Gift,
   },
 ];
