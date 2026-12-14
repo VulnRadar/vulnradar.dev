@@ -410,5 +410,16 @@
     "title": "Entwicklerfunktionen sind ausgeschaltet",
     "body": "API-Schlüssel, Webhooks und geplante Scans sind auf dieser Installation alle deaktiviert, hier gibt es also nichts einzurichten."
   },
-  "alsoInHeading": "Ebenfalls unter Entwickler"
+  "alsoInHeading": "Ebenfalls unter Entwickler",
+  "alsoIn": {
+    "webhooksLabel": "Webhooks und Benachrichtigungen",
+    "webhooksNote": "Schick fertige Scans an Discord, Slack, Teams oder einen beliebigen Endpunkt.",
+    "schedulesLabel": "Geplante Scans",
+    "schedulesNote": "Scanne eine URL nach einem Zeitplan deiner Wahl erneut.",
+    "webhooksCount": "{count, plural, =0 {Noch keine Webhooks} one {# Webhook} other {# Webhooks}}",
+    "webhooksCountPaused": "{count, plural, one {# Webhook} other {# Webhooks}}, {paused} pausiert",
+    "schedulesCount": "{count, plural, =0 {Noch keine Zeitpläne} one {# Zeitplan} other {# Zeitpläne}}",
+    "schedulesCountPaused": "{count, plural, one {# Zeitplan} other {# Zeitpläne}}, {paused} pausiert",
+    "copyKeyFailed": "Automatisches Kopieren war nicht möglich. Markiere den Text des Schlüssels und kopiere ihn von Hand."
+  }
 }

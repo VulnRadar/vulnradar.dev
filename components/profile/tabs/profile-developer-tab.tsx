@@ -18,7 +18,6 @@ import {
   ROUTES,
   type ApiKeyScope,
 } from "@/lib/config/client-constants";
-import { pluralize } from "@/lib/ui/plural";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import {
@@ -51,43 +50,51 @@ const UNLIMITED_API_KEYS = -1;
 
 type MovedFeature = "webhooks" | "schedules";
 
+// The label, the note and the count line are alsoIn.<feature>Label, Note and
+// Count in profileDeveloper.json.
 const PAGE_LINKS: Array<{
   href: string;
-  label: string;
-  note: string;
   icon: LucideIcon;
   feature: MovedFeature;
-  /** Where the list lives, the key it sits under, and the noun for a count. */
-  list: { url: string; key: string; noun: string };
+  /** Where the list lives and the key it sits under. */
+  list: { url: string; key: string };
 }> = [
   {
     href: ROUTES.ALERTS,
-    label: "Webhooks and alerts",
-    note: "Post finished scans to Discord, Slack, Teams or any endpoint.",
     icon: Webhook,
     feature: "webhooks",
-    list: { url: API.WEBHOOKS, key: "webhooks", noun: "webhook" },
+    list: { url: API.WEBHOOKS, key: "webhooks" },
   },
   {
     href: ROUTES.SCHEDULES,
-    label: "Scheduled scans",
-    note: "Re-scan a URL on a timetable you pick.",
     icon: CalendarClock,
     feature: "schedules",
-    list: { url: API.SCHEDULES, key: "schedules", noun: "schedule" },
+    list: { url: API.SCHEDULES, key: "schedules" },
   },
 ];
 
-/** "2 webhooks, 1 paused" from a list of rows that carry `active`. */
+type MovedCount = { total: number; paused: number };
+
+/** How many of a list's rows are on it and how many of those are paused. */
+export function countMoved(rows: Array<{ active?: boolean }>): MovedCount {
+  return {
+    total: rows.length,
+    paused: rows.filter((r) => r.active === false).length,
+  };
+}
+
+/** "2 webhooks, 1 paused", in the reader's language. */
 export function describeMovedCount(
-  rows: Array<{ active?: boolean }>,
-  noun: string,
+  { total, paused }: MovedCount,
+  feature: MovedFeature,
+  t: (key: string, values: { count: number; paused: number }) => string,
 ): string {
-  if (rows.length === 0) return `No ${noun}s yet`;
-  const paused = rows.filter((r) => r.active === false).length;
-  return paused > 0
-    ? `${pluralize(rows.length, noun)}, ${paused} paused`
-    : pluralize(rows.length, noun);
+  return t(
+    paused > 0 && total > 0
+      ? `alsoIn.${feature}CountPaused`
+      : `alsoIn.${feature}Count`,
+    { count: total, paused },
+  );
 }
 
 export function ProfileDeveloperTab({
@@ -130,7 +137,7 @@ export function ProfileDeveloperTab({
   // their pages. Read-only, and only for a feature that is on. A failed read
   // drops the count and keeps the row: the link still works.
   const [movedCounts, setMovedCounts] = useState<
-    Partial<Record<MovedFeature, string>>
+    Partial<Record<MovedFeature, MovedCount>>
   >({});
   const linkFeatures = pageLinks.map((l) => l.feature).join(",");
   useEffect(() => {
@@ -147,7 +154,7 @@ export function ProfileDeveloperTab({
           if (cancelled || !Array.isArray(rows)) return;
           setMovedCounts((prev) => ({
             ...prev,
-            [link.feature]: describeMovedCount(rows, link.list.noun),
+            [link.feature]: countMoved(rows),
           }));
         })
         .catch(() => {});
@@ -348,9 +355,7 @@ export function ProfileDeveloperTab({
     if (!newlyCreatedKey) return;
     const ok = await copyKeyText(newlyCreatedKey);
     if (!ok) {
-      setError(
-        "Could not copy automatically. Select the key text and copy it manually.",
-      );
+      setError(devT("alsoIn.copyKeyFailed"));
     }
   }
 
@@ -358,7 +363,7 @@ export function ProfileDeveloperTab({
   // isn't a date at all, so it stays a local wrapper around the shared
   // formatter rather than something formatDate itself should special-case.
   function formatDate(dateStr: string | null) {
-    if (!dateStr) return "Never";
+    if (!dateStr) return devT("schedules.never");
     return formatAbsoluteDate(dateStr);
   }
 
@@ -423,7 +428,7 @@ export function ProfileDeveloperTab({
             {devT("alsoInHeading")}
           </h2>
           <ul className="m-0 list-none divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card p-0">
-            {pageLinks.map(({ href, label, note, icon: Icon, feature }) => (
+            {pageLinks.map(({ href, icon: Icon, feature }) => (
               <li key={href}>
                 <Link
                   href={href}
@@ -435,10 +440,16 @@ export function ProfileDeveloperTab({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-foreground">
-                      {label}
+                      {devT(`alsoIn.${feature}Label`)}
                     </span>
                     <span className="block text-[13px] text-muted-foreground">
-                      {movedCounts[feature] ?? note}
+                      {movedCounts[feature]
+                        ? describeMovedCount(
+                            movedCounts[feature],
+                            feature,
+                            devT,
+                          )
+                        : devT(`alsoIn.${feature}Note`)}
                     </span>
                   </span>
                   <ChevronRight

@@ -410,5 +410,16 @@
     "title": "Developer features are turned off",
     "body": "API keys, webhooks and scheduled scans are all disabled on this deployment, so there is nothing to configure here."
   },
-  "alsoInHeading": "Also in Developer"
+  "alsoInHeading": "Also in Developer",
+  "alsoIn": {
+    "webhooksLabel": "Webhooks and alerts",
+    "webhooksNote": "Post finished scans to Discord, Slack, Teams or any endpoint.",
+    "schedulesLabel": "Scheduled scans",
+    "schedulesNote": "Re-scan a URL on a timetable you pick.",
+    "webhooksCount": "{count, plural, =0 {No webhooks yet} one {# webhook} other {# webhooks}}",
+    "webhooksCountPaused": "{count, plural, one {# webhook} other {# webhooks}}, {paused} paused",
+    "schedulesCount": "{count, plural, =0 {No schedules yet} one {# schedule} other {# schedules}}",
+    "schedulesCountPaused": "{count, plural, one {# schedule} other {# schedules}}, {paused} paused",
+    "copyKeyFailed": "Could not copy automatically. Select the key text and copy it manually."
+  }
 }

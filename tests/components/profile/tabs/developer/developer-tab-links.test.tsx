@@ -12,10 +12,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The shared components read their words from the provider; no provider here,
 // so the hooks answer from the English catalog.
 vi.mock("next-intl", async (importOriginal) =>
-  (await import("../../../shared/_intl")).englishIntl(await importOriginal()),
+  (await import("../../../../_helpers/intl-hooks")).intlHooks(
+    await importOriginal(),
+  ),
 );
 
 import { render, screen } from "@testing-library/react";
+import { createTranslator } from "next-intl";
+import { setIntlLocale } from "../../../../_helpers/intl-hooks";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -43,6 +48,7 @@ vi.mock("@/components/profile/tabs/developer/api-keys-section", () => ({
 
 import {
   ProfileDeveloperTab,
+  countMoved,
   describeMovedCount,
 } from "@/components/profile/tabs/profile-developer-tab";
 
@@ -136,14 +142,54 @@ describe("the Developer tab", () => {
   });
 });
 
+const rowsOf = (...active: boolean[]) => active.map((a) => ({ active: a }));
+function translator(locale: "en" | "de") {
+  return createTranslator({
+    locale,
+    messages: CATALOG[locale],
+    namespace: "profileDeveloper",
+  }) as unknown as Parameters<typeof describeMovedCount>[2];
+}
+
 describe("describeMovedCount", () => {
   it("says none, a plain count, or a count with the paused ones", () => {
-    expect(describeMovedCount([], "webhook")).toBe("No webhooks yet");
-    expect(describeMovedCount([{ active: true }], "schedule")).toBe(
+    const t = translator("en");
+    expect(describeMovedCount(countMoved([]), "webhooks", t)).toBe(
+      "No webhooks yet",
+    );
+    expect(describeMovedCount(countMoved(rowsOf(true)), "schedules", t)).toBe(
       "1 schedule",
     );
     expect(
-      describeMovedCount([{ active: true }, { active: false }], "webhook"),
+      describeMovedCount(countMoved(rowsOf(true, false)), "webhooks", t),
     ).toBe("2 webhooks, 1 paused");
+  });
+
+  it("says it in the reader's language", () => {
+    const t = translator("de");
+    expect(describeMovedCount(countMoved([]), "webhooks", t)).toBe(
+      "Noch keine Webhooks",
+    );
+    expect(
+      describeMovedCount(countMoved(rowsOf(true, false)), "schedules", t),
+    ).toBe("2 Zeitpläne, 1 pausiert");
+  });
+});
+
+describe("the Developer tab in German", () => {
+  it("translates the rows under the Also in Developer heading", async () => {
+    setIntlLocale("de");
+    try {
+      mount();
+      expect(
+        await screen.findByRole("link", {
+          name: /Webhooks und Benachrichtigungen/,
+        }),
+      ).toBeTruthy();
+      expect(screen.queryByText("Webhooks and alerts")).toBeNull();
+      expect(screen.queryByText("Scheduled scans")).toBeNull();
+    } finally {
+      setIntlLocale("en");
+    }
   });
 });

@@ -410,5 +410,16 @@
     "title": "開発者向け機能は無効です",
     "body": "このデプロイでは API キー、Webhook、スケジュールスキャンがすべて無効になっているため、ここで設定できることはありません。"
   },
-  "alsoInHeading": "開発者のその他の項目"
+  "alsoInHeading": "開発者のその他の項目",
+  "alsoIn": {
+    "webhooksLabel": "Webhookとアラート",
+    "webhooksNote": "完了したスキャンをDiscord、Slack、Teams、または任意のエンドポイントに送ります。",
+    "schedulesLabel": "定期スキャン",
+    "schedulesNote": "URLを好きなスケジュールで再スキャンします。",
+    "webhooksCount": "{count, plural, =0 {Webhookはまだありません} other {Webhook #件}}",
+    "webhooksCountPaused": "Webhook {count}件、一時停止中は{paused}件",
+    "schedulesCount": "{count, plural, =0 {スケジュールはまだありません} other {スケジュール #件}}",
+    "schedulesCountPaused": "スケジュール {count}件、一時停止中は{paused}件",
+    "copyKeyFailed": "自動でコピーできませんでした。キーのテキストを選択して手動でコピーしてください。"
+  }
 }

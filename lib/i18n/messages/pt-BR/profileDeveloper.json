@@ -410,5 +410,16 @@
     "title": "Os recursos para desenvolvedores estão desativados",
     "body": "Esta instalação está com as chaves de API, os webhooks e os escaneamentos agendados desativados, então não há nada para configurar aqui."
   },
-  "alsoInHeading": "Também em Desenvolvedor"
+  "alsoInHeading": "Também em Desenvolvedor",
+  "alsoIn": {
+    "webhooksLabel": "Webhooks e alertas",
+    "webhooksNote": "Envie os scans concluídos para Discord, Slack, Teams ou qualquer endpoint.",
+    "schedulesLabel": "Scans agendados",
+    "schedulesNote": "Escaneie uma URL de novo no horário que você escolher.",
+    "webhooksCount": "{count, plural, =0 {Nenhum webhook ainda} one {# webhook} other {# webhooks}}",
+    "webhooksCountPaused": "{count, plural, one {# webhook} other {# webhooks}}, {paused} em pausa",
+    "schedulesCount": "{count, plural, =0 {Nenhum agendamento ainda} one {# agendamento} other {# agendamentos}}",
+    "schedulesCountPaused": "{count, plural, one {# agendamento} other {# agendamentos}}, {paused} em pausa",
+    "copyKeyFailed": "Não foi possível copiar automaticamente. Selecione o texto da chave e copie manualmente."
+  }
 }

@@ -410,5 +410,16 @@
     "title": "Les fonctions développeur sont désactivées",
     "body": "Cette installation a désactivé les clés d’API, les webhooks et les analyses planifiées, il n’y a donc rien à configurer ici."
   },
-  "alsoInHeading": "Aussi dans Développeur"
+  "alsoInHeading": "Aussi dans Développeur",
+  "alsoIn": {
+    "webhooksLabel": "Webhooks et alertes",
+    "webhooksNote": "Envoyez les analyses terminées vers Discord, Slack, Teams ou n'importe quel point de terminaison.",
+    "schedulesLabel": "Analyses planifiées",
+    "schedulesNote": "Relancez l'analyse d'une URL selon le calendrier de votre choix.",
+    "webhooksCount": "{count, plural, =0 {Aucun webhook pour l'instant} one {# webhook} other {# webhooks}}",
+    "webhooksCountPaused": "{count, plural, one {# webhook} other {# webhooks}}, {paused} en pause",
+    "schedulesCount": "{count, plural, =0 {Aucune planification pour l'instant} one {# planification} other {# planifications}}",
+    "schedulesCountPaused": "{count, plural, one {# planification} other {# planifications}}, {paused} en pause",
+    "copyKeyFailed": "Impossible de copier automatiquement. Sélectionnez le texte de la clé et copiez-le à la main."
+  }
 }

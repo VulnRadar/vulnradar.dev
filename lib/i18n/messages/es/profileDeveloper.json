@@ -410,5 +410,16 @@
     "title": "Las funciones para desarrolladores están desactivadas",
     "body": "Esta instalación tiene desactivadas las claves de API, los webhooks y los análisis programados, así que aquí no hay nada que configurar."
   },
-  "alsoInHeading": "También en Desarrollador"
+  "alsoInHeading": "También en Desarrollador",
+  "alsoIn": {
+    "webhooksLabel": "Webhooks y alertas",
+    "webhooksNote": "Envía los análisis terminados a Discord, Slack, Teams o cualquier endpoint.",
+    "schedulesLabel": "Análisis programados",
+    "schedulesNote": "Vuelve a analizar una URL con el horario que elijas.",
+    "webhooksCount": "{count, plural, =0 {Aún no hay webhooks} one {# webhook} other {# webhooks}}",
+    "webhooksCountPaused": "{count, plural, one {# webhook} other {# webhooks}}, {paused} en pausa",
+    "schedulesCount": "{count, plural, =0 {Aún no hay programaciones} one {# programación} other {# programaciones}}",
+    "schedulesCountPaused": "{count, plural, one {# programación} other {# programaciones}}, {paused} en pausa",
+    "copyKeyFailed": "No se pudo copiar automáticamente. Selecciona el texto de la clave y cópialo a mano."
+  }
 }
