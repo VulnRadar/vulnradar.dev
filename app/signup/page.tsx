@@ -1,17 +1,20 @@
-"use client";
-
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { SignupForm } from "@/components/auth/signup-form";
-import { SignupSuccess } from "@/components/auth/signup-success";
+import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
-import { AuthHeading, AuthSteps } from "@/components/auth/auth-shell";
-import { signupErrorCopy } from "@/components/auth/auth-error-copy";
-import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { SignupFormSkeleton } from "@/components/auth/auth-form-skeleton";
+import {
+  referralCookieName,
+  signupReferral,
+} from "@/lib/referrals/attribution";
+import { SignupPageContent } from "@/app/signup/signup-page-content";
 
-export default function SignupPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function SignupPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <Suspense
       fallback={
@@ -20,7 +23,7 @@ export default function SignupPage() {
         </AuthSplitLayout>
       }
     >
-      <SignupPageContent />
+      <SignupBody searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -28,34 +31,12 @@ export default function SignupPage() {
 // The fallback is prerendered into the static HTML, so it is the first paint
 // on a phone and the whole of what a crawler sees for /signup.
 
-function SignupPageContent() {
-  const searchParams = useSearchParams();
-  const t = useTranslations("auth");
-  const [successEmail, setSuccessEmail] = useState<string | null>(null);
-  const redirectTo = safeRedirect(searchParams.get("redirect"), "");
-
-  return (
-    <AuthSplitLayout>
-      <AuthSteps current={successEmail ? 2 : 1} total={2} />
-      {!successEmail ? (
-        <>
-          <AuthHeading
-            title={t("signupTitle")}
-            description={t("signupDescription")}
-          />
-          <SignupForm
-            onSuccess={(email) => setSuccessEmail(email)}
-            initialError={signupErrorCopy(
-              searchParams.get("error"),
-              searchParams.get("provider"),
-              t,
-            )}
-            redirectTo={redirectTo}
-          />
-        </>
-      ) : (
-        <SignupSuccess email={successEmail} redirectTo={redirectTo} />
-      )}
-    </AuthSplitLayout>
+// The referral line is decided on the server: its percent is an admin setting,
+// and its code may sit in an HttpOnly cookie.
+async function SignupBody({ searchParams }: { searchParams: SearchParams }) {
+  const referral = await signupReferral(
+    (await searchParams).ref,
+    (await cookies()).get(referralCookieName())?.value,
   );
+  return <SignupPageContent referral={referral} />;
 }

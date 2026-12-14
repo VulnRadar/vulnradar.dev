@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Loader2, Check, X } from "lucide-react";
@@ -42,12 +42,16 @@ interface SignupFormProps {
   initialError?: string;
   /** A checked path from ?redirect=, for after the email is verified. */
   redirectTo?: string;
+  /** The referral code this sign-up will use, decided by app/signup/page.tsx.
+   *  Null when the program is off or there is no code. */
+  referral?: { code: string; discountPercent: number } | null;
 }
 
 export function SignupForm({
   onSuccess,
   initialError,
   redirectTo,
+  referral = null,
 }: SignupFormProps) {
   const t = useTranslations("auth");
   const [name, setName] = useState("");
@@ -58,6 +62,8 @@ export function SignupForm({
   const [error, setError] = useState(initialError || "");
   const [loading, setLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [referralRemoved, setReferralRemoved] = useState(false);
+  const referralStatusRef = useRef<HTMLParagraphElement>(null);
 
   const passwordContext = { email, name };
   const analysis = analyzePassword(password);
@@ -107,6 +113,10 @@ export function SignupForm({
           password,
           name: name.trim(),
           turnstileToken: TURNSTILE_ENABLED ? turnstileToken : null,
+          // Sent only when the line was shown: "" is the visitor removing it,
+          // which also spends the cookie the link set. Absent, the server
+          // falls back to that cookie as it would for a form with no line.
+          ...(referral ? { ref: referralRemoved ? "" : referral.code } : {}),
         }),
       });
 
@@ -242,6 +252,40 @@ export function SignupForm({
           )}
         </p>
       </div>
+
+      {referral &&
+        (referralRemoved ? (
+          <p
+            ref={referralStatusRef}
+            tabIndex={-1}
+            role="status"
+            className="text-sm text-muted-foreground rounded-sm outline-none"
+          >
+            {t("referralRemoved")}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("referralLine", {
+              code: referral.code,
+              percent: referral.discountPercent,
+            })}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setReferralRemoved(true);
+                // The button is gone after this, so focus goes to the
+                // sentence that replaced it rather than to the page body.
+                requestAnimationFrame(() => referralStatusRef.current?.focus());
+              }}
+              className={cn(
+                "-my-1.5 inline-block py-1.5 font-medium text-primary rounded-sm hover:underline underline-offset-4",
+                authFocusRing,
+              )}
+            >
+              {t("referralRemove")}
+            </button>
+          </p>
+        ))}
 
       {error && <AuthAlert>{error}</AuthAlert>}
 

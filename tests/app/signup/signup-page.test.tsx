@@ -18,13 +18,16 @@ vi.mock("@/components/auth/signup-form", () => ({
   SignupForm: ({
     initialError,
     redirectTo,
+    referral,
   }: {
     initialError?: string;
     redirectTo?: string;
+    referral?: { code: string } | null;
   }) =>
     React.createElement("output", {
       "data-error": initialError,
       "data-redirect": redirectTo,
+      "data-referral": referral?.code ?? "",
     }),
 }));
 
@@ -42,11 +45,20 @@ vi.mock("@/components/auth/auth-shell", () => ({
   AuthSteps: () => null,
 }));
 
-const { default: SignupPage } = await import("@/app/signup/page");
+// The page itself is a server shell that decides the referral line
+// (signupReferral, tests/lib/referrals/attribution.test.ts) and renders this.
+const { SignupPageContent } = await import("@/app/signup/signup-page-content");
 
-function attr(name: string, query: string): string {
+function attr(
+  name: string,
+  query: string,
+  referral: { code: string; discountPercent: number } | null = null,
+): string {
   search = new URLSearchParams(query);
-  const html = markupIn("en", React.createElement(SignupPage));
+  const html = markupIn(
+    "en",
+    React.createElement(SignupPageContent, { referral }),
+  );
   const match = html.match(new RegExp(`data-${name}="([^"]*)"`));
   return match ? match[1].replace(/&amp;/g, "&") : "";
 }
@@ -114,5 +126,14 @@ describe("/signup ?redirect=", () => {
     ["an absolute URL", "https%3A%2F%2Fevil.example"],
   ])("drops %s", (_label, raw) => {
     expect(attr("redirect", `redirect=${raw}`)).toBe("");
+  });
+});
+
+describe("/signup referral line", () => {
+  it("hands the server's referral to the form", () => {
+    expect(
+      attr("referral", "", { code: "ABCD2345", discountPercent: 50 }),
+    ).toBe("ABCD2345");
+    expect(attr("referral", "ref=ABCD2345")).toBe("");
   });
 });

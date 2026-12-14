@@ -30,6 +30,21 @@ describe("privacy policy claims about cookies and keys", () => {
     expect(policy).toContain("__Host-staff_oidc_nonce");
   });
 
+  // The referral link's cookie (lib/referrals/attribution.ts), under both
+  // names, and how long it lasts from the setting the route reads.
+  it("names the referral cookie as production and plain HTTP set it", () => {
+    expect(policy).toContain("__Host-vr_ref");
+    expect(policy).toMatch(/>\s*vr_ref\s*</);
+    expect(text).toMatch(/\{referralCookieDays\} days/);
+    expect(policy).toContain('"REFERRAL_ATTRIBUTION_DAYS"');
+  });
+
+  it("says what the referral program stores and that link opens carry no visitor data", () => {
+    expect(text).toMatch(/nothing about who opened the link is stored/);
+    expect(text).toMatch(/keyed hashes of that account&apos;s email address/);
+    expect(text).toMatch(/keyed hash of the card&apos;s fingerprint/);
+  });
+
   it("says the prefix is dropped only without HTTPS", () => {
     expect(text).toMatch(/without HTTPS/);
   });

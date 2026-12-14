@@ -55,6 +55,7 @@ export default async function PrivacyPage() {
     CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS: auditLogDays,
     CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS: systemEventDays,
     CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS: errorLogDays,
+    REFERRAL_ATTRIBUTION_DAYS: referralCookieDays,
   } = await getSettings([
     "CLEANUP_API_USAGE_RETENTION_DAYS",
     "AI_CHAT_HISTORY_DAYS",
@@ -68,6 +69,7 @@ export default async function PrivacyPage() {
     "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
     "CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
     "CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
+    "REFERRAL_ATTRIBUTION_DAYS",
   ] as const);
   return (
     <article className="space-y-8">
@@ -552,6 +554,24 @@ export default async function PrivacyPage() {
               name, no email and no link to your account.
             </>,
             <>
+              <strong>Referral program:</strong> if you join, we keep your
+              referral code and, for each day, a count of how many times your
+              link was opened. The count is a number and nothing else: nothing
+              about who opened the link is stored. Each account created with a
+              referral code adds one record holding keyed hashes of that
+              account&apos;s email address (in a normalised form, so plus-tags
+              and Gmail dots count as one address) and of the network it signed
+              up from (the first three parts of an IPv4 address, or the first 48
+              bits of an IPv6 one), and, once it pays, a keyed hash of the
+              card&apos;s fingerprint as Stripe reports it. The hashes are keyed
+              with a server secret, so the table on its own reveals no address,
+              network or card. Your code and its daily counts go when you delete
+              your account. The records stay after either account is deleted,
+              with the link to the account removed, because they are what stops
+              one person being rewarded twice. The person who referred you never
+              sees who you are.
+            </>,
+            <>
               <strong>Security alerts:</strong> {securityAlertDays} days, then
               automatically deleted; deleting your account deletes them
               immediately.
@@ -731,6 +751,20 @@ export default async function PrivacyPage() {
               : short-lived (5 minutes), set only mid-login if you sign in with
               an OAuth provider and two-factor authentication is required to
               finish.
+            </>,
+            <>
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
+                __Host-vr_ref
+              </code>
+              : set only when you open someone&apos;s referral link. It holds
+              that referral code and nothing else, so the discount the link
+              offers still applies if you sign up a few days later. It lasts{" "}
+              {referralCookieDays} days and is removed when you create an
+              account. Without HTTPS it is called{" "}
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
+                vr_ref
+              </code>
+              .
             </>,
             <>
               Staff-only, when applicable:{" "}
