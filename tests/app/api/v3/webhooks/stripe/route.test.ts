@@ -162,6 +162,20 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
   getClientIp: async () => "203.0.113.9",
 }));
 
+// The referral moves have their own suites (tests/lib/referrals). Left real
+// they would read the mocked pool and eat the answers queued for the handler,
+// so only the wiring is checked here.
+const mockConvertReferral = vi.fn(async (..._args: unknown[]) => {});
+const mockReverseReferral = vi.fn(async (..._args: unknown[]) => {});
+vi.mock("@/lib/referrals/conversion", () => ({
+  convertReferralForInvoice: (...args: unknown[]) =>
+    mockConvertReferral(...args),
+}));
+vi.mock("@/lib/referrals/payout", () => ({
+  reverseReferralForCharge: (...args: unknown[]) =>
+    mockReverseReferral(...args),
+}));
+
 const { POST } = await import("@/app/api/v3/webhooks/stripe/route");
 const { getAuditEventDef } = await import("@/lib/audit/registry");
 const { subscriptionMovementKind } =
@@ -4668,5 +4682,181 @@ describe("POST /api/v3/webhooks/stripe: audit events", () => {
         stripeEventId: "evt_aud_fail",
       },
     });
+  });
+});
+
+describe("POST /api/v3/webhooks/stripe: referral moves", () => {
+  beforeEach(() => {
+    mockConvertReferral.mockReset();
+    mockReverseReferral.mockReset();
+    // The event's own handling reads and writes; none of it is under test.
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const invoice = {
+    id: "in_ref",
+    customer: "cus_ref",
+    parent: { subscription_details: { subscription: "sub_ref" } },
+    amount_paid: 250,
+    currency: "usd",
+    lines: { data: [] },
+  };
+
+  it("converts the referral after a paid invoice, with the event and the invoice", async () => {
+    withIdempotency("evt_ref_paid");
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_ref_paid",
+          type: "invoice.payment_succeeded",
+          data: { object: invoice },
+        }),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(mockConvertReferral).toHaveBeenCalledTimes(1);
+    const [stripe, event, paid] = mockConvertReferral.mock.calls[0];
+    expect(stripe).toBe(mockGetStripe.mock.results[0].value);
+    expect(event).toMatchObject({ id: "evt_ref_paid" });
+    expect(paid).toMatchObject({ id: "in_ref", customer: "cus_ref" });
+    expect(mockReverseReferral).not.toHaveBeenCalled();
+  });
+
+  it("still answers 200 when the conversion throws, so the receipt is not sent twice", async () => {
+    withIdempotency("evt_ref_paid_throw");
+    mockConvertReferral.mockRejectedValueOnce(new Error("stripe down"));
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_ref_paid_throw",
+          type: "invoice.payment_succeeded",
+          data: { object: invoice },
+        }),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(mockConvertReferral).toHaveBeenCalledTimes(1);
+  });
+
+  it("reverses on a refund, a partial one included, by the charge id", async () => {
+    withIdempotency("evt_ref_refund");
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_ref_refund",
+          type: "charge.refunded",
+          data: {
+            object: {
+              id: "ch_ref",
+              refunded: false,
+              amount_refunded: 100,
+              payment_intent: "pi_ref",
+              currency: "usd",
+            },
+          },
+        }),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(mockReverseReferral).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "evt_ref_refund" }),
+      { chargeId: "ch_ref", invoiceId: null, reason: "refunded" },
+    );
+  });
+
+  it("matches a refund by the invoice an older API version still sends", async () => {
+    withIdempotency("evt_ref_refund_legacy");
+    await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_ref_refund_legacy",
+          type: "charge.refunded",
+          data: {
+            object: {
+              id: "ch_ref",
+              refunded: false,
+              invoice: "in_ref",
+              currency: "usd",
+            },
+          },
+        }),
+      ),
+    );
+    expect(mockReverseReferral.mock.calls[0][2]).toEqual({
+      chargeId: "ch_ref",
+      invoiceId: "in_ref",
+      reason: "refunded",
+    });
+  });
+
+  it("reverses on a dispute, by the disputed charge", async () => {
+    withIdempotency("evt_ref_dispute");
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_ref_dispute",
+          type: "charge.dispute.created",
+          data: {
+            object: {
+              id: "dp_ref",
+              charge: "ch_ref",
+              reason: "fraudulent",
+              amount: 250,
+              currency: "usd",
+              payment_intent: null,
+            },
+          },
+        }),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(mockReverseReferral.mock.calls[0][2]).toEqual({
+      chargeId: "ch_ref",
+      invoiceId: null,
+      reason: "disputed",
+    });
+  });
+
+  it("fails the delivery when a reversal throws, so Stripe redelivers it", async () => {
+    withIdempotency("evt_ref_refund_throw");
+    mockReverseReferral.mockRejectedValueOnce(new Error("stripe down"));
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_ref_refund_throw",
+          type: "charge.refunded",
+          data: { object: { id: "ch_ref", refunded: false, currency: "usd" } },
+        }),
+      ),
+    );
+    expect(res.status).toBe(500);
+  });
+
+  it("moves no referral for any other event", async () => {
+    withIdempotency("evt_ref_other");
+    await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_ref_other",
+          type: "charge.dispute.closed",
+          data: {
+            object: {
+              id: "dp_ref",
+              status: "lost",
+              amount: 1,
+              currency: "usd",
+            },
+          },
+        }),
+      ),
+    );
+    expect(mockConvertReferral).not.toHaveBeenCalled();
+    expect(mockReverseReferral).not.toHaveBeenCalled();
   });
 });

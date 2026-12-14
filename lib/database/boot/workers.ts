@@ -177,6 +177,21 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
     );
   }
 
+  // Referral payouts, expiry and mail. Always armed, so turning
+  // REFERRALS_ENABLED on takes effect on the next tick; each tick does nothing
+  // while the program is off. See lib/referrals/worker.ts.
+  try {
+    const { schedulePeriodicReferralPass } =
+      await import("@/lib/referrals/worker");
+    schedulePeriodicReferralPass();
+    console.log(`[${appName}] Scheduled the referral pass.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the referral pass:`,
+      scheduleError,
+    );
+  }
+
   // Off by default (SCHEDULED_BACKUP_ENABLED, see registry.ts): the timer is
   // always registered so flipping the setting on takes effect on the next tick
   // without a restart, same as posture digests above.
@@ -234,6 +249,8 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       (
         await import("@/lib/notifications/google-removed-notice")
       ).stopPeriodicGoogleRemovedNotice(),
+    async () =>
+      (await import("@/lib/referrals/worker")).stopPeriodicReferralPass(),
   ];
   for (const stop of stops) {
     try {

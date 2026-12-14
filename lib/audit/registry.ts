@@ -441,6 +441,76 @@ export const PLATFORM_AUDIT_EVENTS = {
     archive: false,
   },
 
+  // The referral ledger (lib/referrals). The target is always the referrer,
+  // whose credit moved; the referee is never named, not even by id (RF11).
+  "referral.converted": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "info",
+    label: "Referral Converted",
+    sentence: "Referral {referralId} converted on a {plan} payment",
+    fields: {
+      referralId: num,
+      plan: str(32),
+      interval: str(16),
+      rewardCents: num,
+      onHold: bool,
+      stripeEventId,
+    },
+    archive: false,
+  },
+  "referral.rejected": {
+    subsystem: "subscriptions",
+    actors: ["system", "integration"],
+    severity: "info",
+    label: "Referral Rejected",
+    sentence: "Referral {referralId} did not qualify: {reason}",
+    fields: { referralId: num, reason: str(40), stripeEventId },
+    archive: false,
+  },
+  "referral.payout_paid": {
+    subsystem: "subscriptions",
+    actors: ["system"],
+    severity: "info",
+    label: "Referral Credit Paid",
+    sentence:
+      "Paid {amountCents} cents of referral credit for referral {referralId}",
+    fields: {
+      referralId: num,
+      amountCents: num,
+      balanceTransactionId: str(64),
+    },
+    subjectVisible: true,
+    archive: false,
+  },
+  "referral.reversed": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "warning",
+    label: "Referral Reversed",
+    sentence:
+      "Reversed referral {referralId} ({reason}) and clawed back {clawbackCents} cents",
+    fields: {
+      referralId: num,
+      reason: str(40),
+      clawbackCents: num,
+      stripeEventId,
+    },
+    subjectVisible: true,
+    archive: false,
+  },
+  "referral.credit_expired": {
+    subsystem: "subscriptions",
+    actors: ["system"],
+    severity: "info",
+    label: "Referral Credit Expired",
+    sentence:
+      "Removed {amountCents} cents of unspent referral credit for referral {referralId}",
+    fields: { referralId: num, amountCents: num },
+    subjectVisible: true,
+    archive: false,
+  },
+
   "security.login_locked": {
     subsystem: "security",
     actors: ["system"],

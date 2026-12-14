@@ -85,6 +85,8 @@ import { withErrorHandling } from "@/lib/api/api-utils";
 import { getClientIp } from "@/lib/api/request-utils";
 import { emitAuditEvent } from "@/lib/audit/record";
 import { logError } from "@/lib/logging/log";
+import { convertReferralForInvoice } from "@/lib/referrals/conversion";
+import { reverseReferralForCharge } from "@/lib/referrals/payout";
 
 /**
  * The subscription as Stripe has it now, rather than as the event saw it.
@@ -2172,6 +2174,42 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         }
         break;
       }
+    }
+
+    // Referral moves follow the event's own handling (lib/referrals). A failed
+    // conversion is logged and not retried: it leaves the row in signed_up for
+    // the referee's next invoice, and failing the delivery would repeat the
+    // receipt above. A reversal moves money back, so its failure fails the
+    // delivery and Stripe redelivers it.
+    if (event.type === "invoice.payment_succeeded") {
+      const invoice = event.data.object as Stripe.Invoice;
+      try {
+        await convertReferralForInvoice(stripe, event, invoice);
+      } catch (err) {
+        logError("referrals", "could not convert a referral", err, {
+          eventId: event.id,
+          invoiceId: invoice.id,
+        });
+      }
+    } else if (event.type === "charge.refunded") {
+      const charge = event.data.object as Stripe.Charge;
+      await reverseReferralForCharge(stripe, event, {
+        chargeId: charge.id,
+        // Gone from the current Charge type; an account pinned to an older
+        // API version still sends it.
+        invoiceId: stripeId(
+          (charge as unknown as { invoice?: string | { id: string } | null })
+            .invoice,
+        ),
+        reason: "refunded",
+      });
+    } else if (event.type === "charge.dispute.created") {
+      const dispute = event.data.object as Stripe.Dispute;
+      await reverseReferralForCharge(stripe, event, {
+        chargeId: stripeId(dispute.charge),
+        invoiceId: null,
+        reason: "disputed",
+      });
     }
 
     return NextResponse.json({ received: true });
