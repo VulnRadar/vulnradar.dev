@@ -309,6 +309,12 @@ const fixtures: DetectorFixtures = {
 
   "server-info": [
     {
+      description:
+        "regression: a Server header with a product name and no version gives nothing away",
+      headers: { server: "nginx" },
+      expect: "skip",
+    },
+    {
       description: "Server: nginx/1.18.0 -- real version disclosure fires",
       headers: { server: "nginx/1.18.0" },
       expect: "fire",
@@ -487,12 +493,18 @@ const fixtures: DetectorFixtures = {
     {
       description:
         "regression (false negative): an armored PGP key, whose header ends in BLOCK, fires",
-      body: "<pre>-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBGJ0\n-----END PGP PRIVATE KEY BLOCK-----</pre>",
+      body: "<pre>-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBGJ0Kx3Qm8vN2pL5tYh7sRfB1cZu0eXg6oIaWdE9\n-----END PGP PRIVATE KEY BLOCK-----</pre>",
       expect: "fire",
     },
     {
+      description:
+        "regression: the armour lines around a placeholder sentence are not a key",
+      body: "<pre><code>-----BEGIN PRIVATE KEY-----\n(your private key goes here)\n-----END PRIVATE KEY-----</code></pre>",
+      expect: "skip",
+    },
+    {
       description: "a PEM key without BLOCK still fires",
-      body: "<pre>-----BEGIN OPENSSH PRIVATE KEY-----</pre>",
+      body: "<pre>-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW</pre>",
       expect: "fire",
     },
     {
@@ -673,10 +685,22 @@ const fixtures: DetectorFixtures = {
   "google-api-key-exposed": [
     {
       description:
-        "real-format key embedded in a <script src> query string (the common Google Maps JS loader pattern) fires",
-      body: '<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe"></script>',
+        "real-format key embedded in a <script src> query string for an API a browser has no business holding fires",
+      body: '<script src="https://translation.googleapis.com/language/translate/v2?key=AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe"></script>',
       expect: "fire",
       evidenceIncludes: "google api key",
+    },
+    {
+      description:
+        "regression: the Maps JavaScript loader's key is a browser key restricted by referrer, so it does not fire",
+      body: '<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe&callback=initMap"></script>',
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: the apiKey of a Firebase web config is public by design, so it does not fire",
+      body: '<script>const c = { apiKey: "AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe", authDomain: "demo.firebaseapp.com", projectId: "demo" };</script>',
+      expect: "skip",
     },
     {
       description:
@@ -692,6 +716,12 @@ const fixtures: DetectorFixtures = {
     },
   ],
   "stripe-key-exposed": [
+    {
+      description:
+        "regression: sk_test_ and a run of one letter is documentation",
+      body: "<script>const stripe = require('stripe')('sk_test_xxxxxxxxxxxxxxxxxxxxxxxx');</script>",
+      expect: "skip",
+    },
     {
       description: "sk_live_ secret key in source fires",
       body: "<script>const stripe = require('stripe')('sk_live_51H8xJKLQWERTYUIOPASDFGHJKLZXCVB');</script>",
@@ -1093,6 +1123,20 @@ const fixtures: DetectorFixtures = {
   "admin-endpoint": [
     {
       description:
+        "regression: the page is a login form, which is the authentication the finding asks about",
+      url: "https://example.com/admin/login/",
+      body: '<form method="post"><input type="text" name="username"><input type="password" name="password"></form>',
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: a catch-all that answers the path with its not-found page",
+      url: "https://example.com/admin/config.php",
+      body: "<html><head><title>Page not found</title></head><body><h1>We could not find that page</h1></body></html>",
+      expect: "skip",
+    },
+    {
+      description:
         "regression: evidence text no longer overclaims 'publicly accessible' -- this check only inspects the URL shape and can't verify auth was skipped",
       url: "https://example.com/admin",
       body: "",
@@ -1173,6 +1217,19 @@ const fixtures: DetectorFixtures = {
   ],
   "remember-me-token": [],
   "debug-indicators": [
+    {
+      description:
+        "regression: a Java trace quoted in a <code> block of an article is being shown, not thrown",
+      body: '<article><pre><code class="language-text">Exception in thread "main" java.lang.NullPointerException\n\tat com.example.Orders.total(Orders.java:42)</code></pre></article>',
+      expect: "skip",
+    },
+    {
+      description:
+        "a Python traceback printed into the page in a bare <pre> fires",
+      body: "<pre>Traceback (most recent call last):\n  File \"/srv/app/views.py\", line 8, in index\nKeyError: 'x'</pre>",
+      expect: "fire",
+      evidenceIncludes: "python traceback",
+    },
     {
       description: "the Django Debug Toolbar's injected element",
       body: '<html><body><div id="djDebug" class="djdt-hidden"></div></body></html>',

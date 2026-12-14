@@ -13,6 +13,24 @@ import { detectors } from "@/lib/scanner/checks/client-side";
 import { runDetectorTests, type DetectorFixtures } from "./_test-harness";
 
 const fixtures: DetectorFixtures = {
+  "cs-csp-unsafe-inline-script": [
+    {
+      description: "'unsafe-inline' with nothing beside it fires",
+      headers: {
+        "content-security-policy": "script-src 'self' 'unsafe-inline'",
+      },
+      expect: "fire",
+    },
+    {
+      description:
+        "regression: with a nonce present browsers ignore 'unsafe-inline'; it is the fallback for those without nonce support",
+      headers: {
+        "content-security-policy":
+          "script-src 'nonce-k2Jx9vQ4mT7pW1sZ8bN3cA==' 'unsafe-inline'",
+      },
+      expect: "skip",
+    },
+  ],
   "eval-in-client-script": [
     {
       description: "eval of a variable",

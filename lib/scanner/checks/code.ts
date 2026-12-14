@@ -1748,8 +1748,13 @@ const rawDetectors: Record<string, DetectFn> = {
 
   // ── Trusted Types (code-csp-*) ────────────────────────────────────────────
 
-  "code-csp-no-trustedtypes": (_url, _headers, body) => {
+  "code-csp-no-trustedtypes": (_url, headers, body) => {
     if (/trustedTypes\.createPolicy\s*\(/i.test(body)) return null;
+    // A policy that enforces Trusted Types makes the browser refuse a string
+    // assigned to a sink, so the sinks below are covered without a policy in
+    // the page. code-csp-missing-trusted-types reports the page that has none.
+    if (/require-trusted-types-for/i.test(getEffectiveCsp(headers, body)))
+      return null;
     const scripts = inlineScriptContent(body);
     if (
       /(?:innerHTML\s*=|document\.write\s*\(|eval\s*\()/i.test(scripts) &&

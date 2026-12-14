@@ -100,6 +100,9 @@ export const leakedSecretChecks: PageCheck[] = [
         const [full, name, value] = m;
         if (!SECRET_NAME.test(name) && !TOKEN_SUFFIX.test(name)) continue;
         if (isPublicByDesign(name)) continue;
+        // A Google browser key (Firebase's apiKey, a Maps key) is public by
+        // design; google-api-key-exposed owns that shape and says so.
+        if (/^AIza[0-9A-Za-z_-]{35}$/.test(value)) continue;
         if (looksLikePlaceholder(value)) continue;
         if (shannonEntropy(value) < 3.5) continue;
         const key = `${name}:${value}`;

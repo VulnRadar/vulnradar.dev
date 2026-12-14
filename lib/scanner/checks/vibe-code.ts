@@ -17,6 +17,7 @@ import {
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import { looksBundled } from "./_sinks";
+import { looksLikeErrorAnswer } from "./_not-found";
 import {
   openingTagOf,
   stripTagElements,
@@ -344,7 +345,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // Check if the URL itself has small sequential integers
     const urlPattern = /\/(?:user|account|profile|order)s?\/([1-9]\d{0,3})\b/i;
     const m = urlPattern.exec(url);
-    if (m) {
+    if (m && !looksLikeErrorAnswer(body)) {
       return `Sequential integer ID (${m[1]}) in URL path. Predictable IDs enable IDOR enumeration.`;
     }
     // Check if response JSON contains "id": small-integer patterns near

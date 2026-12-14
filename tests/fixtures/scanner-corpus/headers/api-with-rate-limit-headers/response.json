@@ -1,0 +1,11 @@
+{
+  "url": "https://api.example.test/v1/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "ratelimit-limit": "100",
+    "ratelimit-remaining": "99",
+    "ratelimit-reset": "30"
+  },
+  "body": "{\"data\":[]}"
+}

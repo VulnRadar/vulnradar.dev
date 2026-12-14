@@ -17,7 +17,12 @@ import {
 import { plural, pluralize } from "@/lib/ui/plural";
 import { startTagAttributes } from "../html/tokenizer";
 import { STATIC_ASSET_URL_RE } from "./configuration";
-import { cspHasDirective, cspRestrictsContent } from "./_csp-shape";
+import {
+  cspHasDirective,
+  cspRestrictsContent,
+  ignoredByStrictDynamic,
+} from "./_csp-shape";
+import { looksLikeNotFoundPage } from "./_not-found";
 import {
   anyOpenTags,
   hasTagWith,
@@ -206,8 +211,11 @@ export const detectors: Record<string, DetectFn> = {
     return "Neither 'X-Frame-Options' header nor CSP 'frame-ancestors' directive is set.";
   },
 
-  "xcto-missing": (_url, headers) => {
+  "xcto-missing": (_url, headers, body) => {
     if (hasHeader(headers, "x-content-type-options")) return null;
+    // No body and no declared type: a 204 or a bare redirect has nothing for
+    // a browser to sniff.
+    if (body === "" && !hasHeader(headers, "content-type")) return null;
     return "Header 'X-Content-Type-Options' is not present in the response.";
   },
 
@@ -264,9 +272,17 @@ export const detectors: Record<string, DetectFn> = {
 
   // ── CORS ──────────────────────────────────────────────────────────────────
 
-  "cors-wildcard": (_url, headers) => {
+  "cors-wildcard": (url, headers) => {
     const acao = h(headers, "access-control-allow-origin");
-    return acao === "*" ? "Access-Control-Allow-Origin is set to '*'." : null;
+    if (acao !== "*") return null;
+    // A fonts, script, style or image file is fetched cross-origin by every
+    // page that uses it, and a browser refuses a cross-origin font without
+    // this header. A wildcard there is the configuration working, not a
+    // decision about who may read the site's data.
+    if (STATIC_ASSET_URL_RE.test(url)) return null;
+    if (/^(?:font|image)\//i.test(h(headers, "content-type") ?? ""))
+      return null;
+    return "Access-Control-Allow-Origin is set to '*'.";
   },
 
   "cors-credentials-wildcard": (_url, headers) => {
@@ -464,6 +480,10 @@ export const detectors: Record<string, DetectFn> = {
     for (const p of parts) {
       const name = nameOf(p);
       if (name !== "script-src" && name !== "default-src") continue;
+      // With a nonce or hash plus 'strict-dynamic', a CSP3 browser ignores the
+      // host and scheme sources; they are the documented fallback for browsers
+      // that do not know 'strict-dynamic'.
+      if (ignoredByStrictDynamic(p)) continue;
       if (/(?:^|\s)https?:(?:\s|$)/i.test(p)) {
         return `CSP ${name} allows any origin on a scheme: '${p}'.`;
       }
@@ -590,7 +610,15 @@ export const detectors: Record<string, DetectFn> = {
     const powered = h(headers, "x-powered-by");
     const via = h(headers, "x-aspnet-version");
     const found: string[] = [];
-    if (server && server !== "cloudflare" && server !== "Vercel")
+    // A product name with no version ("nginx") gives away nothing a TLS
+    // handshake or an error page does not; server-version-detailed covers the
+    // Server header that carries a number.
+    if (
+      server &&
+      /\d/.test(server) &&
+      server !== "cloudflare" &&
+      server !== "Vercel"
+    )
       found.push(`Server: ${server}`);
     if (powered) found.push(`X-Powered-By: ${powered}`);
     if (via) found.push(`X-AspNet-Version: ${via}`);
@@ -949,8 +977,11 @@ export const detectors: Record<string, DetectFn> = {
 
   // ── Cache / Pragma / Expires ────────────────────────────────────────────
 
-  "cache-control-no-store-missing": (url, headers) => {
+  "cache-control-no-store-missing": (url, headers, body) => {
     if (!isPostAuthPath(url)) return null;
+    // A site's not-found page answered for a path that does not exist, so
+    // there is no account content on it to cache.
+    if (looksLikeNotFoundPage(body)) return null;
     const cc = h(headers, "cache-control");
     if (cc && cc.toLowerCase().includes("no-store")) return null;
     return "Sensitive page path detected but Cache-Control lacks 'no-store'.";

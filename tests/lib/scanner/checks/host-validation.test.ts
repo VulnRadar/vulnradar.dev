@@ -207,6 +207,13 @@ const fixtures: DetectorFixtures = {
   "idor-sequential-id-in-url": [
     {
       description:
+        "regression: a URL that drew a JSON error shows nothing about the id in it",
+      url: "https://shop.example.com/api/user/1042",
+      body: '{"error":{"code":"not_found","message":"No user with id 1042."}}',
+      expect: "skip",
+    },
+    {
+      description:
         "api-prefixed /user/{n} is still a real IDOR-shaped API path and fires",
       url: "https://shop.example.com/api/user/1042",
       expect: "fire",

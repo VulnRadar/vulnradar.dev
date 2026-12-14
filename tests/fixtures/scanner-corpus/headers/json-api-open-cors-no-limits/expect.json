@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "An API answer for order 42 with a wildcard origin and no rate-limit headers.",
+  "mustFire": [
+    "cors-wildcard",
+    "rate-limiting",
+    "idor-sequential-id-in-url",
+    "vibe-predictable-userid"
+  ],
+  "mustNotFire": []
+}

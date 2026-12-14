@@ -654,6 +654,16 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
 
   // ── heuristic ────────────────────────────────────────────────────────────
   group("heuristic", REDIRECT_PARAM_NAME, ["page-open-redirect-param-shape"]),
+  group(
+    "heuristic",
+    "One response with no RateLimit headers says nothing about whether the API limits requests; many do, without announcing it.",
+    ["rate-limiting"],
+  ),
+  group(
+    "heuristic",
+    "One response cannot show that the server echoes whatever Origin it is sent; the active CORS probe is what proves it.",
+    ["cors-origin-reflection"],
+  ),
 ];
 
 const CHECK_EVIDENCE = new Map<string, CheckEvidence>(

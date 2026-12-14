@@ -575,7 +575,7 @@
     "type": "combined",
     "title": "CORS Origin Reflection with Credentials (unverified)",
     "category": "headers",
-    "severity": "low",
+    "severity": "info",
     "description": "A single scanned response shows Access-Control-Allow-Origin set to the exact origin the scanner requested from, with credentials allowed. This is indistinguishable, from one response alone, between a server that blindly reflects any Origin and a server that correctly validated it against a strict allowlist.",
     "evidence": "ACAO reflects the scanner's own origin with Allow-Credentials: true (not independently verified against a different origin).",
     "riskImpact": "If the server blindly reflects any Origin without validating it, any website can make authenticated cross-origin requests. This finding alone does not prove that: it only shows that the one origin the scanner sent was accepted, which is exactly what a correctly implemented allowlist would also do.",

@@ -274,6 +274,25 @@ const KNOWN_VENDOR_VALUE_FORMAT = new RegExp(
   ].join("|"),
 );
 
+/**
+ * The addresses routers ship with. A help page tells its reader to open one
+ * ("go to 192.168.1.1"), and every vendor documents them, so one in a page
+ * describes no network of the site's own.
+ */
+const ROUTER_DEFAULT_ADDRESSES = new Set([
+  "10.0.0.1",
+  "10.0.1.1",
+  "10.1.1.1",
+  "172.16.0.1",
+  "192.168.0.1",
+  "192.168.0.254",
+  "192.168.1.1",
+  "192.168.1.254",
+  "192.168.2.1",
+  "192.168.10.1",
+  "192.168.100.1",
+]);
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── Credit cards / SSN / phone / email ────────────────────────────────────
 
@@ -339,7 +358,11 @@ const rawDetectors: Record<string, DetectFn> = {
       /\b169\.254\.(?!169\.254\b)\d{1,3}\.\d{1,3}\b/,
     ];
     for (const p of patterns) {
-      if (p.test(stripped)) return "Internal/private IP address found in body.";
+      for (const m of stripped.matchAll(new RegExp(p, "g"))) {
+        if (!ROUTER_DEFAULT_ADDRESSES.has(m[0])) {
+          return "Internal/private IP address found in body.";
+        }
+      }
     }
     return null;
   },

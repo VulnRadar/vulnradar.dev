@@ -52,6 +52,12 @@ const fixtures: DetectorFixtures = {
   ],
   "internal-ip-exposed": [
     {
+      description:
+        "regression: the address a router ships with, in a help page's own prose",
+      body: "<p>Open 192.168.1.1 in your browser. Some models use 10.0.0.1 instead.</p>",
+      expect: "skip",
+    },
+    {
       description: "a private address fires",
       body: "<p>upstream connect error to 10.0.3.14:5432</p>",
       expect: "fire",

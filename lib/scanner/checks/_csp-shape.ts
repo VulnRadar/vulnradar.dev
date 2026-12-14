@@ -36,3 +36,23 @@ export function cspRestrictsContent(csp: string): boolean {
   // Every fetch directive is named *-src, or *-src-elem / *-src-attr.
   return directiveNames(csp).some((name) => /-src(?:-elem|-attr)?$/.test(name));
 }
+
+/**
+ * Whether a script source list carries a nonce or a hash. A browser that
+ * understands either ignores 'unsafe-inline' in that list; the keyword is the
+ * documented fallback for browsers that do not.
+ */
+export function hasNonceOrHash(directive: string): boolean {
+  return (
+    directive.includes("'nonce-") || /'sha(?:256|384|512)-/.test(directive)
+  );
+}
+
+/**
+ * Whether a script source list pairs 'strict-dynamic' with a nonce or hash.
+ * A CSP3 browser then ignores its host and scheme sources too (https:, *.cdn),
+ * which stay only for browsers without 'strict-dynamic'.
+ */
+export function ignoredByStrictDynamic(directive: string): boolean {
+  return directive.includes("'strict-dynamic'") && hasNonceOrHash(directive);
+}

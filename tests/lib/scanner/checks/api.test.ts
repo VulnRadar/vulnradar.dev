@@ -969,6 +969,15 @@ const fixtures: DetectorFixtures = {
 
   "api-response-header-internal-host": [
     {
+      description:
+        "regression: a header that points back at the scanned host names nothing new (WordPress's Link to its own REST root)",
+      url: "https://www.example.test/",
+      headers: {
+        link: '<https://www.example.test/wp-json/>; rel="https://api.w.org/"',
+      },
+      expect: "skip",
+    },
+    {
       description: "Location header pointing at an RFC1918 address",
       headers: { location: "http://10.0.3.14:8080/next" },
       expect: "fire",

@@ -122,7 +122,7 @@ describe("response scopes in the engine", () => {
       run(
         200,
         { "content-type": "application/json" },
-        '{"key":"-----BEGIN RSA PRIVATE KEY-----"}',
+        '{"key":"-----BEGIN RSA PRIVATE KEY-----\\nMIIEowIBAAKCAQEAwJ9d4Kx3Qm8vN2pL5tYh7sRfB1cZu0eXg6oI"}',
       ),
     );
     expect(found.has("private-key-exposed")).toBe(true);

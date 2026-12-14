@@ -14,6 +14,7 @@ import {
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
+import { hasNonceOrHash } from "./_csp-shape";
 import { isLiteralArgument } from "./_sinks";
 import { tagsWith } from "./_tag-scan";
 
@@ -46,7 +47,14 @@ const rawDetectors: Record<string, DetectFn> = {
     // bearing on whether inline scripts execute.
     const scriptSrc =
       csp.match(/script-src[^;]*/i)?.[0] ?? csp.match(/default-src[^;]*/i)?.[0];
-    if (scriptSrc && /'unsafe-inline'/.test(scriptSrc)) {
+    // With a nonce or hash present the browser ignores 'unsafe-inline'; it is
+    // the fallback for browsers without nonce support. csp-unsafe-inline-script
+    // makes the same call.
+    if (
+      scriptSrc &&
+      /'unsafe-inline'/.test(scriptSrc) &&
+      !hasNonceOrHash(scriptSrc)
+    ) {
       return "CSP script-src includes 'unsafe-inline'. Inline script injection will execute despite the CSP.";
     }
     return null;

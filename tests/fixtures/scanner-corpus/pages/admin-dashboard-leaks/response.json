@@ -1,0 +1,15 @@
+{
+  "comment": "The Google key is a made-up value of the right shape (the same one the Maps loader case uses); the apiSecret is a random string that belongs to no account. 10.0.3.7 and billing.internal are private addresses in the documentation sense.",
+  "url": "https://www.example.test/admin/dashboard",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "server": "nginx/1.18.0",
+    "x-powered-by": "PHP/7.4.3",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https:",
+    "access-control-allow-origin": "https://partner.example.test",
+    "access-control-allow-credentials": "true",
+    "link": "<http://billing.internal/orders>; rel=\"next\""
+  },
+  "bodyFile": "body.html"
+}

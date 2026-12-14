@@ -8,6 +8,7 @@
 
 import { getHeader, hasHeader, type EvidenceFn as DetectFn } from "../_helpers";
 import { tagsWith } from "./_tag-scan";
+import { looksLikeErrorAnswer } from "./_not-found";
 import { extractRootDomain } from "../root-domain";
 
 // Shared by the two "confirmed redirect" detectors below. Deliberately
@@ -167,7 +168,10 @@ export const detectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "idor-sequential-id-in-url": (url) => {
+  "idor-sequential-id-in-url": (url, _headers, body) => {
+    // A URL that drew a not-found page or an error document showed nothing
+    // about the id in it.
+    if (looksLikeErrorAnswer(body)) return null;
     // Match small sequential IDs in API resource paths. Deliberately excludes
     // generic nouns like "item" or "record" that just as often name a public,
     // no-ownership-concept resource (a catalog product page, a public

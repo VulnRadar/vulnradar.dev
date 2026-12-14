@@ -28,6 +28,7 @@ import { isSessionLikeName } from "../cookie-names";
 import { startTagAttributes, tokenize } from "../html/tokenizer";
 import { plainSlashView } from "./_plain-slashes";
 import { looksBundled } from "./_sinks";
+import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
   hasTagWith,
@@ -893,7 +894,7 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "admin-endpoint": (url, _headers, _body) => {
+  "admin-endpoint": (url, _headers, body) => {
     // URL-shape signal only -- this never checks the response status or
     // whether the request was authenticated, so it can't actually confirm
     // "publicly accessible" (that wording used to be unconditional, even
@@ -903,6 +904,12 @@ const rawDetectors: Record<string, DetectFn> = {
     if (
       /\/admin(?:\/|$)|\/administrator(?:\/|$)|\/management(?:\/|$)/i.test(url)
     ) {
+      // The page that answered is what the path points at. A password field
+      // is the authentication the finding asks about, and a not-found page
+      // answered for a path that does not exist.
+      if (/<input\b[^>]{0,300}\btype\s*=\s*["']?password\b/i.test(body))
+        return null;
+      if (looksLikeNotFoundPage(body)) return null;
       return "Admin/management path segment found in the URL. Verify this endpoint actually requires authentication.";
     }
     return null;
@@ -1207,7 +1214,11 @@ const rawDetectors: Record<string, DetectFn> = {
     return `Found ${pluralize(found.length, "comment")} with sensitive keywords:\n${samples.join("\n")}${found.length > 3 ? `\n...and ${found.length - 3} more` : ""}`;
   },
 
-  "debug-indicators": (_url, headers, body) => {
+  "debug-indicators": (_url, headers, rawBody) => {
+    // A trace quoted in a <code> element (a highlighted snippet in an article)
+    // is being shown, not thrown. Servers that print a trace into the page put
+    // it in a bare <pre>, which stays in view.
+    const body = stripTagElements(rawBody, ["code"]);
     const found: string[] = [];
     if (headers.has("x-debug-token")) found.push("X-Debug-Token header");
     if (headers.has("x-debug-token-link"))
@@ -1737,6 +1748,10 @@ const rawDetectors: Record<string, DetectFn> = {
       // every site behind either. Same exemption the sibling
       // server-header-disclosure check (headers.ts) already makes.
       if (k === "server" && (v === "cloudflare" || v === "Vercel")) continue;
+      // A product name with no version ("nginx") gives away nothing a TLS
+      // handshake or an error page does not; version-disclosure covers the
+      // Server header that carries a number.
+      if (k === "server" && !/\d/.test(v)) continue;
       hdrs.push(`${k}: ${v}`);
     }
     return hdrs.length > 0 ? hdrs.join("; ") : null;
@@ -2019,8 +2034,11 @@ const rawDetectors: Record<string, DetectFn> = {
   "private-key-exposed": (url, _headers, body) => {
     // PGP armor spells its header PRIVATE KEY BLOCK, which the other formats
     // do not, so a pattern ending at KEY never matched a real exported key.
+    // Key material has to follow the armour: a run of base64 within the next
+    // few lines. Documentation prints the two lines around a placeholder
+    // sentence, which is not a key.
     if (
-      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----/.test(
+      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----[\s\S]{0,200}?[A-Za-z0-9+/]{40}/.test(
         body,
       )
     ) {
@@ -2061,8 +2079,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "stripe-key-exposed": (url, _headers, body) => {
-    if (/\bsk_(?:live|test)_[A-Za-z0-9]{24,}\b/.test(body)) {
-      return "Stripe secret key pattern detected in source.";
+    for (const m of body.matchAll(/\bsk_(?:live|test)_([A-Za-z0-9]{24,})\b/g)) {
+      // sk_test_ and a run of one letter is how documentation spells a key.
+      if (!/^(.)\1+$/.test(m[1])) {
+        return "Stripe secret key pattern detected in source.";
+      }
     }
     // pk_live_/pk_test_ are publishable keys: Stripe's own docs require embedding
     // them in client-side HTML/JS (Stripe.js, Checkout, Elements), so a bare pk_
@@ -2093,9 +2114,11 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const m of plainSlashView(body).text.matchAll(
       /https:\/\/([a-z0-9.-]+)\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+/gi,
     )) {
-      if (m[1].toLowerCase() === "hooks.slack.com") {
-        return "Slack incoming webhook URL detected in source.";
-      }
+      if (m[1].toLowerCase() !== "hooks.slack.com") continue;
+      // Slack's documentation prints T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX.
+      const [team, , secret] = m[0].split("/").slice(-3);
+      if (/^T0+$/.test(team) || /^(.)\1+$/i.test(secret)) continue;
+      return "Slack incoming webhook URL detected in source.";
     }
     return null;
   },
@@ -2155,8 +2178,22 @@ const rawDetectors: Record<string, DetectFn> = {
     // page's literal "your key will look like AIzaSyXXXX..." example
     // rendered as sample code, which the unfiltered regex previously
     // matched as if it were a real embedded key.
-    if (/\bAIza[0-9A-Za-z_-]{35}\b/.test(stripDocBlocks(body)))
+    // Two places a key is put in a page on purpose: the Maps JavaScript loader's
+    // key= parameter and a Firebase web config. Both are browser keys that the
+    // Cloud console restricts by referrer, so they are not the finding.
+    const text = stripDocBlocks(body);
+    for (const m of text.matchAll(/\bAIza[0-9A-Za-z_-]{35}\b/g)) {
+      const before = text.slice(Math.max(0, m.index - 200), m.index);
+      const around = text.slice(
+        Math.max(0, m.index - 300),
+        m.index + m[0].length + 300,
+      );
+      if (/maps\.googleapis\.com\/maps\/api\/js[^"'\s]*$/i.test(before))
+        continue;
+      if (/\b(?:authDomain|projectId)\b|\.firebaseapp\.com/.test(around))
+        continue;
       return "Google API key pattern detected in source.";
+    }
     return null;
   },
 

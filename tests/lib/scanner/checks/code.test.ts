@@ -17,6 +17,23 @@ import { detectors } from "@/lib/scanner/checks/code";
 import { runDetectorTests, type DetectorFixtures } from "./_test-harness";
 
 const fixtures: DetectorFixtures = {
+  "code-csp-no-trustedtypes": [
+    {
+      description:
+        "innerHTML with no Trusted Types policy and no enforcement fires",
+      body: "<script>el.innerHTML = html;</script>",
+      expect: "fire",
+    },
+    {
+      description:
+        "regression: a CSP that enforces Trusted Types covers the sink without a policy in the page",
+      headers: {
+        "content-security-policy": "require-trusted-types-for 'script'",
+      },
+      body: "<script>el.innerHTML = DOMPurify.sanitize(html, { RETURN_TRUSTED_TYPE: true });</script>",
+      expect: "skip",
+    },
+  ],
   "code-cookie-without-httponly": [
     {
       description: "a script writing a session cookie fires",

@@ -351,8 +351,16 @@ const fixtures: DetectorFixtures = {
     {
       description: "no X-Content-Type-Options",
       url: "https://example.com/",
+      headers: { "content-type": "text/html" },
+      body: "<p>hi</p>",
       expect: "fire",
       evidenceIncludes: "X-Content-Type-Options",
+    },
+    {
+      description:
+        "regression: a 204 has no body and no content type, so there is nothing to sniff",
+      url: "https://api.example.com/v1/ping",
+      expect: "skip",
     },
     {
       // Unlike the document-only headers, nosniff protects scripts, styles
@@ -768,6 +776,13 @@ const fixtures: DetectorFixtures = {
 
   "cache-control-no-store-missing": [
     {
+      description:
+        "regression: a catch-all's not-found page answered the sensitive-looking path, so there is nothing to cache",
+      url: "https://example.com/account/old-page",
+      body: "<html><head><title>404 Not Found</title></head><body></body></html>",
+      expect: "skip",
+    },
+    {
       description: "sensitive path (/account) without Cache-Control: no-store",
       url: "https://example.com/account",
       expect: "fire",
@@ -833,6 +848,26 @@ const fixtures: DetectorFixtures = {
   // ── CORS ────────────────────────────────────────────────────────────
 
   "cors-wildcard": [
+    {
+      description:
+        "regression: a wildcard on a font file is what the browser needs to load it cross-origin",
+      url: "https://cdn.example.com/fonts/inter.woff2",
+      headers: {
+        "access-control-allow-origin": "*",
+        "content-type": "font/woff2",
+      },
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: a wildcard on a script or image is the same, found by its content type when the URL has no extension",
+      url: "https://cdn.example.com/assets/hero",
+      headers: {
+        "access-control-allow-origin": "*",
+        "content-type": "image/webp",
+      },
+      expect: "skip",
+    },
     {
       description: "Access-Control-Allow-Origin: * (bad)",
       url: "https://api.example.com/users",
@@ -902,6 +937,13 @@ const fixtures: DetectorFixtures = {
   // ── Server identity ─────────────────────────────────────────────────
 
   "server-header-disclosure": [
+    {
+      description:
+        "regression: a product name with no version discloses nothing a handshake does not",
+      url: "https://example.com/",
+      headers: { server: "nginx" },
+      expect: "skip",
+    },
     {
       description: "Server: nginx/1.18.0 disclosed",
       url: "https://example.com/",
@@ -1382,6 +1424,24 @@ const fixtures: DetectorFixtures = {
   ],
 
   "csp-wildcard-source": [
+    {
+      description:
+        "regression: with a nonce and 'strict-dynamic' a CSP3 browser ignores the https: fallback",
+      url: "https://example.com/",
+      headers: {
+        "content-security-policy":
+          "script-src 'nonce-k2Jx9vQ4mT7pW1sZ8bN3cA==' 'strict-dynamic' https:",
+      },
+      expect: "skip",
+    },
+    {
+      description: "'strict-dynamic' alone does not make https: harmless",
+      url: "https://example.com/",
+      headers: {
+        "content-security-policy": "script-src 'strict-dynamic' https:",
+      },
+      expect: "fire",
+    },
     {
       description: "script-src https: allows any https origin",
       url: "https://example.com/",

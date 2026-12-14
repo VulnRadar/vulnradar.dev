@@ -1,0 +1,22 @@
+{
+  "kind": "true-positive",
+  "note": "A signed-in admin page that ships a trace, a private address, a stray key and a loose CSP, with none of the headers a hardened page sets.",
+  "mustFire": [
+    "debug-indicators",
+    "code-csp-no-trustedtypes",
+    "service-worker-scope",
+    "internal-ip-exposed",
+    "admin-endpoint",
+    "api-response-header-internal-host",
+    "cors-origin-reflection",
+    "cs-csp-unsafe-inline-script",
+    "csp-wildcard-source",
+    "server-header-disclosure",
+    "server-info",
+    "cache-control-no-store-missing",
+    "xcto-missing",
+    "google-api-key-exposed",
+    "page-inline-script-high-entropy-secret"
+  ],
+  "mustNotFire": []
+}

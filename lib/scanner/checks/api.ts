@@ -1222,7 +1222,13 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "api-response-header-internal-host": (_url, headers) => {
+  "api-response-header-internal-host": (url, headers) => {
+    let ownHost = "";
+    try {
+      ownHost = new URL(url).hostname;
+    } catch {
+      // No page address to compare with; every host named is judged.
+    }
     for (const name of ["location", "content-location", "link"]) {
       const value = headers.get(name);
       if (!value) continue;
@@ -1234,6 +1240,9 @@ const rawDetectors: Record<string, DetectFn> = {
         } catch {
           continue;
         }
+        // A header that points back at the host being scanned (WordPress's Link
+        // to its own REST root) discloses nothing the visitor does not have.
+        if (host === ownHost) continue;
         if (!isInternalHostname(host)) continue;
         return `Response header ${name} points at an internal host: ${candidate.slice(0, 160)}`;
       }

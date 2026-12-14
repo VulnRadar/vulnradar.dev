@@ -1,0 +1,10 @@
+{
+  "url": "https://api.example.test/v1/status",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "access-control-allow-origin": "https://app.example.test",
+    "vary": "Origin"
+  },
+  "body": "{\"ok\":true}"
+}

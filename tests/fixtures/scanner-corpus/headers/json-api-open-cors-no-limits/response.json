@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/v1/orders/42",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "access-control-allow-origin": "*"
+  },
+  "body": "{\"id\":42,\"total\":19.5}"
+}

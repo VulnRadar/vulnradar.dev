@@ -17,6 +17,21 @@ import { detectors } from "@/lib/scanner/checks/vibe-code";
 import { runDetectorTests, type DetectorFixtures } from "./_test-harness";
 
 const fixtures: DetectorFixtures = {
+  "vibe-predictable-userid": [
+    {
+      description:
+        "regression: a URL that drew a problem+json refusal shows nothing about the id in it",
+      url: "https://api.example.com/v1/users/7",
+      body: '{"type":"about:blank","title":"Forbidden","status":403}',
+      expect: "skip",
+    },
+    {
+      description: "a numeric id in a URL that answered still fires",
+      url: "https://api.example.com/v1/users/7",
+      body: '{"id":7,"name":"Ada"}',
+      expect: "fire",
+    },
+  ],
   "vibe-insecure-deserialize": [
     {
       description: "node-serialize loaded in script fires",

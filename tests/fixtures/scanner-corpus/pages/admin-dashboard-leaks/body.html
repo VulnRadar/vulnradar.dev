@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin dashboard</title>
+  </head>
+  <body>
+    <main>
+      <h1>Orders this week</h1>
+      <pre>
+Traceback (most recent call last):
+  File "/srv/app/views.py", line 88, in dashboard
+    totals = build_totals(request.user)
+KeyError: 'region'</pre>
+      <script>
+        navigator.serviceWorker.register("/sw.js");
+        const mapsServerKey = "AIzaSyB3kTq8n0vXr9mPq2LwZc7sH5dJfYuE1aQ";
+        const apiSecret = "q8Zt3rV9bN2xK7mP4wL1cH6jD5sF0gY";
+        fetch("http://10.0.3.7:8080/api/stats")
+          .then((r) => r.text())
+          .then((html) => {
+            document.getElementById("out").innerHTML = html;
+          });
+      </script>
+      <div id="out"></div>
+    </main>
+  </body>
+</html>
