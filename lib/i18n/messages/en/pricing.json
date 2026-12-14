@@ -156,5 +156,7 @@
   "ctaStart": "Start scanning free",
   "ctaDocs": "Read the docs",
   "loading": "Loading pricing",
-  "referralLine": "Refer someone: they get {percent}% off a first month, you get credit."
+  "referralLine": "Refer someone: they get {percent}% off a first month, you get credit.",
+  "startTrial": "Start {days}-day trial",
+  "trialLine": "{days}-day free trial, card required, cancel any time before it ends and you are not charged"
 }

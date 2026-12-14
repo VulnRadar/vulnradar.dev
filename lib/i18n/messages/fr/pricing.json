@@ -156,5 +156,7 @@
   "ctaStart": "Commencer à analyser gratuitement",
   "ctaDocs": "Lire la documentation",
   "loading": "Chargement des tarifs",
-  "referralLine": "Parrainez quelqu'un : cette personne obtient {percent} % de réduction sur le premier mois, vous gagnez un crédit."
+  "referralLine": "Parrainez quelqu'un : cette personne obtient {percent} % de réduction sur le premier mois, vous gagnez un crédit.",
+  "startTrial": "Démarrer l’essai de {days} jours",
+  "trialLine": "Essai gratuit de {days} jours, carte requise. Résiliez à tout moment avant la fin et vous n’êtes pas débité"
 }

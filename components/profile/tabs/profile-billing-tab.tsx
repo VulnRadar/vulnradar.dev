@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ import {
 import { ModalShell } from "@/components/ui/modal-shell";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { ReferralEntryLine } from "@/components/referrals/referral-entry-line";
 
 /** Whole minutes, one decimal only when there's a fractional remainder worth
@@ -126,6 +127,10 @@ export function ProfileBillingTab({
   const [sensitiveData, setSensitiveData] =
     useState<SensitiveBillingData | null>(null);
   const [reloadingBilling, setReloadingBilling] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
+  // The reminder links here with ?cancel=1 (TR6). It opens the confirm once,
+  // and only for a trial that can still be cancelled.
+  const cancelLinkHandled = useRef(false);
 
   // Update state when preloaded data changes
   useEffect(() => {
@@ -215,6 +220,76 @@ export function ProfileBillingTab({
       setCancelingSubscription(false);
     }
   }
+
+  /**
+   * Cancels a trial at its end through the same route as any cancel: access
+   * stays to the trial end and nothing is charged. Throws, so the confirm
+   * dialog stays open with the reason when it does not go through.
+   */
+  async function cancelTrial() {
+    let res: Response;
+    try {
+      res = await fetch(API.SUBSCRIPTION_CANCEL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ immediate: false }),
+      });
+    } catch {
+      throw new Error(t("cancelNetwork"));
+    }
+    const data: { error?: string } = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detail = typeof data.error === "string" ? data.error.trim() : "";
+      throw new Error(
+        detail ? t("cancelRefused", { detail }) : t("cancelRefusedGeneric"),
+      );
+    }
+    setBillingInfo((prev) =>
+      prev?.subscription
+        ? {
+            ...prev,
+            subscription: { ...prev.subscription, cancelAtPeriodEnd: true },
+          }
+        : prev,
+    );
+    setSuccess(t("trialCanceledDone"));
+    refreshAuthCache();
+  }
+
+  const trialSubscription =
+    billingInfo?.subscription?.status === "trialing"
+      ? billingInfo.subscription
+      : null;
+
+  function askCancelTrial() {
+    const planName = getPlanById(billingInfo?.plan ?? "")?.name?.replace(
+      " Supporter",
+      "",
+    );
+    confirm({
+      title: t("trialCancelTitle"),
+      description: t("trialCancelBody", {
+        plan: planName ?? "",
+        date: d(trialSubscription?.currentPeriodEnd),
+      }),
+      confirmLabel: t("trialCancelConfirm"),
+      cancelLabel: t("trialCancelKeep"),
+      danger: true,
+      onConfirm: cancelTrial,
+    });
+  }
+
+  useEffect(() => {
+    if (cancelLinkHandled.current) return;
+    if (!trialSubscription || trialSubscription.cancelAtPeriodEnd) return;
+    if (new URLSearchParams(window.location.search).get("cancel") !== "1") {
+      return;
+    }
+    cancelLinkHandled.current = true;
+    askCancelTrial();
+    // askCancelTrial reads the latest render's billing state; the ref makes this one-shot.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [trialSubscription]);
 
   async function handleOpenBillingPortal() {
     setOpeningPortal(true);
@@ -417,7 +492,9 @@ export function ProfileBillingTab({
                 >
                   {billingInfo.subscription.cancelAtPeriodEnd
                     ? t("canceling")
-                    : statusText(billingInfo.subscription.status)}
+                    : trialSubscription
+                      ? t("trial")
+                      : statusText(billingInfo.subscription.status)}
                 </Badge>
               )}
             </div>
@@ -428,6 +505,55 @@ export function ProfileBillingTab({
                 to see or end the subscription they were still billed for. */}
             {billingInfo.subscription && (
               <div className="flex flex-col gap-3 p-4 rounded-lg border border-border">
+                {trialSubscription &&
+                  !trialSubscription.cancelAtPeriodEnd &&
+                  trialSubscription.currentPeriodEnd && (
+                    <p
+                      data-qa="trial-state"
+                      className="text-sm font-medium text-foreground"
+                    >
+                      {trialSubscription.priceAmount
+                        ? t("trialFreeUntil", {
+                            date: d(trialSubscription.currentPeriodEnd),
+                            price: t("amountPer", {
+                              amount: money(
+                                trialSubscription.priceAmount,
+                                trialSubscription.priceCurrency || "usd",
+                                2,
+                              ),
+                              interval: intervalText(
+                                trialSubscription.priceInterval,
+                                trialSubscription.priceIntervalCount,
+                              ),
+                            }),
+                            billed: t(
+                              trialSubscription.priceInterval === "year"
+                                ? "trialBilledYearly"
+                                : "trialBilledMonthly",
+                            ),
+                          })
+                        : t("trialFreeUntilNoPrice", {
+                            date: d(trialSubscription.currentPeriodEnd),
+                          })}
+                    </p>
+                  )}
+
+                {trialSubscription &&
+                  !trialSubscription.cancelAtPeriodEnd &&
+                  trialSubscription.cardLast4 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        {t("trialCardCharged")}
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {t("trialCardValue", {
+                          brand: trialSubscription.cardBrand ?? "",
+                          last4: trialSubscription.cardLast4,
+                        })}
+                      </span>
+                    </div>
+                  )}
+
                 {/* Price and billing interval */}
                 {billingInfo.subscription.priceAmount && (
                   <div className="flex items-center justify-between">
@@ -491,11 +617,16 @@ export function ProfileBillingTab({
 
                 {billingInfo.subscription.cancelAtPeriodEnd && (
                   <InlineAlert tone="warning" live="off" className="mt-2">
-                    {billingInfo.subscription.currentPeriodEnd
-                      ? t("endsOn", {
-                          date: d(billingInfo.subscription.currentPeriodEnd),
+                    {trialSubscription?.currentPeriodEnd
+                      ? t("trialCanceled", {
+                          plan: planLabel.replace(" Supporter", ""),
+                          date: d(trialSubscription.currentPeriodEnd),
                         })
-                      : t("endsOnPeriod")}
+                      : billingInfo.subscription.currentPeriodEnd
+                        ? t("endsOn", {
+                            date: d(billingInfo.subscription.currentPeriodEnd),
+                          })
+                        : t("endsOnPeriod")}
                   </InlineAlert>
                 )}
               </div>
@@ -919,6 +1050,15 @@ export function ProfileBillingTab({
                         {t("reactivate")}
                       </>
                     )}
+                  </Button>
+                ) : trialSubscription ? (
+                  <Button
+                    variant="outline"
+                    data-qa="cancel-trial"
+                    onClick={askCancelTrial}
+                    className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+                  >
+                    {t("cancelTrial")}
                   </Button>
                 ) : (
                   <Button
@@ -1639,6 +1779,8 @@ export function ProfileBillingTab({
           </label>
         </div>
       </ModalShell>
+
+      {confirmDialog}
 
       {/* Billing Verification Modal */}
       <BillingVerificationModal

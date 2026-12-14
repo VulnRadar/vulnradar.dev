@@ -157,5 +157,34 @@
   "error": {
     "title": "No se pudo cargar el pago",
     "description": "Algo falló antes de que cargara el formulario de pago. No se ha cobrado nada."
+  },
+  "trial": {
+    "heading": "Empieza tu prueba gratuita de {days} días",
+    "summary": "Hoy: {today}. El {date}: {price} por {plan}, {interval}, salvo que canceles antes.",
+    "referralDiscount": "Descuento por recomendación, en el primer pago después de la prueba",
+    "start": "Empezar prueba de {days} días",
+    "starting": "Iniciando tu prueba...",
+    "cardNote": "Tu tarjeta se comprueba ahora y hoy no se cobra nada. Cancela antes de que termine la prueba y no se te cobrará.",
+    "startFailed": "No pudimos iniciar tu prueba. No se ha cobrado nada. Inténtalo de nuevo en un momento.",
+    "cardNotVerified": "Tu banco no verificó la tarjeta, así que la prueba no ha empezado y no se ha cobrado nada. Inténtalo de nuevo o usa otra tarjeta.",
+    "startedTitle": "Tu prueba ha empezado",
+    "startedBody": "Tu cuenta tiene {plan} durante {days, plural, one {# día} other {# días}}. Hoy no se ha cobrado nada.",
+    "refusedPaid": "{reason} Aun así puedes suscribirte abajo y se te cobrará hoy.",
+    "refused": {
+      "trials_off": "Las pruebas gratuitas no están disponibles ahora mismo.",
+      "unverified": "Verifica tu correo electrónico para empezar una prueba gratuita.",
+      "disabled": "Esta cuenta no puede empezar una prueba gratuita.",
+      "staff": "Las cuentas del equipo ya tienen un plan, así que no pueden empezar una prueba.",
+      "impersonating": "No se puede empezar una prueba gratuita mientras has iniciado sesión como otra persona.",
+      "gifted": "Esta cuenta tiene un plan regalado, así que no se puede empezar una prueba encima.",
+      "paid_before": "Las pruebas gratuitas son para cuentas que nunca han pagado, y esta ya ha pagado.",
+      "disposable_email": "Las pruebas gratuitas no están disponibles para correos desechables.",
+      "used_account": "Esta cuenta ya ha usado su prueba gratuita.",
+      "used_email": "Ya se ha usado una prueba gratuita con este correo electrónico.",
+      "used_card": "Esta tarjeta ya se ha usado en una prueba gratuita.",
+      "unknown": "No pudimos iniciar una prueba gratuita para esta cuenta."
+    },
+    "intervalMonthly": "mensual",
+    "intervalYearly": "anual"
   }
 }

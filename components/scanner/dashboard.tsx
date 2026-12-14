@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GettingStarted } from "@/components/dashboard/getting-started";
+import { TrialEndingNotice } from "@/components/dashboard/trial-ending-notice";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCards, StatCardsSkeleton } from "@/components/shared/stat-cards";
@@ -390,6 +391,7 @@ export function Dashboard() {
 
   return (
     <div className="flex w-full flex-col gap-4 pt-4">
+      <TrialEndingNotice />
       {/* The four totals as one panel of linked cells. Scans run, hosts and
           the API count are all-time and say so by what they count; the
           critical and high number is the latest scan per host, which the cell

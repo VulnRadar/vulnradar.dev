@@ -123,5 +123,11 @@
   "subDistinctAddresses": "adresses distinctes",
   "subInTheLast": "{scans} sur les {days} derniers",
   "subApiShare": "{api} analyses sur {total}",
-  "unexpectedError": "Une erreur inattendue s'est produite."
+  "unexpectedError": "Une erreur inattendue s'est produite.",
+  "trialEndingTitleDays": "Votre essai {plan} se termine dans {days, plural, one {# jour} other {# jours}}.",
+  "trialEndingTitleHours": "Votre essai {plan} se termine dans {hours, plural, one {# heure} other {# heures}}.",
+  "trialEndingBody": "Le {date}, votre carte est débitée de {amount} pour {plan}, {interval}. Résiliez avant et vous n’êtes pas débité.",
+  "trialEndingAction": "Consulter ou résilier",
+  "trialIntervalMonthly": "par mois",
+  "trialIntervalYearly": "par an"
 }

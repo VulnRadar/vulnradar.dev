@@ -823,7 +823,20 @@
       "week": "{count, plural, other {#週間ごと}}",
       "month": "{count, plural, other {#か月ごと}}",
       "year": "{count, plural, other {#年ごと}}"
-    }
+    },
+    "trialFreeUntil": "{date}まで無料。その後は{price}({billed})。",
+    "trialFreeUntilNoPrice": "{date}まで無料です。",
+    "trialCardCharged": "請求されるカード",
+    "trialCardValue": "{brand}(末尾{last4})",
+    "cancelTrial": "トライアルを解約",
+    "trialCancelTitle": "トライアルを解約しますか?",
+    "trialCancelBody": "{date}まで{plan}をご利用いただけます。請求は発生しません。",
+    "trialCancelConfirm": "トライアルを解約",
+    "trialCancelKeep": "トライアルを続ける",
+    "trialCanceled": "トライアルを解約しました。{date}まで{plan}をご利用いただけます。請求は発生しません。",
+    "trialCanceledDone": "トライアルを解約しました。トライアル終了までプランをご利用いただけます。請求は発生しません。",
+    "trialBilledMonthly": "月払い",
+    "trialBilledYearly": "年払い"
   },
   "billingVerify": {
     "sendFailedTitle": "コードを送信できませんでした",

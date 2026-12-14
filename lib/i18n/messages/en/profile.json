@@ -823,7 +823,20 @@
       "week": "{count, plural, other {Every # weeks}}",
       "month": "{count, plural, other {Every # months}}",
       "year": "{count, plural, other {Every # years}}"
-    }
+    },
+    "trialFreeUntil": "Free until {date}. Then {price}, {billed}.",
+    "trialFreeUntilNoPrice": "Free until {date}.",
+    "trialCardCharged": "Card charged",
+    "trialCardValue": "{brand} ending {last4}",
+    "cancelTrial": "Cancel trial",
+    "trialCancelTitle": "Cancel your trial?",
+    "trialCancelBody": "You keep {plan} until {date} and are not charged.",
+    "trialCancelConfirm": "Cancel trial",
+    "trialCancelKeep": "Keep trial",
+    "trialCanceled": "Trial canceled. You keep {plan} until {date} and are not charged.",
+    "trialCanceledDone": "Your trial is canceled. You keep your plan until the trial ends and are not charged.",
+    "trialBilledMonthly": "billed monthly",
+    "trialBilledYearly": "billed yearly"
   },
   "billingVerify": {
     "sendFailedTitle": "Could not send the code",

@@ -157,5 +157,34 @@
   "error": {
     "title": "Checkout konnte nicht geladen werden",
     "description": "Etwas ist schiefgelaufen, bevor das Zahlungsformular geladen war. Es wurde nichts abgebucht."
+  },
+  "trial": {
+    "heading": "Starte deinen kostenlosen {days}-Tage-Test",
+    "summary": "Heute: {today}. Am {date}: {price} für {plan}, {interval}, wenn du nicht vorher kündigst.",
+    "referralDiscount": "Empfehlungsrabatt, auf die erste Zahlung nach dem Test",
+    "start": "{days}-Tage-Test starten",
+    "starting": "Test wird gestartet...",
+    "cardNote": "Deine Karte wird jetzt geprüft, heute wird nichts abgebucht. Kündige vor Ende des Tests, dann wird nichts abgebucht.",
+    "startFailed": "Wir konnten deinen Test nicht starten. Es wurde nichts abgebucht. Versuche es gleich noch einmal.",
+    "cardNotVerified": "Deine Bank hat die Karte nicht bestätigt, daher wurde der Test nicht gestartet und nichts abgebucht. Versuche es erneut oder nutze eine andere Karte.",
+    "startedTitle": "Dein Test läuft",
+    "startedBody": "Dein Konto hat {plan} für die nächsten {days, plural, one {# Tag} other {# Tage}}. Heute wurde nichts abgebucht.",
+    "refusedPaid": "{reason} Du kannst unten trotzdem abonnieren, dann wird heute abgebucht.",
+    "refused": {
+      "trials_off": "Kostenlose Tests sind gerade nicht verfügbar.",
+      "unverified": "Bestätige deine E-Mail-Adresse, um einen kostenlosen Test zu starten.",
+      "disabled": "Dieses Konto kann keinen kostenlosen Test starten.",
+      "staff": "Team-Konten haben bereits einen Tarif und können keinen Test starten.",
+      "impersonating": "Ein kostenloser Test lässt sich nicht starten, solange du als jemand anderes angemeldet bist.",
+      "gifted": "Dieses Konto hat einen geschenkten Tarif, darauf lässt sich kein Test starten.",
+      "paid_before": "Kostenlose Tests gibt es nur für Konten, die noch nie bezahlt haben, und dieses hat schon bezahlt.",
+      "disposable_email": "Kostenlose Tests sind für Wegwerf-E-Mail-Adressen nicht verfügbar.",
+      "used_account": "Dieses Konto hat seinen kostenlosen Test bereits genutzt.",
+      "used_email": "Mit dieser E-Mail-Adresse wurde bereits ein kostenloser Test genutzt.",
+      "used_card": "Diese Karte wurde bereits für einen kostenlosen Test genutzt.",
+      "unknown": "Wir konnten für dieses Konto keinen kostenlosen Test starten."
+    },
+    "intervalMonthly": "monatlich",
+    "intervalYearly": "jährlich"
   }
 }

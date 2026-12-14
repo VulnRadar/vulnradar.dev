@@ -823,7 +823,20 @@
       "week": "{count, plural, other {Cada # semanas}}",
       "month": "{count, plural, other {Cada # meses}}",
       "year": "{count, plural, other {Cada # años}}"
-    }
+    },
+    "trialFreeUntil": "Gratis hasta el {date}. Después {price}, {billed}.",
+    "trialFreeUntilNoPrice": "Gratis hasta el {date}.",
+    "trialCardCharged": "Tarjeta que se cobrará",
+    "trialCardValue": "{brand} terminada en {last4}",
+    "cancelTrial": "Cancelar prueba",
+    "trialCancelTitle": "¿Cancelar tu prueba?",
+    "trialCancelBody": "Conservas {plan} hasta el {date} y no se te cobra nada.",
+    "trialCancelConfirm": "Cancelar prueba",
+    "trialCancelKeep": "Mantener prueba",
+    "trialCanceled": "Prueba cancelada. Conservas {plan} hasta el {date} y no se te cobra nada.",
+    "trialCanceledDone": "Tu prueba está cancelada. Conservas tu plan hasta que termine la prueba y no se te cobra nada.",
+    "trialBilledMonthly": "facturación mensual",
+    "trialBilledYearly": "facturación anual"
   },
   "billingVerify": {
     "sendFailedTitle": "No se pudo enviar el código",

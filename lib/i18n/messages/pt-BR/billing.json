@@ -157,5 +157,34 @@
   "error": {
     "title": "Não foi possível carregar o pagamento",
     "description": "Algo deu errado antes de o formulário de pagamento carregar. Nada foi cobrado."
+  },
+  "trial": {
+    "heading": "Comece seu teste grátis de {days} dias",
+    "summary": "Hoje: {today}. Em {date}: {price} por {plan}, {interval}, a menos que você cancele antes.",
+    "referralDiscount": "Desconto de indicação, no primeiro pagamento depois do teste",
+    "start": "Começar teste de {days} dias",
+    "starting": "Iniciando seu teste...",
+    "cardNote": "Seu cartão é verificado agora e nada é cobrado hoje. Cancele antes do fim do teste e você não paga nada.",
+    "startFailed": "Não conseguimos iniciar seu teste. Nada foi cobrado. Tente novamente em instantes.",
+    "cardNotVerified": "Seu banco não verificou o cartão, então o teste não começou e nada foi cobrado. Tente de novo ou use outro cartão.",
+    "startedTitle": "Seu teste começou",
+    "startedBody": "Sua conta está no {plan} pelos próximos {days, plural, one {# dia} other {# dias}}. Nada foi cobrado hoje.",
+    "refusedPaid": "{reason} Você ainda pode assinar abaixo e será cobrado hoje.",
+    "refused": {
+      "trials_off": "Os testes grátis não estão disponíveis no momento.",
+      "unverified": "Confirme seu e-mail para começar um teste grátis.",
+      "disabled": "Esta conta não pode começar um teste grátis.",
+      "staff": "Contas da equipe já têm um plano, então não podem começar um teste.",
+      "impersonating": "Não dá para começar um teste grátis enquanto você está conectado como outra pessoa.",
+      "gifted": "Esta conta tem um plano de presente, então não dá para começar um teste por cima.",
+      "paid_before": "Os testes grátis são para contas que nunca pagaram, e esta já pagou.",
+      "disposable_email": "Os testes grátis não estão disponíveis para e-mails descartáveis.",
+      "used_account": "Esta conta já usou o teste grátis.",
+      "used_email": "Já foi usado um teste grátis com este e-mail.",
+      "used_card": "Este cartão já foi usado em um teste grátis.",
+      "unknown": "Não conseguimos começar um teste grátis para esta conta."
+    },
+    "intervalMonthly": "mensal",
+    "intervalYearly": "anual"
   }
 }

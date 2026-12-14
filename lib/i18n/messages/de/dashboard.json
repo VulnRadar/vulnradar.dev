@@ -123,5 +123,11 @@
   "subDistinctAddresses": "verschiedene Adressen",
   "subInTheLast": "{scans} in den letzten {days}",
   "subApiShare": "{api} von {total} Scans",
-  "unexpectedError": "Es ist ein unerwarteter Fehler aufgetreten."
+  "unexpectedError": "Es ist ein unerwarteter Fehler aufgetreten.",
+  "trialEndingTitleDays": "Dein {plan}-Test endet in {days, plural, one {# Tag} other {# Tagen}}.",
+  "trialEndingTitleHours": "Dein {plan}-Test endet in {hours, plural, one {# Stunde} other {# Stunden}}.",
+  "trialEndingBody": "Am {date} wird deine Karte mit {amount} für {plan} belastet, {interval}. Kündige vorher, dann wird nichts abgebucht.",
+  "trialEndingAction": "Ansehen oder kündigen",
+  "trialIntervalMonthly": "monatlich",
+  "trialIntervalYearly": "jährlich"
 }

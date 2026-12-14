@@ -157,5 +157,34 @@
   "error": {
     "title": "Couldn’t load checkout",
     "description": "Something went wrong before the payment form loaded. Nothing has been charged."
+  },
+  "trial": {
+    "heading": "Start your {days}-day free trial",
+    "summary": "Today: {today}. On {date}: {price} for {plan}, {interval}, unless you cancel before then.",
+    "referralDiscount": "Referral discount, on the first payment after the trial",
+    "start": "Start {days}-day trial",
+    "starting": "Starting your trial...",
+    "cardNote": "Your card is checked now and nothing is charged today. Cancel before the trial ends and you are not charged.",
+    "startFailed": "We could not start your trial. Nothing has been charged. Try again in a moment.",
+    "cardNotVerified": "Your bank did not verify the card, so the trial has not started and nothing has been charged. Try again, or use a different card.",
+    "startedTitle": "Your trial has started",
+    "startedBody": "Your account is on {plan} for the next {days, plural, one {# day} other {# days}}. Nothing was charged today.",
+    "refusedPaid": "{reason} You can still subscribe below and be charged today.",
+    "refused": {
+      "trials_off": "Free trials are not available right now.",
+      "unverified": "Verify your email address to start a free trial.",
+      "disabled": "This account cannot start a free trial.",
+      "staff": "Staff accounts already have a plan, so they cannot start a trial.",
+      "impersonating": "A free trial cannot be started while signed in as someone else.",
+      "gifted": "This account has a gifted plan, so a trial cannot be started on top of it.",
+      "paid_before": "Free trials are for accounts that have never paid, and this one has.",
+      "disposable_email": "Free trials are not available for disposable email addresses.",
+      "used_account": "This account has already used its free trial.",
+      "used_email": "A free trial has already been used with this email address.",
+      "used_card": "This card has already been used for a free trial.",
+      "unknown": "We could not start a free trial for this account."
+    },
+    "intervalMonthly": "monthly",
+    "intervalYearly": "yearly"
   }
 }

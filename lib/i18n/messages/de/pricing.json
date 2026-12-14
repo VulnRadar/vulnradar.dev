@@ -156,5 +156,7 @@
   "ctaStart": "Kostenlos mit dem Scannen starten",
   "ctaDocs": "Dokumentation lesen",
   "loading": "Preise werden geladen",
-  "referralLine": "Jemanden empfehlen: Er oder sie bekommt {percent} % Rabatt auf den ersten Monat, du bekommst Guthaben."
+  "referralLine": "Jemanden empfehlen: Er oder sie bekommt {percent} % Rabatt auf den ersten Monat, du bekommst Guthaben.",
+  "startTrial": "{days}-Tage-Test starten",
+  "trialLine": "{days} Tage kostenlos testen, Karte erforderlich. Bis zum Ende jederzeit kündbar, dann wird nichts abgebucht"
 }

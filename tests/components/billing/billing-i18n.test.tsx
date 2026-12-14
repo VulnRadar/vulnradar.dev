@@ -15,6 +15,10 @@ import { textOf } from "../../lib/i18n/_chrome";
 import type { CreditSnapshot } from "@/components/billing/credit-usage";
 
 vi.mock("@stripe/stripe-js", () => ({ loadStripe: () => null }));
+vi.mock("@/app/actions/trial", () => ({
+  getTrialOffer: async () => null,
+  getTrialNotice: async () => null,
+}));
 vi.mock("@/app/actions/stripe", () => ({
   createSubscription: vi.fn(),
   confirmSubscription: vi.fn(),
@@ -376,6 +380,11 @@ describe("every billing message formats in every language", () => {
     elite: "Elite",
     percent: "20%",
     rate: "4",
+    days: 7,
+    today: "$0.00",
+    date: "Dec 21, 2026",
+    interval: "monthly",
+    reason: "Free trials are not available right now.",
   };
   const tags = Object.fromEntries(
     ["strong", "link", "terms", "privacy", "support"].map((tag) => [

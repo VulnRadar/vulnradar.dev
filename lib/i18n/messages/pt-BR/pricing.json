@@ -156,5 +156,7 @@
   "ctaStart": "Comece a escanear grátis",
   "ctaDocs": "Leia a documentação",
   "loading": "Carregando os preços",
-  "referralLine": "Indique alguém: a pessoa ganha {percent}% de desconto no primeiro mês e você ganha crédito."
+  "referralLine": "Indique alguém: a pessoa ganha {percent}% de desconto no primeiro mês e você ganha crédito.",
+  "startTrial": "Começar teste de {days} dias",
+  "trialLine": "Teste grátis de {days} dias, cartão obrigatório. Cancele quando quiser antes do fim e você não paga nada"
 }

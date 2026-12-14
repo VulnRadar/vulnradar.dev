@@ -12,6 +12,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { Intl } from "../../_helpers/intl";
 
 const preview = vi.fn();
+vi.mock("@/app/actions/trial", () => ({
+  getTrialOffer: async () => null,
+  getTrialNotice: async () => null,
+}));
 vi.mock("@/app/actions/stripe", () => ({
   previewReferralDiscount: (...args: unknown[]) => preview(...args),
 }));

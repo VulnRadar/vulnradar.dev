@@ -123,5 +123,11 @@
   "subDistinctAddresses": "distinct addresses",
   "subInTheLast": "{scans} in the last {days}",
   "subApiShare": "{api} of {total} scans",
-  "unexpectedError": "An unexpected error occurred."
+  "unexpectedError": "An unexpected error occurred.",
+  "trialEndingTitleDays": "Your {plan} trial ends in {days, plural, one {# day} other {# days}}.",
+  "trialEndingTitleHours": "Your {plan} trial ends in {hours, plural, one {# hour} other {# hours}}.",
+  "trialEndingBody": "On {date} your card is charged {amount} for {plan}, {interval}. Cancel before then and you are not charged.",
+  "trialEndingAction": "Review or cancel",
+  "trialIntervalMonthly": "monthly",
+  "trialIntervalYearly": "yearly"
 }

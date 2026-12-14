@@ -157,5 +157,34 @@
   "error": {
     "title": "Impossible de charger le paiement",
     "description": "Un problème est survenu avant le chargement du formulaire de paiement. Rien n’a été débité."
+  },
+  "trial": {
+    "heading": "Démarrez votre essai gratuit de {days} jours",
+    "summary": "Aujourd’hui : {today}. Le {date} : {price} pour {plan}, {interval}, sauf si vous résiliez avant.",
+    "referralDiscount": "Remise de parrainage, sur le premier paiement après l’essai",
+    "start": "Démarrer l’essai de {days} jours",
+    "starting": "Démarrage de l’essai...",
+    "cardNote": "Votre carte est vérifiée maintenant et rien n’est débité aujourd’hui. Résiliez avant la fin de l’essai et vous n’êtes pas débité.",
+    "startFailed": "Nous n’avons pas pu démarrer votre essai. Rien n’a été débité. Réessayez dans un instant.",
+    "cardNotVerified": "Votre banque n’a pas validé la carte : l’essai n’a pas démarré et rien n’a été débité. Réessayez ou utilisez une autre carte.",
+    "startedTitle": "Votre essai a démarré",
+    "startedBody": "Votre compte a {plan} pour {days, plural, one {# jour} other {# jours}}. Rien n’a été débité aujourd’hui.",
+    "refusedPaid": "{reason} Vous pouvez quand même vous abonner ci-dessous, et vous serez débité aujourd’hui.",
+    "refused": {
+      "trials_off": "Les essais gratuits ne sont pas disponibles pour le moment.",
+      "unverified": "Vérifiez votre adresse e-mail pour démarrer un essai gratuit.",
+      "disabled": "Ce compte ne peut pas démarrer d’essai gratuit.",
+      "staff": "Les comptes de l’équipe ont déjà une offre, ils ne peuvent donc pas démarrer d’essai.",
+      "impersonating": "Un essai gratuit ne peut pas être démarré pendant que vous êtes connecté au nom de quelqu’un d’autre.",
+      "gifted": "Ce compte a une offre offerte, un essai ne peut donc pas s’y ajouter.",
+      "paid_before": "Les essais gratuits sont réservés aux comptes qui n’ont jamais payé, et celui-ci a déjà payé.",
+      "disposable_email": "Les essais gratuits ne sont pas disponibles pour les adresses e-mail jetables.",
+      "used_account": "Ce compte a déjà utilisé son essai gratuit.",
+      "used_email": "Un essai gratuit a déjà été utilisé avec cette adresse e-mail.",
+      "used_card": "Cette carte a déjà servi pour un essai gratuit.",
+      "unknown": "Nous n’avons pas pu démarrer d’essai gratuit pour ce compte."
+    },
+    "intervalMonthly": "par mois",
+    "intervalYearly": "par an"
   }
 }

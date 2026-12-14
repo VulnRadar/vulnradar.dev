@@ -21,6 +21,10 @@ import type { Locale } from "@/lib/i18n/config";
 
 // The checklist and the watched-sites panel read the account; a signed-out
 // reader gets neither, which keeps these tests about the widgets they name.
+vi.mock("@/app/actions/trial", () => ({
+  getTrialOffer: async () => null,
+  getTrialNotice: async () => null,
+}));
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: null, isLoading: false }),
   refreshAuthCache: vi.fn(),

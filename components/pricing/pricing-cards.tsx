@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { ROUTES } from "@/lib/config/client-constants";
+import { withRedirect } from "@/components/auth/redirect-target";
 import Link from "next/link";
 import { PRICING_RAIL_SECTION } from "./pricing-sections";
 import { PlanSwitcher } from "./plan-switcher";
@@ -51,6 +52,9 @@ interface PricingCardsProps {
    *  decides which one the phone switcher starts on. */
   selectedPlanId: string;
   onSelectPlan: (planId: string) => void;
+  /** The trial on offer, from the server: null when trials are off or this
+   *  member is not eligible. Never worked out here. */
+  trial?: { days: number } | null;
 }
 
 /**
@@ -83,6 +87,7 @@ export function PricingCards({
   universal,
   selectedPlanId,
   onSelectPlan,
+  trial = null,
 }: PricingCardsProps) {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
@@ -149,6 +154,19 @@ export function PricingCards({
             const isIntervalSwitch = isSamePlanId && !isCurrentPlan;
             const isDowngrade = (planRank.get(plan.id) ?? 0) < currentRank;
             const headingId = `plan-${plan.id}`;
+            const productId = plan.stripeId
+              ? getStripeProductId(plan.stripeId)
+              : null;
+            // A trial is only ever for a plan you could otherwise subscribe to.
+            const showTrial =
+              trial !== null &&
+              productId !== null &&
+              plan.price > 0 &&
+              !isCurrentPlan &&
+              !(isStaff && (planRank.get(plan.id) ?? 0) < proSupporterRank);
+            const trialLabel = showTrial
+              ? t("startTrial", { days: trial.days })
+              : null;
 
             return (
               <div
@@ -259,16 +277,15 @@ export function PricingCards({
                       className="w-full h-10"
                       asChild
                     >
-                      <Link
-                        href={`/checkout/${getStripeProductId(plan.stripeId!)}`}
-                      >
-                        {isIntervalSwitch
-                          ? billing === "yearly"
-                            ? t("switchYearly")
-                            : t("switchMonthly")
-                          : t(isDowngrade ? "downgradeTo" : "upgradeTo", {
-                              plan: plan.name,
-                            })}
+                      <Link href={`/checkout/${productId}`}>
+                        {trialLabel ??
+                          (isIntervalSwitch
+                            ? billing === "yearly"
+                              ? t("switchYearly")
+                              : t("switchMonthly")
+                            : t(isDowngrade ? "downgradeTo" : "upgradeTo", {
+                                plan: plan.name,
+                              }))}
                       </Link>
                     </Button>
                   ) : (
@@ -280,8 +297,27 @@ export function PricingCards({
                       {/* "Get Started" named no action and was title case on a
                           sentence-case page. This button goes to /signup, not
                           to checkout, so say what actually happens. */}
-                      <Link href={ROUTES.SIGNUP}>{t("startFreeLater")}</Link>
+                      <Link
+                        href={
+                          showTrial
+                            ? withRedirect(
+                                ROUTES.SIGNUP,
+                                `/checkout/${productId}`,
+                              )
+                            : ROUTES.SIGNUP
+                        }
+                      >
+                        {trialLabel ?? t("startFreeLater")}
+                      </Link>
                     </Button>
+                  )}
+                  {showTrial && (
+                    <p
+                      data-qa="plan-trial-line"
+                      className="mt-2 text-xs leading-relaxed text-muted-foreground"
+                    >
+                      {t("trialLine", { days: trial.days })}
+                    </p>
                   )}
                 </div>
 

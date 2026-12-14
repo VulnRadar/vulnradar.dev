@@ -24,6 +24,13 @@ import { CheckoutShell } from "@/components/billing/checkout-shell";
 import { PaymentFormSkeleton } from "@/components/billing/checkout-status";
 import { CheckoutMessage } from "@/components/billing/checkout-message";
 import { previewReferralDiscount } from "@/app/actions/stripe";
+import { getTrialOffer } from "@/app/actions/trial";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import {
+  TrialCheckout,
+  TrialSummary,
+  type TrialRefusalReason,
+} from "@/components/billing/trial-checkout";
 
 export default function CheckoutPage({
   params,
@@ -40,6 +47,14 @@ export default function CheckoutPage({
   const [isStaffAccount, setIsStaffAccount] = useState(false);
   const [checkoutComplete, setCheckoutComplete] = useState(false);
   const [discountCents, setDiscountCents] = useState(0);
+  // What the server offers this visitor, asked rather than worked out here.
+  // A refusal at the card step clears the offer and keeps its reason, which
+  // turns the page into the ordinary paid checkout with the reason above it.
+  const [trialDays, setTrialDays] = useState<number | null>(null);
+  const [trialRefusal, setTrialRefusal] = useState<TrialRefusalReason | null>(
+    null,
+  );
+  const [trialStarted, setTrialStarted] = useState(false);
 
   const product = PRODUCTS.find((p) => p.id === productId);
   const planId = product ? getPlanFromProductId(product.id) : null;
@@ -73,9 +88,15 @@ export default function CheckoutPage({
   // The server only ever offers a referral discount on a new subscription, so
   // it never applies to the switch panel an active subscriber sees.
   const referralCents = hasActiveSubscription ? 0 : discountCents;
-  const dueTodayCents = product
+  const firstChargeCents = product
     ? Math.max(0, product.priceInCents - referralCents)
     : 0;
+  // Staff hold a plan floor and a live subscription is switched, never trialled.
+  const trialMode =
+    trialDays !== null && !hasActiveSubscription && !isStaffAccount;
+  // In a trial nothing is taken today: the discount lands on the first paid
+  // invoice, which is the one after the trial.
+  const dueTodayCents = trialMode ? 0 : firstChargeCents;
 
   useEffect(() => {
     // An unknown productId is knowable synchronously from PRODUCTS -- the
@@ -88,11 +109,13 @@ export default function CheckoutPage({
         // Asked alongside the session, so the form mounts once with the
         // amount the first invoice will actually be. Any failure is no
         // discount, which is also what the server would charge.
-        const [meRes, referral] = await Promise.all([
+        const [meRes, referral, offer] = await Promise.all([
           fetch(API.AUTH.ME),
           previewReferralDiscount(productId).catch(() => null),
+          getTrialOffer().catch(() => null),
         ]);
         setDiscountCents(referral?.discountCents ?? 0);
+        setTrialDays(offer?.days ?? null);
         if (!meRes.ok) {
           router.push(`${ROUTES.LOGIN}?redirect=/checkout/${productId}`);
           return;
@@ -165,6 +188,24 @@ export default function CheckoutPage({
     );
   }
 
+  if (trialStarted && trialDays !== null) {
+    return (
+      <CheckoutMessage
+        tone="success"
+        title={t("trial.startedTitle")}
+        description={t("trial.startedBody", {
+          plan: plan.name,
+          days: trialDays,
+        })}
+        action={
+          <Button size="lg" className="h-11 px-6 gap-2" asChild>
+            <Link href={ROUTES.DASHBOARD}>{t("startScanning")}</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
   if (checkoutComplete) {
     return (
       <CheckoutMessage
@@ -212,7 +253,11 @@ export default function CheckoutPage({
               120px tall. */}
         <div className="md:col-span-2">
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
-            {isYearly ? t("checkout.headingYearly") : t("checkout.headingNew")}
+            {trialMode
+              ? t("trial.heading", { days: trialDays })
+              : isYearly
+                ? t("checkout.headingYearly")
+                : t("checkout.headingNew")}
           </h1>
           <p className="text-muted-foreground">
             {t("checkout.lead", { product: product.name, count: dailyScans })}
@@ -281,7 +326,11 @@ export default function CheckoutPage({
                   )}
                   {referralCents > 0 && (
                     <div className="flex justify-between gap-3 text-[hsl(var(--success))]">
-                      <span>{t("checkout.referralDiscount")}</span>
+                      <span>
+                        {trialMode
+                          ? t("trial.referralDiscount")
+                          : t("checkout.referralDiscount")}
+                      </span>
                       <span className="font-medium tabular-nums">
                         {t("checkout.referralDiscountAmount", {
                           price: price(referralCents),
@@ -308,16 +357,26 @@ export default function CheckoutPage({
                     </p>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground mt-3">
-                  {t(
-                    isYearly
-                      ? "checkout.renewsYearly"
-                      : "checkout.renewsMonthly",
-                    {
-                      price: price(Math.round(monthlyPrice * 100)),
-                    },
-                  )}
-                </p>
+                {trialMode ? (
+                  <TrialSummary
+                    days={trialDays}
+                    planName={planNameOf(planId!).replace(" Supporter", "")}
+                    interval={product.interval}
+                    firstChargeCents={firstChargeCents}
+                    className="text-xs text-muted-foreground mt-3"
+                  />
+                ) : (
+                  <p className="text-xs text-muted-foreground mt-3">
+                    {t(
+                      isYearly
+                        ? "checkout.renewsYearly"
+                        : "checkout.renewsMonthly",
+                      {
+                        price: price(Math.round(monthlyPrice * 100)),
+                      },
+                    )}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -361,8 +420,25 @@ export default function CheckoutPage({
                     PaymentFormSkeleton is what StripeCheckout itself renders
                     while it waits for the theme, so the wait is one shape
                     from here to the real card fields. */}
+              {trialRefusal && !trialMode && !hasActiveSubscription && (
+                <InlineAlert tone="warning" className="mb-5">
+                  {t("trial.refusedPaid", {
+                    reason: t(`trial.refused.${trialRefusal}`),
+                  })}
+                </InlineAlert>
+              )}
               {loading ? (
                 <PaymentFormSkeleton />
+              ) : trialMode ? (
+                <TrialCheckout
+                  productId={productId}
+                  days={trialDays}
+                  onStarted={() => setTrialStarted(true)}
+                  onRefused={(reason) => {
+                    setTrialRefusal(reason);
+                    setTrialDays(null);
+                  }}
+                />
               ) : (
                 <StripeCheckout
                   productId={productId}

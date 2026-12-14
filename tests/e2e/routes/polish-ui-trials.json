@@ -1,0 +1,94 @@
+{
+  "cluster": "polish-ui-trials",
+  "seed": "BILLING_ENABLED and TRIALS_ENABLED on, TRIAL_DAYS 7, TRIAL_REMINDER_HOURS 48, Stripe in test mode. Four verified accounts: one that has never paid and never trialled (eligible), one that already used its trial, one in a running trial of Pro monthly that ends in 2 days (card ending 4242), one in a running trial of Pro monthly that ends in 5 days and has been canceled. The checkout refusal state needs the start route to answer used_card for the card the eligible account enters (use the seeded Stripe test card that another account has already trialled with).",
+  "routes": [
+    {
+      "path": "/pricing",
+      "auth": "anonymous",
+      "seed": "A signed-out visitor while trials are on.",
+      "states": [
+        {
+          "name": "trial line and call to action",
+          "open": "main",
+          "mockup": null
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "auth": "user",
+      "seed": "The eligible account, then the account that already used its trial (one sign-in each).",
+      "states": [
+        {
+          "name": "eligible: trial line and call to action",
+          "open": "main",
+          "mockup": null
+        },
+        {
+          "name": "not eligible: normal Subscribe, no trial copy",
+          "open": "main",
+          "mockup": null
+        }
+      ]
+    },
+    {
+      "path": "/checkout/{proMonthlyProductId}",
+      "auth": "user",
+      "seed": "The eligible account, with a referral discount in its window for the discount line.",
+      "states": [
+        {
+          "name": "trial mode with the card step",
+          "open": "main",
+          "mockup": null
+        },
+        {
+          "name": "refused, with the paid checkout offered",
+          "open": "[data-qa=\"trial-start\"]",
+          "mockup": null
+        }
+      ]
+    },
+    {
+      "path": "/dashboard",
+      "auth": "user",
+      "seed": "The account whose trial ends in 2 days.",
+      "states": [
+        {
+          "name": "trial-ending notice",
+          "open": "[data-qa=\"trial-ending-notice\"]",
+          "mockup": "dashboard-trial-ending.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=billing",
+      "auth": "user",
+      "seed": "The account whose trial ends in 2 days, then the canceled one (one sign-in each).",
+      "states": [
+        {
+          "name": "trial state with the card and the amount",
+          "open": "[data-qa=\"trial-state\"]",
+          "mockup": "profile-billing-trial.html"
+        },
+        {
+          "name": "cancel trial confirm",
+          "open": "[data-qa=\"cancel-trial\"]",
+          "mockup": null
+        },
+        { "name": "canceled trial", "open": null, "mockup": null }
+      ]
+    },
+    {
+      "path": "/profile?tab=billing&cancel=1",
+      "auth": "user",
+      "seed": "The account whose trial ends in 2 days.",
+      "states": [
+        {
+          "name": "cancel confirm already open (the reminder link)",
+          "open": null,
+          "mockup": null
+        }
+      ]
+    }
+  ]
+}
