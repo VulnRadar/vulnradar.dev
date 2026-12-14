@@ -178,7 +178,7 @@ function UnsubscribeContent() {
       // to go looking for.
       <div className="space-y-4" role="status">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-[hsl(var(--success))]">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
             {t("doneTitle")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1.5">
