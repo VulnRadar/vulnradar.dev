@@ -119,6 +119,11 @@ const PATHNAME_HEADER = "x-pathname";
 // Read by app/login/layout.tsx and app/signup/layout.tsx.
 const NOINDEX_HEADER = "x-vr-noindex";
 
+const LEGAL_SHORT_PATHS: Record<string, string> = {
+  "/terms": ROUTES.LEGAL_TERMS,
+  "/privacy": ROUTES.LEGAL_PRIVACY,
+};
+
 /**
  * Break-glass maintenance mode.
  *
@@ -971,6 +976,18 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   const socialTarget = SOCIAL_REDIRECTS[pathname];
   if (socialTarget) {
     return finish(NextResponse.redirect(socialTarget, 307));
+  }
+
+  // What people type for the legal pages, which live under /legal. Before
+  // the auth gate like the short links: as unknown paths they sent a
+  // signed-out visitor to /login. 301, the targets are our own and fixed.
+  const legalTarget = Object.hasOwn(LEGAL_SHORT_PATHS, pathname)
+    ? LEGAL_SHORT_PATHS[pathname]
+    : undefined;
+  if (legalTarget) {
+    return finish(
+      NextResponse.redirect(new URL(legalTarget, request.url), 301),
+    );
   }
 
   // A check page this release removed. 301, unlike the short links above:
