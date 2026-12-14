@@ -66,6 +66,9 @@
   "left": {
     "body": "You left the referral program on {date}. Your link no longer works. Credit already pending still pays out."
   },
+  "codeDisabled": {
+    "body": "Staff turned off your referral link on {date}, so it no longer counts sign-ups. Credit already pending still pays out. Contact support if you think this is a mistake."
+  },
   "entry": {
     "billing": "Refer someone: they get {percent}% off a first month, you get credit."
   },

@@ -52,8 +52,12 @@ export const GET = withErrorHandling(async (request: Request) => {
   });
 
   const codeRow = (
-    await pool.query<{ code: string; left_at: Date | null }>(
-      "SELECT code, left_at FROM referral_codes WHERE user_id = $1",
+    await pool.query<{
+      code: string;
+      left_at: Date | null;
+      disabled_at: Date | null;
+    }>(
+      "SELECT code, left_at, disabled_at FROM referral_codes WHERE user_id = $1",
       [session.userId],
     )
   ).rows[0];
@@ -87,17 +91,22 @@ export const GET = withErrorHandling(async (request: Request) => {
   ).rows[0];
 
   const joined = !!codeRow && !codeRow.left_at;
+  // Staff disabled the code (leaving sets disabled_at too, with left_at): the
+  // member is still in the program, but the link no longer counts anyone, so
+  // it is not handed out as if it worked.
+  const codeDisabledAt = joined ? codeRow.disabled_at : null;
   const settings = await readReferralSettings();
   return ApiResponse.success({
     eligible: eligibility.ok,
     ...(eligibility.ok ? {} : { reason: eligibility.reason }),
     joined,
-    ...(joined
+    ...(joined && !codeDisabledAt
       ? {
           code: codeRow.code,
           link: shareLink(await resolveAppUrl(request), codeRow.code),
         }
       : {}),
+    ...(codeDisabledAt ? { codeDisabledAt } : {}),
     ...(codeRow?.left_at ? { leftAt: codeRow.left_at } : {}),
     termsVersion: REFERRAL_TERMS_VERSION,
     stats: {

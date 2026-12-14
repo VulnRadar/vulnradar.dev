@@ -326,3 +326,22 @@ describe("left", () => {
     ).toBeNull();
   });
 });
+
+describe("code disabled by staff", () => {
+  it("says the link is off, keeps the numbers and offers no link to copy", () => {
+    mount(
+      ready(
+        data({
+          joined: true,
+          codeDisabledAt: "2026-12-02T12:00:00.000Z",
+          stats,
+        }),
+      ),
+    );
+    expect(
+      screen.getByText(/Staff turned off your referral link on Dec 2, 2026/),
+    ).toBeTruthy();
+    expect(screen.getByText("$7.50")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+  });
+});

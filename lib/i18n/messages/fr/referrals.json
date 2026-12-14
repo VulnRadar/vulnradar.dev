@@ -66,6 +66,9 @@
   "left": {
     "body": "Vous avez quitté le programme de parrainage le {date}. Votre lien ne fonctionne plus. Le crédit déjà en attente est quand même versé."
   },
+  "codeDisabled": {
+    "body": "L’équipe a désactivé votre lien de parrainage le {date}, il ne compte donc plus les inscriptions. Le crédit déjà en attente sera quand même versé. Contactez le support si vous pensez qu’il s’agit d’une erreur."
+  },
   "entry": {
     "billing": "Parrainez quelqu'un : cette personne obtient {percent} % de réduction sur le premier mois, vous gagnez un crédit."
   },

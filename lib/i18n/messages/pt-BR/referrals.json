@@ -66,6 +66,9 @@
   "left": {
     "body": "Você saiu do programa de indicações em {date}. Seu link não funciona mais. O crédito que já estava pendente continua sendo pago."
   },
+  "codeDisabled": {
+    "body": "A equipe desativou seu link de indicação em {date}, então ele não conta mais cadastros. O crédito já pendente continua sendo pago. Fale com o suporte se achar que isso é um erro."
+  },
   "entry": {
     "billing": "Indique alguém: a pessoa ganha {percent}% de desconto no primeiro mês e você ganha crédito."
   },

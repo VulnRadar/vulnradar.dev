@@ -66,6 +66,9 @@
   "left": {
     "body": "Dejaste el programa de referidos el {date}. Tu enlace ya no funciona. El crédito que ya estaba pendiente se paga igualmente."
   },
+  "codeDisabled": {
+    "body": "El equipo desactivó tu enlace de referido el {date}, así que ya no cuenta registros. El crédito pendiente se sigue pagando. Escribe a soporte si crees que es un error."
+  },
   "entry": {
     "billing": "Refiere a alguien: obtiene un {percent} % de descuento en el primer mes y tú ganas crédito."
   },

@@ -66,6 +66,9 @@
   "left": {
     "body": "Du hast das Empfehlungsprogramm am {date} verlassen. Dein Link funktioniert nicht mehr. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt."
   },
+  "codeDisabled": {
+    "body": "Das Team hat deinen Empfehlungslink am {date} ausgeschaltet, deshalb zählt er keine Anmeldungen mehr. Bereits ausstehendes Guthaben wird weiterhin ausgezahlt. Wende dich an den Support, wenn du das für einen Fehler hältst."
+  },
   "entry": {
     "billing": "Jemanden empfehlen: Er oder sie bekommt {percent} % Rabatt auf den ersten Monat, du bekommst Guthaben."
   },

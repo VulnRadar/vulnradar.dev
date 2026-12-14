@@ -283,7 +283,18 @@ export function ReferralsSection({
   } else {
     const data = status.data;
     const left = !data.joined && !!data.leftAt;
-    if (data.joined) {
+    if (data.joined && data.codeDisabledAt) {
+      body = (
+        <>
+          <InlineAlert tone="warning" live="off">
+            {t("codeDisabled.body", {
+              date: fmt.date(data.codeDisabledAt) ?? "",
+            })}
+          </InlineAlert>
+          <Results data={data} />
+        </>
+      );
+    } else if (data.joined) {
       body = (
         <>
           <LinkPanel data={data} />

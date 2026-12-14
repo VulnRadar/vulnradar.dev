@@ -33,6 +33,8 @@ export interface ReferralData {
   code?: string;
   link?: string;
   leftAt?: string;
+  /** Staff turned the member's code off: still in the program, no link. */
+  codeDisabledAt?: string;
   termsVersion: string;
   stats: ReferralStats;
   /** The earliest date unspent credit starts to expire. */
@@ -86,6 +88,7 @@ export function parseReferralData(body: unknown): ReferralData | null {
     code: str(b.code),
     link: str(b.link),
     leftAt: str(b.leftAt),
+    codeDisabledAt: str(b.codeDisabledAt),
     termsVersion: str(b.termsVersion) ?? "",
     stats: {
       linkOpens: num(st.linkOpens),

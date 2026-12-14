@@ -14,7 +14,11 @@ let user = {
   disabled_at: null as Date | null,
   role: "user",
 };
-let codeRow: { code: string; left_at: Date | null } | null = null;
+let codeRow: {
+  code: string;
+  left_at: Date | null;
+  disabled_at?: Date | null;
+} | null = null;
 let leaveUpdates = 0;
 let rateAllowed = true;
 const queries: { sql: string; params: unknown[] }[] = [];
@@ -49,7 +53,7 @@ vi.mock("@/lib/database/db", () => ({
         return { rows: [{ code: params[1] }] };
       }
       if (sql.startsWith("SELECT email_verified_at")) return { rows: [user] };
-      if (sql.startsWith("SELECT code, left_at FROM referral_codes")) {
+      if (sql.startsWith("SELECT code, left_at")) {
         return { rows: codeRow ? [codeRow] : [] };
       }
       if (sql.includes("FROM referral_click_days")) {
@@ -175,6 +179,20 @@ describe("GET /api/internal/referrals", () => {
     expect(body.joined).toBe(false);
     expect(body.code).toBeUndefined();
     expect(body.leftAt).toBe("2026-11-01T00:00:00.000Z");
+  });
+
+  it("hands out no link once staff disabled the code, and says when", async () => {
+    codeRow = {
+      code: "ABCD2345",
+      left_at: null,
+      disabled_at: new Date("2026-12-02T00:00:00Z"),
+    };
+    const body = await (await get()).json();
+    expect(body.joined).toBe(true);
+    expect(body.code).toBeUndefined();
+    expect(body.link).toBeUndefined();
+    expect(body.codeDisabledAt).toBe("2026-12-02T00:00:00.000Z");
+    expect(body.stats.signUps).toBe(6);
   });
 });
 
