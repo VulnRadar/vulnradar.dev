@@ -17,6 +17,33 @@ vi.mock("@/lib/scanner/packs/csp-depth", async () => ({
   pack: (await import("./_sample-pack")).samplePack,
 }));
 
+// A TLS check whose class is not its method's, so a finding that lost its
+// declared class would show the method's.
+const INFERRED_TLS_ID = "sample-pack-tls-v11-inferred";
+const INFERRED_NOTE = "The handshake fell back to TLS 1.1.";
+vi.mock("@/lib/scanner/packs/tls-depth", async () => {
+  const { samplePack } = await import("./_sample-pack");
+  return {
+    pack: {
+      ...samplePack,
+      pageChecks: [],
+      dnsChecks: [],
+      pathProbes: [],
+      referenced: [],
+      tlsChecks: [
+        {
+          ...samplePack.tlsChecks[0],
+          id: "sample-pack-tls-v11-inferred",
+          evidenceClass: "inferred",
+          evidenceNote: "The handshake fell back to TLS 1.1.",
+          run: (hs: { protocol: string | null }) =>
+            hs.protocol === "TLSv1.1" ? { evidence: "TLSv1.1" } : null,
+        },
+      ],
+    },
+  };
+});
+
 const handshake = vi.hoisted(() => ({
   authorized: false,
   authorizationError: null,
@@ -31,6 +58,8 @@ vi.mock("@/lib/scanner/tls-handshake", () => ({
 }));
 
 vi.mock("@/lib/logging/log", () => ({ logError: vi.fn() }));
+// adaptive-confidence.ts reaches the database through its settings; nothing here queries.
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 
 import {
   allCheckDefs,
@@ -49,7 +78,14 @@ import {
   getCheckById,
   getChecksInCategory,
 } from "@/lib/seo/checks-content";
-import { CLASS_BASE } from "@/lib/scanner/evidence-class";
+import {
+  CLASS_BASE,
+  type ResolvedEvidence,
+} from "@/lib/scanner/evidence-class";
+import {
+  evidenceOf,
+  withCurrentEvidence,
+} from "@/lib/scanner/adaptive-confidence";
 import { logError } from "@/lib/logging/log";
 import dnsDefs from "@/lib/scanner/checks-data/dns.json";
 import { runCase, validateCase, type CorpusCase } from "../corpus/_harness";
@@ -100,6 +136,8 @@ describe("a pack page check in the engine", () => {
     expect(finding).toMatchObject({
       category: "information-disclosure",
       confidence: CLASS_BASE.proof,
+      cwe: "CWE-200",
+      owasp: "A05:2021",
     });
     expect(fired("<html><body>nothing</body></html>")).toEqual([]);
   });
@@ -132,6 +170,26 @@ describe("a pack TLS check", () => {
       expect.any(Error),
       expect.objectContaining({ url: URL_ }),
     );
+  });
+});
+
+describe("a pack finding's evidence after the scan", () => {
+  const [finding] = runTlsPackChecks(
+    { ...handshake, protocol: "TLSv1.1" } as unknown as TlsHandshake,
+    { hostname: "www.example.test", url: URL_, port: 443 },
+  ).findings.filter((f) => f.id.startsWith(`${INFERRED_TLS_ID}--`));
+
+  it("keeps the class and note its check declared", () => {
+    expect(finding.confidence).toBe(CLASS_BASE.inferred);
+    expect(evidenceOf(finding) as ResolvedEvidence).toMatchObject({
+      evidenceClass: "inferred",
+      confidence: CLASS_BASE.inferred,
+      reason: INFERRED_NOTE,
+    });
+  });
+
+  it("is not re-scored as a legacy check when a later scan grades it", () => {
+    expect(withCurrentEvidence(finding).confidence).toBe(CLASS_BASE.inferred);
   });
 });
 

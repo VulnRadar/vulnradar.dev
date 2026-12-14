@@ -35,6 +35,7 @@ import type { HistoryInput } from "./confidence";
 import { resolveEvidence } from "./evidence-class";
 import { getCheckDef } from "./registry";
 import { pageChecks } from "./checks/page-checks";
+import { packChecks, type PackCheckEntry } from "./packs";
 import type { PageCheck } from "./check-types";
 import type { Vulnerability } from "./types";
 import { APP_NAME } from "@/lib/config/constants";
@@ -77,6 +78,10 @@ export function _resetCheckAccuracyCacheForTests(): void {
 const pageCheckById = new Map<string, PageCheck>(
   pageChecks.map((c) => [c.id, c]),
 );
+// Pack checks of the other kinds declare their evidence class the same way.
+const packCheckById = new Map<string, PackCheckEntry>(
+  packChecks.map((entry) => [entry.check.id, entry]),
+);
 
 /** The evidence one finding stands on, from its check's method and calibration. */
 export function evidenceOf(finding: Vulnerability): {
@@ -85,17 +90,26 @@ export function evidenceOf(finding: Vulnerability): {
 } {
   const checkId = extractCheckId(finding.id);
   const pageCheck = pageCheckById.get(checkId);
-  const def = pageCheck ? undefined : getCheckDef(checkId);
+  const pack = pageCheck ? undefined : packCheckById.get(checkId);
+  const def = pageCheck || pack ? undefined : getCheckDef(checkId);
   const method = pageCheck
     ? pageCheck.method
-    : def
-      ? methodForLegacyType(def.type)
-      : undefined;
+    : pack
+      ? pack.method
+      : def
+        ? methodForLegacyType(def.type)
+        : undefined;
   // A finding scored before keeps its evidence number, not its shown one.
   const said =
     finding.confidenceFactors?.find((f) => f.source === "evidence")?.effect ??
     finding.confidence;
-  return resolveEvidence(checkId, method, said, finding, pageCheck);
+  return resolveEvidence(
+    checkId,
+    method,
+    said,
+    finding,
+    pageCheck ?? pack?.check,
+  );
 }
 
 /**
@@ -112,7 +126,7 @@ export function withCurrentEvidence(finding: Vulnerability): Vulnerability {
     return finding;
   }
   const checkId = extractCheckId(finding.id);
-  if (pageCheckById.has(checkId)) return finding;
+  if (pageCheckById.has(checkId) || packCheckById.has(checkId)) return finding;
   const def = getCheckDef(checkId);
   if (!def) return finding;
   const { confidence } = resolveEvidence(

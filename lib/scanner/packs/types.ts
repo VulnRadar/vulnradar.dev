@@ -19,6 +19,10 @@
  *
  * The last three are declared here and run by the probe runner, which owns the
  * request budget, the soft-404 baseline and the SSRF guards.
+ *
+ * The safety rating reads a pack's declared tiers in the browser
+ * (finding-tier.ts imports index.ts), so a pack file imports no Node module:
+ * every kind gets its handshake, records or response passed in.
  */
 
 import type { Category, Severity } from "../types";

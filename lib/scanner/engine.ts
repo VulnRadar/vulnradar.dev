@@ -126,6 +126,13 @@ function hitToVulnerability(
     fixSteps: check.fixSteps,
     codeExamples: check.codeExamples,
     references: check.references ?? [],
+    // A pack page check (lib/scanner/packs) carries these; a PageCheck does not.
+    ...("cwe" in check && typeof check.cwe === "string"
+      ? { cwe: check.cwe }
+      : {}),
+    ...("owasp" in check && typeof check.owasp === "string"
+      ? { owasp: check.owasp }
+      : {}),
     confidence,
     detectionMethod: check.method,
     evidenceExcerpts: hit.excerpts,
