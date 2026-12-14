@@ -52,7 +52,8 @@
       "teamChanges": "You're getting this because team change notices are on for your account. You can turn them off in your notification settings.",
       "productUpdates": "You're getting this because product updates are on for your account. You can turn them off in your notification settings.",
       "tipsGuides": "You're getting this because tips and guides are on for your account. You can turn them off in your notification settings.",
-      "reminders": "You're getting this because reminders are on for your account. You can turn them off in your notification settings."
+      "reminders": "You're getting this because reminders are on for your account. You can turn them off in your notification settings.",
+      "referrals": "You're getting this because referral sign-up emails are on for your account. You can turn them off in your notification settings."
     }
   },
   "field": "{label}: {value}",

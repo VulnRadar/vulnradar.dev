@@ -333,6 +333,7 @@ const PREFERENCE_REASONS: Partial<Record<NotificationColumn, MessageKey>> = {
   email_product_updates: "email.layout.reason.productUpdates",
   email_tips_guides: "email.layout.reason.tipsGuides",
   email_reminders: "email.layout.reason.reminders",
+  email_referrals: "email.layout.reason.referrals",
 };
 
 function preferenceReason(

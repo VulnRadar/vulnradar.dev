@@ -52,7 +52,8 @@
       "teamChanges": "Du erhältst diese E-Mail, weil Hinweise zu Team-Änderungen für dein Konto aktiviert sind. Du kannst sie in deinen Benachrichtigungseinstellungen ausschalten.",
       "productUpdates": "Du erhältst diese E-Mail, weil Produkt-Neuigkeiten für dein Konto aktiviert sind. Du kannst sie in deinen Benachrichtigungseinstellungen ausschalten.",
       "tipsGuides": "Du erhältst diese E-Mail, weil Tipps und Anleitungen für dein Konto aktiviert sind. Du kannst sie in deinen Benachrichtigungseinstellungen ausschalten.",
-      "reminders": "Du erhältst diese E-Mail, weil Erinnerungen für dein Konto aktiviert sind. Du kannst sie in deinen Benachrichtigungseinstellungen ausschalten."
+      "reminders": "Du erhältst diese E-Mail, weil Erinnerungen für dein Konto aktiviert sind. Du kannst sie in deinen Benachrichtigungseinstellungen ausschalten.",
+      "referrals": "Du erhältst diese E-Mail, weil Benachrichtigungen über Anmeldungen über deinen Empfehlungslink für dein Konto aktiviert sind. Du kannst sie in deinen Benachrichtigungseinstellungen ausschalten."
     }
   },
   "field": "{label}: {value}",

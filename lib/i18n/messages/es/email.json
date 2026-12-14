@@ -52,7 +52,8 @@
       "teamChanges": "Recibes este correo porque los avisos de cambios en equipos están activados en tu cuenta. Puedes desactivarlos en tu configuración de notificaciones.",
       "productUpdates": "Recibes este correo porque las novedades del producto están activadas en tu cuenta. Puedes desactivarlas en tu configuración de notificaciones.",
       "tipsGuides": "Recibes este correo porque los consejos y guías están activados en tu cuenta. Puedes desactivarlos en tu configuración de notificaciones.",
-      "reminders": "Recibes este correo porque los recordatorios están activados en tu cuenta. Puedes desactivarlos en tu configuración de notificaciones."
+      "reminders": "Recibes este correo porque los recordatorios están activados en tu cuenta. Puedes desactivarlos en tu configuración de notificaciones.",
+      "referrals": "Recibes este correo porque los avisos de registros con tu enlace de referido están activados en tu cuenta. Puedes desactivarlos en tu configuración de notificaciones."
     }
   },
   "field": "{label}: {value}",

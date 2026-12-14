@@ -52,7 +52,8 @@
       "teamChanges": "Você está recebendo isto porque os avisos de mudanças na equipe estão ativados na sua conta. Você pode desativá-los nas configurações de notificação.",
       "productUpdates": "Você está recebendo isto porque as novidades do produto estão ativadas na sua conta. Você pode desativá-las nas configurações de notificação.",
       "tipsGuides": "Você está recebendo isto porque as dicas e guias estão ativados na sua conta. Você pode desativá-los nas configurações de notificação.",
-      "reminders": "Você está recebendo isto porque os lembretes estão ativados na sua conta. Você pode desativá-los nas configurações de notificação."
+      "reminders": "Você está recebendo isto porque os lembretes estão ativados na sua conta. Você pode desativá-los nas configurações de notificação.",
+      "referrals": "Você está recebendo isto porque os avisos de cadastros pelo seu link de indicação estão ativados na sua conta. Você pode desativá-los nas configurações de notificação."
     }
   },
   "field": "{label}: {value}",

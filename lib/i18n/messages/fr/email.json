@@ -52,7 +52,8 @@
       "teamChanges": "Vous recevez cet e-mail parce que les avis de modification d'équipe sont activés sur votre compte. Vous pouvez les désactiver dans vos paramètres de notification.",
       "productUpdates": "Vous recevez cet e-mail parce que les nouveautés produit sont activées sur votre compte. Vous pouvez les désactiver dans vos paramètres de notification.",
       "tipsGuides": "Vous recevez cet e-mail parce que les conseils et guides sont activés sur votre compte. Vous pouvez les désactiver dans vos paramètres de notification.",
-      "reminders": "Vous recevez cet e-mail parce que les rappels sont activés sur votre compte. Vous pouvez les désactiver dans vos paramètres de notification."
+      "reminders": "Vous recevez cet e-mail parce que les rappels sont activés sur votre compte. Vous pouvez les désactiver dans vos paramètres de notification.",
+      "referrals": "Vous recevez cet e-mail parce que les e-mails d’inscriptions parrainées sont activés sur votre compte. Vous pouvez les désactiver dans vos paramètres de notification."
     }
   },
   "field": "{label} : {value}",
