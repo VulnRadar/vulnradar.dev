@@ -87,3 +87,42 @@ describe("next.config headers() for public brand images", () => {
     });
   });
 });
+
+describe("next.config headers() for social card images", () => {
+  async function robotsFor(pathname: string): Promise<string[]> {
+    const out: string[] = [];
+    for (const rule of await rules()) {
+      if (!getPathMatch(rule.source)(pathname)) continue;
+      for (const h of rule.headers)
+        if (h.key === "X-Robots-Tag") out.push(h.value);
+    }
+    return out;
+  }
+
+  it.each([
+    "/opengraph-image",
+    "/twitter-image",
+    "/checks/hsts-missing/opengraph-image",
+    "/docs/api/opengraph-image",
+  ])("%s is kept out of the index", async (p) => {
+    expect(await robotsFor(p)).toEqual(["noindex"]);
+  });
+
+  it.each(["/", "/checks/hsts-missing", "/checks/opengraph-image-missing"])(
+    "%s is not",
+    async (p) => {
+      expect(await robotsFor(p)).toEqual([]);
+    },
+  );
+});
+
+describe("next.config redirects()", () => {
+  it("sends the removed IntelliRadar comparison to the comparisons index", async () => {
+    const rows = await nextConfig.redirects!();
+    expect(rows).toContainEqual({
+      source: "/alternatives/intelliradar",
+      destination: "/alternatives",
+      permanent: true,
+    });
+  });
+});

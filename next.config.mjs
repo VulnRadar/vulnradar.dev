@@ -107,11 +107,20 @@ const nextConfig = {
   // permanent. The rows are in lib/docs/redirects.mjs (redirects.ts is the
   // typed way to read them), so a test can check every destination is a page.
   async redirects() {
-    return DOCS_REDIRECTS.map(({ source, destination, permanent }) => ({
-      source,
-      destination,
-      permanent,
-    }));
+    return [
+      ...DOCS_REDIRECTS.map(({ source, destination, permanent }) => ({
+        source,
+        destination,
+        permanent,
+      })),
+      // The IntelliRadar comparison was removed (lib/seo/alternatives.ts),
+      // and Search Console still reported its page as a 404.
+      {
+        source: "/alternatives/intelliradar",
+        destination: "/alternatives",
+        permanent: true,
+      },
+    ];
   },
   async rewrites() {
     return [
@@ -243,6 +252,12 @@ const nextConfig = {
       {
         source: "/extension/:file([^/]+\\.png)",
         headers: [PUBLIC_ASSET_CACHE_CONTROL],
+      },
+      // Social cards are for link previews, not search results: Google was
+      // crawling one per check page and listing each as not indexed.
+      {
+        source: "/:path*/:image(opengraph-image|twitter-image)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
     ];
   },
