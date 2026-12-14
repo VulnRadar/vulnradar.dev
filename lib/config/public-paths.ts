@@ -171,6 +171,13 @@ export const PUBLIC_PATHS = [
   // the session. Prefix match covers the [token] segment (AUDIT-012#authz-10).
   "/staff-invite",
 
+  // ─── Referral Links ──────────────────────────────────────────────
+  // app/r/[code]/route.ts. A referral link is for somebody without an
+  // account, so a 307 to /login would make every link do nothing. With the
+  // trailing slash: the match is a prefix, and "/r" alone would also make
+  // /repos and /reports public.
+  "/r/",
+
   // ─── Public Host Reports ─────────────────────────────────────────
   // app/host/[hostname]/page.tsx is a public host-report lookup for any
   // hostname string, no session needed. Was missing here entirely.

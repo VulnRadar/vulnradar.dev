@@ -21,6 +21,14 @@ describe("PUBLIC_PATHS", () => {
     expect(PUBLIC_PATHS).toContain("/sitemap.css");
   });
 
+  it("lets a signed-out visitor open a referral link without opening /repos", () => {
+    const isPublic = (path: string) =>
+      PUBLIC_PATHS.some((p) => p !== "/" && path.startsWith(p));
+    expect(isPublic("/r/ABCD2345")).toBe(true);
+    expect(isPublic("/repos")).toBe(false);
+    expect(isPublic("/reports")).toBe(false);
+  });
+
   it("holds only absolute page paths without a fragment or query", () => {
     for (const path of PUBLIC_PATHS) {
       expect(path).toMatch(/^\//);

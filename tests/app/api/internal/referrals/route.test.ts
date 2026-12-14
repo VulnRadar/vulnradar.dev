@@ -22,7 +22,8 @@ const queries: { sql: string; params: unknown[] }[] = [];
 vi.mock("@/lib/referrals/program", () => ({
   isReferralProgramOn: vi.fn(async () => programOn),
 }));
-vi.mock("@/lib/referrals/states", () => ({
+vi.mock("@/lib/referrals/states", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   REFERRAL_TERMS_VERSION: "2026-12-01",
 }));
 vi.mock("@/lib/auth", () => ({ getSession: vi.fn(async () => session) }));

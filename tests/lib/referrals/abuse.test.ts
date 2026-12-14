@@ -24,13 +24,8 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: vi.fn(async () => dailyLimit),
 }));
 
-const {
-  normaliseEmail,
-  networkPrefix,
-  referralHash,
-  signupRejection,
-  judgeSignup,
-} = await import("@/lib/referrals/abuse");
+const { normaliseEmail, networkPrefix, signupRejection, judgeSignup } =
+  await import("@/lib/referrals/abuse");
 const { isDisposableDomain } =
   await import("@/lib/referrals/disposable-domains");
 
@@ -87,35 +82,9 @@ describe("networkPrefix", () => {
   });
 });
 
-describe("referralHash", () => {
-  it("is keyed: the bare SHA-256 of the value is not what is stored", async () => {
-    const { createHash } = await import("node:crypto");
-    const hash = referralHash("riley@example.com");
-    expect(hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(hash).not.toBe(
-      createHash("sha256").update("riley@example.com").digest("hex"),
-    );
-  });
-
-  it("refuses without a server secret rather than storing an unkeyed hash", () => {
-    const saved = {
-      a: process.env.AUTH_SECRET,
-      k: process.env.API_KEY_ENCRYPTION_KEY,
-    };
-    delete process.env.AUTH_SECRET;
-    delete process.env.API_KEY_ENCRYPTION_KEY;
-    try {
-      expect(() => referralHash("x")).toThrow();
-    } finally {
-      if (saved.a !== undefined) process.env.AUTH_SECRET = saved.a;
-      if (saved.k !== undefined) process.env.API_KEY_ENCRYPTION_KEY = saved.k;
-    }
-  });
-});
-
 describe("the sign-up rules", () => {
   it("rejects the same account", () => {
-    expect(signupRejection({ ...facts, refereeId: 1 })).toBe("self");
+    expect(signupRejection({ ...facts, refereeId: 1 })).toBe("same_account");
   });
 
   it("rejects the referrer's own mailbox under another spelling", () => {
@@ -180,7 +149,7 @@ describe("the sign-up rules", () => {
     signupsToday = 20;
     expect(await judgeSignup(facts)).toEqual({
       state: "signed_up",
-      hold: "daily_limit",
+      hold: "signup_burst",
     });
     signupsToday = 19;
     expect(await judgeSignup(facts)).toEqual({
@@ -192,6 +161,6 @@ describe("the sign-up rules", () => {
   it("reads the daily limit from its setting", async () => {
     dailyLimit = 3;
     signupsToday = 3;
-    expect(await judgeSignup(facts)).toMatchObject({ hold: "daily_limit" });
+    expect(await judgeSignup(facts)).toMatchObject({ hold: "signup_burst" });
   });
 });

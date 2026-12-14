@@ -1,19 +1,19 @@
 import { randomBytes } from "node:crypto";
 import pool from "@/lib/database/db";
+import {
+  REFERRAL_CODE_ALPHABET,
+  REFERRAL_CODE_LENGTH,
+  isReferralCode,
+} from "@/lib/referrals/states";
 
-/** Crockford base32: no I, L, O or U, so a code read aloud or typed from a
- *  screenshot has no 1/I, 0/O look-alikes. */
-const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const LENGTH = 8;
-const CODE_SHAPE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
 const MAX_ATTEMPTS = 5;
 
 /** 8 characters from 40 random bits. 256 is a multiple of 32, so masking
  *  each byte to 5 bits keeps every character equally likely. */
 export function generateReferralCode(): string {
-  const bytes = randomBytes(LENGTH);
+  const bytes = randomBytes(REFERRAL_CODE_LENGTH);
   let out = "";
-  for (const byte of bytes) out += ALPHABET[byte & 31];
+  for (const byte of bytes) out += REFERRAL_CODE_ALPHABET[byte & 31];
   return out;
 }
 
@@ -22,7 +22,7 @@ export function generateReferralCode(): string {
 export function normaliseReferralCode(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const upper = value.trim().toUpperCase();
-  return CODE_SHAPE.test(upper) ? upper : null;
+  return isReferralCode(upper) ? upper : null;
 }
 
 export type JoinResult =

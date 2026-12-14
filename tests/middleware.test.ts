@@ -433,6 +433,15 @@ describe("middleware: public path / auth redirects", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("does not redirect an unauthenticated request for a referral link, and keeps /repos private", () => {
+    expect(
+      middleware(makeRequest("/r/ABCD2345")).headers.get("location"),
+    ).toBeNull();
+    expect(middleware(makeRequest("/repos")).headers.get("location")).toMatch(
+      /\/login/,
+    );
+  });
+
   it("does not redirect an unauthenticated request for /host/[hostname]", () => {
     const res = middleware(makeRequest("/host/example.com"));
     expect(res.headers.get("location")).toBeNull();

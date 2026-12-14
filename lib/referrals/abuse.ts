@@ -1,21 +1,25 @@
-import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import pool from "@/lib/database/db";
-import { serverHashKey } from "@/lib/auth/token-hash";
 import { isStaffRole } from "@/lib/auth/permissions-client";
 import { ipsInSameSubnet } from "@/lib/api/request-utils";
 import { getSetting } from "@/lib/config/runtime-config";
 import { ipv4ToInt, ipv6ToBigInt } from "@/lib/server/http-front.mjs";
 import { isDisposableDomain } from "@/lib/referrals/disposable-domains";
+import type { ReferralReason } from "@/lib/referrals/states";
 
 /** RF8's sign-up rules that reject: the row is written as rejected with this
  *  reason, so the referrer's "did not qualify" count is honest. */
-export type SignupRejectReason =
-  "self" | "same_email" | "disposable_email" | "staff_referee";
+export type SignupRejectReason = Extract<
+  ReferralReason,
+  "same_account" | "same_email" | "disposable_email" | "staff_referee"
+>;
 
 /** RF8's sign-up rules that hold for staff review instead, because honest
  *  people trip them too (a shared office, a link posted somewhere busy). */
-export type SignupHoldReason = "same_network" | "daily_limit";
+export type SignupHoldReason = Extract<
+  ReferralReason,
+  "same_network" | "signup_burst"
+>;
 
 export type SignupVerdict =
   | { state: "rejected"; reason: SignupRejectReason }
@@ -50,21 +54,6 @@ export function emailDomain(email: string): string {
   return email.slice(email.lastIndexOf("@") + 1);
 }
 
-/**
- * Keyed digest for the referral table's hashes (an email, a sign-up network,
- * a card fingerprint). Keyed with the server secret every other stored
- * digest uses, through a key of its own so a referral hash can never be
- * compared with a token hash. A leaked table then reveals neither addresses
- * nor networks. Refuses rather than falling back to a bare SHA-256: an
- * unkeyed hash of an email is one dictionary away from the email.
- */
-export function referralHash(value: string): string {
-  const secret = serverHashKey();
-  if (!secret) throw new Error("no server secret to key referral hashes with");
-  const key = createHmac("sha256", secret).update("vr-referrals-v1").digest();
-  return createHmac("sha256", key).update(value).digest("hex");
-}
-
 /** The /24 or /48 a sign-up came from, or null for "unknown". */
 export function networkPrefix(ip: string): string | null {
   const version = isIP(ip);
@@ -95,7 +84,7 @@ export interface SignupFacts {
 
 /** The rules that need nothing but the two accounts, first match wins. */
 export function signupRejection(f: SignupFacts): SignupRejectReason | null {
-  if (f.referrerId === f.refereeId) return "self";
+  if (f.referrerId === f.refereeId) return "same_account";
   if (normaliseEmail(f.referrerEmail) === normaliseEmail(f.refereeEmail)) {
     return "same_email";
   }
@@ -143,7 +132,7 @@ export async function judgeSignup(f: SignupFacts): Promise<SignupVerdict> {
     [f.code],
   );
   if (Number(today.rows[0]?.n ?? 0) >= limit) {
-    return { state: "signed_up", hold: "daily_limit" };
+    return { state: "signed_up", hold: "signup_burst" };
   }
   return { state: "signed_up", hold: null };
 }

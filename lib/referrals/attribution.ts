@@ -6,11 +6,11 @@ import { logError } from "@/lib/logging/log";
 import { canJoin } from "@/lib/referrals/eligibility";
 import { isReferralProgramOn } from "@/lib/referrals/program";
 import { normaliseReferralCode } from "@/lib/referrals/code";
+import { referralHash } from "@/lib/referrals/ledger";
 import {
   judgeSignup,
   networkPrefix,
   normaliseEmail,
-  referralHash,
 } from "@/lib/referrals/abuse";
 
 const REFERRAL_COOKIE_BASE = "vr_ref";

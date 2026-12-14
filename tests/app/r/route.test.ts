@@ -158,6 +158,13 @@ describe("GET /r/<code>", () => {
     expect(counted()).toHaveLength(0);
   });
 
+  it("sends a signed-in visitor to sign-up, not pricing, while the program is off", async () => {
+    // An instance without billing may have no /pricing to send anyone to.
+    session = { userId: 4 };
+    programOn = false;
+    expectPlainSignup(await open("ABCD2345"));
+  });
+
   it("keeps the first live code a visitor opened", async () => {
     cookieState.set("vr_ref", "WXYZ6789");
     const res = await open("ABCD2345");

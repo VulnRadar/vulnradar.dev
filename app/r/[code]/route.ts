@@ -40,6 +40,8 @@ export async function GET(
   };
 
   try {
+    // Program off first: /pricing may not exist on an instance without billing.
+    if (!(await isReferralProgramOn())) return redirect(ROUTES.SIGNUP);
     // Attribution is for new accounts only.
     if (await getSession()) return redirect(ROUTES.PRICING);
 
@@ -49,9 +51,7 @@ export async function GET(
       maxAttempts: LINK_OPENS_PER_MINUTE,
       windowSeconds: 60,
     });
-    if (!rl.allowed || !(await isReferralProgramOn())) {
-      return redirect(ROUTES.SIGNUP);
-    }
+    if (!rl.allowed) return redirect(ROUTES.SIGNUP);
 
     const code = normaliseReferralCode((await params).code);
     const cookieStore = await cookies();

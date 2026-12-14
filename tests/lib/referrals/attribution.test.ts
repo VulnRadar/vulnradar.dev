@@ -38,7 +38,7 @@ const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 
 const { attachReferral, pickReferralCode, referralCookieName, signupReferral } =
   await import("@/lib/referrals/attribution");
-const { referralHash } = await import("@/lib/referrals/abuse");
+const { referralHash } = await import("@/lib/referrals/ledger");
 
 const input = {
   userId: 20,
