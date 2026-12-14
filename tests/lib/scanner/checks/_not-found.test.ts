@@ -38,5 +38,10 @@ describe("looksLikeErrorAnswer", () => {
   it("does not read a resource", () => {
     expect(looksLikeErrorAnswer('{"id":7,"status":"active"}')).toBe(false);
     expect(looksLikeErrorAnswer('{"id":7,"status":200}')).toBe(false);
+    expect(
+      looksLikeErrorAnswer('{"error":false,"data":{"id":7,"name":"Ada"}}'),
+    ).toBe(false);
+    expect(looksLikeErrorAnswer('{"errors":[],"data":{"id":7}}')).toBe(false);
+    expect(looksLikeErrorAnswer('{"error":null,"user":{"id":7}}')).toBe(false);
   });
 });

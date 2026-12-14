@@ -833,8 +833,8 @@
     "title": "API endpoint has no rate limiting",
     "category": "api",
     "severity": "info",
-    "description": "The API endpoint does not enforce rate limiting, allowing unlimited requests from a single client.",
-    "evidence": "No rate-limit headers (X-RateLimit-*, RateLimit-*) detected in responses from {{url}} after repeated requests.",
+    "description": "The API response carries no rate-limit headers. Many APIs limit requests without announcing it, so this is a prompt to confirm a limit exists, not proof that none does.",
+    "evidence": "No rate-limit headers (X-RateLimit-*, RateLimit-*) in the response from {{url}}.",
     "riskImpact": "Without rate limiting, attackers can send unlimited requests to brute-force authentication, scrape all data, enumerate resources, or trigger denial of service, all without any server-side throttling.",
     "explanation": "Rate limiting protects APIs from abuse by capping the number of requests a client can make in a time window. Without it, automated attacks against authentication, search, or data endpoints are unconstrained.",
     "fixSteps": [

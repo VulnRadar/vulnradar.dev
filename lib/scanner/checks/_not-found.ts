@@ -32,7 +32,10 @@ export function looksLikeErrorAnswer(body: string): boolean {
   if (looksLikeNotFoundPage(body)) return true;
   const head = body.slice(0, 400);
   return (
-    /^\s*\{\s*"(?:error|errors)"\s*:/i.test(head) ||
+    // `{"error": false, "data": ...}` and `{"errors": []}` wrap a success.
+    /^\s*\{\s*"(?:error|errors)"\s*:\s*(?!null\b|false\b|\[\s*\])/i.test(
+      head,
+    ) ||
     (/^\s*\{/.test(head) && /"status"\s*:\s*[45]\d\d\b/.test(head))
   );
 }
