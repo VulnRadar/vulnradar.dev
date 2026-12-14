@@ -132,6 +132,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "the condition is written by its two callers, a literal and a hostOfUrlSql expression, with values bound",
   },
+  "lib/admin/referrals.ts": {
+    sites: 2,
+    why: "ROW_SELECT and the WHERE are module constants; the state, hold and code filters and the page bounds are $n",
+  },
   "lib/admin/user-detail.ts": {
     sites: 3,
     why: "jsonList and jsonRow are called with literal aliases and subqueries; the extra list is fixed subqueries picked by permission flags",
@@ -207,6 +211,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
   "lib/history/list-filter.ts": {
     sites: 1,
     why: "filter clauses are fixed strings with $n; the search text and tag are bound",
+  },
+  "lib/referrals/mailer.ts": {
+    sites: 1,
+    why: "CLAIMED takes a column expression, a kind and a key expression, every call site passes literals from this file",
   },
   "lib/scanner/access-rules.ts": {
     sites: 2,
