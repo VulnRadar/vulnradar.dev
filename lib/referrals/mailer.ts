@@ -106,7 +106,8 @@ export const EARNED_SQL = `
     FROM referral_events e
     JOIN referrals r ON r.id = e.referral_id
     JOIN users u ON u.id = r.referrer_user_id
-   WHERE e.to_state = 'paid'
+   WHERE e.from_state = 'pending_payout'
+     AND e.to_state = 'paid'
      AND e.created_at >= NOW() - INTERVAL '7 days'
      AND COALESCE(r.reward_cents, 0) > 0
      AND ${REACHABLE("u")}

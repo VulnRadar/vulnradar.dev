@@ -265,6 +265,11 @@ describe("runReferralMailPass", () => {
     expect(REVERSED_SQL).toContain("e.to_state = 'reversed'");
   });
 
+  it("selects the earned mail only for the payout, never the paid-to-paid expiry marker", () => {
+    expect(EARNED_SQL).toContain("e.from_state = 'pending_payout'");
+    expect(EARNED_SQL).toContain("e.to_state = 'paid'");
+  });
+
   it("selects a welcome only for a verified referee whose sign-up is still unpaid", () => {
     expect(WELCOME_SQL).toContain("r.state = 'signed_up'");
     expect(WELCOME_SQL).toContain("NOT r.on_hold");
