@@ -59,6 +59,81 @@ const MIN_ROUTES = 45;
  */
 const SKIP_PREFIXES = ["/api", "/docs", "/checks/", "/alternatives/", "/dev"];
 
+const MESSAGES_DIR = join(ROOT, "lib", "i18n", "messages", "en");
+
+/**
+ * The source with every t("key") replaced by its English text.
+ *
+ * Translated pages write `{t("heading")}` where they used to write the words,
+ * and every extractor below reads words. The binding is found per file
+ * (`const t = useTranslations("badge")`, `await getTranslations("badge")` or
+ * `getTranslations({ locale, namespace: "badge" })`), and a key with no
+ * English text is left as the call, which the prose filters then refuse.
+ */
+function readSource(path) {
+  const source = readFileSync(path, "utf8");
+  const bindings = new Map();
+  for (const m of source.matchAll(
+    /\b(?:const|let)\s+(\w+)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*(?:"([\w.]+)"|\{[^}]*?\bnamespace:\s*"([\w.]+)"[^}]*\})\s*\)/g,
+  )) {
+    bindings.set(m[1], m[2] ?? m[3]);
+  }
+  if (bindings.size === 0) return source;
+  const english = (ns, key) => {
+    const [file, ...prefix] = ns.split(".");
+    const path = join(MESSAGES_DIR, `${file}.json`);
+    if (!existsSync(path)) return null;
+    let node = JSON.parse(readFileSync(path, "utf8"));
+    for (const part of [...prefix, ...key.split(".")]) {
+      node = node?.[part];
+    }
+    return typeof node === "string" ? node : null;
+  };
+  // Arguments are kept as the expressions they name, so `{ app: APP_NAME }`
+  // reaches the template resolvers as APP_NAME. An argument that is not a bare
+  // name or a string is left out, and so is the call that needs it.
+  const withArgs = (text, args) => {
+    const values = new Map();
+    for (const a of (args ?? "").matchAll(/(\w+):\s*(\w+|"[^"]*")\s*[,}]/g)) {
+      values.set(a[1], a[2]);
+    }
+    let missing = false;
+    const out = text.replace(/\{(\w+)\}/g, (_, k) => {
+      if (!values.has(k)) missing = true;
+      return values.get(k) ?? "";
+    });
+    return missing ? null : { text: out, values };
+  };
+  const names = [...bindings.keys()].join("|");
+  const call = `\\b(${names})\\(\\s*"([\\w.]+)"\\s*(?:,\\s*(\\{[^{}]*\\}))?\\s*\\)`;
+  return source
+    .replace(
+      new RegExp(`\\{\\s*${call}\\s*\\}`, "g"),
+      (all, name, key, args) => {
+        const text = english(bindings.get(name), key);
+        const filled = text === null ? null : withArgs(text, args);
+        if (!filled) return all;
+        return text.replace(/\{(\w+)\}/g, (_, k) => {
+          const v = filled.values.get(k);
+          return v.startsWith('"') ? v.slice(1, -1) : `{${v}}`;
+        });
+      },
+    )
+    .replace(new RegExp(call, "g"), (all, name, key, args) => {
+      const text = english(bindings.get(name), key);
+      const filled = text === null ? null : withArgs(text, args);
+      if (!filled) return all;
+      if (filled.values.size === 0) return JSON.stringify(text);
+      const body = text
+        .replace(/[`\\$]/g, (c) => `\\${c}`)
+        .replace(/\{(\w+)\}/g, (_, k) => {
+          const v = filled.values.get(k);
+          return v.startsWith('"') ? v.slice(1, -1) : `\${${v}}`;
+        });
+      return `\`${body}\``;
+    });
+}
+
 /** Route -> the section it is grouped under in the output. First match wins. */
 const GROUPS = [
   { prefix: "/legal", heading: "Legal and policy pages" },
@@ -391,7 +466,7 @@ function readNavLabels(routes) {
   const addFromSource = (file, withKeywords) => {
     const path = join(ROOT, file);
     if (!existsSync(path)) return;
-    const src = readFileSync(path, "utf8");
+    const src = readSource(path);
     for (const m of src.matchAll(
       /label:\s*"([^"]+)",\s*\n\s*href:\s*ROUTES\.([A-Z0-9_]+),(?:[\s\S]{0,160}?keywords:\s*"([^"]+)",)?/g,
     )) {
@@ -493,18 +568,13 @@ function resolveReexportedPage(dir, source) {
   const target = [`${join(dir, m[1])}.tsx`, `${join(dir, m[1])}.ts`].find((p) =>
     existsSync(p),
   );
-  return target ? readFileSync(target, "utf8") : source;
+  return target ? readSource(target) : source;
 }
 
 function describeRoute({ route, dir }, navLabels, disallowed, routesTable) {
-  const pageSrc = resolveReexportedPage(
-    dir,
-    readFileSync(join(dir, "page.tsx"), "utf8"),
-  );
+  const pageSrc = resolveReexportedPage(dir, readSource(join(dir, "page.tsx")));
   const layoutPath = join(dir, "layout.tsx");
-  const layoutSrc = existsSync(layoutPath)
-    ? readFileSync(layoutPath, "utf8")
-    : "";
+  const layoutSrc = existsSync(layoutPath) ? readSource(layoutPath) : "";
 
   // Metadata may live in either file: a server page exports it directly, a
   // "use client" page cannot and puts it in a sibling layout.
@@ -519,13 +589,18 @@ function describeRoute({ route, dir }, navLabels, disallowed, routesTable) {
   // The page's own header first, then the header of a component it renders.
   const sources = [
     pageSrc,
-    ...importedComponentFiles(pageSrc).map((f) => readFileSync(f, "utf8")),
+    ...importedComponentFiles(pageSrc).map((f) => readSource(f)),
   ];
   let onPage = null;
   for (const src of sources) {
     onPage =
       extractHeadingPairs(src).find(
-        (p) => isCleanProse(p.body) && p.heading && !/[{}]/.test(p.heading),
+        (p) =>
+          isCleanProse(p.body) &&
+          p.heading &&
+          !/[{}]/.test(p.heading) &&
+          // A failed load's title says nothing about what the page is for.
+          !/\b(went wrong|not found|could not|failed)\b/i.test(p.heading),
       ) ?? null;
     if (onPage) break;
   }

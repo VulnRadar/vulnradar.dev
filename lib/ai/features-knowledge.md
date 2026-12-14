@@ -22,10 +22,12 @@ Page title: VulnRadar: Open-Source Website Security Scanner
 
 Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
-### Alerts and webhooks
+### Webhooks
 Route: /alerts
 Access: signed in (or a share token)
 Page title: Alerts and webhooks
+In-app navigation label: Webhooks
+Also known as: callback notify integration slack
 
 This page exists at /alerts. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -41,6 +43,8 @@ VulnRadar is an open-source, GPL-3.0 web vulnerability scanner you can self-host
 Route: /assets
 Access: signed in (or a share token)
 Page title: Assets
+In-app navigation label: Assets
+Also known as: hosts inventory
 
 This page exists at /assets. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -48,15 +52,21 @@ This page exists at /assets. Its source states no description in a form that cou
 Route: /attack-surface
 Access: signed in (or a share token)
 Page title: Attack Surface
+Heading on the page: Attack surface
+In-app navigation label: Attack Surface
+Also known as: domains verified portfolio
 
-This page exists at /attack-surface. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+The domains you have proven you own.
 
-### Security Badge
+### Status badge
 Route: /badge
 Access: signed in (or a share token)
 Page title: Security Badge
+Heading on the page: Badge
+In-app navigation label: Status badge
+Also known as: embed snippet readme svg
 
-This page exists at /badge. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Pick a scan, choose what the badge says, and get an image that links back to the full report. Paste the embed code once, it keeps itself current.
 
 ### Brand kit
 Route: /brand
@@ -72,9 +82,11 @@ Page title: Live Browser Session
 
 This page exists at /browser/[id]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
-### /changelog
+### Changelog
 Route: /changelog
 Access: public, no account needed
+In-app navigation label: Changelog
+Also known as: releases versions what is new
 
 This page exists at /changelog. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -98,33 +110,43 @@ Heading on the page: Every check VulnRadar runs
 
 The 845+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
 
-### Compare Scans
+### Compare scans
 Route: /compare
 Access: signed in (or a share token)
 Page title: Compare Scans
+Heading on the page: Compare
+In-app navigation label: Compare scans
+Also known as: diff difference regression
 
-This page exists at /compare. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Two scans of one host: what appeared, what you closed, what has been there the whole time.
 
-### Contact: Bugs, False Positives, and Support
+### Contact
 Route: /contact
 Access: public, no account needed
 Page title: Contact: Bugs, False Positives, and Support
+Heading on the page: Contact
+In-app navigation label: Contact
+Also known as: help email support message
 
-Get in touch with the VulnRadar team about bugs, false positives, feature requests, security disclosures, or enterprise and self-hosted deployments.
+Bugs, false positives, feature ideas, security disclosures, or enterprise deployments: pick a category and it goes to the right place.
 
-### Dashboard
+### Scanner
 Route: /dashboard
 Access: signed in (or a share token)
 Page title: Dashboard
+Heading on the page: Scan a host
+In-app navigation label: Scanner
+Also known as: scan new dashboard
 
-This page exists at /dashboard. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+845+ checks across 18 categories. Paste a domain or an IPv4 address, choose what runs, and read the findings. Nothing to install.
 
 ### Live Demo: Scan Any URL Without an Account
 Route: /demo
 Access: public, no account needed
 Page title: Live Demo: Scan Any URL Without an Account
+Heading on the page: Point it at us first.
 
-Run a real scan of any public URL without signing up. Same detection engine as the full scanner, with the response evidence and a fix for every finding.
+This runs the real scanner against VulnRadar's own deployment and shows you the whole report, including whatever we fail. Nothing is pre-rendered and nothing is filtered out to make us look better.
 
 ### Domain
 Route: /domains/[id]
@@ -133,17 +155,22 @@ Page title: Domain
 
 This page exists at /domains/[id]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
-### Donate: Fund Open-Source Scanner Development
+### Donate
 Route: /donate
 Access: public, no account needed
 Page title: Donate: Fund Open-Source Scanner Development
+Heading on the page: Support VulnRadar
+In-app navigation label: Donate
+Also known as: support sponsor fund
 
-VulnRadar is GPL-3.0 and free to self-host. Donations fund scanner development, detection research, and hosting for the public instance.
+VulnRadar is GPL-3.0 and free to self-host. Donations pay for the hosting behind the public instance and the time spent chasing false positives out of the detection engine.
 
-### Scan History
+### History
 Route: /history
 Access: signed in (or a share token)
 Page title: Scan History
+In-app navigation label: History
+Also known as: past scans results
 
 This page exists at /history. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -165,40 +192,55 @@ Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookie
 Route: /notifications
 Access: signed in (or a share token)
 Page title: Notifications
+In-app navigation label: Notifications
+Also known as: inbox unread alerts replies
 
 This page exists at /notifications. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
-### /pricing
+### Pricing
 Route: /pricing
 Access: public, no account needed
+Heading on the page: There is nothing to pay for here
+In-app navigation label: Pricing
+Also known as: plans cost upgrade
 
-This page exists at /pricing. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Billing is switched off on this VulnRadar deployment. Every account gets the full check set, the full API, and no daily scan ceiling.
 
-### Profile
+### Profile and account settings
 Route: /profile
 Access: signed in (or a share token)
 Page title: Profile
+Heading on the page: Account settings
+In-app navigation label: Profile and account settings
+Also known as: name email avatar general
 
-This page exists at /profile. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Manage your account settings and preferences.
 
-### Public Scans: Shared Reports Directory
+### Public Scans
 Route: /public-scans
 Access: public, no account needed
 Page title: Public Scans: Shared Reports Directory
+Heading on the page: Public Scans
+In-app navigation label: Public Scans
+Also known as: directory listed
 
-Browse security scans other people chose to share publicly: the URL, verdict, who ran it, and its findings, most recent first.
+Every scan someone chose to list here, most recent first.
 
 ### Repos
 Route: /repos
 Access: signed in (or a share token)
 Page title: Repos
+In-app navigation label: Repos
+Also known as: github repositories code
 
-This page exists at /repos. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Run a security review on your repo source: bots, games, CLIs, libraries, not only web apps. Code-level issues, not URL or HTTP problems.
 
 ### Scheduled scans
 Route: /schedules
 Access: signed in (or a share token)
 Page title: Scheduled scans
+In-app navigation label: Scheduled scans
+Also known as: recurring cron monitoring daily weekly
 
 This page exists at /schedules. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -206,27 +248,34 @@ This page exists at /schedules. Its source states no description in a form that 
 Route: /security
 Access: public, no account needed
 Page title: Security & Responsible Disclosure
+Heading on the page: Report a security issue
 
-How to report a security vulnerability, what is in and out of scope, our safe-harbor terms, and the response times you can expect.
+VulnRadar is a security scanner, so we hold our own code to the same bar. If you have found a vulnerability, we want to hear about it before anyone else does. This page is the one place that tells you how to reach us, what we treat as in scope, and what you can expect once you hit send.
 
 ### Shared Scan Report
 Route: /shared/[token]
 Access: signed in (or a share token)
 Page title: Shared Scan Report
+Heading on the page: This link no longer works
 
-This page exists at /shared/[token]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+The person who shared it may have revoked it or let it expire, or the link was copied wrong.
 
-### Shared Reports
+### Shared links
 Route: /shares
 Access: signed in (or a share token)
 Page title: Shared Reports
+Heading on the page: Shared reports
+In-app navigation label: Shared links
+Also known as: share report link
 
-This page exists at /shares. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Anyone with a link below can read that report without logging in. Revoke it and it stops working at once.
 
-### Support
+### Support tickets
 Route: /support
 Access: signed in (or a share token)
 Page title: Support
+In-app navigation label: Support tickets
+Also known as: help ticket new thread shared reply
 
 This page exists at /support. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -234,6 +283,8 @@ This page exists at /support. Its source states no description in a form that co
 Route: /teams
 Access: signed in (or a share token)
 Page title: Teams
+In-app navigation label: Teams
+Also known as: members invite organisation
 
 This page exists at /teams. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
@@ -248,22 +299,25 @@ This page exists at /teams/join. Its source states no description in a form that
 Route: /tools
 Access: public, no account needed
 Page title: Free Online Security Tools, No Signup
+Heading on the page: Free security tools
 
-Free security tools from VulnRadar, no signup: scan an API online, follow a link's real redirect chain, and audit a URL's security headers.
+Focused, single-purpose views of the VulnRadar scanner. Each one runs the same detection engine against a URL you paste, no signup and nothing to install.
 
 ### Online API Security Scanner, No Agent
 Route: /tools/api-scanner
 Access: public, no account needed
 Page title: Online API Security Scanner, No Agent
+Heading on the page: API scanner, online
 
-Scan an API online with VulnRadar: CORS policy, rate-limit headers, GraphQL introspection, and exposed OpenAPI docs. No agent, just paste the URL.
+Paste an API URL and VulnRadar checks it the way an attacker would probe it from the outside: CORS, rate limiting, GraphQL introspection, and any OpenAPI document you left reachable. No agent to install, just paste a URL.
 
 ### Link & Redirect Checker: See Where It Goes
 Route: /tools/link-checker
 Access: public, no account needed
 Page title: Link & Redirect Checker: See Where It Goes
+Heading on the page: Check where a link really goes
 
-See where a link really goes before you click: VulnRadar follows the full redirect chain and checks headers, TLS, and reputation, even behind Cloudflare.
+Paste a URL and VulnRadar follows it end to end: the redirect chain, the security headers, the TLS, and the reputation of wherever it lands, including links sitting behind Cloudflare. It is the check to run before you click something you were sent.
 
 ## Checkout and credit top-ups
 
@@ -318,7 +372,7 @@ Route: /credits
 Access: signed in (or a share token)
 Page title: Credits
 
-This page exists at /credits. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Three separate balances, one for each metered feature.
 
 ### GitHub Review Credits
 Route: /github-credits
@@ -419,8 +473,9 @@ This page exists at /staff-invite/[token]. Its source states no description in a
 Route: /unsubscribe
 Access: signed in (or a share token)
 Page title: Unsubscribe
+Heading on the page: Invalid unsubscribe link.
 
-This page exists at /unsubscribe. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+This link has expired or is not valid. Sign in to manage your email preferences from your profile.
 
 ### Verify Email
 Route: /verify-email
@@ -431,11 +486,13 @@ This page exists at /verify-email. Its source states no description in a form th
 
 ## Staff and admin
 
-### Admin
+### Admin panel
 Route: /admin
 Access: signed in (or a share token)
 Page title: Admin
 Heading on the page: Couldn't load the admin panel
+In-app navigation label: Admin panel
+Also known as: staff moderation users
 
 The admin data request failed. This is a server or network problem, not a permissions one, so your account is fine.
 
