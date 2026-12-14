@@ -70,6 +70,8 @@ export const stripeState = {
   cards: new Map<string, string[]>(),
   /** Extra fields on every payment's charge, e.g. amount_refunded. */
   charge: {} as Record<string, unknown>,
+  /** Extra fields on every retrieved subscription, e.g. start_date. */
+  subscription: {} as Record<string, unknown>,
 };
 
 function asyncList<T>(items: T[]) {
@@ -88,6 +90,7 @@ export const referralStripe = {
       status: "active",
       metadata: { productId: "core_supporter_monthly" },
       items: { data: [{ price: { recurring: { interval: "month" } } }] },
+      ...stripeState.subscription,
     }),
     cancel: async (id: string) => ({ id, status: "canceled" }),
   },
@@ -151,6 +154,7 @@ export function resetStripeState(): void {
   stripeState.txns.length = 0;
   stripeState.cards.clear();
   stripeState.charge = {};
+  stripeState.subscription = {};
 }
 
 /** Deliver a signed event to the real webhook route. */

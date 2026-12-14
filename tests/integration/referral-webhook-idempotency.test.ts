@@ -90,6 +90,28 @@ describeIntegration(
       });
     });
 
+    it("lets a trial charge after the window, but not a subscription left unpaid", async () => {
+      const day = 24 * 60 * 60;
+      const now = Math.floor(Date.now() / 1000);
+      const paidOn = now + 120 * day; // past the 90 day window
+      const outcome = async (subscription: Record<string, unknown>) => {
+        const pair = await referralPair();
+        const { invoice } = paidInvoice(pair.customerId);
+        invoice.status_transitions.paid_at = paidOn;
+        stripeState.subscription = { start_date: now, ...subscription };
+        await deliver(unique("evt"), "invoice.payment_succeeded", invoice);
+        return (await moves(pair.referralId)).at(-1);
+      };
+
+      expect(await outcome({ trial_end: paidOn - day })).toBe(
+        "converted>pending_payout",
+      );
+      expect(await outcome({})).toBe("signed_up>rejected");
+      expect(await outcome({ trial_end: now + 30 * day })).toBe(
+        "signed_up>rejected",
+      );
+    });
+
     it("rejects a payment that was refunded before it converted", async () => {
       // The refund's webhook came first and found no converted row to reverse.
       const pair = await referralPair();
