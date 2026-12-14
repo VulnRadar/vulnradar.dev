@@ -57,9 +57,7 @@ const BASES: Record<string, string> = {
  * against the registry like any other entry; only the route file may still
  * be missing. Remove an entry once its route has landed.
  */
-const ROUTE_BUILT_LATER: Record<string, string> = {
-  ADMIN_TRIAL_EXTRA: "admin-trials, wave 8f6",
-};
+const ROUTE_BUILT_LATER: Record<string, string> = {};
 
 const all = leaves(API, "").map((leaf) =>
   leaf.name in BASES ? { ...leaf, value: `${leaf.value}/token-1` } : leaf,
