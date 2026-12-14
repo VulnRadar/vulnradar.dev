@@ -50,6 +50,9 @@ vi.mock("@/lib/referrals/discount", () => ({
   referralDiscountFor: referral.discountFor,
 }));
 
+const audit = vi.hoisted(() => ({ emit: vi.fn() }));
+vi.mock("@/lib/audit/record", () => ({ emitAuditEvent: audit.emit }));
+
 const { setupTrial, startTrial } =
   await import("@/lib/billing/trial-subscription");
 
@@ -203,6 +206,12 @@ describe("startTrial", () => {
     ).resolves.toEqual(USED_CARD);
     expect(claims.claimTrial).not.toHaveBeenCalled();
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
+    expect(audit.emit).toHaveBeenCalledWith({
+      event: "billing.trial_refused",
+      adminId: 7,
+      targetUserId: 7,
+      metadata: { reason: "used_card", plan: "pro_supporter" },
+    });
   });
 
   it("refuses when the claim loses to another one at the same moment", async () => {
@@ -211,6 +220,7 @@ describe("startTrial", () => {
       startTrial(7, "pro_supporter_monthly", "seti_1"),
     ).resolves.toEqual(USED_CARD);
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
+    expect(audit.emit).toHaveBeenCalledTimes(1);
   });
 
   it("gives the claim back when Stripe refuses the subscription", async () => {

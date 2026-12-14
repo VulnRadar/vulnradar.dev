@@ -18,6 +18,7 @@ import {
   releaseClaim,
 } from "@/lib/billing/trial-claims";
 import { getSetting } from "@/lib/config/runtime-config";
+import { emitAuditEvent } from "@/lib/audit/record";
 import {
   referralDiscountFor,
   type ReferralDiscount,
@@ -161,10 +162,21 @@ export async function startTrial(
   }
   const cardFingerprint = method.card.fingerprint;
 
-  const eligibility = await checkTrialEligibility({ userId, cardFingerprint });
-  if (!eligibility.ok) return eligibility;
-
   const plan = getPlanFromProductId(product.id);
+  // The admin billing card sends staff here for why a trial was refused.
+  const refused = (denied: TrialDenied): TrialDenied => {
+    emitAuditEvent({
+      event: "billing.trial_refused",
+      adminId: userId,
+      targetUserId: userId,
+      metadata: { reason: denied.reason, plan },
+    });
+    return denied;
+  };
+
+  const eligibility = await checkTrialEligibility({ userId, cardFingerprint });
+  if (!eligibility.ok) return refused(eligibility);
+
   const claim = await claimTrial({
     userId,
     email: user.email,
@@ -173,11 +185,11 @@ export async function startTrial(
     billingInterval: product.interval,
   });
   if (!claim.ok) {
-    return {
+    return refused({
       ok: false,
       reason: claim.reason,
       message: TRIAL_REFUSAL_TEXT[claim.reason],
-    };
+    });
   }
 
   // A failed lookup costs the discount, never the trial, as in createSubscription.

@@ -510,7 +510,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { reason: str(40), plan: str(32) },
     subjectVisible: true,
     archive: false,
-    pending: "trial-checkout: startTrial emits it with the eligibility reason",
   },
 
   // The referral ledger (lib/referrals). The target is always the referrer,
