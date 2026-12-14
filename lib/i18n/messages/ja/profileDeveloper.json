@@ -417,9 +417,9 @@
     "schedulesLabel": "定期スキャン",
     "schedulesNote": "URLを好きなスケジュールで再スキャンします。",
     "webhooksCount": "{count, plural, =0 {Webhookはまだありません} other {Webhook #件}}",
-    "webhooksCountPaused": "Webhook {count}件、一時停止中は{paused}件",
+    "webhooksCountPaused": "{count, plural, other {Webhook #件}}、一時停止中は{paused}件",
     "schedulesCount": "{count, plural, =0 {スケジュールはまだありません} other {スケジュール #件}}",
-    "schedulesCountPaused": "スケジュール {count}件、一時停止中は{paused}件",
+    "schedulesCountPaused": "{count, plural, other {スケジュール #件}}、一時停止中は{paused}件",
     "copyKeyFailed": "自動でコピーできませんでした。キーのテキストを選択して手動でコピーしてください。"
   }
 }
