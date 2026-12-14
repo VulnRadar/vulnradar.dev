@@ -2385,7 +2385,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bell] **[ADDED]** **Referral notices in the bell**
   Earned and removed referral credit also show up as a notice in the notification bell, in your language.
 - [CreditCard] **[ADDED]** **Referral credit is paid out**
-  When someone you referred makes their first payment inside the discount window, the referral converts. After the hold period your reward lands as credit on your Stripe balance and comes off your next subscription invoice. Free and gifted accounts get a billing profile created so the credit is waiting for their first subscription.
+  When someone you referred subscribes inside the discount window and makes their first payment, the referral converts. After the hold period your reward lands as credit on your Stripe balance and comes off your next subscription invoice. Free and gifted accounts get a billing profile created so the credit is waiting for their first subscription.
 - [ShieldAlert] **[SECURITY]** **Referral abuse rules at conversion**
   A first payment made with the referrer's own card, by a teammate or by a staff account earns nothing. A referral where both accounts own the same verified domain is held for staff review. Rewards stop at a yearly count and a lifetime total (12 a year and $240 with the default settings), and the referred person keeps their discount either way.
 - [RefreshCw] **[CHANGED]** **Refunds and disputes reverse referral credit**
@@ -2406,6 +2406,34 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The referral program has its own terms page, listed with the other legal documents. It explains who can join, how a referral is counted, what the new member and the referrer get and when, when credit is taken back, and what is stored. It has its own version and date, so it never asks you to accept the main Terms again.
 - [BookOpen] **[ADDED]** **Referrals in the billing docs**
   The billing docs have a Referrals section. It explains how referral credit works, and it tells operators about the Referrals settings group and the REFERRALS_ENABLED switch. The program stays off unless billing is on.
+- [CreditCard] **[ADDED]** **Free trial ledger**
+  Free trials are built in but switched off: one trial per person, ever, whichever plan or interval. An account, email address or card that has had a trial before is refused, including after the account is deleted. Staff can allow one extra trial per person.
+- [Settings] **[ADMIN]** **Trial settings**
+  New billing settings for free trials: an on and off switch that also needs billing on, the trial length in days, and how many hours before the end the reminder goes out.
+- [Download] **[CHANGED]** **Trials in your data export**
+  Your data export now lists any free trials you started: plan, state and dates. The privacy policy explains that only keyed hashes of your email address and card fingerprint are kept, so each person gets one trial.
+- [CreditCard] **[ADDED]** **Free trial checkout**
+  A paid plan can start with a free trial. The card is verified first, the trial is checked against your account, address and card, and the plan charges by itself when the trial ends unless you cancel. Trials stay off until billing and the trial switch are both on.
+- [RefreshCw] **[ADDED]** **Plan switch during a trial**
+  Switching plans during a free trial charges nothing early: the trial keeps its original end date and the new plan's price applies from then.
+- [Tag] **[ADDED]** **Referral discount with a trial**
+  With a free trial, a referral discount comes off the first paid invoice after the trial instead of the trial's $0 invoice. The discount window counts from when the subscription started.
+- [Mail] **[ADDED]** **Trial reminder before the first charge**
+  People on a free trial get an email and a notice before it ends (two days before by default, an admin setting). It says the date, which card will be charged and how much, including any referral discount. One button opens the billing section with the cancel option ready, and asks only once.
+- [Webhook] **[ADDED]** **Trials followed from Stripe**
+  A free trial is now recorded as started, converted, canceled or ended as it moves in Stripe. A repeated or out-of-order Stripe delivery changes nothing twice, and each step leaves one entry in the audit log, as does a refused trial with its reason.
+- [Webhook] **[SELFHOST]** **One more Stripe webhook event**
+  Self-hosters who create the Stripe webhook by hand should add customer.subscription.trial_will_end to its events. It is only recorded.
+- [Eye] **[ADMIN]** **Free trial on a user's billing card**
+  The admin billing card for an account now shows its free trial: none, trialing until a date, converted, cancelled or ended. Refused attempts and their reasons are in the audit log.
+- [UserCog] **[ADMIN]** **Allow one more trial**
+  Staff who can gift plans can allow a person who already had their free trial one more, once per person, with a required reason. The grant is recorded in the audit log.
+- [Layout] **[ADDED]** **Free trial screens**
+  When free trials are switched on, the pricing page offers a free trial on every paid plan, its FAQ answers yes, and it says plainly that a card is needed and that nothing is charged if you cancel before it ends. Checkout collects the card without charging it and shows what will be charged and when.
+- [Bell] **[ADDED]** **Trial ending notice and cancel**
+  Near the end of a trial (the last 48 hours by default) the dashboard says when it ends and what will be charged, with a button to the billing page. The billing page shows the end date, the card and the amount, and a Cancel trial button that asks first. You keep your plan until the trial ends and are not charged.
+- [BookOpen] **[CHANGED]** **Free trial documented**
+  The billing docs now explain the free trial: any paid plan, a card up front, charged at the end unless you cancel, one trial per person, and how it combines with a referral discount. The referral terms say the discount comes off the first paid invoice after a trial.
 
 ---
 
@@ -4714,6 +4742,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 2049
+- **Total changes documented:** 2063
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
