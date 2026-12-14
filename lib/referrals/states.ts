@@ -101,8 +101,8 @@ export function isReferralReason(value: unknown): value is ReferralReason {
  * version and date here; the main Terms (TERMS_UPDATED_AT) stay untouched,
  * because changing those makes every user accept again.
  */
-export const REFERRAL_TERMS_VERSION = "1.0";
-export const REFERRAL_TERMS_DATE = "2026-12-13";
+export const REFERRAL_TERMS_VERSION = "1.1";
+export const REFERRAL_TERMS_DATE = "2026-12-14";
 
 /**
  * Codes are 8 characters of Crockford base32: digits and capitals without I,

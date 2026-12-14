@@ -199,6 +199,15 @@ export default function ReferralProgramPage() {
             "The email address was referred before, including by an account that has since been deleted. One email address earns one reward, ever.",
             "The new account is a staff account, or shares a team with the referrer when the first payment is made.",
             "The first payment was made with a card the referrer has also used.",
+            <>
+              The new member&apos;s first paid subscription started more than{" "}
+              {discountWindowDays} days after their account was created.
+            </>,
+            <>
+              Its first payment came after those {discountWindowDays} days and
+              more than a week after the free trial ended, or after the
+              subscription started when there was no trial.
+            </>,
             "The referrer has reached a limit in section 4.",
           ]}
         />

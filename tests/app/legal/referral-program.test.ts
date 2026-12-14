@@ -52,6 +52,33 @@ describe("referral program terms page", () => {
   });
 });
 
+describe("what does not qualify states the window rule conversion applies", () => {
+  // lib/referrals/conversion.ts rejects a referral as window_passed when the
+  // subscription started after the window, or its first charge came after the
+  // window and over a week after the trial ended (or the start, with no trial).
+  // The terms listed neither, so a referrer had no way to know.
+  const page = read("app/legal/referral-program/page.tsx");
+  const section = page
+    .slice(page.indexOf('id="not-eligible"'), page.indexOf('id="data"'))
+    .replace(/\s+/g, " ");
+
+  it("names a subscription started after the window", () => {
+    expect(section).toContain(
+      'started more than{" "} {discountWindowDays} days after their account was created',
+    );
+  });
+
+  it("names a first charge more than a week after the trial or the start", () => {
+    expect(section).toContain(
+      "more than a week after the free trial ended, or after the subscription started when there was no trial",
+    );
+    // "a week" is the grace conversion applies; one cannot change alone.
+    expect(read("lib/referrals/conversion.ts")).toContain(
+      "const FIRST_CHARGE_GRACE_MS = 7 * DAY_MS;",
+    );
+  });
+});
+
 describe("referral program terms are listed with the legal pages", () => {
   it("is a tab, an index entry and a real page", () => {
     expect(LEGAL_NAV_PAGES.map((p) => p.href)).toContain(

@@ -1459,7 +1459,7 @@ const CHANGELOG: Release[] = [
       {
         icon: FileText,
         label: "Removed Check Pages Forward to Their Replacement",
-        desc: "Check pages that earlier versions published and this release removed, because the checks behind them were retired or merged, no longer end in a page not found. Each old address now forwards to the check that covers the same problem, or to its category.",
+        desc: "Check pages that earlier versions published and this release removed, because the checks behind them were retired or merged, no longer end in a page not found. Each old address now forwards to the check that covers the same problem, or to its category. The page for the template tag XSS check, removed in 3.8.1 before these forwards existed, now forwards to the code checks category too.",
         category: "fixed",
       },
       {
@@ -1467,6 +1467,18 @@ const CHANGELOG: Release[] = [
         label: "Shared Reports Stay Out of Search Results",
         desc: "Shared scan reports were blocked from search engines in a way that also stopped them reading the instruction not to list the page, so a report linked from somewhere else could still be listed. Search engines can now read that instruction, and reports stay out. The public scans directory is no longer listed either.",
         category: "fixed",
+      },
+      {
+        icon: Layout,
+        label: "Public Footer Links Only to Public Pages",
+        desc: "The footer on public pages linked Scanner, History, Compare and Badges, which all need you to be signed in, so a signed-out visitor or a search engine that followed them landed on the sign-in page instead. The public footer no longer links them. The signed-in app has its own navigation to each.",
+        category: "changed",
+      },
+      {
+        icon: Share2,
+        label: "Social Icons Link Straight to Our Profiles",
+        desc: "The social icons across the site linked our short links, such as /discord, which redirect to the real profile, so search engines met a redirect on every page and reported it. The icons now link each profile directly, from the same setting the short links read, so changing an account is still one edit. The short links keep working for links shared outside the site. This reverses part of the 3.9.0 change that sent every on-site social link through a short link.",
+        category: "changed",
       },
       {
         icon: Zap,
@@ -7338,7 +7350,7 @@ const CHANGELOG: Release[] = [
       {
         icon: CreditCard,
         label: "Referral credit is paid out",
-        desc: "When someone you referred subscribes inside the discount window and makes their first payment, the referral converts. After the hold period your reward lands as credit on your Stripe balance and comes off your next subscription invoice. Free and gifted accounts get a billing profile created so the credit is waiting for their first subscription.",
+        desc: "When someone you referred subscribes inside the discount window and makes their first payment, the referral converts. A first payment after the window still counts when it follows a free trial, or a checkout started inside the window, up to a week after the trial ended or the subscription started; a subscription left unpaid longer than that earns no reward. The referral terms list this under what does not qualify. After the hold period your reward lands as credit on your Stripe balance and comes off your next subscription invoice. Free and gifted accounts get a billing profile created so the credit is waiting for their first subscription.",
         category: "added",
       },
       {

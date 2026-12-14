@@ -1151,7 +1151,7 @@ above, and reported barriers are treated as bugs rather than requests.
 
 ## Referral Program Terms
 Route: /legal/referral-program
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ### 1. Who Can Join
 Any member with a verified email address and an account in good
@@ -1233,6 +1233,11 @@ A referral earns no reward when any of these is true:
 - The email address was referred before, including by an account that has since been deleted. One email address earns one reward, ever.
 - The new account is a staff account, or shares a team with the referrer when the first payment is made.
 - The first payment was made with a card the referrer has also used.
+- The new member's first paid subscription started more than
+90 days after their account was created.
+- Its first payment came after those 90 days and
+more than a week after the free trial ended, or after the
+subscription started when there was no trial.
 - The referrer has reached a limit in section 4.
 
 Some signals also show up for honest people, so they put a referral on
