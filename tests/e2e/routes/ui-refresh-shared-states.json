@@ -9,12 +9,20 @@
         {
           "name": "list loading with the still-loading line after 8 seconds",
           "open": null,
-          "mockup": "list-states.html"
+          "mockup": "list-states.html",
+          "intercept": [
+            {
+              "url": "**/api/*/history*",
+              "method": "GET",
+              "delayMs": 9500
+            }
+          ]
         },
         {
           "name": "list empty, first run",
           "open": null,
-          "mockup": "list-states.html"
+          "mockup": "list-states.html",
+          "as": "fresh"
         },
         {
           "name": "list filtered to nothing",
@@ -24,7 +32,20 @@
         {
           "name": "list error with Try again",
           "open": null,
-          "mockup": "list-states.html"
+          "mockup": "list-states.html",
+          "intercept": [
+            {
+              "url": "**/api/*/history*",
+              "method": "GET",
+              "status": 500,
+              "body": {
+                "error": {
+                  "code": "internal",
+                  "message": "Something went wrong."
+                }
+              }
+            }
+          ]
         },
         {
           "name": "list partial, one source failed",
@@ -38,30 +59,69 @@
         },
         {
           "name": "confirm, danger (clear all history)",
-          "open": null,
+          "open": ["button:has-text('Clear all history')"],
           "mockup": "confirm-states.html"
         },
         {
           "name": "confirm, busy",
-          "open": null,
-          "mockup": "confirm-states.html"
+          "open": ["button:has-text('Clear all history')"],
+          "mockup": "confirm-states.html",
+          "intercept": [
+            {
+              "url": "**/api/**",
+              "method": "DELETE",
+              "delayMs": 20000,
+              "status": 200,
+              "body": {}
+            }
+          ],
+          "steps": [
+            {
+              "click": "[role='alertdialog'] button:has-text('Clear history'), [role='dialog'] button:has-text('Clear history')"
+            }
+          ]
         },
         {
           "name": "confirm, error kept open",
-          "open": null,
-          "mockup": "confirm-states.html"
+          "open": ["button:has-text('Clear all history')"],
+          "mockup": "confirm-states.html",
+          "intercept": [
+            {
+              "url": "**/api/**",
+              "method": "DELETE",
+              "status": 500,
+              "body": {
+                "error": {
+                  "code": "internal",
+                  "message": "Something went wrong."
+                }
+              }
+            }
+          ],
+          "steps": [
+            {
+              "click": "[role='alertdialog'] button:has-text('Clear history'), [role='dialog'] button:has-text('Clear history')"
+            }
+          ]
         },
         {
           "name": "command palette",
           "open": null,
-          "mockup": "command-palette.html"
+          "mockup": "command-palette.html",
+          "steps": [
+            {
+              "press": "Control+K"
+            }
+          ]
         },
         {
           "name": "offline banner with Retry now",
           "open": null,
-          "mockup": "banners.html"
+          "mockup": "banners.html",
+          "offline": true
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/dashboard",
@@ -73,7 +133,9 @@
           "open": null,
           "mockup": "ai-choice.html"
         }
-      ]
+      ],
+      "as": "member",
+      "skip": "The AI choice opens after a live scan finishes, and CI runs no scan."
     },
     {
       "path": "/shared/{token}",
@@ -120,19 +182,54 @@
         {
           "name": "edit dialog, save failed and kept open",
           "open": "[aria-label='Rename team']",
-          "mockup": "edit-dialogs.html"
+          "mockup": "edit-dialogs.html",
+          "intercept": [
+            {
+              "url": "**/api/*/teams**",
+              "method": ["PATCH", "PUT", "POST"],
+              "status": 500,
+              "body": {
+                "error": {
+                  "code": "internal",
+                  "message": "Something went wrong."
+                }
+              }
+            }
+          ],
+          "steps": [
+            {
+              "fill": "[role=\"dialog\"] input",
+              "value": "Kettle Labs West"
+            },
+            {
+              "click": "[role=\"dialog\"] button:has-text(\"Save\")"
+            }
+          ]
         },
         {
           "name": "edit dialog, discard question",
           "open": "[aria-label='Rename team']",
-          "mockup": "confirm-states.html"
+          "mockup": "confirm-states.html",
+          "steps": [
+            {
+              "fill": "[role=\"dialog\"] input",
+              "value": "Kettle Labs West"
+            },
+            {
+              "press": "Escape"
+            }
+          ]
         },
         {
           "name": "confirm, normal and danger (remove member)",
-          "open": null,
+          "open": [
+            "li:nth-child(2) button[aria-label^=\"Actions for\"]",
+            "[role=\"menu\"] [role=\"menuitem\"]:last-child, [role=\"dialog\"] button[data-primary-action]:nth-of-type(3)"
+          ],
           "mockup": "confirm-states.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/profile",
@@ -144,7 +241,8 @@
           "open": null,
           "mockup": "form-controls.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/pricing",

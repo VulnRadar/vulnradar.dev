@@ -7,27 +7,41 @@
       "auth": "user",
       "seed": "The member who never joined, then the joined member, then the member who left, then the one with an unverified email (one sign-in each).",
       "states": [
-        { "name": "not joined", "open": null, "mockup": null },
+        {
+          "name": "not joined",
+          "open": null,
+          "mockup": null,
+          "as": "ref-never"
+        },
         {
           "name": "join dialog",
           "open": "[data-qa=\"referrals-section\"] button[data-primary-action]",
-          "mockup": null
+          "mockup": null,
+          "as": "ref-never"
         },
         {
           "name": "joined with link, code and stats",
           "open": null,
-          "mockup": null
+          "mockup": null,
+          "as": "ref-joined"
         },
         {
           "name": "leave confirm",
           "open": "[data-qa=\"referrals-section\"] button.text-destructive",
-          "mockup": null
+          "mockup": null,
+          "as": "ref-joined"
         },
-        { "name": "left", "open": null, "mockup": null },
+        {
+          "name": "left",
+          "open": null,
+          "mockup": null,
+          "as": "ref-left"
+        },
         {
           "name": "not eligible, email unverified",
           "open": null,
-          "mockup": null
+          "mockup": null,
+          "as": "ref-unverified"
         }
       ]
     },
@@ -41,7 +55,8 @@
           "open": "[data-qa=\"profile-sections\"] button",
           "mockup": null
         }
-      ]
+      ],
+      "as": "ref-joined"
     },
     {
       "path": "/profile?tab=data",
@@ -53,7 +68,8 @@
           "open": "[data-qa=\"delete-account\"]",
           "mockup": null
         }
-      ]
+      ],
+      "as": "ref-joined"
     },
     {
       "path": "/pricing",
@@ -65,34 +81,51 @@
           "open": "main",
           "mockup": null
         }
-      ]
+      ],
+      "as": "ref-joined"
     },
     {
       "path": "/signup?ref={referralCode}",
       "auth": "anonymous",
       "seed": "The joined member's code.",
       "states": [
-        { "name": "code line with remove", "open": "form", "mockup": null }
+        {
+          "name": "code line with remove",
+          "open": "form",
+          "mockup": null
+        }
       ]
     },
     {
       "path": "/checkout/{coreMonthlyProductId}",
       "auth": "user",
       "seed": "A referee who signed up with the code, has never paid, inside the discount window.",
-      "states": [{ "name": "discount line", "open": "main", "mockup": null }]
+      "states": [
+        {
+          "name": "discount line",
+          "open": "main",
+          "mockup": null
+        }
+      ],
+      "skip": "Needs a Stripe subscription or price, and CI runs the app without Stripe keys."
     },
     {
       "path": "/admin?tab=referrals",
       "auth": "staff",
       "seed": "A staff account with the billing role and one seeded referral per state, one of them paid.",
       "states": [
-        { "name": "list", "open": "main", "mockup": null },
+        {
+          "name": "list",
+          "open": "main",
+          "mockup": null
+        },
         {
           "name": "reverse confirm",
           "open": "[data-qa=\"referral-reverse\"]",
           "mockup": null
         }
-      ]
+      ],
+      "as": "staff"
     }
   ]
 }

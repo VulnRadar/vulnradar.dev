@@ -21,7 +21,8 @@
           "open": "#getting-started-title",
           "mockup": "getting-started.html"
         }
-      ]
+      ],
+      "as": "fresh"
     },
     {
       "path": "/dashboard",
@@ -33,7 +34,8 @@
           "open": "[data-primary-action]:is(button)",
           "mockup": "watch-site.html"
         }
-      ]
+      ],
+      "as": "watcher"
     },
     {
       "path": "/dashboard",
@@ -45,24 +47,33 @@
           "open": "#watched-sites",
           "mockup": "watch-site.html"
         }
-      ]
+      ],
+      "as": "watched"
     },
     {
-      "path": "/history",
+      "path": "/history?scan={scanId}&finding={findingId}",
       "auth": "user",
       "seed": "An account with a saved scan that has a medium finding the account owns: open the scan, then the finding, to reach Re-check this finding.",
       "states": [
         {
           "name": "re-check idle",
-          "open": "button[data-primary-action][aria-busy=false]",
+          "open": {
+            "see": "button[data-primary-action][aria-busy=false]"
+          },
           "mockup": "recheck-finding.html"
         },
         {
           "name": "re-check running, still there, fixed",
-          "open": "button[data-primary-action][aria-busy=true]",
+          "open": [
+            "button[data-primary-action][aria-busy=false]",
+            {
+              "see": "button[data-primary-action][aria-busy=true]"
+            }
+          ],
           "mockup": "recheck-finding.html"
         }
-      ]
+      ],
+      "as": "member"
     }
   ]
 }

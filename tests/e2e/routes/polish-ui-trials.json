@@ -22,12 +22,14 @@
         {
           "name": "eligible: trial line and call to action",
           "open": "main",
-          "mockup": null
+          "mockup": null,
+          "as": "free"
         },
         {
           "name": "not eligible: normal Subscribe, no trial copy",
           "open": "main",
-          "mockup": null
+          "mockup": null,
+          "as": "trial-used"
         }
       ]
     },
@@ -46,7 +48,8 @@
           "open": "[data-qa=\"trial-start\"]",
           "mockup": null
         }
-      ]
+      ],
+      "skip": "Needs a Stripe subscription or price, and CI runs the app without Stripe keys."
     },
     {
       "path": "/dashboard",
@@ -58,7 +61,8 @@
           "open": "[data-qa=\"trial-ending-notice\"]",
           "mockup": "dashboard-trial-ending.html"
         }
-      ]
+      ],
+      "as": "trial-ending"
     },
     {
       "path": "/profile?tab=billing",
@@ -75,8 +79,13 @@
           "open": "[data-qa=\"cancel-trial\"]",
           "mockup": null
         },
-        { "name": "canceled trial", "open": null, "mockup": null }
-      ]
+        {
+          "name": "canceled trial",
+          "open": null,
+          "mockup": null
+        }
+      ],
+      "skip": "The trial panel reads the card and the amount from the Stripe subscription, and CI runs the app without Stripe keys."
     },
     {
       "path": "/profile?tab=billing&cancel=1",
@@ -88,7 +97,8 @@
           "open": null,
           "mockup": null
         }
-      ]
+      ],
+      "skip": "The trial panel reads the card and the amount from the Stripe subscription, and CI runs the app without Stripe keys."
     }
   ]
 }

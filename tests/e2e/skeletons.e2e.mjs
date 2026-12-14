@@ -1,0 +1,237 @@
+/**
+ * Skeleton accuracy and layout shift (task 1l, wave 8f7). Every API answer is
+ * held back 1.5s so the skeleton is on screen, then at 390 and 1440:
+ *
+ * - the layout shifts from navigation to one second after the last answer
+ *   (input-driven shifts aside) add up to no more than 0.001;
+ * - each [data-skeleton-section] has the top and height, within 2px, of the
+ *   section it stands in for once the page has loaded;
+ * - the waiting region carries aria-busy and a visually hidden label.
+ *
+ * Once more with reduced motion, where no skeleton may be animating. The
+ * layout shift of each page is recorded as a "cls" annotation in the JSON
+ * report, for the audit report's numbers.
+ */
+import { expect, test } from "@playwright/test";
+import {
+  VIEWPORTS,
+  expectNone,
+  openPage,
+  resolvePath,
+} from "./lib/harness.mjs";
+
+test.skip(
+  ({ colorScheme }) => colorScheme !== "dark",
+  "skeletons are measured once",
+);
+
+const PAGES = [
+  ["/dashboard", "member"],
+  ["/history?scan={scanId}", "member"],
+  ["/history?scan={scanId}&finding={findingId}", "member"],
+  ["/history", "member"],
+  ["/compare?a={scanIdA}&b={scanIdB}", "member"],
+  ["/repos", "member"],
+  ["/badge", "member"],
+  ["/shares", "member"],
+  ["/teams", "member"],
+  ["/teams?team={teamId}", "member"],
+  ...[
+    "general",
+    "security",
+    "social",
+    "billing",
+    "developer",
+    "ai",
+    "notifications",
+    "privacy",
+    "data",
+    "referrals",
+  ].map((tab) => [`/profile?tab=${tab}`, "profile"]),
+  ["/support", "member"],
+  ["/support?ticket={ticketId}", "member"],
+  ["/notifications", "member"],
+  ["/alerts", "member"],
+  ["/schedules", "watched"],
+  ["/pricing", "member"],
+  ["/credits", "member"],
+  ...[
+    "overview",
+    "users",
+    "billing-overview",
+    "referrals",
+    "audit",
+    "settings",
+  ].map((tab) => [`/admin?tab=${tab}`, "staff"]),
+  ["/admin?tab=users&user={memberId}", "staff"],
+];
+const HOLD_MS = 1500;
+
+/** Holds every API answer back, and counts them in the page. */
+async function holdApi(context) {
+  await context.route("**/api/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
+    await route.fallback();
+  });
+  await context.addInitScript(() => {
+    window.__vrShifts = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        window.__vrShifts.push({
+          value: e.value,
+          at: e.startTime,
+          input: e.hadRecentInput,
+        });
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+    window.__vrApi = { inFlight: 0, lastEnd: 0 };
+    const realFetch = window.fetch;
+    window.fetch = async (...args) => {
+      const url = String(args[0] instanceof Request ? args[0].url : args[0]);
+      if (!url.includes("/api/")) return realFetch(...args);
+      window.__vrApi.inFlight++;
+      try {
+        return await realFetch(...args);
+      } finally {
+        window.__vrApi.inFlight--;
+        window.__vrApi.lastEnd = performance.now();
+      }
+    };
+  });
+}
+
+const BUSY = '[role="status"][aria-busy="true"], [aria-busy="true"]';
+
+/** The page-coordinate box of every skeleton section, inside or outside a busy region. */
+function sectionBoxes(insideBusy) {
+  const out = {};
+  for (const el of document.querySelectorAll("[data-skeleton-section]")) {
+    const busy = Boolean(el.closest('[aria-busy="true"]'));
+    if (busy !== insideBusy) continue;
+    const name = el.getAttribute("data-skeleton-section");
+    if (out[name]) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    out[name] = { top: r.top + window.scrollY, height: r.height };
+  }
+  return out;
+}
+
+async function waitForQuiet(page) {
+  await page.waitForFunction(
+    () =>
+      window.__vrApi.inFlight === 0 &&
+      performance.now() - window.__vrApi.lastEnd >= 1000 &&
+      !document.querySelector('[aria-busy="true"]'),
+    null,
+    { timeout: 45_000, polling: 100 },
+  );
+}
+
+for (const [routePath, as] of PAGES) {
+  for (const width of [390, 1440]) {
+    test(`${routePath} at ${width}: the skeleton is the page`, async ({
+      browser,
+    }, testInfo) => {
+      const viewport = VIEWPORTS[width];
+      const { context, page } = await openPage(browser, { viewport, as });
+      try {
+        await holdApi(context);
+        await page.goto(resolvePath(routePath), {
+          waitUntil: "domcontentloaded",
+        });
+
+        const skeleton = await page
+          .locator(`:is(${BUSY}) [data-skeleton-section]`)
+          .first()
+          .waitFor({ state: "attached", timeout: 5000 })
+          .then(() => true)
+          .catch(() => false);
+
+        let loading = {};
+        if (skeleton) {
+          const unlabelled = await page.evaluate(() =>
+            [...document.querySelectorAll('[aria-busy="true"]')]
+              .filter((region) => {
+                if (region.getAttribute("aria-label")) return false;
+                return ![...region.querySelectorAll(".sr-only")].some((s) =>
+                  s.textContent.trim(),
+                );
+              })
+              .map((region) => region.className || region.tagName),
+          );
+          expectNone(unlabelled, "loading regions without a hidden label");
+          loading = await page.evaluate(sectionBoxes, true);
+        }
+
+        await waitForQuiet(page);
+        const cls = await page.evaluate(() =>
+          window.__vrShifts
+            .filter((s) => !s.input && s.at <= window.__vrApi.lastEnd + 1000)
+            .reduce((sum, s) => sum + s.value, 0),
+        );
+        testInfo.annotations.push({
+          type: "cls",
+          description: `${routePath} ${width}: ${cls.toFixed(4)}`,
+        });
+
+        const loaded = await page.evaluate(sectionBoxes, false);
+        const drift = [];
+        for (const [name, box] of Object.entries(loading)) {
+          const real = loaded[name];
+          if (!real) {
+            drift.push(`skeleton section "${name}" has no loaded section`);
+            continue;
+          }
+          const dTop = Math.abs(real.top - box.top);
+          const dHeight = Math.abs(real.height - box.height);
+          if (dTop > 2 || dHeight > 2) {
+            drift.push(
+              `"${name}" moved ${dTop.toFixed(1)}px and changed height by ${dHeight.toFixed(1)}px`,
+            );
+          }
+        }
+        expectNone(drift, "skeleton sections against the loaded page");
+        expect(cls, "layout shift").toBeLessThanOrEqual(0.001);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test(`${routePath}: no skeleton animates under reduced motion`, async ({
+    browser,
+  }) => {
+    const { context, page } = await openPage(browser, {
+      viewport: VIEWPORTS[390],
+      as,
+      reducedMotion: "reduce",
+    });
+    try {
+      await holdApi(context);
+      await page.goto(resolvePath(routePath), {
+        waitUntil: "domcontentloaded",
+      });
+      const shown = await page
+        .locator(BUSY)
+        .first()
+        .waitFor({ state: "attached", timeout: 5000 })
+        .then(() => true)
+        .catch(() => false);
+      test.skip(!shown, "this page renders without a loading state");
+      const running = await page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === "running" &&
+              a.effect?.target?.closest?.('[aria-busy="true"]'),
+          )
+          .map((a) => a.animationName ?? a.constructor.name),
+      );
+      expectNone(running, "running skeleton animations");
+    } finally {
+      await context.close();
+    }
+  });
+}

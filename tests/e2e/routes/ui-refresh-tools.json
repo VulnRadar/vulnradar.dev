@@ -16,7 +16,8 @@
           "open": "[data-tour='compareHostRow']",
           "mockup": "compare-pick-start.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/compare?a={scanIdA}&b={scanIdB}",
@@ -38,7 +39,8 @@
           "open": "[data-skeleton-section='findings'] button[aria-expanded='false']",
           "mockup": "compare-unchanged-expanded.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/repos",
@@ -70,7 +72,9 @@
           "open": "[data-skeleton-section='scan-panel'] [data-primary-action]",
           "mockup": "repos-scanning.html"
         }
-      ]
+      ],
+      "as": "member",
+      "skip": "Lists repositories from the GitHub API, which CI cannot reach with a real token."
     },
     {
       "path": "/repos?repo=kettle-labs%2Fcheckout-service",
@@ -87,7 +91,9 @@
           "open": "[data-skeleton-section='timeline'] button:first-of-type",
           "mockup": "repos-detail-clean.html"
         }
-      ]
+      ],
+      "as": "member",
+      "skip": "Lists repositories from the GitHub API, which CI cannot reach with a real token."
     },
     {
       "path": "/badge",
@@ -192,7 +198,8 @@
           "mockup": "badge-unsaved.html",
           "after": "save bar dirty"
         }
-      ]
+      ],
+      "as": "member"
     }
   ]
 }

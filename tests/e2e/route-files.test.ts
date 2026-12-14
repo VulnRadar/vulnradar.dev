@@ -1,0 +1,186 @@
+/**
+ * The layout gate's inputs, checked without a browser: every route list and
+ * the core route table sign in as an account the seed creates, name only
+ * values the seed sets, and spell their steps, intercepts and skips in the
+ * shapes tests/e2e/lib/harness.mjs reads. A list that drifts from the seed
+ * fails here, in the unit run, instead of an hour into the site checks.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { PERSONAS, VALUES } from "./lib/personas.mjs";
+import { ALL_ROUTES } from "./lib/core-routes.mjs";
+
+interface Step {
+  fill?: string;
+  value?: string;
+  click?: string;
+  press?: string;
+}
+interface Intercept {
+  url: string;
+  method?: string | string[];
+  delayMs?: number;
+  status?: number;
+  abort?: boolean;
+  body?: unknown;
+}
+interface State {
+  name: string;
+  open: null | string | { see: string } | (string | { see: string })[];
+  as?: string;
+  after?: string;
+  skip?: string;
+  steps?: Step[];
+  intercept?: Intercept[];
+  offline?: boolean;
+}
+interface Route {
+  path: string;
+  auth: "anonymous" | "user" | "staff";
+  as?: string;
+  skip?: string;
+  intercept?: Intercept[];
+  states: State[];
+}
+
+const DIR = path.join(__dirname, "routes");
+const SEED = fs.readFileSync(path.join(__dirname, "lib", "seed.mjs"), "utf8");
+const lists = fs
+  .readdirSync(DIR)
+  .filter((f) => f.endsWith(".json"))
+  .map((file) => ({
+    file,
+    routes: (
+      JSON.parse(fs.readFileSync(path.join(DIR, file), "utf8")) as {
+        routes: Route[];
+      }
+    ).routes,
+  }));
+const personas = Object.keys(PERSONAS as Record<string, string>);
+const values = VALUES as string[];
+
+function checkIntercepts(list: Intercept[] | undefined, where: string) {
+  for (const i of list ?? []) {
+    expect(i.url, where).toMatch(/^\*\*\/api\//);
+    for (const m of [i.method ?? []].flat()) {
+      expect(["GET", "POST", "PUT", "PATCH", "DELETE"], where).toContain(m);
+    }
+    expect(
+      i.delayMs !== undefined ||
+        i.status !== undefined ||
+        i.abort ||
+        i.body !== undefined,
+      `${where}: an intercept that does nothing`,
+    ).toBe(true);
+    if (typeof i.body === "string")
+      expect(i.body, where).toMatch(/^{fixture:demoScan}$/);
+  }
+}
+
+describe("the layout gate's route lists", () => {
+  it("found them", () => {
+    expect(lists.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it.each(lists)("$file signs in only as seeded accounts", ({ routes }) => {
+    for (const route of routes) {
+      expect(["anonymous", "user", "staff"], route.path).toContain(route.auth);
+      if (route.auth === "anonymous") {
+        expect(route.as, `${route.path} is signed out`).toBeUndefined();
+        continue;
+      }
+      if (route.skip) continue;
+      for (const state of route.states.length
+        ? route.states
+        : [{ name: "loaded" } as State]) {
+        if (state.skip) continue;
+        const who =
+          state.as ??
+          route.as ??
+          (route.auth === "staff" ? "staff" : undefined);
+        expect(
+          who,
+          `${route.path} ${state.name} names an account`,
+        ).toBeDefined();
+        expect(personas, `${route.path} ${state.name}`).toContain(who);
+      }
+    }
+  });
+
+  it.each(lists)("$file names only values the seed sets", ({ routes }) => {
+    for (const route of routes.filter((r) => !r.skip)) {
+      for (const [, key] of route.path.matchAll(/{([a-zA-Z]+)}/g)) {
+        expect(values, route.path).toContain(key);
+      }
+    }
+  });
+
+  it.each(lists)(
+    "$file spells its states the way the harness reads them",
+    ({ routes }) => {
+      for (const route of routes) {
+        checkIntercepts(route.intercept, route.path);
+        if (route.skip !== undefined)
+          expect(route.skip.length, route.path).toBeGreaterThan(20);
+        for (const state of route.states) {
+          const where = `${route.path} ${state.name}`;
+          for (const step of [state.open ?? []].flat()) {
+            if (typeof step !== "string")
+              expect(Object.keys(step), where).toEqual(["see"]);
+          }
+          for (const step of state.steps ?? []) {
+            expect(typeof step, `${where}: steps are objects, not prose`).toBe(
+              "object",
+            );
+            const kinds = ["fill", "click", "press"].filter((k) => k in step);
+            expect(kinds.length, where).toBe(1);
+            if (step.fill) expect(typeof step.value, where).toBe("string");
+          }
+          checkIntercepts(state.intercept, where);
+          if (state.after) {
+            expect(
+              route.states.map((s) => s.name),
+              where,
+            ).toContain(state.after);
+          }
+          if (state.skip !== undefined)
+            expect(state.skip.length, where).toBeGreaterThan(20);
+        }
+      }
+    },
+  );
+});
+
+describe("the seed", () => {
+  it.each(personas)("creates the account %s", (key) => {
+    expect(SEED).toContain(`user("${key}"`);
+  });
+
+  it.each(values)("sets the value %s", (key) => {
+    expect(SEED).toMatch(new RegExp(`values\\.${key} =`));
+  });
+
+  it("is the only place the core routes' accounts come from", () => {
+    for (const route of ALL_ROUTES as { path: string; as?: string }[]) {
+      if (route.as) expect(personas, route.path).toContain(route.as);
+      for (const [, key] of route.path.matchAll(/{([a-zA-Z]+)}/g)) {
+        expect(values, route.path).toContain(key);
+      }
+    }
+  });
+
+  it("writes only to .test hosts, so nothing a page triggers reaches a real site", () => {
+    const hosts = [...SEED.matchAll(/https?:\/\/([a-z0-9.-]+)/g)].map(
+      (m) => m[1],
+    );
+    const named = [...SEED.matchAll(/"([a-z0-9-]+(?:\.[a-z0-9-]+)+)"/g)]
+      .map((m) => m[1])
+      .filter((h) => /\.(test|com|dev|net|org|io)$/.test(h));
+    for (const host of [...hosts, ...named]) {
+      // example.com only appears as the demo answer the browser is given.
+      if (host === "example.com") continue;
+      expect(host).toMatch(/\.test$/);
+    }
+  });
+});

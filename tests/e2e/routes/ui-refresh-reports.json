@@ -31,7 +31,8 @@
           "open": "button[aria-label='Sort shared reports']",
           "mockup": "shares-menu-sort.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/shares",
@@ -40,10 +41,14 @@
       "states": [
         {
           "name": "revoke-confirm",
-          "open": "[role='alertdialog']",
+          "open": [
+            "[data-share-row] button[aria-label='Open share actions menu']",
+            "[role='menuitem']:has-text('Revoke link'), [role='dialog'] button:has-text('Revoke link')"
+          ],
           "mockup": "shares-revoke.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/shared/{token}",
@@ -101,10 +106,14 @@
         },
         {
           "name": "share-dialog",
-          "open": "[role='menuitem']:has-text('Share this scan')",
+          "open": [
+            "button[aria-label='Scan actions']",
+            "[role='menuitem']:has-text('Share this scan'), [role='dialog'] button:has-text('Share this scan')"
+          ],
           "mockup": "states/share-dialog.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/assets",
@@ -116,7 +125,8 @@
           "open": "[data-skeleton-section='summary']",
           "mockup": null
         }
-      ]
+      ],
+      "as": "member"
     }
   ]
 }

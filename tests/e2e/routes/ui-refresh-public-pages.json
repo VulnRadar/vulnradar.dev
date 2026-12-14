@@ -106,6 +106,14 @@
           "open": "button[data-primary-action]:has-text('Run scan')",
           "mockup": "demo-scanning.html"
         }
+      ],
+      "intercept": [
+        {
+          "url": "**/api/*/demo-scan*",
+          "method": "POST",
+          "delayMs": 30000,
+          "body": "{fixture:demoScan}"
+        }
       ]
     },
     {
@@ -117,6 +125,13 @@
           "name": "result",
           "open": "h1:has-text('example.com')",
           "mockup": "demo-result.html"
+        }
+      ],
+      "intercept": [
+        {
+          "url": "**/api/*/demo-scan*",
+          "method": "POST",
+          "body": "{fixture:demoScan}"
         }
       ]
     },

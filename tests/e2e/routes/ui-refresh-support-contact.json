@@ -28,7 +28,8 @@
           "open": "[role=\"radio\"][data-category=\"ticket\"]",
           "mockup": "support-new.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/support",
@@ -50,7 +51,8 @@
           "open": "#ticket-tab-shared",
           "mockup": "support-tab-shared.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/support?ticket={ticketId}",
@@ -62,7 +64,8 @@
           "open": "[data-focus-id=\"close-ticket\"]",
           "mockup": "support-thread-close.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/notifications",
@@ -84,7 +87,8 @@
           "open": "[data-mark-all-read]",
           "mockup": "notifications-marked-read.html"
         }
-      ]
+      ],
+      "as": "member"
     }
   ]
 }

@@ -7,7 +7,11 @@
       "auth": "user",
       "seed": "The signed-in user owns Kettle Labs (owner, admin, member and viewer members, two pending invites), is an operator of a second team and a viewer of a third, and has two invitations of their own waiting (one as manager, one as viewer). Plan with a team cap above 3.",
       "states": [
-        { "name": "list", "open": null, "mockup": "teams.html" },
+        {
+          "name": "list",
+          "open": null,
+          "mockup": "teams.html"
+        },
         {
           "name": "create",
           "open": "[data-qa=\"teams-create\"]",
@@ -18,15 +22,21 @@
           "open": "[data-qa=\"invitation-decline\"]",
           "mockup": "teams-decline-confirm.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/teams",
       "auth": "user",
       "seed": "A user in no team with no invitations.",
       "states": [
-        { "name": "empty", "open": null, "mockup": "teams-empty.html" }
-      ]
+        {
+          "name": "empty",
+          "open": null,
+          "mockup": "teams-empty.html"
+        }
+      ],
+      "as": "teamless"
     },
     {
       "path": "/teams",
@@ -38,30 +48,45 @@
           "open": null,
           "mockup": "teams-invites-only.html"
         }
-      ]
+      ],
+      "as": "invitee"
     },
     {
       "path": "/teams",
       "auth": "user",
       "seed": "A user who owns as many teams as their plan allows.",
       "states": [
-        { "name": "limit", "open": null, "mockup": "teams-limit.html" }
-      ]
+        {
+          "name": "limit",
+          "open": null,
+          "mockup": "teams-limit.html"
+        }
+      ],
+      "as": "solo"
     },
     {
       "path": "/teams",
       "auth": "user",
       "seed": "A user on a plan with a team cap of 0 and no teams.",
       "states": [
-        { "name": "free-plan", "open": null, "mockup": "teams-free-plan.html" }
-      ]
+        {
+          "name": "free-plan",
+          "open": null,
+          "mockup": "teams-free-plan.html"
+        }
+      ],
+      "as": "free"
     },
     {
       "path": "/teams?team={teamId}",
       "auth": "user",
       "seed": "Kettle Labs as above, viewed by its owner: owner, admin, member and viewer members, two pending invites.",
       "states": [
-        { "name": "team", "open": null, "mockup": "team.html" },
+        {
+          "name": "team",
+          "open": null,
+          "mockup": "team.html"
+        },
         {
           "name": "team-menu",
           "open": "button[aria-label=\"Team actions\"]",
@@ -132,14 +157,19 @@
           ],
           "mockup": "team.html"
         }
-      ]
+      ],
+      "as": "member"
     },
     {
       "path": "/teams?team={teamId}",
       "auth": "user",
       "seed": "The same team viewed by its viewer member.",
       "states": [
-        { "name": "viewer", "open": null, "mockup": "team-role-viewer.html" },
+        {
+          "name": "viewer",
+          "open": null,
+          "mockup": "team-role-viewer.html"
+        },
         {
           "name": "leave-confirm",
           "open": [
@@ -148,37 +178,59 @@
           ],
           "mockup": "team-leave-confirm.html"
         }
-      ]
+      ],
+      "as": "viewer"
     },
     {
-      "path": "/teams?team={teamId}",
+      "path": "/teams?team={soloTeamId}",
       "auth": "user",
       "seed": "A team whose only member is its owner, no pending invites, viewed by the owner.",
       "states": [
-        { "name": "just-you", "open": null, "mockup": "team-just-you.html" }
-      ]
+        {
+          "name": "just-you",
+          "open": null,
+          "mockup": "team-just-you.html"
+        }
+      ],
+      "as": "solo"
     },
     {
-      "path": "/teams?team={teamId}",
+      "path": "/teams?team={fullTeamId}",
       "auth": "user",
       "seed": "A team whose members plus pending invites fill every seat of its owner's plan, viewed by the owner.",
       "states": [
-        { "name": "seat-limit", "open": null, "mockup": "team-seat-limit.html" }
-      ]
+        {
+          "name": "seat-limit",
+          "open": null,
+          "mockup": "team-seat-limit.html"
+        }
+      ],
+      "as": "seats-full"
     },
     {
       "path": "/teams?team=999999",
       "auth": "user",
       "seed": "Any signed-in user; the id names no team they are in.",
       "states": [
-        { "name": "removed", "open": null, "mockup": "team-removed.html" }
-      ]
+        {
+          "name": "removed",
+          "open": null,
+          "mockup": "team-removed.html"
+        }
+      ],
+      "as": "member"
     },
     {
       "path": "/teams/join?token=invalid",
       "auth": "anonymous",
       "seed": "None: an unknown token shows the invalid-invite card.",
-      "states": [{ "name": "join-invalid", "open": null, "mockup": null }]
+      "states": [
+        {
+          "name": "join-invalid",
+          "open": null,
+          "mockup": null
+        }
+      ]
     }
   ]
 }
