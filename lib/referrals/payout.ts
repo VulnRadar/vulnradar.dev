@@ -20,7 +20,11 @@ import { emitAuditEvent } from "@/lib/audit/record";
 import { logError } from "@/lib/logging/log";
 import { invoiceSubscriptionId } from "@/lib/billing/invoice-subscription";
 import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
-import { setHold, transition } from "@/lib/referrals/ledger";
+import {
+  setHold,
+  transition,
+  type ReferralActor,
+} from "@/lib/referrals/ledger";
 import type { ReferralReason, ReferralState } from "@/lib/referrals/states";
 import { readReferralSettings } from "@/lib/referrals/program";
 import { inTransaction, mustMove } from "@/lib/referrals/conversion";
@@ -519,6 +523,108 @@ export async function runExpiryPass(
   return stats;
 }
 
+interface ReversalRow {
+  state: ReferralState;
+  remaining: number;
+  stripe_customer_id: string | null;
+  referrer_user_id: number | null;
+}
+
+/**
+ * Lock a referral for a reversal: the row first, then the referrer, the order
+ * payout and expiry take them in, so a reversal racing an expiry of the same
+ * row cannot deadlock.
+ */
+async function lockForReversal(
+  client: PoolClient,
+  referralId: number,
+): Promise<ReversalRow | null> {
+  const { rows } = await client.query<ReversalRow>(
+    `SELECT state,
+            (COALESCE(reward_cents, 0) - clawback_cents - expired_cents) AS remaining,
+            stripe_customer_id, referrer_user_id
+       FROM referrals WHERE id = $1 FOR UPDATE`,
+    [referralId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  if (row.referrer_user_id !== null) {
+    await lockReferrer(client, row.referrer_user_id);
+  }
+  return row;
+}
+
+/**
+ * Reverse a paid referral and take back what is still unspent of its reward:
+ * at most the reward less what already came back or expired, and at most the
+ * credit still on the balance, so it never leaves the referrer owing. The
+ * caller holds both locks (lockForReversal). Returns the cents taken back, or
+ * null when the ledger did not move the row (a replayed Stripe event).
+ */
+async function clawBackLocked(
+  stripe: Stripe,
+  client: PoolClient,
+  referralId: number,
+  row: ReversalRow,
+  move: {
+    actor: ReferralActor;
+    stripeEventId?: string;
+    reason?: ReferralReason;
+  },
+): Promise<number | null> {
+  let amount =
+    row.stripe_customer_id && row.remaining > 0
+      ? Math.min(
+          row.remaining,
+          await creditAvailable(stripe, row.stripe_customer_id),
+        )
+      : 0;
+  const moved = await transition(client, referralId, {
+    from: "paid",
+    to: "reversed",
+    ...move,
+    amountCents: amount,
+  });
+  if (moved !== "moved") return null;
+  if (amount > 0 && row.stripe_customer_id) {
+    // A retry after a lost commit finds the earlier claw-back; record that.
+    amount = (
+      await moveBalance(
+        stripe,
+        row.stripe_customer_id,
+        referralId,
+        "clawback",
+        amount,
+      )
+    ).amount;
+  }
+  await client.query(
+    `UPDATE referrals
+        SET clawback_cents = clawback_cents + $2, updated_at = now()
+      WHERE id = $1`,
+    [referralId, amount],
+  );
+  return amount;
+}
+
+/**
+ * Staff reversing a paid referral from Admin > Referrals: the same claw-back
+ * a refund runs, under the same locks, so two staff pressing Reverse at once
+ * (or staff racing a refund) take the credit back once. Returns the cents
+ * taken back, or null when the row is no longer paid.
+ */
+export async function clawBackReferral(
+  stripe: Stripe,
+  referralId: number,
+  move: { actor: ReferralActor; reason?: ReferralReason },
+): Promise<number | null> {
+  return inTransaction(async (client) => {
+    const row = await lockForReversal(client, referralId);
+    if (!row || row.state !== "paid") return null;
+    return clawBackLocked(stripe, client, referralId, row, move);
+  });
+}
+
 /**
  * RF5: the first payment was refunded (in part or in full) or disputed. Before
  * payout the reward is reversed; after it, what is still unspent of it comes
@@ -549,25 +655,8 @@ export async function reverseReferralForCharge(
   if (!found) return;
 
   const clawback = await inTransaction(async (client) => {
-    // Row first, then the referrer: the order payout and expiry take them in,
-    // so a refund racing an expiry of the same row cannot deadlock.
-    const { rows: locked } = await client.query<{
-      state: ReferralState;
-      remaining: number;
-      stripe_customer_id: string | null;
-      referrer_user_id: number | null;
-    }>(
-      `SELECT state,
-              (COALESCE(reward_cents, 0) - clawback_cents - expired_cents) AS remaining,
-              stripe_customer_id, referrer_user_id
-         FROM referrals WHERE id = $1 FOR UPDATE`,
-      [found.id],
-    );
-    const row = locked[0];
+    const row = await lockForReversal(client, found.id);
     if (!row) return null;
-    if (row.referrer_user_id !== null) {
-      await lockReferrer(client, row.referrer_user_id);
-    }
 
     if (row.state === "converted" || row.state === "pending_payout") {
       const moved = await transition(client, found.id, {
@@ -580,42 +669,11 @@ export async function reverseReferralForCharge(
       return moved === "moved" ? 0 : null;
     }
     if (row.state !== "paid") return null;
-
-    let amount =
-      row.stripe_customer_id && row.remaining > 0
-        ? Math.min(
-            row.remaining,
-            await creditAvailable(stripe, row.stripe_customer_id),
-          )
-        : 0;
-    const moved = await transition(client, found.id, {
-      from: "paid",
-      to: "reversed",
+    return clawBackLocked(stripe, client, found.id, row, {
       actor: STRIPE,
       stripeEventId: event.id,
       reason: charge.reason,
-      amountCents: amount,
     });
-    if (moved !== "moved") return null;
-    if (amount > 0 && row.stripe_customer_id) {
-      // A retry after a lost commit finds the earlier claw-back; record that.
-      amount = (
-        await moveBalance(
-          stripe,
-          row.stripe_customer_id,
-          found.id,
-          "clawback",
-          amount,
-        )
-      ).amount;
-    }
-    await client.query(
-      `UPDATE referrals
-          SET clawback_cents = clawback_cents + $2, updated_at = now()
-        WHERE id = $1`,
-      [found.id, amount],
-    );
-    return amount;
   });
   if (clawback === null) return;
 
