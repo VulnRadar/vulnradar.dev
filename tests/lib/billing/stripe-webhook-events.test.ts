@@ -86,6 +86,10 @@ describe("REQUIRED_EVENTS matches the webhook handler", () => {
     ).toEqual([]);
   });
 
+  it("subscribes to trial_will_end, which the trial ledger records", () => {
+    expect(REQUIRED_EVENTS).toContain("customer.subscription.trial_will_end");
+  });
+
   it("lists no duplicates", () => {
     expect(REQUIRED_EVENTS.length).toBe(new Set(REQUIRED_EVENTS).size);
   });

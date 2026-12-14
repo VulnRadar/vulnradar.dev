@@ -100,5 +100,10 @@
     "title": "Empfehlungsguthaben entfernt",
     "message": "{amount} Empfehlungsguthaben wurde entfernt, {reason, select, disputed {weil die Zahlung, die es eingebracht hat, angefochten wurde} staff {nachdem unser Team die Empfehlung geprüft hat} other {weil die Zahlung, die es eingebracht hat, erstattet wurde}}.",
     "action": "Abrechnung"
+  },
+  "trialEnding": {
+    "title": "Deine {plan}-Testphase endet bald",
+    "message": "Am {date} wird deine Karte mit {amount} belastet, wenn du nicht vorher kündigst.",
+    "action": "Prüfen oder kündigen"
   }
 }

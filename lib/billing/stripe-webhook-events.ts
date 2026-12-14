@@ -27,6 +27,9 @@ export const REQUIRED_EVENTS = [
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
+  // Recorded only: Stripe sends it a fixed 3 days before a trial ends, and the
+  // reminder goes out on its own schedule (lib/billing/trial-reminders.ts).
+  "customer.subscription.trial_will_end",
   "invoice.payment_succeeded",
   "invoice.payment_failed",
   // One-time credit purchases (AI / GitHub / Browserbase): the webhook's

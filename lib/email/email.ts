@@ -3727,6 +3727,98 @@ export async function referralCreditReversedEmail(
   };
 }
 
+/**
+ * The reminder before a free trial charges for the first time
+ * (lib/billing/trial-reminders.ts). Transactional: it is the notice of a
+ * charge, so it has no unsubscribe footer and ignores email preferences. The
+ * button opens the billing section with the cancel confirm already open; it
+ * never cancels by itself, so a forwarded mail cannot cancel anyone's plan.
+ */
+export async function trialEndingEmail(
+  locale: Locale,
+  input: {
+    planName: string;
+    /** The trial's length, as the subscription has it. */
+    days: number;
+    /** When the trial ends and the first charge is taken. */
+    trialEnd: Date | string;
+    /** What that first invoice charges, any discount already taken off. */
+    amountCents: number;
+    currency: string;
+    interval: string;
+    /** Null when Stripe has no card on the subscription to name. */
+    cardLast4: string | null;
+    /** The referral discount on that invoice; 0 for none. */
+    discountCents: number;
+  },
+) {
+  const t = await getTranslator(locale);
+  const amount = formatMoney(input.amountCents, input.currency, locale);
+  const date =
+    createFormatters(locale, { timeZone: "UTC" }).date(input.trialEnd) ??
+    String(input.trialEnd);
+  const reviewUrl = `${APP_URL}/profile?tab=billing&cancel=1`;
+  const button = t("emailBilling.trial.ending.button");
+  const values = {
+    amount,
+    date,
+    plan: input.planName,
+    days: input.days,
+    interval: input.interval === "year" ? "year" : "month",
+    last4:
+      input.cardLast4 && /^\d{4}$/.test(input.cardLast4)
+        ? input.cardLast4
+        : "none",
+  };
+  const safe = {
+    ...values,
+    amount: escapeHtml(amount),
+    date: escapeHtml(date),
+    plan: escapeHtml(input.planName),
+  };
+  const discount =
+    input.discountCents > 0
+      ? formatMoney(input.discountCents, input.currency, locale)
+      : null;
+  const note = t("emailBilling.trial.ending.note", values);
+
+  return {
+    template: "trialEnding",
+    locale,
+    preheader: t("emailBilling.trial.ending.preheader", values),
+    subject: t("emailBilling.trial.ending.subject", {
+      app: APP_NAME,
+      plan: input.planName,
+      date,
+    }),
+    text: `${t("emailBilling.trial.ending.lead", values)}${
+      discount
+        ? ` ${t("emailBilling.trial.ending.discount", { discount })}`
+        : ""
+    }\n\n${note}\n\n${field(t, button, reviewUrl)}`,
+    html: `
+      ${emailHeading(t("emailBilling.trial.ending.heading", safe))}
+      ${emailLead(t("emailBilling.trial.ending.lead", safe))}
+      ${emailDetailPanel([
+        { label: t("email.label.plan"), value: safe.plan },
+        { label: t("email.label.amountDue"), value: safe.amount },
+        { label: t("email.label.date"), value: safe.date },
+      ])}
+      ${
+        discount
+          ? emailParagraph(
+              t("emailBilling.trial.ending.discount", {
+                discount: escapeHtml(discount),
+              }),
+            )
+          : ""
+      }
+      ${emailNote(t("emailBilling.trial.ending.note", safe))}
+      ${emailButton(reviewUrl, button)}
+    `,
+  };
+}
+
 export type SubscriptionChangeKind =
   "upgraded" | "downgraded" | "canceled" | "renewed";
 

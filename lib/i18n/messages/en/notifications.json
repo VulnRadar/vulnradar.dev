@@ -100,5 +100,10 @@
     "title": "Referral credit removed",
     "message": "{amount} of referral credit was removed {reason, select, disputed {because the payment that earned it was disputed} staff {after our team reviewed the referral} other {because the payment that earned it was refunded}}.",
     "action": "Billing"
+  },
+  "trialEnding": {
+    "title": "Your {plan} trial ends soon",
+    "message": "On {date} your card is charged {amount} unless you cancel before then.",
+    "action": "Review or cancel"
   }
 }

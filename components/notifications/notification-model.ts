@@ -123,6 +123,11 @@ const KEYED_ENTRIES: Record<
     message: "referralReversed.message",
     action: "referralReversed.action",
   },
+  trialEnding: {
+    title: "trialEnding.title",
+    message: "trialEnding.message",
+    action: "trialEnding.action",
+  },
 };
 
 /**

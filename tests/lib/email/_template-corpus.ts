@@ -524,6 +524,19 @@ export async function buildTemplateCorpus(
       })),
     },
     {
+      name: "trialEnding",
+      ...(await e.trialEndingEmail(locale, {
+        planName: "Pro Supporter",
+        days: 7,
+        trialEnd: new Date("2026-09-08T00:00:00Z"),
+        amountCents: 500,
+        currency: "usd",
+        interval: "month",
+        cardLast4: "4242",
+        discountCents: 250,
+      })),
+    },
+    {
       name: "paymentFailed",
       ...(await e.paymentFailedEmail(locale, {
         planName: "Pro Supporter",

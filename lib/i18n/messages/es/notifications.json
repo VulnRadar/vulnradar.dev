@@ -100,5 +100,10 @@
     "title": "Se quitó crédito de referido",
     "message": "Se quitaron {amount} de crédito de referido {reason, select, disputed {porque el pago que lo generó fue disputado} staff {después de que nuestro equipo revisara el referido} other {porque el pago que lo generó fue reembolsado}}.",
     "action": "Facturación"
+  },
+  "trialEnding": {
+    "title": "Tu prueba de {plan} termina pronto",
+    "message": "El {date} se cobran {amount} a tu tarjeta salvo que canceles antes.",
+    "action": "Revisar o cancelar"
   }
 }

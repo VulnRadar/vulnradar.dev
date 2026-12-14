@@ -118,5 +118,16 @@
       "reasonDisputed": "Le paiement qui l'avait généré a été contesté.",
       "note": "Seul le crédit que vous n'aviez pas dépensé a été retiré, donc votre solde ne passe jamais sous zéro."
     }
+  },
+  "trial": {
+    "ending": {
+      "subject": "Votre essai {plan} de {app} se termine le {date}",
+      "preheader": "Le {date}, {amount} seront débités si vous n'annulez pas avant.",
+      "heading": "Votre essai {plan} se termine le {date}",
+      "lead": "Votre essai de {days} jours de {plan} se termine le {date}. Ce jour-là, {last4, select, none {votre carte} other {votre carte se terminant par {last4}}} sera débitée de {amount} pour {interval, select, year {la première année} other {le premier mois}}, sauf si vous annulez avant.",
+      "discount": "Votre remise de parrainage de {discount} est déjà déduite de ce montant.",
+      "note": "Annulez avant le {date} et rien ne sera débité. Dans les deux cas, vous gardez {plan} jusque-là.",
+      "button": "Vérifier ou annuler"
+    }
   }
 }

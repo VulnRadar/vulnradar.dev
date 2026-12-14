@@ -100,5 +100,10 @@
     "title": "Crédit de parrainage retiré",
     "message": "{amount} de crédit de parrainage ont été retirés {reason, select, disputed {car le paiement qui l’a généré a été contesté} staff {après examen du parrainage par notre équipe} other {car le paiement qui l’a généré a été remboursé}}.",
     "action": "Facturation"
+  },
+  "trialEnding": {
+    "title": "Votre essai {plan} se termine bientôt",
+    "message": "Le {date}, votre carte sera débitée de {amount}, sauf si vous annulez avant.",
+    "action": "Vérifier ou annuler"
   }
 }

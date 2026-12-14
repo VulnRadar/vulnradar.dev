@@ -118,5 +118,16 @@
       "reasonDisputed": "El pago que lo generó fue disputado.",
       "note": "Solo se quitó el crédito que no habías gastado, así que tu saldo nunca baja de cero."
     }
+  },
+  "trial": {
+    "ending": {
+      "subject": "Tu prueba de {plan} en {app} termina el {date}",
+      "preheader": "El {date} se cobran {amount} si no cancelas antes.",
+      "heading": "Tu prueba de {plan} termina el {date}",
+      "lead": "Tu prueba de {days} días de {plan} termina el {date}. Ese día se cobran {amount} a {last4, select, none {tu tarjeta} other {tu tarjeta terminada en {last4}}} por {interval, select, year {el primer año} other {el primer mes}}, salvo que canceles antes.",
+      "discount": "Tu descuento de referido de {discount} ya está descontado de ese importe.",
+      "note": "Si cancelas antes del {date}, no se cobra nada. En cualquier caso conservas {plan} hasta entonces.",
+      "button": "Revisar o cancelar"
+    }
   }
 }

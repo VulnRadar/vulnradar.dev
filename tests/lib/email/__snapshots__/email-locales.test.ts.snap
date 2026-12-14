@@ -175,6 +175,9 @@ referralCreditEarned
 referralCreditReversed
   2,50 $ Empfehlungsguthaben wurden entfernt
   Die Zahlung, die es verdient hat, wurde erstattet.
+trialEnding
+  Deine Pro Supporter-Testphase bei VulnRadar endet am 8. Sept. 2026
+  Am 8. Sept. 2026 werden 5,00 $ abgebucht, wenn du nicht vorher kündigst.
 paymentFailed
   VulnRadar konnte deine Zahlung nicht verarbeiten
   12,00 $ für Pro Supporter wurde abgelehnt. Wir versuchen es erneut, aktualisiere die Karte also vorher.
@@ -406,6 +409,9 @@ referralCreditEarned
 referralCreditReversed
   $2.50 of referral credit was removed
   The payment that earned it was refunded.
+trialEnding
+  Your VulnRadar Pro Supporter trial ends on Sep 8, 2026
+  $5.00 is charged on Sep 8, 2026 unless you cancel before then.
 paymentFailed
   VulnRadar couldn't process your payment
   $12.00 for Pro Supporter was declined. We'll retry it, so update the card before then.
@@ -637,6 +643,9 @@ referralCreditEarned
 referralCreditReversed
   Se quitaron 2,50 US$ de crédito de referido
   El pago que lo generó fue reembolsado.
+trialEnding
+  Tu prueba de Pro Supporter en VulnRadar termina el 8 sept 2026
+  El 8 sept 2026 se cobran 5,00 US$ si no cancelas antes.
 paymentFailed
   VulnRadar no pudo procesar tu pago
   Se rechazó el cargo de 12,00 US$ por Pro Supporter. Lo reintentaremos, así que actualiza la tarjeta antes.
@@ -868,6 +877,9 @@ referralCreditEarned
 referralCreditReversed
   2,50 $US de crédit de parrainage ont été retirés
   Le paiement qui l'avait généré a été remboursé.
+trialEnding
+  Votre essai Pro Supporter de VulnRadar se termine le 8 sept. 2026
+  Le 8 sept. 2026, 5,00 $US seront débités si vous n'annulez pas avant.
 paymentFailed
   VulnRadar n'a pas pu traiter votre paiement
   Le paiement de 12,00 $US pour Pro Supporter a été refusé. Nous réessaierons, mettez donc la carte à jour d'ici là.
@@ -1099,6 +1111,9 @@ referralCreditEarned
 referralCreditReversed
   紹介クレジット$2.50を取り消しました
   クレジットの元になったお支払いが返金されました。
+trialEnding
+  VulnRadarのPro Supporterトライアルは2026年9月8日に終了します
+  キャンセルしない場合、2026年9月8日に$5.00が請求されます。
 paymentFailed
   VulnRadar はお支払いを処理できませんでした
   Pro Supporter の $12.00 の請求が拒否されました。再試行しますので、それまでにカードを更新してください。
@@ -1330,6 +1345,9 @@ referralCreditEarned
 referralCreditReversed
   US$ 2,50 de crédito de indicação foram removidos
   O pagamento que o gerou foi reembolsado.
+trialEnding
+  Seu teste do Pro Supporter no VulnRadar termina em 8 de set. de 2026
+  Em 8 de set. de 2026, US$ 5,00 será cobrado se você não cancelar antes.
 paymentFailed
   O VulnRadar não conseguiu processar seu pagamento
   A cobrança de US$ 12,00 pelo Pro Supporter foi recusada. Vamos tentar de novo, então atualize o cartão antes disso.

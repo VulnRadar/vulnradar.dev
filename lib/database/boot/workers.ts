@@ -191,6 +191,20 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
     );
   }
 
+  // The reminder before a free trial charges, every 15 minutes. Always armed;
+  // each tick does nothing while billing is off. See
+  // lib/billing/trial-reminders.ts.
+  try {
+    const { schedulePeriodicTrialReminders } =
+      await import("@/lib/billing/trial-reminders");
+    schedulePeriodicTrialReminders();
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the trial reminders:`,
+      scheduleError,
+    );
+  }
+
   // Off by default (SCHEDULED_BACKUP_ENABLED, see registry.ts): the timer is
   // always registered so flipping the setting on takes effect on the next tick
   // without a restart, same as posture digests above.
@@ -250,6 +264,10 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       ).stopPeriodicGoogleRemovedNotice(),
     async () =>
       (await import("@/lib/referrals/worker")).stopPeriodicReferralPass(),
+    async () =>
+      (
+        await import("@/lib/billing/trial-reminders")
+      ).stopPeriodicTrialReminders(),
   ];
   for (const stop of stops) {
     try {

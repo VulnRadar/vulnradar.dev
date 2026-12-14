@@ -87,6 +87,7 @@ import { emitAuditEvent } from "@/lib/audit/record";
 import { logError } from "@/lib/logging/log";
 import { convertReferralForInvoice } from "@/lib/referrals/conversion";
 import { reverseReferralForCharge } from "@/lib/referrals/payout";
+import { applyTrialSubscriptionEvent } from "@/lib/billing/trial-lifecycle";
 
 /**
  * The subscription as Stripe has it now, rather than as the event saw it.
@@ -964,6 +965,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             },
           });
         }
+        await applyTrialSubscriptionEvent(event, subscription);
         break;
       }
 
@@ -1007,6 +1009,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               },
             });
           }
+          await applyTrialSubscriptionEvent(event, subscription);
           break;
         }
 
@@ -1244,6 +1247,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             });
           }
         }
+        await applyTrialSubscriptionEvent(event, subscription);
         break;
       }
 
@@ -1317,6 +1321,14 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             },
           });
         }
+        await applyTrialSubscriptionEvent(event, subscription);
+        break;
+      }
+
+      // Recorded by the event claim above and nothing more: Stripe sends it
+      // a fixed 3 days before the end, and the reminder has its own timing
+      // (TRIAL_REMINDER_HOURS, lib/billing/trial-reminders.ts).
+      case "customer.subscription.trial_will_end": {
         break;
       }
 

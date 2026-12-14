@@ -118,5 +118,16 @@
       "reasonDisputed": "O pagamento que o gerou foi contestado.",
       "note": "Só foi removido o crédito que você ainda não tinha gasto, então seu saldo nunca fica abaixo de zero."
     }
+  },
+  "trial": {
+    "ending": {
+      "subject": "Seu teste do {plan} no {app} termina em {date}",
+      "preheader": "Em {date}, {amount} será cobrado se você não cancelar antes.",
+      "heading": "Seu teste do {plan} termina em {date}",
+      "lead": "Seu teste de {days} dias do {plan} termina em {date}. Nesse dia, {last4, select, none {seu cartão} other {seu cartão final {last4}}} será cobrado em {amount} pelo {interval, select, year {primeiro ano} other {primeiro mês}}, a menos que você cancele antes.",
+      "discount": "Seu desconto de indicação de {discount} já está abatido desse valor.",
+      "note": "Cancele antes de {date} e nada será cobrado. Em qualquer caso, você mantém o {plan} até lá.",
+      "button": "Revisar ou cancelar"
+    }
   }
 }

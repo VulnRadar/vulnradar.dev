@@ -118,5 +118,16 @@
       "reasonDisputed": "The payment that earned it was disputed.",
       "note": "Only credit you had not spent was removed, so your balance never goes below zero."
     }
+  },
+  "trial": {
+    "ending": {
+      "subject": "Your {app} {plan} trial ends on {date}",
+      "preheader": "{amount} is charged on {date} unless you cancel before then.",
+      "heading": "Your {plan} trial ends on {date}",
+      "lead": "Your {days}-day trial of {plan} ends on {date}. On that day {last4, select, none {your card} other {your card ending {last4}}} is charged {amount} for {interval, select, year {the first year} other {the first month}}, unless you cancel before then.",
+      "discount": "Your referral discount of {discount} is already taken off that amount.",
+      "note": "Cancel before {date} and nothing is charged. You keep {plan} until then either way.",
+      "button": "Review or cancel"
+    }
   }
 }

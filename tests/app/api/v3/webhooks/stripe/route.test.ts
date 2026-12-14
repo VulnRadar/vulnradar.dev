@@ -176,6 +176,14 @@ vi.mock("@/lib/referrals/payout", () => ({
     mockReverseReferral(...args),
 }));
 
+// The trial moves have their own suite (tests/lib/billing/trial-lifecycle.test.ts)
+// and are proved against Postgres in tests/integration/trial-webhook-idempotency.
+// Here only the wiring: which subscription each event hands over.
+const mockApplyTrial = vi.fn(async (..._args: unknown[]) => {});
+vi.mock("@/lib/billing/trial-lifecycle", () => ({
+  applyTrialSubscriptionEvent: (...args: unknown[]) => mockApplyTrial(...args),
+}));
+
 const { POST } = await import("@/app/api/v3/webhooks/stripe/route");
 const { getAuditEventDef } = await import("@/lib/audit/registry");
 const { subscriptionMovementKind } =
@@ -4858,5 +4866,142 @@ describe("POST /api/v3/webhooks/stripe: referral moves", () => {
     );
     expect(mockConvertReferral).not.toHaveBeenCalled();
     expect(mockReverseReferral).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v3/webhooks/stripe: the trial lifecycle", () => {
+  const trialSub = {
+    id: "sub_trial",
+    customer: "cus_trial",
+    status: "trialing",
+    cancel_at_period_end: false,
+    trial_end: 1_800_604_800,
+    metadata: {
+      userId: "7",
+      productId: "pro_supporter_monthly",
+      trialClaimId: "41",
+    },
+  };
+
+  function deliver(id: string, type: string, object: Record<string, unknown>) {
+    withIdempotency(id);
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
+    mockCustomerRetrieve.mockResolvedValue({ email: null });
+    return POST(signedRequest(JSON.stringify({ id, type, data: { object } })));
+  }
+
+  beforeEach(() => {
+    mockApplyTrial.mockReset();
+    mockApplyTrial.mockResolvedValue(undefined);
+  });
+
+  it("hands the created event its own subscription", async () => {
+    const res = await deliver(
+      "evt_trial_created",
+      "customer.subscription.created",
+      trialSub,
+    );
+    expect(res.status).toBe(200);
+    expect(mockApplyTrial).toHaveBeenCalledTimes(1);
+    const [event, subscription] = mockApplyTrial.mock.calls[0] as [
+      { id: string; type: string },
+      { id: string; status: string },
+    ];
+    expect(event).toMatchObject({
+      id: "evt_trial_created",
+      type: "customer.subscription.created",
+    });
+    expect(subscription).toMatchObject({ id: "sub_trial", status: "trialing" });
+  });
+
+  it("hands the updated event the live subscription, not the snapshot", async () => {
+    liveSubscriptions.set("sub_trial", { ...trialSub, status: "active" });
+    const res = await deliver(
+      "evt_trial_converted",
+      "customer.subscription.updated",
+      trialSub,
+    );
+    expect(res.status).toBe(200);
+    expect(mockApplyTrial.mock.calls[0][1]).toMatchObject({ status: "active" });
+  });
+
+  it("hands over a live subscription that is canceled too", async () => {
+    liveSubscriptions.set("sub_trial", { ...trialSub, status: "canceled" });
+    await deliver(
+      "evt_trial_live_canceled",
+      "customer.subscription.updated",
+      trialSub,
+    );
+    expect(mockApplyTrial).toHaveBeenCalledTimes(1);
+    expect(mockApplyTrial.mock.calls[0][1]).toMatchObject({
+      status: "canceled",
+    });
+  });
+
+  it("hands the deleted event its subscription", async () => {
+    await deliver("evt_trial_deleted", "customer.subscription.deleted", {
+      ...trialSub,
+      status: "canceled",
+    });
+    expect(mockApplyTrial).toHaveBeenCalledTimes(1);
+    expect(mockApplyTrial.mock.calls[0][0]).toMatchObject({
+      type: "customer.subscription.deleted",
+    });
+  });
+
+  it("records trial_will_end and does nothing else with it", async () => {
+    withIdempotency("evt_trial_will_end");
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_trial_will_end",
+          type: "customer.subscription.trial_will_end",
+          data: { object: trialSub },
+        }),
+      ),
+    );
+    expect(res.status).toBe(200);
+    // The event claim, and nothing after it.
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+    expect(String(mockQuery.mock.calls[0][0])).toContain(
+      "INSERT INTO processed_stripe_events",
+    );
+    expect(mockApplyTrial).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("does not run the trial moves for a redelivered event", async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_trial_replay",
+          type: "customer.subscription.updated",
+          data: { object: trialSub },
+        }),
+      ),
+    );
+    expect(mockApplyTrial).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 and releases the event claim when a trial move fails, so Stripe redelivers", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockApplyTrial.mockRejectedValueOnce(new Error("connection reset"));
+    const res = await deliver(
+      "evt_trial_fails",
+      "customer.subscription.deleted",
+      {
+        ...trialSub,
+        status: "canceled",
+      },
+    );
+    expect(res.status).toBe(500);
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("DELETE FROM processed_stripe_events"),
+      ),
+    ).toBe(true);
+    errorSpy.mockRestore();
   });
 });

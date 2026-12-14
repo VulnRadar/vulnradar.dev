@@ -21,7 +21,8 @@ export type UserNotificationType =
   | "support_reply"
   | "domain_reverify_failed"
   | "cert_expiry"
-  | "referral_credit";
+  | "referral_credit"
+  | "trial_ending";
 
 /**
  * The words of a notification as a catalog key and its values, so the bell

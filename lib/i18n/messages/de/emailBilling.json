@@ -118,5 +118,16 @@
       "reasonDisputed": "Die Zahlung, die es verdient hat, wurde angefochten.",
       "note": "Entfernt wurde nur Guthaben, das du noch nicht ausgegeben hattest, dein Stand fällt also nie unter null."
     }
+  },
+  "trial": {
+    "ending": {
+      "subject": "Deine {plan}-Testphase bei {app} endet am {date}",
+      "preheader": "Am {date} werden {amount} abgebucht, wenn du nicht vorher kündigst.",
+      "heading": "Deine {plan}-Testphase endet am {date}",
+      "lead": "Deine {days}-tägige Testphase von {plan} endet am {date}. An diesem Tag wird {last4, select, none {deine Karte} other {deine Karte mit der Endung {last4}}} mit {amount} für {interval, select, year {das erste Jahr} other {den ersten Monat}} belastet, wenn du nicht vorher kündigst.",
+      "discount": "Dein Empfehlungsrabatt von {discount} ist in diesem Betrag schon abgezogen.",
+      "note": "Kündigst du vor dem {date}, wird nichts abgebucht. {plan} behältst du in beiden Fällen bis dahin.",
+      "button": "Prüfen oder kündigen"
+    }
   }
 }

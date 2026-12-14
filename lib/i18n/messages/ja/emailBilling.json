@@ -118,5 +118,16 @@
       "reasonDisputed": "クレジットの元になったお支払いに異議が申し立てられました。",
       "note": "取り消すのは未使用のクレジットだけなので、残高がマイナスになることはありません。"
     }
+  },
+  "trial": {
+    "ending": {
+      "subject": "{app}の{plan}トライアルは{date}に終了します",
+      "preheader": "キャンセルしない場合、{date}に{amount}が請求されます。",
+      "heading": "{plan}のトライアルは{date}に終了します",
+      "lead": "{plan}の{days}日間のトライアルは{date}に終了します。それまでにキャンセルしない限り、その日に{last4, select, none {お使いのカード} other {末尾{last4}のカード}}へ{interval, select, year {最初の1年分} other {最初の1か月分}}として{amount}が請求されます。",
+      "discount": "紹介割引の{discount}は、この金額からすでに差し引かれています。",
+      "note": "{date}より前にキャンセルすれば、請求は発生しません。どちらの場合も、それまでは{plan}をご利用いただけます。",
+      "button": "確認またはキャンセル"
+    }
   }
 }
