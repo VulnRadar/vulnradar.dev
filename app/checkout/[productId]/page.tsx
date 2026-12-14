@@ -256,7 +256,7 @@ export default function CheckoutPage({
               md:pt-[120px] pushing the right one down to match, which only
               lined up at the exact width where the heading happened to be
               120px tall. */}
-        <div className="md:col-span-2">
+        <div data-skeleton-section="heading" className="md:col-span-2">
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
             {trialMode
               ? t("trial.heading", { days: trialDays })
@@ -273,7 +273,10 @@ export default function CheckoutPage({
         <div>
           <div className="sticky top-24">
             {/* Order Summary */}
-            <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5">
+            <div
+              data-skeleton-section="summary"
+              className="relative overflow-hidden rounded-xl border border-border bg-card p-5"
+            >
               {/* Not dead code and not a token bypass to remove: badge.color
                     is real catalog data (lib/billing/catalog.ts gives core,
                     pro and elite their own value) and it is the SAME per-plan
@@ -393,7 +396,7 @@ export default function CheckoutPage({
                   glyphs, which carried no information the sentence beside them
                   did not. The trailing "N scans per day" row is gone as well;
                   the summary states that number four lines above. */}
-            <div className="mt-6">
+            <div data-skeleton-section="included" className="mt-6">
               <h2 className="text-sm font-medium text-foreground mb-2">
                 {t("checkout.whatsIncluded")}
               </h2>
@@ -415,7 +418,10 @@ export default function CheckoutPage({
         {/* Right column - payment form */}
         <div>
           <div className="sticky top-24">
-            <div className="rounded-xl border border-border bg-card p-6">
+            <div
+              data-skeleton-section="payment"
+              className="rounded-xl border border-border bg-card p-6"
+            >
               <h2 className="text-base font-semibold mb-5">
                 {t("paymentDetails")}
               </h2>

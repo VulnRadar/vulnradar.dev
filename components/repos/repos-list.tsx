@@ -281,7 +281,10 @@ export function ReposList({
 }) {
   const t = useTranslations("repos");
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div
+      data-skeleton-section="list"
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
       {/* Every track here has a fixed width except the name, so a header
           label sits over its own column on every row rather than over
           whatever that row's content happened to measure. Matches

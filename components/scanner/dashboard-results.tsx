@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { useCallback, useMemo, useState } from "react";
 import { AlertTriangle, RotateCcw, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -31,12 +32,7 @@ const ScanActionsMenu = dynamic(
   () =>
     import("./scan-actions-menu").then((m) => ({ default: m.ScanActionsMenu })),
   {
-    loading: () => (
-      <div
-        aria-hidden
-        className="h-8 w-8 animate-pulse rounded-md border border-border bg-card"
-      />
-    ),
+    loading: () => <SkeletonBlock width={32} height={32} />,
   },
 );
 // `loading` is not optional here, even though the intended fallback really is

@@ -731,7 +731,10 @@ export function ScanForm({
 
   return (
     <div className="w-full">
-      <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+      <div
+        data-skeleton-section="scan-form"
+        className="rounded-xl border border-border bg-card p-3 sm:p-4"
+      >
         {/* Single-target form: the field and the one action, nothing else. */}
         <form
           id="scan-form-single"

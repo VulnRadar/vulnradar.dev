@@ -352,8 +352,10 @@ describe("the loading state", () => {
     stubDashboard();
     const { container } = await renderDashboard("en");
     const skeleton = container.querySelector('[role="status"]') as HTMLElement;
-    expect(skeleton.getAttribute("aria-label")).toBe("Loading your scans");
-    expect(skeleton.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(skeleton.querySelector(".sr-only")?.textContent).toBe(
+      "Loading your scans",
+    );
+    expect(skeleton.getAttribute("aria-busy")).toBe("true");
     const loading = [
       ...skeleton.querySelectorAll("[data-skeleton-section]"),
     ].map((el) => el.getAttribute("data-skeleton-section"));

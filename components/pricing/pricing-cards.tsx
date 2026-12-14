@@ -112,6 +112,7 @@ export function PricingCards({
 
   return (
     <section
+      data-skeleton-section="rail"
       className={PRICING_RAIL_SECTION}
       aria-labelledby="pricing-plans-heading"
     >

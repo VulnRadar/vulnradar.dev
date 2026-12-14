@@ -1,11 +1,11 @@
 import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
+import { ScanDetailBlocks } from "@/components/scanner/scan-detail-skeleton";
 
 /**
  * Mirrors SharedScanPage's (and HostReportPage's, app/host/[hostname]) real
  * layout, section for section: the head (components/host/report-head.tsx), then
- * whatever ScanResultDetail renders, which is ScanDetailSkeleton's job, then the
+ * whatever ScanResultDetail renders, which is ScanDetailBlocks' job, then the
  * sign-up band the loaded page ends with. The head is the back button, a
  * heading over a line of text, and three actions that wrap to their own row
  * below sm, at the loaded sizes.
@@ -13,8 +13,8 @@ import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
 export function SharedScanSkeleton() {
   const t = useTranslations("result");
   return (
-    <div className="flex flex-col gap-5">
-      <SkeletonRegion label={t("loadingReport")}>
+    <SkeletonRegion label={t("loadingReport")}>
+      <div className="flex flex-col gap-5">
         <div
           data-skeleton-section="head"
           className="flex flex-wrap items-center gap-x-2.5 gap-y-2 sm:flex-nowrap sm:gap-3.5"
@@ -34,14 +34,14 @@ export function SharedScanSkeleton() {
             <SkeletonBlock width={36} height={36} className="max-sm:size-11" />
           </div>
         </div>
-      </SkeletonRegion>
 
-      <ScanDetailSkeleton />
+        <ScanDetailBlocks />
 
-      {/* The sign-up band the loaded page ends with. */}
-      <div data-skeleton-section="cta">
-        <SkeletonBlock height={110} className="w-full rounded-xl" />
+        {/* The sign-up band the loaded page ends with. */}
+        <div data-skeleton-section="cta">
+          <SkeletonBlock height={110} className="w-full rounded-xl" />
+        </div>
       </div>
-    </div>
+    </SkeletonRegion>
   );
 }

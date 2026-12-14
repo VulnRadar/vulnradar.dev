@@ -112,12 +112,7 @@ const SubdomainDiscovery = dynamic(
       default: m.SubdomainDiscovery,
     })),
   {
-    loading: () => (
-      <div
-        aria-hidden
-        className="h-[46px] w-full animate-pulse rounded-xl border border-border bg-card"
-      />
-    ),
+    loading: () => <SkeletonBlock height={46} className="w-full rounded-xl" />,
   },
 );
 

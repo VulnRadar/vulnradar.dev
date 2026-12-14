@@ -121,7 +121,7 @@ export function CreditTopUp({
     // Same argument CreditTopUpSkeleton passes, so the placeholder and the
     // page cannot end up at different widths.
     <AppPageShell maxWidth="max-w-5xl" className="flex flex-col gap-6">
-      <div>
+      <div data-skeleton-section="header">
         <Link
           href={CREDITS_HUB}
           // A bordered pill, not bare text with an arrow. Every other back
@@ -149,7 +149,10 @@ export function CreditTopUp({
               carries the same balance, and stating it in both places at once
               is the repetition this page set out to remove. */}
       {!selectedTier && (
-        <div className="rounded-xl border border-border bg-card p-5">
+        <div
+          data-skeleton-section="balance"
+          className="rounded-xl border border-border bg-card p-5"
+        >
           <p className="text-2xl font-semibold tabular-nums leading-none text-foreground">
             {count(snapshot.purchased)}
           </p>
@@ -166,7 +169,7 @@ export function CreditTopUp({
       )}
 
       {!selectedTier ? (
-        <div className="flex flex-col gap-3">
+        <div data-skeleton-section="tiers" className="flex flex-col gap-3">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             {t("topup.pickAmount")}
           </h2>

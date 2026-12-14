@@ -13,7 +13,7 @@ export function TeamJoinLoading({ label }: { label?: string }) {
     <div className="border-l-2 border-border pl-4" aria-busy="true">
       <div className="flex items-center gap-2.5">
         <Loader2
-          className="h-4 w-4 animate-spin text-muted-foreground shrink-0"
+          className="h-4 w-4 motion-safe:animate-spin text-muted-foreground shrink-0"
           aria-hidden="true"
         />
         {/* Hand-rolled because this state needs the spinner beside the title,

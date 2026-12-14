@@ -855,6 +855,7 @@ function ProfileContent() {
         <div
           {...tourAnchor("profileTabs")}
           data-qa="profile-sections"
+          data-skeleton-section="sections"
           className="min-w-0"
           onMouseOver={prefetchUnder}
           onFocus={prefetchUnder}

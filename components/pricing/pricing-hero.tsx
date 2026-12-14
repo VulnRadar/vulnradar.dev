@@ -17,7 +17,7 @@ export function PricingHero({ billing, onBillingChange }: PricingHeroProps) {
     // No rule under it: the hero and the plan rail below are one unit (the
     // billing toggle up here prices the cards down there), so they share the
     // page surface and the first change of surface is the comparison table.
-    <section>
+    <section data-skeleton-section="hero">
       <div className={PRICING_HERO_SECTION}>
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-8 lg:gap-12 lg:items-end">
           <div className="max-w-2xl">

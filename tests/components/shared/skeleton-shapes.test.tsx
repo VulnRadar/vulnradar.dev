@@ -14,9 +14,8 @@ vi.mock("next-intl", async (importOriginal) =>
 import { act, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
 import {
-  SkeletonLines,
+  SkeletonForm,
   SkeletonRegion,
-  SkeletonRows,
 } from "@/components/shared/skeleton-shapes";
 import { STILL_LOADING_MS } from "@/components/shared/still-loading";
 
@@ -26,7 +25,7 @@ describe("SkeletonRegion", () => {
   it("is a labelled, busy status region", () => {
     render(
       <SkeletonRegion label="Loading your scans">
-        <SkeletonRows rows={2} />
+        <SkeletonForm fields={2} />
       </SkeletonRegion>,
     );
     const region = screen.getByRole("status", { name: "Loading your scans" });
@@ -37,7 +36,7 @@ describe("SkeletonRegion", () => {
     vi.useFakeTimers();
     render(
       <SkeletonRegion label="Loading your scans">
-        <SkeletonRows rows={1} />
+        <SkeletonForm fields={1} />
       </SkeletonRegion>,
     );
     expect(STILL_LOADING_MS).toBe(8000);
@@ -49,20 +48,11 @@ describe("SkeletonRegion", () => {
 });
 
 describe("skeleton shapes", () => {
-  it("draws the 36px mark a row that starts with a grade has", () => {
-    const { container } = render(<SkeletonRows rows={3} mark />);
-    expect(container.querySelectorAll(".size-9")).toHaveLength(3);
-    expect(
-      render(<SkeletonRows rows={3} />).container.querySelector(".size-9"),
-    ).toBeNull();
-  });
-
-  it("gives a panel body lines of different lengths", () => {
-    const { container } = render(<SkeletonLines />);
-    const widths = [
-      ...(container.firstElementChild as HTMLElement).children,
-    ].map((el) => (el as HTMLElement).style.width);
-    expect(widths).toEqual(["70%", "55%", "80%", "40%"]);
+  it("stacks a label and a field per entry", () => {
+    const { container } = render(<SkeletonForm fields={3} />);
+    expect((container.firstElementChild as HTMLElement).children).toHaveLength(
+      3,
+    );
   });
 });
 

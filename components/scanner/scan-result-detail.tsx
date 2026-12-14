@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
@@ -45,10 +46,7 @@ import {
  */
 function PanelRowFallback() {
   return (
-    <div
-      aria-hidden
-      className="h-[46px] w-full animate-pulse motion-reduce:animate-none bg-muted/40"
-    />
+    <SkeletonBlock height={46} className="w-full rounded-none bg-muted/40" />
   );
 }
 

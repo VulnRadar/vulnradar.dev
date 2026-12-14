@@ -33,7 +33,7 @@ export function HistoryDetailHeader({
 }: HistoryDetailHeaderProps) {
   const th = useTranslations("history");
   return (
-    <div className="flex flex-col gap-2">
+    <div data-skeleton-section="header" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <button

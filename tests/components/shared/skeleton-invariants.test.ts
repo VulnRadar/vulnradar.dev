@@ -79,10 +79,10 @@ describe("the scan-result body has one skeleton, not two", () => {
   it.each([
     "components/scanner/shared-scan-skeleton.tsx",
     "components/history/history-detail-skeleton.tsx",
-  ])("%s composes ScanDetailSkeleton", (rel) => {
+  ])("%s composes ScanDetailBlocks", (rel) => {
     const src = code(rel);
     expect(src).toContain("scan-detail-skeleton");
-    expect(src).toContain("<ScanDetailSkeleton />");
+    expect(src).toContain("<ScanDetailBlocks />");
   });
 
   it("neither keeps its own copy of the verdict panel", () => {
@@ -491,5 +491,61 @@ describe("route skeletons carry the skip link's target", () => {
     const src = code("components/shared/app-page-shell.tsx");
     expect(src).toContain('id="main-content"');
     expect(src).toContain("tabIndex={-1}");
+  });
+});
+
+describe("a skeleton does not pulse through a reduced-motion setting", () => {
+  // A pulsing block is repeated motion (WCAG 2.3.3), and a skeleton fills the
+  // screen with them. Under prefers-reduced-motion every block is a static tint.
+  // The one block that animates is the primitive, so this pins its class, and
+  // then pins that nothing hand-rolls a pulse without the same condition.
+  it("the primitives pulse only under motion-safe", () => {
+    expect(code("components/ui/skeleton.tsx")).toContain(
+      "motion-safe:animate-pulse",
+    );
+    expect(code("components/shared/skeleton/index.tsx")).toContain(
+      "motion-safe:animate-pulse",
+    );
+  });
+
+  // Not a placeholder: the live dot beside a signed-in admin's name.
+  const NOT_A_PLACEHOLDER = new Set(["components/admin/staff/staff-list.tsx"]);
+
+  it("no pulse is spelled without motion-safe: or reset by motion-reduce", () => {
+    const offenders = [...walkTsx("app"), ...walkTsx("components")].filter(
+      (file) =>
+        !NOT_A_PLACEHOLDER.has(file) &&
+        code(file)
+          .split("\n")
+          .some(
+            (line) =>
+              /animate-pulse/.test(line) &&
+              !/motion-safe:animate-pulse/.test(line) &&
+              !line.includes("motion-reduce:animate-none"),
+          ),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("the old shape library is the admin console's alone", () => {
+  // SkeletonRows and SkeletonLines drew placeholders from guesses; every
+  // other surface is built from components/shared/skeleton, which sizes a
+  // block from the line height of the thing it stands in for.
+  it("nothing outside components/admin imports skeleton-shapes", () => {
+    const offenders = [...walkTsx("app"), ...walkTsx("components")].filter(
+      (file) =>
+        !file.startsWith("components/admin/") &&
+        file !== "components/shared/skeleton-shapes.tsx" &&
+        code(file).includes("shared/skeleton-shapes"),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("only SkeletonRegion and SkeletonForm are left in it", () => {
+    const src = code("components/shared/skeleton-shapes.tsx");
+    expect(
+      [...src.matchAll(/export function (\w+)/g)].map((m) => m[1]),
+    ).toEqual(["SkeletonForm", "SkeletonRegion"]);
   });
 });

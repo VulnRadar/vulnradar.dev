@@ -4,7 +4,7 @@ import type { Appearance } from "@stripe/stripe-js";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -29,25 +29,34 @@ import { cn } from "@/lib/ui/utils";
  * row, then card/email fields) so there's no layout jump once Stripe's real
  * form mounts. Only shown for the brief window before the theme is known
  * client-side. */
+export function PaymentFormBlocks() {
+  return (
+    <div className="space-y-5">
+      <div className="flex gap-2">
+        <SkeletonBlock height={40} className="flex-1" />
+        <SkeletonBlock height={40} className="flex-1" />
+        <SkeletonBlock height={40} className="flex-1" />
+      </div>
+      <div className="space-y-3">
+        <SkeletonBlock height={40} className="w-full" />
+        <SkeletonBlock height={40} className="w-full" />
+        <div className="flex gap-3">
+          <SkeletonBlock height={40} className="flex-1" />
+          <SkeletonBlock height={40} className="flex-1" />
+        </div>
+      </div>
+      <SkeletonBlock height={44} className="w-full" />
+    </div>
+  );
+}
+
+/** The blocks under their own region, for the places that stand alone. */
 export function PaymentFormSkeleton() {
   const t = useTranslations("billing");
   return (
-    <div className="space-y-5" role="status" aria-label={t("skeleton.payment")}>
-      <div className="flex gap-2">
-        <Skeleton className="h-10 flex-1 rounded-md" />
-        <Skeleton className="h-10 flex-1 rounded-md" />
-        <Skeleton className="h-10 flex-1 rounded-md" />
-      </div>
-      <div className="space-y-3">
-        <Skeleton className="h-10 w-full rounded-md" />
-        <Skeleton className="h-10 w-full rounded-md" />
-        <div className="flex gap-3">
-          <Skeleton className="h-10 flex-1 rounded-md" />
-          <Skeleton className="h-10 flex-1 rounded-md" />
-        </div>
-      </div>
-      <Skeleton className="h-11 w-full rounded-md" />
-    </div>
+    <SkeletonRegion label={t("skeleton.payment")}>
+      <PaymentFormBlocks />
+    </SkeletonRegion>
   );
 }
 

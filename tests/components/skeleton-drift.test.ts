@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -217,6 +217,69 @@ describe("skeleton drift guard", () => {
         `clear the loading flag after.`,
     ).toMatch(/Promise\.(allSettled|all)\(/);
   });
+
+  /**
+   * A loading.tsx is the route's fallback, and it runs before the page's own
+   * code exists. Two things go wrong with it, and neither shows in a type
+   * check.
+   *
+   * It can draw the whole body: its own Header, Footer, <main> and full-height
+   * column. Those are chrome, AppPageShell owns them, and a second copy is what
+   * drifted before. And it can draw no region at all, so a screen reader is
+   * told nothing is loading while a page-sized grey drawing sits there. The
+   * route renders a skeleton component, and that component is what carries the
+   * SkeletonRegion.
+   */
+  const toSlash = (f: string) => f.split(/[\\/]/).join("/");
+  const LOADINGS = walk("app")
+    .map(toSlash)
+    .filter((f) => f.endsWith("/loading.tsx"));
+  // A sentence, not a picture: nothing to put a region around.
+  const MESSAGE_ROUTES = new Set([
+    "app/checkout/success/loading.tsx",
+    "app/teams/join/loading.tsx",
+  ]);
+  // Still a hand-rolled status region, until the admin skeleton work moves it.
+  const LEGACY_REGION = new Set(["app/admin/ai-chats/[id]/loading.tsx"]);
+
+  it.each(LOADINGS)("%s does not render the whole body", (file) => {
+    const src = stripComments(readFileSync(file, "utf8"));
+    expect(
+      src,
+      `${file} imports the app Header/Footer. The shell owns the chrome.`,
+    ).not.toMatch(/from "@\/components\/scanner\/(header|footer)"/);
+    expect(
+      src,
+      `${file} writes out a <main>, <header> or <footer>. Render the skeleton ` +
+        `component inside <AppPageShell> and let the shell draw them.`,
+    ).not.toMatch(/<(main|header|footer)\b/);
+    expect(src, `${file} claims the full viewport (min-h-screen)`).not.toMatch(
+      /min-h-screen/,
+    );
+  });
+
+  it.each(LOADINGS.filter((f) => !MESSAGE_ROUTES.has(f)))(
+    "%s renders a SkeletonRegion",
+    (file) => {
+      const src = stripComments(readFileSync(file, "utf8"));
+      const imported = [...src.matchAll(/from "@\/(components\/[^"]+)"/g)].map(
+        (m) => m[1],
+      );
+      const text = [
+        src,
+        ...imported.flatMap((spec) =>
+          [`${spec}.tsx`, `${spec}/index.tsx`]
+            .filter((p) => existsSync(p))
+            .map((p) => readFileSync(p, "utf8")),
+        ),
+      ].join("\n");
+      expect(
+        /SkeletonRegion/.test(text) || LEGACY_REGION.has(file),
+        `${file} renders no SkeletonRegion, directly or through the skeleton ` +
+          `component it imports`,
+      ).toBe(true);
+    },
+  );
 
   it("no page swaps its entire body for a skeleton", () => {
     const pages = walk("app").filter((f) => f.endsWith("page.tsx"));

@@ -18,13 +18,12 @@ import {
   severityTone,
 } from "@/components/scanner/severity-badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { GettingStarted } from "@/components/dashboard/getting-started";
 import { TrialEndingNotice } from "@/components/dashboard/trial-ending-notice";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCards, StatCardsSkeleton } from "@/components/shared/stat-cards";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -167,84 +166,91 @@ const LINK_FOCUS =
  * numbers arrive. Each block carries the data-skeleton-section name of the
  * section it stands in for.
  */
+export function DashboardPanelsSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 pt-6">
+      <section data-skeleton-section="totals" className={PANEL}>
+        <div className={PANEL_HEAD}>
+          <SkeletonBlock className="h-6 w-20" />
+          <SkeletonBlock className="h-4 w-16" />
+        </div>
+        <StatCardsSkeleton cards={4} sub nested className="p-4" />
+      </section>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex flex-col gap-4">
+          <section data-skeleton-section="recent-scans" className={PANEL}>
+            <div className={PANEL_HEAD}>
+              <SkeletonBlock className="h-6 w-32" />
+              <SkeletonBlock className="h-4 w-16" />
+            </div>
+            <div className="flex flex-col divide-y divide-border">
+              {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 px-4 py-2.5">
+                  <SkeletonBlock className="h-8 w-8 shrink-0" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <SkeletonBlock className="h-4 w-2/5" />
+                    <SkeletonBlock className="h-3 w-1/4" />
+                  </div>
+                  <SkeletonBlock className="h-4 w-16 shrink-0" />
+                </div>
+              ))}
+            </div>
+          </section>
+          <section data-skeleton-section="activity" className={PANEL}>
+            <div className={PANEL_HEAD}>
+              <SkeletonBlock className="h-6 w-24" />
+              <SkeletonBlock className="h-4 w-20" />
+            </div>
+            <div className="px-4 py-3">
+              <SkeletonBlock className="h-14 w-full" />
+              <div className="mt-1.5 flex justify-between">
+                <SkeletonBlock className="h-3 w-10" />
+                <SkeletonBlock className="h-3 w-10" />
+              </div>
+            </div>
+          </section>
+        </div>
+        <div className="flex flex-col gap-4">
+          <section data-skeleton-section="severity" className={PANEL}>
+            <div className={PANEL_HEAD}>
+              <SkeletonBlock className="h-6 w-44" />
+              <SkeletonBlock className="h-4 w-14" />
+            </div>
+            <div className="flex flex-col px-4 py-2">
+              {SEVERITY_ORDER.map((sev) => (
+                <div key={sev} className="flex items-center gap-3 py-1.5">
+                  <SkeletonBlock className="h-4 w-14 shrink-0" />
+                  <SkeletonBlock className="h-1.5 flex-1 rounded-full" />
+                  <SkeletonBlock className="h-4 w-10 shrink-0" />
+                </div>
+              ))}
+            </div>
+          </section>
+          <section data-skeleton-section="common-findings" className={PANEL}>
+            <div className={PANEL_HEAD}>
+              <SkeletonBlock className="h-6 w-44" />
+            </div>
+            <div className="flex flex-col px-4 py-2">
+              {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 py-1.5">
+                  <SkeletonBlock className="h-5 flex-1" />
+                  <SkeletonBlock className="h-4 w-8 shrink-0" />
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The panels under their own region: the Dashboard's loading branch. */
 export function DashboardSkeleton() {
   const t = useTranslations("dashboard");
   return (
-    <SkeletonRegion label={t("loadingScans")} className="gap-4 pt-6">
-      <div aria-busy="true" className="flex flex-col gap-4">
-        <section data-skeleton-section="totals" className={PANEL}>
-          <div className={PANEL_HEAD}>
-            <Skeleton className="h-6 w-20" />
-            <Skeleton className="h-4 w-16" />
-          </div>
-          <StatCardsSkeleton cards={4} sub nested className="p-4" />
-        </section>
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div className="flex flex-col gap-4">
-            <section data-skeleton-section="recent-scans" className={PANEL}>
-              <div className={PANEL_HEAD}>
-                <Skeleton className="h-6 w-32" />
-                <Skeleton className="h-4 w-16" />
-              </div>
-              <div className="flex flex-col divide-y divide-border">
-                {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-                    <Skeleton className="h-8 w-8 shrink-0" />
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <Skeleton className="h-4 w-2/5" />
-                      <Skeleton className="h-3 w-1/4" />
-                    </div>
-                    <Skeleton className="h-4 w-16 shrink-0" />
-                  </div>
-                ))}
-              </div>
-            </section>
-            <section data-skeleton-section="activity" className={PANEL}>
-              <div className={PANEL_HEAD}>
-                <Skeleton className="h-6 w-24" />
-                <Skeleton className="h-4 w-20" />
-              </div>
-              <div className="px-4 py-3">
-                <Skeleton className="h-14 w-full" />
-                <div className="mt-1.5 flex justify-between">
-                  <Skeleton className="h-3 w-10" />
-                  <Skeleton className="h-3 w-10" />
-                </div>
-              </div>
-            </section>
-          </div>
-          <div className="flex flex-col gap-4">
-            <section data-skeleton-section="severity" className={PANEL}>
-              <div className={PANEL_HEAD}>
-                <Skeleton className="h-6 w-44" />
-                <Skeleton className="h-4 w-14" />
-              </div>
-              <div className="flex flex-col px-4 py-2">
-                {SEVERITY_ORDER.map((sev) => (
-                  <div key={sev} className="flex items-center gap-3 py-1.5">
-                    <Skeleton className="h-4 w-14 shrink-0" />
-                    <Skeleton className="h-1.5 flex-1 rounded-full" />
-                    <Skeleton className="h-4 w-10 shrink-0" />
-                  </div>
-                ))}
-              </div>
-            </section>
-            <section data-skeleton-section="common-findings" className={PANEL}>
-              <div className={PANEL_HEAD}>
-                <Skeleton className="h-6 w-44" />
-              </div>
-              <div className="flex flex-col px-4 py-2">
-                {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 py-1.5">
-                    <Skeleton className="h-5 flex-1" />
-                    <Skeleton className="h-4 w-8 shrink-0" />
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
+    <SkeletonRegion label={t("loadingScans")}>
+      <DashboardPanelsSkeleton />
     </SkeletonRegion>
   );
 }

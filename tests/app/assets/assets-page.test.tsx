@@ -12,6 +12,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import "../../_helpers/dom";
 
+// The loading region reads its label from the catalog; no provider here, so the
+// hooks answer from the English one.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
+
 // One object for every render, like Next's own router: a fresh one each time
 // would change fetchAssets's identity and refetch forever.
 const router = { push: vi.fn() };

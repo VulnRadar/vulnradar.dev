@@ -614,7 +614,7 @@ export function ProfileAiSettingsTab({
   return (
     <div className="flex flex-col gap-8">
       {/* AI on/off toggle */}
-      <section>
+      <section data-skeleton-section="toggle">
         <Card className="border-border/50 bg-card/50">
           <CardContent className="flex items-center justify-between gap-4 py-5">
             <div className="flex items-center gap-3 min-w-0">
@@ -655,6 +655,7 @@ export function ProfileAiSettingsTab({
           while AI is off, not just visually dimmed, so a keyboard or screen
           reader user can't land on controls that quietly do nothing. */}
       <section
+        data-skeleton-section="provider"
         inert={aiDisabled ? true : undefined}
         className={cn(aiDisabled && "opacity-40 select-none")}
       >

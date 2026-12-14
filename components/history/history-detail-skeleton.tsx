@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { ScanDetailBlocks } from "@/components/scanner/scan-detail-skeleton";
 
 /**
  * Mirrors the detail panel's real layout (HistoryDetailHeader, then everything
@@ -9,7 +9,7 @@ import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
  * loadScanDetail resolves. The list sidebar/header around it stays mounted and
  * visible throughout.
  *
- * The body below the header comes from ScanDetailSkeleton, shared with
+ * The body below the header comes from ScanDetailBlocks, shared with
  * components/scanner/shared-scan-skeleton.tsx. The two files used to hold
  * identical copies of it and had already disagreed about how many finding rows
  * to draw.
@@ -17,25 +17,31 @@ import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
 export function HistoryDetailSkeleton() {
   const th = useTranslations("history");
   return (
-    <div
-      className="flex flex-col gap-4"
-      role="status"
-      aria-live="polite"
-      aria-label={th("skeletonDetail")}
-    >
-      {/* HistoryDetailHeader. The back control is a 44px touch target below
-          sm and shrinks to 28px above it, which the flat h-7 placeholder got
-          wrong on exactly the viewport where a 16px jump is most visible. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Skeleton className="h-11 w-11 shrink-0 rounded-md sm:h-7 sm:w-7" />
-          {/* The URL heading is Tier B (CopyableHeading): 28px then 32px. */}
-          <Skeleton className="h-7 w-48 sm:h-8" />
+    <SkeletonRegion label={th("skeletonDetail")}>
+      <div className="flex flex-col gap-4">
+        {/* HistoryDetailHeader: the title row, then the 20px visibility line
+            that wraps to its own row (order-last, w-full). The back control is
+            a 44px touch target below sm and 28px above it, which a flat h-7
+            placeholder got wrong on exactly the viewport where a 16px jump
+            is most visible. */}
+        <div data-skeleton-section="header" className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <SkeletonBlock className="h-11 w-11 sm:h-7 sm:w-7" />
+              {/* The URL heading is Tier B (CopyableHeading): 28px then 32px. */}
+              <SkeletonBlock width={192} className="h-7 sm:h-8" />
+            </div>
+            <SkeletonBlock
+              width={256}
+              height={20}
+              className="order-last w-full max-w-xs"
+            />
+            <SkeletonBlock width={32} height={32} />
+          </div>
         </div>
-        <Skeleton className="h-8 w-8 shrink-0 rounded-md" />
-      </div>
 
-      <ScanDetailSkeleton />
-    </div>
+        <ScanDetailBlocks />
+      </div>
+    </SkeletonRegion>
   );
 }

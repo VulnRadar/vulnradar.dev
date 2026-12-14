@@ -51,7 +51,7 @@ export function CreditsOverview({
   const allowanceSentence = useAllowanceSentence();
   return (
     <div className="flex flex-col gap-8">
-      <div className="max-w-2xl">
+      <div data-skeleton-section="header" className="max-w-2xl">
         <div className="flex items-center gap-2">
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
             {t("overview.heading")}
@@ -66,7 +66,10 @@ export function CreditsOverview({
         </p>
       </div>
 
-      <ul className="rounded-xl border border-border bg-card divide-y divide-border">
+      <ul
+        data-skeleton-section="kinds"
+        className="rounded-xl border border-border bg-card divide-y divide-border"
+      >
         {CREDIT_KIND_ORDER.map((kindId) => {
           const kind = CREDIT_KINDS[kindId];
           const snapshot = snapshots[kindId];
@@ -120,7 +123,10 @@ export function CreditsOverview({
         })}
       </ul>
 
-      <div className="max-w-2xl space-y-2 text-sm text-muted-foreground">
+      <div
+        data-skeleton-section="footnote"
+        className="max-w-2xl space-y-2 text-sm text-muted-foreground"
+      >
         <p>
           {t.rich("overview.footer", {
             link: (chunks) => (

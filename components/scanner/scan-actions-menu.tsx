@@ -1434,22 +1434,30 @@ export function ScanActionsMenu({
 
           <DialogBody>
             {teamLoading ? (
-              <div role="status" className="flex flex-col gap-1.5">
-                <span className="sr-only">{t("amTeamChecking")}</span>
-                {[0, 1].map((i) => (
-                  <div
-                    key={i}
-                    aria-hidden
-                    className="flex items-center gap-3 rounded-md border px-3 py-2.5"
-                  >
-                    <div className="h-8 w-8 shrink-0 animate-pulse rounded-md bg-muted" />
-                    <div className="flex flex-1 flex-col gap-1.5">
-                      <div className="h-3 w-2/5 animate-pulse rounded-full bg-muted" />
-                      <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-muted" />
+              <SkeletonRegion label={t("amTeamChecking")}>
+                <div className="flex flex-col gap-1.5">
+                  {[0, 1].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-3 rounded-md border px-3 py-2.5"
+                    >
+                      <SkeletonBlock width={32} height={32} />
+                      <div className="flex flex-1 flex-col gap-1.5">
+                        <SkeletonBlock
+                          width="40%"
+                          height={12}
+                          className="rounded-full"
+                        />
+                        <SkeletonBlock
+                          width="25%"
+                          height={10}
+                          className="rounded-full"
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </SkeletonRegion>
             ) : teamLoadFailed ? (
               <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-muted/30 px-4 py-6 text-center">
                 <p className="text-sm leading-relaxed text-muted-foreground">

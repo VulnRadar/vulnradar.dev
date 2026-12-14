@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { Loader2 } from "lucide-react";
 import { API, APP_NAME } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
@@ -213,12 +213,12 @@ function UnsubscribeContent() {
           is managing did. So the heading stays put and the subtitle alone
           holds a placeholder, instead of the whole view being replaced by a
           skeleton and then replaced again. */}
-      <div>
+      <div data-skeleton-section="heading">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
           {t("title")}
         </h1>
         {loading ? (
-          <Skeleton className="mt-1.5 h-4 w-56" />
+          <SkeletonBlock width={224} height={20} className="mt-1.5" />
         ) : (
           <p className="text-sm text-muted-foreground mt-1.5">
             {t.rich("managing", { email, who })}
@@ -230,7 +230,7 @@ function UnsubscribeContent() {
         <UnsubscribePrefsSkeleton />
       ) : (
         <>
-          <div className="space-y-6">
+          <div data-skeleton-section="groups" className="space-y-6">
             {PREF_GROUPS.map((group) => (
               <div key={group.label}>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
@@ -278,7 +278,10 @@ function UnsubscribeContent() {
             ))}
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2">
+          <div
+            data-skeleton-section="footer"
+            className="flex items-start justify-between gap-4 pt-2"
+          >
             {/* Check `saving` first: otherwise, once savedAt is set on the first
             save, the "Saving..." indicator never shows again on later saves. */}
             <div role="status" aria-live="polite">

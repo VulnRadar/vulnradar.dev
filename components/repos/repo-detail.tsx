@@ -5,8 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SkeletonRegion, SkeletonRow } from "@/components/shared/skeleton";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonRow,
+} from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
@@ -409,8 +412,8 @@ export function RepoDetail({
         <div className="flex flex-col gap-3">
           {detailLoading && (
             <div className="space-y-3">
-              <Skeleton className="h-24 w-full rounded-lg" />
-              <Skeleton className="h-40 w-full rounded-lg" />
+              <SkeletonBlock className="h-24 w-full rounded-lg" />
+              <SkeletonBlock className="h-40 w-full rounded-lg" />
             </div>
           )}
           {!detailLoading &&

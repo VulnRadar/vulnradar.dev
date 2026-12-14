@@ -270,13 +270,15 @@ export default function AssetsPage() {
       )}
 
       {!loading && !listError && assets.length > 0 && (
-        <ListSearchInput
-          value={filter}
-          onChange={setFilter}
-          placeholder="Search by host..."
-          label="Filter assets by host"
-          className="flex-none"
-        />
+        <div data-skeleton-section="search">
+          <ListSearchInput
+            value={filter}
+            onChange={setFilter}
+            placeholder="Search by host..."
+            label="Filter assets by host"
+            className="flex-none"
+          />
+        </div>
       )}
 
       {/* The failure panel REPLACES the empty state rather than sitting above

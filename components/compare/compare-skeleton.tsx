@@ -5,7 +5,6 @@ import {
   SkeletonRegion,
   SkeletonRow,
 } from "@/components/shared/skeleton";
-import { Skeleton } from "@/components/ui/skeleton";
 
 /** The findings panel's placeholder rows: New, Fixed and a few of each. */
 const FINDING_ROWS = 6;
@@ -98,9 +97,9 @@ export function CompareSkeleton() {
       <div className="max-w-2xl space-y-2.5">
         {/* h-7 rising to h-8: the h1 is text-xl sm:text-2xl, and a flat h-8
             bar overstated it by 4px on a phone. */}
-        <Skeleton className="h-7 sm:h-8 w-40" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-2/3" />
+        <SkeletonBlock className="h-7 sm:h-8 w-40" />
+        <SkeletonBlock className="h-4 w-full" />
+        <SkeletonBlock className="h-4 w-2/3" />
       </div>
 
       <CompareDataSkeleton />

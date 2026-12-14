@@ -1,8 +1,7 @@
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { StatCardsSkeleton } from "@/components/shared/stat-cards";
-import { SkeletonRegion } from "@/components/shared/skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 const ROW_COUNT = 5;
 
@@ -31,12 +30,12 @@ export function ReposDataSkeleton() {
             className="overflow-hidden rounded-xl border border-border bg-card"
           >
             <div className="border-b border-border px-4 py-3 sm:px-5">
-              <Skeleton className="h-6 w-28" />
+              <SkeletonBlock className="h-6 w-28" />
             </div>
             <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end sm:px-5">
-              <Skeleton className="h-[62px] w-full" />
-              <Skeleton className="h-[62px] w-full" />
-              <Skeleton className="h-11 w-full sm:h-10 sm:w-28" />
+              <SkeletonBlock className="h-[62px] w-full" />
+              <SkeletonBlock className="h-[62px] w-full" />
+              <SkeletonBlock className="h-11 w-full sm:h-10 sm:w-28" />
             </div>
           </section>
           {/* The page opens with the same four-cell strip /history does. Left out
@@ -54,7 +53,7 @@ export function ReposDataSkeleton() {
           slightly narrower than the loaded one is a smaller lie than a row
           containing things that do not exist. */}
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <Skeleton className="h-10 min-w-[12rem] flex-1 rounded-md" />
+            <SkeletonBlock className="h-10 min-w-[12rem] flex-1 rounded-md" />
           </div>
 
           <div
@@ -67,10 +66,10 @@ export function ReposDataSkeleton() {
               className={`hidden gap-4 border-b border-border bg-muted/30 px-4 py-2.5 sm:grid ${GRID}`}
             >
               <span aria-hidden />
-              <Skeleton className="h-3.5 w-20" />
-              <Skeleton className="h-3.5 w-16" />
-              <Skeleton className="h-3.5 w-14 justify-self-end" />
-              <Skeleton className="h-3.5 w-14 justify-self-end" />
+              <SkeletonBlock className="h-3.5 w-20" />
+              <SkeletonBlock className="h-3.5 w-16" />
+              <SkeletonBlock className="h-3.5 w-14 justify-self-end" />
+              <SkeletonBlock className="h-3.5 w-14 justify-self-end" />
             </div>
 
             <div className="divide-y divide-border">
@@ -81,14 +80,14 @@ export function ReposDataSkeleton() {
                   // transparent so the content keeps the same 2px inset.
                   className={`flex items-center gap-3 border-l-2 border-transparent py-3 pl-4 pr-4 sm:grid sm:items-center sm:gap-4 ${GRID}`}
                 >
-                  <Skeleton className="h-4 w-4 shrink-0" />
+                  <SkeletonBlock className="h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <Skeleton className="h-4 w-48 max-w-full" />
-                    <Skeleton className="h-3 w-24" />
+                    <SkeletonBlock className="h-4 w-48 max-w-full" />
+                    <SkeletonBlock className="h-3 w-24" />
                   </div>
-                  <Skeleton className="hidden h-4 w-28 sm:block" />
-                  <Skeleton className="hidden h-3 w-12 sm:block sm:justify-self-end" />
-                  <Skeleton className="h-11 w-11 shrink-0 rounded-md sm:h-8 sm:w-24 sm:justify-self-end" />
+                  <SkeletonBlock className="hidden h-4 w-28 sm:block" />
+                  <SkeletonBlock className="hidden h-3 w-12 sm:block sm:justify-self-end" />
+                  <SkeletonBlock className="h-11 w-11 shrink-0 rounded-md sm:h-8 sm:w-24 sm:justify-self-end" />
                 </div>
               ))}
             </div>
@@ -98,10 +97,10 @@ export function ReposDataSkeleton() {
           data-skeleton-section="rail"
           className="grid gap-3 rounded-xl border border-border bg-card px-5 py-4"
         >
-          <Skeleton className="h-6 w-20" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
+          <SkeletonBlock className="h-6 w-20" />
+          <SkeletonBlock className="h-9 w-full" />
+          <SkeletonBlock className="h-4 w-full" />
+          <SkeletonBlock className="h-4 w-3/4" />
         </aside>
       </div>
     </SkeletonRegion>
@@ -116,14 +115,14 @@ export function ReposSkeleton() {
     <AppPageShell className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-4 flex-wrap pt-2">
         <div className="space-y-1.5">
-          <Skeleton className="h-7 sm:h-8 w-28" />
+          <SkeletonBlock className="h-7 sm:h-8 w-28" />
           {/* Two lines: the real description wraps inside max-w-prose. */}
-          <Skeleton className="h-4 w-[30rem] max-w-full" />
-          <Skeleton className="h-4 w-64 max-w-full" />
+          <SkeletonBlock className="h-4 w-[30rem] max-w-full" />
+          <SkeletonBlock className="h-4 w-64 max-w-full" />
         </div>
         {/* The "Select repositories" button, which the list view renders and this
             skeleton left out entirely. */}
-        <Skeleton className="h-9 w-44 rounded-md shrink-0" />
+        <SkeletonBlock className="h-9 w-44 rounded-md shrink-0" />
       </div>
       <ReposDataSkeleton />
     </AppPageShell>

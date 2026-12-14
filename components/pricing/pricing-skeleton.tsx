@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PricingFaq } from "@/components/pricing/pricing-faq";
@@ -48,27 +48,27 @@ export function PricingSkeleton() {
   const t = useTranslations("pricing");
   return (
     <PublicPageShell fullBleed>
-      <div role="status" aria-live="polite" aria-label={t("loading")}>
+      <SkeletonRegion label={t("loading")}>
         {/* PricingHero: on the page surface with no rule under it, like the
             real one. */}
-        <section>
+        <section data-skeleton-section="hero">
           <div className={PRICING_HERO_SECTION}>
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-8 lg:gap-12 lg:items-end">
               <div className="max-w-2xl space-y-4">
-                <Skeleton className="h-10 w-full max-w-md" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-3/4" />
+                <SkeletonBlock className="h-10 w-full max-w-md" />
+                <SkeletonBlock className="h-4 w-full" />
+                <SkeletonBlock className="h-4 w-3/4" />
               </div>
-              <Skeleton className="h-11 w-48 rounded-lg" />
+              <SkeletonBlock className="h-11 w-48 rounded-lg" />
             </div>
           </div>
         </section>
 
         {/* PricingCards: one panel of columns, not four separate boxes. */}
-        <section className={PRICING_RAIL_SECTION}>
+        <section data-skeleton-section="rail" className={PRICING_RAIL_SECTION}>
           {/* The phone's plan switcher: a 44px segment inside 4px of padding
               and a border. */}
-          <Skeleton className="mb-3 h-[54px] w-full rounded-lg sm:hidden" />
+          <SkeletonBlock className="mb-3 h-[54px] w-full rounded-lg sm:hidden" />
           <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
             <div className="grid grid-cols-1 lg:grid-cols-4">
               {Array.from({ length: CARD_COUNT }).map((_, i) => (
@@ -83,21 +83,21 @@ export function PricingSkeleton() {
                   }
                 >
                   <div className="lg:pb-4">
-                    <Skeleton className="h-5 w-20" />
+                    <SkeletonBlock className="h-5 w-20" />
                   </div>
                   {/* text-4xl price plus the "Free forever" / "billed
                       annually" note under it, which the single h-9 bar left
                       no room for. */}
                   <div className="space-y-1 lg:pb-4">
-                    <Skeleton className="h-10 w-24" />
-                    <Skeleton className="h-3 w-28" />
+                    <SkeletonBlock className="h-10 w-24" />
+                    <SkeletonBlock className="h-3 w-28" />
                   </div>
                   <div className="space-y-1.5 lg:pb-5">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
+                    <SkeletonBlock className="h-4 w-full" />
+                    <SkeletonBlock className="h-4 w-2/3" />
                   </div>
                   <div className="lg:pb-5">
-                    <Skeleton className="h-10 w-full rounded-md" />
+                    <SkeletonBlock className="h-10 w-full rounded-md" />
                   </div>
                   {/* Each spec row is py-2 over a hairline, so roughly 37px,
                       not the 12px bar this used to draw. */}
@@ -107,8 +107,8 @@ export function PricingSkeleton() {
                         key={j}
                         className="flex items-baseline justify-between gap-3 border-b border-border/40 py-2 last:border-b-0"
                       >
-                        <Skeleton className="h-4 w-24" />
-                        <Skeleton className="h-4 w-14" />
+                        <SkeletonBlock className="h-4 w-24" />
+                        <SkeletonBlock className="h-4 w-14" />
                       </div>
                     ))}
                   </div>
@@ -116,21 +116,21 @@ export function PricingSkeleton() {
               ))}
             </div>
             <div className="grid gap-2 border-t border-border/60 bg-muted/30 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:gap-6 sm:px-6">
-              <Skeleton className="h-4 w-40" />
+              <SkeletonBlock className="h-4 w-40" />
               <div className="space-y-1.5">
-                <Skeleton className="h-4 w-full max-w-3xl" />
-                <Skeleton className="h-4 w-full max-w-2xl" />
+                <SkeletonBlock className="h-4 w-full max-w-3xl" />
+                <SkeletonBlock className="h-4 w-full max-w-2xl" />
               </div>
             </div>
           </div>
 
           {/* The row under the panel, which the placeholder omitted entirely. */}
           <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <Skeleton className="h-4 w-full max-w-lg" />
-            <Skeleton className="h-4 w-40" />
+            <SkeletonBlock className="h-4 w-full max-w-lg" />
+            <SkeletonBlock className="h-4 w-40" />
           </div>
         </section>
-      </div>
+      </SkeletonRegion>
 
       <PricingFeatures />
       <PricingFaq />

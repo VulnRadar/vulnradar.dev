@@ -1,10 +1,10 @@
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 
 /** One grey block of the loading picture. */
 function Bone({ className }: { className: string }) {
-  return <Skeleton className={className} />;
+  return <SkeletonBlock className={className} />;
 }
 
 /**
@@ -14,19 +14,16 @@ function Bone({ className }: { className: string }) {
  * carries the data-skeleton-section name its loaded twin carries (verdict,
  * findings).
  *
- * Built from the existing Skeleton block, which already drops its pulse under
- * prefers-reduced-motion.
+ * Built from the skeleton primitives, whose blocks pulse only under
+ * motion-safe.
  *
  * One copy for every surface that renders ScanResultDetail: the history
  * detail, the shared and host reports (through their own header skeletons)
  * and the renderer itself, which re-exports this as ScanResultSkeleton.
  */
-export function ScanDetailSkeleton() {
-  const t = useTranslations("result");
+export function ScanDetailBlocks() {
   return (
-    <div role="status" aria-busy="true" className="flex flex-col gap-4">
-      <span className="sr-only">{t("loadingScanResult")}</span>
-
+    <div className="flex flex-col gap-4">
       <div
         data-skeleton-section="verdict"
         className="overflow-hidden rounded-xl border border-border bg-card"
@@ -94,5 +91,15 @@ export function ScanDetailSkeleton() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The blocks under their own region, for the surfaces that wait on nothing else. */
+export function ScanDetailSkeleton() {
+  const t = useTranslations("result");
+  return (
+    <SkeletonRegion label={t("loadingScanResult")}>
+      <ScanDetailBlocks />
+    </SkeletonRegion>
   );
 }

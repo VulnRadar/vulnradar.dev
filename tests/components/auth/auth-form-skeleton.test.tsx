@@ -46,7 +46,7 @@ describe("auth form skeletons", () => {
   it("announces itself once, by what is loading", () => {
     const html = markupIn("en", <LoginFormSkeleton />);
     expect(html).toContain('role="status"');
-    expect(html).toContain('aria-label="Loading the sign-in form"');
+    expect(html).toContain(">Loading the sign-in form</span>");
   });
 
   it("is a region, not a page: no header, footer or full-height column", () => {

@@ -33,6 +33,7 @@ import deHost from "./de/host.json";
 import deLanding from "./de/landing.json";
 import deLanguage from "./de/language.json";
 import deLegal from "./de/legal.json";
+import deLoading from "./de/loading.json";
 import deMarketing from "./de/marketing.json";
 import deModals from "./de/modals.json";
 import deNav from "./de/nav.json";
@@ -80,6 +81,7 @@ import enHost from "./en/host.json";
 import enLanding from "./en/landing.json";
 import enLanguage from "./en/language.json";
 import enLegal from "./en/legal.json";
+import enLoading from "./en/loading.json";
 import enMarketing from "./en/marketing.json";
 import enModals from "./en/modals.json";
 import enNav from "./en/nav.json";
@@ -127,6 +129,7 @@ import esHost from "./es/host.json";
 import esLanding from "./es/landing.json";
 import esLanguage from "./es/language.json";
 import esLegal from "./es/legal.json";
+import esLoading from "./es/loading.json";
 import esMarketing from "./es/marketing.json";
 import esModals from "./es/modals.json";
 import esNav from "./es/nav.json";
@@ -174,6 +177,7 @@ import frHost from "./fr/host.json";
 import frLanding from "./fr/landing.json";
 import frLanguage from "./fr/language.json";
 import frLegal from "./fr/legal.json";
+import frLoading from "./fr/loading.json";
 import frMarketing from "./fr/marketing.json";
 import frModals from "./fr/modals.json";
 import frNav from "./fr/nav.json";
@@ -221,6 +225,7 @@ import jaHost from "./ja/host.json";
 import jaLanding from "./ja/landing.json";
 import jaLanguage from "./ja/language.json";
 import jaLegal from "./ja/legal.json";
+import jaLoading from "./ja/loading.json";
 import jaMarketing from "./ja/marketing.json";
 import jaModals from "./ja/modals.json";
 import jaNav from "./ja/nav.json";
@@ -268,6 +273,7 @@ import ptBRHost from "./pt-BR/host.json";
 import ptBRLanding from "./pt-BR/landing.json";
 import ptBRLanguage from "./pt-BR/language.json";
 import ptBRLegal from "./pt-BR/legal.json";
+import ptBRLoading from "./pt-BR/loading.json";
 import ptBRMarketing from "./pt-BR/marketing.json";
 import ptBRModals from "./pt-BR/modals.json";
 import ptBRNav from "./pt-BR/nav.json";
@@ -318,6 +324,7 @@ export const CATALOG = {
     landing: deLanding,
     language: deLanguage,
     legal: deLegal,
+    loading: deLoading,
     marketing: deMarketing,
     modals: deModals,
     nav: deNav,
@@ -367,6 +374,7 @@ export const CATALOG = {
     landing: enLanding,
     language: enLanguage,
     legal: enLegal,
+    loading: enLoading,
     marketing: enMarketing,
     modals: enModals,
     nav: enNav,
@@ -416,6 +424,7 @@ export const CATALOG = {
     landing: esLanding,
     language: esLanguage,
     legal: esLegal,
+    loading: esLoading,
     marketing: esMarketing,
     modals: esModals,
     nav: esNav,
@@ -465,6 +474,7 @@ export const CATALOG = {
     landing: frLanding,
     language: frLanguage,
     legal: frLegal,
+    loading: frLoading,
     marketing: frMarketing,
     modals: frModals,
     nav: frNav,
@@ -514,6 +524,7 @@ export const CATALOG = {
     landing: jaLanding,
     language: jaLanguage,
     legal: jaLegal,
+    loading: jaLoading,
     marketing: jaMarketing,
     modals: jaModals,
     nav: jaNav,
@@ -563,6 +574,7 @@ export const CATALOG = {
     landing: ptBRLanding,
     language: ptBRLanguage,
     legal: ptBRLegal,
+    loading: ptBRLoading,
     marketing: ptBRMarketing,
     modals: ptBRModals,
     nav: ptBRNav,

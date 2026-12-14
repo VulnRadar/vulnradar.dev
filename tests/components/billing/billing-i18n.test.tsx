@@ -230,7 +230,7 @@ describe("the checkout page in German", () => {
   });
 
   it("names the payment column's placeholder in German", () => {
-    expect(html).toContain(`aria-label="${de.skeleton.payment}"`);
+    expect(html).toContain(`>${de.skeleton.payment}</span>`);
     expect(html).not.toContain("Loading payment form");
   });
 
@@ -308,11 +308,13 @@ describe("the small checkout pieces in German", () => {
       de.skeleton.checkout,
       de.skeleton.creditOptions,
       de.skeleton.credits,
-      de.skeleton.payment,
     ]) {
-      expect(skeletons).toContain(`aria-label="${label}"`);
+      expect(skeletons).toContain(`>${label}</span>`);
     }
     expect(skeletons).not.toContain("Loading ");
+    // The payment column's own placeholder is one region of its own, and the
+    // order page's skeleton draws its blocks inside its region, not a second one.
+    expect(skeletons).not.toContain(de.skeleton.payment);
   });
 
   it("translates the screen shown on the way back from Stripe", () => {

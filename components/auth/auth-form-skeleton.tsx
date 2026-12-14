@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 /**
  * Pictures of the sign-in, sign-up and reset forms for the Suspense fallbacks
@@ -18,9 +17,9 @@ import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 function Field({ hint = false }: { hint?: boolean }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Skeleton className="h-5 w-20" />
-      <Skeleton className="h-11 w-full" />
-      {hint && <Skeleton className="h-4 w-2/3" />}
+      <SkeletonBlock className="h-5 w-20" />
+      <SkeletonBlock className="h-11 w-full" />
+      {hint && <SkeletonBlock className="h-4 w-2/3" />}
     </div>
   );
 }
@@ -31,8 +30,8 @@ function Steps() {
       data-skeleton-section="steps"
       className="mb-5 flex items-center gap-2.5"
     >
-      <Skeleton className="h-[3px] w-[60px] rounded-full" />
-      <Skeleton className="h-4 w-16" />
+      <SkeletonBlock className="h-[3px] w-[60px] rounded-full" />
+      <SkeletonBlock className="h-4 w-16" />
     </div>
   );
 }
@@ -40,10 +39,10 @@ function Steps() {
 function Heading() {
   return (
     <div data-skeleton-section="heading" className="mb-6">
-      <Skeleton className="h-8 w-44" />
+      <SkeletonBlock className="h-8 w-44" />
       <div className="mt-2 space-y-1">
-        <Skeleton className="h-[23px] w-full" />
-        <Skeleton className="h-[23px] w-2/3" />
+        <SkeletonBlock className="h-[23px] w-full" />
+        <SkeletonBlock className="h-[23px] w-2/3" />
       </div>
     </div>
   );
@@ -52,9 +51,9 @@ function Heading() {
 function SecondaryLinks() {
   return (
     <>
-      <Skeleton className="h-11 w-full" />
-      <Skeleton className="h-5 w-48" />
-      <Skeleton className="h-[34px] w-36" />
+      <SkeletonBlock className="h-11 w-full" />
+      <SkeletonBlock className="h-5 w-48" />
+      <SkeletonBlock className="h-[34px] w-36" />
     </>
   );
 }
@@ -62,12 +61,12 @@ function SecondaryLinks() {
 export function LoginFormSkeleton() {
   const t = useTranslations("auth");
   return (
-    <SkeletonRegion label={t("loadingLogin")} className="gap-0">
+    <SkeletonRegion label={t("loadingLogin")}>
       <Heading />
       <div data-skeleton-section="form" className="flex flex-col gap-4">
         <Field />
         <Field />
-        <Skeleton className="mt-1 h-11 w-full" />
+        <SkeletonBlock className="mt-1 h-11 w-full" />
         <SecondaryLinks />
       </div>
     </SkeletonRegion>
@@ -77,7 +76,7 @@ export function LoginFormSkeleton() {
 export function SignupFormSkeleton() {
   const t = useTranslations("auth");
   return (
-    <SkeletonRegion label={t("loadingSignup")} className="gap-0">
+    <SkeletonRegion label={t("loadingSignup")}>
       <Steps />
       <Heading />
       <div data-skeleton-section="form" className="flex flex-col gap-4">
@@ -85,7 +84,7 @@ export function SignupFormSkeleton() {
         <Field hint />
         <Field />
         <Field />
-        <Skeleton className="h-11 w-full" />
+        <SkeletonBlock className="h-11 w-full" />
         <SecondaryLinks />
       </div>
     </SkeletonRegion>
@@ -95,14 +94,14 @@ export function SignupFormSkeleton() {
 export function ResetFormSkeleton() {
   const t = useTranslations("auth");
   return (
-    <SkeletonRegion label={t("loadingReset")} className="gap-0">
+    <SkeletonRegion label={t("loadingReset")}>
       <Steps />
       <Heading />
       <div data-skeleton-section="form" className="flex flex-col gap-4">
         <Field />
         <Field />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-[34px] w-36" />
+        <SkeletonBlock className="h-11 w-full" />
+        <SkeletonBlock className="h-[34px] w-36" />
       </div>
     </SkeletonRegion>
   );

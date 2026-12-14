@@ -7,7 +7,7 @@ import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { InfoHint } from "@/components/shared/info-hint";
 import { hasCachedSignIn } from "@/components/shared/auth-cache-client";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import { HistoryViewTabs } from "@/components/history/history-view-tabs";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -31,21 +31,47 @@ const PAGE_SIZE = 20;
 // `false`, every later render reads `true`.
 const subscribeNever = () => () => {};
 
+/**
+ * PublicScansTable while the list loads: the column-header band from md up and
+ * rows that stack into a URL over a verdict, a findings line and a who-and-when
+ * line on a phone, then become the four-track grid at md. The 3px rail is the
+ * real row's.
+ */
 function PublicScansTableSkeleton() {
+  const t = useTranslations("loading");
   return (
-    <div className="rounded-xl border border-border overflow-hidden divide-y divide-border">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="flex items-center gap-4 py-3.5 pl-4 pr-4">
-          <div className="flex-1 min-w-0 space-y-1.5">
-            <Skeleton className="h-4 w-44" />
-            <Skeleton className="h-3 w-24" />
-          </div>
-          <Skeleton className="hidden md:block h-4 w-20" />
-          <Skeleton className="hidden md:block h-4 w-24" />
-          <Skeleton className="hidden md:block h-4 w-16" />
+    <SkeletonRegion label={t("publicScans")}>
+      <div
+        data-skeleton-section="table"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <div className="hidden gap-4 border-b border-border bg-muted/30 px-4 py-2.5 md:grid md:grid-cols-[minmax(0,1fr)_110px_150px_130px]">
+          <SkeletonBlock width={32} height={16} />
+          <SkeletonBlock width={48} height={16} />
+          <SkeletonBlock width={56} height={16} />
+          <SkeletonBlock width={72} height={16} className="justify-self-end" />
         </div>
-      ))}
-    </div>
+        <div className="divide-y divide-border">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div
+              key={i}
+              className="flex flex-col gap-2.5 border-l-2 border-transparent py-3.5 pl-4 pr-4 md:grid md:grid-cols-[minmax(0,1fr)_110px_150px_130px] md:items-center md:gap-4"
+            >
+              <SkeletonBlock width="55%" height={20} />
+              <SkeletonBlock width={56} height={16} />
+              <div className="flex items-center gap-1">
+                <SkeletonBlock width={36} height={20} />
+                <SkeletonBlock width={36} height={20} />
+              </div>
+              <div className="flex items-center justify-between gap-2 md:flex-col md:items-end md:justify-center md:gap-0.5">
+                <SkeletonBlock width={72} height={16} />
+                <SkeletonBlock width={64} height={16} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </SkeletonRegion>
   );
 }
 

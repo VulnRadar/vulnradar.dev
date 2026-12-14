@@ -1,5 +1,4 @@
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import {
   SkeletonBlock,
@@ -43,7 +42,7 @@ export function BadgeDataSkeleton() {
             <SkeletonBlock width={56} height={16} />
           </div>
           <div className="border-b border-border px-4 py-3">
-            <Skeleton className="h-10 w-full rounded-md" />
+            <SkeletonBlock className="h-10 w-full rounded-md" />
           </div>
           <div className="divide-y divide-border/50">
             {Array.from({ length: ROW_COUNT }).map((_, i) => (
@@ -69,10 +68,10 @@ export function BadgeSkeleton() {
   return (
     <AppPageShell padding="py-8 sm:py-10">
       <div className="mb-6 max-w-2xl">
-        <Skeleton className="h-7 w-24 sm:h-8" />
+        <SkeletonBlock className="h-7 w-24 sm:h-8" />
         <div className="mt-2 space-y-2.5">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
+          <SkeletonBlock className="h-4 w-full" />
+          <SkeletonBlock className="h-4 w-3/4" />
         </div>
       </div>
       <BadgeDataSkeleton />
