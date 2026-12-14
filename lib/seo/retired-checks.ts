@@ -1,9 +1,10 @@
-// Check ids that v3.9.1 defined and this release does not.
+// Check ids that v3.9.1 defined and this release does not, plus one retired
+// earlier that Search Console still reported as a 404.
 //
 // Most were retired because no scan reports them any more (5a22b2e4: a
 // duplicate of another check, a header browsers dropped, a key that is public
 // by design); the rest had no implementation (a34d9d11) or were folded into
-// another check. There are 67. 49 of them are pages the live site still
+// another check. There are 67 of them. 49 are pages the live site still
 // serves and Google has indexed; five were "disabled duplicate" ids v3.9.1
 // already kept out of the sitemap, listed so an old link to one still lands;
 // the other 13 are duplicates this release retired (the three CSRF ids, the
@@ -23,6 +24,8 @@ export const RETIRED_CHECK_REDIRECTS: Readonly<Record<string, string>> = {
   "code-cookie-write-no-secure": "/checks/category/code",
   "code-fetch-without-credentials": "/checks/category/code",
   "code-timing-no-constant-time-compare": "/checks/code-timing-hmac-equality",
+  // Retired in 3.8.1 (c14dee86), so it is not one of the 67 above.
+  "code-xss-template-tag": "/checks/category/code",
   "console-log-production": "/checks/category/code",
   "cookie-domain-set-too-loose": "/checks/cookie-domain-broad",
   "cookie-host-prefix-injection-subdomain": "/checks/category/cookies",
