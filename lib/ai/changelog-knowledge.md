@@ -2362,6 +2362,50 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The notice sent when someone tries to sign up with an address that already has an account is written in that account's language, not in the language of whoever filled in the form.
 - [Mail] **[IMPROVED]** **Bulk scan summary and API v3 notice in your language**
   The email sent when a bulk scan finishes and the notices about API v3 retiring now arrive in the language set on your account (English, Spanish, French, German, Brazilian Portuguese or Japanese), with counts, numbers, dates and severity words written the way that language writes them.
+- [Database] **[ADDED]** **Referral program groundwork**
+  Added the storage and rules behind the upcoming referral program: codes, referrals and a full history of every change to a reward, with a replayed payment event never able to move a reward twice. The program ships switched off, and admins get a new Referrals settings tab for every number it uses.
+- [Mail] **[ADDED]** **Referral sign-ups email preference**
+  Added a Referral sign-ups email category, at most one email a day, which you can switch off from your notification settings or from the unsubscribe page. It only appears in your profile while the referral program is running, and its emails say in the footer which setting sent them.
+- [Trash2] **[SECURITY]** **Referral data on account deletion and export**
+  Deleting your account now cancels any referral reward that has not been paid yet and removes your referral code and its click counts. Your data export now includes your referral code, its clicks by day, the referrals you made (as counts and amounts, never who signed up), and the code you signed up with.
+- [Share2] **[ADDED]** **Referral links**
+  A referral link sends a new visitor to sign up with the code filled in, and keeps the first code they were given for the attribution window, even if they sign up days later. Link opens are counted per day with nothing stored about the visitor.
+- [UserCheck] **[ADDED]** **Referral code on the sign-up form**
+  The sign-up form shows the referral code the new account will use and its discount, with a Remove button that also applies when you continue with GitHub or Discord. Accounts created with GitHub or Discord are attributed too, and an existing account can never add a code later.
+- [ShieldCheck] **[SECURITY]** **Referral abuse rules**
+  A referral is not counted when the new account is the referrer under another spelling of the same address, uses a throwaway email domain, or is a staff account. One from the referrer's own network or past the daily limit on one code waits for staff review. Each one records its reason.
+- [FileText] **[CHANGED]** **Privacy policy covers referrals**
+  The privacy policy names the referral cookie and how long it lasts, and says what the referral program stores and for how long.
+- [CreditCard] **[ADDED]** **Referral discount at checkout**
+  Someone who signs up through a referral link gets part of the plan's monthly price off their first paid subscription (half, with the default settings), monthly or yearly, applied on the server from their own account. If the discount cannot be applied, the purchase still goes through at full price.
+- [CreditCard] **[ADDED]** **Discount shown before you pay**
+  The checkout order summary shows the referral discount as its own line, and the total due today is lowered to match before the card form appears. Renewals stay at the full price.
+- [Mail] **[ADDED]** **Referral emails**
+  Referral program mail is sent in your language, once each: a welcome with your first-payment discount, a daily note when people sign up with your link, and a notice when referral credit is earned or taken back.
+- [Bell] **[ADDED]** **Referral notices in the bell**
+  Earned and removed referral credit also show up as a notice in the notification bell, in your language.
+- [CreditCard] **[ADDED]** **Referral credit is paid out**
+  When someone you referred makes their first payment inside the discount window, the referral converts. After the hold period your reward lands as credit on your Stripe balance and comes off your next subscription invoice. Free and gifted accounts get a billing profile created so the credit is waiting for their first subscription.
+- [ShieldAlert] **[SECURITY]** **Referral abuse rules at conversion**
+  A first payment made with the referrer's own card, by a teammate or by a staff account earns nothing. A referral where both accounts own the same verified domain is held for staff review. Rewards stop at a yearly count and a lifetime total (12 a year and $240 with the default settings), and the referred person keeps their discount either way.
+- [RefreshCw] **[CHANGED]** **Refunds and disputes reverse referral credit**
+  A refund (partial ones included) or a dispute of the referred payment cancels a reward that has not been paid yet. After payout it takes back whatever of the credit is still unspent, never more than the balance holds, so nobody ends up owing money. Credit left unused a year after payout with no subscription invoice expires.
+- [Eye] **[ADMIN]** **Referral events in the audit log**
+  Staff can see each referral conversion, rejection with its reason, payout, reversal with the amount taken back, and credit expiry in the audit log. Entries show amounts and ids only, never who was referred.
+- [Users] **[ADMIN]** **Admin Referrals tab**
+  A Referrals tab under Billing in the admin panel shows the referral program's totals for all time and the last 30 days, each with a note on how it is counted, and every referral with its referrer, the person who signed up, the reasons, the amounts and its full history.
+- [UserCog] **[ADMIN]** **Hold, release, reject, reverse or disable a referral code**
+  Staff who can grant credits can hold, release, reject or reverse a referral, or disable a referral code. Each action asks first and says whose money or link it changes. Reversing a paid referral takes back only the credit the referrer has not spent yet, and pressing it twice at once takes it back once. Every action is written to the audit log.
+- [Users] **[ADDED]** **Referrals in account settings**
+  A new Referrals section lets you join the referral program with its terms, copy or share your link and code, and see link opens, sign-ups, payments and credit with its expiry date. You can leave the program after a confirmation. If staff turn off your link, the section says so and stops offering it. It appears only while the program is on.
+- [Link2] **[ADDED]** **Referral links from pricing and billing**
+  Signed-in members see a one-line pointer to Referrals under their plan and on the pricing page, with the discount read from the live program settings.
+- [Trash2] **[CHANGED]** **Deleting an account warns about referral credit**
+  The delete-account dialog now says when unpaid referral credit will be forfeited, with the amount.
+- [FileText] **[ADDED]** **Referral program terms**
+  The referral program has its own terms page, listed with the other legal documents. It explains who can join, how a referral is counted, what the new member and the referrer get and when, when credit is taken back, and what is stored. It has its own version and date, so it never asks you to accept the main Terms again.
+- [BookOpen] **[ADDED]** **Referrals in the billing docs**
+  The billing docs have a Referrals section. It explains how referral credit works, and it tells operators about the Referrals settings group and the REFERRALS_ENABLED switch. The program stays off unless billing is on.
 
 ---
 
@@ -4670,6 +4714,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 2027
+- **Total changes documented:** 2049
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

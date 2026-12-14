@@ -110,6 +110,11 @@
           "Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page."
         ],
         [
+          "Referrals",
+          "Billing",
+          "The referral program: sign-ups, conversions, credit pending, paid, clawed back and expired, for all time and the last 30 days, and every referral with its referrer, referee, reasons and history. Staff who can grant credits can hold, release, reject or reverse a referral and disable a code, each confirmed first and written to the audit log."
+        ],
+        [
           "Settings",
           "Configuration",
           "Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab."
@@ -1311,6 +1316,11 @@
           "/docs/rate-limits"
         ],
         [
+          "lib/referrals/",
+          "The referral program: codes, the ledger, payouts and its mail.",
+          "/docs/billing#referrals"
+        ],
+        [
           "lib/reports/",
           "SARIF, Markdown, CSV, PDF and compliance reports.",
           "/docs/reports"
@@ -1525,6 +1535,11 @@
           "components/public-scans/",
           "The public scans directory.",
           "/docs/sharing"
+        ],
+        [
+          "components/referrals/",
+          "The Referrals section in account settings and its entry lines.",
+          "/docs/billing#referrals"
         ],
         [
           "components/repos/",

@@ -96,7 +96,7 @@ logs are retained for 90 days. Data export requests are
 retained for 60 days. You may delete your account and
 all associated data at any time from your profile page; see the
 
-Privacy Policy&apos;s Data Retention section
+Privacy Policy's Data Retention section
 
 for the full list of retention windows.
 
@@ -200,7 +200,7 @@ Usage Data
 timestamps. If you assign a scan (or an API key, webhook, or
 scheduled scan) to a team, co-members of that team whose role
 grants read access can view it, and co-members whose role grants
-write access can modify or delete it. Each team&apos;s
+write access can modify or delete it. Each team's
 Members page shows exactly
 what each role can do.
 - API usage: timestamps of API requests made with
@@ -220,9 +220,9 @@ used to profile you or build an advertising audience.
 your messages and its replies are stored so the conversation can
 continue across page loads. The assistant can look up your own
 account to answer you: your recent scans and their findings, your
-plan and today&apos;s scan quota, your scan totals, the name,
+plan and today's scan quota, your scan totals, the name,
 prefix and state of your API keys (never the key itself), and your
-verified domains. It does not look up anyone else&apos;s account,
+verified domains. It does not look up anyone else's account,
 and it does not do it while a staff member is signed in as you.
 For each reply we also keep a record of which tools it called, how
 long each took and how it ended, not what they returned. That
@@ -247,7 +247,7 @@ database or logs.
 ### 2. Browser Extension
 The VulnRadar browser extension (Chrome and Firefox) connects to your
 {" " + APP_NAME} account using an API key you generate and paste into
-the extension&apos;s Options page. It talks to the VulnRadar website only (or to
+the extension's Options page. It talks to the VulnRadar website only (or to
 the instance a self-hosted build points at) and sends nothing to any
 other origin. It has no analytics, telemetry or third-party scripts,
 and it does not run in private windows.
@@ -262,12 +262,12 @@ What the extension sends to our servers
 - Your API key, as a Bearer token, to authenticate
 you. Besides that, the extension checks your key and account when
 the browser starts and whenever its popup or Options page opens,
-asks for the site&apos;s version, fetches your scan history,
+asks for the site's version, fetches your scan history,
 follows a running scan and downloads a report you export. None of
 those sends a page address.
 - The address of a page you scan yourself (the
 popup, a rescan, the right-click "Scan this link" menu
-item, or the on-page card&apos;s "Scan this site"
+item, or the on-page card's "Scan this site"
 button), without the part after # and without any
 user name and password in it. The scan is saved to your account
 history like any other scan.
@@ -277,7 +277,7 @@ its address
 without the query string or the part after #. A
 path with a secret in it (a long token, a UUID or a JWT as one
 segment, as in a password-reset or sign-in link) is cut to the
-site&apos;s root. The lookup only reads existing scans: it does
+site's root. The lookup only reads existing scans: it does
 not start a scan and we do not store the address. The site name
 and the address without its query string are kept on your device
 for a short time so the card can come back.
@@ -300,8 +300,8 @@ if you do not want it looked up. Turning off both Site Alerts switches
 stops those lookups everywhere.
 
 Every scan the extension starts is sent as private, so its findings
-are not published on the site&apos;s public page, whatever your
-account&apos;s default is. The extension cannot publish a scan; you do
+are not published on the site's public page, whatever your
+account's default is. The extension cannot publish a scan; you do
 that on the website.
 
 Data categories the extension declares to Firefox
@@ -329,7 +329,7 @@ What the extension does NOT do
 
 What is stored on your device
 
-The extension keeps the following in the browser&apos;s own extension
+The extension keeps the following in the browser's own extension
 storage (
 
 browser.storage.local
@@ -365,9 +365,9 @@ here.
 - To respond to data export requests when you initiate them.
 - To send transactional emails (password resets, account notifications, team invitations).
 - To improve the AI assistant: when you use
-VulnRadar&apos;s own AI (not a provider key you connected
+VulnRadar's own AI (not a provider key you connected
 yourself), staff may review conversation transcripts and use them
-to fix bad responses, tune the assistant&apos;s prompts, and,
+to fix bad responses, tune the assistant's prompts, and,
 where we do so, to train or fine-tune the underlying AI models.
 The chat assistant always runs on the key the operator configured,
 never on a provider account you connected. Your own connected
@@ -378,7 +378,7 @@ by us.
 - To provide account support: an admin responding
 to a support request can temporarily sign in as your account
 (impersonation) to reproduce or fix the issue you reported. This
-requires the admin&apos;s own password, is logged to the admin
+requires the admin's own password, is logged to the admin
 audit trail, ends automatically after one hour, and shows a
 persistent on-screen banner in your account for as long as it is
 active.
@@ -410,7 +410,7 @@ GitHub, we receive basic account information (email address and
 profile). If you additionally connect a GitHub account for
 repo-based AI code review, we store your GitHub username, user ID,
 granted OAuth scopes, and an encrypted copy of the access token.
-GitHub&apos;s OAuth apps have no read-only scope for private
+GitHub's OAuth apps have no read-only scope for private
 repositories, so the token is technically capable of read/write
 access to whatever repos you authorize, even though the feature
 itself only reads the files you select.
@@ -451,7 +451,7 @@ connect your own AI provider account from Profile > AI
 settings, in which case scan verification, scan summaries and repo
 code review go directly to the provider you choose using your own
 API key instead. The chat assistant is not one of those: it always
-uses the operator&apos;s key.
+uses the operator's key.
 
 Self-Hosted Database: Our
 database is self-hosted and managed directly by us.
@@ -498,6 +498,22 @@ record of each payment is kept after that for accounting, in
 anonymised form: the amount, currency, dates, plan and the Stripe
 ids of the customer, subscription, invoice and payment, with no
 name, no email and no link to your account.
+- Referral program: if you join, we keep your
+referral code and, for each day, a count of how many times your
+link was opened. The count is a number and nothing else: nothing
+about who opened the link is stored. Each account created with a
+referral code adds one record holding keyed hashes of that
+account's email address (in a normalised form, so plus-tags
+and Gmail dots count as one address) and of the network it signed
+up from (the first three parts of an IPv4 address, or the first 48
+bits of an IPv6 one), and, once it pays, a keyed hash of the
+card's fingerprint as Stripe reports it. The hashes are keyed
+with a server secret, so the table on its own reveals no address,
+network or card. Your code and its daily counts go when you delete
+your account. The records stay after either account is deleted,
+with the link to the account removed, because they are what stops
+one person being rewarded twice. The person who referred you never
+sees who you are.
 - Security alerts: 180 days, then
 automatically deleted; deleting your account deletes them
 immediately.
@@ -625,6 +641,17 @@ discord_pending_login
 : short-lived (5 minutes), set only mid-login if you sign in with
 an OAuth provider and two-factor authentication is required to
 finish.
+- __Host-vr_ref
+
+: set only when you open someone's referral link. It holds
+that referral code and nothing else, so the discount the link
+offers still applies if you sign up a few days later. It lasts
+{referralCookieDays} days and is removed when you create an
+account. Without HTTPS it is called
+
+vr_ref
+
+.
 - Staff-only, when applicable:
 
 __Host-staff_oidc_nonce
@@ -641,7 +668,7 @@ Preference cookies (not HTTP-only, no personal data)
 
 - vulnradar_last_seen_version
 
-: remembers the last app version you saw so the "what&apos;s
+: remembers the last app version you saw so the "what's
 new" notification does not reappear.
 - post_verify_redirect
 
@@ -704,7 +731,7 @@ learn we have collected such information, we will delete it as quickly
 as possible.
 
 ### 12. Support Messages (ModMail)
-This section applies only if you message VulnRadar&apos;s support bot
+This section applies only if you message VulnRadar's support bot
 on Discord and open a ticket.
 
 - Where the conversation goes: it is copied into a
@@ -713,14 +740,14 @@ channel read it and may add private notes.
 - What we keep: when the ticket is closed, the
 channel is deleted and we keep a transcript in our database: your
 Discord user ID and username, the channel name, when the ticket
-was opened and closed, who closed it, and each message&apos;s
+was opened and closed, who closed it, and each message's
 text, time, author ID and name, plus links to attachments. The
 attachment files stay on Discord, so the links may stop working.
 Staff notes are not saved.
 - Blacklist: if you are blacklisted from the bot,
 we keep your user ID and the reason until the entry is removed.
 Each change is also posted to a staff log channel.
-- Bot logs: the bot&apos;s server logs can contain
+- Bot logs: the bot's server logs can contain
 user IDs and error details. Only a limited number of recent log
 files are kept.
 - Retention: transcripts do not expire
@@ -733,9 +760,9 @@ modmail.vulnradar.dev
 and ask there for your data to be deleted. When an administrator
 approves, your tickets, their messages, your sign-ins and your
 account record are removed. The record of your request, the
-administrators&apos; activity log and any blacklist entry remain.
+administrators' activity log and any blacklist entry remain.
 - Who can see closed tickets: you, the
-dashboard&apos;s administrators, and those who run the server and
+dashboard's administrators, and those who run the server and
 database.
 - Discord: Discord also processes these messages
 under its own
@@ -1011,7 +1038,7 @@ Please note that under Section 512(f) of the DMCA, any person who
 knowingly materially misrepresents that material or activity is
 infringing, or that material was removed by mistake or
 misidentification, may be subject to liability for damages, including
-costs and attorneys&apos; fees.
+costs and attorneys' fees.
 
 ### 6. Modifications
 We reserve the right to modify this DMCA Policy at any time. Changes
@@ -1113,3 +1140,131 @@ will be updated when it lands rather than in advance of it.
 We are committed to maintaining and improving accessibility. New
 features get the same manual keyboard and screen reader pass described
 above, and reported barriers are treated as bugs rather than requests.
+
+## Referral Program Terms
+Route: /legal/referral-program
+Last updated: 2026-12-13
+
+### 1. Who Can Join
+Any member with a verified email address and an account in good
+standing can join the program from the Referrals section of their
+account, while the program is running on vulnradar.dev. Staff accounts
+cannot join, and nobody can join while a staff member is signed in as
+them. Leaving the program turns your code off: links stop working and
+the code is never issued again. Credit you already earned stays with
+you.
+
+The program belongs to the hosted service. A self-hosted instance has
+no referral program unless its operator turns on billing and the
+program, and then the numbers on that instance are the operator's
+to set.
+
+### 2. How a Referral Is Counted
+Opening a referral link stores one first-party cookie that holds only
+the code, for 30 days, and takes the visitor to the
+sign-up page. The first link wins: a later link does not replace the
+code already stored. The sign-up form shows the code it will use and
+lets the visitor remove it.
+
+A referral is counted when a new account is created with that code, by
+email or by signing in with GitHub or Discord. A code can only be
+added while the account is being created. It can never be added to an
+account that already exists.
+
+### 3. What the New Member Gets
+The new member gets 50% of the plan's monthly
+price off the first invoice of their first paid subscription, once. On
+the current prices that is Core $2.50, Pro $5, Elite $10. On a monthly plan that
+is 50% off the first month. On a yearly plan it is the
+same amount off the first year, so a yearly sign-up never costs more
+than a monthly one.
+
+- The discount is valid for 90 days after the
+account is created.
+- It applies only to the first paid subscription, and only to an account that has never paid before.
+- It never applies to one-time credit purchases.
+
+### 4. What the Referrer Gets
+When the new member's first payment succeeds, the referrer earns
+credit of 50% of that plan's monthly price, and
+never more than the new member actually paid on that first invoice
+before tax. On the current prices that is Core $2.50, Pro $5, Elite $10. The credit
+is paid 30 days after the payment clears, and only if the
+payment was not refunded or disputed in the meantime.
+
+- The credit is a balance on your Stripe customer account. It comes off your next subscription invoice by itself.
+- It has no cash value, cannot be withdrawn, and cannot be transferred to anyone. It never reaches one-time credit purchases.
+- If you are on the free plan when it is paid, it waits on your account and reduces your first subscription invoice.
+- A referrer earns at most 12 rewards in any
+rolling year and $240 in total. A referral over a limit
+earns no reward, and the new member keeps the discount.
+- Credit still unspent 365 days after it was paid,
+with no subscription invoice in between, is removed. The Referrals
+section shows the date.
+
+You see counts and amounts, never who signed up, and no email names
+the person you referred.
+
+### 5. When Credit Is Taken Back
+A refund, in whole or in part, or a dispute of the new member's
+first payment cancels the reward before it is paid. If it happens
+after the credit was paid, we take back what is still unspent: at most
+the reward, and at most the balance you have. It never turns into a
+debt, and credit you already used on an invoice is not recovered.
+
+If the referrer deletes their account before the reward is paid, the
+reward is forfeited. If the new member deletes their account, the
+reward is still paid unless that payment was refunded.
+
+### 6. What Does Not Qualify
+A referral earns no reward when any of these is true:
+
+- The new account is the referrer's own account, or uses the referrer's own email address. Plus-tags are ignored, and so are dots in gmail.com and googlemail.com addresses.
+- The new account signed up with a throwaway email domain.
+- The email address was referred before, including by an account that has since been deleted. One email address earns one reward, ever.
+- The new account is a staff account, or shares a team with the referrer when the first payment is made.
+- The first payment was made with a card the referrer has also used.
+- The referrer has reached a limit in section 4.
+
+Some signals also show up for honest people, so they put a referral on
+hold for a person to review instead of rejecting it: both accounts
+using the same network, both owning the same verified domain, the
+referrer's account being disabled when the reward falls due, and
+an unusual number of sign-ups on one code in a day. A reviewed
+referral is either released and paid, or rejected with the reason
+recorded.
+
+Creating accounts to refer yourself, buying and refunding, or
+otherwise gaming the program can end your participation, remove the
+credit involved, and fall under the
+
+Acceptable Use Policy
+
+.
+
+### 7. What We Store
+A click on a referral link adds one to a counter for that code and
+that day. We keep nothing about the visitor, so someone who clicks and
+never signs up leaves nothing behind. Each sign-up with a code becomes
+one record that holds its state, its amounts and its dates. The new
+member's email address and card are kept only as keyed digests
+that cannot be turned back into the address or the card.
+
+When an account is deleted, its records keep their state, amounts and
+digests but no longer point at anyone, which is how one email address
+stays limited to one reward. The cookie, the rest of what we collect
+and how long we keep it are in the
+Privacy Policy.
+
+### 8. Changing or Ending the Program
+We can change the amounts, the limits or these terms, or end the
+program, at any time. A change is posted on this page with a new
+version and date, and applies to referrals counted after it. Credit
+you have already been paid stays on your account and is used and
+expires under the rules above, even if the program ends.
+
+### 9. Contact
+Questions about a referral or a reward go through
+contact. Please do not open a
+payment dispute for a referral question: a dispute takes back the
+credit it bought.

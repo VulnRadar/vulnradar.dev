@@ -425,6 +425,13 @@ Page title: Privacy Policy: Data, Retention, and Rights
 
 What data the scanner collects, how passwords and API keys are hashed and encrypted, retention windows, and your rights under GDPR and CCPA.
 
+### Referral Program Terms: How Referral Credit Works
+Route: /legal/referral-program
+Access: public, no account needed
+Page title: Referral Program Terms: How Referral Credit Works
+
+Who can join the referral program, how a referral is counted, what the new member and the referrer get and when, and when credit is taken back.
+
 ### Terms of Service: Authorized Use and Limits
 Route: /legal/terms
 Access: public, no account needed

@@ -4110,7 +4110,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - The /demo page lets unauthenticated visitors run scans. Rate-limited per IP.
 - Disable demo mode entirely with CONFIG_FEATURE_DEMO_MODE = false.
 - Plan catalogs (limits per plan) live in lib/billing/catalog.ts. The values below only configure the upper bounds and the retention window.
-- 311 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there () and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
+- 321 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there () and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
 - Every setting on the page is one of two tiers:
 - This page used to say build-tier changes "show up after the next build and deploy". That is false and it is worth being blunt about, because it is the kind of thing an operator only finds out after a deploy that changed nothing. No build step reads system_settings: prebuild only compiles the knowledge files, and next build compiles the literals in lib/config/config-values.ts. So a rebuild reads the source constant again and the saved row stays ignored, forever.
 - To change a build-tier value for real, edit config-values.ts (or set the NEXT_PUBLIC_* variable named in that field's help text) and rebuild.
@@ -4312,6 +4312,18 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `BILLING_CORE_SUPPORTER_CONCURRENT_SCANS` (runtime tier; int; default 2; min -1; max 1000): Core supporter concurrent scans. Max scans a core supporter may have running at once.
 - `BILLING_PRO_SUPPORTER_CONCURRENT_SCANS` (runtime tier; int; default 3; min -1; max 1000): Pro supporter concurrent scans. Max scans a pro supporter may have running at once.
 - `BILLING_ELITE_SUPPORTER_CONCURRENT_SCANS` (runtime tier; int; default 5; min -1; max 1000): Elite supporter concurrent scans. Max scans an elite supporter may have running at once. Kept modest even at the top tier -- this shares one process's resources with every other scan currently running, for every user.
+
+### Settings: Referrals
+- `REFERRALS_ENABLED` (runtime tier; bool; default false): Referral program. Members can join, share a code, and earn credit when someone they referred pays. Needs billing on as well. Turning it off hides the program, makes referral links go to plain signup and stops the payout worker; rewards already earned stay as they are.
+- `REFERRAL_DISCOUNT_PERCENT` (runtime tier; int; default 50; min 0; max 90): Referee discount (%). Taken off the first invoice of the new member's first paid plan, as a percent of that plan's monthly price. A yearly plan gets the same amount off, not the percent of the year, so a yearly signup never costs more than a monthly one. 0 gives no discount.
+- `REFERRAL_REWARD_PERCENT` (runtime tier; int; default 50; min 0; max 100): Referrer reward (%). Credit the referrer earns, as a percent of the new member's plan's monthly price, and never more than that member actually paid on the first invoice before tax. Paid as Stripe balance that only reduces the referrer's next subscription invoice. It has no cash value.
+- `REFERRAL_HOLD_DAYS` (runtime tier; int; default 30; min 14; max 120): Days before a reward pays out. How long a reward waits after the new member's first payment. A refund or a dispute inside this window cancels the reward before any credit moves.
+- `REFERRAL_ATTRIBUTION_DAYS` (runtime tier; int; default 30; min 1; max 90): Referral link cookie (days). How long the cookie a referral link sets is kept. It holds only the code. The first link clicked wins; a later link does not replace it.
+- `REFERRAL_DISCOUNT_WINDOW_DAYS` (runtime tier; int; default 90; min 7; max 365): Discount valid for (days after signup). A referred account that has not paid within this many days of signing up loses the discount. The discount only ever applies to an account that has never paid.
+- `REFERRAL_MAX_REWARDS_PER_YEAR` (runtime tier; int; default 12; min 0; max 100): Rewards per referrer per year. Most rewards one referrer can earn in any rolling year. A referral over the cap is rejected as cap reached, and the new member keeps the discount. 0 pays no rewards at all.
+- `REFERRAL_LIFETIME_CAP_CENTS` (runtime tier; int; default 24000; min 0; max 1000000): Lifetime reward cap (cents). Most credit one referrer can ever earn, in cents. A reward that would go over it is rejected as cap reached.
+- `REFERRAL_CREDIT_EXPIRY_DAYS` (runtime tier; int; default 365; min 30; max 1095): Unused credit expires after (days). Credit still unspent this long after payout, with no subscription invoice in between, is removed. Never more than the reward and never more than the balance, so it can't leave a debt. The member's Referrals section shows the date.
+- `REFERRAL_SIGNUPS_PER_CODE_PER_DAY` (runtime tier; int; default 20; min 1; max 10000): Sign-ups per code per day before review. More sign-ups than this on one code in a day puts the extra referrals on hold for staff review instead of rejecting them, since a post that goes viral looks the same as a script.
 
 ### Settings: Rate Limits
 - `RATE_LIMIT_LOGIN_ATTEMPTS` (runtime tier; int; default 5; min 1; max 100): Login attempts per window. Login attempts allowed from one IP before it is locked out for the rest of the window. The lock on a single address is derived from this and its window: a larger allowance over a longer window, shared across every IP and counted for any address typed, registered or not, so two attempts cannot tell whether an account exists.
@@ -4626,6 +4638,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Notifications | Messaging | Site notifications: the banners, modals, toasts and bell notifications users see, with start and end dates. Create and manage them here, and watch for ones about to lapse. |
 | API Versions | Messaging | Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. Admin only. |
 | Revenue | Billing | Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page. |
+| Referrals | Billing | The referral program: sign-ups, conversions, credit pending, paid, clawed back and expired, for all time and the last 30 days, and every referral with its referrer, referee, reasons and history. Staff who can grant credits can hold, release, reject or reverse a referral and disable a code, each confirmed first and written to the audit log. |
 | Settings | Configuration | Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab. |
 | Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically. |
 
@@ -4972,6 +4985,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | lib/net/ | Small network helpers: host matching and Discord webhook URLs. | /docs/webhooks |
 | lib/notifications/ | In-app notifications and the posture digest. | /docs/account-security |
 | lib/rate-limiting/ | Rate limit buckets, daily quotas and concurrent-scan slots. | /docs/rate-limits |
+| lib/referrals/ | The referral program: codes, the ledger, payouts and its mail. | /docs/billing#referrals |
 | lib/reports/ | SARIF, Markdown, CSV, PDF and compliance reports. | /docs/reports |
 | lib/runtime/ | Process-wide state that every bundled copy of a server module shares. | /docs/architecture |
 | lib/scanner/ | The detection engine: checks, check data, active probes, protocol scanners. | /docs/architecture#scanner |
@@ -5018,6 +5032,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/profile/ | Profile tabs and their dialogs. | /docs/account-security |
 | components/providers/ | The auth and theme React providers. | /docs/architecture#auth |
 | components/public-scans/ | The public scans directory. | /docs/sharing |
+| components/referrals/ | The Referrals section in account settings and its entry lines. | /docs/billing#referrals |
 | components/repos/ | GitHub repository scans at /repos. | /docs/github |
 | components/scanner/ | The scan form and the results view. | /docs/scanning |
 | components/seo/ | Structured data and the scan call-to-action on SEO pages. | /docs/architecture |
@@ -5284,6 +5299,7 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - **Cancelling and reactivating** (`#cancelling`)
 - **Failed payments and lapses** (`#lapses`)
 - **Refunds** (`#refunds`)
+- **Referrals** (`#referrals`)
 - **Self-hosted instances** (`#self-hosted`)
 - **See also** (`#see-also`)
 
@@ -5380,6 +5396,8 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - The first failed renewal email says the card will be retried. If the retry fails too, the subscription is cancelled at once, the plan drops to free, and an email explains how to resubscribe from the pricing page. Staff accounts and gifted plans are never cancelled this way. If a retry succeeds instead, the account goes straight back to active and a receipt is recorded in your billing history. Update the card in the Stripe billing portal from Profile > Billing to end the retry cycle early.
 - Purchases are final. The free tier exists so you can find out whether the tool works for you before paying, and cancelling immediately does not refund the remainder of the period. If something has gone wrong with a charge, open a support ticket rather than a chargeback: a dispute automatically claws back any credits the payment bought, which is worse for you than a conversation.
 - The refund position is stated on the pricing page and repeated in the cancellation dialog. Payment processing, card handling and what billing data is retained are covered in the privacy policy .
+- A member can share a referral code. The person who signs up with it gets a discount on their first paid plan, and the member gets billing credit once that payment has stood for a while without being refunded or disputed. The credit comes off the member's next subscription invoice, has no cash value, and never pays for the one-time credit purchases above. The amounts, the limits and what does not qualify are in the referral program terms , which carry their own version and date.
+- For operators, every number is a setting in the Referrals group , and REFERRALS_ENABLED turns the program on. It ships off, and it does nothing unless billing is on as well: with billing off, no referral page renders and a referral link goes to plain sign-up.
 - Billing is a feature of the hosted service, not a requirement of the software. It is enabled on this deployment. When billing is turned off, every account resolves to unlimited plan limits, the pricing and checkout pages say there is nothing to buy, and upgrade prompts disappear. To turn billing on for your own instance, with your own Stripe account, follow Stripe in the production guide .
 - The admin toggle takes effect for limit enforcement within the settings cache window, with no redeploy. The user-interface half (the pricing page, the nav link, upgrade prompts, the checkout guards) and the Stripe client itself read the value compiled into the build, so a deployment that should never show billing at all wants CONFIG_BILLING_ENABLED=false set before the build, not just the admin toggle flipped afterwards.
 
