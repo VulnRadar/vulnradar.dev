@@ -6,7 +6,6 @@ const nextConfig = {
   // deployments, the Dockerfile copies .next + node_modules instead of
   // relying on a standalone bundle: the image is larger but `npm start`
   // works the same everywhere.
-  serverExternalPackages: ["fs", "path"],
   // Development-only routes. A file named `page.dev.tsx` is a page outside
   // production and nothing at all inside it, so app/dev/modals (the modal
   // workbench, which renders every dialog in the product on demand including
@@ -30,15 +29,6 @@ const nextConfig = {
     // gate; allowing the build to swallow type errors would silently ship
     // broken code.
   },
-  eslint: {
-    // Skip Next.js's internal linter during `next build`. We run ESLint
-    // separately via `npm run lint` (and the pre-existing `lint` CI step
-    // runs the same). Next.js's bundled linter can't reliably detect the
-    // Next.js plugin when using @eslint/eslintrc's FlatCompat shim
-    // (a known false positive until Next.js 16 ships native flat config),
-    // which makes the "Next.js plugin was not detected" warning noisy.
-    ignoreDuringBuilds: true,
-  },
   images: {
     unoptimized: true,
   },
@@ -48,6 +38,11 @@ const nextConfig = {
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
   experimental: {
+    // Next 16 stops `next dev` and `next build` once, with exit code 1, when
+    // it detects a coding agent and the installed Next has a published
+    // advisory. Next advisories rated high or critical fail CI through
+    // `npm audit --audit-level=high` and arrive as Dependabot pull requests.
+    agentUpgrade: false,
     // security: keep what Next renders at run time in memory, not on disk.
     // app/checks/[id], app/checks/category/[category] and
     // app/alternatives/[competitor] set `dynamicParams = true`, so a slug
@@ -62,16 +57,6 @@ const nextConfig = {
     // prerendered are still read from disk.
     // tests/repo/isr-flush-to-disk.test.ts keeps it set.
     isrFlushToDisk: false,
-  },
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        path: false,
-      };
-    }
-    return config;
   },
   async rewrites() {
     return [
