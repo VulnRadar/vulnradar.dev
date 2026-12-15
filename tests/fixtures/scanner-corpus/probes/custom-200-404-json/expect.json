@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "An API answers every unknown path with 200 and a JSON error that echoes the path and names a file under /app/node_modules, which is what the debug.log probe looks for. The answer to a random path is the same.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

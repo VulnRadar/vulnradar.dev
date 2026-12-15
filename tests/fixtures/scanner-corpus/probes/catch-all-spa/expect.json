@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A single-page app answers every path, /.env and /.git/HEAD included, with its index page and 200. The baseline's random paths get the same page.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

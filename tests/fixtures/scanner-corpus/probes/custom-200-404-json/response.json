@@ -1,0 +1,13 @@
+{
+  "url": "https://api.example.test/v1/status",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
+    "ratelimit-limit": "600",
+    "ratelimit-remaining": "599"
+  },
+  "body": "{\"status\":\"ok\",\"version\":\"2.4.1\"}"
+}
