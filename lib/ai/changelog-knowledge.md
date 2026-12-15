@@ -18,6 +18,17 @@ and full description.
 
 ---
 
+## v3.9.6 - December 15, 2026
+**Next.js Security Release**
+
+Next.js published fixes for eight high, one medium and one low severity vulnerability on December 15, on the 16.5 line only. VulnRadar moves from Next.js 15.5.29 to 16.5.2 to take them. Nothing you use changes: the same pages, API and settings. If you self-host, pull v3.9.6, or rebuild from source after npm ci, since the installed packages change. No database migration is needed.
+
+### Changes
+- [ShieldCheck] **[SECURITY]** **Next.js 16.5.2**
+  Next.js 15.5 did not receive the December patches, so the app moves to 16.5.2, the release that carries them. Pages are now built with Turbopack, the bundler Next.js 16 uses by default. The security headers, the Content Security Policy and the rule that keeps runtime-rendered pages off the disk are unchanged.
+
+---
+
 ## v3.9.5 - December 12, 2026
 **Dependency Advisories Cleared**
 
@@ -2392,7 +2403,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 76
-- **Total changes documented:** 876
-- **Latest:** v3.9.5 (December 12, 2026) - Dependency Advisories Cleared
+- **Total releases:** 77
+- **Total changes documented:** 877
+- **Latest:** v3.9.6 (December 15, 2026) - Next.js Security Release
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
