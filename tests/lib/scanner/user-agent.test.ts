@@ -143,6 +143,8 @@ describe("no scanner module sets a User-Agent without the product token", () => 
       "init is buildProbeRequest's, which sets USER_AGENT",
     'scanner/auth/browser-login.ts: form.action, { method: form.method, headers, body: form.method === "POST" ? body.toString() : undefined, signal: AbortSignal.timeout(timings.navTimeoutMs), }, [hostnameOf(origin)], session':
       "headers is built just above the call with SCANNER_UA_AUTHENTICATED",
+    "scanner/probe-runner.ts: spec.url, { method: spec.method, headers, signal: AbortSignal.any([AbortSignal.timeout(PROBE_TIMEOUT_MS), signal]), }, spec.allowedHostnames":
+      "headers is built just above the call with SCANNER_UA",
     "scanner/crawl-discovery.ts: url, init, [entryHostname], session":
       "pinnedFetch builds init with CRAWLER_UA",
     "scanner/crawl-discovery.ts: url, init, [entryHostname]":
