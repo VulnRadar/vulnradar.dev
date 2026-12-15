@@ -84,6 +84,34 @@ case is named after what it shows, never after a site.
   The page kind runs every synchronous detector and every page check; path
   probes, DNS and TLS come with their own kind files.
 
+### tls.json
+
+The handshake facts the check packs' TLS checks read, in the shape
+`lib/scanner/tls-handshake.ts` builds:
+
+```json
+{
+  "authorized": false,
+  "authorizationError": "self-signed certificate",
+  "protocol": "TLSv1.3",
+  "cipher": { "name": "TLS_AES_128_GCM_SHA256", "version": "TLSv1.3" },
+  "ephemeral": { "type": "ECDH", "name": "X25519", "size": 253 },
+  "stapled": false,
+  "cert": {
+    "subject": { "CN": "www.example.test" },
+    "valid_to": "Jan  1 00:00:00 2030 GMT",
+    "raw": "3082...",
+    "issuerCertificate": "self"
+  }
+}
+```
+
+- `cert` holds `getPeerCertificate(true)`'s fields. `raw` is the DER as hex.
+- The issuer is nested in `issuerCertificate`, and `"self"` is a root's
+  reference to itself, which is how Node ends a served chain.
+- `authorizationError` is the message only; the kind turns it into an `Error`.
+- The kind is `tests/lib/scanner/corpus/kinds/tls-pack.ts`.
+
 ## Known false positives
 
 When an existing check fires on a look-alike, the pair goes in
