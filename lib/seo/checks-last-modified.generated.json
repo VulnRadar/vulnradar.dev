@@ -40,7 +40,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks/category/api": {
-    "hash": "a1fc85654f124cd1",
+    "hash": "299f51dbf255225a",
     "lastModified": "2026-12-14"
   },
   "/checks/category/client-side": {
@@ -2140,7 +2140,7 @@
     "lastModified": "2026-12-09"
   },
   "rate-limiting": {
-    "hash": "810870112411ad31",
+    "hash": "7a35ac2e4d0efcd5",
     "lastModified": "2026-12-14"
   },
   "ratelimit-policy-missing": {
