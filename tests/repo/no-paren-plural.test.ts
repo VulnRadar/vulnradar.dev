@@ -39,7 +39,7 @@ const BASELINE: Record<string, number> = {
   "app/api/v4/scan/reputation/route.ts": 1,
   "app/api/v4/scan/verify/route.ts": 1,
   "app/api/v4/scan/verify-batch/route.ts": 1,
-  "lib/scanner/async-checks.ts": 4,
+  "lib/scanner/async-checks.ts": 3,
   "lib/scanner/auth/login.ts": 1,
   "lib/scanner/auth/scan-session.ts": 1,
   "lib/scanner/checks/code.ts": 1,

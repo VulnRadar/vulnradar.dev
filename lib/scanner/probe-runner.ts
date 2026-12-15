@@ -1,0 +1,721 @@
+/**
+ * Runs the check packs' requests: path probes, referenced storage resources
+ * and DNS checks (lib/scanner/packs/types.ts declares them).
+ *
+ * A pack check only says what to ask for and how to read the answer. Every
+ * rule about how the target is treated lives here, once:
+ *
+ * - GET or HEAD only, never a request body, through safe-fetch (SSRF rules,
+ *   the socket pinned to the address it approved, the scanner User-Agent) and
+ *   a bounded read. A check that declares a byte range sends it as a Range
+ *   header, so a magic-number check reads the start of a file and not all of
+ *   it.
+ * - A request budget per scan: a quick scan sends at most 25 pack path
+ *   requests and a deep scan (a crawl) at most 150, three in flight. Quick
+ *   probes go first, so a deep scan always covers what a quick one would.
+ * - The run stops at the first 429, the first bot challenge or the scan's
+ *   cancel signal. A rate limiter's answer to request 12 makes requests 13 to
+ *   150 worthless and impolite, and a challenge answers every path the same.
+ * - An answer that matches the soft-404 baseline (soft-404.ts) is not
+ *   evidence, whatever its status, and is never shown to a check.
+ * - Referenced resources are fetched on the storage hosts a check names and
+ *   nowhere else, at most five distinct URLs per scan.
+ * - DNS checks read the records the DNS branch already resolved, the CNAME
+ *   chain and the main response, and may resolve at most ten more names per
+ *   pack, all of them names the scan already reached.
+ *
+ * The fetch and the resolver can be replaced, which is how the tests and the
+ * false-positive corpus run a pack with no network.
+ */
+
+import { detectBotChallenge } from "./bot-challenge";
+import { readBoundedBody } from "./read-bounded-body";
+import { safeFetch } from "./safe-fetch";
+import { SCANNER_UA } from "./user-agent";
+import { extractRootDomain } from "./root-domain";
+import { withDeadline } from "./_helpers";
+import {
+  resolve4Once,
+  resolve6Once,
+  resolveCaaOnce,
+  resolveCnameOnce,
+  resolveMxOnce,
+  resolveNsOnce,
+  resolveSoaOnce,
+  resolveTxtOnce,
+} from "./dns-memo";
+import type { DnsRecords } from "./dns-records";
+import type { PageContext } from "./page-context";
+import type { Vulnerability } from "./types";
+import type { CheckHit } from "./check-types";
+import {
+  baselineAnswerFor,
+  matchesBaseline,
+  type Soft404Baseline,
+} from "./soft-404";
+import {
+  DNS_PACK_METHOD,
+  PACKS,
+  PROBE_PACK_METHOD,
+  packFinding,
+  packPathProbes,
+  packReferenced,
+} from "./packs";
+import type {
+  CheckPack,
+  DnsAnswer,
+  DnsLookupType,
+  DnsPackCheck,
+  DnsPackContext,
+  DnsPackResolver,
+  PackMainResponse,
+  PathProbeCheck,
+  ProbeResponse,
+  ReferencedResourceCheck,
+} from "./packs/types";
+
+/** A single-URL scan is quick; a crawl is deep. */
+export type ScanTier = "quick" | "deep";
+
+/** Owner decision C6: pack path requests per scan. */
+export const PROBE_BUDGET: Readonly<Record<ScanTier, number>> = {
+  quick: 25,
+  deep: 150,
+};
+
+/** Requests in flight to the scanned origin at once. */
+export const PROBES_IN_FLIGHT = 3;
+
+/** Distinct storage URLs the referenced-resource checks may fetch per scan. */
+export const REFERENCED_URL_BUDGET = 5;
+
+/** Names a DNS pack may resolve beyond the records it was handed. */
+export const DNS_EXTRA_LOOKUPS_PER_PACK = 10;
+
+/** How much of a probe's body is read when it declares no range. */
+export const PROBE_BODY_BYTES = 32_768;
+
+/** The main response a DNS check may read. */
+export const DNS_MAIN_RESPONSE_CHARS = 65_536;
+
+const PROBE_TIMEOUT_MS = 5000;
+const DNS_LOOKUP_TIMEOUT_MS = 4000;
+/** Hops followed from the scanned host before the chain is cut. */
+const MAX_CNAME_HOPS = 8;
+const SAFE_METHODS = new Set(["GET", "HEAD"]);
+
+/** One request a runner sent, in the order it was sent. */
+export interface ProbeRequest {
+  method: "GET" | "HEAD";
+  url: string;
+  /** The Range header, when one was sent. */
+  range?: string;
+  status?: number;
+}
+
+/** What a runner is asked to send. */
+export interface ProbeRequestSpec {
+  method: "GET" | "HEAD";
+  url: string;
+  range?: { start: number; end: number };
+  /** Refuse any host but these, on every redirect hop. */
+  allowedHostnames?: string[];
+}
+
+export type ProbeFetch = (
+  spec: ProbeRequestSpec,
+  signal: AbortSignal,
+) => Promise<ProbeResponse>;
+
+export type ProbeStop = "rate-limited" | "challenge" | "cancelled" | "budget";
+
+export interface ProbeRunResult {
+  findings: Vulnerability[];
+  /** Every request sent. */
+  requests: ProbeRequest[];
+  /** Why the run ended before every planned request was sent. */
+  stoppedBy?: ProbeStop;
+}
+
+/**
+ * Read a response into a ProbeResponse: the body through the one bounded
+ * reader, and the same bytes undecoded for the checks that compare magic
+ * numbers. A tap on the stream sees exactly what the reader consumed.
+ */
+export async function readProbeResponse(
+  res: Response,
+  url: string,
+  maxBytes: number,
+  timeoutMs = PROBE_TIMEOUT_MS,
+): Promise<ProbeResponse> {
+  const stream = res.body;
+  const chunks: Uint8Array[] = [];
+  let body = "";
+  if (stream) {
+    const tap = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        chunks.push(chunk);
+        controller.enqueue(chunk);
+      },
+    });
+    body = (
+      await readBoundedBody(
+        new Response(stream.pipeThrough(tap)),
+        maxBytes,
+        timeoutMs,
+      )
+    ).text;
+  }
+  const total = chunks.reduce((n, c) => n + c.byteLength, 0);
+  const bytes = new Uint8Array(Math.min(total, maxBytes));
+  let at = 0;
+  for (const chunk of chunks) {
+    if (at >= bytes.length) break;
+    const part = chunk.subarray(0, bytes.length - at);
+    bytes.set(part, at);
+    at += part.byteLength;
+  }
+  return {
+    url: res.url || url,
+    status: res.status,
+    headers: res.headers,
+    bytes,
+    body,
+  };
+}
+
+function rangeHeader(range: { start: number; end: number }): string {
+  return `bytes=${range.start}-${range.end}`;
+}
+
+/** The default fetch: safe-fetch, the scanner User-Agent, a bounded read. */
+export const safeProbeFetch: ProbeFetch = async (spec, signal) => {
+  const headers: Record<string, string> = {
+    "User-Agent": SCANNER_UA,
+    Accept: "*/*",
+  };
+  if (spec.range) headers.Range = rangeHeader(spec.range);
+  const res = await safeFetch(
+    spec.url,
+    {
+      method: spec.method,
+      headers,
+      signal: AbortSignal.any([AbortSignal.timeout(PROBE_TIMEOUT_MS), signal]),
+    },
+    spec.allowedHostnames,
+  );
+  if (spec.method === "HEAD") {
+    void res.body?.cancel().catch(() => {});
+    return {
+      url: res.url || spec.url,
+      status: res.status,
+      headers: res.headers,
+      bytes: new Uint8Array(),
+      body: "",
+    };
+  }
+  return readProbeResponse(
+    res,
+    spec.url,
+    spec.range ? spec.range.end + 1 : PROBE_BODY_BYTES,
+  );
+};
+
+/** Why an answer ends the run: the site is limiting or challenging the scanner. */
+export function stopReasonOf(
+  response: Pick<ProbeResponse, "status" | "headers" | "body">,
+): "rate-limited" | "challenge" | null {
+  if (response.status === 429) return "rate-limited";
+  return detectBotChallenge(response.status, response.headers, response.body)
+    ? "challenge"
+    : null;
+}
+
+function hitsOf(id: string, result: unknown): CheckHit[] {
+  if (!result) return [];
+  if (Array.isArray(result)) return result as CheckHit[];
+  if (typeof result === "object") return [result as CheckHit];
+  console.error(`[scanner] pack check ${id} returned an unusable result`);
+  return [];
+}
+
+interface PlannedRequest<C> {
+  spec: ProbeRequestSpec;
+  checks: C[];
+}
+
+/**
+ * Send planned requests, three at a time, until the plan, the budget, the
+ * cancel signal or a stopping answer ends it. `onAnswer` runs for every
+ * answer that did not stop the run.
+ */
+async function sendPlanned<C>(
+  planned: PlannedRequest<C>[],
+  budget: number,
+  fetchProbe: ProbeFetch,
+  signal: AbortSignal | undefined,
+  onAnswer: (req: PlannedRequest<C>, response: ProbeResponse) => void,
+): Promise<{ requests: ProbeRequest[]; stoppedBy?: ProbeStop }> {
+  const requests: ProbeRequest[] = [];
+  const neverAborts = new AbortController().signal;
+  let stoppedBy: ProbeStop | undefined;
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      if (stoppedBy) return;
+      if (signal?.aborted) {
+        stoppedBy = "cancelled";
+        return;
+      }
+      if (next >= planned.length) return;
+      if (requests.length >= budget) {
+        stoppedBy = "budget";
+        return;
+      }
+      const req = planned[next++]!;
+      // The one place a request leaves: a pack that declares anything but
+      // GET or HEAD is skipped here, whatever its type said.
+      if (!SAFE_METHODS.has(req.spec.method)) continue;
+      const entry: ProbeRequest = {
+        method: req.spec.method,
+        url: req.spec.url,
+        ...(req.spec.range ? { range: rangeHeader(req.spec.range) } : {}),
+      };
+      requests.push(entry);
+      let response: ProbeResponse;
+      try {
+        response = await fetchProbe(req.spec, signal ?? neverAborts);
+      } catch {
+        // Refused, timed out or redirected off the host: not exposed here.
+        continue;
+      }
+      entry.status = response.status;
+      const stop = stopReasonOf(response);
+      if (stop) {
+        stoppedBy ??= stop;
+        return;
+      }
+      onAnswer(req, response);
+    }
+  };
+  await Promise.all(Array.from({ length: PROBES_IN_FLIGHT }, worker));
+  return { requests, ...(stoppedBy ? { stoppedBy } : {}) };
+}
+
+function verifySafely(
+  id: string,
+  verify: () => CheckHit | null,
+): CheckHit | null {
+  try {
+    return verify();
+  } catch (err) {
+    console.error(`[scanner] pack check ${id} threw, skipping it:`, err);
+    return null;
+  }
+}
+
+export interface PathProbeRunOptions {
+  /** The scanned page: relative probe paths resolve against its directory. */
+  scannedUrl: string;
+  tier: ScanTier;
+  /** What the origin answered for random paths, or null when it was not read. */
+  baseline: Soft404Baseline<ProbeResponse> | null;
+  checks?: readonly PathProbeCheck[];
+  signal?: AbortSignal;
+  fetch?: ProbeFetch;
+}
+
+/**
+ * Run the packs' path probes against the scanned origin. Probes that resolve
+ * to another origin are dropped; two checks asking for the same request share
+ * one.
+ */
+export async function runPathProbes(
+  options: PathProbeRunOptions,
+): Promise<ProbeRunResult> {
+  const {
+    scannedUrl,
+    tier,
+    baseline,
+    checks = packPathProbes,
+    signal,
+    fetch: fetchProbe = safeProbeFetch,
+  } = options;
+  let origin: string;
+  try {
+    const page = new URL(scannedUrl);
+    if (page.protocol !== "http:" && page.protocol !== "https:")
+      return { findings: [], requests: [] };
+    origin = page.origin;
+  } catch {
+    return { findings: [], requests: [] };
+  }
+  // The baseline answered with a limit or a challenge: every probe would too.
+  const blocked = baseline?.sides
+    .map((side) => stopReasonOf(side.answer))
+    .find(Boolean);
+  if (blocked) return { findings: [], requests: [], stoppedBy: blocked };
+
+  const eligible = checks.filter(
+    (c) => tier === "deep" || c.scanTier === "quick",
+  );
+  const ordered = [
+    ...eligible.filter((c) => c.scanTier === "quick"),
+    ...eligible.filter((c) => c.scanTier !== "quick"),
+  ];
+  const plan = new Map<string, PlannedRequest<PathProbeCheck>>();
+  for (const check of ordered) {
+    for (const path of check.paths) {
+      let url: URL;
+      try {
+        url = new URL(path, scannedUrl);
+      } catch {
+        continue;
+      }
+      // "//other.example/x" is a path to new URL(); it is not this origin.
+      if (url.origin !== origin) continue;
+      const key = `${check.method} ${url.href} ${check.range ? rangeHeader(check.range) : ""}`;
+      const entry = plan.get(key);
+      if (entry) entry.checks.push(check);
+      else
+        plan.set(key, {
+          spec: {
+            method: check.method,
+            url: url.href,
+            ...(check.range ? { range: check.range } : {}),
+          },
+          checks: [check],
+        });
+    }
+  }
+
+  const findings: Vulnerability[] = [];
+  const sent = await sendPlanned(
+    [...plan.values()],
+    PROBE_BUDGET[tier],
+    fetchProbe,
+    signal,
+    (req, response) => {
+      if (matchesBaseline(response, baseline)) return;
+      const notFound = baselineAnswerFor(baseline, req.spec.url);
+      for (const check of req.checks) {
+        const hit = verifySafely(check.id, () =>
+          check.verify(response, notFound),
+        );
+        if (hit)
+          findings.push(
+            packFinding(check, PROBE_PACK_METHOD, hit, req.spec.url, false),
+          );
+      }
+    },
+  );
+  return { findings, ...sent };
+}
+
+function hostIsNamed(hostname: string, hosts: readonly string[]): boolean {
+  const host = hostname.toLowerCase();
+  return hosts.some((raw) => {
+    const named = raw.toLowerCase().replace(/^\.+/, "");
+    // A bare TLD or an empty entry would name every host on the internet.
+    if (!named.includes(".")) return false;
+    return host === named || host.endsWith(`.${named}`);
+  });
+}
+
+export interface ReferencedRunOptions {
+  page: PageContext;
+  checks?: readonly ReferencedResourceCheck[];
+  signal?: AbortSignal;
+  fetch?: ProbeFetch;
+}
+
+/**
+ * Fetch the storage URLs the page references, on the hosts each check names
+ * and confined to that host on every redirect, at most five per scan.
+ */
+export async function runReferencedChecks(
+  options: ReferencedRunOptions,
+): Promise<ProbeRunResult> {
+  const {
+    page,
+    checks = packReferenced,
+    signal,
+    fetch: fetchProbe = safeProbeFetch,
+  } = options;
+  const plan = new Map<string, PlannedRequest<ReferencedResourceCheck>>();
+  for (const check of checks) {
+    let candidates: string[] = [];
+    try {
+      candidates = check.extract(page);
+    } catch (err) {
+      console.error(
+        `[scanner] pack check ${check.id} threw, skipping it:`,
+        err,
+      );
+      continue;
+    }
+    for (const raw of candidates) {
+      let url: URL;
+      try {
+        url = new URL(raw);
+      } catch {
+        continue;
+      }
+      if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+      if (!hostIsNamed(url.hostname, check.hosts)) continue;
+      const key = `${check.method} ${url.href}`;
+      const entry = plan.get(key);
+      if (entry) {
+        entry.checks.push(check);
+        continue;
+      }
+      plan.set(key, {
+        spec: {
+          method: check.method,
+          url: url.href,
+          allowedHostnames: [url.hostname],
+        },
+        checks: [check],
+      });
+    }
+  }
+
+  const findings: Vulnerability[] = [];
+  const planned = [...plan.values()].slice(0, REFERENCED_URL_BUDGET);
+  const sent = await sendPlanned(
+    planned,
+    REFERENCED_URL_BUDGET,
+    fetchProbe,
+    signal,
+    (req, response) => {
+      for (const check of req.checks) {
+        const hit = verifySafely(check.id, () => check.verify(response));
+        if (hit)
+          findings.push(
+            packFinding(check, PROBE_PACK_METHOD, hit, req.spec.url, false),
+          );
+      }
+    },
+  );
+  return {
+    findings,
+    ...sent,
+    ...(!sent.stoppedBy && plan.size > planned.length
+      ? { stoppedBy: "budget" as const }
+      : {}),
+  };
+}
+
+// ── DNS packs ───────────────────────────────────────────────────────────────
+
+/** One record lookup, answered in the shape DnsRecords holds. */
+export type DnsLookup = <K extends DnsLookupType>(
+  name: string,
+  type: K,
+) => Promise<DnsRecords[K]>;
+
+function caaText(record: Record<string, unknown>): string {
+  const flags = Number(record.critical ?? 0);
+  for (const tag of [
+    "issue",
+    "issuewild",
+    "iodef",
+    "contactemail",
+    "contactphone",
+  ]) {
+    if (record[tag] !== undefined) return `${flags} ${tag} "${record[tag]}"`;
+  }
+  return `${flags}`;
+}
+
+/** The per-scan memoised resolver, shaped like dns-records.ts's parsed sets. */
+export const memoDnsLookup: DnsLookup = async (name, type) => {
+  const run = async (): Promise<unknown> => {
+    switch (type) {
+      case "a":
+        return resolve4Once(name);
+      case "aaaa":
+        return resolve6Once(name);
+      case "cname":
+        return resolveCnameOnce(name);
+      case "ns":
+        return resolveNsOnce(name);
+      case "txt":
+        return (await resolveTxtOnce(name)).map((chunks) => chunks.join(""));
+      case "mx":
+        return (await resolveMxOnce(name))
+          .map((m) => ({ priority: m.priority ?? 0, exchange: m.exchange }))
+          .sort((x, y) => x.priority - y.priority);
+      case "caa":
+        return (await resolveCaaOnce(name)).map((r) =>
+          caaText(r as unknown as Record<string, unknown>),
+        );
+      case "soa": {
+        const s = await resolveSoaOnce(name);
+        return {
+          nsname: s.nsname,
+          hostmaster: s.hostmaster,
+          serial: s.serial,
+          refresh: s.refresh,
+          retry: s.retry,
+          expire: s.expire,
+          minttl: s.minttl,
+        };
+      }
+      default:
+        throw new Error(`unsupported record type ${String(type)}`);
+    }
+  };
+  return (await withDeadline(
+    run(),
+    DNS_LOOKUP_TIMEOUT_MS,
+  )) as DnsRecords[typeof type];
+};
+
+function errorCodeOf(err: unknown): "ENOTFOUND" | "ENODATA" | "failed" {
+  const code = (err as { code?: unknown } | null)?.code;
+  return code === "ENOTFOUND" || code === "ENODATA" ? code : "failed";
+}
+
+function lower(name: string): string {
+  return name.trim().toLowerCase().replace(/\.$/, "");
+}
+
+/**
+ * The scanned host's CNAME chain, from the first target the records hold.
+ * Stops at a name with no CNAME, a loop, a failed lookup or eight hops.
+ */
+export async function readCnameChain(
+  records: DnsRecords,
+  lookup: DnsLookup,
+): Promise<string[]> {
+  const chain: string[] = [];
+  let next = records.cname[0] ? lower(records.cname[0]) : null;
+  while (next && chain.length < MAX_CNAME_HOPS && !chain.includes(next)) {
+    chain.push(next);
+    try {
+      const targets = await lookup(next, "cname");
+      next = targets[0] ? lower(targets[0]) : null;
+    } catch {
+      next = null;
+    }
+  }
+  return chain;
+}
+
+/**
+ * The names a DNS pack may resolve: the scanned host's own zone, the CNAME
+ * chain and the hosts its MX and NS records name. Anything else is a host the
+ * scan never reached, and a takeover check that resolved one would be
+ * looking at somebody else's infrastructure.
+ */
+function reachedName(
+  name: string,
+  zone: string,
+  reached: ReadonlySet<string>,
+): boolean {
+  return name === zone || name.endsWith(`.${zone}`) || reached.has(name);
+}
+
+/** A memoised resolver with its own budget of extra lookups, for one pack. */
+export function packResolver(
+  records: DnsRecords,
+  cnameChain: readonly string[],
+  lookup: DnsLookup,
+  budget = DNS_EXTRA_LOOKUPS_PER_PACK,
+): DnsPackResolver {
+  const host = lower(records.hostname);
+  const zone = extractRootDomain(host);
+  const reached = new Set<string>([
+    host,
+    ...cnameChain,
+    ...records.mx.map((m) => lower(m.exchange)),
+    ...records.ns.map(lower),
+  ]);
+  const asked = new Map<string, Promise<unknown>>();
+  const resolve = async <K extends DnsLookupType>(
+    rawName: string,
+    type: K,
+  ): Promise<DnsAnswer<K>> => {
+    const name = lower(rawName);
+    if (name === host) return { records: records[type] };
+    // Out of scope proves nothing about the name, like a spent budget.
+    if (!reachedName(name, zone, reached)) return { error: "failed" };
+    const key = `${type} ${name}`;
+    let pending = asked.get(key) as Promise<DnsRecords[K]> | undefined;
+    if (!pending) {
+      if (asked.size >= budget) return { error: "budget" };
+      pending = lookup(name, type);
+      pending.catch(() => {});
+      asked.set(key, pending);
+    }
+    try {
+      return { records: await pending };
+    } catch (err) {
+      return { error: errorCodeOf(err) };
+    }
+  };
+  return resolve as DnsPackResolver;
+}
+
+export interface DnsPackRunOptions {
+  /** The scanned host's records, as the DNS branch resolved them. */
+  records: DnsRecords;
+  /** The scanned URL, which the findings are reported against. */
+  url: string;
+  /** Read only when some pack has a DNS check. */
+  mainResponse: () => Promise<PackMainResponse | null>;
+  packs?: readonly CheckPack[];
+  lookup?: DnsLookup;
+}
+
+/** Run every pack's DNS checks, each pack with its own lookup budget. */
+export async function runDnsPacks(
+  options: DnsPackRunOptions,
+): Promise<Vulnerability[]> {
+  const { records, url, mainResponse, packs = PACKS } = options;
+  const lookup = options.lookup ?? memoDnsLookup;
+  const withChecks = packs.filter((p) => p.dnsChecks.length > 0);
+  if (withChecks.length === 0) return [];
+
+  const [cnameChain, main] = await Promise.all([
+    readCnameChain(records, lookup),
+    mainResponse().catch(() => null),
+  ]);
+  const response = main
+    ? { ...main, body: main.body.slice(0, DNS_MAIN_RESPONSE_CHARS) }
+    : null;
+
+  const findings: Vulnerability[] = [];
+  await Promise.all(
+    withChecks.map(async (pack) => {
+      const ctx: DnsPackContext = {
+        hostname: lower(records.hostname),
+        records,
+        cnameChain,
+        resolve: packResolver(records, cnameChain, lookup),
+        mainResponse: response,
+      };
+      for (const check of pack.dnsChecks) {
+        const hits = await runDnsCheck(check, ctx);
+        for (const hit of hits)
+          findings.push(
+            packFinding(check, DNS_PACK_METHOD, hit, url, hits.length > 1),
+          );
+      }
+    }),
+  );
+  return findings;
+}
+
+async function runDnsCheck(
+  check: DnsPackCheck,
+  ctx: DnsPackContext,
+): Promise<CheckHit[]> {
+  try {
+    return hitsOf(check.id, await check.run(ctx));
+  } catch (err) {
+    console.error(`[scanner] pack check ${check.id} threw, skipping it:`, err);
+    return [];
+  }
+}

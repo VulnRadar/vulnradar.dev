@@ -1,0 +1,783 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  CheckPack,
+  DnsPackCheck,
+  DnsPackContext,
+  PackCheckMeta,
+  PathProbeCheck,
+  ProbeResponse,
+  ReferencedResourceCheck,
+} from "@/lib/scanner/packs/types";
+import type { DnsRecords } from "@/lib/scanner/dns-records";
+
+/**
+ * The probe runner over fake fetches and resolvers: the budget per tier, what
+ * stops a run, the soft-404 baseline, Range, and that nothing but GET and
+ * HEAD ever leaves. The last block runs the live-fetch branch with a sample
+ * pack to prove where the probes run in a scan and a crawl.
+ */
+
+function meta(id: string): PackCheckMeta {
+  return {
+    id,
+    title: `Sample ${id}`,
+    category: "information-disclosure",
+    severity: "high",
+    description: "A sample pack check.",
+    riskImpact: "None, it is a test.",
+    explanation: "A test check.",
+    fixSteps: ["Nothing to fix."],
+    codeExamples: [],
+    references: [],
+    cwe: "CWE-538",
+    owasp: "A05:2021",
+    evidenceClass: "proof",
+  };
+}
+
+const hoisted = vi.hoisted(() => ({
+  safeFetch: vi.fn(),
+  samplePaths: [] as unknown[],
+}));
+
+vi.mock("@/lib/scanner/safe-fetch", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/scanner/safe-fetch")>();
+  return {
+    ...actual,
+    safeFetch: hoisted.safeFetch,
+    validateScanTarget: vi.fn(async () => ({
+      safe: true,
+      resolvedIp: "93.184.216.34",
+    })),
+  };
+});
+
+// async-checks reads its branch settings through the database-backed config.
+vi.mock("@/lib/config/runtime-config", async () => {
+  const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+  return {
+    getSetting: vi.fn(
+      async (key: keyof typeof SETTINGS_REGISTRY) =>
+        SETTINGS_REGISTRY[key].default,
+    ),
+  };
+});
+
+vi.mock("@/lib/scanner/packs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/scanner/packs")>();
+  return {
+    ...actual,
+    get packPathProbes() {
+      return hoisted.samplePaths;
+    },
+  };
+});
+
+const {
+  PROBE_BUDGET,
+  readCnameChain,
+  readProbeResponse,
+  packResolver,
+  runDnsPacks,
+  runPathProbes,
+  runReferencedChecks,
+  safeProbeFetch,
+} = await import("@/lib/scanner/probe-runner");
+const { readSoft404Baseline } = await import("@/lib/scanner/soft-404");
+const { checkLiveFetch } = await import("@/lib/scanner/async-checks");
+const { buildPageContext } = await import("@/lib/scanner/page-context");
+
+const ORIGIN = "https://app.example.test";
+
+function response(
+  url: string,
+  status: number,
+  body = "",
+  headers: Record<string, string> = { "content-type": "text/plain" },
+): ProbeResponse {
+  return {
+    url,
+    status,
+    headers: new Headers(headers),
+    bytes: new TextEncoder().encode(body),
+    body,
+  };
+}
+
+/** A probe that reports any 200 whose body starts with `marker`. */
+function probe(
+  id: string,
+  paths: string[],
+  extra: Partial<PathProbeCheck> = {},
+): PathProbeCheck {
+  return {
+    ...meta(id),
+    paths,
+    method: "GET",
+    scanTier: "quick",
+    verify: (res) =>
+      res.status === 200 && res.body.startsWith("MARKER")
+        ? { evidence: `${res.url} starts with the marker` }
+        : null,
+    ...extra,
+  };
+}
+
+const manyPaths = (n: number, prefix = "/p") =>
+  Array.from({ length: n }, (_, i) => `${prefix}${i}`);
+
+/** Every request any runner sent in this file, to check the methods once. */
+const everyRequest: { method: string }[] = [];
+
+afterEach(() => {
+  hoisted.safeFetch.mockReset();
+  hoisted.samplePaths.length = 0;
+});
+
+describe("runPathProbes: the request budget", () => {
+  it("sends at most 25 pack requests on a quick scan and 150 on a deep one", async () => {
+    const checks = [probe("many", manyPaths(200))];
+    const fake = async (spec: { url: string }) => response(spec.url, 404);
+    const quick = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks,
+      fetch: fake,
+    });
+    const deep = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "deep",
+      baseline: null,
+      checks,
+      fetch: fake,
+    });
+    everyRequest.push(...quick.requests, ...deep.requests);
+    expect(PROBE_BUDGET).toEqual({ quick: 25, deep: 150 });
+    expect(quick.requests).toHaveLength(25);
+    expect(quick.stoppedBy).toBe("budget");
+    expect(deep.requests).toHaveLength(150);
+    expect(deep.stoppedBy).toBe("budget");
+  });
+
+  it("runs deep-tier probes only on a deep scan, after the quick ones", async () => {
+    const checks = [
+      probe("deep-one", ["/deep"], { scanTier: "deep" }),
+      probe("quick-one", ["/quick"]),
+    ];
+    const fake = async (spec: { url: string }) => response(spec.url, 404);
+    const quick = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks,
+      fetch: fake,
+    });
+    const deep = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "deep",
+      baseline: null,
+      checks,
+      fetch: fake,
+    });
+    everyRequest.push(...quick.requests, ...deep.requests);
+    expect(quick.requests.map((r) => r.url)).toEqual([`${ORIGIN}/quick`]);
+    expect(deep.requests.map((r) => r.url)).toEqual([
+      `${ORIGIN}/quick`,
+      `${ORIGIN}/deep`,
+    ]);
+  });
+
+  it("keeps three requests in flight and no more", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks: [probe("many", manyPaths(12))],
+      fetch: async (spec) => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise((r) => setTimeout(r, 1));
+        inFlight--;
+        return response(spec.url, 404);
+      },
+    });
+    everyRequest.push(...result.requests);
+    expect(peak).toBe(3);
+  });
+
+  it("sends one request for two checks that ask for the same thing, and both read it", async () => {
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks: [probe("a", ["/.env"]), probe("b", ["/.env"])],
+      fetch: async (spec) => response(spec.url, 200, "MARKER=1"),
+    });
+    everyRequest.push(...result.requests);
+    expect(result.requests).toHaveLength(1);
+    expect(result.findings.map((f) => f.title).sort()).toEqual([
+      "Sample a",
+      "Sample b",
+    ]);
+  });
+
+  it("resolves relative paths against the page's directory and drops other origins", async () => {
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/app/page`,
+      tier: "quick",
+      baseline: null,
+      checks: [
+        probe("paths", [
+          "config.json",
+          "/root.txt",
+          "//elsewhere.example.test/x",
+          "https://elsewhere.example.test/y",
+        ]),
+      ],
+      fetch: async (spec) => response(spec.url, 404),
+    });
+    everyRequest.push(...result.requests);
+    expect(result.requests.map((r) => r.url)).toEqual([
+      `${ORIGIN}/app/config.json`,
+      `${ORIGIN}/root.txt`,
+    ]);
+  });
+});
+
+describe("runPathProbes: what stops a run", () => {
+  it("stops at the first 429", async () => {
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "deep",
+      baseline: null,
+      checks: [probe("many", manyPaths(40))],
+      fetch: async (spec) =>
+        response(spec.url, spec.url.endsWith("/p0") ? 429 : 404),
+    });
+    everyRequest.push(...result.requests);
+    expect(result.stoppedBy).toBe("rate-limited");
+    // The two already in flight beside it finish; nothing new is sent.
+    expect(result.requests).toHaveLength(3);
+  });
+
+  it("stops at the first bot challenge", async () => {
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "deep",
+      baseline: null,
+      checks: [probe("many", manyPaths(40))],
+      fetch: async (spec) =>
+        spec.url.endsWith("/p1")
+          ? response(spec.url, 403, "<html>Just a moment...</html>", {
+              "content-type": "text/html",
+              "cf-mitigated": "challenge",
+            })
+          : response(spec.url, 404),
+    });
+    everyRequest.push(...result.requests);
+    expect(result.stoppedBy).toBe("challenge");
+    expect(result.requests.length).toBeLessThanOrEqual(4);
+  });
+
+  it("sends nothing when the baseline itself was a limit or a challenge", async () => {
+    const baseline = await readSoft404Baseline(`${ORIGIN}/`, async (u) =>
+      response(u, 429),
+    );
+    const fetch = vi.fn(async (spec: { url: string }) =>
+      response(spec.url, 404),
+    );
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline,
+      checks: [probe("one", ["/.env"])],
+      fetch,
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.stoppedBy).toBe("rate-limited");
+  });
+
+  it("sends nothing once the scan is cancelled, and stops when it is cancelled mid-run", async () => {
+    const before = new AbortController();
+    before.abort();
+    const none = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "deep",
+      baseline: null,
+      checks: [probe("many", manyPaths(40))],
+      signal: before.signal,
+      fetch: async (spec) => response(spec.url, 404),
+    });
+    expect(none.requests).toHaveLength(0);
+    expect(none.stoppedBy).toBe("cancelled");
+
+    const during = new AbortController();
+    const some = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "deep",
+      baseline: null,
+      checks: [probe("many", manyPaths(40))],
+      signal: during.signal,
+      fetch: async (spec, signal) => {
+        expect(signal).toBe(during.signal);
+        if (spec.url.endsWith("/p4")) during.abort();
+        return response(spec.url, 404);
+      },
+    });
+    everyRequest.push(...some.requests);
+    expect(some.stoppedBy).toBe("cancelled");
+    expect(some.requests.length).toBeLessThan(10);
+  });
+});
+
+describe("runPathProbes: the soft-404 baseline", () => {
+  const shell =
+    '<!doctype html><html><head><title>Acme</title><script src="/assets/app-1f2e3d.js"></script></head><body><div id="root"></div><p>Loading the Acme dashboard for you now.</p></body></html>';
+
+  it("never reports, or shows a check, an answer that matches the baseline", async () => {
+    const baseline = await readSoft404Baseline(`${ORIGIN}/`, async (u) =>
+      response(u, 200, shell, { "content-type": "text/html" }),
+    );
+    const verify = vi.fn(() => ({ evidence: "any 200" }));
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline,
+      checks: [probe("status-only", ["/.env"], { verify })],
+      fetch: async (spec) =>
+        response(spec.url, 200, shell, { "content-type": "text/html" }),
+    });
+    everyRequest.push(...result.requests);
+    expect(result.requests).toHaveLength(1);
+    expect(verify).not.toHaveBeenCalled();
+    expect(result.findings).toEqual([]);
+  });
+
+  it("hands a check the baseline answer beside the probe and reports a real file", async () => {
+    const baseline = await readSoft404Baseline(`${ORIGIN}/`, async (u) =>
+      response(u, 200, shell, { "content-type": "text/html" }),
+    );
+    let seen: ProbeResponse | null = null;
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline,
+      checks: [
+        probe("env", ["/.env"], {
+          verify: (res, notFound) => {
+            seen = notFound;
+            return res.body.startsWith("MARKER") ? { evidence: "file" } : null;
+          },
+        }),
+      ],
+      fetch: async (spec) => response(spec.url, 200, "MARKER=1\n"),
+    });
+    everyRequest.push(...result.requests);
+    expect(seen).not.toBeNull();
+    expect(seen!.body).toBe(shell);
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]!.title).toBe("Sample env");
+    expect(result.findings[0]!.detectionMethod).toBe("network-probe");
+  });
+
+  it("skips a check that throws and keeps the others", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks: [
+        probe("throws", ["/x"], {
+          verify: () => {
+            throw new Error("bad check");
+          },
+        }),
+        probe("works", ["/x"]),
+      ],
+      fetch: async (spec) => response(spec.url, 200, "MARKER"),
+    });
+    everyRequest.push(...result.requests);
+    expect(result.findings.map((f) => f.title)).toEqual(["Sample works"]);
+    expect(errors).toHaveBeenCalled();
+    errors.mockRestore();
+  });
+});
+
+describe("Range and the methods that leave", () => {
+  it("sends a declared byte range as a Range header and reads only that much", async () => {
+    const zip = new Uint8Array([
+      0x50, 0x4b, 0x03, 0x04, 0xff, 0xfe, 0x00, 0x01,
+    ]);
+    hoisted.safeFetch.mockImplementation(async () => new Response(zip));
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks: [
+        probe("zip", ["/backup.zip"], {
+          range: { start: 0, end: 3 },
+          verify: (res) =>
+            res.bytes.length === 4 &&
+            res.bytes[0] === 0x50 &&
+            res.bytes[1] === 0x4b &&
+            res.bytes[2] === 0x03 &&
+            res.bytes[3] === 0x04
+              ? { evidence: "ZIP local file header" }
+              : null,
+        }),
+      ],
+    });
+    everyRequest.push(...result.requests);
+    expect(result.requests[0]!.range).toBe("bytes=0-3");
+    const [url, init] = hoisted.safeFetch.mock.calls[0]!;
+    expect(url).toBe(`${ORIGIN}/backup.zip`);
+    expect((init as RequestInit).method).toBe("GET");
+    expect((init as RequestInit).body).toBeUndefined();
+    const headers = new Headers((init as RequestInit).headers);
+    expect(headers.get("range")).toBe("bytes=0-3");
+    expect(headers.get("user-agent")).toMatch(/VulnRadar/);
+    expect(result.findings).toHaveLength(1);
+  });
+
+  it("sends HEAD without reading a body", async () => {
+    const cancel = vi.fn(async () => {});
+    hoisted.safeFetch.mockResolvedValue({
+      url: `${ORIGIN}/x`,
+      status: 200,
+      headers: new Headers(),
+      body: { cancel },
+    });
+    const res = await safeProbeFetch(
+      { method: "HEAD", url: `${ORIGIN}/x` },
+      new AbortController().signal,
+    );
+    expect(res.body).toBe("");
+    expect(cancel).toHaveBeenCalled();
+    expect((hoisted.safeFetch.mock.calls[0]![1] as RequestInit).method).toBe(
+      "HEAD",
+    );
+  });
+
+  it("never sends a write method, even when a pack declares one", async () => {
+    const fetch = vi.fn(async (spec: { url: string }) =>
+      response(spec.url, 404),
+    );
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks: [
+        probe("post", ["/a"], { method: "POST" as unknown as "GET" }),
+        probe("get", ["/b"]),
+      ],
+      fetch,
+    });
+    everyRequest.push(...result.requests);
+    expect(result.requests.map((r) => r.url)).toEqual([`${ORIGIN}/b`]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("logged nothing but GET and HEAD across every run in this file", () => {
+    expect(everyRequest.length).toBeGreaterThan(0);
+    expect(
+      everyRequest.filter((r) => r.method !== "GET" && r.method !== "HEAD"),
+    ).toEqual([]);
+  });
+});
+
+describe("readProbeResponse", () => {
+  it("keeps the bytes undecoded and bounded", async () => {
+    const raw = new Uint8Array([
+      0x00, 0x00, 0x00, 0x01, 0x42, 0x75, 0x64, 0x31, 0xff, 0xfe,
+    ]);
+    const res = await readProbeResponse(
+      new Response(raw),
+      `${ORIGIN}/.DS_Store`,
+      8,
+    );
+    expect([...res.bytes]).toEqual([0, 0, 0, 1, 0x42, 0x75, 0x64, 0x31]);
+    expect(res.body.startsWith("\x00\x00\x00\x01Bud1")).toBe(true);
+  });
+
+  it("reads an answer with no body as empty", async () => {
+    const res = await readProbeResponse(
+      new Response(null, { status: 204 }),
+      `${ORIGIN}/x`,
+      10,
+    );
+    expect(res.body).toBe("");
+    expect(res.bytes.length).toBe(0);
+  });
+});
+
+describe("runReferencedChecks", () => {
+  function referenced(
+    extra: Partial<ReferencedResourceCheck> = {},
+  ): ReferencedResourceCheck {
+    return {
+      ...meta("bucket"),
+      hosts: ["s3.amazonaws.com"],
+      method: "GET",
+      extract: (page) =>
+        [...page.body.matchAll(/https?:\/\/[^"'\s<]+/g)].map((m) => m[0]),
+      verify: (res) =>
+        res.body.includes("<ListBucketResult")
+          ? { evidence: "bucket lists its keys" }
+          : null,
+      ...extra,
+    };
+  }
+
+  const page = (urls: string[]) =>
+    buildPageContext(
+      `${ORIGIN}/`,
+      new Headers({ "content-type": "text/html" }),
+      `<html><body>${urls.map((u) => `<img src="${u}">`).join("")}</body></html>`,
+    );
+
+  it("fetches only the named storage hosts, at most five URLs, confined to that host", async () => {
+    const fetch = vi.fn(async (spec: { url: string }) =>
+      response(spec.url, 200, "<ListBucketResult>"),
+    );
+    const urls = [
+      "https://evil.example.test/a.png",
+      "https://s3.amazonaws.com.evil.example.test/b.png",
+      ...Array.from(
+        { length: 7 },
+        (_, i) => `https://bucket${i}.s3.amazonaws.com/x.png`,
+      ),
+    ];
+    const result = await runReferencedChecks({
+      page: page(urls),
+      checks: [referenced()],
+      fetch,
+    });
+    everyRequest.push(...result.requests);
+    expect(result.requests).toHaveLength(5);
+    for (const [spec] of fetch.mock.calls) {
+      const host = new URL(spec.url).hostname;
+      expect(host.endsWith(".s3.amazonaws.com")).toBe(true);
+      expect(
+        (spec as { allowedHostnames?: string[] }).allowedHostnames,
+      ).toEqual([host]);
+    }
+    expect(result.stoppedBy).toBe("budget");
+    expect(result.findings).toHaveLength(5);
+  });
+
+  it("ignores a check that names no real host", async () => {
+    const fetch = vi.fn(async (spec: { url: string }) =>
+      response(spec.url, 200),
+    );
+    await runReferencedChecks({
+      page: page(["https://anything.example.test/x"]),
+      checks: [referenced({ hosts: ["", "test"] })],
+      fetch,
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("DNS packs", () => {
+  const records: DnsRecords = {
+    hostname: "shop.example.test",
+    resolvedAt: "2026-12-14T00:00:00.000Z",
+    a: [],
+    aaaa: [],
+    cname: ["shop.platform.example.net"],
+    mx: [{ priority: 10, exchange: "mx.mail.example.org" }],
+    ns: ["ns1.dns.example.com"],
+    txt: ["v=spf1 -all"],
+    caa: [],
+    soa: null,
+  };
+
+  function lookupFrom(table: Record<string, unknown>) {
+    const calls: string[] = [];
+    const lookup = (async (name: string, type: string) => {
+      calls.push(`${type} ${name}`);
+      const key = `${type} ${name}`;
+      if (!(key in table))
+        throw Object.assign(new Error("nx"), { code: "ENOTFOUND" });
+      return table[key];
+    }) as Parameters<typeof packResolver>[2];
+    return { lookup, calls };
+  }
+
+  it("walks the CNAME chain from the record already held, and stops on a loop", async () => {
+    const { lookup, calls } = lookupFrom({
+      "cname shop.platform.example.net": ["edge.cdn.example.net"],
+      "cname edge.cdn.example.net": ["shop.platform.example.net"],
+    });
+    expect(await readCnameChain(records, lookup)).toEqual([
+      "shop.platform.example.net",
+      "edge.cdn.example.net",
+    ]);
+    expect(calls).not.toContain("cname shop.example.test");
+  });
+
+  it("answers the scanned host from its records without a lookup", async () => {
+    const { lookup, calls } = lookupFrom({});
+    const resolve = packResolver(records, [], lookup);
+    expect(await resolve("SHOP.example.test.", "txt")).toEqual({
+      records: ["v=spf1 -all"],
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("resolves only names the scan reached, within a budget of ten", async () => {
+    const table: Record<string, unknown> = {};
+    for (let i = 0; i < 12; i++)
+      table[`txt s${i}._domainkey.example.test`] = [`k=${i}`];
+    table["a edge.cdn.example.net"] = ["192.0.2.9"];
+    const { lookup, calls } = lookupFrom(table);
+    const resolve = packResolver(records, ["edge.cdn.example.net"], lookup);
+
+    expect(await resolve("victim.example.org", "a")).toEqual({
+      error: "failed",
+    });
+    expect(await resolve("edge.cdn.example.net", "a")).toEqual({
+      records: ["192.0.2.9"],
+    });
+    expect(await resolve("edge.cdn.example.net", "a")).toEqual({
+      records: ["192.0.2.9"],
+    });
+    expect(await resolve("missing.example.test", "a")).toEqual({
+      error: "ENOTFOUND",
+    });
+    const answers = [];
+    for (let i = 0; i < 12; i++)
+      answers.push(await resolve(`s${i}._domainkey.example.test`, "txt"));
+    expect(answers.filter((a) => "records" in a)).toHaveLength(8);
+    expect(answers.slice(8)).toEqual(Array(4).fill({ error: "budget" }));
+    expect(calls).toHaveLength(10);
+    expect(calls).not.toContain("a victim.example.org");
+  });
+
+  it("does nothing, and fetches nothing, when no pack has a DNS check", async () => {
+    const { lookup, calls } = lookupFrom({});
+    const mainResponse = vi.fn(async () => null);
+    const empty: CheckPack = {
+      pageChecks: [],
+      tlsChecks: [],
+      dnsChecks: [],
+      pathProbes: [],
+      referenced: [],
+    };
+    expect(
+      await runDnsPacks({
+        records,
+        url: "https://shop.example.test/",
+        mainResponse,
+        packs: [empty],
+        lookup,
+      }),
+    ).toEqual([]);
+    expect(calls).toEqual([]);
+    expect(mainResponse).not.toHaveBeenCalled();
+  });
+
+  it("hands each check the chain and the main response cut to 64 KB, and skips one that throws", async () => {
+    const { lookup } = lookupFrom({
+      "cname shop.platform.example.net": [],
+    });
+    let seen: DnsPackContext | null = null;
+    const takeover: DnsPackCheck = {
+      ...meta("takeover"),
+      run: async (ctx) => {
+        seen = ctx;
+        return ctx.mainResponse?.body.includes("NoSuchBucket")
+          ? {
+              evidence: `${ctx.cnameChain.join(" -> ")} names a missing bucket`,
+            }
+          : null;
+      },
+    };
+    const broken: DnsPackCheck = {
+      ...meta("broken"),
+      run: async () => {
+        throw new Error("bad check");
+      },
+    };
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const findings = await runDnsPacks({
+      records,
+      url: "https://shop.example.test/",
+      mainResponse: async () => ({
+        status: 404,
+        headers: new Headers(),
+        body: "NoSuchBucket " + "x".repeat(100_000),
+      }),
+      packs: [
+        {
+          pageChecks: [],
+          tlsChecks: [],
+          dnsChecks: [broken, takeover],
+          pathProbes: [],
+          referenced: [],
+        },
+      ],
+      lookup,
+    });
+    errors.mockRestore();
+    expect(seen!.cnameChain).toEqual(["shop.platform.example.net"]);
+    expect(seen!.mainResponse!.body.length).toBe(65_536);
+    expect(findings.map((f) => f.title)).toEqual(["Sample takeover"]);
+    expect(findings[0]!.detectionMethod).toBe("dns-record");
+  });
+});
+
+describe("the live-fetch branch runs pack probes in the host half only", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 404 })),
+    );
+    hoisted.safeFetch.mockImplementation(
+      async () => new Response("", { status: 404 }),
+    );
+    hoisted.samplePaths.push(
+      probe("quick-sample", ["/quick-probe"]),
+      probe("deep-sample", ["/deep-probe"], { scanTier: "deep" }),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const packUrls = () =>
+    hoisted.safeFetch.mock.calls
+      .map(([url]) => String(url))
+      .filter((u) => u.includes("-probe"));
+
+  it("runs the quick tier on a single-URL scan", async () => {
+    await checkLiveFetch(`${ORIGIN}/`, "all");
+    expect(packUrls()).toEqual([`${ORIGIN}/quick-probe`]);
+  });
+
+  it("runs both tiers once in a crawl's host half", async () => {
+    await checkLiveFetch(`${ORIGIN}/`, "host");
+    expect(packUrls().sort()).toEqual([
+      `${ORIGIN}/deep-probe`,
+      `${ORIGIN}/quick-probe`,
+    ]);
+  });
+
+  it("runs none of them in a crawl's per-page half", async () => {
+    await checkLiveFetch(`${ORIGIN}/a/page`, "page");
+    expect(packUrls()).toEqual([]);
+  });
+
+  it("reads the soft-404 baseline once, through the pinned fetch the exposed-file table uses", async () => {
+    await checkLiveFetch(`${ORIGIN}/`, "host");
+    const pinnedUrls = vi
+      .mocked(fetch)
+      .mock.calls.map(([u]) => new URL(String(u)).pathname);
+    const random = pinnedUrls.filter((p) => /^\/[0-9a-f]{16}$/.test(p));
+    expect(random).toHaveLength(1);
+  });
+});

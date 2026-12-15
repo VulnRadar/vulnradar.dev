@@ -206,7 +206,7 @@ describe("target-controlled bodies are read up to a cap", () => {
 
     const started = Date.now();
     // "host" is the half that holds checkRobotsTxt, checkSecurityTxt and
-    // checkExposedFiles; the page half is covered on its own below.
+    // runExposedFileTable; the page half is covered on its own below.
     const result = await settleWithin(
       checkLiveFetch("https://example.com/", "host"),
       4000,
