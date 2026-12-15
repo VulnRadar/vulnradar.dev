@@ -67,6 +67,7 @@ scripts/
 │   ├── compile-checks-knowledge.mjs  # -> lib/config/check-stats.generated.ts
 │   │                                 #    and lib/seo/check-page-ids.generated.ts
 │   │                                 #    and lib/seo/checks-last-modified.generated.json
+│   ├── pack-checks.mjs            # Check ids and sources read from lib/scanner/packs/*.ts (no TypeScript run)
 │   ├── compile-legal-knowledge.mjs
 │   ├── compile-features-knowledge.mjs  # the routes under app/ -> features-knowledge.md
 │   └── compile-knowledge-index.mjs     # BM25 index over the above -> knowledge-index.json
