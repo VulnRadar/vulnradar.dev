@@ -170,3 +170,15 @@ b3e7f0854d893c9954021b7aa56b284c4175f598:app/docs/quickstart/page.tsx:curl-auth-
 # The golden replay test builds a fake key row (vr_live_ab12cdef), far shorter
 # than a real key.
 f2b42b69a1f1001c4670c6a9d3ae5c744b6e03e1:tests/scripts/ci/golden-replay.test.ts:generic-api-key:202
+
+# The retired /docs/setup page printed an example API_KEY_ENCRYPTION_KEY
+# (324ee019...) in February 2026. The owner confirmed on 2026-12-14 that no
+# environment ever used it; it is an example, not a key.
+fd1c8be20d653ff2f4eaf3d4c9966cacf4ab025e:app/docs/setup/page.tsx:vulnradar-hex-secret:485
+fd1c8be20d653ff2f4eaf3d4c9966cacf4ab025e:app/docs/setup/page.tsx:generic-api-key:485
+8999a67f72266340e77a896e90ad13015940ca7a:app/docs/setup/page.tsx:vulnradar-hex-secret:443
+8999a67f72266340e77a896e90ad13015940ca7a:app/docs/setup/page.tsx:generic-api-key:443
+56e0d74f01e4bdc85dd26979b630f6859e765de9:app/docs/setup/page.tsx:vulnradar-hex-secret:485
+56e0d74f01e4bdc85dd26979b630f6859e765de9:app/docs/setup/page.tsx:generic-api-key:485
+7f6b3d1878893a304c961bd1b1e5237957fd0ff5:app/docs/setup/page.tsx:vulnradar-hex-secret:443
+7f6b3d1878893a304c961bd1b1e5237957fd0ff5:app/docs/setup/page.tsx:generic-api-key:443
