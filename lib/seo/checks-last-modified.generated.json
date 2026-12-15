@@ -32,16 +32,16 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "fcb75ab7dae139be",
-    "lastModified": "2026-12-09"
+    "hash": "a5f4b2866b14eb26",
+    "lastModified": "2026-12-14"
   },
   "/checks/category/active-probes": {
     "hash": "97dff0c4fbedc33b",
     "lastModified": "2026-12-09"
   },
   "/checks/category/api": {
-    "hash": "210ec2c7c02ee342",
-    "lastModified": "2026-12-09"
+    "hash": "a1fc85654f124cd1",
+    "lastModified": "2026-12-14"
   },
   "/checks/category/client-side": {
     "hash": "9a8a2eec7f7fe388",
@@ -56,8 +56,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks/category/content": {
-    "hash": "1f4ecd76e9901f89",
-    "lastModified": "2026-12-12"
+    "hash": "ae766e238422d1b4",
+    "lastModified": "2026-12-14"
   },
   "/checks/category/cookies": {
     "hash": "73fd115827de9278",
@@ -72,8 +72,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks/category/headers": {
-    "hash": "0303392309b51206",
-    "lastModified": "2026-12-09"
+    "hash": "fff66056180a3353",
+    "lastModified": "2026-12-14"
   },
   "/checks/category/host-validation": {
     "hash": "5bcc5d008bb190ad",
@@ -88,8 +88,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks/category/secrets-extended": {
-    "hash": "e43d0a51c6d9092a",
-    "lastModified": "2026-12-09"
+    "hash": "d31ed94da4f9d5b7",
+    "lastModified": "2026-12-14"
   },
   "/checks/category/ssl": {
     "hash": "705761d386b25166",
@@ -912,8 +912,8 @@
     "lastModified": "2026-12-09"
   },
   "cors-origin-reflection": {
-    "hash": "c8bf811de3cf7056",
-    "lastModified": "2026-12-09"
+    "hash": "b572d0a8d676a406",
+    "lastModified": "2026-12-14"
   },
   "cors-wildcard": {
     "hash": "f98c90f2d6b13499",
@@ -1508,8 +1508,8 @@
     "lastModified": "2026-12-09"
   },
   "firebase-config-exposed": {
-    "hash": "c165a1ae987532d2",
-    "lastModified": "2026-12-09"
+    "hash": "d5722187c074f90f",
+    "lastModified": "2026-12-14"
   },
   "flask-debug-page-exposure": {
     "hash": "a5991f2cbe51c7c1",
@@ -1568,8 +1568,8 @@
     "lastModified": "2026-12-09"
   },
   "google-api-key-exposed": {
-    "hash": "b3430e7496c1cbe4",
-    "lastModified": "2026-12-09"
+    "hash": "66ab5bfc09935e19",
+    "lastModified": "2026-12-14"
   },
   "grafana-version-exposure": {
     "hash": "30387aa21e7149aa",
@@ -1708,8 +1708,8 @@
     "lastModified": "2026-12-09"
   },
   "internal-ip-exposed": {
-    "hash": "1da5050f8aa944eb",
-    "lastModified": "2026-12-12"
+    "hash": "95df0cfbfad87e54",
+    "lastModified": "2026-12-14"
   },
   "jenkins-version-exposure": {
     "hash": "6eebb0a2e560a927",
@@ -2140,8 +2140,8 @@
     "lastModified": "2026-12-09"
   },
   "rate-limiting": {
-    "hash": "9b7342d3fb160a76",
-    "lastModified": "2026-12-09"
+    "hash": "810870112411ad31",
+    "lastModified": "2026-12-14"
   },
   "ratelimit-policy-missing": {
     "hash": "946f824a80032018",
@@ -2252,8 +2252,8 @@
     "lastModified": "2026-12-09"
   },
   "secret-firebase-api-key-public": {
-    "hash": "bc720e61f53be0bd",
-    "lastModified": "2026-12-09"
+    "hash": "e63a443d32394724",
+    "lastModified": "2026-12-14"
   },
   "secret-generic-high-entropy-value": {
     "hash": "b9cad9e5731401e2",
@@ -2492,8 +2492,8 @@
     "lastModified": "2026-12-09"
   },
   "service-worker-scope": {
-    "hash": "4add763e341e2d5e",
-    "lastModified": "2026-12-09"
+    "hash": "209ae062afec0990",
+    "lastModified": "2026-12-14"
   },
   "session-replay-unmasked-sensitive-field": {
     "hash": "859cd1066e6e2836",

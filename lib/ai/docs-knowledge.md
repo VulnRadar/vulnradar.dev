@@ -4732,6 +4732,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 - **Pull request process** (`#pull-requests`)
 - **Project structure** (`#structure`)
 - **Adding a new API route** (`#adding-an-api-route`)
+- **Adding a check** (`#adding-a-check`)
 - **Adding a docs page** (`#adding-a-docs-page`)
 - **Common pitfalls** (`#pitfalls`)
 - **Debugging** (`#debugging`)
@@ -4741,6 +4742,9 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 ### Callouts
 > **WARNING: Node 22 is required, not just recommended**
 > The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally. Building from source also needs a platform Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or musl), macOS, or Windows on x64 or arm64. Anywhere else the build stops with an error that names the --webpack flag.
+
+> **INFO: Active probes are a different kind**
+> Everything above is passive: it reads responses the scan already has, or a path from the pack probe list fetched with GET or HEAD. An active probe sends its own payload to the target (a canary in a form field, a crafted parameter), so it is opt-in, files its findings under the active-probes category and runs only when a scan asks for it by name, on a target whose domain the user has verified. A pack check can never use that category. A new probe goes in lib/scanner/active-probes/, follows the contract at the top of its shared.ts, is listed in lib/scanner/active-probe-catalog.ts and is proposed in an issue before it is written, because it is the only kind of check that puts a request on somebody else's site that the user did not make.
 
 ### Tables
 **Table: Every npm script and what it does**
@@ -4821,6 +4825,15 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 | Only our own pages | app/api/internal/<resource>/route.ts | Nothing, unless it must work without a session (INTERNAL_ANONYMOUS) or during maintenance (INTERNAL_MAINTENANCE). Not documented as an API, and free to change. |
 | Somebody else's configuration holds the URL | app/api/v3/<path>/route.ts, or app/api/<path>/route.ts for an unversioned one | A PERMALINKS row and a FROZEN entry. It never moves, so this needs the owner's say before it is written. |
 
+**Table: The four evidence classes in lib/scanner/evidence-class.ts**
+
+| Class | Use it when the scanner |
+|---|---|
+| proof | retrieved the problem itself: a Git ref file, a credential in a provider's own prefixed format, a redirect to its own canary. |
+| observed | read a fact straight off the response or a record: a header, a cookie attribute, a TLS parameter, a DNS record. |
+| inferred | matched a pattern that usually means the problem but can match harmless code, such as a regular expression over HTML or script. |
+| heuristic | has a weak signal. Prefer not to ship these. |
+
 **Table: Symptoms of a local run, what causes them and what to do**
 
 | Symptom | Likely cause | Fix |
@@ -4854,8 +4867,14 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 - Run what CI runs on every push, in this order, before you push:
 - The last two lines are the generated-knowledge check: the assistant answers from the docs, the changelog and the check catalogue, so a change to any of them has to arrive with the regenerated files. The jobs below are all of CI. Node comes from .nvmrc in every job that needs it, the same patch the published image is built on.
 - Besides CI, version tags publish the image to GHCR, pull requests get labels, Dependabot pull requests auto-merge patch only, and a stale bot and a registry cleanup run on a schedule. All of it is under .github/workflows/.
-- Deeper tour: see the Architecture page. Adding a detection check? How a check is registered and run is under Architecture, Scanner Engine .
+- Deeper tour: see the Architecture page. Adding a detection check? The steps are in Adding a check , and how a check is registered and run is under Architecture, Scanner Engine .
 - Every route lives in one of three places, and the first question is who will call it. The Architecture page explains the spaces; this is the part you do.
+- A passive check reads what a scan already fetched and says what it proves. It is declared in one file, with its metadata beside its detection, and it does not merge without a case that fires it and a case that must leave it quiet.
+- Choose the class by what the evidence is, not by how sure you feel. A check cannot set a confidence outside its class's range, and a check that can only guess from a body pattern is inferred however clean the pattern looks. The class also decides how the finding is presented, so claiming proof for a guess is the mistake a reviewer looks for first.
+- The first runs every check over every stored case, and the second is the coverage rule. When a case is missing, it prints one line per check:
+- It names only the half that is missing. Do not add your id to legacy-uncovered.json: that list holds the checks that predate the rule, and it only shrinks. If your check fires on a look-alike you wrote, fix the check. Only an existing check with a false positive goes in known-fp.json, with a note saying why the finding is wrong, and an entry that stops firing fails until it is removed.
+- Everything above is passive: it reads responses the scan already has, or a path from the pack probe list fetched with GET or HEAD. An active probe sends its own payload to the target (a canary in a form field, a crafted parameter), so it is opt-in, files its findings under the active-probes category and runs only when a scan asks for it by name, on a target whose domain the user has verified. A pack check can never use that category.
+- A new probe goes in lib/scanner/active-probes/, follows the contract at the top of its shared.ts, is listed in lib/scanner/active-probe-catalog.ts and is proposed in an issue before it is written, because it is the only kind of check that puts a request on somebody else's site that the user did not make.
 - VulnRadar is GPL-3.0 open source and welcomes contributions: bug fixes, new checks, documentation, SDKs, and translations .
 
 ### Code examples

@@ -7551,6 +7551,43 @@ const CHANGELOG: Release[] = [
         desc: "The Assets page, with its filters, counts, empty states, table and error screen, is now translated, and its times and dates follow your language. The brand kit stays in English, like the docs, because it is a reference for press and partners.",
         category: "improved",
       },
+      {
+        icon: Package,
+        label: "Check packs",
+        desc: "New scanner checks can now be added in one file per group of checks, with their write-up, evidence class and rating tier next to the detection. Each one gets its own /checks page and counts in the check total. TLS checks run on the handshake the scan already makes, with no extra connection.",
+        category: "engine",
+      },
+      {
+        icon: Filter,
+        label: "Path checks ignore pages that answer every address",
+        desc: "A site that answers any address with its app or its own error page could make the scanner report files like .env that were never there. Each scan now asks the site for a random address first and ignores any probe answer that looks the same.",
+        category: "engine",
+      },
+      {
+        icon: Timer,
+        label: "Politer file probes",
+        desc: "File and path checks added through check packs send at most 25 requests on a quick scan and 150 on a deep scan, three at a time, and stop as soon as the site rate-limits the scan or shows a bot challenge, or the scan is cancelled. They only ever read, never send data or a write request.",
+        category: "engine",
+      },
+      {
+        icon: Bug,
+        label: "Fewer false alarms on look-alike pages",
+        desc: "Twenty-four checks stopped firing on pages that only resemble a problem: a stack trace quoted in an article, a Firebase or Maps browser key, a documentation placeholder key, a router help page, a login form or not-found page under an admin path, a font served with a wildcard origin, and a CSP that relies on a nonce with strict-dynamic.",
+        category: "engine",
+      },
+      {
+        icon: Gauge,
+        label:
+          "Checks that cannot be proven from one response now report as info",
+        desc: "Missing rate-limit headers, a single allowed CORS origin with credentials, a root service worker and the public Firebase web config are now informational notes and weigh less in the grade.",
+        category: "engine",
+      },
+      {
+        icon: BookOpen,
+        label: "Contributor guide for adding a check",
+        desc: "The contributing guide now walks through adding a detection check: choose a pack, declare the evidence class, add a true-positive and a look-alike case, run the corpus, and what happens when a case is missing. It also explains how opt-in active probes differ.",
+        category: "changed",
+      },
     ],
   },
   {
