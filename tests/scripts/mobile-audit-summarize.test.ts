@@ -140,6 +140,11 @@ describe("toMarkdown", () => {
     const md = toMarkdown(reduce([page({ requested: "/a|b" })], budgets));
     expect(md).toContain("/a\\|b");
   });
+
+  it("does not let a backslash before a pipe undo the escape", () => {
+    const md = toMarkdown(reduce([page({ requested: "/a\\|b" })], budgets));
+    expect(md).toContain("/a\\\\\\|b");
+  });
 });
 
 describe("budgets.json", () => {

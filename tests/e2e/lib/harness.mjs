@@ -3,16 +3,20 @@
  * a seeded account in a theme and a language, collecting CSP violations,
  * waiting for the page to settle, and reaching a route list's state.
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect } from "@playwright/test";
 
 export const ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 export const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-// Outside the checkout, so a run leaves nothing for git to see.
-export const OUTPUT_DIR =
-  process.env.E2E_OUTPUT_DIR ?? path.join(tmpdir(), "vulnradar-e2e");
+// Outside the checkout, so a run leaves nothing for git to see. A fixed name in
+// the shared temp folder could be created first by another account, and the
+// seed file holds session tokens, so a local run gets its own private folder;
+// the workers Playwright starts later inherit it through the environment.
+export const OUTPUT_DIR = (process.env.E2E_OUTPUT_DIR ??= mkdtempSync(
+  path.join(tmpdir(), "vulnradar-e2e-"),
+));
 export const SEED_FILE = path.join(OUTPUT_DIR, "seed.json");
 export const ROUTES_DIR = path.join(ROOT, "tests", "e2e", "routes");
 

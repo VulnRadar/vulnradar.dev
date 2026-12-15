@@ -79,7 +79,7 @@ const cell = (c) =>
   typeof c.limit === "number"
     ? `${c.value} / ${c.limit}`
     : String(c.value ?? "");
-const esc = (s) => String(s).replace(/\|/g, "\\|");
+const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 
 export function toMarkdown({ rows, failures, notes, ok }) {
   const failed = new Set(failures.map((f) => `${f.page}@${f.vp}`));

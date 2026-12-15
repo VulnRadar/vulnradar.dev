@@ -135,7 +135,7 @@ function constantString(expr: string): string | null {
 
 /** The right-hand sides `name` is assigned in `script`, one statement each. */
 function assignmentsOf(script: string, name: string): string[] {
-  const escaped = name.replace(/\$/g, "\\$");
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return Array.from(
     script.matchAll(
       new RegExp(`(?<![\\w$.])${escaped}\\s*=(?![=>])([^;\\n]{0,200})`, "g"),
