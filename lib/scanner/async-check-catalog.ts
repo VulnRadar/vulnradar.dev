@@ -354,7 +354,7 @@ export const ASYNC_CHECKS = {
     "email",
   ),
 
-  // Exposed-file / exposed-panel probes (checkExposedFiles)
+  // Exposed-file / exposed-panel probes (runExposedFileTable in exposed-files.ts)
   gitRepositoryConfigExposed: def(
     "Git Repository Config Exposed",
     "critical",
