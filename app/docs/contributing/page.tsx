@@ -997,6 +997,7 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
         </ol>
         <CodeBlock
           language="bash"
+          shell="host"
           code={`npx vitest run tests/lib/scanner/corpus tests/repo/check-fixture-coverage.test.ts`}
         />
         <p>
