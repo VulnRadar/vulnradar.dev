@@ -358,6 +358,15 @@ describe("Adding a check", () => {
     expect(adding).toContain("lib/scanner/packs/");
     expect(adding).toContain("lib/scanner/packs/types.ts");
     expect(adding).toContain("lib/scanner/packs/index.ts");
+    for (const file of ["types.ts", "index.ts"]) {
+      expect(existsSync(path.join(ROOT, "lib/scanner/packs", file)), file).toBe(
+        true,
+      );
+    }
+    const types = readFileSync(
+      path.join(ROOT, "lib/scanner/packs/types.ts"),
+      "utf8",
+    );
     for (const list of [
       "pageChecks",
       "tlsChecks",
@@ -366,6 +375,7 @@ describe("Adding a check", () => {
       "referenced",
     ]) {
       expect(adding, list).toContain(list);
+      expect(types, list).toMatch(new RegExp(`\\b${list}\\??:`));
     }
   });
 
