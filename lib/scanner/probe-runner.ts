@@ -342,11 +342,16 @@ export async function runPathProbes(
     fetch: fetchProbe = safeProbeFetch,
   } = options;
   let origin: string;
+  let hostnames: string[];
   try {
     const page = new URL(scannedUrl);
     if (page.protocol !== "http:" && page.protocol !== "https:")
       return { findings: [], requests: [] };
     origin = page.origin;
+    // The exposed-file table's redirect rule: the host and its www twin. An
+    // answer from anywhere else says nothing about this origin's files.
+    const host = page.hostname.toLowerCase();
+    hostnames = [host, host.startsWith("www.") ? host.slice(4) : `www.${host}`];
   } catch {
     return { findings: [], requests: [] };
   }
@@ -383,6 +388,7 @@ export async function runPathProbes(
             method: check.method,
             url: url.href,
             ...(check.range ? { range: check.range } : {}),
+            allowedHostnames: hostnames,
           },
           checks: [check],
         });
@@ -682,9 +688,11 @@ export async function runDnsPacks(
     readCnameChain(records, lookup),
     mainResponse().catch(() => null),
   ]);
-  const response = main
-    ? { ...main, body: main.body.slice(0, DNS_MAIN_RESPONSE_CHARS) }
-    : null;
+  // A limit or a challenge page is the edge's answer, not the site's.
+  const response =
+    main && !stopReasonOf(main)
+      ? { ...main, body: main.body.slice(0, DNS_MAIN_RESPONSE_CHARS) }
+      : null;
 
   const findings: Vulnerability[] = [];
   await Promise.all(

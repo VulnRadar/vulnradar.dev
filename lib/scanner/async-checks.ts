@@ -2507,6 +2507,13 @@ export async function checkZoneTransfer(
 // ── DNS Security (orchestrator: runs all sub-checks in parallel) ───────────
 
 /**
+ * Ceiling for the packs' DNS checks, which run after the established
+ * sub-checks inside the same memo: a slow pack costs its own findings, never
+ * the branch's.
+ */
+const DNS_PACK_BUDGET_MS = 4000;
+
+/**
  * Enters the per-scan DNS memo (lib/scanner/dns-memo.ts) for the duration of
  * this one fan-out, so the 28 sub-checks below, checks/dns.ts's three, and
  * the full record-set fetch at the end all share one resolution per record
@@ -2519,13 +2526,6 @@ export async function checkZoneTransfer(
  * DKIM, DMARC, MX and the zone wildcard; it defaults to `domain` so a caller
  * that already has the apex does not have to say so twice.
  */
-/**
- * Ceiling for the packs' DNS checks, which run after the established
- * sub-checks inside the same memo: a slow pack costs its own findings, never
- * the branch's.
- */
-const DNS_PACK_BUDGET_MS = 4000;
-
 export function checkDNSSecurity(
   domain: string,
   url: string,
@@ -4724,8 +4724,6 @@ function buildBranches(
         isPlatformSubdomain(hostname)
           ? Promise.resolve([])
           : Promise.allSettled([
-              // A site behind a bot challenge has no main response worth
-              // reading; the DNS checks still describe the real site.
               checkDNSSecurity(
                 hostname,
                 url,

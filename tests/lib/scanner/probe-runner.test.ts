@@ -248,6 +248,24 @@ describe("runPathProbes: the request budget", () => {
   });
 });
 
+describe("runPathProbes: redirects", () => {
+  it("holds every probe to the scanned host and its www twin", async () => {
+    const seen: (string[] | undefined)[] = [];
+    const result = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "quick",
+      baseline: null,
+      checks: [probe("one", ["/.env"])],
+      fetch: async (spec) => {
+        seen.push(spec.allowedHostnames);
+        return response(spec.url, 404);
+      },
+    });
+    everyRequest.push(...result.requests);
+    expect(seen).toEqual([["app.example.test", "www.app.example.test"]]);
+  });
+});
+
 describe("runPathProbes: what stops a run", () => {
   it("stops at the first 429", async () => {
     const result = await runPathProbes({
@@ -679,6 +697,39 @@ describe("DNS packs", () => {
     ).toEqual([]);
     expect(calls).toEqual([]);
     expect(mainResponse).not.toHaveBeenCalled();
+  });
+
+  it("hands a check no main response when the site answered with a challenge", async () => {
+    const { lookup } = lookupFrom({ "cname shop.platform.example.net": [] });
+    let seen: DnsPackContext | null = null;
+    await runDnsPacks({
+      records,
+      url: "https://shop.example.test/",
+      mainResponse: async () => ({
+        status: 403,
+        headers: new Headers({ "cf-mitigated": "challenge" }),
+        body: "<html>Just a moment...</html>",
+      }),
+      packs: [
+        {
+          pageChecks: [],
+          tlsChecks: [],
+          dnsChecks: [
+            {
+              ...meta("takeover"),
+              run: async (ctx) => {
+                seen = ctx;
+                return null;
+              },
+            },
+          ],
+          pathProbes: [],
+          referenced: [],
+        },
+      ],
+      lookup,
+    });
+    expect(seen!.mainResponse).toBeNull();
   });
 
   it("hands each check the chain and the main response cut to 64 KB, and skips one that throws", async () => {
