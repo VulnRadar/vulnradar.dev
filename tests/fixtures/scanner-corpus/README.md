@@ -26,7 +26,8 @@ tests/fixtures/scanner-corpus/<group>/<case>/
 ```
 
 Groups are by family (`secrets`, `code`, `pages`, `forms`, `headers`,
-`frameworks`, `disclosure`, `transport`, `cors`, `cookies`, `client-side`). A
+`frameworks`, `disclosure`, `transport`, `cors`, `cookies`, `client-side`,
+`probes`). A
 case is named after what it shows, never after a site.
 
 ### response.json
@@ -84,6 +85,34 @@ case is named after what it shows, never after a site.
   The page kind runs every synchronous detector and every page check; path
   probes, DNS and TLS come with their own kind files.
 
+### probes.json and dns.json
+
+The kinds that make requests (path-probe, dns-pack, referenced-resource) read
+stored answers instead of the network. `probes.json` maps a request to a file
+in the case that holds the answer, in `response.json`'s format (its `url` is
+ignored):
+
+```json
+{
+  "/.env": "env.json",
+  "https://bucket.s3.amazonaws.com/": "bucket.json",
+  "*": "not-found.json"
+}
+```
+
+- A key is a path, a full URL for another host, or `"*"` for every request no
+  other key names. `"*"` also answers the random baseline paths, which is how a
+  catch-all site is recorded.
+- `{{path}}` in a body becomes the requested path, for an error page that
+  echoes it.
+- A request nothing answers gets a bare 404.
+
+`dns.json` maps a name to its records, in the shapes
+`lib/scanner/dns-records.ts` holds (`{ "a": [...], "cname": [...] }`). A name
+it does not list does not exist; a type it does not list has no records.
+
+The loader is `tests/lib/scanner/corpus/_probe-fixtures.ts`.
+
 ### tls.json
 
 The handshake facts the check packs' TLS checks read, in the shape
@@ -117,7 +146,8 @@ The handshake facts the check packs' TLS checks read, in the shape
 When an existing check fires on a look-alike, the pair goes in
 `tests/lib/scanner/corpus/known-fp.json` with a note saying why the finding is
 wrong. The suite skips exactly those pairs, fails on any new one, and fails on
-an entry that no longer fires, so the list only shrinks. Never widen a case's
+an entry that no longer fires, so the list only shrinks. The kinds that make
+requests keep theirs in `known-fp-probes.json` beside it, under the same rule. Never widen a case's
 `allow` to hide a false positive: `allow` is for a finding that is true.
 
 ## Where cases come from
