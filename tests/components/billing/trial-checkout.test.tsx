@@ -93,11 +93,11 @@ describe("the trial summary", () => {
     expect(text).toContain(
       "$10.00 for Pro, monthly, unless you cancel before then.",
     );
+    // fmt.date formats in the reader's own time zone, not the provider's UTC.
     const date = trialChargeDate(7).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
-      timeZone: "UTC",
     });
     expect(text).toContain(`On ${date}:`);
   });
