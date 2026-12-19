@@ -160,6 +160,13 @@ export const packChecks: readonly PackCheckEntry[] = [
   ...packReferenced.map((check) => ({ check, method: PROBE_PACK_METHOD })),
 ];
 
+/** `{ checkId -> dedupeGroup }` for every pack check of every kind that declared one. */
+export const packCheckGroups: Record<string, string> = Object.fromEntries(
+  packChecks.flatMap(({ check }) =>
+    check.dedupeGroup ? [[check.id, check.dedupeGroup]] : [],
+  ),
+);
+
 /**
  * Refuses, at import, a pack check whose id another pack check already has or
  * whose confidence sits outside its evidence class's range. Exported so the

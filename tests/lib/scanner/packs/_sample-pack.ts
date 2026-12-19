@@ -81,6 +81,7 @@ export const samplePack: CheckPack = {
     {
       ...meta(),
       id: "sample-pack-path-file",
+      dedupeGroup: "document-write-sink",
       paths: ["/sample-pack.txt"],
       method: "GET",
       scanTier: "quick",

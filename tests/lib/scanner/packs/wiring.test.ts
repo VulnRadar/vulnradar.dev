@@ -67,7 +67,9 @@ import {
   getCheckDef,
 } from "@/lib/scanner/registry";
 import { pageChecks } from "@/lib/scanner/checks/page-checks";
-import { runSyncChecks } from "@/lib/scanner/engine";
+import { dedupeScanFindings, runSyncChecks } from "@/lib/scanner/engine";
+import { packFinding, PROBE_PACK_METHOD } from "@/lib/scanner/packs";
+import type { Vulnerability } from "@/lib/scanner/types";
 import {
   checkTlsHandshakeDetails,
   runTlsPackChecks,
@@ -140,6 +142,27 @@ describe("a pack page check in the engine", () => {
       owasp: "A05:2021",
     });
     expect(fired("<html><body>nothing</body></html>")).toEqual([]);
+  });
+});
+
+describe("a pack check's dedupe group, whatever its kind", () => {
+  it("folds a path probe's finding into the legacy finding of the same group", () => {
+    const probeFinding = packFinding(
+      samplePack.pathProbes[0]!,
+      PROBE_PACK_METHOD,
+      { evidence: "the file answered" },
+      URL_,
+      false,
+    );
+    const legacy = {
+      id: "document-write-usage--a1",
+      severity: "low",
+      title: "document.write",
+    } as Vulnerability;
+    const out = dedupeScanFindings([legacy, probeFinding]);
+    expect(out).toHaveLength(1);
+    expect(out[0]!.id).toBe(probeFinding.id);
+    expect(out[0]!.alsoReportedBy).toEqual(["document-write-usage"]);
   });
 });
 

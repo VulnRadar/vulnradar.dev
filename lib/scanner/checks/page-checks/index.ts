@@ -18,7 +18,7 @@ import { frameworkFingerprintChecks } from "./framework-fingerprint";
 import { jwtChecks } from "./jwt";
 import { linkChecks } from "./links";
 import { disclosureChecks } from "./disclosure";
-import { packPageChecks } from "../../packs";
+import { packCheckGroups, packPageChecks } from "../../packs";
 
 export const pageChecks: PageCheck[] = [
   ...cspChecks,
@@ -47,9 +47,17 @@ for (const check of pageChecks) {
   seen.add(check.id);
 }
 
-/** `{ checkId -> dedupeGroup }` for every check that declared one. */
-export const pageCheckGroups: Record<string, string> = Object.fromEntries(
-  pageChecks
-    .filter((c): c is PageCheck & { dedupeGroup: string } => !!c.dedupeGroup)
-    .map((c) => [c.id, c.dedupeGroup]),
-);
+/**
+ * `{ checkId -> dedupeGroup }` for every check that declared one. The pack
+ * kinds that are not page checks (TLS, DNS, path probes, referenced
+ * resources) declare a group too, so they are in the table the engine, the
+ * per-scan pass and the /checks pages all read.
+ */
+export const pageCheckGroups: Record<string, string> = {
+  ...Object.fromEntries(
+    pageChecks
+      .filter((c): c is PageCheck & { dedupeGroup: string } => !!c.dedupeGroup)
+      .map((c) => [c.id, c.dedupeGroup]),
+  ),
+  ...packCheckGroups,
+};
