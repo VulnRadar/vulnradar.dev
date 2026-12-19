@@ -314,7 +314,9 @@ export const pack: CheckPack = {
         const total = /\/(\d{1,15})$/.exec(
           r.headers.get("content-range") ?? "",
         )?.[1];
-        const size = total ?? r.headers.get("content-length");
+        // A 206 without Content-Range carries the slice length, not the file size.
+        const size =
+          total ?? (r.status === 200 ? r.headers.get("content-length") : null);
         const excerpt: EvidenceExcerpt = {
           label: "First bytes",
           value: hprof
