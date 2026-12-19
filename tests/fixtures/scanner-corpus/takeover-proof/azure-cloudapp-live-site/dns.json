@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["acme-prod.westeurope.cloudapp.azure.com"]
+  },
+  "acme-prod.westeurope.cloudapp.azure.com": {
+    "a": ["192.0.2.10"]
+  }
+}

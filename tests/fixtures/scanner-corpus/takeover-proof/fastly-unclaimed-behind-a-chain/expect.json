@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The service's domain is the second name of the chain.",
+  "mustFire": ["takeover-fastly"],
+  "mustNotFire": []
+}

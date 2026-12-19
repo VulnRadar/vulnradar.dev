@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A temporary error from the service, no unclaimed text.",
+  "mustFire": [],
+  "mustNotFire": ["takeover-github-pages"]
+}

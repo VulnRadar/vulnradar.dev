@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["acme.map.fastly.net"]
+  },
+  "acme.map.fastly.net": {
+    "a": ["192.0.2.10"]
+  }
+}

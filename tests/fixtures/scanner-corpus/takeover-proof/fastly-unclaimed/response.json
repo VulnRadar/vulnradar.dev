@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: an example.test host and a documentation-range address, with the service's unclaimed text rebuilt for the fixture.",
+  "url": "https://app.example.test/",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "Fastly error: unknown domain: app.example.test. Please check that this domain has been added to a service.\n"
+}

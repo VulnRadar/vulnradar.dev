@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: an example.test host and a documentation-range address, with the service's unclaimed text rebuilt for the fixture.",
+  "url": "https://app.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>404 Unknown Site</title></head><body><h1>404 Unknown Site</h1><p>The gods are wise, but do not know of the site which you seek.</p></body></html>\n"
+}

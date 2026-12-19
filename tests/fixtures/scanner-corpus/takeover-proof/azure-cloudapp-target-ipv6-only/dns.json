@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["acme-prod.westeurope.cloudapp.azure.com"]
+  },
+  "acme-prod.westeurope.cloudapp.azure.com": {
+    "aaaa": ["2001:db8::10"]
+  }
+}

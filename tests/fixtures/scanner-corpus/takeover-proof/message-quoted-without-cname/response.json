@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: a page on its own address records that quotes the sentences, with no CNAME to any service.",
+  "url": "https://app.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Notes on Pages hosting</title></head><body><p>When a name is not claimed, GitHub answers with <code>There isn't a GitHub Pages site here.</code> and Heroku with <code>No such app</code>; Fastly says <code>Fastly error: unknown domain</code>.</p></body></html>\n"
+}

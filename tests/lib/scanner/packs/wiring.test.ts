@@ -68,7 +68,11 @@ import {
 } from "@/lib/scanner/registry";
 import { pageChecks } from "@/lib/scanner/checks/page-checks";
 import { dedupeScanFindings, runSyncChecks } from "@/lib/scanner/engine";
-import { packFinding, PROBE_PACK_METHOD } from "@/lib/scanner/packs";
+import {
+  packChecks,
+  packFinding,
+  PROBE_PACK_METHOD,
+} from "@/lib/scanner/packs";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
   checkTlsHandshakeDetails,
@@ -117,7 +121,9 @@ describe("a pack check in the registry", () => {
   });
 
   it("counts in its category", () => {
-    expect(getCategoryCounts().dns).toBe(dnsDefs.length + 1);
+    // Every real pack that has filled in its dns checks counts too, not only the sample.
+    const packDns = packChecks.filter(({ check }) => check.category === "dns");
+    expect(getCategoryCounts().dns).toBe(dnsDefs.length + packDns.length);
   });
 });
 

@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: a CNAME to a CDN whose names are not claimable by an outsider.",
+  "url": "https://app.example.test/",
+  "status": 403,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>ERROR: The request could not be satisfied</title></head><body><h1>403 ERROR</h1><p>The request could not be satisfied. Bad request.</p></body></html>\n"
+}

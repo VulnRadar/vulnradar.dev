@@ -1,0 +1,5 @@
+{
+  "app.example.test": {
+    "cname": ["acme-prod.trafficmanager.net"]
+  }
+}

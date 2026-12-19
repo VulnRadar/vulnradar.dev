@@ -18,6 +18,7 @@ import { LISTED_CHECK_IDS } from "@/lib/scanner/finding-tier";
 import { allCheckDefs, allChecks, getCheckDef } from "@/lib/scanner/registry";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
 import { pageChecks } from "@/lib/scanner/checks/page-checks";
+import { packChecks } from "@/lib/scanner/packs";
 import { MAX_REASON_LENGTH } from "@/lib/scanner/confidence";
 import { getCheckEmission } from "@/lib/scanner/check-emission";
 
@@ -37,6 +38,8 @@ const LISTED = CHECK_EVIDENCE_GROUPS.flatMap(
   ([evidenceClass, reason, ids, confidence]) =>
     ids.map((id) => ({ id, evidenceClass, reason, confidence })),
 );
+
+const packIds = new Set(packChecks.map(({ check }) => check.id));
 
 const severityOf = new Map<string, string>([
   ...allCheckDefs.map((d) => [d.id, String(d.severity).toLowerCase()] as const),
@@ -122,7 +125,9 @@ describe("the per-check table", () => {
       ...[...severityOf]
         .filter(([, s]) => s === "critical" || s === "high")
         .map(([id]) => id)
-        .filter((id) => EMITTABLE_IDS.has(id)),
+        .filter((id) => EMITTABLE_IDS.has(id))
+        // A pack check declares its own class beside the check.
+        .filter((id) => !packIds.has(id)),
     ]);
     const missing = [...required].filter((id) => !listedEvidence(id)).sort();
     expect(missing).toEqual([]);

@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["d1234abcd5678.cloudfront.net"]
+  },
+  "d1234abcd5678.cloudfront.net": {
+    "a": ["192.0.2.10"]
+  }
+}

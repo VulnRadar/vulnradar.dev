@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: a CNAME whose target does not exist, on a domain that is not a claimable service.",
+  "url": "https://app.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Acme documentation</title></head><body><h1>Acme documentation</h1><p>Install the client, set your token and run the first scan. The guides below walk through each step with a working example you can paste into a terminal.</p><nav><a href=\"/guide\">Guide</a> <a href=\"/api\">API</a> <a href=\"/changelog\">Changelog</a></nav></body></html>\n"
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: an example.test host and a documentation-range address, with the service's unclaimed text rebuilt for the fixture.",
+  "url": "https://app.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><ul><li>Code: NoSuchBucket</li><li>Message: The specified bucket does not exist</li><li>BucketName: app.example.test</li><li>RequestId: 4442587FB7D0A2F9</li><li>HostId: 0000000000000000000000000000000000000000000000000000000000000000000000</li></ul><hr/></body></html>\n"
+}

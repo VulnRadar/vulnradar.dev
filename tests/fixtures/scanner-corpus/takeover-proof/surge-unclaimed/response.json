@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: an example.test host and a documentation-range address, with the service's unclaimed text rebuilt for the fixture.",
+  "url": "https://app.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>project not found</title></head><body><h1>project not found</h1><p>Publish a project here with the surge command.</p></body></html>\n"
+}

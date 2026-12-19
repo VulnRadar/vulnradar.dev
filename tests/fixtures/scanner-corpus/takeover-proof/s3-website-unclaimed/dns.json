@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["app.example.test.s3-website-us-east-1.amazonaws.com"]
+  },
+  "app.example.test.s3-website-us-east-1.amazonaws.com": {
+    "a": ["192.0.2.10"]
+  }
+}

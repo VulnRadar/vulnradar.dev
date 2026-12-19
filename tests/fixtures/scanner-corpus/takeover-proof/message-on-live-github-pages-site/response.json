@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: a claimed Pages site whose article quotes the unclaimed sentence, answering 200.",
+  "url": "https://app.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Debugging custom domains</title></head><body><p>If the domain is not connected you will see There isn't a GitHub Pages site here. on a 404 page.</p></body></html>\n"
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "look-alike",
+  "note": "The text is present, the CNAME is not.",
+  "mustFire": [],
+  "mustNotFire": [
+    "takeover-github-pages",
+    "takeover-heroku",
+    "takeover-s3-bucket",
+    "takeover-elastic-beanstalk",
+    "takeover-azure-cloudapp",
+    "takeover-azure-traffic-manager",
+    "takeover-shopify",
+    "takeover-fastly",
+    "takeover-pantheon",
+    "takeover-surge",
+    "takeover-bitbucket",
+    "takeover-read-the-docs",
+    "takeover-help-scout",
+    "takeover-zendesk",
+    "takeover-tumblr",
+    "takeover-wordpress-com"
+  ]
+}

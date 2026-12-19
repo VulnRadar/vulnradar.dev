@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: a temporary 502 on a claimed Pages site.",
+  "url": "https://app.example.test/",
+  "status": 502,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Server Error</title></head><body><h1>Unicorn!</h1><p>The page is temporarily unavailable. Please try again in a moment.</p></body></html>\n"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The CNAME target does not exist on a service where any free name can be registered.",
+  "mustFire": ["takeover-azure-traffic-manager"],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: a claimed Heroku app that is crashing, with the service's temporary error page.",
+  "url": "https://app.example.test/",
+  "status": 503,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Application Error</title></head><body><h1>Application Error</h1><p>An error occurred in the application and your page could not be served. If you are the application owner, check your logs for details.</p></body></html>\n"
+}

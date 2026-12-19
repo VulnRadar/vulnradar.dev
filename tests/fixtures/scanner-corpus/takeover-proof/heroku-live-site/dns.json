@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["acme-1234abcd5678.herokudns.com"]
+  },
+  "acme-1234abcd5678.herokudns.com": {
+    "a": ["192.0.2.10"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["na-west1.surge.sh"]
+  },
+  "na-west1.surge.sh": {
+    "a": ["192.0.2.10"]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "app.example.test": {
+    "cname": ["acme-prod.eu-west-1.elasticbeanstalk.com"]
+  }
+}

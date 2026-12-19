@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["acme.zendesk.com"]
+  },
+  "acme.zendesk.com": {
+    "a": ["192.0.2.10"]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "app.example.test": {
+    "cname": ["old-edge.vendor.example.net"]
+  }
+}

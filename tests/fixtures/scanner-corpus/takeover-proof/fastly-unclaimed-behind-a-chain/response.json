@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: the CNAME reaches the service through an alias in the same zone.",
+  "url": "https://app.example.test/",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "Fastly error: unknown domain: app.example.test. Please check that this domain has been added to a service.\n"
+}

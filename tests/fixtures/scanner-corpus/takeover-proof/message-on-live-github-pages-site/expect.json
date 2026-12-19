@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The CNAME and the sentence are both present, but a 200 is not the service's unclaimed answer.",
+  "mustFire": [],
+  "mustNotFire": ["takeover-github-pages"]
+}

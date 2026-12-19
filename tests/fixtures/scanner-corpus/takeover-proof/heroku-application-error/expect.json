@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "An outage page is not an unclaimed one.",
+  "mustFire": [],
+  "mustNotFire": ["takeover-heroku"]
+}

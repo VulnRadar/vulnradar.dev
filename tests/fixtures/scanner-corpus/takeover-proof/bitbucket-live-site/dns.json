@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["acme.bitbucket.io"]
+  },
+  "acme.bitbucket.io": {
+    "a": ["192.0.2.10"]
+  }
+}

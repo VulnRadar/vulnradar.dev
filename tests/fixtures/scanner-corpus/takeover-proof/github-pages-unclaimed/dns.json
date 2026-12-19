@@ -1,0 +1,8 @@
+{
+  "app.example.test": {
+    "cname": ["acme-docs.github.io"]
+  },
+  "acme-docs.github.io": {
+    "a": ["192.0.2.10"]
+  }
+}
