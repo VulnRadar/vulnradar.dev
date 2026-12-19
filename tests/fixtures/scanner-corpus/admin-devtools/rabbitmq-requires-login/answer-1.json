@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 401,
+  "headers": {
+    "content-type": "application/json",
+    "www-authenticate": "Basic realm=\"RabbitMQ Management\""
+  },
+  "body": "{\"error\":\"not_authorised\",\"reason\":\"Login failed\"}"
+}

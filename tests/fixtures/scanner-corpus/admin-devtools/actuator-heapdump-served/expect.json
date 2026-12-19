@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The first 64 bytes of /actuator/heapdump begin with the JVM heap dump header, answered 206 to the Range request.",
+  "mustFire": [
+    "actuator-heapdump-readable"
+  ],
+  "mustNotFire": []
+}

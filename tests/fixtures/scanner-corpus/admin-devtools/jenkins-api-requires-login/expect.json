@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A Jenkins that requires a login answers the API with 403 and its authentication message.",
+  "mustFire": [],
+  "mustNotFire": [
+    "jenkins-api-anonymous-read"
+  ]
+}

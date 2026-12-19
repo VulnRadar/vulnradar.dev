@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The development routes page, a table with the id route_table.",
+  "mustFire": [
+    "rails-info-pages-exposed"
+  ],
+  "mustNotFire": []
+}

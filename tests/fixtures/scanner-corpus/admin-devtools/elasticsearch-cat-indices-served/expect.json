@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "An open Elasticsearch node listing two indices.",
+  "mustFire": [
+    "elasticsearch-cat-indices-open"
+  ],
+  "mustNotFire": []
+}

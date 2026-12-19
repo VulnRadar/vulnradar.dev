@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-jenkins": "2.426.1"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Script Console [Jenkins]</title></head><body><h1>Script Console</h1><p>Type in an arbitrary <a href=\"https://www.groovy-lang.org/\">Groovy script</a> and execute it on the server.</p><form action=\"script\" method=\"post\"><textarea id=\"script\" name=\"script\"></textarea></form></body></html>"
+}

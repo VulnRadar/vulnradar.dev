@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Reading rails routes output</title></head><body><h1>Reading rails routes output</h1><table class=\"routes\"><tr><th>Prefix</th><th>Verb</th><th>URI</th></tr><tr><td>users</td><td>GET</td><td>/users</td></tr></table></body></html>"
+}

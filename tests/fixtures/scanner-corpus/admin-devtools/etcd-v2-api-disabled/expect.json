@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "etcd with the v2 API off (the default from 3.4) answers its plain 404.",
+  "mustFire": [],
+  "mustNotFire": [
+    "etcd-v2-keys-readable"
+  ]
+}

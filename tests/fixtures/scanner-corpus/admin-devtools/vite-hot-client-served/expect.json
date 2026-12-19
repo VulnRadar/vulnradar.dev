@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Vite's development client script.",
+  "mustFire": [
+    "vite-dev-server-exposed"
+  ],
+  "mustNotFire": []
+}

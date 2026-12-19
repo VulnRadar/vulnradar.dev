@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The V8 inspector's version document.",
+  "mustFire": [
+    "node-inspector-exposed"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A SockJS info document at webpack-dev-server's prefix.",
+  "mustFire": [
+    "webpack-dev-server-sockjs-exposed"
+  ],
+  "mustNotFire": []
+}

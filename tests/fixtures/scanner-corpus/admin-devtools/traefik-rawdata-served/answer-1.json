@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"routers\":{\"api@internal\":{\"entryPoints\":[\"traefik\"],\"service\":\"api@internal\",\"rule\":\"PathPrefix(`/api`)\",\"status\":\"enabled\",\"using\":[\"traefik\"]},\"app@docker\":{\"entryPoints\":[\"websecure\"],\"service\":\"app\",\"rule\":\"Host(`app.example.test`)\",\"status\":\"enabled\",\"using\":[\"websecure\"]}},\"middlewares\":{},\"services\":{\"app@docker\":{\"loadBalancer\":{\"servers\":[{\"url\":\"http://172.18.0.4:8080\"}]},\"status\":\"enabled\"}}}"
+}

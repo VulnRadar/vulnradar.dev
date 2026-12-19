@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"levels\":[\"debug\",\"info\",\"warn\",\"error\"],\"loggers\":[{\"name\":\"app\",\"level\":\"info\"}]}"
+}

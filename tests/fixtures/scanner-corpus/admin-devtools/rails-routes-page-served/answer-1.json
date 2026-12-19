@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Routes</title></head><body><header><h1>Routes</h1></header><table id='route_table' class='route_table'><thead><tr><th>Helper</th><th>HTTP Verb</th><th>Path</th><th>Controller#Action</th></tr></thead><tbody><tr><td>admin_users_path</td><td>GET</td><td>/admin/users</td><td>admin/users#index</td></tr></tbody></table></body></html>"
+}

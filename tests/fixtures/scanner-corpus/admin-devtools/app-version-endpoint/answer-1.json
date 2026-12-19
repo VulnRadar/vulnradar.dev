@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"version\":\"1.4.2\",\"commit\":\"9f3a1c2\",\"buildTime\":\"2024-01-01T00:00:00Z\"}"
+}

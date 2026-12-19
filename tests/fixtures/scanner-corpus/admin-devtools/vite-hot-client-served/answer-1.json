@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "import \"/@vite/env\";\nconsole.debug(\"[vite] connecting...\");\nconst hmrPort = null;\nfunction createHotContext(ownerPath) {\n  return {};\n}\nexport { createHotContext };\n"
+}

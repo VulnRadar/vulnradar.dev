@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "An application's own /version endpoint with a version and a commit.",
+  "mustFire": [],
+  "mustNotFire": [
+    "docker-engine-api-exposed"
+  ]
+}

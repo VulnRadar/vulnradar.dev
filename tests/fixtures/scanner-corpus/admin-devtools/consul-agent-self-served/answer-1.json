@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"Config\":{\"Datacenter\":\"dc1\",\"PrimaryDatacenter\":\"dc1\",\"NodeName\":\"consul-1\",\"NodeID\":\"6f1c5a2e-1c2d-4b8e-9a0b-0e1f2a3b4c5d\",\"Revision\":\"abcdef0\",\"Server\":true,\"Version\":\"1.17.1\"},\"DebugConfig\":{\"ACLsEnabled\":false},\"Member\":{\"Name\":\"consul-1\"}}"
+}

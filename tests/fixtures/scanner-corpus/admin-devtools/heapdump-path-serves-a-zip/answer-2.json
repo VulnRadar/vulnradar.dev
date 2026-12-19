@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>HPROF format</title></head><body><p>Every dump starts with the text JAVA PROFILE 1.0.2 and a NUL byte.</p></body></html>"
+}

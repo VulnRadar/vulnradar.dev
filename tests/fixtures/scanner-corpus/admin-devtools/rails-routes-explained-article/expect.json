@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "An article about rails routes, with a plain table and the words Rails version in the text, at the same paths.",
+  "mustFire": [],
+  "mustNotFire": [
+    "rails-info-pages-exposed"
+  ]
+}

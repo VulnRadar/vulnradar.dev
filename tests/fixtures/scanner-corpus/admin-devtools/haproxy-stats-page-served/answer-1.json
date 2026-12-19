@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<html><head><meta http-equiv=\"content-type\" content=\"text/html; charset=iso-8859-1\"><title>Statistics Report for pid 1</title></head><body><h1><a href=\"http://www.haproxy.org/\">HAProxy version 2.8.5, released 2023/12/07</a></h1><h2>Statistics Report for pid 1</h2><table class=\"tbl\"><tr class=\"titre\"><th>Queue</th><th>Session rate</th><th>Sessions</th></tr><tr><td>app-1</td></tr></table></body></html>"
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Kibana 8 status with its name, UUID and version.",
+  "mustFire": [
+    "kibana-status-api-open"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A production build whose server answers unknown paths with the app's index page, which is HTML and not Vite's script.",
+  "mustFire": [],
+  "mustNotFire": [
+    "vite-dev-server-exposed"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"v\":4,\"entries\":{\"button--primary\":{\"type\":\"story\",\"id\":\"button--primary\",\"name\":\"Primary\",\"title\":\"Button\",\"importPath\":\"./src/Button.stories.tsx\",\"tags\":[\"story\"]},\"button--docs\":{\"type\":\"docs\",\"id\":\"button--docs\",\"name\":\"Docs\",\"title\":\"Button\",\"importPath\":\"./src/Button.stories.tsx\"}}}"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"management_version\":\"3.12.8\",\"rates_mode\":\"basic\",\"exchange_types\":[{\"name\":\"direct\"}],\"product_version\":\"3.12.8\",\"product_name\":\"RabbitMQ\",\"rabbitmq_version\":\"3.12.8\",\"cluster_name\":\"rabbit@mq-1\",\"erlang_version\":\"26.1\",\"node\":\"rabbit@mq-1\",\"listeners\":[{\"node\":\"rabbit@mq-1\",\"protocol\":\"amqp\",\"port\":5672}]}"
+}

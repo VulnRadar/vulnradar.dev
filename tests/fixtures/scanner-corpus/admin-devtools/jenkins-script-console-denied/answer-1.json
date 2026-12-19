@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 403,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-jenkins": "2.426.1"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Access Denied [Jenkins]</title></head><body><h1>Access Denied</h1><p>anonymous is missing the Overall/Administer permission</p></body></html>"
+}

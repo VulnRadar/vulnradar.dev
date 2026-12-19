@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 206,
+  "headers": {
+    "content-type": "application/octet-stream",
+    "content-range": "bytes 0-63/182451200"
+  },
+  "body": "JAVA PROFILE 1.0.2\u0000\u0000\u0000\b\u0000\u0000\u0001\u0000\u0000\u0000\u0000\u0000"
+}

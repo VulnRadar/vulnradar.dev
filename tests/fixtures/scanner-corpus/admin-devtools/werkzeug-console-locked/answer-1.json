@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Console // Werkzeug Debugger</title></head><body class=\"debugger\"><div class=\"debugger\"><h1>Interactive Console</h1><div class=\"console\"><div class=\"inner\">The Console requires JavaScript.</div></div></div><script>var CONSOLE_MODE = true,\n      EVALEX = true,\n      EVALEX_TRUSTED = false,\n      SECRET = \"not-a-real-secret\";</script></body></html>"
+}

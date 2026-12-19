@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.spring-boot.actuator.v3+json"
+  },
+  "body": "{\"activeProfiles\":[\"prod\"],\"defaultProfiles\":[\"default\"],\"propertySources\":[{\"name\":\"server.ports\",\"properties\":{\"local.server.port\":{\"value\":8080}}},{\"name\":\"servletContextInitParams\",\"properties\":{}},{\"name\":\"systemProperties\",\"properties\":{\"java.version\":{\"value\":\"17.0.9\"}}}]}"
+}

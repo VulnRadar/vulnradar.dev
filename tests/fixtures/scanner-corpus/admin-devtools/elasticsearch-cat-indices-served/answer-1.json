@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "[{\"health\":\"yellow\",\"status\":\"open\",\"index\":\"orders-2024.05\",\"uuid\":\"aBcDeFgHiJkLmNoPqRsTuV\",\"pri\":\"1\",\"rep\":\"1\",\"docs.count\":\"182044\",\"docs.deleted\":\"0\",\"store.size\":\"310.2mb\",\"pri.store.size\":\"310.2mb\"},{\"health\":\"green\",\"status\":\"open\",\"index\":\"customers\",\"uuid\":\"zYxWvUtSrQpOnMlKjIhGfE\",\"pri\":\"1\",\"rep\":\"0\",\"docs.count\":\"9021\",\"docs.deleted\":\"3\",\"store.size\":\"12mb\",\"pri.store.size\":\"12mb\"}]"
+}

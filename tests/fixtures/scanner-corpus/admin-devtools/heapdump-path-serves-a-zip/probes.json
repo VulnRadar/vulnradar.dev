@@ -1,0 +1,4 @@
+{
+  "/actuator/heapdump": "answer-1.json",
+  "/heapdump": "answer-2.json"
+}

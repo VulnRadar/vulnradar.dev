@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Spring Boot's configuration properties report with a datasource entry.",
+  "mustFire": [
+    "actuator-configprops-readable"
+  ],
+  "mustNotFire": []
+}

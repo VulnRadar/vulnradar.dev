@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "Apache's own 403 page for /server-info when the handler is restricted.",
+  "mustFire": [],
+  "mustNotFire": [
+    "apache-server-info-exposed"
+  ]
+}

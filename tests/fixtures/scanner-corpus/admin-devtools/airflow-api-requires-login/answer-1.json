@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 401,
+  "headers": {
+    "content-type": "application/problem+json"
+  },
+  "body": "{\"detail\":null,\"status\":401,\"title\":\"Unauthorized\",\"type\":\"https://airflow.apache.org/docs/apache-airflow/stable/stable-rest-api-ref.html#section/Errors/Unauthenticated\"}"
+}

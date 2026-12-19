@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"status\":\"success\",\"data\":{\"activeTargets\":[{\"discoveredLabels\":{\"__address__\":\"192.0.2.12:9100\",\"job\":\"node\"},\"labels\":{\"instance\":\"192.0.2.12:9100\",\"job\":\"node\"},\"scrapePool\":\"node\",\"scrapeUrl\":\"http://192.0.2.12:9100/metrics\",\"health\":\"up\"},{\"discoveredLabels\":{\"__address__\":\"192.0.2.13:9100\",\"job\":\"node\"},\"labels\":{\"instance\":\"192.0.2.13:9100\",\"job\":\"node\"},\"scrapePool\":\"node\",\"scrapeUrl\":\"http://192.0.2.13:9100/metrics\",\"health\":\"up\"}],\"droppedTargets\":[]}}"
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "RabbitMQ's management API answers 401 with its not_authorised error.",
+  "mustFire": [],
+  "mustNotFire": [
+    "rabbitmq-management-api-open"
+  ]
+}

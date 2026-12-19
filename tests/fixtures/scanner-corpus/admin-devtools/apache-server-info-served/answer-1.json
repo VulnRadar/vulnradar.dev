@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Server Information</title></head><body><h1 style=\"text-align: center\">Apache Server Information</h1><dl><dt><strong>Server Settings, <a href=\"#modules\">Loaded Modules</a></strong></dt><dd><strong>Server Version:</strong> <tt>Apache/2.4.58 (Ubuntu)</tt></dd><dt>Module Name: <tt>core.c</tt></dt></dl></body></html>"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"dags\":[{\"dag_id\":\"nightly_export\",\"is_paused\":false,\"owners\":[\"airflow\"]}],\"total_entries\":14}"
+}

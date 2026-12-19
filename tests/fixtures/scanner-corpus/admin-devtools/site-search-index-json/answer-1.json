@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"v\":2,\"entries\":[{\"title\":\"Home\",\"url\":\"/\"},{\"title\":\"Pricing\",\"url\":\"/pricing\"}]}"
+}

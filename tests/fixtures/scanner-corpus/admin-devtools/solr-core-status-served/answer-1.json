@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"responseHeader\":{\"status\":0,\"QTime\":3},\"initFailures\":{},\"status\":{\"products\":{\"name\":\"products\",\"instanceDir\":\"/var/solr/data/products\",\"dataDir\":\"/var/solr/data/products/data/\",\"config\":\"solrconfig.xml\",\"schema\":\"managed-schema.xml\",\"uptime\":86400000}}}"
+}

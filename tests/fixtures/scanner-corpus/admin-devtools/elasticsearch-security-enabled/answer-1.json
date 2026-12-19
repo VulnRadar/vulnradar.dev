@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 401,
+  "headers": {
+    "content-type": "application/json",
+    "www-authenticate": "Basic realm=\"security\" charset=\"UTF-8\""
+  },
+  "body": "{\"error\":{\"root_cause\":[{\"type\":\"security_exception\",\"reason\":\"missing authentication credentials for REST request [/_cat/indices?format=json]\"}],\"type\":\"security_exception\",\"reason\":\"missing authentication credentials for REST request [/_cat/indices?format=json]\"},\"status\":401}"
+}

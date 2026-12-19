@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"name\":\"kibana-1\",\"uuid\":\"8d1f4b2e-5a9c-4e7d-9b3a-2c6f1e0d7a45\",\"version\":{\"number\":\"8.11.1\",\"build_hash\":\"a1b2c3d\",\"build_number\":70000,\"build_snapshot\":false,\"build_flavor\":\"traditional\"},\"status\":{\"overall\":{\"level\":\"available\",\"summary\":\"All services and plugins are available\"}}}"
+}

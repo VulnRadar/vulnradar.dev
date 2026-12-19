@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"_class\":\"hudson.model.Hudson\",\"assignedLabels\":[{\"name\":\"built-in\"}],\"mode\":\"NORMAL\",\"nodeDescription\":\"the Jenkins controller's built-in node\",\"nodeName\":\"\",\"numExecutors\":2,\"description\":null,\"jobs\":[{\"_class\":\"hudson.model.FreeStyleProject\",\"name\":\"deploy-prod\",\"url\":\"https://ci.example.test/job/deploy-prod/\",\"color\":\"blue\"}],\"overallLoad\":{},\"quietingDown\":false,\"slaveAgentPort\":50000,\"url\":\"https://ci.example.test/\",\"useCrumbs\":true,\"useSecurity\":false}"
+}

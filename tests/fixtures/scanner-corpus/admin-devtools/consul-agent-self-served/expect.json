@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A Consul agent that answers /v1/agent/self with no token.",
+  "mustFire": [
+    "consul-agent-self-open"
+  ],
+  "mustNotFire": []
+}

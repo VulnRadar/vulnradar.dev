@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "An application's own logging settings API: a levels list and a loggers list, but not Spring's OFF-first levels and a loggers map.",
+  "mustFire": [],
+  "mustNotFire": [
+    "actuator-loggers-readable"
+  ]
+}

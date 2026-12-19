@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain;charset=utf-8"
+  },
+  "body": "{\"request\":{\"type\":\"list\"},\"value\":{\"java.lang\":{\"type=Memory\":{\"op\":{},\"attr\":{}}},\"JMImplementation\":{},\"Catalina\":{}},\"timestamp\":1700000000,\"status\":200}"
+}

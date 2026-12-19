@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A documentation page that quotes the window.Telescope configuration in a code sample but has no dashboard root element.",
+  "mustFire": [],
+  "mustNotFire": [
+    "laravel-telescope-dashboard-open"
+  ]
+}

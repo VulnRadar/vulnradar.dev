@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.spring-boot.actuator.v3+json"
+  },
+  "body": "{\"contexts\":{\"application\":{\"beans\":{\"dataSource\":{\"aliases\":[],\"scope\":\"singleton\",\"type\":\"com.zaxxer.hikari.HikariDataSource\",\"dependencies\":[\"spring.datasource-HikariProperties\"]}},\"parentId\":null}}}"
+}

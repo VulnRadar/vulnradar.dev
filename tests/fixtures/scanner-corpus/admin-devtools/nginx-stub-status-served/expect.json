@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The four-line stub_status output.",
+  "mustFire": [
+    "nginx-stub-status-exposed"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.spring-boot.actuator.v3+json"
+  },
+  "body": "{\"contexts\":{\"application\":{\"beans\":{\"spring.datasource-org.springframework.boot.autoconfigure.jdbc.DataSourceProperties\":{\"prefix\":\"spring.datasource\",\"properties\":{\"url\":\"jdbc:postgresql://db.example.test:5432/app\",\"username\":\"app\",\"password\":\"******\"}}},\"parentId\":null}}}"
+}

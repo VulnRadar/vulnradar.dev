@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Horizon's stats endpoint with a running supervisor.",
+  "mustFire": [
+    "laravel-horizon-api-open"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A site's own search index with a version and an entries list, which is an array and has no importPath.",
+  "mustFire": [],
+  "mustNotFire": [
+    "storybook-index-public"
+  ]
+}

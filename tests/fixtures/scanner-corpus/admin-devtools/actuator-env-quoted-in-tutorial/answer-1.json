@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>The Spring Boot env endpoint</title></head><body><h1>The env endpoint</h1><p>Calling /actuator/env returns JSON like this:</p><pre>{\"activeProfiles\":[\"prod\"],\"propertySources\":[{\"name\":\"systemProperties\"}]}</pre></body></html>"
+}

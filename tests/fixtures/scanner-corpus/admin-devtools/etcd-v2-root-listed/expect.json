@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "etcd's v2 API listing its root directory.",
+  "mustFire": [
+    "etcd-v2-keys-readable"
+  ],
+  "mustNotFire": []
+}

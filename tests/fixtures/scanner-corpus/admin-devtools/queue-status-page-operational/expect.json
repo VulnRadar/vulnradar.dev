@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A queue status endpoint with similar numeric fields whose status is a word Horizon never sends.",
+  "mustFire": [],
+  "mustNotFire": [
+    "laravel-horizon-api-open"
+  ]
+}

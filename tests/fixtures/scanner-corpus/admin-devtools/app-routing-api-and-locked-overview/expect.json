@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "An application's own routing API shares the routers key but has no rules or entry points, and the overview path answers 401.",
+  "mustFire": [],
+  "mustNotFire": [
+    "traefik-api-open"
+  ]
+}

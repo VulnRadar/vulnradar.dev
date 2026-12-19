@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "Kibana with security on answers the status API with its 401 JSON.",
+  "mustFire": [],
+  "mustNotFire": [
+    "kibana-status-api-open"
+  ]
+}

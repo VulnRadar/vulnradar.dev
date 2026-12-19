@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The RabbitMQ management overview answered without credentials.",
+  "mustFire": [
+    "rabbitmq-management-api-open"
+  ],
+  "mustNotFire": []
+}

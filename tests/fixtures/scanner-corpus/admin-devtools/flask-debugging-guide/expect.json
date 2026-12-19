@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A guide that quotes the debugger's script variables in a code block, under its own title.",
+  "mustFire": [],
+  "mustNotFire": [
+    "werkzeug-console-reachable"
+  ]
+}

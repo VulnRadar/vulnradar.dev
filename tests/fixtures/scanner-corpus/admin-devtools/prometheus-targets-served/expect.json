@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Prometheus's active targets with two internal scrape URLs (documentation addresses).",
+  "mustFire": [
+    "prometheus-targets-api-open"
+  ],
+  "mustNotFire": []
+}

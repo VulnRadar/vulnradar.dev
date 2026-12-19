@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "Elasticsearch with security on answers 401 and a security_exception.",
+  "mustFire": [],
+  "mustNotFire": [
+    "elasticsearch-cat-indices-open"
+  ]
+}

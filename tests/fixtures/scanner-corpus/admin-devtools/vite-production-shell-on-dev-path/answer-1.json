@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Example Shop</title><script type=\"module\" crossorigin src=\"/assets/index-4f2a9c1b.js\"></script></head><body><div id=\"root\"></div></body></html>"
+}

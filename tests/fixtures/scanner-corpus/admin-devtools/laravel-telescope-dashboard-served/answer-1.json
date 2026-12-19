@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Telescope - Example</title><link rel=\"stylesheet\" href=\"/vendor/telescope/app.css\"></head><body><div id=\"telescope\" v-cloak></div><script>window.Telescope = {\"path\":\"telescope\",\"timezone\":\"UTC\",\"recording\":true};</script><script src=\"/vendor/telescope/app.js\"></script></body></html>"
+}

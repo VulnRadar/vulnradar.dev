@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Laravel Telescope: a debug assistant</title></head><body><h1>Laravel Telescope</h1><p>The page sets <code>window.Telescope = {\"path\":\"telescope\"}</code> before the app boots.</p></body></html>"
+}

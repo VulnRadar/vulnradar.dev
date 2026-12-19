@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "server": "Docker/24.0.7 (linux)"
+  },
+  "body": "{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Components\":[{\"Name\":\"Engine\",\"Version\":\"24.0.7\"}],\"Version\":\"24.0.7\",\"ApiVersion\":\"1.43\",\"MinAPIVersion\":\"1.12\",\"GitCommit\":\"311b9ff\",\"GoVersion\":\"go1.20.10\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"KernelVersion\":\"5.15.0-91-generic\",\"BuildTime\":\"2023-10-26T09:08:00.000000000+00:00\"}"
+}

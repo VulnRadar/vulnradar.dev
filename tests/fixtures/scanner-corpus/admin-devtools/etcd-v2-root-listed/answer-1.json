@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-etcd-index": "112"
+  },
+  "body": "{\"action\":\"get\",\"node\":{\"dir\":true,\"nodes\":[{\"key\":\"/registry\",\"dir\":true,\"modifiedIndex\":4,\"createdIndex\":4},{\"key\":\"/config\",\"dir\":true,\"modifiedIndex\":9,\"createdIndex\":9}]}}"
+}

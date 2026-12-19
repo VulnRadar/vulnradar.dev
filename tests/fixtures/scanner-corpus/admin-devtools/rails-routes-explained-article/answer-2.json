@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Upgrading Rails</title></head><body><p>Check your Rails version and your Ruby version before you upgrade.</p></body></html>"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"Browser\":\"node.js/v18.19.0\",\"Protocol-Version\":\"1.1\"}"
+}

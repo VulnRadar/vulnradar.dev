@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.spring-boot.actuator.v3+json"
+  },
+  "body": "{\"levels\":[\"OFF\",\"ERROR\",\"WARN\",\"INFO\",\"DEBUG\",\"TRACE\"],\"loggers\":{\"ROOT\":{\"configuredLevel\":\"INFO\",\"effectiveLevel\":\"INFO\"},\"com.example.billing\":{\"configuredLevel\":\"DEBUG\",\"effectiveLevel\":\"DEBUG\"}},\"groups\":{}}"
+}

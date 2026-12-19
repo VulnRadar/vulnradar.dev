@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.spring-boot.actuator.v3+json"
+  },
+  "body": "{\"contexts\":{\"application\":{\"mappings\":{\"dispatcherServlets\":{\"dispatcherServlet\":[{\"handler\":\"Actuator web endpoint 'health'\",\"predicate\":\"{GET [/actuator/health]}\"},{\"handler\":\"com.example.AdminController#reindex()\",\"predicate\":\"{POST [/admin/reindex]}\"}]}},\"parentId\":null}}}"
+}

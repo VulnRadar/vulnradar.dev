@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A production Node server answers the dev path with its not-found text.",
+  "mustFire": [],
+  "mustNotFire": [
+    "webpack-dev-server-sockjs-exposed"
+  ]
+}

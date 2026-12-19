@@ -1,0 +1,4 @@
+{
+  "/jolokia/list": "answer-1.json",
+  "/actuator/jolokia/list": "answer-2.json"
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A kiosk shell that copies the field names but names a product that is not a debugger.",
+  "mustFire": [],
+  "mustNotFire": [
+    "node-inspector-exposed"
+  ]
+}

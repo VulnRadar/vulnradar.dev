@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"failedJobs\":0,\"jobsPerMinute\":42,\"pausedMasters\":0,\"periods\":{\"failedJobs\":10080,\"recentJobs\":60},\"processes\":8,\"queueWithMaxRuntime\":\"default\",\"queueWithMaxThroughput\":\"default\",\"recentJobs\":2520,\"status\":\"running\",\"wait\":{\"redis:default\":2}}"
+}

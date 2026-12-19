@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Airflow's DAG collection answered without a login.",
+  "mustFire": [
+    "airflow-api-unauthenticated"
+  ],
+  "mustNotFire": []
+}

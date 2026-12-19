@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The console with EVALEX_TRUSTED true: no PIN prompt (critical).",
+  "mustFire": [
+    "werkzeug-console-reachable"
+  ],
+  "mustNotFire": []
+}

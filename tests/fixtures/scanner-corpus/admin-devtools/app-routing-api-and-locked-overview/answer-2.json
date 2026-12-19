@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 401,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "www-authenticate": "Basic realm=\"traefik\""
+  },
+  "body": "401 Unauthorized"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><head><title>Rails Properties</title></head><body><table><tr><td class=\"name\">Rails version</td><td class=\"value\">7.1.3</td></tr><tr><td class=\"name\">Ruby version</td><td class=\"value\">3.3.0</td></tr></table></body></html>"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"Browser\":\"Legacy Kiosk Shell\",\"Protocol-Version\":\"2.0\"}"
+}
