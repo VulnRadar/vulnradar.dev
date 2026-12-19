@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/nohup.out",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "nohup: ignoring input\nServer listening on port 3000\nConnected to the database\n"
+}

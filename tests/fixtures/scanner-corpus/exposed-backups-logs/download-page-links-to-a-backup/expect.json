@@ -1,0 +1,22 @@
+{
+  "kind": "look-alike",
+  "note": "A page that links to a backup file; the path behind it is a 404 for the scanner, so no file was seen.",
+  "mustFire": [],
+  "mustNotFire": [
+    "exposed-site-archive",
+    "exposed-sql-dump",
+    "exposed-postgres-custom-dump",
+    "exposed-sqlite-database",
+    "exposed-php-error-log",
+    "exposed-laravel-log",
+    "exposed-wordpress-debug-log",
+    "exposed-package-manager-log",
+    "exposed-access-log",
+    "exposed-web-server-error-log",
+    "exposed-nohup-output",
+    "exposed-shell-history",
+    "exposed-vim-swap-file",
+    "exposed-core-dump",
+    "permissive-clientaccesspolicy"
+  ]
+}

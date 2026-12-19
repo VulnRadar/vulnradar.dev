@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/yarn-error.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Yarn version: 1.22.19 is the version we pin in CI.\n"
+}

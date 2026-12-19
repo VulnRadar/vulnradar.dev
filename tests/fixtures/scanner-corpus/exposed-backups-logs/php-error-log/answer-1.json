@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/error_log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "[28-Oct-2023 12:34:56 UTC] PHP Warning:  Undefined variable $total in /home/acme/public_html/cart.php on line 88\n[28-Oct-2023 12:35:02 UTC] PHP Notice:  Trying to access array offset on value of type null in /home/acme/public_html/wp-content/plugins/shop/checkout.php on line 214\n[28-Oct-2023 12:35:09 America/New_York] PHP Fatal error:  Uncaught Error: Call to undefined function mb_strlen() in /home/acme/public_html/lib/text.php:12\n"
+}

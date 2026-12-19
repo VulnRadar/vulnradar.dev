@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/backup.dump",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "PGDMP is the magic number of the custom format, documented in the manual.\n"
+}

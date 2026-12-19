@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/access.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "203.0.113.9 - - [28/Oct/2023:12:30:56 +0000] \"GET /account/reset?token=xxxxxxxx HTTP/1.1\" 200 512 \"-\" \"Mozilla/5.0\"\n203.0.113.10 - - [28/Oct/2023:12:31:56 +0000] \"GET /account/reset?token=xxxxxxxx HTTP/1.1\" 200 513 \"-\" \"Mozilla/5.0\"\n203.0.113.9 - - [28/Oct/2023:12:32:56 +0000] \"GET /account/reset?token=xxxxxxxx HTTP/1.1\" 200 514 \"-\" \"Mozilla/5.0\"\n203.0.113.10 - - [28/Oct/2023:12:33:56 +0000] \"GET /account/reset?token=xxxxxxxx HTTP/1.1\" 200 515 \"-\" \"Mozilla/5.0\"\n"
+}

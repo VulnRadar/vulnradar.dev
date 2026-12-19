@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/error_log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "PHP warnings are written to this file on our old host.\n"
+}

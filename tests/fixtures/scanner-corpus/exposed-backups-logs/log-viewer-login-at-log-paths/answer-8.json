@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/access.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Log viewer: sign in</title></head><body><h1>Log viewer</h1><form method=\"post\" action=\"/logs/login\"><label>User <input name=\"u\"></label><label>Password <input name=\"p\" type=\"password\"></label><button>Sign in</button></form></body></html>\n"
+}

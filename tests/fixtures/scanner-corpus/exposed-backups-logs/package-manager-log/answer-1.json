@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/yarn-error.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Arguments: \n  /usr/local/bin/node /usr/local/lib/node_modules/yarn/bin/yarn.js install\n\nPATH: \n  /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin\n\nYarn version: \n  1.22.19\n\nNode version: \n  18.17.1\n\nPlatform: \n  linux x64\n\nTrace: \n  Error: connect ECONNREFUSED 203.0.113.9:443\n"
+}

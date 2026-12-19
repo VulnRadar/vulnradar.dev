@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/error.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "2023/10/28 12:30:56 [error] 1234#1234: *1 open() \"/var/www/html/x\" failed (2: No such file or directory)\n"
+}

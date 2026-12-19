@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Combined-format request lines at /access.log (placeholder tokens).",
+  "mustFire": [
+    "exposed-access-log"
+  ],
+  "mustNotFire": []
+}

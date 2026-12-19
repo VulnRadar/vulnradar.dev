@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/nohup.out",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Remember to start the worker with nohup after a reboot.\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/.bash_history",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Release notes\n\nThis page lists what changed.\nThanks to everyone who helped.\nSee the changelog for details.\nQuestions go to support.\n"
+}

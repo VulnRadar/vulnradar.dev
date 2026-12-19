@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/db.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "-- schema notes\nCREATE TABLE customers (id int primary key);\n-- inserts happen in the app\n"
+}

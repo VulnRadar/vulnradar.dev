@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/php_errors.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "[28-Oct-2023 12:34:56 UTC] a line in the date format with no PHP level after it\n"
+}

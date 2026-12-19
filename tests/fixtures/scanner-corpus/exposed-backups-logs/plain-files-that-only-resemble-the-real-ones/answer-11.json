@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/storage/logs/laravel.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Laravel logs are written under storage/logs; this folder is empty.\n"
+}

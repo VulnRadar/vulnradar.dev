@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/www.zip",
+  "status": 200,
+  "headers": {
+    "content-type": "application/zip"
+  },
+  "body": "Not a zip archive.\n"
+}

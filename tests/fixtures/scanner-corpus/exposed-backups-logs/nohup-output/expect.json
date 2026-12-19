@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A file starting with nohup's notice at /nohup.out.",
+  "mustFire": [
+    "exposed-nohup-output"
+  ],
+  "mustNotFire": []
+}

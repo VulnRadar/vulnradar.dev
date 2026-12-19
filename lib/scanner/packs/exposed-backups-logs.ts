@@ -1,15 +1,1007 @@
-import type { CheckPack } from "./types";
+import type { CodeExample } from "../check-types";
+import type { CheckPack, ProbeResponse } from "./types";
 
 /**
  * Check pack: exposed backups, dumps and logs.
  *
- * Empty until engine-pack-exposed-backups-logs (wave 8i) fills it.
- * What each list holds: lib/scanner/packs/types.ts.
+ * Every check here is a GET of a path beside the scanned page, and fires only
+ * on something the answer contains: a file signature, a dump header, a log
+ * line in the format that tool writes. An answer that merely has a 200 status
+ * or a plausible name is never evidence (the probe runner has already dropped
+ * the ones that look like the site's own not-found page).
+ *
+ * Skipped on purpose, each already covered by a check that exists:
+ *   /backup.sql        database-dump-file-exposed (exposed-files.ts)
+ *   /debug.log         debug-log-file-publicly-accessible (exposed-files.ts)
+ *   /.DS_Store         exposed-files.ts
+ *   crossdomain.xml    the cross-domain policy checks
+ * Not built: <host>.zip (a pack declares fixed paths, and the runner has no
+ * placeholder for the scanned host) and Thumbs.db (an informational check
+ * whose OLE header is not ASCII, so the corpus cannot store a case for it).
  */
+
+/** Text formats: enough lines to tell a log from a quoted line, a small read. */
+const TEXT_RANGE = { start: 0, end: 8191 } as const;
+
+const served = (r: ProbeResponse): boolean =>
+  r.status === 200 || r.status === 206;
+
+/** A page of markup is never one of these files, whatever it is named. */
+function looksLikeHtml(r: ProbeResponse): boolean {
+  if ((r.headers.get("content-type") ?? "").toLowerCase().includes("html"))
+    return true;
+  return /^\s*<(?:!doctype html|html|head|body)/i.test(r.body.slice(0, 512));
+}
+
+/** A text file answer: served, not markup. */
+const isTextFile = (r: ProbeResponse): boolean =>
+  served(r) && !looksLikeHtml(r);
+
+const pathOf = (r: ProbeResponse): string => {
+  try {
+    return new URL(r.url).pathname;
+  } catch {
+    return r.url;
+  }
+};
+
+const startsWith = (
+  bytes: Uint8Array,
+  magic: readonly number[],
+  at = 0,
+): boolean =>
+  bytes.length >= at + magic.length &&
+  magic.every((b, i) => bytes[at + i] === b);
+
+const ascii = (text: string): number[] =>
+  Array.from(text, (c) => c.charCodeAt(0));
+
+/** ASCII text from `from` up to a NUL or `to`; "" when anything else is in the way. */
+function printable(bytes: Uint8Array, from: number, to: number): string {
+  let out = "";
+  const end = Math.min(to, bytes.length);
+  for (let i = from; i < end && bytes[i] !== 0; i++) {
+    const c = bytes[i]!;
+    if (c < 0x20 || c > 0x7e) return "";
+    out += String.fromCharCode(c);
+  }
+  return out;
+}
+
+/** The first `max` lines, each cut short so a pattern never meets a huge one. */
+const linesOf = (body: string, max = 400): string[] =>
+  body
+    .split(/\r?\n/, max)
+    .map((l) => l.slice(0, 600))
+    .filter((l) => l !== "");
+
+const countMatching = (lines: readonly string[], re: RegExp): number =>
+  lines.reduce((n, l) => n + (re.test(l) ? 1 : 0), 0);
+
+const noun = (n: number, one: string, many = `${one}s`): string =>
+  `${n} ${n === 1 ? one : many}`;
+
+/** nginx and Apache rules that refuse a file shape, with no backslash to mangle. */
+const denyExamples = (nginx: string, apache: string): CodeExample[] => [
+  {
+    label: "nginx: refuse the files",
+    language: "nginx",
+    code: `location ~* ${nginx} {\n  deny all;\n  return 404;\n}`,
+  },
+  {
+    label: "Apache: refuse the files",
+    language: "apache",
+    code: `<FilesMatch "${apache}">\n  Require all denied\n</FilesMatch>`,
+  },
+];
+
+const WSTG_BACKUPS =
+  "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information";
+
+// --- site archives -----------------------------------------------------
+
+const ZIP_LOCAL_HEADER = [0x50, 0x4b, 0x03, 0x04];
+const GZIP_MAGIC = [0x1f, 0x8b, 0x08];
+
+// --- SQL dumps ---------------------------------------------------------
+
+const SQL_DUMP_MARKERS: readonly (readonly [RegExp, string])[] = [
+  [/^-- MySQL dump \d/m, "a mysqldump header"],
+  [/^-- MariaDB dump \d/m, "a MariaDB dump header"],
+  [/^-- PostgreSQL database dump[ \t\r]*$/m, "a pg_dump header"],
+  [/^-- phpMyAdmin SQL Dump/m, "a phpMyAdmin export header"],
+  [/^-- Adminer \d[\d.]* [^\r\n]{0,40} dump/m, "an Adminer export header"],
+  [
+    /^PRAGMA foreign_keys=OFF;[ \t\r]*\n[ \t\r]*BEGIN TRANSACTION;/m,
+    "a sqlite3 .dump preamble",
+  ],
+];
+
+// --- logs --------------------------------------------------------------
+
+/** [28-Oct-2023 12:34:56 UTC] PHP Warning:  ... (php.ini error_log, WordPress debug.log) */
+const PHP_LOG_LINE =
+  /^\[\d{1,2}-[A-Za-z]{3}-\d{4} \d{2}:\d{2}:\d{2}(?: [^\]\r\n]{1,32})?\] PHP (?:Warning|Notice|Fatal error|Parse error|Deprecated|Strict Standards|Catchable fatal error):/;
+const PHP_LOG_PATH = / in ((?:\/|[A-Za-z]:\\)[^\s:]{1,200}) on line \d+/;
+
+function phpLogEvidence(r: ProbeResponse): string | null {
+  const lines = linesOf(r.body);
+  const hits = lines.filter((l) => PHP_LOG_LINE.test(l));
+  if (hits.length === 0) return null;
+  const named = hits.map((l) => PHP_LOG_PATH.exec(l)?.[1]).find(Boolean);
+  return `${pathOf(r)} answered ${r.status} with ${noun(hits.length, "PHP error line")} in the part read${named ? `, the first naming the server path ${named}` : ""}.`;
+}
+
+/** 203.0.113.9 - - [28/Oct/2023:12:34:56 +0000] "GET /x HTTP/1.1" 200 512 */
+const ACCESS_LOG_LINE =
+  /^(\S{1,64}) \S{1,64} \S{1,64} \[\d{2}\/[A-Za-z]{3}\/\d{4}:\d{2}:\d{2}:\d{2} [+-]\d{4}\] "[A-Z]{3,10} [^"\r\n]{1,300}" \d{3} (?:\d+|-)/;
+
+const APACHE_ERROR_LINE =
+  /^\[[A-Za-z]{3} [A-Za-z]{3} \d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)? \d{4}\] \[[^\]\r\n]{1,60}\]/;
+const NGINX_ERROR_LINE =
+  /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2} \[(?:emerg|alert|crit|error|warn|notice|info|debug)\] \d+#\d+: /;
+
+/** Monolog's default line, which Laravel writes to storage/logs/laravel.log. */
+const MONOLOG_LINE =
+  /^\[\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}:\d{2})?\] ([A-Za-z_-]{1,24})\.(DEBUG|INFO|NOTICE|WARNING|ERROR|CRITICAL|ALERT|EMERGENCY): /;
+
+/** The first word of a history line, for the commands people actually type. */
+const SHELL_COMMANDS = new Set(
+  (
+    "sudo cd ls cat vi vim nano git ssh scp rsync mysql mysqldump psql pg_dump " +
+    "npm npx yarn pnpm node php python python3 pip pip3 docker docker-compose " +
+    "kubectl curl wget chmod chown mkdir rm mv cp tar unzip zip systemctl " +
+    "service apt apt-get yum dnf export echo grep tail head history exit clear " +
+    "pwd whoami top htop ps kill crontab composer touch find df du ping nginx " +
+    "certbot ln less more source make sed awk"
+  ).split(" "),
+);
+const ZSH_HISTORY_PREFIX = /^: \d{9,11}:\d+;/;
+
+// --- sqlite, vim, core --------------------------------------------------
+
+const SQLITE_MAGIC = [...ascii("SQLite format 3"), 0];
+
 export const pack: CheckPack = {
   pageChecks: [],
   tlsChecks: [],
   dnsChecks: [],
-  pathProbes: [],
+  pathProbes: [
+    {
+      id: "exposed-site-archive",
+      title: "Site archive downloadable at a backup-style path",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "A request for a file named like a site backup (backup.zip, www.zip, site.zip, backup.tar.gz) was answered with the bytes of a ZIP or gzip archive.",
+      riskImpact:
+        "Anyone who guesses the name can download the archive. A site archive usually holds the application's source, its configuration files with database passwords and API keys, and sometimes uploads and a database dump, so the download hands over everything needed to read the code and log in to the backend.",
+      explanation:
+        "The scanner asked for the first 512 bytes of each path and read the file signature: PK followed by 03 04 for ZIP, or 1f 8b 08 for gzip. A page that merely answers 200, such as a single-page app or a custom not-found page, has no such signature and never fires this. The scanner did not download the archive or open it, so it cannot say what is inside, which is why the evidence class is observed and not proof. Severity is high because backup-named archives at the web root nearly always hold source and configuration, but a harmless download of the same name exists.",
+      fixSteps: [
+        "Delete the archive from the web root, and keep backups in storage that the web server does not serve.",
+        "Assume the archive was downloaded: rotate every credential that was in the site's configuration at the time it was made, starting with database and API keys.",
+        "Check the web server's access log for requests to the path to see when it was first fetched.",
+        "Stop the job or habit that writes archives into the web root, and refuse these extensions in the web server as a second line.",
+      ],
+      codeExamples: denyExamples(
+        "(backup|www|site|public_html)[.](zip|tar[.]gz|tgz)$",
+        "(backup|www|site|public_html)[.](zip|tar[.]gz|tgz)$",
+      ),
+      references: [
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/530.html",
+        "https://www.rfc-editor.org/rfc/rfc1952",
+      ],
+      cwe: "CWE-530",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a ZIP or gzip site archive such as backup.zip or www.zip that anyone can download from the web root, and what to do about it.",
+      evidenceClass: "observed",
+      evidenceNote:
+        "The file's first bytes are an archive signature, read from a request the scanner made.",
+      tier: "exploitable",
+      paths: ["/backup.zip", "/www.zip", "/site.zip", "/backup.tar.gz"],
+      method: "GET",
+      range: { start: 0, end: 511 },
+      scanTier: "quick",
+      verify(r) {
+        if (!served(r) || looksLikeHtml(r)) return null;
+        if (startsWith(r.bytes, ZIP_LOCAL_HEADER)) {
+          const nameLength = (r.bytes[26] ?? 0) | ((r.bytes[27] ?? 0) << 8);
+          const first =
+            nameLength > 0 ? printable(r.bytes, 30, 30 + nameLength) : "";
+          return {
+            evidence: `${pathOf(r)} answered ${r.status} with a ZIP archive${first ? ` whose first entry is ${first}` : ""}. It was not downloaded in full or opened.`,
+          };
+        }
+        // Reserved flag bits must be zero in a real gzip header.
+        if (startsWith(r.bytes, GZIP_MAGIC) && ((r.bytes[3] ?? 0) & 0xe0) === 0)
+          return {
+            evidence: `${pathOf(r)} answered ${r.status} with a gzip stream (1f 8b 08). It was not downloaded in full or opened.`,
+          };
+        return null;
+      },
+    },
+    {
+      id: "exposed-sql-dump",
+      title: "SQL database dump downloadable from the web root",
+      category: "information-disclosure",
+      severity: "critical",
+      description:
+        "A request for dump.sql, db.sql, database.sql or mysql.sql was answered with a SQL dump written by mysqldump, pg_dump, phpMyAdmin, Adminer or sqlite3, or with CREATE TABLE and INSERT INTO statements.",
+      riskImpact:
+        "The dump is the database: every table, every row, and the password hashes, email addresses, tokens and personal data in them. An attacker needs no account and no vulnerability, only the file name, and can then crack the hashes offline and use the schema to target the live application.",
+      explanation:
+        "The scanner read the start of the file and looked for the header a dump tool writes (a mysqldump or pg_dump comment, a phpMyAdmin or Adminer export banner, a sqlite3 .dump preamble) or, failing that, CREATE TABLE and INSERT INTO statements at the start of lines. An HTML page, which is what a catch-all site or a login wall returns, is never read as a dump, and a query pasted into a text file has no dump header and no CREATE TABLE next to an INSERT. The finding stores counts and the marker, never rows. It is critical because what the check saw is the data itself. /backup.sql is covered by the older database-dump-file-exposed check, so this one asks for the other common names.",
+      fixSteps: [
+        "Remove the file from the web root now, and keep dumps in a directory the web server does not serve or in access-controlled object storage.",
+        "Treat the data as disclosed: rotate every credential, token and API key stored in the database, force password resets, and decide whether the breach must be reported.",
+        "Look through the access log for requests to the path to learn when it was first fetched and from where.",
+        "Change the backup job so it writes outside the web root, and refuse .sql files in the web server.",
+      ],
+      codeExamples: denyExamples(
+        "[.](sql|sqlite3?|dump)$",
+        "[.](sql|sqlite3?|dump)$",
+      ),
+      references: [
+        WSTG_BACKUPS,
+        "https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html",
+        "https://www.postgresql.org/docs/current/app-pgdump.html",
+        "https://cwe.mitre.org/data/definitions/530.html",
+      ],
+      cwe: "CWE-530",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a mysqldump, pg_dump or phpMyAdmin SQL dump such as dump.sql or db.sql that anyone can download, and how to remove it safely.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer is a SQL dump: the scanner read its header or its statements.",
+      tier: "exploitable",
+      paths: ["/dump.sql", "/db.sql", "/database.sql", "/mysql.sql"],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "quick",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const marker = SQL_DUMP_MARKERS.find(([re]) => re.test(r.body))?.[1];
+        const lines = linesOf(r.body);
+        const creates = countMatching(lines, /^[ \t]*CREATE TABLE\b/i);
+        const inserts = countMatching(lines, /^[ \t]*INSERT INTO\b/i);
+        if (!marker && !(creates > 0 && inserts > 0)) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with a SQL dump (${marker ?? "CREATE TABLE and INSERT INTO statements"}): ${noun(creates, "CREATE TABLE statement")} and ${noun(inserts, "INSERT INTO statement")} in the part read. No rows are copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "exposed-postgres-custom-dump",
+      title: "PostgreSQL dump downloadable from the web root",
+      category: "information-disclosure",
+      severity: "critical",
+      description:
+        "A request for a path such as backup.dump or db.dump was answered with a PostgreSQL pg_dump custom-format archive, which starts with the bytes PGDMP.",
+      riskImpact:
+        "A custom-format dump holds the whole database. pg_restore opens it with no password, so whoever downloads it can restore it locally and read every table, including password hashes, tokens and personal data.",
+      explanation:
+        "The scanner read the first bytes: PGDMP, then the archive version (major 1, minor 10 to 20) and an integer size of 4. A plain-text answer or an HTML page cannot pass that. pg_dump's plain SQL format is covered by the SQL dump check; this one is for the compressed -Fc format that has no readable header. It is critical for the same reason a SQL dump is: what the check saw is the database.",
+      fixSteps: [
+        "Remove the file from the web root and keep dumps outside it, or in object storage that needs credentials.",
+        "Treat the data as disclosed: rotate credentials and tokens stored in it and force password resets.",
+        "Check the web server's access log for earlier requests to the path.",
+        "Add a rule that refuses .dump and .backup files, and fix the job that wrote the file there.",
+      ],
+      codeExamples: denyExamples(
+        "[.](dump|backup|pgdump)$",
+        "[.](dump|backup|pgdump)$",
+      ),
+      references: [
+        WSTG_BACKUPS,
+        "https://www.postgresql.org/docs/current/app-pgdump.html",
+        "https://www.postgresql.org/docs/current/app-pgrestore.html",
+      ],
+      cwe: "CWE-530",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a PostgreSQL custom-format dump (PGDMP) such as backup.dump or db.dump that anyone can download, and how to remove it.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The file starts with the PGDMP signature and a valid archive version.",
+      tier: "exploitable",
+      paths: [
+        "/backup.dump",
+        "/db.dump",
+        "/dump.dump",
+        "/database.dump",
+        "/backup.backup",
+      ],
+      method: "GET",
+      range: { start: 0, end: 63 },
+      scanTier: "deep",
+      verify(r) {
+        if (!served(r) || looksLikeHtml(r)) return null;
+        const b = r.bytes;
+        if (!startsWith(b, ascii("PGDMP"))) return null;
+        const [major, minor, , intSize] = [b[5], b[6], b[7], b[8]];
+        if (major !== 1 || minor === undefined || minor < 10 || minor > 20)
+          return null;
+        if (intSize !== 4) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with a pg_dump custom-format archive (PGDMP, archive version 1.${minor}). It was not downloaded in full or restored.`,
+        };
+      },
+    },
+    {
+      id: "exposed-sqlite-database",
+      title: "SQLite database file downloadable from the web root",
+      category: "information-disclosure",
+      severity: "critical",
+      description:
+        "A request for a path such as db.sqlite3, database.sqlite or data.db was answered with a SQLite 3 database file.",
+      riskImpact:
+        "The file is the application's data. Anyone can open it with the sqlite3 command and read every table, including users, password hashes, session rows and whatever the application stores. Django, Laravel and many small apps keep their only database in one such file.",
+      explanation:
+        "The scanner read the first 100 bytes, the SQLite file header: the string SQLite format 3, a NUL, then a page size that is a power of two between 512 and 65536 and file-format versions of 1 or 2. Text that merely mentions SQLite does not have that layout. The finding records the page size and nothing from the tables. It is critical because the file is the data, readable with no credentials.",
+      fixSteps: [
+        "Move the database file out of the web root, or point the web server's document root at a public subdirectory that does not contain it.",
+        "Treat the data as disclosed: rotate secrets and tokens stored in it and force password resets.",
+        "Look in the access log for earlier requests to the path.",
+        "Refuse .sqlite, .sqlite3 and .db files in the web server as a second line.",
+      ],
+      codeExamples: denyExamples("[.](sqlite3?|db)$", "[.](sqlite3?|db)$"),
+      references: [
+        "https://www.sqlite.org/fileformat.html",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/538.html",
+      ],
+      cwe: "CWE-538",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a SQLite database file such as db.sqlite3 or database.sqlite that anyone can download from the web root, and how to move it.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The file starts with the SQLite 3 header and a valid page size.",
+      tier: "exploitable",
+      paths: [
+        "/db.sqlite3",
+        "/db.sqlite",
+        "/database.sqlite",
+        "/database/database.sqlite",
+        "/database.db",
+        "/data.db",
+      ],
+      method: "GET",
+      range: { start: 0, end: 99 },
+      scanTier: "deep",
+      verify(r) {
+        if (!served(r) || !startsWith(r.bytes, SQLITE_MAGIC)) return null;
+        const raw = ((r.bytes[16] ?? 0) << 8) | (r.bytes[17] ?? 0);
+        const pageSize = raw === 1 ? 65536 : raw;
+        const powerOfTwo = pageSize > 0 && (pageSize & (pageSize - 1)) === 0;
+        if (!powerOfTwo || pageSize < 512 || pageSize > 65536) return null;
+        const versions = [r.bytes[18], r.bytes[19]];
+        if (!versions.every((v) => v === 1 || v === 2)) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with a SQLite 3 database (page size ${pageSize} bytes). No table was read.`,
+        };
+      },
+    },
+    {
+      id: "exposed-php-error-log",
+      title: "PHP error log downloadable from the web root",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "A request for error_log or php_errors.log was answered with PHP's own error log: dated lines that begin PHP Warning, PHP Notice or PHP Fatal error.",
+      riskImpact:
+        "The log names the server's file paths, the scripts that fail and the line they fail on, and often the SQL or values that were being handled. That is a map of the application and, on a busy site, a feed of the failures an attacker can try to trigger.",
+      explanation:
+        "The scanner read the start of the file and matched PHP's log line format: a bracketed date and time, then PHP and a level such as Warning or Fatal error. A page of markup is never read as a log, and prose that talks about PHP errors does not start its lines that way. Medium, because paths and error text help an attacker plan but are not a credential. The finding names the first server path it saw and copies nothing else.",
+      fixSteps: [
+        "Delete the file from the web root and set error_log in php.ini to a path outside the document root, such as /var/log/php/error.log.",
+        "Keep display_errors off in production so errors go to the log and not to visitors.",
+        "On cPanel, set the log location from the PHP settings screen, not the default of writing error_log into each directory.",
+        "Review the log for secrets that were printed into it, and rotate any you find.",
+      ],
+      codeExamples: [
+        {
+          label: "php.ini",
+          language: "ini",
+          code: "display_errors = Off\nlog_errors = On\nerror_log = /var/log/php/error.log",
+        },
+        ...denyExamples(
+          "(^|/)(error_log|php_errors[.]log)$",
+          "(error_log|php_errors[.]log)",
+        ),
+      ],
+      references: [
+        "https://www.php.net/manual/en/errorfunc.configuration.php#ini.error-log",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/532.html",
+      ],
+      cwe: "CWE-532",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a PHP error_log or php_errors.log that anyone can download from the web root, and how to move it out of reach.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer is a PHP error log: its lines are in the format PHP writes.",
+      paths: ["/error_log", "/php_errors.log"],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "quick",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const evidence = phpLogEvidence(r);
+        return evidence ? { evidence } : null;
+      },
+    },
+    {
+      id: "exposed-laravel-log",
+      title: "Laravel application log downloadable from the web root",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "A request for storage/logs/laravel.log was answered with a Laravel log: dated lines such as local.ERROR or production.ERROR.",
+      riskImpact:
+        "Laravel writes exception messages and stack traces to this file, and those can include SQL with bound values, file paths, email addresses, tokens in URLs and, when someone logs a request or a config array, secrets. It is also a live feed of what fails, which tells an attacker what to probe next.",
+      explanation:
+        "The scanner read the start of the file and matched the line Laravel's logger (Monolog) writes: a bracketed timestamp, an environment name, a dot and a level such as ERROR. An HTML page, including a log viewer's login screen, is never read as a log. The file is only reachable when the web server's document root is the project directory instead of public/, so seeing it usually means the whole project, .env included, may be exposed too. High for that reason. The finding counts lines by level and copies none of them.",
+      fixSteps: [
+        "Point the web server's document root at the project's public directory, so storage/ and .env are not served at all.",
+        "Check whether /.env, /storage and /vendor answer from the same host, and fix the root for all of them.",
+        "Rotate APP_KEY and any credential that appears in the log, because the file may have been read already.",
+        "Set APP_DEBUG=false and LOG_LEVEL to error or higher in production.",
+      ],
+      codeExamples: [
+        {
+          label: "nginx: serve only public/",
+          language: "nginx",
+          code: "server {\n  root /var/www/app/public;\n  location ~ /[.] { deny all; }\n}",
+        },
+        {
+          label: ".env (production)",
+          language: "ini",
+          code: "APP_ENV=production\nAPP_DEBUG=false\nLOG_LEVEL=error",
+        },
+      ],
+      references: [
+        "https://laravel.com/docs/logging",
+        "https://laravel.com/docs/deployment#web-server-configuration",
+        "https://cwe.mitre.org/data/definitions/532.html",
+      ],
+      cwe: "CWE-532",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a Laravel storage/logs/laravel.log that anyone can download, with stack traces and paths, and why the document root is wrong.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer is a Laravel log: its lines are in the format Laravel's logger writes.",
+      paths: ["/storage/logs/laravel.log"],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "quick",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const hits = linesOf(r.body).flatMap((l) => {
+          const m = MONOLOG_LINE.exec(l);
+          return m ? [{ env: m[1]!, level: m[2]! }] : [];
+        });
+        if (hits.length === 0) return null;
+        const levels = [...new Set(hits.map((h) => h.level))].join(", ");
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with ${noun(hits.length, "log line")} in the part read, from the ${hits[0]!.env} environment, at the levels ${levels}. No line is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "exposed-wordpress-debug-log",
+      title: "WordPress debug.log downloadable from wp-content",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "A request for /wp-content/debug.log was answered with WordPress's debug log, whose lines begin with a date and PHP Warning, PHP Notice or PHP Fatal error.",
+      riskImpact:
+        "WordPress writes plugin and theme errors here when WP_DEBUG_LOG is on, with the server path of each failing file. That names the plugins and versions in use, which an attacker matches against known vulnerabilities, and sometimes includes request data or database errors.",
+      explanation:
+        "The scanner read the start of wp-content/debug.log and matched PHP's log line format. An HTML page is never read as a log. This is a different file from the /debug.log at the site root, which the older debug-log check covers, and it fires only when this exact path holds PHP log lines. Medium: it discloses structure and failures, not credentials by itself. The finding names the first server path it saw and copies nothing else.",
+      fixSteps: [
+        "Delete wp-content/debug.log and set WP_DEBUG_LOG to a path outside the web root, or turn it off once the problem is fixed.",
+        "Never leave WP_DEBUG on in production; set WP_DEBUG_DISPLAY to false so errors do not reach visitors either.",
+        "Refuse .log files in wp-content in the web server.",
+        "Read the log for plugin names and update or remove the ones it shows failing.",
+      ],
+      codeExamples: [
+        {
+          label: "wp-config.php",
+          language: "php",
+          code: "define( 'WP_DEBUG', true );\ndefine( 'WP_DEBUG_DISPLAY', false );\ndefine( 'WP_DEBUG_LOG', '/var/log/wordpress/debug.log' );",
+        },
+        ...denyExamples("[.]log$", "[.]log"),
+      ],
+      references: [
+        "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/532.html",
+      ],
+      cwe: "CWE-532",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a WordPress wp-content/debug.log that anyone can download, which names plugins and server paths, and how to move it.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer is a PHP log at WordPress's debug log path, in the format PHP writes.",
+      paths: ["/wp-content/debug.log"],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "deep",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const evidence = phpLogEvidence(r);
+        return evidence ? { evidence } : null;
+      },
+    },
+    {
+      id: "exposed-package-manager-log",
+      title: "npm or Yarn debug log downloadable from the web root",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "A request for npm-debug.log, yarn-error.log or yarn-debug.log was answered with the log npm or Yarn writes when a command fails.",
+      riskImpact:
+        "These logs record the command line, the working directory, the user's home path, the PATH, the registry in use and the dependency tree. A command line that included a token, or a registry URL with credentials in it, is written out in full.",
+      explanation:
+        "The scanner matched the structure each tool uses: npm's numbered lines (0 info it worked if it ends with ok, 0 verbose cli) or Yarn's Arguments, Yarn version, Node version and Platform header. A page of markup is never read as a log. The finding names which tool wrote the file and copies no line. Medium: the content is environment detail and a possible stray credential, not application data.",
+      fixSteps: [
+        "Delete the log and add npm-debug.log* and yarn-error.log to .gitignore and to the deploy ignore list.",
+        "Stop running package installs in the directory the web server serves, or deploy only the built output.",
+        "Rotate any registry token or password that appears in the command line the log recorded.",
+        "Refuse .log files in the web server.",
+      ],
+      codeExamples: [
+        {
+          label: ".gitignore",
+          language: "text",
+          code: "npm-debug.log*\nyarn-debug.log*\nyarn-error.log*",
+        },
+        ...denyExamples("[.]log$", "[.]log"),
+      ],
+      references: [
+        "https://docs.npmjs.com/cli/v10/using-npm/logging",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/532.html",
+      ],
+      cwe: "CWE-532",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds an npm-debug.log or yarn-error.log that anyone can download from the web root, and what these logs leak.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer is a package manager log: its first lines have the structure npm or Yarn writes.",
+      paths: ["/npm-debug.log", "/yarn-error.log", "/yarn-debug.log"],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "deep",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const npm = /^0 (?:info it worked if it ends with ok|verbose cli )/m;
+        const yarn =
+          /^Yarn version:/m.test(r.body) &&
+          /^Node version:/m.test(r.body) &&
+          /^(?:Platform:|Trace:)/m.test(r.body);
+        const tool = npm.test(r.body) ? "npm" : yarn ? "Yarn" : null;
+        if (!tool) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with a ${tool} debug log, recognised by the structure ${tool} writes. No line is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "exposed-access-log",
+      title: "Web server access log downloadable from the web root",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "A request for access.log or access_log was answered with a web server access log in the combined log format, one line per request.",
+      riskImpact:
+        "The log lists every visitor's IP address and the URL they asked for, with query strings. Password-reset and invitation links, session tokens in URLs and search terms end up there, so the file can be used to take over accounts as well as to identify visitors.",
+      explanation:
+        "The scanner read the start of the file and counted lines in the Apache and nginx combined format (client, identity, user, a bracketed time, the quoted request, the status and a size). It needs two such lines, so one sample line in a text file is not enough, and a page of markup is never read as a log. The finding counts lines and distinct client addresses; it copies no address or URL. High because what it saw is other people's traffic, with the URLs intact.",
+      fixSteps: [
+        "Delete the file from the web root and write the log to /var/log, outside the document root.",
+        "Treat any token that appeared in a logged URL as exposed: invalidate outstanding reset links and sessions.",
+        "Check whether other logs sit beside it (error.log, access.log.1) and remove them too.",
+        "Do not put secrets in query strings, so a log that does leak has less in it.",
+      ],
+      codeExamples: [
+        {
+          label: "nginx",
+          language: "nginx",
+          code: "access_log /var/log/nginx/access.log combined;\nerror_log  /var/log/nginx/error.log warn;",
+        },
+        ...denyExamples("[.]log([.][0-9]+)?$", "[.]log"),
+      ],
+      references: [
+        "https://httpd.apache.org/docs/2.4/logs.html",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/532.html",
+      ],
+      cwe: "CWE-532",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a web server access.log that anyone can download, which lists visitors and the URLs they requested, and how to move it.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer is an access log: its lines are in the combined log format.",
+      paths: [
+        "/access.log",
+        "/logs/access.log",
+        "/log/access.log",
+        "/access_log",
+        "/logs/access_log",
+      ],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "deep",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const clients = linesOf(r.body).flatMap((l) => {
+          const m = ACCESS_LOG_LINE.exec(l);
+          return m ? [m[1]!] : [];
+        });
+        if (clients.length < 2) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with ${noun(clients.length, "request line")} in the combined log format from ${noun(new Set(clients).size, "distinct client address", "distinct client addresses")} in the part read. No address or URL is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "exposed-web-server-error-log",
+      title: "Web server error log downloadable from the web root",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "A request for error.log was answered with an Apache or nginx error log: dated lines with a severity and, in Apache, a client address.",
+      riskImpact:
+        "Error logs name the files the server tried to open, the client addresses that caused each error, upstream addresses and the failures of the application behind it. That reveals the layout of the server and which paths already attract scanning.",
+      explanation:
+        "The scanner matched two or more lines in Apache's error format (a bracketed date, then a bracketed module and level) or nginx's (year/month/day, a level in brackets and a process id). A page of markup is never read as a log. Medium: the content is infrastructure detail and client addresses, less sensitive than an access log's URLs. The finding counts lines and names the format.",
+      fixSteps: [
+        "Delete the file from the web root and send the error log to /var/log, outside the document root.",
+        "Refuse .log files in the web server.",
+        "Read the log for credentials or tokens that an application printed into it, and rotate them.",
+      ],
+      codeExamples: [
+        {
+          label: "Apache",
+          language: "apache",
+          code: "ErrorLog /var/log/apache2/error.log\nLogLevel warn",
+        },
+        ...denyExamples("[.]log$", "[.]log"),
+      ],
+      references: [
+        "https://httpd.apache.org/docs/2.4/logs.html#errorlog",
+        "https://nginx.org/en/docs/ngx_core_module.html#error_log",
+        "https://cwe.mitre.org/data/definitions/532.html",
+      ],
+      cwe: "CWE-532",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds an Apache or nginx error.log that anyone can download from the web root, and how to move it out of reach.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer is a server error log: its lines are in the format Apache or nginx writes.",
+      paths: [
+        "/error.log",
+        "/logs/error.log",
+        "/log/error.log",
+        "/logs/error_log",
+      ],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "deep",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const lines = linesOf(r.body);
+        const apache = countMatching(lines, APACHE_ERROR_LINE);
+        const nginx = countMatching(lines, NGINX_ERROR_LINE);
+        if (apache < 2 && nginx < 2) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with ${noun(Math.max(apache, nginx), "error line")} in ${apache >= nginx ? "Apache" : "nginx"}'s error log format in the part read. No line is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "exposed-nohup-output",
+      title: "nohup.out downloadable from the web root",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "A request for /nohup.out was answered with a file that starts with nohup's own notice, which is what nohup writes when a command's output is captured there.",
+      riskImpact:
+        "nohup.out is whatever a background process printed: start-up banners with configuration, stack traces, request logs and debug output. Anything the process wrote to standard output or error, including a connection string or token it printed at start-up, is readable by anyone.",
+      explanation:
+        "The scanner read the first line and looked for nohup's notice, nohup: ignoring input, which nohup writes at the top of the file when it redirects output there. A file of any other content at that path does not fire, because the file's contents are otherwise arbitrary and a name alone is not evidence. Medium: the notice proves the file is a process's captured output, but not how sensitive that output is.",
+      fixSteps: [
+        "Delete the file and run the process with its output redirected to a log directory outside the web root, or under systemd or a process manager that handles logs.",
+        "Do not start long-running processes from inside the document root.",
+        "Read what the file held for secrets printed at start-up and rotate them.",
+      ],
+      codeExamples: [
+        {
+          label: "systemd unit",
+          language: "ini",
+          code: "[Service]\nExecStart=/usr/bin/node /srv/app/server.js\nStandardOutput=journal\nStandardError=journal",
+        },
+        ...denyExamples("(^|/)nohup[.]out$", "nohup[.]out"),
+      ],
+      references: [
+        "https://www.gnu.org/software/coreutils/manual/html_node/nohup-invocation.html",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/538.html",
+      ],
+      cwe: "CWE-538",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a nohup.out in the web root, the captured output of a background process, readable by anyone, and how to stop it.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The file starts with the notice nohup writes when it captures a command's output.",
+      paths: ["/nohup.out"],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "deep",
+      verify(r) {
+        if (!isTextFile(r) || !r.body.startsWith("nohup: ignoring input"))
+          return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with a file that starts with nohup's notice (nohup: ignoring input). No line after it is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "exposed-shell-history",
+      title: "Shell history file downloadable from the web root",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "A request for .bash_history or .zsh_history was answered with a plain-text file whose lines are almost all shell commands.",
+      riskImpact:
+        "A history file is a record of what an administrator typed, including connection strings, passwords passed on the command line, hostnames, internal paths and the commands used to deploy and repair the server. It is a ready-made guide to the rest of the system, and it often holds credentials in plain text.",
+      explanation:
+        "A history file has no signature, so this check is a judgment and is classed inferred. It requires a served, non-HTML file of at least five lines in which at least 70 percent start with a command a shell user types (cd, ls, sudo, git, ssh, mysql, docker and so on), after removing zsh's timestamp prefix. Prose, a changelog or a log does not meet that ratio. It reaches the file only when the document root is a home directory. High because the content is what an administrator typed. The finding counts lines and copies none.",
+      fixSteps: [
+        "Move the document root out of the home directory, or serve a subdirectory that holds only the site.",
+        "Delete the history file and treat every secret that was typed on a command line as exposed: rotate passwords, keys and tokens.",
+        "Refuse dotfiles in the web server.",
+        "Use environment files or a secrets manager so credentials are not typed into commands.",
+      ],
+      codeExamples: [
+        {
+          label: "nginx: refuse dotfiles",
+          language: "nginx",
+          code: "location ~ /[.] {\n  deny all;\n  return 404;\n}",
+        },
+        {
+          label: "Apache: refuse dotfiles",
+          language: "apache",
+          code: '<FilesMatch "^[.]">\n  Require all denied\n</FilesMatch>',
+        },
+      ],
+      references: [
+        "https://www.gnu.org/software/bash/manual/html_node/Bash-History-Facilities.html",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/538.html",
+      ],
+      cwe: "CWE-538",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a .bash_history or .zsh_history that anyone can download from the web root, a record of commands and credentials.",
+      evidenceClass: "inferred",
+      evidenceNote:
+        "No signature identifies a history file; the lines read as shell commands in the ratio a history has.",
+      confidence: 72,
+      tier: "exploitable",
+      paths: ["/.bash_history", "/.zsh_history"],
+      method: "GET",
+      range: TEXT_RANGE,
+      scanTier: "deep",
+      verify(r) {
+        if (!isTextFile(r)) return null;
+        const lines = linesOf(r.body).map((l) =>
+          l.replace(ZSH_HISTORY_PREFIX, ""),
+        );
+        const commands = lines.filter((l) =>
+          SHELL_COMMANDS.has(l.trimStart().split(/\s+/, 1)[0] ?? ""),
+        ).length;
+        if (lines.length < 5 || commands / lines.length < 0.7) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with ${noun(lines.length, "line")} in the part read, ${commands} of them starting with a shell command. No command is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "exposed-vim-swap-file",
+      title: "Vim swap file downloadable from the web root",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "A request for .index.php.swp, .index.html.swp, .config.php.swp or .wp-config.php.swp was answered with a Vim swap file, which starts with b0VIM.",
+      riskImpact:
+        "Vim keeps the text of the file being edited in its swap file. If the editor was interrupted, or is still open, the swap file holds the source of a page or configuration file, including database passwords in config.php or wp-config.php, and it is served as plain bytes because its extension is not executable.",
+      explanation:
+        "The scanner read the first kilobyte and checked for Vim's swap header: b0VIM, a space and a version number. The header also stores the path of the file that was being edited, which the finding reports. An HTML page or a text file that mentions Vim does not start that way. High because the swap file contains source that the web server would never show if it were requested under its real name.",
+      fixSteps: [
+        "Delete the swap file, and check the same directory for .swo, .bak and ~ copies of other files.",
+        "Do not edit files in the live document root: edit in a checkout and deploy the result.",
+        "Rotate any credential in the file the swap file shadows, because its contents may have been read.",
+        "Refuse dotfiles in the web server so editor leftovers are not served.",
+      ],
+      codeExamples: [
+        {
+          label: "nginx: refuse dotfiles",
+          language: "nginx",
+          code: "location ~ /[.] {\n  deny all;\n  return 404;\n}",
+        },
+        {
+          label: "Apache: refuse swap and backup files",
+          language: "apache",
+          code: '<FilesMatch "([.]sw[a-p]|~)$">\n  Require all denied\n</FilesMatch>',
+        },
+      ],
+      references: [
+        "https://vimhelp.org/recover.txt.html",
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/538.html",
+      ],
+      cwe: "CWE-538",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a Vim swap file such as .index.php.swp that anyone can download, holding the source of the file being edited.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The file starts with Vim's swap header, which also records the edited file's path.",
+      tier: "exploitable",
+      paths: [
+        "/.index.php.swp",
+        "/.index.html.swp",
+        "/.config.php.swp",
+        "/.wp-config.php.swp",
+      ],
+      method: "GET",
+      range: { start: 0, end: 1023 },
+      scanTier: "deep",
+      verify(r) {
+        if (!served(r) || !startsWith(r.bytes, ascii("b0VIM "))) return null;
+        const digit = r.bytes[6] ?? 0;
+        if (digit < 0x30 || digit > 0x39) return null;
+        const edited = printable(r.bytes, 108, 108 + 300);
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with a Vim swap file (b0VIM header)${edited ? ` for ${edited}` : ""}. Its contents were not read.`,
+        };
+      },
+    },
+    {
+      id: "exposed-core-dump",
+      title: "Process core dump downloadable from the web root",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "A request for /core or /core.dump was answered with an ELF core file, the memory image a Linux process leaves when it crashes.",
+      riskImpact:
+        "A core dump is a copy of the crashed process's memory. For a web or application server that includes request bodies, session tokens, database passwords and TLS private keys that were in memory, so reading it can yield credentials that were never written to disk.",
+      explanation:
+        "The scanner read the 64-byte ELF header: the bytes 7f 45 4c 46, a valid class and byte order, and the file type field set to 4, which is ET_CORE. An ordinary ELF executable or library at the same path has type 2 or 3 and does not fire. The scanner did not download the dump. High because the file is memory, which holds whatever secrets the process used.",
+      fixSteps: [
+        "Delete the file and set core dumps to go elsewhere: /proc/sys/kernel/core_pattern can point to a directory outside the web root or to systemd-coredump.",
+        "Turn core dumps off for the service if you do not need them (LimitCORE=0 in the unit).",
+        "Treat secrets held by that process as exposed and rotate them.",
+        "Investigate why the process crashed in the web root's working directory.",
+      ],
+      codeExamples: [
+        {
+          label: "systemd unit",
+          language: "ini",
+          code: "[Service]\nLimitCORE=0",
+        },
+        {
+          label: "Send core files out of the web root",
+          language: "bash",
+          code: "sysctl -w kernel.core_pattern=/var/crash/core.%e.%p",
+        },
+      ],
+      references: [
+        "https://man7.org/linux/man-pages/man5/core.5.html",
+        "https://refspecs.linuxfoundation.org/elf/elf.pdf",
+        "https://cwe.mitre.org/data/definitions/538.html",
+      ],
+      cwe: "CWE-538",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds an ELF core dump named core or core.dump that anyone can download from the web root, and how to stop crash dumps landing there.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The file's ELF header says it is a core file, which is a process's memory.",
+      tier: "exploitable",
+      paths: ["/core", "/core.dump"],
+      method: "GET",
+      range: { start: 0, end: 63 },
+      scanTier: "deep",
+      verify(r) {
+        if (!served(r) || !startsWith(r.bytes, [0x7f, 0x45, 0x4c, 0x46]))
+          return null;
+        const [cls, data] = [r.bytes[4], r.bytes[5]];
+        if ((cls !== 1 && cls !== 2) || (data !== 1 && data !== 2)) return null;
+        const type =
+          data === 1
+            ? (r.bytes[16] ?? 0) | ((r.bytes[17] ?? 0) << 8)
+            : ((r.bytes[16] ?? 0) << 8) | (r.bytes[17] ?? 0);
+        if (type !== 4) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with an ELF core file (${cls === 2 ? "64" : "32"}-bit, file type ET_CORE). It was not downloaded in full.`,
+        };
+      },
+    },
+    {
+      id: "permissive-clientaccesspolicy",
+      title: "Wildcard clientaccesspolicy.xml",
+      category: "configuration",
+      severity: "low",
+      description:
+        'The site serves a clientaccesspolicy.xml that allows any domain (uri="*") to request the path / and everything under it.',
+      riskImpact:
+        "Silverlight, which read this file, treats the policy as permission for a page on any other site to make authenticated requests to this origin and read the answers. Silverlight is unsupported, so the practical risk today is small, but the file states a trust that no longer has a purpose and it is still read by some legacy clients.",
+      explanation:
+        "The scanner read the policy as served and looked for an allow-from block whose domain is a wildcard and whose grant covers the resource path / with include-subpaths set to true. A policy that names one domain, or grants only a subpath, does not fire. The file is XML and an HTML answer is ignored. Severity is low because Silverlight reached end of support in October 2021: the finding is about a leftover, not a live exploit.",
+      fixSteps: [
+        "Delete the file if nothing legacy uses it. Silverlight no longer receives updates.",
+        "If a client still needs it, name the exact domains instead of the wildcard and grant only the subpaths it needs.",
+        "Use CORS headers for cross-origin access from browsers; they replace this file.",
+      ],
+      codeExamples: [
+        {
+          label: "A narrower policy",
+          language: "xml",
+          code: '<access-policy>\n  <cross-domain-access>\n    <policy>\n      <allow-from>\n        <domain uri="https://partner.example" />\n      </allow-from>\n      <grant-to>\n        <resource path="/public/" include-subpaths="true" />\n      </grant-to>\n    </policy>\n  </cross-domain-access>\n</access-policy>',
+        },
+      ],
+      references: [
+        "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/08-Test_RIA_Cross_Domain_Policy",
+        "https://cwe.mitre.org/data/definitions/942.html",
+      ],
+      cwe: "CWE-942",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a clientaccesspolicy.xml that allows any domain to read the whole site, a Silverlight leftover, and how to narrow or delete it.",
+      evidenceClass: "observed",
+      evidenceNote:
+        "Read from the policy file the site serves: a wildcard domain with a grant on the root path.",
+      tier: "hardening",
+      paths: ["/clientaccesspolicy.xml"],
+      method: "GET",
+      scanTier: "deep",
+      verify(r) {
+        if (!served(r) || looksLikeHtml(r)) return null;
+        const wildcard =
+          /<domain\b[^>]{0,200}\buri\s*=\s*["'](?:\*|https?:\/\/\*)["']/i;
+        const open = r.body
+          .split(/<policy\b/i)
+          .slice(1)
+          .some((policy) => {
+            if (!wildcard.test(policy)) return false;
+            const resources = policy.match(/<resource\b[^>]{0,300}>/gi) ?? [];
+            return resources.some(
+              (tag) =>
+                /\bpath\s*=\s*["']\/["']/i.test(tag) &&
+                /\binclude-subpaths\s*=\s*["']true["']/i.test(tag),
+            );
+          });
+        if (!open) return null;
+        return {
+          evidence: `${pathOf(r)} answered ${r.status} with an allow-from rule for every domain (uri="*") that grants the path / with include-subpaths="true".`,
+        };
+      },
+    },
+  ],
   referenced: [],
 };

@@ -1,0 +1,18 @@
+{
+  "/error_log": "answer-1.json",
+  "/php_errors.log": "answer-2.json",
+  "/storage/logs/laravel.log": "answer-3.json",
+  "/wp-content/debug.log": "answer-4.json",
+  "/npm-debug.log": "answer-5.json",
+  "/yarn-error.log": "answer-6.json",
+  "/yarn-debug.log": "answer-7.json",
+  "/access.log": "answer-8.json",
+  "/logs/access.log": "answer-9.json",
+  "/access_log": "answer-10.json",
+  "/error.log": "answer-11.json",
+  "/logs/error.log": "answer-12.json",
+  "/nohup.out": "answer-13.json",
+  "/.bash_history": "answer-14.json",
+  "/.zsh_history": "answer-15.json",
+  "/clientaccesspolicy.xml": "answer-16.json"
+}

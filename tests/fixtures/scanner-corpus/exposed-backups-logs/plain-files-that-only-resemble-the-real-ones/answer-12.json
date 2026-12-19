@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/access.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "203.0.113.9 - - [28/Oct/2023:12:30:56 +0000] \"GET / HTTP/1.1\" 200 512 \"-\" \"Mozilla/5.0\"\n"
+}

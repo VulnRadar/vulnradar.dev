@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/dump.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "application/sql"
+  },
+  "body": "-- MySQL dump 10.13  Distrib 8.0.34, for Linux (x86_64)\n--\n-- Host: localhost    Database: shop\n-- ------------------------------------------------------\n-- Server version\t8.0.34\n\nDROP TABLE IF EXISTS `customers`;\nCREATE TABLE `customers` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `email` varchar(255) NOT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB;\n\nINSERT INTO `customers` VALUES (1,'alice@example.test'),(2,'bob@example.test');\n"
+}

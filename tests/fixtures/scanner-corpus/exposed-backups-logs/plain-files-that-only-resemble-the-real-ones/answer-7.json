@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/db.sqlite3",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "SQLite format 3 is the file header; see the file format page.\n"
+}

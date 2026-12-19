@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/npm-debug.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "npm ERR! code ELIFECYCLE\nnpm ERR! errno 1\n"
+}

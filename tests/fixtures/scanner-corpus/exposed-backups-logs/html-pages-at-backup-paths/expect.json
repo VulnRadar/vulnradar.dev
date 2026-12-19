@@ -1,0 +1,22 @@
+{
+  "kind": "look-alike",
+  "note": "A site that answers its backup and dump names with a 200 HTML download page, while real missing paths are a 404. The status alone says nothing.",
+  "mustFire": [],
+  "mustNotFire": [
+    "exposed-site-archive",
+    "exposed-sql-dump",
+    "exposed-postgres-custom-dump",
+    "exposed-sqlite-database",
+    "exposed-php-error-log",
+    "exposed-laravel-log",
+    "exposed-wordpress-debug-log",
+    "exposed-package-manager-log",
+    "exposed-access-log",
+    "exposed-web-server-error-log",
+    "exposed-nohup-output",
+    "exposed-shell-history",
+    "exposed-vim-swap-file",
+    "exposed-core-dump",
+    "permissive-clientaccesspolicy"
+  ]
+}

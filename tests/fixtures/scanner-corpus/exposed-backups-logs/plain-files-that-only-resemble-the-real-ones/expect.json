@@ -1,0 +1,22 @@
+{
+  "kind": "look-alike",
+  "note": "200 answers that read like these files at a glance: a query, a schema note, prose about a magic number, one log line, an ELF executable named core, a SQLite header with an impossible page size, a narrow policy.",
+  "mustFire": [],
+  "mustNotFire": [
+    "exposed-site-archive",
+    "exposed-sql-dump",
+    "exposed-postgres-custom-dump",
+    "exposed-sqlite-database",
+    "exposed-php-error-log",
+    "exposed-laravel-log",
+    "exposed-wordpress-debug-log",
+    "exposed-package-manager-log",
+    "exposed-access-log",
+    "exposed-web-server-error-log",
+    "exposed-nohup-output",
+    "exposed-shell-history",
+    "exposed-vim-swap-file",
+    "exposed-core-dump",
+    "permissive-clientaccesspolicy"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/backup.zip",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "PK is the zip signature; this file is only a note about it.\n"
+}

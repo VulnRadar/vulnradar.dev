@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A yarn-error.log at /yarn-error.log.",
+  "mustFire": [
+    "exposed-package-manager-log"
+  ],
+  "mustNotFire": []
+}

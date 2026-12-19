@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "nginx error lines at /logs/error.log.",
+  "mustFire": [
+    "exposed-web-server-error-log"
+  ],
+  "mustNotFire": []
+}

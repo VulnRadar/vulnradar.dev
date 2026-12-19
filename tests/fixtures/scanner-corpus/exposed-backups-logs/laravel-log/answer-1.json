@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/storage/logs/laravel.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "[2023-10-28 12:34:56] production.ERROR: SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `users` where `id` = 1) {\"exception\":\"[object] (Illuminate\\\\Database\\\\QueryException(code: 2002))\"} \n[stacktrace]\n#0 /var/www/app/vendor/laravel/framework/src/Illuminate/Database/Connection.php(712): Illuminate\\Database\\Connection->runQueryCallback()\n[2023-10-28 12:40:11] production.WARNING: Cache store is not writable {\"path\":\"/var/www/app/storage\"} \n"
+}

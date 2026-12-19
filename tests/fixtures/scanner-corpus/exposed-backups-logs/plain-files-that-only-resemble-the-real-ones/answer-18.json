@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/core",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "core values: be kind, ship small changes, write things down.\n"
+}

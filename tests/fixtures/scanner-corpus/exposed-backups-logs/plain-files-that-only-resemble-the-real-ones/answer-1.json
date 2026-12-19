@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/dump.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "-- queries we run by hand\nSELECT id, email FROM customers WHERE created_at > now() - interval '7 days';\n"
+}

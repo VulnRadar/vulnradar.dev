@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/database.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Dumps are written by mysqldump. Every dump file starts with a comment block.\n"
+}

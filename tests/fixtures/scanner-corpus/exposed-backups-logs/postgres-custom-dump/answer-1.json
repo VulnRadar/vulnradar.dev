@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/backup.dump",
+  "status": 200,
+  "headers": {
+    "content-type": "application/octet-stream"
+  },
+  "body": "PGDMP\u0001\u000e\u0000\u0004\b\u0001\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+}

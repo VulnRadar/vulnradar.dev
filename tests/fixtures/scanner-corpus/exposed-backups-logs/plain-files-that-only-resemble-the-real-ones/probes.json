@@ -1,0 +1,23 @@
+{
+  "/dump.sql": "answer-1.json",
+  "/db.sql": "answer-2.json",
+  "/database.sql": "answer-3.json",
+  "/backup.zip": "answer-4.json",
+  "/www.zip": "answer-5.json",
+  "/backup.dump": "answer-6.json",
+  "/db.sqlite3": "answer-7.json",
+  "/database.sqlite": "answer-8.json",
+  "/error_log": "answer-9.json",
+  "/php_errors.log": "answer-10.json",
+  "/storage/logs/laravel.log": "answer-11.json",
+  "/access.log": "answer-12.json",
+  "/error.log": "answer-13.json",
+  "/npm-debug.log": "answer-14.json",
+  "/yarn-error.log": "answer-15.json",
+  "/nohup.out": "answer-16.json",
+  "/.bash_history": "answer-17.json",
+  "/core": "answer-18.json",
+  "/core.dump": "answer-19.json",
+  "/.index.php.swp": "answer-20.json",
+  "/clientaccesspolicy.xml": "answer-21.json"
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The 100-byte header of a SQLite 3 file at /db.sqlite3 (page size 4096).",
+  "mustFire": [
+    "exposed-sqlite-database"
+  ],
+  "mustNotFire": []
+}

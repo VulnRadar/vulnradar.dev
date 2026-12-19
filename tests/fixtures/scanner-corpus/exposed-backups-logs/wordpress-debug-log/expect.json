@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "PHP log lines at /wp-content/debug.log.",
+  "mustFire": [
+    "exposed-wordpress-debug-log"
+  ],
+  "mustNotFire": []
+}

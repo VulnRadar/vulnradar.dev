@@ -1,0 +1,20 @@
+{
+  "/backup.zip": "answer-1.json",
+  "/www.zip": "answer-2.json",
+  "/site.zip": "answer-3.json",
+  "/backup.tar.gz": "answer-4.json",
+  "/dump.sql": "answer-5.json",
+  "/db.sql": "answer-6.json",
+  "/database.sql": "answer-7.json",
+  "/mysql.sql": "answer-8.json",
+  "/backup.dump": "answer-9.json",
+  "/db.dump": "answer-10.json",
+  "/db.sqlite3": "answer-11.json",
+  "/db.sqlite": "answer-12.json",
+  "/database.sqlite": "answer-13.json",
+  "/data.db": "answer-14.json",
+  "/.index.php.swp": "answer-15.json",
+  "/.index.html.swp": "answer-16.json",
+  "/core": "answer-17.json",
+  "/core.dump": "answer-18.json"
+}

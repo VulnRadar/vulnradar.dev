@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/logs/error.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "2023/10/28 12:30:56 [error] 1234#1234: *1 open() \"/var/www/html/wp-login.php\" failed (2: No such file or directory), client: 203.0.113.9, server: shop.example.test\n2023/10/28 12:31:56 [error] 1234#1234: *2 open() \"/var/www/html/wp-login.php\" failed (2: No such file or directory), client: 203.0.113.9, server: shop.example.test\n2023/10/28 12:32:56 [error] 1234#1234: *3 open() \"/var/www/html/wp-login.php\" failed (2: No such file or directory), client: 203.0.113.9, server: shop.example.test\n"
+}

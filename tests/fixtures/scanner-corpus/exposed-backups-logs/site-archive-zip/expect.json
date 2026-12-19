@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A real ZIP local file header at /backup.zip, naming its first entry.",
+  "mustFire": [
+    "exposed-site-archive"
+  ],
+  "mustNotFire": []
+}

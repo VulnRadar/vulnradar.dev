@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Monolog lines as Laravel writes them at /storage/logs/laravel.log.",
+  "mustFire": [
+    "exposed-laravel-log"
+  ],
+  "mustNotFire": []
+}

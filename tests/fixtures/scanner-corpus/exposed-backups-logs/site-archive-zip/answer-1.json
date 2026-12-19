@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/backup.zip",
+  "status": 200,
+  "headers": {
+    "content-type": "application/zip"
+  },
+  "body": "PK\u0003\u0004\u0014\u0000\u0000\u0000\b\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0015\u0000\u0000\u0000public_html/index.php\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+}

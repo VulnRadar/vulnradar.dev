@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A Vim swap header at /.index.php.swp that records the edited file.",
+  "mustFire": [
+    "exposed-vim-swap-file"
+  ],
+  "mustNotFire": []
+}

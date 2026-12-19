@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Eight shell commands at /.bash_history.",
+  "mustFire": [
+    "exposed-shell-history"
+  ],
+  "mustNotFire": []
+}

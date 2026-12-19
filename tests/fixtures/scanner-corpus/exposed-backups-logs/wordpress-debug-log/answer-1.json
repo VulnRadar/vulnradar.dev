@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/wp-content/debug.log",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "[28-Oct-2023 12:34:56 UTC] PHP Notice:  Function _load_textdomain_just_in_time was called <strong>incorrectly</strong>. in /var/www/html/wp-includes/functions.php on line 6114\n[28-Oct-2023 12:34:57 UTC] PHP Warning:  Undefined array key \"sku\" in /var/www/html/wp-content/plugins/shop-widgets/widget.php on line 41\n"
+}

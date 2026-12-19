@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/.bash_history",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "cd /var/www/html\nls -la\ngit pull origin main\nsudo systemctl restart nginx\nmysql -u root shop\nnano .env\nnpm install\ndocker ps\n"
+}
