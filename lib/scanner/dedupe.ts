@@ -24,8 +24,10 @@ import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
  */
 export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // No rate limiting. rate-limiting reads the response of an API or auth path
-  // and is rated medium; vibe-no-rate-limit only reads a page's own script for
-  // a login handler and is rated low, so where both fire the observed one wins.
+  // and is rated info; vibe-no-rate-limit only reads a page's own script for
+  // a login handler and is rated low. The observed one wins whatever the two
+  // severities say (it is in CONFIRMING_CHECKS), so the weaker hint does not
+  // outrank the fact it guesses at.
   "rate-limiting": "missing-rate-limit",
   "vibe-no-rate-limit": "missing-rate-limit",
 
@@ -211,10 +213,13 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
  * the measured one: OSV.dev scores each advisory, where the offline library
  * snapshot can only know the advisories it was given, and the live GraphQL
  * query proves what the keyword matches guess at, and a TRACE request that is
- * echoed back proves what the Allow header only advertises.
+ * echoed back proves what the Allow header only advertises, and the rate-limit
+ * header check reads a real API response where the login-handler hint reads a
+ * page's script.
  */
 const CONFIRMING_CHECKS: ReadonlySet<string> = new Set([
   "osv-vulnerable-library",
+  "rate-limiting",
   "async-http-trace-method-enabled",
   "async-graphql-introspection-enabled",
   "async-symfony-profiler-exposed",

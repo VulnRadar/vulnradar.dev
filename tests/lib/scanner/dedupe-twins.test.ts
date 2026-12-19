@@ -169,7 +169,8 @@ describe("twin checks that report one fact are collapsed", () => {
     const { findings, merged } = dedupeFindings(
       [
         finding("vibe-no-rate-limit", { severity: "low" }),
-        finding("rate-limiting", { severity: "medium" }),
+        // Both are demoted now (info and low); the observed one still wins.
+        finding("rate-limiting", { severity: "info" }),
       ],
       pageCheckGroups,
     );
