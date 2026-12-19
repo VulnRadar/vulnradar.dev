@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A settings module that reads its key from the environment, so no literal is in the file.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-django-settings"]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Spring Boot properties file with a literal datasource password.",
+  "mustFire": ["exposed-spring-application-config"],
+  "mustNotFire": []
+}

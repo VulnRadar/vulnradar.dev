@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A Sublime sftp-config.json whose password lines are all commented examples.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-sftp-config"]
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project version=\"4\">\n  <component name=\"ChangeListManager\">\n    <list default=\"true\" id=\"1\" name=\"Changes\" />\n  </component>\n  <component name=\"FileEditorManager\">\n    <leaf />\n  </component>\n  <component name=\"RunManager\">\n    <configuration name=\"dev\" type=\"NodeJSConfigurationType\" />\n  </component>\n</project>\n"
+}

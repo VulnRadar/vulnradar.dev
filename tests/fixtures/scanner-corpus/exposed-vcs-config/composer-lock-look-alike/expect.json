@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A composer.json served at the lockfile's path: it has require but no content-hash.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-composer-lock"]
+}

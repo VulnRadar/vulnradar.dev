@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A one-line text answer that begins with a slash but names no CVS repository.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-cvs-root"]
+}

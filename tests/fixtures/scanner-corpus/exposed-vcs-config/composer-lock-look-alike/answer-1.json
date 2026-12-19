@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\n  \"name\": \"acme/shop\",\n  \"require\": { \"php\": \">=8.2\", \"monolog/monolog\": \"^3.5\" },\n  \"packages\": []\n}\n"
+}

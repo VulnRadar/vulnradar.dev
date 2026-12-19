@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A VS Code SFTP extension config with a host, a user and a literal password.",
+  "mustFire": ["exposed-sftp-config"],
+  "mustNotFire": []
+}

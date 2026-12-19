@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A tutorial page about .svn/entries answers 200 as HTML with the same file quoted in a code block.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-svn-entries"]
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\n  \"name\": \"production\",\n  \"host\": \"ftp.example.test\",\n  \"protocol\": \"sftp\",\n  \"port\": 22,\n  \"username\": \"deploy\",\n  \"password\": \"Ys5@kW8nQ3zPm7Lv\",\n  \"remotePath\": \"/var/www/html\"\n}\n"
+}

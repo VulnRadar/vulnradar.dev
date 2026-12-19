@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/octet-stream",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "DIRC\u0000\u0000\u0000\u0002\u0000\u0000\u0000d\u0000\u0000\u0000\u0000"
+}

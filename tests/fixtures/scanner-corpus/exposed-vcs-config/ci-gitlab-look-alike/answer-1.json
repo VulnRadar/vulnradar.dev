@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Getting started with .gitlab-ci.yml</title></head>\n<body>\n<article>\n<h1>Getting started with .gitlab-ci.yml</h1>\n<pre><code>stages:\n  - build\nbuild:\n  script:\n    - make\n</code></pre>\n</article>\n</body>\n</html>\n"
+}

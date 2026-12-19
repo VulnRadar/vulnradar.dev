@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An ASP.NET Core appsettings.json whose connection string carries a password.",
+  "mustFire": ["exposed-appsettings-json"],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/octet-stream",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "SQLite format 3\u0000\u0004\u0000\u0001\u0001\u0000@  \u0000\u0000\u0000\u0005\u0000\u0000\u0000\u0003"
+}

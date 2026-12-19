@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "WordPress's own wp-config-sample.php, whose values are the placeholders it ships with.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-wp-config-backup"]
+}

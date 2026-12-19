@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A help page that explains workspace.xml and shows the opening tag in a code block.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-idea-project-files"]
+}

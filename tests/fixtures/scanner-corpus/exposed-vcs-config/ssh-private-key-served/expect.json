@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An unencrypted OpenSSH private key block whose body is random base64 and decodes to no usable key.",
+  "mustFire": ["exposed-ssh-private-key"],
+  "mustNotFire": []
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A PHP configuration backup with a literal database password.",
+  "mustFire": ["exposed-php-config-backup"],
+  "mustNotFire": []
+}

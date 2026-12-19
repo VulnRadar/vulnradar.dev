@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A plain list that is made of lower-case words and mentions store once, which a store locator's export can be.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-hg-requires"]
+}

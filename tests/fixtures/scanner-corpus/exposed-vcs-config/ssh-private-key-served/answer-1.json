@@ -1,0 +1,12 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{{fake1}}\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACBqTfWm3Kz0u1YpH8xv5Dn2RcQe7LaJgS4oXbVtN9wKyAAAAJjQeL4t0Hi+\n3QAAAAtzc2gtZWQyNTUxOQAAACBqTfWm3Kz0u1YpH8xv5Dn2RcQe7LaJgS4oXbVtN9wKyA\n-----END OPENSSH PRIVATE KEY-----\n",
+  "fakes": {
+    "fake1": ["-----BEGIN OPENSSH", " PRIVATE KEY-----"]
+  }
+}

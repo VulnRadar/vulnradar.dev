@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A config.json that lists registries but keeps credentials in a helper, so no entry holds a secret.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-docker-config-json"]
+}

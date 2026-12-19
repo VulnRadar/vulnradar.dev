@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A kubeconfig with a cluster, a user token and a context.",
+  "mustFire": ["exposed-kube-config"],
+  "mustNotFire": []
+}

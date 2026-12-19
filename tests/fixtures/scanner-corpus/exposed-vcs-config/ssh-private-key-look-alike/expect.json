@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A text file that explains how keys look and quotes a block in the middle of a sentence.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-ssh-private-key"]
+}

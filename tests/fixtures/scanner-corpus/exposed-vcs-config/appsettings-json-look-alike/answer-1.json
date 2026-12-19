@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\n  \"ConnectionStrings\": {\n    \"DefaultConnection\": \"Server=sql1.example.test;Database=Shop;User Id=shop;Password=#{DbPassword}#;\"\n  }\n}\n"
+}

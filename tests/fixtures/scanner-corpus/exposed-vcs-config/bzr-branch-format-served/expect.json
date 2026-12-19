@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Bazaar branch-format marker.",
+  "mustFire": ["exposed-bzr-branch-format"],
+  "mustNotFire": []
+}

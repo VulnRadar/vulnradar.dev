@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Subversion 1.6 entries file: format number, blank line, dir, revision and repository URL, then one entry per file.",
+  "mustFire": ["exposed-svn-entries"],
+  "mustNotFire": []
+}

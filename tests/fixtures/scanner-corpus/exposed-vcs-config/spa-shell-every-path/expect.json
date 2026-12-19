@@ -1,0 +1,28 @@
+{
+  "kind": "look-alike",
+  "note": "A single-page app answers every path with its index page and 200.",
+  "mustFire": [],
+  "mustNotFire": [
+    "exposed-svn-entries",
+    "exposed-svn-wc-db",
+    "exposed-hg-requires",
+    "exposed-bzr-branch-format",
+    "exposed-cvs-root",
+    "exposed-git-index",
+    "exposed-ci-pipeline-config",
+    "exposed-pypirc",
+    "exposed-docker-config-json",
+    "exposed-aws-credentials-file",
+    "exposed-ssh-private-key",
+    "exposed-kube-config",
+    "exposed-wp-config-backup",
+    "exposed-php-config-backup",
+    "exposed-django-settings",
+    "exposed-spring-application-config",
+    "exposed-appsettings-json",
+    "exposed-sftp-config",
+    "exposed-idea-project-files",
+    "exposed-terraform-state-variants",
+    "exposed-composer-lock"
+  ]
+}

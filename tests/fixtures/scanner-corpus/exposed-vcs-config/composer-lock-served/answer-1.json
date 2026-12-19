@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\n    \"_readme\": [ \"This file locks the dependencies of your project to a known state\" ],\n    \"content-hash\": \"9c1f4b7e2a6d83f05b1c7e94d2a8f630\",\n    \"packages\": [\n        {\n            \"name\": \"monolog/monolog\",\n            \"version\": \"3.5.0\"\n        },\n        {\n            \"name\": \"symfony/console\",\n            \"version\": \"7.0.4\"\n        }\n    ],\n    \"packages-dev\": []\n}\n"
+}

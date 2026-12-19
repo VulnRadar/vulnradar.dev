@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A template .pypirc whose password is an environment reference.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-pypirc"]
+}

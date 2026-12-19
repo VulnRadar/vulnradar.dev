@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A plain text answer that starts with the letters DIR, like a directory listing, but not with the Git signature.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-git-index"]
+}

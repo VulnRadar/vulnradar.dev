@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A block message served as 200 text at the same path.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-svn-wc-db"]
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\n  \"version\": 4,\n  \"terraform_version\": \"1.9.5\",\n  \"serial\": 41,\n  \"lineage\": \"6d1c0a52-3f7e-4b0a-9d11-5e2f8a7c1b34\",\n  \"outputs\": {},\n  \"resources\": [\n    { \"mode\": \"managed\", \"type\": \"aws_db_instance\", \"name\": \"main\", \"instances\": [] }\n  ]\n}\n"
+}

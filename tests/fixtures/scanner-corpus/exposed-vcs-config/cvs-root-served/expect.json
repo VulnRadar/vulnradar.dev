@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A CVS root naming a pserver repository.",
+  "mustFire": ["exposed-cvs-root"],
+  "mustNotFire": []
+}

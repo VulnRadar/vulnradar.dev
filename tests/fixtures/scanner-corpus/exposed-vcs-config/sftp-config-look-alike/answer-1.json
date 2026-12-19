@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\n    // The host to connect to\n    \"host\": \"ftp.example.test\",\n    \"user\": \"deploy\",\n    // \"password\": \"enter-your-password-here\",\n    \"remote_path\": \"/var/www/html/\"\n}\n"
+}

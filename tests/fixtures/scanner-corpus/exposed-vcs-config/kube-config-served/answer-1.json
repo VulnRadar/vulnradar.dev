@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "apiVersion: v1\nkind: Config\nclusters:\n- name: prod\n  cluster:\n    server: https://k8s.example.test:6443\n    certificate-authority-data: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t\nusers:\n- name: deploy\n  user:\n    token: eyJhbGciOiJSUzI1NiIsImtpZCI6Ik5vdFJlYWwifQ.bm90LWEtcmVhbC10b2tlbg.c2lnbmF0dXJl\ncontexts:\n- name: prod\n  context:\n    cluster: prod\n    user: deploy\ncurrent-context: prod\n"
+}

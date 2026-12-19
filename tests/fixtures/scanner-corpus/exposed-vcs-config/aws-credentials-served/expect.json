@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An AWS shared credentials file with a key pair that belongs to no account.",
+  "mustFire": ["exposed-aws-credentials-file"],
+  "mustNotFire": []
+}

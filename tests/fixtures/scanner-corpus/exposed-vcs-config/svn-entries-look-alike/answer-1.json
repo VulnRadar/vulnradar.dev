@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>What is in .svn/entries</title></head>\n<body>\n<article>\n<h1>What is in .svn/entries</h1>\n<pre><code>10\n\ndir\n4821\nhttps://svn.example.test/repos/shop/trunk\n</code></pre>\n</article>\n</body>\n</html>\n"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A JetBrains workspace.xml with its project components.",
+  "mustFire": ["exposed-idea-project-files"],
+  "mustNotFire": []
+}

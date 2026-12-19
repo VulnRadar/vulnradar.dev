@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A documentation page about GitLab CI, quoting a pipeline in a code block.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-ci-pipeline-config"]
+}

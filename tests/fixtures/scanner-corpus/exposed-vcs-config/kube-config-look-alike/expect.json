@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A Kubernetes manifest for a Deployment, which has the same apiVersion line but no clusters or users.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-kube-config"]
+}

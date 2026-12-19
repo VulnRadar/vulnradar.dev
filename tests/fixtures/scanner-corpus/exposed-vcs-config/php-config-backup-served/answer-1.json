@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<?php\n$db_host = 'localhost';\n$db_user = 'shop';\n$db_password = 'Rk4$p9WnT2xLq7Zc';\n$db_name = 'shop';\n"
+}

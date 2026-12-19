@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "import os\nfrom pathlib import Path\n\nBASE_DIR = Path(__file__).resolve().parent.parent\nSECRET_KEY = 'django-insecure-x7k#q2v9m!p4w8z1n6c0b5t3r@y8u2i7o4e1a9s5'\nDEBUG = True\nALLOWED_HOSTS = []\nROOT_URLCONF = 'shop.urls'\n"
+}

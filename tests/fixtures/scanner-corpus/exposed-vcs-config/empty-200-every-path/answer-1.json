@@ -1,0 +1,9 @@
+{
+  "comment": "No secret-shaped value is in this case.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": ""
+}

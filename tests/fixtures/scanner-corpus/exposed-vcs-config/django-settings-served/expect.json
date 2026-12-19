@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Django settings module with a literal SECRET_KEY and DEBUG on.",
+  "mustFire": ["exposed-django-settings"],
+  "mustNotFire": []
+}

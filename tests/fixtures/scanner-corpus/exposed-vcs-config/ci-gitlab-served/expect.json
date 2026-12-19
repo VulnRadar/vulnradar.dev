@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A GitLab CI file with stages, an image and a deploy job.",
+  "mustFire": ["exposed-ci-pipeline-config"],
+  "mustNotFire": []
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A JSON status answer at the same path that has no state fields.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-terraform-state-variants"]
+}

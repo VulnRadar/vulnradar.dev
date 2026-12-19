@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "An appsettings.json that leaves the password to a build-time token.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-appsettings-json"]
+}

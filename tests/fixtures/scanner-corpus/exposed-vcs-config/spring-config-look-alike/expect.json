@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A properties file that references the password by environment variable.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-spring-application-config"]
+}

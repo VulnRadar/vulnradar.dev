@@ -1,0 +1,13 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "[default]\naws_access_key_id = {{fake1}}\naws_secret_access_key = {{fake2}}\n",
+  "fakes": {
+    "fake1": ["AKIA", "Z6QH3NTV8WDR4KXM"],
+    "fake2": ["q8Vn2LxT", "0mRb7YcUe4HdJfS1gAoPzKw6iXyN3tBr"]
+  }
+}

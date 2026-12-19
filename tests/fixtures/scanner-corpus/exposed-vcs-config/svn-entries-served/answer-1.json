@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "10\n\ndir\n4821\nhttps://svn.example.test/repos/shop/trunk\nhttps://svn.example.test/repos/shop\n\n\n2026-03-02T09:14:07.000000Z\n4821\ndeploy\n\n\nfile\nconfig.php\nfile\nindex.php\nfile\nlogin.php\n"
+}

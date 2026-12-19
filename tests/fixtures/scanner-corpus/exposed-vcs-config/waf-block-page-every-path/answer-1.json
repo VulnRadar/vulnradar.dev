@@ -1,0 +1,9 @@
+{
+  "comment": "No secret-shaped value is in this case.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!doctype html>\n<html><head><title>Access denied</title></head><body><h1>Access denied</h1><p>Your request was blocked. Reference 7f3a9c.</p></body></html>\n"
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Every value is invented for this case: the secrets belong to no account, host or key.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "image: node:22\n\nstages:\n  - build\n  - deploy\n\nvariables:\n  NODE_ENV: production\n\nbuild:\n  stage: build\n  script:\n    - npm ci\n    - npm run build\n\ndeploy:\n  stage: deploy\n  script:\n    - ./deploy.sh\n"
+}

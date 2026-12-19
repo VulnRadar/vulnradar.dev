@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A text file about Bazaar that starts with the word but is not a format string.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-bzr-branch-format"]
+}

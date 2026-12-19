@@ -1,0 +1,9 @@
+{
+  "comment": "No secret-shaped value is in this case.",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Acme Dashboard</title>\n<script type=\"module\" nonce=\"k2Jx9vQ4mT7pW1sZ8bN3cA==\" src=\"/assets/index-4f9c2a1b.js\"></script>\n<link rel=\"stylesheet\" href=\"/assets/index-8e1d3f07.css\">\n</head>\n<body>\n<main>\n<div id=\"root\"></div>\n<noscript>You need to enable JavaScript to run this app.</noscript>\n</main>\n</body>\n</html>\n"
+}
