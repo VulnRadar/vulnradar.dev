@@ -55,6 +55,11 @@ export interface AnswerPrint {
   shingles: ReadonlySet<number>;
   /** A HEAD answer, or one with no body: only status, type and size compare. */
   bodyless: boolean;
+  /**
+   * Whether lengthBucket says anything: a body was read, or a Content-Length
+   * was declared. A chunked or compressed HEAD answer declares none.
+   */
+  lengthKnown: boolean;
 }
 
 export interface Soft404Side<A extends ProbeAnswerLike = ProbeAnswerLike> {
@@ -133,11 +138,10 @@ function shinglesOf(text: string): Set<number> {
 export function printAnswer(answer: ProbeAnswerLike): AnswerPrint {
   const declared = Number(answer.headers.get("content-length"));
   const bodyless = answer.body.length === 0;
+  const declaredLength = Number.isFinite(declared) && declared > 0;
   const length = Math.min(
     COMPARED_CHARS,
-    bodyless && Number.isFinite(declared) && declared > 0
-      ? declared
-      : answer.body.length,
+    bodyless && declaredLength ? declared : answer.body.length,
   );
   return {
     statusClass: Math.floor(answer.status / 100),
@@ -147,6 +151,7 @@ export function printAnswer(answer: ProbeAnswerLike): AnswerPrint {
       ? new Set()
       : shinglesOf(normalise(answer.body, answer.url)),
     bodyless,
+    lengthKnown: !bodyless || declaredLength,
   };
 }
 
@@ -166,7 +171,10 @@ export function similarity(
 function printsMatch(probe: AnswerPrint, side: AnswerPrint): boolean {
   if (probe.statusClass !== side.statusClass) return false;
   if (probe.mediaType !== side.mediaType) return false;
-  if (Math.abs(probe.lengthBucket - side.lengthBucket) > 1) return false;
+  // A bodyless answer with no declared length has nothing to compare sizes by.
+  const sizesComparable = probe.lengthKnown && side.lengthKnown;
+  if (sizesComparable && Math.abs(probe.lengthBucket - side.lengthBucket) > 1)
+    return false;
   if (probe.bodyless || side.bodyless) return true;
   return similarity(probe.shingles, side.shingles) >= SOFT_404_SIMILARITY;
 }

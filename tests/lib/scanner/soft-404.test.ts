@@ -157,6 +157,21 @@ describe("matchesBaseline", () => {
     expect(matchesBaseline(file, baseline)).toBe(false);
   });
 
+  it("compares a HEAD answer with no Content-Length by status and type alone", async () => {
+    const shell = spaShell("a1B2c3D4e5F6g7H8i9J0k1L2");
+    const baseline = await baselineOf((u) =>
+      answer(u, 200, "text/html", shell),
+    );
+    const head = answer(`${ORIGIN}/.git/HEAD`, 200, "text/html", "");
+    expect(matchesBaseline(head, baseline)).toBe(true);
+    expect(
+      matchesBaseline(
+        answer(`${ORIGIN}/.git/HEAD`, 200, "text/plain", ""),
+        baseline,
+      ),
+    ).toBe(false);
+  });
+
   it("never matches without a baseline", () => {
     const probe = answer(`${ORIGIN}/.env`, 200, "text/html", spaShell("x"));
     expect(matchesBaseline(probe, null)).toBe(false);
