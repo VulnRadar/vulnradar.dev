@@ -2509,10 +2509,26 @@ export async function checkZoneTransfer(
 
 /**
  * Ceiling for the packs' DNS checks, which run after the established
- * sub-checks inside the same memo: a slow pack costs its own findings, never
- * the branch's.
+ * sub-checks inside the same memo.
  */
 const DNS_PACK_BUDGET_MS = 4000;
+
+/** Left of the branch ceiling when the packs give up, so the branch is not. */
+const DNS_PACK_MARGIN_MS = 500;
+
+/**
+ * What the packs' DNS checks may spend: their own ceiling, capped by what is
+ * left of the branch's (the 28 sub-checks, checkMX and the record fetch have
+ * already used `elapsedMs` of it). Zero or less means there is no time for
+ * them. A slow resolver day costs the packs' findings, never the 28 the
+ * branch already has.
+ */
+export function dnsPackBudgetMs(branchMs: number, elapsedMs: number): number {
+  return Math.min(
+    DNS_PACK_BUDGET_MS,
+    branchMs - elapsedMs - DNS_PACK_MARGIN_MS,
+  );
+}
 
 /**
  * Enters the per-scan DNS memo (lib/scanner/dns-memo.ts) for the duration of
@@ -2544,6 +2560,7 @@ async function runDNSSecurityChecks(
   mailDomain: string,
   mainResponse: () => Promise<PackMainResponse | null>,
 ): Promise<Vulnerability[]> {
+  const startedAt = Date.now();
   // Run SPF first (its result gates the MX check)
   const [
     spfResult,
@@ -2706,13 +2723,18 @@ async function runDNSSecurityChecks(
   // holds are never looked up twice; anything else goes through this same
   // memo, with a budget per pack.
   if (records && hasAnyDnsRecords(records)) {
-    findings.push(
-      ...(await resolveWithin(
-        runDnsPacks({ records, url, mainResponse }),
-        DNS_PACK_BUDGET_MS,
-        [],
-      ).catch(() => [])),
+    const budget = dnsPackBudgetMs(
+      await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS"),
+      Date.now() - startedAt,
     );
+    if (budget > 0)
+      findings.push(
+        ...(await resolveWithin(
+          runDnsPacks({ records, url, mainResponse }),
+          budget,
+          [],
+        ).catch(() => [])),
+      );
   }
 
   return findings;
