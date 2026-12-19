@@ -1014,9 +1014,10 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
           <InlineCode>legacy-uncovered.json</InlineCode>: that list holds the
           checks that predate the rule, and it only shrinks. If your check fires
           on a look-alike you wrote, fix the check. Only an existing check with
-          a false positive goes in <InlineCode>known-fp.json</InlineCode>, with
-          a note saying why the finding is wrong, and an entry that stops firing
-          fails until it is removed.
+          a false positive goes in <InlineCode>known-fp.json</InlineCode> (or{" "}
+          <InlineCode>known-fp-probes.json</InlineCode> for a check that sends
+          requests), with a note saying why the finding is wrong, and an entry
+          that stops firing fails until it is removed.
         </p>
         <DocsCallout variant="info" title="Active probes are a different kind">
           <p>

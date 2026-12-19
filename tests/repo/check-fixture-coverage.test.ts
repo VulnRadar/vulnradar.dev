@@ -8,6 +8,7 @@ import {
   lookAlikeCovers,
   type KnownFp,
 } from "../lib/scanner/corpus/_harness";
+import { KNOWN_FP_PROBES } from "../lib/scanner/corpus/_probe-fixtures";
 
 /**
  * A check cannot merge without both kinds of corpus case: a true positive
@@ -22,8 +23,13 @@ const read = (file: string) =>
   JSON.parse(readFileSync(path.resolve(__dirname, "../..", file), "utf8"));
 
 const cases = loadCorpus();
+// A pair a request kind fires on is as recorded as one the passive kinds fire
+// on: known-fp-probes.json must not be a way to count a look-alike as covered.
 const knownFp = new Set(
-  (read(`${CORPUS_DIR}/known-fp.json`) as KnownFp[]).map(knownFpKey),
+  [
+    ...(read(`${CORPUS_DIR}/known-fp.json`) as KnownFp[]),
+    ...KNOWN_FP_PROBES,
+  ].map(knownFpKey),
 );
 const legacy = read(LEGACY_FILE) as string[];
 
