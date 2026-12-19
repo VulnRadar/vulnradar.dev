@@ -477,6 +477,7 @@ export const pack: CheckPack = {
       evidenceClass: "proof",
       evidenceNote:
         "The answer is a Laravel log: its lines are in the format Laravel's logger writes.",
+      tier: "exploitable",
       paths: ["/storage/logs/laravel.log"],
       method: "GET",
       range: TEXT_RANGE,
@@ -633,6 +634,7 @@ export const pack: CheckPack = {
       evidenceClass: "proof",
       evidenceNote:
         "The answer is an access log: its lines are in the combined log format.",
+      tier: "exploitable",
       paths: [
         "/access.log",
         "/logs/access.log",
