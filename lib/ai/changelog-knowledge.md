@@ -2463,7 +2463,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Timer] **[ENGINE]** **Politer file probes**
   File and path checks added through check packs send at most 25 requests on a quick scan and 150 on a deep scan, three at a time, and stop as soon as the site rate-limits the scan or shows a bot challenge, or the scan is cancelled. They only ever read, never send data or a write request.
 - [Bug] **[ENGINE]** **Fewer false alarms on look-alike pages**
-  Twenty-four checks stopped firing on pages that only resemble a problem: a stack trace quoted in an article, a Firebase or Maps browser key, a documentation placeholder key, a router help page, a login form or not-found page under an admin path, a font served with a wildcard origin, and a CSP that relies on a nonce with strict-dynamic.
+  Nineteen checks stopped firing on pages that only resemble a problem: a stack trace quoted in an article, a Firebase or Maps browser key, a documentation placeholder key, a router help page, a login form or not-found page under an admin path, a font served with a wildcard origin, and a CSP that relies on a nonce with strict-dynamic.
 - [Gauge] **[ENGINE]** **Checks that cannot be proven from one response now report as info**
   Missing rate-limit headers, a single allowed CORS origin with credentials, a root service worker and the public Firebase web config are now informational notes and weigh less in the grade.
 - [BookOpen] **[CHANGED]** **Contributor guide for adding a check**

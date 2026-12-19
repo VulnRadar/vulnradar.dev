@@ -7572,7 +7572,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Bug,
         label: "Fewer false alarms on look-alike pages",
-        desc: "Twenty-four checks stopped firing on pages that only resemble a problem: a stack trace quoted in an article, a Firebase or Maps browser key, a documentation placeholder key, a router help page, a login form or not-found page under an admin path, a font served with a wildcard origin, and a CSP that relies on a nonce with strict-dynamic.",
+        desc: "Nineteen checks stopped firing on pages that only resemble a problem: a stack trace quoted in an article, a Firebase or Maps browser key, a documentation placeholder key, a router help page, a login form or not-found page under an admin path, a font served with a wildcard origin, and a CSP that relies on a nonce with strict-dynamic.",
         category: "engine",
       },
       {
