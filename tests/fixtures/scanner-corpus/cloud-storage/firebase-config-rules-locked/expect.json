@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A Firebase web config is public by design. The database and the storage bucket it names both refuse an anonymous read.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cloud-firebase-rtdb-open-read",
+    "cloud-firebase-storage-listing"
+  ]
+}

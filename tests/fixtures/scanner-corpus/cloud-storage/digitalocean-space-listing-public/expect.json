@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The page serves an image from a Spaces CDN address and the Space behind it lists its objects to anyone.",
+  "mustFire": ["cloud-digitalocean-spaces-listing"],
+  "mustNotFire": []
+}

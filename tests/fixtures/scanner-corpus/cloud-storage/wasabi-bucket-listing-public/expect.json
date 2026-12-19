@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A path-style Wasabi address in a script, and the bucket lists its objects to anyone.",
+  "mustFire": ["cloud-wasabi-bucket-listing"],
+  "mustNotFire": []
+}

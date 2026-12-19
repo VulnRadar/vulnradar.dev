@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A script is loaded from an S3 bucket that was deleted: S3 answers NoSuchBucket for the name in the page.",
+  "mustFire": ["cloud-s3-bucket-unclaimed"],
+  "mustNotFire": []
+}

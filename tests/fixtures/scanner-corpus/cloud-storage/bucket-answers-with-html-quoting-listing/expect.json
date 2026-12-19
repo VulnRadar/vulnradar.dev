@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "A bucket address that answers 200 with a web page which shows a listing as a code sample. The body is HTML, not a listing document.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cloud-gcs-vhost-bucket-listing",
+    "cloud-digitalocean-spaces-listing",
+    "cloud-wasabi-bucket-listing",
+    "cloud-s3-compatible-bucket-listing"
+  ]
+}

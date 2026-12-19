@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A tutorial mentions placeholder Firebase addresses that do not exist; the database host answers 404.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cloud-firebase-rtdb-open-read",
+    "cloud-firebase-storage-listing"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A stylesheet comes from an S3 website endpoint whose bucket is gone: the HTML error page names the missing bucket.",
+  "mustFire": ["cloud-s3-bucket-unclaimed"],
+  "mustNotFire": []
+}

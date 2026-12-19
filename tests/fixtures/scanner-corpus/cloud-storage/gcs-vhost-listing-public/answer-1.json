@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>demo</Name><Prefix></Prefix><MaxKeys>1000</MaxKeys><IsTruncated>false</IsTruncated><Contents><Key>backups/db-2026-01.sql.gz</Key><Size>1024</Size></Contents><Contents><Key>exports/users.csv</Key><Size>1024</Size></Contents><Contents><Key>hero.png</Key><Size>1024</Size></Contents></ListBucketResult>"
+}

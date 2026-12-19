@@ -1,0 +1,4 @@
+{
+  "https://locked-app-default-rtdb.europe-west1.firebasedatabase.app/.json?shallow=true": "answer-1.json",
+  "https://firebasestorage.googleapis.com/v0/b/locked-app.firebasestorage.app/o?maxResults=5&delimiter=%2F": "answer-2.json"
+}

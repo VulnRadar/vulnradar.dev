@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Firebase web config names a Storage bucket whose rules allow listing: the list request returns folders and files.",
+  "mustFire": ["cloud-firebase-storage-listing"],
+  "mustNotFire": []
+}

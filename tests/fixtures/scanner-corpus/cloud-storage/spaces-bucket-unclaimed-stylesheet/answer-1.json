@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message><BucketName>retired-demo</BucketName><RequestId>demo</RequestId></Error>"
+}

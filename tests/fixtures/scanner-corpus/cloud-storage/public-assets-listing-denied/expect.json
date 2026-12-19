@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "Buckets on every provider serve their static assets, and each refuses to list: a GET on the root answers AccessDenied.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cloud-gcs-vhost-bucket-listing",
+    "cloud-digitalocean-spaces-listing",
+    "cloud-wasabi-bucket-listing",
+    "cloud-s3-compatible-bucket-listing",
+    "cloud-s3-bucket-unclaimed",
+    "cloud-gcs-bucket-unclaimed",
+    "cloud-s3-compatible-bucket-unclaimed"
+  ]
+}

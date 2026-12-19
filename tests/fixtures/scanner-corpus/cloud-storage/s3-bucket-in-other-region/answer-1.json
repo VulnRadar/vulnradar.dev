@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 301,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Error><Code>PermanentRedirect</Code><Message>The bucket you are attempting to access must be addressed using the specified endpoint.</Message><Endpoint>live-cdn-demo.s3.amazonaws.com</Endpoint></Error>"
+}

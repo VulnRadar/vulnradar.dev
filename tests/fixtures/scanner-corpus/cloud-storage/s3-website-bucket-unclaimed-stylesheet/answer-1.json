@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><ul><li>Code: NoSuchBucket</li><li>Message: The specified bucket does not exist</li><li>BucketName: old-assets-demo</li><li>RequestId: demo</li></ul></body></html>"
+}

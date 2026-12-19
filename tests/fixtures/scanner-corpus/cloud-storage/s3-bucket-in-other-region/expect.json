@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A script comes from an S3 bucket that exists, in another region than the address names: S3 answers PermanentRedirect, not NoSuchBucket.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cloud-s3-bucket-unclaimed",
+    "cloud-gcs-bucket-unclaimed",
+    "cloud-s3-compatible-bucket-unclaimed"
+  ]
+}

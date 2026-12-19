@@ -2684,9 +2684,12 @@ describe("checkLiveFetch", () => {
       expect(paths.some((p) => p.includes("robots.txt"))).toBe(true);
       expect(paths.some((p) => p.includes("security.txt"))).toBe(true);
       expect(paths.some((p) => p.includes("/.env"))).toBe(true);
-      // The page itself is only fetched by the bucket-listing check, which
-      // is the page-scoped half.
-      expect(paths.some((p) => p.endsWith("/deep/page"))).toBe(false);
+      // The bucket-listing check reads the page in the page-scoped half. The
+      // host half reads it once too, for the packs' referenced storage URLs,
+      // and only when a pack declares one.
+      expect(
+        paths.filter((p) => p.endsWith("/deep/page")).length,
+      ).toBeLessThanOrEqual(1);
     });
 
     // AUDIT-012#perf-21: all 23 exposed-file probes were dispatched at once,

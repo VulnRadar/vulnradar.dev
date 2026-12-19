@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html><body><h1>Storage help</h1><pre>&lt;ListBucketResult&gt;&lt;Name&gt;example&lt;/Name&gt;&lt;/ListBucketResult&gt;</pre><p><ListBucketResult> is the root of a listing.</p></body></html>"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A stylesheet is loaded from a DigitalOcean Space that was deleted; the provider names the missing bucket.",
+  "mustFire": ["cloud-s3-compatible-bucket-unclaimed"],
+  "mustNotFire": []
+}

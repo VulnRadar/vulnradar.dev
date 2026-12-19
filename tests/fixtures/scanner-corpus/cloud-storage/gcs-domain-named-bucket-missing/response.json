@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic page on a reserved test host. Every bucket and project name is invented.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

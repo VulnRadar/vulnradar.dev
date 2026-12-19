@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The page serves an image from a bucket.storage.googleapis.com address and that bucket lists its objects to anyone.",
+  "mustFire": ["cloud-gcs-vhost-bucket-listing"],
+  "mustNotFire": []
+}

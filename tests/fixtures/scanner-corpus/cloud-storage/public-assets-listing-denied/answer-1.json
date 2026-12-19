@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 403,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message><RequestId>demo</RequestId></Error>"
+}

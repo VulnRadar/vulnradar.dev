@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A script comes from a Google Cloud Storage bucket named after a domain. A name with dots can only be created by whoever verified the domain, so a missing one is not up for grabs.",
+  "mustFire": [],
+  "mustNotFire": ["cloud-gcs-bucket-unclaimed"]
+}
