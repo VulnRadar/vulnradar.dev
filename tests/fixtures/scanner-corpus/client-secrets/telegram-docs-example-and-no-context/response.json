@@ -1,0 +1,12 @@
+{
+  "comment": "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11 is the example token in Telegram's Bot API documentation. The second value has the shape but no Telegram context. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://docs.example.test/bots",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": ["17000000", "00:AANB8sfHBahqPSj3BYW_DzuoEaosOQbGNly"]
+  }
+}

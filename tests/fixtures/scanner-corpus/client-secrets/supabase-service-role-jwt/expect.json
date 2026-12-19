@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The variable is not named after the role: only the decoded claim says service_role.",
+  "mustFire": ["client-secret-supabase-service-role-jwt"],
+  "mustNotFire": []
+}

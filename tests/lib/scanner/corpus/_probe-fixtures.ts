@@ -56,10 +56,32 @@ function toHeaders(raw: CorpusResponse["headers"]): Headers {
   return headers;
 }
 
+/**
+ * A body with its {{fakeN}} placeholders filled from the response's `fakes`.
+ * A provider-shaped fake credential is committed as two halves, so no file in
+ * the tree holds a whole token for a secret scanner or GitHub's push
+ * protection to stop on, and the check still reads the whole value.
+ */
+export function withFakes(
+  body: string,
+  r: Pick<CorpusResponse, "fakes">,
+  where: string,
+): string {
+  return body.replace(/\{\{(fake\d+)\}\}/g, (_, name: string) => {
+    const halves = r.fakes?.[name];
+    if (!halves) throw new Error(`${where}: {{${name}}} is not in "fakes"`);
+    return halves.join("");
+  });
+}
+
 function bodyOf(dir: string, r: CorpusResponse): string {
-  return r.bodyFile !== undefined
-    ? readFileSync(path.join(dir, r.bodyFile), "utf8")
-    : (r.body ?? "");
+  return withFakes(
+    r.bodyFile !== undefined
+      ? readFileSync(path.join(dir, r.bodyFile), "utf8")
+      : (r.body ?? ""),
+    r,
+    dir,
+  );
 }
 
 function subdirs(dir: string): string[] {

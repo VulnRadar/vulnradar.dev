@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { allCheckDefs, getCheckDef } from "@/lib/scanner/registry";
+import { withFakes } from "./_probe-fixtures";
 
 /**
  * The false-positive corpus: stored responses every check runs over, with no
@@ -31,6 +32,8 @@ export interface CorpusResponse {
   bodyFile?: string;
   /** Why a secret-shaped value in this response is fake. */
   comment?: string;
+  /** Fake credentials in halves, joined into the body's {{fakeN}} (README.md). */
+  fakes?: Record<string, string[]>;
 }
 
 export interface CorpusExpect {
@@ -132,10 +135,13 @@ export function loadCase(dir: string, id: string): CorpusCase {
   const response = readJson<CorpusResponse>(path.join(dir, "response.json"));
   if (response.body !== undefined && response.bodyFile !== undefined)
     throw new Error(`${id}: response.json has both body and bodyFile`);
-  const body =
+  const body = withFakes(
     response.bodyFile !== undefined
       ? readFileSync(path.join(dir, response.bodyFile), "utf8")
-      : (response.body ?? "");
+      : (response.body ?? ""),
+    response,
+    id,
+  );
   if (Buffer.byteLength(body) > MAX_BODY_BYTES)
     throw new Error(
       `${id}: body is ${Buffer.byteLength(body)} bytes, over the ${MAX_BODY_BYTES} limit; reduce it`,

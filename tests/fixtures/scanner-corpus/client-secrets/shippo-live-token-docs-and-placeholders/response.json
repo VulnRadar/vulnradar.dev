@@ -1,0 +1,13 @@
+{
+  "comment": "The code block shows a correctly shaped random value the way a docs page would; the script holds placeholders. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://docs.example.test/setup",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": ["shippo_l", "ive_efc3346b89358b05cf151ace10ca2fd931658063"],
+    "fake2": ["shippo_t", "est_f3f36311cb913f8d59c7ea14df0c05f41226bcfa"]
+  }
+}

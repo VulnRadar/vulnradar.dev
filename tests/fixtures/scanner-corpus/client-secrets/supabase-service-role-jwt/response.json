@@ -1,0 +1,15 @@
+{
+  "comment": "A JWT with a random signature; no project has this ref. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": [
+      "eyJhbGci",
+      "OiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBveHl5YmlpZHVvc290bnlmZmlwIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyMDE1NTc2MDAwfQ.sI72cgVeVmFERa1EhStXkIAYVkLmcQJCA6SzmcEUydB"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Shaped like a GitHub token but its checksum does not hold, which is how a made-up or edited token reads.",
+  "mustFire": [],
+  "mustNotFire": ["client-secret-github-token-checksum"]
+}

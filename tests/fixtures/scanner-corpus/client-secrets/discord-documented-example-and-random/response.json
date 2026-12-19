@@ -1,0 +1,19 @@
+{
+  "comment": "The first value is the example token printed in Discord library documentation. The second value's first segment decodes to bytes, not an id. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": [
+      "MTk4NjIy",
+      "NDgzNDcxOTI1MjQ4.Cl2FMQ.ZnCjm1XVW7vRze4b7Cq4se7kKWs"
+    ],
+    "fake2": [
+      "MBu3RStH",
+      "v8Ug9j5Rs03QNGrZ.jd_cTD.ntFAm6qK2ZnXwOnbHt374bnK4vx3K3QV3mbNpm"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": ["glsa_rwT", "pHjfbtDp98QWu59LNywD4nnjqADn1_7d79f9a4"]
+  }
+}

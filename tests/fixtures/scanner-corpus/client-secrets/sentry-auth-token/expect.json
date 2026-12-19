@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["client-secret-sentry-auth-token"],
+  "mustNotFire": []
+}

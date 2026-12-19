@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The token sits in the markup, not a script.",
+  "mustFire": ["client-secret-doppler-token"],
+  "mustNotFire": []
+}

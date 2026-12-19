@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters after ghp_ whose last six are not their checksum. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": ["ghp_dIAh", "vtx0GfjvGCNVHNoArb2lLGpESmPMAs2H"]
+  }
+}

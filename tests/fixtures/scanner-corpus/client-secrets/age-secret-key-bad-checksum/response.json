@@ -1,0 +1,19 @@
+{
+  "comment": "Both keys encode random bytes. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://docs.example.test/age",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": [
+      "AGE-SECR",
+      "ET-KEY-1N5K2Q76DPZ7C03C3P0VDXW3L04YVE29QP0DYHEURK5DWHGF558FQJR4N0V"
+    ],
+    "fake2": [
+      "AGE-SECR",
+      "ET-KEY-1AL7L6WV5KGJ0MLQ07D7AXDKX5UXUWDV4CVHJ2PR8JE80R6SFDVDQ0RTQ3S"
+    ]
+  }
+}

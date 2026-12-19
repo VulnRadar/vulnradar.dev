@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "One character of a key changed, so its Bech32 checksum fails; a docs block holds a valid key.",
+  "mustFire": [],
+  "mustNotFire": ["client-secret-age-secret-key"]
+}

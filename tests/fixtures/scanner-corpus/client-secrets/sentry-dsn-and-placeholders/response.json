@@ -1,0 +1,15 @@
+{
+  "comment": "The DSN is public by design. The code block shows a correctly shaped random value the way a docs page would; the script holds placeholders. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://docs.example.test/sentry",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": [
+      "sntryu_e",
+      "f5f25dbf385c3936f8dcb85efffa0051c05cc724b8ecf827fb7a3942d752e00"
+    ]
+  }
+}

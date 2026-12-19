@@ -50,6 +50,14 @@ case is named after what it shows, never after a site.
 - A repeated header (`set-cookie`) is an array, one entry per header line.
 - `body` holds a short body inline; `bodyFile` names a file beside it. Bodies
   over 256 KB are refused: reduce the response to what the case is about.
+- A fake credential in a provider's own format (a `ghp_` token, an AWS key
+  id, a JWT, a private key header) is never committed whole: GitHub's push
+  protection refuses the push however fake it is. Write `{{fake1}}` in the
+  body and put the value in halves under `"fakes": { "fake1": ["ghp_Abc",
+"Def..."] }` in the same file as the body or `bodyFile` it fills; the
+  harness joins them before any check runs. A recorded probe answer does the
+  same in its own file. tests/repo/no-whole-fake-tokens.test.ts fails on a
+  whole one.
 - `status` and `content-type` decide which checks run, the same way a scan
   decides: a challenge or block page runs nothing, and a JSON answer skips the
   checks about an HTML document.

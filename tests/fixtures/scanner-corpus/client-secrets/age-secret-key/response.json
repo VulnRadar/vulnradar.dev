@@ -1,0 +1,15 @@
+{
+  "comment": "A Bech32 encoding of 32 random bytes with a valid checksum. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": [
+      "AGE-SECR",
+      "ET-KEY-1K6DRM37GHC6RWZRCEJ5JR9T2F9APY6E8NNYW369LCP2JRYYS9DLQ92M6SP"
+    ]
+  }
+}

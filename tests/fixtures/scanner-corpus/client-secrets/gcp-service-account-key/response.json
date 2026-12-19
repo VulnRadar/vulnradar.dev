@@ -1,0 +1,12 @@
+{
+  "comment": "The private key body is random base64 behind a real PKCS#8 header; it is not a key. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": ["-----BEG", "IN PRIVATE KEY-----"]
+  }
+}

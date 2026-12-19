@@ -1,0 +1,15 @@
+{
+  "comment": "The first segment is base64 of a random snowflake id; the rest is random. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": [
+      "ODQ2MDMy",
+      "OTMzMDI2NDI2OTE0.sX9CFc.9b1kFNPFxoVJizZ_6Kx171cl4z0k1kiO7gAL8S"
+    ]
+  }
+}

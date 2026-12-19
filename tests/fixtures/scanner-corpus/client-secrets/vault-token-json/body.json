@@ -1,0 +1,6 @@
+{
+  "vault": {
+    "addr": "https://vault.example.test",
+    "token": "{{fake1}}"
+  }
+}

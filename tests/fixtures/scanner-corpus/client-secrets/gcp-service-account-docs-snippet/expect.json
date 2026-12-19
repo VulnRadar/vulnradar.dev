@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A key file in prose with the key shortened, as documentation shows it.",
+  "mustFire": [],
+  "mustNotFire": ["client-secret-gcp-service-account-key"]
+}

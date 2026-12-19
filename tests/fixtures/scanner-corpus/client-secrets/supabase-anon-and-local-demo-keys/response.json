@@ -1,0 +1,19 @@
+{
+  "comment": "The anon key is public by design. The service_role key from the local development stack (issuer supabase-demo) is published in Supabase's CLI. Signatures are random. Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html",
+  "fakes": {
+    "fake1": [
+      "eyJhbGci",
+      "OiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBveHl5YmlpZHVvc290bnlmZmlwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MjAxNTU3NjAwMH0.AJdKRDRlInmsUdcJ1N1vc0Hw03UTU7by7wDoPLK2KAw"
+    ],
+    "fake2": [
+      "eyJhbGci",
+      "OiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.PBJCfF-CpfIoFBTT2fZTbWj1O1kkUqTKLsTGgvN_Uoy"
+    ]
+  }
+}
