@@ -102,6 +102,7 @@ import {
   runDnsPacks,
   runPathProbes,
   runReferencedChecks,
+  stopReasonOf,
 } from "@/lib/scanner/probe-runner";
 import { packReferenced } from "@/lib/scanner/packs";
 import type {
@@ -4503,12 +4504,30 @@ export async function checkLiveFetch(
     tasks.push(
       checkRobotsTxt(origin),
       checkSecurityTxt(origin),
-      site.then((s) => (s ? runExposedFileTable(origin, s) : [])),
-      site.then((s) =>
-        s
-          ? runPackProbes(url, s, scope === "host" ? "deep" : "quick", signal)
-          : [],
-      ),
+      site.then(async (s) => {
+        if (!s) return [];
+        // The table and the packs share one origin: run them one after the
+        // other so it sees six requests in flight at most, and not at all
+        // once the table has been answered with a limit or a challenge.
+        let stopped = false;
+        const watched: ProbeSite = {
+          ...s,
+          fetch: async (probeUrl) => {
+            const answer = await s.fetch(probeUrl);
+            if (stopReasonOf(answer)) stopped = true;
+            return answer;
+          },
+        };
+        const table = await runExposedFileTable(origin, watched);
+        if (stopped) return table;
+        const packs = await runPackProbes(
+          url,
+          s,
+          scope === "host" ? "deep" : "quick",
+          signal,
+        ).catch(() => []);
+        return [...table, ...packs];
+      }),
     );
   }
   if (scope !== "host") {

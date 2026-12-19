@@ -5,9 +5,10 @@
  * `${ip}`, plus two per-account email buckets. Nothing was keyed on the
  * victim, so total inbound volume to one third-party site was bounded only by
  * how many accounts a requester was willing to create, and each account's cap
- * applied independently. One single-URL scan sends roughly 40 to 60 requests
- * to the target (the exposed-file table alone is ~23), and a crawl multiplies that
- * by the page count, so a handful of free accounts converging on one domain is
+ * applied independently. One single-URL scan sends roughly 40 to 90 requests
+ * to the target (the exposed-file table alone is ~23, and the filled packs add
+ * up to 25 path probes, 5 referenced URLs and the soft-404 baseline), and a
+ * crawl multiplies that by the page count, so a handful of free accounts converging on one domain is
  * real traffic from VulnRadar's IP, which the operator then absorbs the abuse
  * reports and the blocklisting for. ref: AUDIT-012#abuse-05
  *

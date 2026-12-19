@@ -932,6 +932,47 @@ describe("the live-fetch branch runs pack probes in the host half only", () => {
       .map(([url]) => String(url))
       .filter((u) => u.includes("-probe"));
 
+  it("sends the pack probes only after the exposed-file table has finished", async () => {
+    let inFlight = 0;
+    const events: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: unknown) => {
+        const path = new URL(String(u)).pathname;
+        inFlight++;
+        events.push(`table ${path}`);
+        await new Promise((r) => setTimeout(r, 2));
+        inFlight--;
+        return new Response("", { status: 404 });
+      }),
+    );
+    hoisted.safeFetch.mockImplementation(async (u: unknown) => {
+      if (String(u).includes("-probe"))
+        events.push(`pack in-flight-table=${inFlight}`);
+      return new Response("", { status: 404 });
+    });
+    await checkLiveFetch(`${ORIGIN}/`, "all");
+    const firstPack = events.findIndex((e) => e.startsWith("pack"));
+    expect(firstPack).toBeGreaterThan(0);
+    expect(events[firstPack]).toBe("pack in-flight-table=0");
+    expect(events.slice(firstPack).some((e) => e.startsWith("table"))).toBe(
+      false,
+    );
+  });
+
+  it("sends no pack probe when the exposed-file table was answered with a 429", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: unknown) =>
+        new URL(String(u)).pathname === "/.env"
+          ? new Response("slow down", { status: 429 })
+          : new Response("", { status: 404 }),
+      ),
+    );
+    await checkLiveFetch(`${ORIGIN}/`, "all");
+    expect(packUrls()).toEqual([]);
+  });
+
   it("runs the quick tier on a single-URL scan", async () => {
     await checkLiveFetch(`${ORIGIN}/`, "all");
     expect(packUrls()).toEqual([`${ORIGIN}/quick-probe`]);
