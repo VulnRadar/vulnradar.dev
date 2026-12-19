@@ -780,6 +780,40 @@ describe("DNS packs", () => {
     expect(findings.map((f) => f.title)).toEqual(["Sample takeover"]);
     expect(findings[0]!.detectionMethod).toBe("dns-record");
   });
+
+  it("keeps a hit's id when a second hit appears, as the page and TLS kinds do", async () => {
+    const { lookup } = lookupFrom({ "cname shop.platform.example.net": [] });
+    const a = { evidence: "record a is dangling" };
+    const b = { evidence: "record b is dangling" };
+    const idsFor = async (result: unknown) => {
+      const check: DnsPackCheck = {
+        ...meta("dangling"),
+        run: async () => result as never,
+      };
+      return (
+        await runDnsPacks({
+          records,
+          url: "https://shop.example.test/",
+          mainResponse: async () => null,
+          packs: [
+            {
+              pageChecks: [],
+              tlsChecks: [],
+              dnsChecks: [check],
+              pathProbes: [],
+              referenced: [],
+            },
+          ],
+          lookup,
+        })
+      ).map((f) => f.id);
+    };
+    const [onlyA] = await idsFor([a]);
+    const both = await idsFor([a, b]);
+    expect(both).toHaveLength(2);
+    expect(both).toContain(onlyA);
+    expect(new Set(both).size).toBe(2);
+  });
 });
 
 describe("the live-fetch branch runs pack probes in the host half only", () => {

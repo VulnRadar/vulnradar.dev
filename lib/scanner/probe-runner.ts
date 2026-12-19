@@ -705,10 +705,10 @@ export async function runDnsPacks(
         mainResponse: response,
       };
       for (const check of pack.dnsChecks) {
-        const hits = await runDnsCheck(check, ctx);
+        const { hits, distinguish } = await runDnsCheck(check, ctx);
         for (const hit of hits)
           findings.push(
-            packFinding(check, DNS_PACK_METHOD, hit, url, hits.length > 1),
+            packFinding(check, DNS_PACK_METHOD, hit, url, distinguish),
           );
       }
     }),
@@ -716,14 +716,23 @@ export async function runDnsPacks(
   return findings;
 }
 
+/**
+ * `distinguish` is whether the check returned an array: engine.ts and the TLS
+ * hook fold a hit into its id on that, not on how many came back, so one hit's
+ * id does not change when a second appears.
+ */
 async function runDnsCheck(
   check: DnsPackCheck,
   ctx: DnsPackContext,
-): Promise<CheckHit[]> {
+): Promise<{ hits: CheckHit[]; distinguish: boolean }> {
   try {
-    return hitsOf(check.id, await check.run(ctx));
+    const result = await check.run(ctx);
+    return {
+      hits: hitsOf(check.id, result),
+      distinguish: Array.isArray(result),
+    };
   } catch (err) {
     console.error(`[scanner] pack check ${check.id} threw, skipping it:`, err);
-    return [];
+    return { hits: [], distinguish: false };
   }
 }
