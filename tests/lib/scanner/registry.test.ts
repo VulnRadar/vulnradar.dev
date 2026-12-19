@@ -287,6 +287,7 @@ const ALL_INLINE_DETECTORS: Record<
 // tested checks (see tests/lib/scanner/checks/page-checks/**), just not
 // wired into the legacy detector map the guard below was built to police.
 const PAGE_CHECK_IDS = new Set(pageChecks.map((c) => c.id));
+const PACK_CHECK_IDS = new Set(packChecks.map(({ check }) => check.id));
 
 describe("detection coverage (no silent no-ops)", () => {
   it("every JSON-defined check has an inline detector, is a PageCheck, or is async-only", () => {
@@ -294,6 +295,7 @@ describe("detection coverage (no silent no-ops)", () => {
     for (const def of allCheckDefs) {
       if (ASYNC_ONLY_CATEGORIES.has(def.category)) continue;
       if (PAGE_CHECK_IDS.has(def.id)) continue;
+      if (PACK_CHECK_IDS.has(def.id)) continue;
       if (CATEGORIES_WITH_INLINE_DETECTORS.has(def.category) === false) {
         // Unknown category without inline detector — not async-only.
         missing.push({ id: def.id, category: def.category });

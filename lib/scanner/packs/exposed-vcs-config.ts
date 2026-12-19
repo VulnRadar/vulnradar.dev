@@ -462,8 +462,10 @@ const kubeConfig: PathProbeCheck["verify"] = (r) => {
       }),
     ),
   ].slice(0, 3);
+  // client-key and tokenFile name a path on the author's disk, not a secret;
+  // `kubectl config view` prints DATA+OMITTED and REDACTED in their place.
   const secret = has(
-    /^[ \t]+(?:client-key-data|client-key|token|password|tokenFile):[ \t]*\S/,
+    /^[ \t]+(?:client-key-data|token|password):[ \t]*(?!(?:DATA\+OMITTED|REDACTED|\*+|""|'')[ \t]*$)\S/,
   );
   const exec = has(/^[ \t]+(?:exec|auth-provider):/);
   const kinds = [

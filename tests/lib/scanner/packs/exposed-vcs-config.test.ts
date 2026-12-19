@@ -440,6 +440,12 @@ describe("how a check judges one answer", () => {
     );
     expect(read("    token: abcdef")?.evidence).not.toContain("pw@");
     expect(read("    token: abcdef")?.evidence).not.toContain("abcdef");
+    // a path on the author's disk, or what `kubectl config view` prints, is no credential
+    expect(read("    client-key: /home/a/.minikube/key.pem")?.severity).toBe(
+      "high",
+    );
+    expect(read("    token: REDACTED")?.severity).toBe("high");
+    expect(read("    client-key-data: DATA+OMITTED")?.severity).toBe("high");
   });
 
   it("raises a WordPress backup to critical only for a remote database with a password", () => {
