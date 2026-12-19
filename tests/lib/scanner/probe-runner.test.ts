@@ -425,6 +425,99 @@ describe("runPathProbes: the soft-404 baseline", () => {
   });
 });
 
+describe("a pack check that throws is logged the way the engine logs it", () => {
+  const boom = () => {
+    throw new Error("bad check");
+  };
+
+  async function lines(run: () => Promise<unknown>) {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    await run();
+    const calls = errors.mock.calls.map((c) =>
+      c
+        .map((x) =>
+          x instanceof Error
+            ? x.message
+            : typeof x === "string"
+              ? x
+              : JSON.stringify(x),
+        )
+        .join(" "),
+    );
+    errors.mockRestore();
+    return calls;
+  }
+
+  it("names the check and the scanned url for a path probe, a referenced check and a dns check", async () => {
+    const path = await lines(() =>
+      runPathProbes({
+        scannedUrl: `${ORIGIN}/`,
+        tier: "quick",
+        baseline: null,
+        checks: [probe("path-boom", ["/x"], { verify: boom })],
+        fetch: async (spec) => response(spec.url, 200, "MARKER"),
+      }),
+    );
+    const referenced = await lines(() =>
+      runReferencedChecks({
+        page: buildPageContext(
+          `${ORIGIN}/`,
+          new Headers({ "content-type": "text/html" }),
+          "<html></html>",
+        ),
+        checks: [
+          {
+            ...meta("ref-boom"),
+            hosts: ["s3.amazonaws.com"],
+            method: "GET",
+            extract: boom,
+            verify: () => null,
+          },
+        ],
+      }),
+    );
+    const dns = await lines(() =>
+      runDnsPacks({
+        records: {
+          hostname: "shop.example.test",
+          resolvedAt: "2026-12-14T00:00:00.000Z",
+          a: [],
+          aaaa: [],
+          cname: [],
+          mx: [],
+          ns: [],
+          txt: [],
+          caa: [],
+          soa: null,
+        },
+        url: "https://shop.example.test/",
+        mainResponse: async () => null,
+        packs: [
+          {
+            pageChecks: [],
+            tlsChecks: [],
+            dnsChecks: [{ ...meta("dns-boom"), run: async () => boom() }],
+            pathProbes: [],
+            referenced: [],
+          },
+        ],
+        lookup: async () => [],
+      }),
+    );
+    for (const [id, got, url] of [
+      ["path-boom", path, `${ORIGIN}/`],
+      ["ref-boom", referenced, `${ORIGIN}/`],
+      ["dns-boom", dns, "https://shop.example.test/"],
+    ] as const) {
+      expect(got).toHaveLength(1);
+      expect(got[0], id).toContain(
+        `[scanner] check "${id}" threw and did not run`,
+      );
+      expect(got[0], id).toContain(url);
+    }
+  });
+});
+
 describe("Range and the methods that leave", () => {
   it("sends a declared byte range as a Range header and reads only that much", async () => {
     const zip = new Uint8Array([

@@ -34,6 +34,8 @@ import { safeFetch } from "./safe-fetch";
 import { SCANNER_UA } from "./user-agent";
 import { extractRootDomain } from "./root-domain";
 import { withDeadline } from "./_helpers";
+import { logError } from "@/lib/logging/log";
+import { currentScanId } from "@/lib/database/request-context";
 import {
   resolve4Once,
   resolve6Once,
@@ -302,14 +304,23 @@ async function sendPlanned<C>(
   return { requests, ...(stoppedBy ? { stoppedBy } : {}) };
 }
 
+/** The same log line the engine and the TLS hook write, so the admin error log sees it. */
+function logCheckThrew(id: string, err: unknown, url: string): void {
+  logError("scanner", `check "${id}" threw and did not run`, err, {
+    scanId: currentScanId() ?? undefined,
+    url,
+  });
+}
+
 function verifySafely(
   id: string,
+  url: string,
   verify: () => CheckHit | null,
 ): CheckHit | null {
   try {
     return verify();
   } catch (err) {
-    console.error(`[scanner] pack check ${id} threw, skipping it:`, err);
+    logCheckThrew(id, err, url);
     return null;
   }
 }
@@ -405,7 +416,7 @@ export async function runPathProbes(
       if (matchesBaseline(response, baseline)) return;
       const notFound = baselineAnswerFor(baseline, req.spec.url);
       for (const check of req.checks) {
-        const hit = verifySafely(check.id, () =>
+        const hit = verifySafely(check.id, scannedUrl, () =>
           check.verify(response, notFound),
         );
         if (hit)
@@ -454,10 +465,7 @@ export async function runReferencedChecks(
     try {
       candidates = check.extract(page);
     } catch (err) {
-      console.error(
-        `[scanner] pack check ${check.id} threw, skipping it:`,
-        err,
-      );
+      logCheckThrew(check.id, err, page.url);
       continue;
     }
     for (const raw of candidates) {
@@ -495,7 +503,9 @@ export async function runReferencedChecks(
     signal,
     (req, response) => {
       for (const check of req.checks) {
-        const hit = verifySafely(check.id, () => check.verify(response));
+        const hit = verifySafely(check.id, page.url, () =>
+          check.verify(response),
+        );
         if (hit)
           findings.push(
             packFinding(check, PROBE_PACK_METHOD, hit, req.spec.url, false),
@@ -705,7 +715,7 @@ export async function runDnsPacks(
         mainResponse: response,
       };
       for (const check of pack.dnsChecks) {
-        const { hits, distinguish } = await runDnsCheck(check, ctx);
+        const { hits, distinguish } = await runDnsCheck(check, ctx, url);
         for (const hit of hits)
           findings.push(
             packFinding(check, DNS_PACK_METHOD, hit, url, distinguish),
@@ -724,6 +734,7 @@ export async function runDnsPacks(
 async function runDnsCheck(
   check: DnsPackCheck,
   ctx: DnsPackContext,
+  url: string,
 ): Promise<{ hits: CheckHit[]; distinguish: boolean }> {
   try {
     const result = await check.run(ctx);
@@ -732,7 +743,7 @@ async function runDnsCheck(
       distinguish: Array.isArray(result),
     };
   } catch (err) {
-    console.error(`[scanner] pack check ${check.id} threw, skipping it:`, err);
+    logCheckThrew(check.id, err, url);
     return { hits: [], distinguish: false };
   }
 }
