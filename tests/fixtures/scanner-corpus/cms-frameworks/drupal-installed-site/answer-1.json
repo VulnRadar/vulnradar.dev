@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n<head><meta charset=\"utf-8\" /><title>Drupal already installed | Drupal</title></head>\n<body class=\"maintenance-page in-maintenance\">\n<h1 class=\"page-title\">Drupal already installed</h1>\n<ul><li>To start over, you must empty your existing database and copy <em>default.settings.php</em> over <em>settings.php</em>.</li>\n<li>To upgrade an existing installation, proceed to the <a href=\"/update.php\">update script</a>.</li>\n<li>View your <a href=\"/\">existing site</a>.</li></ul>\n</body>\n</html>"
+}

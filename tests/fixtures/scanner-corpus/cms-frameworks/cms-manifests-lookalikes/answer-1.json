@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<extension type=\"component\" method=\"upgrade\">\n\t<name>com_content</name>\n\t<author>Joomla! Project</author>\n\t<version>4.4.3</version>\n</extension>\n"
+}

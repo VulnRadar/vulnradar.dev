@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\" /><title>TYPO3 CMS Install Tool Login</title></head>\n<body class=\"t3js-body\"><div class=\"login-form\">\n<h1>TYPO3 CMS Install Tool</h1>\n<form method=\"post\" id=\"t3-install-form-password\" action=\"/typo3/install.php\">\n<label for=\"t3-install-form-password-input\">Password</label>\n<input type=\"password\" name=\"install[password]\" id=\"t3-install-form-password-input\" />\n<button type=\"submit\" class=\"btn btn-default\">Login</button>\n</form></div></body></html>"
+}

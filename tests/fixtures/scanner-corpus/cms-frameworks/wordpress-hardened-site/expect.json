@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "A WordPress site that blocks the endpoint and the folders, and finished its install: nothing here is exposed.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cms-wordpress-xmlrpc-enabled",
+    "cms-wordpress-install-open",
+    "cms-wordpress-readme-version",
+    "cms-wordpress-uploads-directory-listing",
+    "cms-wordpress-includes-directory-listing",
+    "cms-wordpress-plugin-readme-version"
+  ]
+}

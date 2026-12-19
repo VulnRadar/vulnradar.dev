@@ -1,0 +1,7 @@
+{
+  "/administrator/manifests/files/joomla.xml": "answer-1.json",
+  "/magento_version": "answer-2.json",
+  "/app/etc/local.xml": "answer-3.json",
+  "/ghost/api/admin/site/": "answer-4.json",
+  "/typo3/install.php": "answer-5.json"
+}

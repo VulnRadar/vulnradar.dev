@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "Files at the CMS paths that are not the disclosing ones: another Joomla manifest, a Magento template, an HTML answer at /magento_version, Ghost without a version, a locked TYPO3 Install Tool.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cms-joomla-manifest-version",
+    "cms-magento-version-endpoint",
+    "cms-magento1-local-xml-exposed",
+    "cms-ghost-site-version",
+    "cms-typo3-install-tool-login"
+  ]
+}

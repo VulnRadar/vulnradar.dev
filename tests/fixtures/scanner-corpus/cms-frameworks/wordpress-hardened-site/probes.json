@@ -1,0 +1,8 @@
+{
+  "/xmlrpc.php": "answer-1.json",
+  "/wp-admin/install.php": "answer-2.json",
+  "/wp-admin/setup-config.php": "answer-3.json",
+  "/wp-content/uploads/": "answer-4.json",
+  "/wp-includes/": "answer-5.json",
+  "/readme.html": "answer-6.json"
+}

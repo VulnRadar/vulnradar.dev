@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n<head>\n<meta charset=\"utf-8\" />\n<title>Choose language | Drupal</title>\n</head>\n<body class=\"maintenance-page in-maintenance\">\n<h1 class=\"page-title\">Choose language</h1>\n<form class=\"install-select-language-form\" action=\"/core/install.php?rewrite=ok\" method=\"post\" id=\"install-select-language-form\" accept-charset=\"UTF-8\">\n<select id=\"edit-langcode\" name=\"langcode\"><option value=\"en\" selected=\"selected\">English</option></select>\n<input type=\"submit\" id=\"edit-submit\" value=\"Save and continue\" class=\"button button--primary form-submit\" />\n</form>\n</body>\n</html>"
+}

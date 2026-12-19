@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Drupal JSON:API answers 200 with articles and no user items.",
+  "mustFire": [],
+  "mustNotFire": ["cms-drupal-jsonapi-user-listing"]
+}

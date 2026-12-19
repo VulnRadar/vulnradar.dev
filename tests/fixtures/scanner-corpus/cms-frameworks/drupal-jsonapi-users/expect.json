@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Drupal JSON:API answers an anonymous request with user accounts.",
+  "mustFire": ["cms-drupal-jsonapi-user-listing"],
+  "mustNotFire": []
+}

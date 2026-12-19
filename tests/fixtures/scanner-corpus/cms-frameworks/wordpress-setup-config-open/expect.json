@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A host with WordPress files and no wp-config.php: the setup form answers.",
+  "mustFire": ["cms-wordpress-install-open"],
+  "mustNotFire": []
+}

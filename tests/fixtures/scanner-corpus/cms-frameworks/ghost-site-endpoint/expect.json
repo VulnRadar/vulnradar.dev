@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Ghost's admin site endpoint answers without a login.",
+  "mustFire": ["cms-ghost-site-version"],
+  "mustNotFire": []
+}

@@ -1,0 +1,7 @@
+{
+  "/core/install.php": "answer-1.json",
+  "/install.php": "answer-2.json",
+  "/CHANGELOG.txt": "answer-3.json",
+  "/core/CHANGELOG.txt": "answer-4.json",
+  "/jsonapi/user/user": "answer-5.json"
+}

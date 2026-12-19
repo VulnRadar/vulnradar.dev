@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en-US\" xml:lang=\"en-US\">\n<head>\n<meta name=\"viewport\" content=\"width=device-width\" />\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\n<title>WordPress &rsaquo; Installation</title>\n</head>\n<body class=\"wp-core-ui language-chooser\">\n<p id=\"logo\">WordPress</p>\n<h1>Welcome</h1>\n<form id=\"setup\" method=\"post\" action=\"install.php?step=2\" novalidate=\"novalidate\">\n<table class=\"form-table\"><tr><th scope=\"row\"><label for=\"weblog_title\">Site Title</label></th><td><input name=\"weblog_title\" type=\"text\" id=\"weblog_title\" size=\"25\" value=\"\" /></td></tr></table>\n<p class=\"step\"><input type=\"submit\" name=\"Submit\" id=\"submit\" class=\"button button-large\" value=\"Install WordPress\" /></p>\n</form>\n</body>\n</html>"
+}

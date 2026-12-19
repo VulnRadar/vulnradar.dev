@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\"data\":{\"uuid\":\"f1b9c7a2-3c5d-4f7e-9a10-6b2d4e8c1a55\",\"hasAdmin\":true}}"
+}

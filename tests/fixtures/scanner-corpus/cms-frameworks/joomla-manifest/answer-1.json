@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<extension type=\"file\" method=\"upgrade\">\n\t<name>files_joomla</name>\n\t<author>Joomla! Project</author>\n\t<authorUrl>www.joomla.org</authorUrl>\n\t<version>4.4.3</version>\n\t<creationDate>2024-02</creationDate>\n\t<description>FILES_JOOMLA_XML_DESCRIPTION</description>\n</extension>\n"
+}

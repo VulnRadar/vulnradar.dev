@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Drupal host that still serves its installer and its changelog.",
+  "mustFire": ["cms-drupal-install-open", "cms-drupal-changelog-version"],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\"><head><title>Hardening WordPress: ten things to check</title></head>\n<body><article><h1>Hardening WordPress: ten things to check</h1>\n<p>If you open Drupal 10.2.3, 2024-02-07 in a browser on an unprotected site you will read this sentence: XML-RPC server accepts POST requests only. That is the endpoint answering.</p>\n<p>A directory listing looks like a page titled &quot;Index of /wp-content/uploads&quot;, and the setup page carries a form such as <code>&lt;form id=&quot;setup&quot; method=&quot;post&quot; action=&quot;install.php?step=2&quot;&gt;</code>.</p>\n<p>The plugin readme ends with a line like Stable tag: 5.3 and the readme page says Version 6.4.3 in its heading.</p>\n</article></body></html>"
+}

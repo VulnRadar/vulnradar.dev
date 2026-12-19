@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\" /><title>TYPO3 CMS Install Tool</title></head>\n<body><h1>Install Tool is locked</h1>\n<p>For security reasons, the TYPO3 Install Tool is locked. To enable it, create the file ENABLE_INSTALL_TOOL in the var/transient folder and reload this page.</p>\n</body></html>"
+}

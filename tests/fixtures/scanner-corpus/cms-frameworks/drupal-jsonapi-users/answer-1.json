@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.api+json",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\"jsonapi\":{\"version\":\"1.0\",\"meta\":{\"links\":{\"self\":{\"href\":\"http://jsonapi.org/format/1.0/\"}}}},\"data\":[{\"type\":\"user--user\",\"id\":\"0e1b0a58-6d57-4f36-bb20-0d1a8f5b9c31\",\"attributes\":{\"display_name\":\"editor\",\"name\":\"editor\",\"created\":\"2023-05-01T09:00:00+00:00\"}},{\"type\":\"user--user\",\"id\":\"9c5d2e1f-33a1-4e47-a7a3-5c1d9a0b7e22\",\"attributes\":{\"display_name\":\"webmaster\",\"name\":\"webmaster\",\"created\":\"2023-05-01T09:05:00+00:00\"}}],\"links\":{\"self\":{\"href\":\"https://www.example.test/jsonapi/user/user\"}}}"
+}

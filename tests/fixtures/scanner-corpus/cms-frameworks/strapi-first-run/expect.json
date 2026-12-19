@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A fresh Strapi install that reports no administrator.",
+  "mustFire": ["cms-strapi-admin-unclaimed"],
+  "mustNotFire": []
+}

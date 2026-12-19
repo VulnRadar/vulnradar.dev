@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en-US\"><head><title>WordPress &rsaquo; Error</title></head>\n<body class=\"wp-core-ui\"><div class=\"wp-die-message\"><p>The file &#8216;wp-config.php&#8217; already exists. If you need to reset any of the configuration items in this file, please delete it first. You may try <a href=\"install.php\">installing now</a>.</p></div></body></html>"
+}

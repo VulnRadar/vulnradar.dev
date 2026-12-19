@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\">\n<html>\n <head>\n  <title>Index of /wp-content/uploads</title>\n </head>\n <body>\n<h1>Index of /wp-content/uploads</h1>\n  <table>\n   <tr><th valign=\"top\"><img src=\"/icons/blank.gif\" alt=\"[ICO]\"></th><th><a href=\"?C=N;O=D\">Name</a></th><th><a href=\"?C=M;O=A\">Last modified</a></th><th><a href=\"?C=S;O=A\">Size</a></th></tr>\n   <tr><th colspan=\"4\"><hr></th></tr>\n<tr><td valign=\"top\"><img src=\"/icons/back.gif\" alt=\"[PARENTDIR]\"></td><td><a href=\"/wp-content/\">Parent Directory</a></td><td>&nbsp;</td><td align=\"right\">  - </td></tr>\n<tr><td valign=\"top\"><img src=\"/icons/folder.gif\" alt=\"[DIR]\"></td><td><a href=\"2023/\">2023/</a></td><td align=\"right\">2023-12-01 09:14  </td><td align=\"right\">  - </td></tr>\n<tr><td valign=\"top\"><img src=\"/icons/folder.gif\" alt=\"[DIR]\"></td><td><a href=\"2024/\">2024/</a></td><td align=\"right\">2024-03-02 17:40  </td><td align=\"right\">  - </td></tr>\n<tr><td valign=\"top\"><img src=\"/icons/unknown.gif\" alt=\"[   ]\"></td><td><a href=\"invoice-march-2024.pdf\">invoice-march-2024.pdf</a></td><td align=\"right\">2024-03-02 17:41  </td><td align=\"right\">212K</td></tr>\n   <tr><th colspan=\"4\"><hr></th></tr>\n</table>\n<address>Apache/2.4.58 (Unix) Server at www.example.test Port 443</address>\n</body></html>"
+}

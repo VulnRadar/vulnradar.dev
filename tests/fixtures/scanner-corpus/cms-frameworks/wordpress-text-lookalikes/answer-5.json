@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<html>\n<head><title>Index of /downloads/</title></head>\n<body>\n<h1>Index of /downloads/</h1><hr><pre><a href=\"../\">../</a>\n<a href=\"manual.pdf\">manual.pdf</a>                                          02-Mar-2024 17:40               91234\n</pre><hr></body>\n</html>\n"
+}

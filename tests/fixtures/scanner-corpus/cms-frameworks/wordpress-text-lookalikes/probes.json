@@ -1,0 +1,9 @@
+{
+  "/xmlrpc.php": "answer-1.json",
+  "/readme.html": "answer-2.json",
+  "/wp-admin/install.php": "answer-3.json",
+  "/wp-admin/setup-config.php": "answer-4.json",
+  "/wp-content/uploads/": "answer-5.json",
+  "/wp-includes/": "answer-6.json",
+  "/wp-content/plugins/akismet/readme.txt": "answer-7.json"
+}

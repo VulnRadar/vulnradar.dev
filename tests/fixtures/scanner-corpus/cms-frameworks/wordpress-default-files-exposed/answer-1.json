@@ -1,0 +1,8 @@
+{
+  "status": 405,
+  "headers": {
+    "content-type": "text/plain; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "XML-RPC server accepts POST requests only."
+}

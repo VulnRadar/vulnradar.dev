@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<html><body><h1>Shop</h1><p>Magento/2.4 (Community) is the platform behind this shop.</p></body></html>"
+}

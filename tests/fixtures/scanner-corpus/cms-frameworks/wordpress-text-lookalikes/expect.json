@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "Pages that quote what the WordPress checks look for: a blog post, an index of another folder, a plugin readme shown on a docs page. None of them is the real file.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cms-wordpress-xmlrpc-enabled",
+    "cms-wordpress-install-open",
+    "cms-wordpress-readme-version",
+    "cms-wordpress-uploads-directory-listing",
+    "cms-wordpress-includes-directory-listing",
+    "cms-wordpress-plugin-readme-version"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\"><head><title>Akismet plugin documentation</title></head>\n<body><h1>Akismet plugin documentation</h1>\n<pre>=== Akismet Anti-spam ===\nStable tag: 5.3</pre><p>This page documents the readme format.</p></body></html>"
+}

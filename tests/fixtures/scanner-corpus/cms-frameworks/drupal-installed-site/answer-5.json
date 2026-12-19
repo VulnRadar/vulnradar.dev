@@ -1,0 +1,8 @@
+{
+  "status": 403,
+  "headers": {
+    "content-type": "application/vnd.api+json",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\"jsonapi\":{\"version\":\"1.0\"},\"errors\":[{\"title\":\"Forbidden\",\"status\":\"403\",\"detail\":\"The current user is not allowed to GET the selected resource.\"}]}"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A TYPO3 site whose Install Tool shows its password form.",
+  "mustFire": ["cms-typo3-install-tool-login"],
+  "mustNotFire": []
+}

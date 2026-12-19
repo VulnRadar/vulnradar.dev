@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "note": "A WordPress site with XML-RPC on, the default readme, listable upload and core folders and a plugin readme.",
+  "mustFire": [
+    "cms-wordpress-xmlrpc-enabled",
+    "cms-wordpress-readme-version",
+    "cms-wordpress-uploads-directory-listing",
+    "cms-wordpress-includes-directory-listing",
+    "cms-wordpress-plugin-readme-version"
+  ],
+  "mustNotFire": []
+}

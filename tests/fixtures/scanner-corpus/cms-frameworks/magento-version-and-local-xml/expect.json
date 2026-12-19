@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "A Magento 1 shop that answers /magento_version and serves app/etc/local.xml.",
+  "mustFire": [
+    "cms-magento-version-endpoint",
+    "cms-magento1-local-xml-exposed"
+  ],
+  "mustNotFire": []
+}

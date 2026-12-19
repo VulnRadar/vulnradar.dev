@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en-US\"><head><title>WordPress &rsaquo; Already Installed</title></head>\n<body class=\"wp-core-ui\"><h1>Already Installed</h1>\n<p>You appear to have already installed WordPress. To reinstall please clear your old database tables first.</p>\n<p class=\"step\"><a href=\"https://www.example.test/wp-login.php\" class=\"button button-large\">Log In</a></p>\n</body></html>"
+}

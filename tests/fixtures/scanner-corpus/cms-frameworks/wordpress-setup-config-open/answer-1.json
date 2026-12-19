@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en-US\">\n<head><title>WordPress &rsaquo; Setup Configuration File</title></head>\n<body class=\"wp-core-ui\">\n<form method=\"post\" action=\"setup-config.php?step=2\">\n<p>Below you should enter your database connection details.</p>\n<input name=\"dbname\" id=\"dbname\" type=\"text\" size=\"25\" value=\"wordpress\" />\n<input name=\"submit\" type=\"submit\" value=\"Submit\" class=\"button button-large\" />\n</form>\n</body>\n</html>"
+}

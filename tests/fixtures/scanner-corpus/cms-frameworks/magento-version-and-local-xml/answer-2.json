@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/xml",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<?xml version=\"1.0\"?>\n<!--\n/**\n * Synthetic Magento 1 configuration for the scanner corpus.\n * The key and the password below belong to no system.\n */\n-->\n<config>\n    <global>\n        <install>\n            <date><![CDATA[Mon, 04 Mar 2013 10:00:00 +0000]]></date>\n        </install>\n        <crypt>\n            <key><![CDATA[00112233445566778899aabbccddeeff]]></key>\n        </crypt>\n        <resources>\n            <db>\n                <table_prefix><![CDATA[]]></table_prefix>\n            </db>\n            <default_setup>\n                <connection>\n                    <host><![CDATA[db.internal.example.test]]></host>\n                    <username><![CDATA[shop]]></username>\n                    <password><![CDATA[not-a-real-password]]></password>\n                    <dbname><![CDATA[shop]]></dbname>\n                    <active>1</active>\n                </connection>\n            </default_setup>\n        </resources>\n    </global>\n</config>\n"
+}

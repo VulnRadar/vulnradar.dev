@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "<html>\n<head><title>Index of /wp-includes/</title></head>\n<body>\n<h1>Index of /wp-includes/</h1><hr><pre><a href=\"../\">../</a>\n<a href=\"blocks/\">blocks/</a>                                            02-Mar-2024 17:40                   -\n<a href=\"js/\">js/</a>                                                02-Mar-2024 17:40                   -\n<a href=\"version.php\">version.php</a>                                        02-Mar-2024 17:40                1051\n</pre><hr></body>\n</html>\n"
+}

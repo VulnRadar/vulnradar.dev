@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "An installed Drupal site: the installer says so, the changelog is a development header, JSON:API lists content and refuses users.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cms-drupal-install-open",
+    "cms-drupal-changelog-version",
+    "cms-drupal-jsonapi-user-listing"
+  ]
+}

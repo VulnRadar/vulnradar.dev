@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=UTF-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "Drupal 10.2.3, 2024-02-07\n-------------------------\n- Fixed a regression in the entity query cache.\n- Updated the bundled libraries.\n\nDrupal 10.2.2, 2024-01-17\n-------------------------\n- Fixed bugs.\n"
+}

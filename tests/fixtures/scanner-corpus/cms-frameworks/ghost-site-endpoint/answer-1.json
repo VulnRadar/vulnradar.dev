@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\"site\":{\"title\":\"Example Notes\",\"description\":\"A synthetic site\",\"logo\":null,\"icon\":null,\"accent_color\":null,\"url\":\"https://www.example.test\",\"version\":\"5.75\"}}"
+}
