@@ -1,0 +1,8 @@
+{
+  "url": "https://soap.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "bodyFile": "sdl.txt"
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application xmlns="http://wadl.dev.java.net/2009/02">
+  <resources base="https://soap.example.test/api/">
+    <resource path="orders"><method name="GET" id="listOrders"/></resource>
+    <resource path="orders/{id}"><method name="DELETE" id="deleteOrder"/></resource>
+  </resources>
+</application>

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "default",
+    "url": "/v2/api-docs",
+    "swaggerVersion": "2.0",
+    "location": "/v2/api-docs"
+  },
+  {
+    "name": "admin",
+    "url": "/v2/api-docs?group=admin",
+    "swaggerVersion": "2.0",
+    "location": "/v2/api-docs?group=admin"
+  }
+]

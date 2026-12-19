@@ -1,0 +1,3 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>The HAL Browser</title></head>
+<body><div id="browser"></div><script src="vendor/js/jquery-3.5.1.min.js"></script><script src="js/hal/browser.js"></script></body></html>

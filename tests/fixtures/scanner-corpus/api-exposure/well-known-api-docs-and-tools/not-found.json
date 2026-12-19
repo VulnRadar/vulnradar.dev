@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "not-found.txt"
+}

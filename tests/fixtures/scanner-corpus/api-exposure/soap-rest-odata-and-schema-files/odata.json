@@ -1,0 +1,8 @@
+{
+  "url": "https://soap.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "bodyFile": "odata.txt"
+}

@@ -1,0 +1,9 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://docs.example.test/profile"
+    }
+  },
+  "name": "Sam Example",
+  "plan": "team"
+}

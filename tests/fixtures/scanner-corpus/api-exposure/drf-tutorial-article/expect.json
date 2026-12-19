@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "An article that quotes the framework's asset paths in prose and code blocks. Its own stylesheet is a local file.",
+  "mustFire": [],
+  "mustNotFire": ["api-django-rest-framework-browsable-api"]
+}

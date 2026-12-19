@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "A service that publishes its WSDL, WADL, OData model and GraphQL schema at the default paths.",
+  "mustFire": [
+    "api-wsdl-document-at-service-path",
+    "api-wadl-document-at-application-path",
+    "api-odata-metadata-at-well-known-path",
+    "api-graphql-schema-sdl-at-well-known-path"
+  ],
+  "mustNotFire": []
+}

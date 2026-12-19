@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A development router that answers an unknown route with every route it has.",
+  "mustFire": ["api-route-table-in-json-response"],
+  "mustNotFire": []
+}

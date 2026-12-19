@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Why your DRF static files 404 behind nginx</title>
+<link rel="stylesheet" href="/assets/blog.css"></head>
+<body>
+<article>
+<h1>Why your DRF static files 404 behind nginx</h1>
+<p>If the browsable API looks unstyled, the page asks for <code>/static/rest_framework/css/bootstrap.min.css</code> and nginx does not find it. Run collectstatic and serve the directory.</p>
+<pre><code>&lt;link rel="stylesheet" href="/static/rest_framework/css/default.css"&gt;</code></pre>
+<p>The same goes for <code>/static/rest_framework/js/ajax-form.js</code>.</p>
+</article>
+</body>
+</html>

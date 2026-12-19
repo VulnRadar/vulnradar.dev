@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Swagger UI</title>
+<link rel="stylesheet" type="text/css" href="./swagger-ui.css" /></head>
+<body><div id="swagger-ui"></div>
+<script src="./swagger-ui-bundle.js"></script>
+<script>window.onload = () => { window.ui = SwaggerUIBundle({ url: "/v3/api-docs", dom_id: '#swagger-ui' }); };</script>
+</body></html>

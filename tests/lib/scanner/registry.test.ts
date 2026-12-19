@@ -287,6 +287,8 @@ const ALL_INLINE_DETECTORS: Record<
 // tested checks (see tests/lib/scanner/checks/page-checks/**), just not
 // wired into the legacy detector map the guard below was built to police.
 const PAGE_CHECK_IDS = new Set(pageChecks.map((c) => c.id));
+// A pack check carries its own detection (a page check's run, a path probe's
+// verify), so it has no legacy detector either, whatever category it is in.
 const PACK_CHECK_IDS = new Set(packChecks.map(({ check }) => check.id));
 
 describe("detection coverage (no silent no-ops)", () => {

@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Documenting your API</title></head>
+<body><main><h1>Documenting your API</h1>
+<p>Swagger UI renders an OpenAPI file as a page. Add swagger-ui-bundle.js to your page and call <code>SwaggerUIBundle({ url: "/openapi.json" })</code>. ReDoc is an alternative.</p>
+<p>A WSDL describes a SOAP service and an application.wadl does the same for REST.</p>
+</main></body></html>

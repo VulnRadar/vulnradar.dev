@@ -1,0 +1,9 @@
+{
+  "/graphiql": "demo.json",
+  "/docs": "prose.json",
+  "/service?wsdl": "prose.json",
+  "/profile": "profile.json",
+  "/schema.graphql": "schema.json",
+  "/odata/$metadata": "denied.json",
+  "*": "not-found.json"
+}

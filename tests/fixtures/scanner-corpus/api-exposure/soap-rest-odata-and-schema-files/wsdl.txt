@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://example.test/orders" targetNamespace="http://example.test/orders" name="OrderService">
+  <wsdl:portType name="OrderPort">
+    <wsdl:operation name="GetOrder"><wsdl:input message="tns:GetOrderRequest"/></wsdl:operation>
+    <wsdl:operation name="CancelOrder"><wsdl:input message="tns:CancelOrderRequest"/></wsdl:operation>
+  </wsdl:portType>
+  <wsdl:service name="OrderService"><wsdl:port name="OrderPort" binding="tns:OrderBinding"><soap:address location="https://soap.example.test/service"/></wsdl:port></wsdl:service>
+</wsdl:definitions>

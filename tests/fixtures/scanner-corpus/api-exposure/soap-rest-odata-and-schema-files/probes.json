@@ -1,0 +1,7 @@
+{
+  "/service?wsdl": "wsdl.json",
+  "/application.wadl": "wadl.json",
+  "/odata/$metadata": "odata.json",
+  "/schema.graphql": "sdl.json",
+  "*": "not-found.json"
+}

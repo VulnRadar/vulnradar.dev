@@ -1,0 +1,52 @@
+{
+  "info": {
+    "name": "Billing API",
+    "_postman_id": "0d6f4f58-1c2e-4f0e-9a52-6d1a52c2f001",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer vr_test_9aF3kL0pQ2xZ7mN4bC8dE1gH5jK6tW"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders"
+            }
+          }
+        },
+        {
+          "name": "List orders",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "vr_test_Zk8QmP2aL5xN0cV7bT3dR6yH1jW4sE",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/orders"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://soap.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.sun.wadl+xml"
+  },
+  "bodyFile": "wadl.txt"
+}

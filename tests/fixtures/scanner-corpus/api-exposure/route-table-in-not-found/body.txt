@@ -1,0 +1,10 @@
+{
+  "error": "Not Found",
+  "routes": [
+    "GET /api/users",
+    "POST /api/users",
+    "GET /api/users/:id",
+    "DELETE /api/users/:id",
+    "GET /api/admin/stats"
+  ]
+}

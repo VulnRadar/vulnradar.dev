@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json"
+  },
+  "bodyFile": "profile.txt"
+}

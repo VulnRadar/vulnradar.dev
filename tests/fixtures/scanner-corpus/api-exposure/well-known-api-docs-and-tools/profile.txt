@@ -1,0 +1,13 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://shop.example.test/profile"
+    },
+    "orders": {
+      "href": "https://shop.example.test/profile/orders"
+    },
+    "customers": {
+      "href": "https://shop.example.test/profile/customers"
+    }
+  }
+}

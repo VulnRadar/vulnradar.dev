@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/",
+  "status": 401,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "denied.txt"
+}

@@ -1,0 +1,23 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "Shop API",
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "https://shop.example.test"
+    }
+  ],
+  "paths": {
+    "/orders": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok"
+          }
+        }
+      }
+    }
+  }
+}

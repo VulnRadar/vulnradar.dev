@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A generated OpenAPI document that publishes the routes its framework found, internal and admin ones included.",
+  "mustFire": ["api-openapi-internal-operations-listed"],
+  "mustNotFire": []
+}

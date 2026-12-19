@@ -1,0 +1,17 @@
+{
+  "kind": "look-alike",
+  "note": "A single-page app answers every path, /graphiql and /openapi.json included, with its index page. The baseline's random paths get the same page.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-openapi-document-at-well-known-path",
+    "api-graphql-ide-path-served",
+    "api-spring-data-rest-profile-exposed",
+    "api-swagger-ui-path-served",
+    "api-swagger-resources-index-exposed",
+    "api-hal-browser-path-served",
+    "api-wsdl-document-at-service-path",
+    "api-wadl-document-at-application-path",
+    "api-odata-metadata-at-well-known-path",
+    "api-graphql-schema-sdl-at-well-known-path"
+  ]
+}

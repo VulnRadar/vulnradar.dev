@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html><head><title>GraphiQL</title>
+<link href="/static/graphiql/graphiql.min.css" rel="stylesheet" /></head>
+<body><div id="graphiql">Loading...</div>
+<script src="/static/graphiql/graphiql.min.js"></script>
+<script>
+  const fetcher = GraphiQL.createFetcher({ url: '/graphql' });
+  ReactDOM.render(React.createElement(GraphiQL, { fetcher }), document.getElementById('graphiql'));
+</script></body></html>

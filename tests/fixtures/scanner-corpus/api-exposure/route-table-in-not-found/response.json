@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/no-such-route",
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

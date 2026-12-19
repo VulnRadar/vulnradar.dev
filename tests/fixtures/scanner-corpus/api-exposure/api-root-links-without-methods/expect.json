@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A public API root that links to its resources by name and URL, and a site map of page paths. Nothing states a method, so there is no route table.",
+  "mustFire": [],
+  "mustNotFire": ["api-route-table-in-json-response"]
+}

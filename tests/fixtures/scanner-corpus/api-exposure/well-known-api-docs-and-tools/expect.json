@@ -1,0 +1,13 @@
+{
+  "kind": "true-positive",
+  "note": "A Spring service that answers its default documentation and tooling paths. Every body is synthetic.",
+  "mustFire": [
+    "api-openapi-document-at-well-known-path",
+    "api-graphql-ide-path-served",
+    "api-spring-data-rest-profile-exposed",
+    "api-swagger-ui-path-served",
+    "api-swagger-resources-index-exposed",
+    "api-hal-browser-path-served"
+  ],
+  "mustNotFire": []
+}

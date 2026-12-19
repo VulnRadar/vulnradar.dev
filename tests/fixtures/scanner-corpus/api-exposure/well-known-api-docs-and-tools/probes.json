@@ -1,0 +1,9 @@
+{
+  "/openapi.json": "openapi.json",
+  "/graphiql": "graphiql.json",
+  "/profile": "profile.json",
+  "/swagger-ui/index.html": "swagger-ui.json",
+  "/swagger-resources": "swagger-resources.json",
+  "/browser/index.html": "hal.json",
+  "*": "not-found.json"
+}

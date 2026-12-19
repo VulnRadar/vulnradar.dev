@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html><head><title>GraphiQL demo | Example Docs</title>
+<link href="https://cdn.example.net/graphiql/graphiql.min.css" rel="stylesheet" /></head>
+<body><h1>Try the countries API</h1><div id="graphiql"></div>
+<script src="https://cdn.example.net/graphiql/graphiql.min.js"></script>
+<script>
+  const fetcher = GraphiQL.createFetcher({ url: 'https://countries.demo.example.net/graphql' });
+  ReactDOM.render(React.createElement(GraphiQL, { fetcher }), document.getElementById('graphiql'));
+</script></body></html>

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Postman export with two requests that carry a token someone typed in. The values are random strings that belong to no account.",
+  "mustFire": ["api-postman-collection-literal-credential"],
+  "mustNotFire": []
+}

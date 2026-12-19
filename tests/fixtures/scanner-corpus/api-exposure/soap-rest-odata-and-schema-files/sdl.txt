@@ -1,0 +1,15 @@
+type Query {
+  order(id: ID!): Order
+  orders: [Order!]!
+}
+
+type Mutation {
+  cancelOrder(id: ID!): Order
+}
+
+type Order {
+  id: ID!
+  total: Float!
+}
+
+enum Status { OPEN CLOSED }

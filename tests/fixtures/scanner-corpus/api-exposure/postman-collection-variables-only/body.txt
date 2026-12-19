@@ -1,0 +1,76 @@
+{
+  "info": {
+    "name": "Billing API",
+    "_postman_id": "0d6f4f58-1c2e-4f0e-9a52-6d1a52c2f002",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Create order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}"
+          },
+          {
+            "key": "X-Api-Key",
+            "value": "<your-api-key>"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/orders"
+        }
+      }
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer YOUR_TOKEN_HERE",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/health"
+        }
+      }
+    },
+    {
+      "name": "Sample",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "apikey",
+          "apikey": [
+            {
+              "key": "key",
+              "value": "X-API-Key"
+            },
+            {
+              "key": "value",
+              "value": "xxxxxxxxxxxxxxxxxxxx"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/sample"
+        }
+      }
+    }
+  ]
+}

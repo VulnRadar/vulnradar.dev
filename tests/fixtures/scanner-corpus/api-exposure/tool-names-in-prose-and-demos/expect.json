@@ -1,0 +1,17 @@
+{
+  "kind": "look-alike",
+  "note": "A documentation site: a GraphiQL demo wired to another site's endpoint, a page that explains Swagger UI and WSDL, a user profile that is not a repository index, a tutorial that shows a schema, and an OData path that asks for a login.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-openapi-document-at-well-known-path",
+    "api-graphql-ide-path-served",
+    "api-spring-data-rest-profile-exposed",
+    "api-swagger-ui-path-served",
+    "api-swagger-resources-index-exposed",
+    "api-hal-browser-path-served",
+    "api-wsdl-document-at-service-path",
+    "api-wadl-document-at-application-path",
+    "api-odata-metadata-at-well-known-path",
+    "api-graphql-schema-sdl-at-well-known-path"
+  ]
+}

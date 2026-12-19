@@ -1,0 +1,16 @@
+{
+  "message": "Welcome",
+  "current_user_url": "https://api.example.test/user",
+  "endpoints": {
+    "users": "/users",
+    "orders": "/orders",
+    "products": "/products",
+    "health": "/health"
+  },
+  "routes": [
+    "/home",
+    "/about",
+    "/pricing",
+    "/contact"
+  ]
+}

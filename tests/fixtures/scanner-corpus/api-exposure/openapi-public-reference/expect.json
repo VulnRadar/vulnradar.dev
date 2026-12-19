@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A public API reference. The words internal and admin appear in descriptions and one path name, x-internal is false, and no operation is marked internal.",
+  "mustFire": [],
+  "mustNotFire": ["api-openapi-internal-operations-listed"]
+}
