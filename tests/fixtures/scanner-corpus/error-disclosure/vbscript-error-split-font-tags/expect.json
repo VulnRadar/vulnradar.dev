@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The older IIS output that closes and reopens its font tag between runtime and error.",
+  "mustFire": [
+    "classic-asp-script-error"
+  ],
+  "mustNotFire": []
+}

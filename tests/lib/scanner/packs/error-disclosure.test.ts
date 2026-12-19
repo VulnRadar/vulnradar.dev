@@ -57,7 +57,6 @@ describe("the error-disclosure pack", () => {
       expect(seo.length).toBeLessThanOrEqual(150);
       const prose = [
         check.title,
-
         check.description,
         check.riskImpact,
         check.explanation,
@@ -109,7 +108,8 @@ describe("the corpus cases", () => {
     "dotnet-stack-trace-source-lines": /frames? with a source file and line/,
     "stack-frame-container-path": /\/(?:var\/task|app), /,
     "coldfusion-error-page": /detail\.cfm line 18/,
-    "classic-asp-script-error": /800a000d.*\/shop\/cart\.asp line 88/,
+    "classic-asp-script-error":
+      /800a000[0-9a-f].*\/shop\/(?:cart|total)\.asp line (?:88|41)/,
     "iis-detailed-error-page":
       /HTTP Error 404\.0 and the physical path D:\\Sites\\intranet\\orders\\nope/,
     "starlette-debug-page": /KeyError: 'id'/,

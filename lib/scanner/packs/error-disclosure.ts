@@ -80,7 +80,7 @@ export const ERROR_DISCLOSURE_PATTERNS = {
   cfLocation:
     /The error occurred in\s{0,5}(?:<[^>]{0,80}>\s{0,5}){0,3}([^<\n]{1,300}?\.cf[mc]):\s{0,3}line\s{1,3}(\d{1,6})/,
   aspHeading:
-    /Microsoft (VBScript|JScript) (runtime|compilation) error\s{1,3}(?:'|&#39;|&#x27;)(800[0-9a-fA-F]{5})/,
+    /Microsoft (VBScript|JScript) (runtime|compilation)(?:\s|<[^>]{0,80}>){1,12}error(?:\s|<[^>]{0,80}>){1,12}(?:'|&#39;|&#x27;)(800[0-9a-fA-F]{5})/,
   aspLocation:
     /(?<![\w./%-])(\/[\w./%-]{1,200}\.asp)(?:<[^>]{0,80}>|\s){0,6},\s{0,3}line\s{1,3}(\d{1,6})/,
   iisHeading: /<h[2-5]>\s{0,5}Detailed Error Information:?\s{0,5}<\/h[2-5]>/i,
