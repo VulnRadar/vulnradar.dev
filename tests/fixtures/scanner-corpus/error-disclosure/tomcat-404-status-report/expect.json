@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The default Tomcat 9 report with its footer.",
+  "mustFire": [
+    "tomcat-error-page-version"
+  ],
+  "mustNotFire": []
+}

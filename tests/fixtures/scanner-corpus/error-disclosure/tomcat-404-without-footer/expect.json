@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Tomcat with showServerInfo off: the same report, no product or version.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

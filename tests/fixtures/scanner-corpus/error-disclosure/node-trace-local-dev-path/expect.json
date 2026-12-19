@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A frame under a developer's home folder is not a deployment root.",
+  "mustFire": [],
+  "mustNotFire": [
+    "stack-frame-container-path"
+  ]
+}

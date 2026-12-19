@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "The classic yellow screen: version line, and a trace in code and pre whose frames end in file:line.",
+  "mustFire": [
+    "aspnet-error-page-version-line",
+    "dotnet-stack-trace-source-lines"
+  ],
+  "mustNotFire": []
+}

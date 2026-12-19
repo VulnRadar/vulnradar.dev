@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A blog serves a 200 page at that path whose heading says Application Trace but that has no request list.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

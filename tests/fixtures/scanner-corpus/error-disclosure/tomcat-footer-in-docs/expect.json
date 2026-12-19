@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "An ops guide that quotes the footer inside a code block.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

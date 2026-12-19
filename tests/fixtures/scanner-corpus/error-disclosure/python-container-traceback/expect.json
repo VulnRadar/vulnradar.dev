@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A Python service that returns its traceback from /app.",
+  "mustFire": [
+    "stack-frame-container-path"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "ASP.NET tracing on with localOnly off.",
+  "mustFire": [
+    "aspnet-trace-viewer-exposed"
+  ],
+  "mustNotFire": []
+}

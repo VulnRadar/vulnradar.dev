@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Jetty's default error page with its footer.",
+  "mustFire": [
+    "jetty-error-page-version"
+  ],
+  "mustNotFire": []
+}

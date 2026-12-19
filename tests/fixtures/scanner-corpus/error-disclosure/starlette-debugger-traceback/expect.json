@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A Starlette or FastAPI app created with debug=True.",
+  "mustFire": [
+    "starlette-debug-page"
+  ],
+  "mustNotFire": []
+}

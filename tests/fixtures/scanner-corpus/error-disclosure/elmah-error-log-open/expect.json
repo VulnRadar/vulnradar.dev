@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "elmah.axd with remote access left on.",
+  "mustFire": [
+    "elmah-error-log-exposed"
+  ],
+  "mustNotFire": []
+}

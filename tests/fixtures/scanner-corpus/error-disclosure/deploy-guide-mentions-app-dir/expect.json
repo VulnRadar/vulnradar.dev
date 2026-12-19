@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A deployment guide full of /app and /var/task, with no stack frame.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

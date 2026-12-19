@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Web API's error body: the trace is one JSON string with escaped separators.",
+  "mustFire": [
+    "dotnet-stack-trace-source-lines"
+  ],
+  "mustNotFire": []
+}

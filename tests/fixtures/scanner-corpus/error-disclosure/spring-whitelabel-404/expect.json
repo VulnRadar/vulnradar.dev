@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Spring Boot's own template for a path nothing maps, as a visitor gets it.",
+  "mustFire": [
+    "spring-whitelabel-error-page"
+  ],
+  "mustNotFire": []
+}

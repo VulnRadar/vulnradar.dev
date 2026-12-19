@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Laravel with APP_DEBUG on: Ignition answers its health check, and says it can run commands.",
+  "mustFire": [
+    "laravel-ignition-health-check"
+  ],
+  "mustNotFire": []
+}

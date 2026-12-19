@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A troubleshooting article that names the section and the row in prose.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

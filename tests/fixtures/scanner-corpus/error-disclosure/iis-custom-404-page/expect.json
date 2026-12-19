@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "IIS with errorMode Custom: the friendly page that has no table.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

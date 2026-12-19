@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A post that quotes the heading and the sentence without a template path.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

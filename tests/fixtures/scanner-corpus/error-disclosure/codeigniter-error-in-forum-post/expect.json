@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A support thread that talks about the message in prose.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

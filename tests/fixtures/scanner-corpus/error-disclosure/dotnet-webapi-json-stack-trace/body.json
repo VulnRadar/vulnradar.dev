@@ -1,0 +1,1 @@
+{"Message":"An error has occurred.","ExceptionMessage":"Object reference not set to an instance of an object.","ExceptionType":"System.NullReferenceException","StackTrace":"   at Orders.Api.OrdersController.Get(Int32 id) in C:\\build\\src\\Orders.Api\\Controllers\\OrdersController.cs:line 41\r\n   at lambda_method(Closure , Object , Object[] )"}

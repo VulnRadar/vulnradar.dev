@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "ColdFusion's default error template with the template path.",
+  "mustFire": [
+    "coldfusion-error-page"
+  ],
+  "mustNotFire": []
+}

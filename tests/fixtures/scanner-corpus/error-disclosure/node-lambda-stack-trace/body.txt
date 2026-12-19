@@ -1,0 +1,3 @@
+Error: Cannot read properties of undefined (reading 'id')
+    at handler (/var/task/src/orders.js:44:19)
+    at Runtime.handleOnceNonStreaming (/var/runtime/index.js:57:25)

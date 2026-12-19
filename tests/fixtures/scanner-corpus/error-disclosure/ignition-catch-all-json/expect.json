@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "An API gateway that answers every path with 200 and a small JSON object, the random paths too.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

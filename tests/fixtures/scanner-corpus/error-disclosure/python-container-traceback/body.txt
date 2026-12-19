@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/app/orders/views.py", line 31, in detail
+    return render(order)
+KeyError: 'id'

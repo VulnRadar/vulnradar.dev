@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A real route at that path from a different product: JSON with no can_execute_commands, and a plain 404 for the random paths.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turning off the Whitelabel Error Page</title>
+</head>
+<body>
+<main>
+<article><h1>Turning off the Whitelabel Error Page</h1>
+<p>New Spring Boot projects answer an unmapped URL with a built-in page. It looks like this when you view source:</p>
+<pre><code class="language-html">&lt;h1&gt;Whitelabel Error Page&lt;/h1&gt;
+&lt;p&gt;This application has no explicit mapping for /error, so you are seeing this as a fallback.&lt;/p&gt;</code></pre>
+<p>Add an <code>error.html</code> under <code>templates</code> and the page goes away. Setting <code>server.error.whitelabel.enabled=false</code> works too.</p></article>
+</main>
+</body>
+</html>

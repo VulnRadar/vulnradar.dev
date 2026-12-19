@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A PHP warning drawn by Xdebug above the page's own content.",
+  "mustFire": [
+    "xdebug-error-table"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A page that names the report and quotes its first sentence in a code element.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

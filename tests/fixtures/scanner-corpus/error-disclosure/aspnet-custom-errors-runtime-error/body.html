@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head><title>Runtime Error</title></head>
+<body bgcolor="white">
+<span><h1>Server Error in '/' Application.<hr width=100% size=1 color=silver></h1>
+<h2> <i>Runtime Error</i> </h2></span>
+<font face="Arial, Helvetica, Geneva, SunSans-Regular, sans-serif ">
+<b> Description: </b>An application error occurred on the server. The current custom error settings for this application prevent the details of the application error from being viewed remotely (for security reasons). It could, however, be viewed by browsers running on the local server machine.
+<br><br>
+<b>Details:</b> To enable the details of this specific error message to be viewable on remote machines, please create a &lt;customErrors&gt; tag within a &quot;web.config&quot; configuration file located in the root directory of the current web application. This &lt;customErrors&gt; tag should then have its &quot;mode&quot; attribute set to &quot;Off&quot;.<br><br>
+<table width=100% bgcolor="#ffffcc"><tr><td><code><pre>
+&lt;!-- Web.Config Configuration File --&gt;
+&lt;configuration&gt;
+    &lt;system.web&gt;
+        &lt;customErrors mode="Off"/&gt;
+    &lt;/system.web&gt;
+&lt;/configuration&gt;</pre></code></td></tr></table>
+</font>
+</body>
+</html>

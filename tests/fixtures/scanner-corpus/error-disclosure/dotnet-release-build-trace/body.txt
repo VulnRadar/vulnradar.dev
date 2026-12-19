@@ -1,0 +1,3 @@
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at Orders.Api.OrdersController.Get(Int32 id)
+   at lambda_method(Closure , Object , Object[] )

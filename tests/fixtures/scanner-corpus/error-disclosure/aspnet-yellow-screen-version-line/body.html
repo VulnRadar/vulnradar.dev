@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Object reference not set to an instance of an object.</title>
+<style>body {font-family:"Verdana";font-weight:normal;font-size: .7em;color:black;}</style>
+</head>
+<body bgcolor="white">
+<span><h1>Server Error in '/' Application.<hr width=100% size=1 color=silver></h1>
+<h2> <i>Object reference not set to an instance of an object.</i> </h2></span>
+<font face="Arial, Helvetica, Geneva, SunSans-Regular, sans-serif ">
+<b> Description: </b>An unhandled exception occurred during the execution of the current web request. Please review the stack trace for more information about the error and where it originated in the code.
+<br><br>
+<b> Exception Details: </b>System.NullReferenceException: Object reference not set to an instance of an object.<br><br>
+<b>Source Error:</b> <br><br>
+<table width=100% bgcolor="#ffffcc">
+<tr><td><code><pre>Line 14:         var total = order.Lines.Sum(l =&gt; l.Price);</pre></code></td></tr>
+</table>
+<br>
+<b>Source File: </b> C:\inetpub\wwwroot\Orders\Default.aspx.cs<b> &nbsp;&nbsp; Line: </b> 14
+<br><br>
+<b>Stack Trace:</b> <br><br>
+<table width=100% bgcolor="#ffffcc">
+<tr><td><code><pre>
+[NullReferenceException: Object reference not set to an instance of an object.]
+   Orders._Default.Page_Load(Object sender, EventArgs e) in C:\inetpub\wwwroot\Orders\Default.aspx.cs:14
+   System.Web.UI.Control.OnLoad(EventArgs e) +92
+   System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint) +2405
+</pre></code></td></tr>
+</table>
+<hr width=100% size=1 color=silver>
+<b>Version Information:</b>&nbsp;Microsoft .NET Framework Version:4.0.30319; ASP.NET Version:4.8.4682.0
+</font>
+</body>
+</html>

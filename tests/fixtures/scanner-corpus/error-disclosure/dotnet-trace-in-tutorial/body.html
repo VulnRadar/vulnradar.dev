@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a .NET stack trace</title>
+</head>
+<body>
+<main>
+<article><h1>Reading a .NET stack trace</h1>
+<p>A debug build adds the file and line to each frame:</p>
+<pre><code class="language-text">   at Orders.Api.OrdersController.Get(Int32 id) in C:\src\Orders.Api\OrdersController.cs:line 41
+   at Orders.Api.OrdersService.Load(Int32 id) in C:\src\Orders.Api\OrdersService.cs:line 17</code></pre>
+<p>A release build prints only the method names, so the same frames stop at the closing bracket.</p></article>
+</main>
+</body>
+</html>

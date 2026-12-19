@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The path is behind authentication and answers with a sign-in form that mentions error logs.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

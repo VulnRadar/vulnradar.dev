@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "IIS 10 with errorMode Detailed, as a remote visitor gets it.",
+  "mustFire": [
+    "iis-detailed-error-page"
+  ],
+  "mustNotFire": []
+}

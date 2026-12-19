@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A post that names the class and quotes the table escaped.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

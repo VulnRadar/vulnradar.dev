@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "display_errors on, zend.exception_ignore_args off: the frames carry quoted arguments.",
+  "mustFire": [
+    "php-exception-trace-with-frames"
+  ],
+  "mustNotFire": []
+}

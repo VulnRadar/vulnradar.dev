@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The page ASP.NET shows a remote visitor when customErrors is on: no trace, no version line.",
+  "mustFire": [],
+  "mustNotFire": [
+    "aspnet-error-page-version-line",
+    "dotnet-stack-trace-source-lines"
+  ]
+}

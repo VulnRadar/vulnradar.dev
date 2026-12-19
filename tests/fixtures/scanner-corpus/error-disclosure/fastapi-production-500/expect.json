@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Starlette's plain answer when debug is off.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

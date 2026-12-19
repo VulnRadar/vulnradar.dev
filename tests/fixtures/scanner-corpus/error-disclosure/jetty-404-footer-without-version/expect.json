@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A footer that names Jetty and no version, with the HTTP ERROR heading.",
+  "mustFire": [],
+  "mustNotFire": [
+    "jetty-error-page-version"
+  ]
+}

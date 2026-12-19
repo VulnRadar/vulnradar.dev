@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A docs page that names the title and the container in prose.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

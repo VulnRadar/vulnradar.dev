@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A post that quotes the page, and names it in its own heading text.",
+  "mustFire": [],
+  "mustNotFire": [
+    "spring-whitelabel-error-page"
+  ],
+  "linear": true
+}

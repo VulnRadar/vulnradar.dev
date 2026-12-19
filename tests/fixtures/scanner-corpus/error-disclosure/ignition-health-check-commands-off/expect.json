@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Ignition's route is registered but reports it will not run commands.",
+  "mustFire": [
+    "laravel-ignition-health-check"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A forum thread that quotes the error in a code block.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

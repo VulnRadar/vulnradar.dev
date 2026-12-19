@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A guide that quotes a backtrace inside a code block.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploying with Docker</title>
+</head>
+<body>
+<main>
+<article><h1>Deploying with Docker</h1>
+<p>The image copies the project to /app and starts it with <code>node /app/server.js</code>. On Lambda the code lands in /var/task instead. Logs from the process look like <code>listening on :3000</code>.</p>
+<pre>WORKDIR /app
+COPY . /app/
+CMD ["node", "/app/server.js"]</pre></article>
+</main>
+</body>
+</html>
