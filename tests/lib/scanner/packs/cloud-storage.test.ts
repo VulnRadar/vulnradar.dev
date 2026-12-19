@@ -3,6 +3,8 @@ import { pack } from "@/lib/scanner/packs/cloud-storage";
 import { runReferencedChecks } from "@/lib/scanner/probe-runner";
 import { buildPageContext } from "@/lib/scanner/page-context";
 import type { ProbeResponse } from "@/lib/scanner/packs/types";
+import { packCheckGroups } from "@/lib/scanner/packs";
+import { dedupeFindings } from "@/lib/scanner/dedupe";
 import { storedProbeFetch, casesWith } from "../corpus/_probe-fixtures";
 import { CEILING_MS, SHAPES, SUBJECT_CHARS } from "../inventory/_assert-linear";
 
@@ -288,6 +290,17 @@ describe("what the checks pick out of a page", () => {
     ]);
   });
 
+  it("returns at most three Firebase Storage buckets from one page", () => {
+    const body =
+      Array.from(
+        { length: 5 },
+        (_, i) => `https://firebasestorage.googleapis.com/v0/b/b${i}-demo/o `,
+      ).join("") + `storageBucket:"cfg-demo"`;
+    expect(
+      byId("cloud-firebase-storage-listing").extract(page(body)),
+    ).toHaveLength(3);
+  });
+
   it("returns at most three candidates from one page", () => {
     const body = Array.from(
       { length: 9 },
@@ -350,6 +363,44 @@ describe("what the runner may do for this pack", () => {
       },
     });
     expect(urls).toEqual(["https://shared-demo.nyc3.digitaloceanspaces.com/"]);
+  });
+});
+
+describe("findings in a dedupe group", () => {
+  it("keep one finding per bucket, across checks and within one", async () => {
+    const run = async (body: string, text: string) => {
+      const { findings } = await runReferencedChecks({
+        page: page(body),
+        checks,
+        fetch: async (spec) => answer(200, text, spec.url),
+      });
+      return dedupeFindings(findings, packCheckGroups).findings;
+    };
+    const listed = await run(
+      `https://a-demo.nyc3.digitaloceanspaces.com/x https://b-demo.nyc3.digitaloceanspaces.com/x https://c-demo.s3.wasabisys.com/x`,
+      listingXml(["a.txt"]),
+    );
+    expect(listed.map((f) => f.id.split("--")[0]).sort()).toEqual([
+      "cloud-digitalocean-spaces-listing",
+      "cloud-digitalocean-spaces-listing",
+      "cloud-wasabi-bucket-listing",
+    ]);
+  });
+
+  it("keep one unclaimed finding per missing bucket", async () => {
+    const { findings } = await runReferencedChecks({
+      page: page(
+        `<script src="https://one-demo.s3.amazonaws.com/a.js"></script><script src="https://two-demo.s3.amazonaws.com/a.js"></script>`,
+      ),
+      checks,
+      fetch: async (spec) =>
+        answer(
+          404,
+          noSuchBucket(new URL(spec.url).hostname.split(".")[0]),
+          spec.url,
+        ),
+    });
+    expect(dedupeFindings(findings, packCheckGroups).findings).toHaveLength(2);
   });
 });
 

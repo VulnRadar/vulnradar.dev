@@ -258,6 +258,16 @@ function distinct(roots: Iterable<string>): string[] {
 
 // ── Reading the answers ─────────────────────────────────────────────────────
 
+/**
+ * The bucket an answer came from, as the finding's component: findings in one
+ * dedupeGroup merge unless their components differ, and two buckets on one page
+ * are two findings.
+ */
+function bucketComponent(url: string): string {
+  const parsed = parseUrl(url);
+  return parsed ? `${parsed.hostname}${parsed.pathname}`.toLowerCase() : url;
+}
+
 const LISTING_ROOT = /^\s*(?:<\?xml[^>]{0,200}>\s*)?<ListBucketResult[\s>]/;
 
 function listing(response: ProbeResponse): CheckHit | null {
@@ -276,6 +286,7 @@ function listing(response: ProbeResponse): CheckHit | null {
       : `${keys.length} object ${keys.length === 1 ? "key" : "keys"} in the first 32 KB, such as ${shown.join(", ")}`;
   return {
     evidence: `GET ${response.url} answered 200 with a bucket listing: ${seen}.`,
+    component: bucketComponent(response.url),
   };
 }
 
@@ -609,10 +620,12 @@ service firebase.storage {
             if (buckets.size >= MAX_REFS) break;
           }
         }
-        return [...buckets].map(
-          (b) =>
-            `https://firebasestorage.googleapis.com/v0/b/${b}/o?maxResults=5&delimiter=%2F`,
-        );
+        return [...buckets]
+          .slice(0, MAX_REFS)
+          .map(
+            (b) =>
+              `https://firebasestorage.googleapis.com/v0/b/${b}/o?maxResults=5&delimiter=%2F`,
+          );
       },
       verify(response) {
         if (response.status !== 200) return null;
@@ -768,6 +781,7 @@ s3cmd setacl s3://BUCKET/public/ --acl-public --recursive`,
         return found
           ? {
               evidence: `GET ${response.url} answered 404 NoSuchBucket: no ${found.ref.provider} bucket named ${found.ref.bucket} exists, and this page loads code or styling from it.`,
+              component: bucketComponent(response.url),
             }
           : null;
       },
@@ -809,6 +823,7 @@ s3cmd setacl s3://BUCKET/public/ --acl-public --recursive`,
         return found && !found.ref.bucket.includes(".")
           ? {
               evidence: `GET ${response.url} answered 404 NoSuchBucket: no ${found.ref.provider} bucket named ${found.ref.bucket} exists, and this page loads code or styling from it.`,
+              component: bucketComponent(response.url),
             }
           : null;
       },
@@ -859,6 +874,7 @@ s3cmd setacl s3://BUCKET/public/ --acl-public --recursive`,
         return found
           ? {
               evidence: `GET ${response.url} answered 404 NoSuchBucket: no ${found.ref.provider} bucket named ${found.ref.bucket} exists, and this page loads code or styling from it.`,
+              component: bucketComponent(response.url),
             }
           : null;
       },
