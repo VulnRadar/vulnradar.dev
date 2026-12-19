@@ -220,3 +220,42 @@ describe("api-exposure edge cases", () => {
     expect(route.run(ctxFor("{ not json"))).toBeNull();
   });
 });
+
+describe("api-exposure review fixes", () => {
+  const ide = pack.pathProbes.find(
+    (p) => p.id === "api-graphql-ide-path-served",
+  )!;
+  const answer = (body: string) => ({
+    url: "https://shop.example.test/altair",
+    status: 200,
+    headers: new Headers({ "content-type": "text/html" }),
+    bytes: new Uint8Array(),
+    body,
+  });
+
+  it("does not take a page titled with the word Altair for the GraphQL client", () => {
+    expect(
+      ide.verify(
+        answer(
+          "<html><head><title>Altair - Simulation software</title></head></html>",
+        ),
+        null,
+      ),
+    ).toBeNull();
+    expect(
+      ide.verify(
+        answer(
+          "<html><head><title>Altair GraphQL Client</title></head></html>",
+        ),
+        null,
+      ),
+    ).not.toBeNull();
+  });
+
+  it("keeps the internal-operations finding out of the document dedupe group", () => {
+    const internal = pack.pageChecks.find(
+      (c) => c.id === "api-openapi-internal-operations-listed",
+    )!;
+    expect(internal.dedupeGroup).toBeUndefined();
+  });
+});

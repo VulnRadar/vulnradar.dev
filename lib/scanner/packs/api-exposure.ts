@@ -276,7 +276,6 @@ const pageChecks: readonly PackPageCheck[] = [
     ],
     cwe: "CWE-200",
     owasp: "A05:2021",
-    dedupeGroup: "openapi-document-exposed",
     seoDescription:
       "Finds an OpenAPI or Swagger document that lists operations flagged internal, private or admin, and what to remove from it.",
     run(ctx) {
@@ -471,7 +470,7 @@ const GRAPHQL_IDE_MARKERS: readonly (readonly [RegExp, string, boolean])[] = [
     "GraphQL Playground",
     false,
   ],
-  [/<title>\s*Altair/i, "Altair GraphQL Client", true],
+  [/<title>\s*Altair GraphQL/i, "Altair GraphQL Client", true],
   [/\baltair-static\b|\baltair\.min\.js\b/i, "Altair GraphQL Client", false],
   [
     /graphql-voyager[\w-]{0,20}\.(?:js|css)\b|\bGraphQLVoyager\.init\b/i,
