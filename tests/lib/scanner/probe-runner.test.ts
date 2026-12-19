@@ -501,7 +501,7 @@ describe("a pack check that throws is logged the way the engine logs it", () => 
             referenced: [],
           },
         ],
-        lookup: async () => [],
+        lookup: (async () => []) as never,
       }),
     );
     for (const [id, got, url] of [
