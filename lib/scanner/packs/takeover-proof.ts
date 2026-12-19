@@ -268,7 +268,9 @@ function metaFor(s: Service): Omit<PackCheckMeta, "id"> {
         ? `The class is observed: ${s.name} itself says nobody owns the name. Nothing was claimed to test it. The severity is high because the only step left is the one an attacker takes.`
         : `The class is inferred: the name not existing is read from DNS, and ${s.name} lets anyone register a free name, but nothing was claimed to test it. The severity is still high, because a claimed name is a full takeover, and the lower confidence is where that gap shows.`,
       s.differs ??
-        "The Dangling CNAME Record check reports any target that does not resolve at info level; this one names a service whose free names anyone can register.",
+        (byMessage
+          ? "The Dangling CNAME Record check only sees a target that does not resolve; this one reads the service's own answer for a target that does."
+          : "The Dangling CNAME Record check reports any target that does not resolve, at medium; this one names a service whose free names anyone can register."),
     ].join(" "),
     fixSteps: [
       `Remove the CNAME record if nothing should be served from this hostname.`,
