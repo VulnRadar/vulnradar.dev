@@ -56,6 +56,8 @@ interface Found {
   token: string;
   /** What the check learned beyond the token, already safe to show. */
   detail: string;
+  /** Raw page text the token was read from, when it is not the token as is. */
+  anchor?: string;
 }
 
 /**
@@ -83,9 +85,9 @@ function scan(
   return found;
 }
 
-function where(ctx: PageContext, token: string): string {
+function where(ctx: PageContext, f: Found): string {
   if (!ctx.isHtml) return "the response body";
-  return ctx.inlineScript.includes(token)
+  return ctx.inlineScript.includes(f.anchor ?? f.token)
     ? "an inline script"
     : "the page markup";
 }
@@ -102,9 +104,13 @@ function report(
   const [first] = found;
   const more = found.length > 1 ? `, and ${found.length - 1} more` : "";
   return {
-    evidence: `${label} in ${where(ctx, first.token)}: ${shown(first)}${more}.`,
+    evidence: `${label} in ${where(ctx, first)}: ${shown(first)}${more}.`,
     excerpts: found.map((f) =>
-      excerpt(label, shown(f), lineAt(ctx.body, ctx.body.indexOf(f.token))),
+      excerpt(
+        label,
+        shown(f),
+        lineAt(ctx.body, ctx.body.indexOf(f.anchor ?? f.token)),
+      ),
     ),
   };
 }
@@ -337,7 +343,11 @@ function serviceAccountKeys(ctx: PageContext): Found[] {
     if (!/service_account/.test(near)) continue;
     const email = near.match(SERVICE_ACCOUNT_EMAIL)?.[0];
     if (!email || looksLikePlaceholder(keyBody)) continue;
-    found.push({ token: keyBody, detail: `for ${email}` });
+    found.push({
+      token: keyBody,
+      detail: `for ${email}`,
+      anchor: text.slice(begin, start + 64),
+    });
   }
   return found;
 }

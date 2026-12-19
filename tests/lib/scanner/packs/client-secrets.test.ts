@@ -104,10 +104,16 @@ describe("client-secrets pack", () => {
         ids.includes(extractCheckId(f.id)),
       );
       expect(mine.length).toBeGreaterThan(0);
+      const place = !c.body.trimStart().startsWith("<")
+        ? "the response body"
+        : /<script>[\s\S]*<\/script>/.test(c.body)
+          ? "an inline script"
+          : "the page markup";
       for (const f of mine) {
         expect(f.evidence).toMatch(
           /^An? [A-Za-z][\w ]+ .* in (an inline script|the page markup|the response body): \S{4}\*{4}\S{4}/,
         );
+        expect(f.evidence).toContain(` in ${place}: `);
         const serialized = JSON.stringify(f);
         for (const run of secretRuns(c.body)) {
           // A run made of the provider's own fixed words is not a secret.
