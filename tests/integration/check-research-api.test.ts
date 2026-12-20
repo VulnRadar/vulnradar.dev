@@ -31,6 +31,8 @@ const { insertDraft, saveDefinition, saveGate } =
 const checkRoute =
   await import("@/app/api/internal/admin/check-research/checks/[id]/route");
 const { lastRunStartedAt } = await import("@/lib/check-research/worker");
+const { ALREADY_RUNNING, runResearch, tokensUsedLast24h } =
+  await import("@/lib/check-research/run");
 
 const checkIds: string[] = [];
 
@@ -224,6 +226,40 @@ describeIntegration("check research admin API", () => {
       await pool.query("DELETE FROM check_research_runs WHERE id = ANY($1)", [
         rows.map((r) => r.id),
       ]);
+    }
+  });
+
+  it("counts only the last 24 hours of run tokens toward the cap", async () => {
+    const before = await tokensUsedLast24h();
+    const { rows } = await pool.query<{ id: string }>(
+      `INSERT INTO check_research_runs (trigger, started_at, status, sources, tokens_used)
+       VALUES ('manual', now() - interval '1 hour', 'ok', '{}'::jsonb, 700),
+              ('manual', now() - interval '25 hours', 'ok', '{}'::jsonb, 5000)
+       RETURNING id`,
+    );
+    try {
+      expect((await tokensUsedLast24h()) - before).toBe(700);
+    } finally {
+      await pool.query("DELETE FROM check_research_runs WHERE id = ANY($1)", [
+        rows.map((r) => r.id),
+      ]);
+    }
+  });
+
+  it("refuses a run while another connection holds the research lock", async () => {
+    const holder = await pool.connect();
+    try {
+      await holder.query("SELECT pg_advisory_lock(hashtext($1))", [
+        "vulnradar.check-research.run",
+      ]);
+      const result = await runResearch({
+        trigger: "manual",
+        actorId: null,
+        caps: { dailyTokenCap: 1000, maxAdvisories: 1, maxDrafts: 1 },
+      });
+      expect(result).toEqual({ ok: false, reason: ALREADY_RUNNING });
+    } finally {
+      holder.release(true);
     }
   });
 });
