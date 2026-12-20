@@ -240,6 +240,7 @@ export interface NewInstanceCheck {
   model?: string | null;
   promptVersion?: number | null;
   createdBy?: number | null;
+  notice?: string | null;
 }
 
 /** A new draft. Throws when the definition does not parse. */
@@ -253,8 +254,8 @@ export async function insertDraft(
     `INSERT INTO instance_checks AS t
        (check_id, status, proposal, target_check_id, product, cve_ids,
         definition, definition_version, definition_hash, source_advisories,
-        run_id, model, prompt_version, created_by)
-     VALUES ($1, 'draft', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        run_id, model, prompt_version, created_by, notice)
+     VALUES ($1, 'draft', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      RETURNING ${JSONB_ROW}`,
     [
       definition.id,
@@ -270,6 +271,7 @@ export async function insertDraft(
       input.model ?? null,
       input.promptVersion ?? null,
       input.createdBy ?? null,
+      input.notice ?? null,
     ],
   );
   return rows[0].row;

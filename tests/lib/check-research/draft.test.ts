@@ -380,10 +380,9 @@ describe("draftAdvisory", () => {
     stubFetch(() => completion(goodAnswer()));
     await draftAdvisory(baseAdvisory({ cvss: null }), ctx());
     expect(stored().severity).toBe("medium");
-    expect(query).toHaveBeenCalledWith(expect.stringContaining("SET notice"), [
-      11,
+    expect(insertDraft.mock.calls[0][0].notice).toBe(
       PLACEHOLDER_SEVERITY_NOTICE,
-    ]);
+    );
   });
 
   it("passes a model skip through without storing", async () => {

@@ -16,7 +16,6 @@
  */
 
 import { z } from "zod";
-import pool from "@/lib/database/db";
 import { stripHiddenText } from "@/lib/ai/chat/untrusted";
 import { visibleText } from "@/lib/ai/think-parser";
 import { CALL_FRAMING_TOKENS, maxInputTokens } from "@/lib/ai/token-ceiling";
@@ -435,14 +434,6 @@ export async function askModel(
   }
 }
 
-/** Sets a row's notice; drafts and proposals carry their reason in it. */
-export async function saveNotice(id: number, notice: string): Promise<void> {
-  await pool.query(
-    "UPDATE instance_checks SET notice = $2, updated_at = now() WHERE id = $1",
-    [id, notice],
-  );
-}
-
 /** Stores a definition as a draft or proposal, with its gate when it has one. */
 export async function storeDraft(input: {
   definition: VersionPackCheck;
@@ -464,6 +455,7 @@ export async function storeDraft(input: {
     model: input.model,
     promptVersion: input.model ? PROMPT_VERSION : null,
     createdBy: input.createdBy,
+    notice: input.notice,
   });
   if (input.gate) {
     row =
@@ -472,10 +464,6 @@ export async function storeDraft(input: {
         hashDefinition(input.definition),
         input.gate as unknown as { passed: boolean } & Record<string, unknown>,
       )) ?? row;
-  }
-  if (input.notice) {
-    await saveNotice(Number(row.id), input.notice);
-    row = { ...row, notice: input.notice };
   }
   return row;
 }
