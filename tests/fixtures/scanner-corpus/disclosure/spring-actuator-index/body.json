@@ -1,1 +1,17 @@
-{"_links":{"self":{"href":"https://api.example.test/actuator","templated":false},"health":{"href":"https://api.example.test/actuator/health","templated":false},"info":{"href":"https://api.example.test/actuator/info","templated":false},"env":{"href":"https://api.example.test/actuator/env","templated":false}}}
+{
+  "_links": {
+    "self": { "href": "https://api.example.test/actuator", "templated": false },
+    "health": {
+      "href": "https://api.example.test/actuator/health",
+      "templated": false
+    },
+    "info": {
+      "href": "https://api.example.test/actuator/info",
+      "templated": false
+    },
+    "env": {
+      "href": "https://api.example.test/actuator/env",
+      "templated": false
+    }
+  }
+}
