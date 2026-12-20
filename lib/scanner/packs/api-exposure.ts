@@ -330,7 +330,9 @@ const pageChecks: readonly PackPageCheck[] = [
       const schema = doc.info.schema;
       if (
         typeof schema !== "string" ||
-        !/^https?:\/\/schema\.(?:getpostman|postman)\.com\/json\/collection\//.test(schema)
+        !/^https?:\/\/schema\.(?:getpostman|postman)\.com\/json\/collection\//.test(
+          schema,
+        )
       )
         return null;
       const found = postmanCredentials(doc);

@@ -1,9 +1,6 @@
 {
   "kind": "true-positive",
   "note": "PHP's html_errors output: the level in <b>, the message, the file and the line.",
-  "mustFire": [
-    "php-error-in-page",
-    "page-internal-path-disclosed"
-  ],
+  "mustFire": ["php-error-in-page", "page-internal-path-disclosed"],
   "mustNotFire": []
 }

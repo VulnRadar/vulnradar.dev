@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A WordPress page that loads its theme and core scripts from /wp-content/ and /wp-includes/.",
-  "mustFire": [
-    "cms-fingerprinting"
-  ],
+  "mustFire": ["cms-fingerprinting"],
   "mustNotFire": []
 }
