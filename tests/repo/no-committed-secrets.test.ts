@@ -203,29 +203,36 @@ describe("the matcher", () => {
   });
 });
 
+/** Reading every tracked file takes seconds, and longer on a loaded runner. */
+const TREE_READ_TIMEOUT_MS = 60_000;
+
 describe("the tracked files", () => {
-  it("hold no VulnRadar API key and no server secret", () => {
-    const files = execFileSync("git", ["ls-files", "-z"], {
-      cwd: ROOT,
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    })
-      .split("\0")
-      .filter(Boolean);
-    expect(files.length).toBeGreaterThan(100);
-    const hits: Hit[] = [];
-    for (const file of files) {
-      let buf: Buffer;
-      try {
-        buf = readFileSync(path.join(ROOT, file));
-      } catch {
-        // Deleted in the working tree but still in the index.
-        continue;
+  it(
+    "hold no VulnRadar API key and no server secret",
+    () => {
+      const files = execFileSync("git", ["ls-files", "-z"], {
+        cwd: ROOT,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      })
+        .split("\0")
+        .filter(Boolean);
+      expect(files.length).toBeGreaterThan(100);
+      const hits: Hit[] = [];
+      for (const file of files) {
+        let buf: Buffer;
+        try {
+          buf = readFileSync(path.join(ROOT, file));
+        } catch {
+          // Deleted in the working tree but still in the index.
+          continue;
+        }
+        // Binary files: a NUL in the first 8 KB, as git decides.
+        if (buf.subarray(0, 8192).includes(0)) continue;
+        hits.push(...scan(file, buf.toString("utf8")));
       }
-      // Binary files: a NUL in the first 8 KB, as git decides.
-      if (buf.subarray(0, 8192).includes(0)) continue;
-      hits.push(...scan(file, buf.toString("utf8")));
-    }
-    expect(hits.map(describeHit)).toEqual([]);
-  });
+      expect(hits.map(describeHit)).toEqual([]);
+    },
+    TREE_READ_TIMEOUT_MS,
+  );
 });
