@@ -234,7 +234,12 @@ export function useNotificationFeed({
       )
         continue;
       const item = broadcastItem(n, t);
-      const dismissed = dismissedCookies.has(n.cookie_id);
+      // Read the cookie here too: the effect above lands a render after the
+      // notices, and in that render a dismissed notice flashed an unread 1.
+      // Notices only arrive from a client fetch, so document exists here.
+      const dismissed =
+        dismissedCookies.has(n.cookie_id) ||
+        getCookie(dismissedCookie(n.cookie_id)) === "1";
       // Under a route filter (the bell) a dismissed notice is gone, as it has
       // always been; on the page it is listed again as read.
       if (dismissed && pathname !== undefined) continue;
