@@ -120,6 +120,7 @@ describe("GET /api/v3/admin/health", () => {
         "email",
         "errorLogs",
         "generatedAt",
+        "oldAddresses",
         "overdueSchedules",
         "payments",
         "scanQueue",

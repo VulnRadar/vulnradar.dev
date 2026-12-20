@@ -21,6 +21,7 @@ import {
 import { isEngineFailure, type FailureKind } from "@/lib/scanner/failure-kinds";
 import { databaseTlsStatus } from "@/lib/database/pg-ssl.mjs";
 import { readPaymentsHealth } from "@/lib/admin/revenue/read-model";
+import { readOldAddressUse } from "@/lib/api/old-addresses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -147,6 +148,7 @@ export const GET = withErrorHandling(async () => {
     tickets,
     invites,
     payments,
+    oldAddresses,
   ] = await Promise.all([
     wantsQueue
       ? safe("scan queue", async () => {
@@ -400,6 +402,9 @@ export const GET = withErrorHandling(async () => {
     wantsPayments
       ? safe("payments", () => readPaymentsHealth())
       : Promise.resolve(undefined),
+    wantsMaintenance
+      ? safe("old addresses", () => readOldAddressUse())
+      : Promise.resolve(undefined),
   ]);
 
   return NextResponse.json({
@@ -415,6 +420,7 @@ export const GET = withErrorHandling(async () => {
     ...(wantsTickets ? { supportTickets: tickets } : {}),
     ...(wantsInvites ? { staffInvites: invites } : {}),
     ...(wantsPayments ? { payments } : {}),
+    ...(wantsMaintenance ? { oldAddresses } : {}),
     generatedAt: new Date().toISOString(),
   });
 });

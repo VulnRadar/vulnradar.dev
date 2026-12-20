@@ -156,6 +156,20 @@ export interface HealthMetrics {
     /** Payments in the last 30 days whose Stripe customer no account holds. */
     unmatched30d: number;
   } | null;
+  /**
+   * The v3 addresses an outside system reached in the last 30 days, most
+   * recent first (lib/api/old-addresses.ts). Each moved in 4.0 and stops
+   * answering when v3 retires.
+   */
+  oldAddresses?:
+    | {
+        who: string;
+        where: string;
+        from: string;
+        to: string;
+        lastUsedAt: string;
+      }[]
+    | null;
   generatedAt: string;
 }
 
@@ -615,6 +629,35 @@ function paymentsRow(m: NonNullable<HealthMetrics["payments"]>): HealthRow {
   };
 }
 
+/**
+ * Amber, never red: the old address still works until v3 retires, and the fix
+ * is in somebody else's console, but it has a deadline.
+ */
+function oldAddressesRow(
+  m: NonNullable<HealthMetrics["oldAddresses"]>,
+): HealthRow {
+  const base = {
+    key: "old-addresses",
+    label: "Old v3 addresses",
+    value: `${m.length} in use`,
+    tab: "api-key-versions",
+  };
+  if (m.length === 0) {
+    return {
+      ...base,
+      state: "ok",
+      detail: "Nothing outside has called a moved v3 address in 30 days.",
+    };
+  }
+  const [latest] = m;
+  const others = m.length - 1;
+  return {
+    ...base,
+    state: "warn",
+    detail: `${latest.who} called ${latest.from} ${formatRelativeTime(new Date(latest.lastUsedAt))}. Change ${latest.where} to ${latest.to} before API v3 retires.${others > 0 ? ` ${pluralize(others, "other old address", "other old addresses")} too: the server log names each one.` : ""}`,
+  };
+}
+
 function unknownRow(key: string, label: string, tab: string): HealthRow {
   return {
     key,
@@ -719,6 +762,13 @@ export function buildHealthRows(
           : paymentsRow(metrics.payments),
       );
     }
+    if (metrics.oldAddresses !== undefined) {
+      rows.push(
+        metrics.oldAddresses === null
+          ? unknownRow("old-addresses", "Old v3 addresses", "api-key-versions")
+          : oldAddressesRow(metrics.oldAddresses),
+      );
+    }
   }
   if (extra?.updateAvailable) {
     rows.push({
@@ -757,6 +807,7 @@ export const HEALTH_CHECK_KEYS = [
   "supportTickets",
   "staffInvites",
   "payments",
+  "oldAddresses",
 ] as const;
 
 /**

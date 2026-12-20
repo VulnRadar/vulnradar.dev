@@ -678,3 +678,54 @@ describe("buildHealthRows: payments", () => {
     expect(rowFor(metrics(), "payments")).toBeUndefined();
   });
 });
+
+describe("buildHealthRows: old v3 addresses", () => {
+  const stripe = {
+    who: "Stripe",
+    where: "the webhook endpoint URL in the Stripe dashboard",
+    from: "/api/v3/webhooks/stripe",
+    to: "/api/webhooks/stripe",
+    lastUsedAt: new Date(NOW.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+  };
+
+  it("is green while nothing outside calls a moved address", () => {
+    expect(
+      rowFor(metrics({ oldAddresses: [] }), "old-addresses"),
+    ).toMatchObject({
+      state: "ok",
+      value: "0 in use",
+      tab: "api-key-versions",
+    });
+  });
+
+  it("goes amber and says who to change, where, and to what", () => {
+    const row = rowFor(metrics({ oldAddresses: [stripe] }), "old-addresses");
+    expect(row?.state).toBe("warn");
+    expect(row?.value).toBe("1 in use");
+    expect(row?.detail).toContain("Stripe called /api/v3/webhooks/stripe");
+    expect(row?.detail).toContain(
+      "Change the webhook endpoint URL in the Stripe dashboard to /api/webhooks/stripe before API v3 retires.",
+    );
+  });
+
+  it("names the most recent and counts the rest", () => {
+    const github = {
+      ...stripe,
+      who: "GitHub sign-in",
+      from: "/api/v3/auth/oauth/github/callback",
+    };
+    const row = rowFor(
+      metrics({ oldAddresses: [stripe, github] }),
+      "old-addresses",
+    );
+    expect(row?.value).toBe("2 in use");
+    expect(row?.detail).toContain("1 other old address too");
+  });
+
+  it("shows unknown when the read failed and nothing when the role cannot see it", () => {
+    expect(
+      rowFor(metrics({ oldAddresses: null }), "old-addresses")?.state,
+    ).toBe("unknown");
+    expect(rowFor(metrics(), "old-addresses")).toBeUndefined();
+  });
+});
