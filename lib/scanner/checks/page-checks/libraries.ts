@@ -50,7 +50,9 @@ interface KnownAdvisory {
  * widely exploited or widely cited ones, not a mirror, which is the live
  * check's job.
  */
-const KNOWN_ADVISORIES: Readonly<Record<string, readonly KnownAdvisory[]>> = {
+export const KNOWN_ADVISORIES: Readonly<
+  Record<string, readonly KnownAdvisory[]>
+> = {
   dompurify: [
     {
       cve: "CVE-2024-47875",

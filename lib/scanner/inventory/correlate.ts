@@ -39,11 +39,14 @@ import { queryOsv, type OsvVuln } from "../osv-lookup";
 import { readBoundedBody } from "../read-bounded-body";
 import { evidenceSource } from "./source-label";
 import { isPrivateHostname } from "../safe-fetch";
-import type { Category, Severity, Vulnerability } from "../types";
+import type { Severity, Vulnerability } from "../types";
 import { SCANNER_UA_PRODUCT } from "../user-agent";
 import { cveMapEntryFor, type CveMapEntry } from "./cve-map";
+import { SOFTWARE_FINDING_CATEGORY } from "./finding-category";
 import { LOOKUP_MIN_CONFIDENCE } from "./engine";
 import type { Detection, SoftwareCategory } from "./types";
+
+export { SOFTWARE_FINDING_CATEGORY };
 
 const NVD_API_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0";
 
@@ -498,7 +501,7 @@ function buildSoftwareFinding(
     // carries.
     id: generateId("software-known-cve", host, `${name}@${version}`),
     severity: match.severity,
-    category: "supply-chain" as Category,
+    category: SOFTWARE_FINDING_CATEGORY[entry.category],
     riskImpact:
       "Running a version with published CVEs gives an attacker a precise, pre-written target: they can match the disclosed version straight to a public exploit instead of probing blind. Internet-facing components are scanned for exactly this at scale.",
     codeExamples: [],
