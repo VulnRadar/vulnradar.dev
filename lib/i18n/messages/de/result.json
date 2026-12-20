@@ -546,5 +546,7 @@
   "rlBulkStatus": "Status",
   "rlBulkClearWarn": "Wenn du sie auf Offen zurücksetzt, werden auch Notiz, Zuständige und Fälligkeitsdatum jedes Funds gelöscht. Dieser Text wird nirgendwo sonst aufbewahrt.",
   "rlBulkKeep": "Wenn du sie leer lässt, behalten Zuständige und Fälligkeitsdatum den Stand, den jeder Fund schon hat.",
-  "rlBulkFailed": "Das konnte nicht angewendet werden. Versuche es erneut."
+  "rlBulkFailed": "Das konnte nicht angewendet werden. Versuche es erneut.",
+  "instanceCheckLabel": "Von diesem Server hinzugefügt",
+  "instanceCheckHint": "Von den Admins dieses Servers aus öffentlichen Advisories hinzugefügt; keine der integrierten VulnRadar-Prüfungen."
 }

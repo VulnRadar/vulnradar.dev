@@ -546,5 +546,7 @@
   "rlBulkStatus": "Status",
   "rlBulkClearWarn": "Voltá-los para Aberto também limpa a nota, o responsável e o prazo salvos em cada um. Esse texto não é guardado em nenhum outro lugar.",
   "rlBulkKeep": "Se ficarem vazios, o responsável e o prazo continuam como cada achado já tem.",
-  "rlBulkFailed": "Não foi possível aplicar. Tente de novo."
+  "rlBulkFailed": "Não foi possível aplicar. Tente de novo.",
+  "instanceCheckLabel": "Adicionado por este servidor",
+  "instanceCheckHint": "Adicionado pelos administradores deste servidor a partir de avisos públicos; não é uma das verificações integradas do VulnRadar."
 }

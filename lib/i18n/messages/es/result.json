@@ -546,5 +546,7 @@
   "rlBulkStatus": "Estado",
   "rlBulkClearWarn": "Volverlos a Abierto también borra la nota, la persona asignada y la fecha límite guardadas en cada uno. Ese texto no se conserva en ningún otro sitio.",
   "rlBulkKeep": "Si se dejan vacíos, la persona asignada y la fecha límite quedan como ya las tiene cada hallazgo.",
-  "rlBulkFailed": "No se pudo aplicar. Inténtalo de nuevo."
+  "rlBulkFailed": "No se pudo aplicar. Inténtalo de nuevo.",
+  "instanceCheckLabel": "Añadido por este servidor",
+  "instanceCheckHint": "Añadido por los administradores de este servidor a partir de avisos públicos; no es una de las comprobaciones integradas de VulnRadar."
 }

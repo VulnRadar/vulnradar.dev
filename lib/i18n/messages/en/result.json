@@ -546,5 +546,7 @@
   "rlBulkStatus": "Status",
   "rlBulkClearWarn": "Setting them back to Open also clears the note, assignee and due date saved on each of them. That text is not kept anywhere else.",
   "rlBulkKeep": "Left empty, the assignee and due date stay as each finding already has them.",
-  "rlBulkFailed": "Couldn't apply that. Try again."
+  "rlBulkFailed": "Couldn't apply that. Try again.",
+  "instanceCheckLabel": "Added by this server",
+  "instanceCheckHint": "Added by this server's admins from public advisories; not one of VulnRadar's built-in checks."
 }

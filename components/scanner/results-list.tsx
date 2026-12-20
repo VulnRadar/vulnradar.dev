@@ -58,6 +58,7 @@ import {
   type FindingRowData,
 } from "./finding-list";
 import { ConfidenceChip } from "./confidence-reasons";
+import { InstanceCheckLabel } from "./instance-check-label";
 import {
   focusFindingRow,
   rememberOpenedFinding,
@@ -1375,6 +1376,7 @@ export const FindingRow = memo(function FindingRow({
               {t("rlNew")}
             </span>
           )}
+          <InstanceCheckLabel findingId={issue.id} />
           {isLowerConfidence && <ConfidenceChip label={confidenceTag} />}
           {remediationBadge && (
             <span

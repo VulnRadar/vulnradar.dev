@@ -32,6 +32,10 @@ import { EditDialog } from "@/components/shared/edit-dialog";
 import { useNow } from "@/lib/ui/clock";
 import { dueDateAsLocalDay, isOverdue, toDateInputValue } from "./due-date";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
+import {
+  InstanceCheckLabel,
+  isInstanceCheckFinding,
+} from "./instance-check-label";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -1135,6 +1139,12 @@ export function IssueDetail({
                 <ConfidenceLine
                   finding={{ ...issue, confidence: issue.confidence }}
                 />
+              </>
+            )}
+            {isInstanceCheckFinding(issue.id) && (
+              <>
+                <span aria-hidden className="h-3 w-px bg-border" />
+                <InstanceCheckLabel findingId={issue.id} hint />
               </>
             )}
             {issue.inKev && (

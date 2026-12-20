@@ -546,5 +546,7 @@
   "rlBulkStatus": "Statut",
   "rlBulkClearWarn": "Les repasser à Ouvert efface aussi la note, la personne assignée et l'échéance enregistrées sur chacun. Ce texte n'est conservé nulle part ailleurs.",
   "rlBulkKeep": "Laissés vides, la personne assignée et l'échéance restent ceux que chaque résultat a déjà.",
-  "rlBulkFailed": "Impossible d'appliquer. Réessayez."
+  "rlBulkFailed": "Impossible d'appliquer. Réessayez.",
+  "instanceCheckLabel": "Ajouté par ce serveur",
+  "instanceCheckHint": "Ajouté par les administrateurs de ce serveur à partir d'avis publics ; ce n'est pas une des vérifications intégrées de VulnRadar."
 }
