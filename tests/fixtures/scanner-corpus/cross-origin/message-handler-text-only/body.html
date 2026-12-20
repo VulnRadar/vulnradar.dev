@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Resizable frame</title>
+  </head>
+  <body>
+    <h1>Resizable frame</h1>
+    <div id="note"></div>
+
+    <script>
+      window.addEventListener("message", function (e) {
+        document.getElementById("note").textContent = e.data;
+      });
+      window.addEventListener("message", function (e) {
+        document.getElementById("note").innerHTML = DOMPurify.sanitize(e.data);
+      });
+      window.addEventListener("message", function (e) {
+        var h = parseInt(e.data, 10);
+        if (h > 0) document.body.style.minHeight = h + "px";
+      });
+    </script>
+  </body>
+</html>

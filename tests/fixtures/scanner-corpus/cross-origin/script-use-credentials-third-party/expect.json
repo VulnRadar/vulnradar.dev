@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A script and a stylesheet from another site requested with cookies.",
+  "mustFire": ["crossorigin-use-credentials-third-party"],
+  "mustNotFire": []
+}

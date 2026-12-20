@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "Three listeners that compare the origin exactly (equality, a Set, an array lookup) and one that matches a subdomain with a leading dot. The handler writes event.data into innerHTML, but only after the sender is confirmed.",
+  "mustFire": [],
+  "mustNotFire": [
+    "postmessage-origin-check-bypassable",
+    "postmessage-data-to-sink-unchecked"
+  ]
+}

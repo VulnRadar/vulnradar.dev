@@ -1,0 +1,10 @@
+{
+  "url": "http://localhost:3000/api/me",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "access-control-allow-origin": "http://localhost:5173",
+    "access-control-allow-credentials": "true"
+  },
+  "body": "{\"id\":1}"
+}

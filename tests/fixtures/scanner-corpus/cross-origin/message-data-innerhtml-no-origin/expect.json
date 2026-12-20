@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "note": "A handler that writes event.data into innerHTML and reads neither origin nor source.",
+  "mustFire": ["postmessage-data-to-sink-unchecked"],
+  "mustNotFire": [],
+  "linear": true
+}

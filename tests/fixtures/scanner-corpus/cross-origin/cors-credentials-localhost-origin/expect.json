@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A development origin left in a production CORS allow-list with credentials.",
+  "mustFire": ["cors-credentials-loopback-origin"],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A development server on localhost that allows credentials for its own front end on another port.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cors-credentials-cleartext-origin",
+    "cors-credentials-loopback-origin"
+  ]
+}

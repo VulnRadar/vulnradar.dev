@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Docs</title>
+    <link rel="stylesheet" href="/theme.css" crossorigin="use-credentials" />
+  </head>
+  <body>
+    <h1>Docs</h1>
+    <p>Cookies go with a cross-origin script only when you write this:</p>
+    <pre><code>&lt;script src="https://cdn.vendor-example.test/a.js" crossorigin="use-credentials"&gt;&lt;/script&gt;</code></pre>
+    <script
+      src="https://static.example.test/app.js"
+      crossorigin="use-credentials"
+    ></script>
+    <script src="/local.js" crossorigin="use-credentials"></script>
+    <script
+      src="https://cdn.vendor-example.test/lib.js"
+      crossorigin="anonymous"
+    ></script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A listener with no origin test whose data only ever reaches textContent or a sanitiser, and a library-style resize handler that reads a number.",
+  "mustFire": [],
+  "mustNotFire": [
+    "postmessage-origin-check-bypassable",
+    "postmessage-data-to-sink-unchecked"
+  ]
+}

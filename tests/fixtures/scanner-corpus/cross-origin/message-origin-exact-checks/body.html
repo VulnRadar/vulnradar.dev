@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Embedded widget</title>
+  </head>
+  <body>
+    <h1>Embedded widget</h1>
+    <div id="note"></div>
+
+    <script>
+      var ALLOWED = new Set(["https://app.example.test"]);
+      var LIST = ["https://app.example.test", "https://partner.example.test"];
+      window.addEventListener("message", function (e) {
+        if (!ALLOWED.has(e.origin)) return;
+        document.getElementById("note").innerHTML = e.data;
+      });
+      window.addEventListener("message", function (ev) {
+        if (ev.origin !== "https://app.example.test") return;
+        document.getElementById("note").innerHTML = ev.data;
+      });
+      window.addEventListener("message", (msg) => {
+        if (!LIST.includes(msg.origin)) return;
+        document.getElementById("note").innerHTML = msg.data;
+      });
+      window.addEventListener("message", (m) => {
+        if (!m.origin.endsWith(".example.test")) return;
+        document.getElementById("note").textContent = String(m.data);
+      });
+    </script>
+  </body>
+</html>

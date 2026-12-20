@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A plain HTTP origin allowed without credentials, so the reply carries nothing that belongs to the visitor,.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cors-credentials-cleartext-origin",
+    "cors-credentials-loopback-origin"
+  ]
+}

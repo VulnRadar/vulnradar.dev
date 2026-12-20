@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Partner frame</title>
+  </head>
+  <body>
+    <h1>Partner frame</h1>
+    <div id="note"></div>
+
+    <script>
+      window.addEventListener("message", (event) => {
+        if (!/^https:\/\/partner\.example\.test/.test(event.origin)) return;
+        document.getElementById("note").textContent = String(event.data);
+      });
+    </script>
+  </body>
+</html>

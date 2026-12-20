@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Status banner</title>
+  </head>
+  <body>
+    <h1>Status banner</h1>
+    <div id="note"></div>
+
+    <script>
+      window.addEventListener("message", function (e) {
+        var box = document.getElementById("note");
+        box.innerHTML = e.data;
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A credentialed CORS answer that trusts a plain HTTP partner origin.",
+  "mustFire": ["cors-credentials-cleartext-origin"],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A credentialed CORS answer for an HTTPS origin: the normal, correct setup.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cors-credentials-cleartext-origin",
+    "cors-credentials-loopback-origin"
+  ]
+}

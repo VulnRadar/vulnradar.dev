@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "use-credentials on the page's own origin and on a sibling subdomain, anonymous on a third party, and the attribute quoted in a code sample.",
+  "mustFire": [],
+  "mustNotFire": ["crossorigin-use-credentials-third-party"]
+}

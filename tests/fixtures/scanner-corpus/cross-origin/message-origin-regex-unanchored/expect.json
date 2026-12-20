@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "note": "A regular expression with a ^ but no $ at its end, so https://partner.example.test.evil.test passes.",
+  "mustFire": ["postmessage-origin-check-bypassable"],
+  "mustNotFire": [],
+  "linear": true
+}

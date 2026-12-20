@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Embedded widget</title>
+  </head>
+  <body>
+    <h1>Embedded widget</h1>
+    <div id="note"></div>
+
+    <script>
+      window.addEventListener("message", function (e) {
+        if (e.origin.indexOf("example.test") === -1) return;
+        document.getElementById("note").textContent = String(e.data);
+      });
+    </script>
+  </body>
+</html>
