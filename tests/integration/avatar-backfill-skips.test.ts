@@ -43,7 +43,7 @@ describeIntegration("legacy base64 avatar backfill", () => {
 
     await migrateBase64AvatarsToDatabase();
 
-    expect(await storedUrl(user.id)).toMatch(/^\/api\/v3\/avatar\//);
+    expect(await storedUrl(user.id)).toMatch(/^\/api\/avatar\//);
     const { rows } = await pool.query(
       "SELECT 1 FROM user_avatars WHERE user_id = $1",
       [user.id],
