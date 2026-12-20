@@ -814,6 +814,17 @@ export function isFrameworkPage(body: string): boolean {
 }
 
 /**
+ * Werkzeug's debugger page, by what it serves rather than what it is called:
+ * the ?__debugger__=yes&cmd=resource links it loads its stylesheet and script
+ * from, or the script that sets EVALEX and SECRET. Both are on the traceback
+ * page and on /console. "Werkzeug Debugger" is how every page about the
+ * debugger reads. Match it against stripProse's view, so neither counts
+ * quoted in prose or a code block.
+ */
+export const WERKZEUG_DEBUGGER_MARKUP =
+  /[?&](?:amp;)?__debugger__=yes&(?:amp;)?cmd=resource\b|\bEVALEX\s*=\s*(?:true|false)\b[^<]{0,300}\bSECRET\s*=\s*["']/;
+
+/**
  * Redact a secret value to `prefix****suffix` shape, preserving only
  * the first `prefixLen` and last `suffixLen` characters. Used by
  * secret-detection checks so scan logs and the `evidence` field never

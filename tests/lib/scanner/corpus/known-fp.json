@@ -13,10 +13,5 @@
     "checkId": "vibe-expose-stacktrace",
     "case": "pages/blog-post-quotes-server-internals",
     "note": "A Node frame quoted in a sentence of an article is read as the page's own stack trace."
-  },
-  {
-    "checkId": "page-debug-mode-enabled",
-    "case": "pages/blog-post-quotes-server-internals",
-    "note": "The words Werkzeug Debugger in a paragraph are read as the debugger page; the page's own markup (its ?__debugger__=yes resource links, EVALEX and SECRET) is not there."
   }
 ]

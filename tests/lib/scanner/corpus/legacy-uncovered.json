@@ -432,7 +432,6 @@
   "page-csp-unsafe-eval-effective",
   "page-csp-unsafe-inline-effective",
   "page-csp-wildcard-host-source",
-  "page-debug-mode-enabled",
   "page-dev-build-bundle-in-production",
   "page-form-cross-origin-action",
   "page-form-missing-csrf-token",

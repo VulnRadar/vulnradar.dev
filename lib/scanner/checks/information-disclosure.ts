@@ -18,6 +18,7 @@ import {
   parseCookieName,
   stripExampleContent,
   stripProse,
+  WERKZEUG_DEBUGGER_MARKUP,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import {
@@ -404,16 +405,8 @@ export const detectors: Record<string, DetectFn> = {
   "flask-debug-page-exposure": (_url, _headers, body) => {
     // A bare "TRACEBACK (most recent call last)" is plain Python traceback
     // output produced by any framework, not proof of Flask's RCE-capable
-    // Werkzeug debugger. The words "Werkzeug debugger" are not proof either:
-    // they are how every page about the debugger reads. The debugger's own
-    // page loads its assets from ?__debugger__=yes&cmd=resource and sets
-    // EVALEX and SECRET in a script, read here from the page's tags and
-    // authored script only.
-    const code = stripProse(body);
-    if (
-      /[?&](?:amp;)?__debugger__=yes&(?:amp;)?cmd=resource\b/.test(code) ||
-      /\bEVALEX\s*=\s*(?:true|false)\b[^<]{0,300}\bSECRET\s*=\s*["']/.test(code)
-    ) {
+    // Werkzeug debugger, and neither are the words "Werkzeug debugger".
+    if (WERKZEUG_DEBUGGER_MARKUP.test(stripProse(body))) {
       return "Flask Werkzeug interactive debugger page exposed. Set debug=False / FLASK_ENV=production.";
     }
     return null;

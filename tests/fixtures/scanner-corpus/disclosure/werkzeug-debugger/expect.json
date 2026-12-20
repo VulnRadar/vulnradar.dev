@@ -1,5 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": ["flask-debug-page-exposure"],
+  "mustFire": ["flask-debug-page-exposure", "page-debug-mode-enabled"],
   "mustNotFire": []
 }

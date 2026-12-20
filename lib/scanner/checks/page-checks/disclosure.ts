@@ -14,6 +14,7 @@
 import type { PageCheck } from "../../check-types";
 import { excerpt } from "../../check-types";
 import { stripTagElements } from "../_tag-scan";
+import { stripProse, WERKZEUG_DEBUGGER_MARKUP } from "../../_helpers";
 
 /**
  * The body without inline code examples or script/style, for the checks below.
@@ -67,7 +68,13 @@ const STACK_TRACE_PATTERNS: { name: string; re: RegExp }[] = [
   },
 ];
 
-const DEBUG_MODE_MARKERS: { name: string; re: RegExp; critical?: boolean }[] = [
+const DEBUG_MODE_MARKERS: {
+  name: string;
+  re: RegExp;
+  critical?: boolean;
+  /** Matched against stripProse's view: the page's markup and script. */
+  markup?: boolean;
+}[] = [
   {
     name: "Django",
     // The real page wraps "DEBUG = True" in <code>, which withoutExamples
@@ -84,8 +91,11 @@ const DEBUG_MODE_MARKERS: { name: string; re: RegExp; critical?: boolean }[] = [
   },
   {
     name: "Flask/Werkzeug",
-    re: /Werkzeug Debugger|The debugger caught an exception in your WSGI application/,
+    // Its name and its "The debugger caught an exception" line are what a
+    // page about the debugger quotes; its resource links and script are not.
+    re: WERKZEUG_DEBUGGER_MARKUP,
     critical: true,
+    markup: true,
   },
   {
     name: "ASP.NET",
@@ -204,7 +214,7 @@ export const disclosureChecks: PageCheck[] = [
     riskImpact:
       "Debug error pages typically include the full stack trace, the offending source line, local variable values, and environment configuration; Werkzeug's interactive debugger in particular allows arbitrary code execution from the browser if reachable.",
     explanation:
-      "Matched against known debug-page markers for Django, Laravel, Rails, Flask/Werkzeug, and ASP.NET. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
+      "Matched against known debug-page markers for Django, Laravel, Rails, Flask/Werkzeug, and ASP.NET. Werkzeug's debugger is recognised by the resource links and script its page serves, not by its name, which any article about it contains. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
     fixSteps: [
       "Set the framework's debug flag to false in production (DEBUG=False for Django, APP_DEBUG=false for Laravel, config.consider_all_requests_local = false for Rails).",
       "Confirm the Werkzeug interactive debugger is disabled or PIN-protected in any environment reachable from the internet.",
@@ -212,8 +222,9 @@ export const disclosureChecks: PageCheck[] = [
     codeExamples: [],
     needs: ["body"],
     run(ctx) {
-      for (const { name, re, critical } of DEBUG_MODE_MARKERS) {
-        const m = withoutExamples(ctx.body).match(re);
+      for (const { name, re, critical, markup } of DEBUG_MODE_MARKERS) {
+        const text = markup ? stripProse(ctx.body) : withoutExamples(ctx.body);
+        const m = text.match(re);
         if (m) {
           return {
             evidence: `Response matches ${name}'s debug/development error page.`,

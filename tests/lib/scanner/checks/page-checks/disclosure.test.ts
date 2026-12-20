@@ -54,10 +54,22 @@ const fixtures: PageCheckFixtures = {
       expect: "skip",
     },
     {
-      description: "Werkzeug interactive debugger",
-      body: `<title>Werkzeug Debugger</title>`,
+      description: "Werkzeug interactive debugger: its resource link",
+      body: `<html><head><title>KeyError // Werkzeug Debugger</title><link rel="stylesheet" href="?__debugger__=yes&amp;cmd=resource&amp;f=style.css"></head><body></body></html>`,
       expect: "fire",
       evidenceIncludes: "flask",
+    },
+    {
+      description: "Werkzeug console: its EVALEX and SECRET script",
+      body: `<html><head><script>var CONSOLE_MODE = true, EVALEX = true, EVALEX_TRUSTED = false, SECRET = "abc";</script></head><body></body></html>`,
+      expect: "fire",
+      evidenceIncludes: "flask",
+    },
+    {
+      description:
+        "regression: an article that names the Werkzeug Debugger, EVALEX and SECRET",
+      body: `<html><head><title>Werkzeug Debugger reachable</title></head><body><p>If a 500 shows a page titled "Werkzeug Debugger", debug mode is on. The page sets EVALEX = true and a SECRET in its script.</p></body></html>`,
+      expect: "skip",
     },
     {
       description: "Rails routing error page",
