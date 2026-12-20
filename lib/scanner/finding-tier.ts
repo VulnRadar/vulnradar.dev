@@ -1,6 +1,6 @@
 import { RETIRED_CHECK_REDIRECTS } from "@/lib/seo/retired-checks";
 import { extractCheckId } from "./check-id";
-import { packChecks } from "./packs";
+import packTiers from "./packs/tiers.generated.json";
 
 /**
  * Which bucket a finding counts in when the safety rating and the danger
@@ -29,7 +29,10 @@ import { packChecks } from "./packs";
  *
  * A check pack (lib/scanner/packs) declares its check's tier beside the check
  * instead. The tables below still win, and the test fails on an id that is in
- * both.
+ * both. This module runs in the browser, so it reads those tiers from
+ * packs/tiers.generated.json and not from the packs, which would bundle every
+ * pack's write-ups and patterns into the client
+ * (tests/lib/scanner/packs/pack-tiers.test.ts keeps the file in step).
  */
 export type FindingTier =
   "exploitable" | "hardening" | "informational" | "other";
@@ -189,9 +192,7 @@ export const LISTED_CHECK_IDS: Readonly<
 
 // A pack's declared tiers go in first, so the listed ones overwrite them.
 const TIER_BY_CHECK_ID = new Map<string, FindingTier>([
-  ...packChecks.flatMap(({ check }) =>
-    check.tier ? [[check.id, check.tier] as const] : [],
-  ),
+  ...(Object.entries(packTiers) as [string, FindingTier][]),
   ...(
     Object.entries(LISTED_CHECK_IDS) as [
       Exclude<FindingTier, "other">,

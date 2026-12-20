@@ -3,8 +3,9 @@ import { builtinModules } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// finding-tier.ts imports packs/index.ts and runs in the browser (the scan
-// summary's fix-first list), so a Node import in any pack breaks the client build.
+// Every pack check gets its handshake, records or response passed in
+// (lib/scanner/packs/types.ts), so a pack has no reason to import a Node
+// module, and one that did would break any client that came to import it.
 const PACKS_DIR = path.resolve(__dirname, "../../../../lib/scanner/packs");
 const NODE = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
 

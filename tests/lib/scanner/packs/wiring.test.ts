@@ -17,6 +17,19 @@ vi.mock("@/lib/scanner/packs/csp-depth", async () => ({
   pack: (await import("./_sample-pack")).samplePack,
 }));
 
+// The safety rating reads the tiers from the generated table; this is the
+// table pack-tiers.test.ts would write with the sample pack in place.
+vi.mock("@/lib/scanner/packs/tiers.generated.json", async () => {
+  const { packChecks } = await import("@/lib/scanner/packs");
+  return {
+    default: Object.fromEntries(
+      packChecks.flatMap(({ check }) =>
+        check.tier ? [[check.id, check.tier]] : [],
+      ),
+    ),
+  };
+});
+
 // A TLS check whose class is not its method's, so a finding that lost its
 // declared class would show the method's.
 const INFERRED_TLS_ID = "sample-pack-tls-v11-inferred";

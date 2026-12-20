@@ -3,9 +3,10 @@
  * (types.ts says what each kind holds); nothing here changes for it.
  *
  * Static imports so Next bundles them. This module stays free of the
- * checks-data JSON and the page-check modules because the safety rating reads
- * it (finding-tier.ts) and runs in the browser, so the clash with those ids is
- * refused by lib/scanner/registry.ts, which loads both anyway.
+ * checks-data JSON and the page-check modules, so the clash with those ids is
+ * refused by lib/scanner/registry.ts, which loads both anyway. Nothing that
+ * runs in the browser imports it: the safety rating reads the declared tiers
+ * from tiers.generated.json (tests/lib/scanner/packs/pack-tiers.test.ts).
  */
 
 import type { DetectionMethod, CheckHit } from "../check-types";
