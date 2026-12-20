@@ -87,7 +87,7 @@ function listeners(script: string): Listener[] {
   return found;
 }
 
-const esc = (s: string) => s.replace(/[$]/g, "\\$&");
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** An exact comparison against the sender, wherever the allow-list lives. */
 function comparesOrigin(l: Listener): boolean {
