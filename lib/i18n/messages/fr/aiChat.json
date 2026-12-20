@@ -55,6 +55,7 @@
   "toolListMyApiKeys": "Consultation de vos clés d'API",
   "toolListMyDomains": "Consultation de vos domaines",
   "toolFallback": "Recherche en cours",
+  "statusWorking": "Toujours en cours",
   "errorRequest": "La requête n'a pas abouti. Renvoyez-la.",
   "errorSignedOut": "Votre session a pris fin. Reconnectez-vous pour continuer.",
   "errorRateLimited": "Trop de questions en peu de temps. Patientez un instant puis renvoyez-la.",

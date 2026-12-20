@@ -55,6 +55,7 @@
   "toolListMyApiKeys": "Consultando suas chaves de API",
   "toolListMyDomains": "Consultando seus domínios",
   "toolFallback": "Procurando isso",
+  "statusWorking": "Ainda trabalhando",
   "errorRequest": "A solicitação não foi concluída. Envie de novo.",
   "errorSignedOut": "Sua sessão terminou. Entre de novo para continuar a conversa.",
   "errorRateLimited": "Perguntas demais em pouco tempo. Aguarde um instante e envie de novo.",

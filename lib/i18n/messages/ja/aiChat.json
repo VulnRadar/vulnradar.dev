@@ -55,6 +55,7 @@
   "toolListMyApiKeys": "APIキーを確認中",
   "toolListMyDomains": "ドメインを確認中",
   "toolFallback": "調べています",
+  "statusWorking": "処理を続けています",
   "errorRequest": "リクエストが完了しませんでした。もう一度送信してください。",
   "errorSignedOut": "セッションが終了しました。続けるにはもう一度サインインしてください。",
   "errorRateLimited": "短時間に質問が多すぎます。少し待ってからもう一度送信してください。",

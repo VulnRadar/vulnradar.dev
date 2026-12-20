@@ -514,24 +514,31 @@ function ConversationStarters({ onSelect }: { onSelect: (p: string) => void }) {
 }
 
 function ThinkingBubble({ activity }: { activity?: string }) {
+  const t = useTranslations("aiChat");
   // No bubble, to match the reply that replaces it: a box that appears for two
   // seconds and then vanishes into unbubbled text is a flicker of chrome.
+  // The status region is announced when its words change (a new tool), not on
+  // every animation frame; the dots are decoration. motion-safe keeps them
+  // still under prefers-reduced-motion.
   return (
-    <div className="flex items-center gap-1.5 py-1.5">
-      <span
-        className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50 animate-bounce"
-        style={{ animationDelay: "0ms", animationDuration: "1s" }}
-      />
-      <span
-        className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50 animate-bounce"
-        style={{ animationDelay: "150ms", animationDuration: "1s" }}
-      />
-      <span
-        className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50 animate-bounce"
-        style={{ animationDelay: "300ms", animationDuration: "1s" }}
-      />
-      {activity && (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="chat-working"
+      className="flex items-center gap-1.5 py-1.5"
+    >
+      {[0, 200, 400].map((delay) => (
+        <span
+          key={delay}
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 motion-safe:animate-pulse"
+          style={{ animationDelay: `${delay}ms`, animationDuration: "1.2s" }}
+        />
+      ))}
+      {activity ? (
         <span className="ml-1.5 text-xs text-muted-foreground">{activity}</span>
+      ) : (
+        <span className="sr-only">{t("statusWorking")}</span>
       )}
     </div>
   );
@@ -1719,25 +1726,29 @@ export function ChatWidget({
                             : t("speakerBot", { name: BOT_NAME })}
                         </span>
                         {(() => {
-                          // A few words in is when a reply reads as one; before
-                          // that the dots (and what Vera is looking up) stay.
-                          const words = m.content.trim()
-                            ? m.content.trim().split(/\s+/).length
-                            : 0;
-                          const showDots =
+                          // The dots stay under the reply for as long as the
+                          // request is open: before the first word, between
+                          // steps, and while a tool runs.
+                          const working =
                             m.role === "assistant" &&
                             !m.failed &&
-                            (m.content === "" ||
-                              (m.id === streamingMsgId && words < 6));
-                          return showDots ? (
+                            m.id === streamingMsgId;
+                          return m.role === "assistant" &&
+                            !m.failed &&
+                            m.content === "" ? (
                             <ThinkingBubble activity={m.activity} />
                           ) : (
-                            <MessageBubble
-                              content={m.content}
-                              role={m.role}
-                              isTyping={m.id === streamingMsgId}
-                              failed={m.failed}
-                            />
+                            <>
+                              <MessageBubble
+                                content={m.content}
+                                role={m.role}
+                                isTyping={m.id === streamingMsgId}
+                                failed={m.failed}
+                              />
+                              {working && (
+                                <ThinkingBubble activity={m.activity} />
+                              )}
+                            </>
                           );
                         })()}
                         {isLoggedIn &&

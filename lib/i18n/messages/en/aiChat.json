@@ -55,6 +55,7 @@
   "toolListMyApiKeys": "Checking your API keys",
   "toolListMyDomains": "Checking your domains",
   "toolFallback": "Looking that up",
+  "statusWorking": "Still working",
   "errorRequest": "That request did not go through. Send it again.",
   "errorSignedOut": "Your session ended. Sign in again to keep chatting.",
   "errorRateLimited": "Too many questions in a short time. Wait a moment and send it again.",

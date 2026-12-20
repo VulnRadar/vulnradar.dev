@@ -55,6 +55,7 @@
   "toolListMyApiKeys": "Deine API-Schlüssel werden geprüft",
   "toolListMyDomains": "Deine Domains werden geprüft",
   "toolFallback": "Wird nachgeschlagen",
+  "statusWorking": "Arbeitet noch daran",
   "errorRequest": "Die Anfrage ist nicht durchgegangen. Sende sie noch einmal.",
   "errorSignedOut": "Deine Sitzung ist beendet. Melde dich erneut an, um weiterzuchatten.",
   "errorRateLimited": "Zu viele Fragen in kurzer Zeit. Warte einen Moment und sende sie noch einmal.",
