@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "A check catalogue page that uses 10.0.4.12 as an example in a sentence, lists the private ranges in prose and shows openssl output in a code block and the flight payload. No address in it is one the site leaked.",
+  "mustFire": [],
+  "mustNotFire": ["internal-ip-exposed"],
+  "linear": true
+}
