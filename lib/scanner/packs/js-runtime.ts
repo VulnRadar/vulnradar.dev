@@ -616,7 +616,7 @@ const pageChecks: PackPageCheck[] = [
     riskImpact:
       "Everything in __NUXT__ is delivered to every visitor. A value there that is a real secret (a payment key, a database password, a signing key) is public, and whoever reads the page source can use it as the application would.",
     explanation:
-      "Nuxt serialises the runtime config marked public, and the page's data, into window.__NUXT__ for hydration. A key that is meant to stay private belongs in the server-only part of the runtime config. A common mistake is putting a secret under the public part, or returning it from a data function. The check needs the state assignment, a key whose name contains secret, password, passwd, private key or signing key (not public or publishable), and a value of 12 or more characters that looks random, so a placeholder or a word is skipped. The value is shown cut to its first and last four characters. It does not verify the value is live; page-inline-script-high-entropy-secret may name the same value from the assignment alone, and this check is the one that says it came from Nuxt's state.",
+      "Nuxt serialises the runtime config marked public, and the page's data, into window.__NUXT__ for hydration. A key that is meant to stay private belongs in the server-only part of the runtime config. A common mistake is putting a secret under the public part, or returning it from a data function. The check needs the state assignment, a key whose name contains secret, password, passwd, private key or signing key (not public or publishable), and a value of 12 or more characters that looks random (it has a digit, and is not a path, a URL or hyphenated words), so a placeholder or a route is skipped. The value is shown cut to its first and last four characters. It does not verify the value is live; page-inline-script-high-entropy-secret may name the same value from the assignment alone, and this check is the one that says it came from Nuxt's state.",
     fixSteps: [
       "Rotate the value now: assume it is known.",
       "Move it to the private part of runtimeConfig (outside the public key) and read it only in server routes or server utilities.",
@@ -659,7 +659,8 @@ const pageChecks: PackPageCheck[] = [
             )
           )
             continue;
-          if (shannonEntropy(value!) < 3.2) continue;
+          if (/^[/.~]|:\/\/|^[a-z]+(?:[-_.][a-z]+)+$/i.test(value!)) continue;
+          if (!/\d/.test(value!) || shannonEntropy(value!) < 3.2) continue;
           hits.push({
             evidence: `Nuxt's window.__NUXT__ state holds "${name}" with the value ${redactSecret(value!)}.`,
             excerpts: [
