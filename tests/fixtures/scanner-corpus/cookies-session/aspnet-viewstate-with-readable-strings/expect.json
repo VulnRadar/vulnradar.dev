@@ -1,6 +1,6 @@
 {
   "kind": "true-positive",
-  "note": "A WebForms page whose __VIEWSTATE is not encrypted and carries control ids and a customer name.",
-  "mustFire": ["aspnet-viewstate-readable-strings"],
+  "note": "A WebForms page whose __VIEWSTATE is not encrypted, carries control ids and a customer name, and has no __VIEWSTATEMAC field beside it.",
+  "mustFire": ["aspnet-viewstate-readable-strings", "aspnet-viewstate-no-mac"],
   "mustNotFire": []
 }

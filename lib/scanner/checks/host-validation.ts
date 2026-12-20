@@ -6,10 +6,18 @@
  * request-routing vulnerabilities.
  */
 
-import { getHeader, hasHeader, type EvidenceFn as DetectFn } from "../_helpers";
-import { tagsWith } from "./_tag-scan";
+import {
+  getHeader,
+  hasHeader,
+  stripProse,
+  type EvidenceFn as DetectFn,
+} from "../_helpers";
+import { hasTagWith, tagsWith } from "./_tag-scan";
 import { looksLikeErrorAnswer } from "./_not-found";
 import { extractRootDomain } from "../root-domain";
+
+// name="__VIEWSTATE" exactly, not __VIEWSTATEGENERATOR or __VIEWSTATEMAC.
+const VIEWSTATE_FIELD = /\sname\s*=\s*["']?__VIEWSTATE(?=["'\s/>])/i;
 
 // Shared by the two "confirmed redirect" detectors below. Deliberately
 // excludes OAuth-shaped names like redirect_uri/return_to: those are
@@ -135,8 +143,10 @@ export const detectors: Record<string, DetectFn> = {
   },
 
   "aspnet-viewstate-no-mac": (_url, _headers, body) => {
-    const hasViewState = /__VIEWSTATE/.test(body);
-    if (!hasViewState) return null;
+    // The hidden field WebForms renders, read from stripProse's view. The
+    // word __VIEWSTATE in a sentence, a code example or a flight payload is a
+    // page about ViewState, such as this product's own /checks pages.
+    if (!hasTagWith(stripProse(body), "input", VIEWSTATE_FIELD)) return null;
     const hasMac =
       /__VIEWSTATEMAC/.test(body) ||
       /enableViewStateMac\s*=\s*["']true["']/i.test(body);

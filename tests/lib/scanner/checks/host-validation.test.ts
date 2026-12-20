@@ -160,6 +160,17 @@ const fixtures: DetectorFixtures = {
     },
     {
       description:
+        "regression: a page about ViewState names __VIEWSTATE in prose, a code example and its flight payload",
+      body: '<main><p>The page\'s __VIEWSTATE field is ObjectStateFormatter data that decodes to readable text.</p><pre><code>&lt;input type="hidden" name="__VIEWSTATE" value="/wEPDwUK" /&gt;</code></pre><script>self.__next_f.push([1,"3:{\\"code\\":\\"<input type=\\\\\\"hidden\\\\\\" name=\\\\\\"__VIEWSTATE\\\\\\" />\\"}"])</script></main>',
+      expect: "skip",
+    },
+    {
+      description: "__VIEWSTATEGENERATOR alone is not the ViewState field",
+      body: '<form><input type="hidden" name="__VIEWSTATEGENERATOR" value="CA0B0334" /></form>',
+      expect: "skip",
+    },
+    {
+      description:
         'enableViewStateMac="true" declared in the markup is the other way a MAC is confirmed present',
       body: '<form><input type="hidden" name="__VIEWSTATE" value="/wEPDwUK" /><!-- enableViewStateMac="true" --></form>',
       expect: "skip",

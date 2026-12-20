@@ -68,7 +68,6 @@
   "api-websocket-no-origin-validation",
   "api-www-authenticate-realm-internal-detail",
   "asp-error-in-page",
-  "aspnet-viewstate-no-mac",
   "autocomplete-sensitive",
   "autocomplete-username",
   "aws-credentials-exposed",
