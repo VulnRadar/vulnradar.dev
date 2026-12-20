@@ -51,6 +51,24 @@ export function footerLift(entry: FooterEntry, fallbackHeight: number): number {
   return viewportHeight - top + FOOTER_GAP;
 }
 
+/**
+ * True when the footer's content ends left of the launcher, so the launcher
+ * can rest in its corner over the footer's empty margin. On a wide screen the
+ * max-w-6xl content stops well short of the corner, and lifting there parked
+ * the launcher mid-screen on a short page like /demo.
+ */
+export function clearsLauncher(
+  footer: Element,
+  viewportWidth: number,
+): boolean {
+  const content = footer.firstElementChild ?? footer;
+  const right =
+    content.getBoundingClientRect().right -
+    (parseFloat(getComputedStyle(content).paddingRight) || 0);
+  const launcherLeft = viewportWidth - CHAT_LAUNCHER.inset - LAUNCHER_SIZE;
+  return right + FOOTER_GAP <= launcherLeft;
+}
+
 /** `enabled` is false where the launcher is not shown, so a phone observes nothing. */
 export function useFooterStop(enabled = true): number {
   const pathname = usePathname();
@@ -62,7 +80,12 @@ export function useFooterStop(enabled = true): number {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          lifts.set(entry.target, footerLift(entry, window.innerHeight));
+          lifts.set(
+            entry.target,
+            clearsLauncher(entry.target, window.innerWidth)
+              ? 0
+              : footerLift(entry, window.innerHeight),
+          );
         }
         const next = Math.round(Math.max(0, ...lifts.values()));
         setLift((prev) => (prev === next ? prev : next));
@@ -87,8 +110,16 @@ export function useFooterStop(enabled = true): number {
     scan();
     const mutations = new MutationObserver(schedule);
     mutations.observe(document.body, { childList: true, subtree: true });
+    // A width change moves the footer's content toward or away from the
+    // corner without changing its intersection, so nothing else would re-run.
+    const rewatch = () => {
+      observer.disconnect();
+      schedule();
+    };
+    window.addEventListener("resize", rewatch);
 
     return () => {
+      window.removeEventListener("resize", rewatch);
       mutations.disconnect();
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);

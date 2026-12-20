@@ -5,6 +5,7 @@ import { createElement } from "react";
 import {
   FOOTER_GAP,
   LAUNCHER_SIZE,
+  clearsLauncher,
   footerLift,
   useFooterStop,
 } from "@/components/ai-chat/footer-stop";
@@ -53,6 +54,29 @@ describe("footerLift", () => {
   });
 });
 
+/** A footer whose content runs to `right` (jsdom lays nothing out). */
+function footerTo(right: number, tag = "footer") {
+  const el = document.createElement(tag);
+  el.getBoundingClientRect = () => ({ right }) as DOMRect;
+  return el;
+}
+
+describe("clearsLauncher", () => {
+  const launcherLeft = 1440 - 20 - LAUNCHER_SIZE;
+
+  it("is true when the content ends left of the launcher, as on a wide screen", () => {
+    expect(clearsLauncher(footerTo(1296), 1440)).toBe(true);
+    expect(clearsLauncher(footerTo(launcherLeft - FOOTER_GAP), 1440)).toBe(
+      true,
+    );
+  });
+
+  it("is false when the content runs under the launcher", () => {
+    expect(clearsLauncher(footerTo(launcherLeft), 1440)).toBe(false);
+    expect(clearsLauncher(footerTo(1440), 1440)).toBe(false);
+  });
+});
+
 describe("useFooterStop", () => {
   type Callback = (entries: unknown[]) => void;
   let callback: Callback;
@@ -85,7 +109,7 @@ describe("useFooterStop", () => {
   }
 
   it("watches every element marked data-page-footer and reads the lift from the entry", () => {
-    const footer = document.createElement("footer");
+    const footer = footerTo(window.innerWidth);
     footer.setAttribute("data-page-footer", "");
     document.body.append(footer);
 
@@ -105,8 +129,8 @@ describe("useFooterStop", () => {
   });
 
   it("takes the highest of several footers", () => {
-    const a = document.createElement("div");
-    const b = document.createElement("div");
+    const a = footerTo(window.innerWidth, "div");
+    const b = footerTo(window.innerWidth, "div");
     const { getByTestId } = render(createElement(Probe));
     act(() =>
       callback([
@@ -115,6 +139,15 @@ describe("useFooterStop", () => {
       ]),
     );
     expect(getByTestId("lift").textContent).toBe(String(200 + FOOTER_GAP));
+  });
+
+  it("leaves the launcher in its corner when the footer content stops short of it", () => {
+    const footer = footerTo(200);
+    footer.setAttribute("data-page-footer", "");
+    document.body.append(footer);
+    const { getByTestId } = render(createElement(Probe));
+    act(() => callback([{ target: footer, ...entry(450, { root: 800 }) }]));
+    expect(getByTestId("lift").textContent).toBe("0");
   });
 
   it("observes nothing when it is turned off", () => {
