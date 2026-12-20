@@ -1,46 +1,48 @@
 "use client";
 
 import {
-  Key,
-  ShieldCheck,
-  ShieldOff,
-  Trash2,
-  CrownIcon,
-  Loader2,
-  KeyRound,
-  LogOut,
-  Ban,
-  BotOff,
-  CheckCircle2,
-  ArrowLeft,
-  Clock,
+  Activity,
   AlertTriangle,
-  FileText,
-  RefreshCw,
-  Shield,
-  UserCog,
-  Globe,
+  ArrowLeft,
   Award,
-  Plus,
-  Tag,
-  Pencil,
+  Ban,
+  Bell,
+  BotOff,
+  Calendar,
+  CalendarOff,
+  CheckCircle2,
+  Clock,
+  Coins,
+  CreditCard,
+  CrownIcon,
+  FileText,
+  Gauge,
+  Globe,
+  ImageOff,
+  Key,
+  KeyRound,
+  Loader2,
+  LogOut,
   Mail,
   MailCheck,
   MailX,
-  User,
-  CreditCard,
-  CalendarOff,
-  ImageOff,
-  UserX,
-  StickyNote,
+  Monitor,
+  Pencil,
+  Plus,
+  RefreshCw,
   Send,
-  Webhook,
-  Activity,
-  Bell,
-  Gauge,
+  Shield,
+  ShieldCheck,
+  ShieldOff,
   Smartphone,
   Sparkles,
-  Coins,
+  StickyNote,
+  Tag,
+  Trash2,
+  User,
+  UserCog,
+  UserX,
+  Webhook,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useId, useMemo } from "react";
@@ -96,13 +98,13 @@ import {
   ActionCard,
   AdminMobileToc,
   AdminMobileTocTrigger,
-  StatCards,
+  StatStrip,
+  StatStripSkeleton,
   StatusPill,
   EmptyState,
   type AdminTocItem,
 } from "@/components/admin/shared";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 import { AdminReauthDialog } from "@/components/admin/shared/admin-reauth-dialog";
 import { StaffSecondFactorDialog } from "@/components/admin/shared/staff-second-factor-dialog";
 import { useAdminPermissions } from "@/components/admin/hooks";
@@ -799,10 +801,9 @@ export function UserDetailPanel({
 
           {detailLoading ? (
             <SkeletonRegion label="Loading user details">
-              {/* Matches the StatCards the loaded state renders: four nested
-                  cards, then the Security chips under a rule. */}
+              {/* Matches the StatStrip the loaded state renders: four tiles, then the Security chips under a rule. */}
               <div data-skeleton-section="stats" className="mt-5">
-                <StatCardsSkeleton nested cards={4} />
+                <StatStripSkeleton cells={4} />
               </div>
               <div
                 data-skeleton-section="security"
@@ -834,23 +835,30 @@ export function UserDetailPanel({
                   decorative tone on "API Keys"; severity tokens encode how bad
                   a scan finding is, not how many keys someone has. */}
               <div data-skeleton-section="stats" className="mt-5">
-                <StatCards
-                  nested
+                <StatStrip
                   items={[
                     {
                       label: "Scans",
+                      icon: Activity,
+                      tone: "purple",
                       value: Number(u.scan_count),
                     },
                     {
                       label: "API Keys",
+                      icon: KeyRound,
+                      tone: "purple",
                       value: Number(u.api_key_count),
                     },
                     {
                       label: "Sessions",
+                      icon: Monitor,
+                      tone: "primary",
                       value: Number(u.session_count),
                     },
                     {
                       label: "Joined",
+                      icon: Calendar,
+                      tone: "primary",
                       value: formatDate(u.created_at),
                     },
                   ]}

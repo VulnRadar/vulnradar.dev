@@ -85,8 +85,9 @@ export interface PanelShape {
   /** Cells in the panel's stat strip, or one entry per strip for the panels
    *  that stack two (the user directory does). Omitted means no strip. */
   stats?: number | number[];
-  /** Rows of the details card under the stat cards, when the panel has one. */
-  statRows?: number;
+  /** True when every strip has a small heading over it, as the user
+   *  directory's do. */
+  statHeadings?: boolean;
   /** Overview is the System Health card and nothing else. */
   health?: boolean;
   /** Support tickets is a two-pane mail layout, not a stack of cards. */
@@ -109,10 +110,10 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
   "email-logs": {
     cards: [{ section: "list", filterRows: 1, body: "logs" }],
   },
-  // Four headline cards, then the details card of grouped rows.
+  // Four headed strips: accounts, usage, the signup cohort, lifecycle emails.
   users: {
-    stats: 4,
-    statRows: 10,
+    stats: [5, 6, 6, 4],
+    statHeadings: true,
     cards: [
       {
         section: "directory",
@@ -448,7 +449,7 @@ export function AdminPanelSkeleton({
 export function PanelSkeleton({
   heading,
   stats,
-  statRows,
+  statHeadings,
   health,
   panes,
   cards = DEFAULT_CARDS,
@@ -464,11 +465,10 @@ export function PanelSkeleton({
           is the exception and keeps its strip in the card body instead, which
           is why that one is a body kind rather than a `stats` count. */}
       {stats !== undefined && (
-        <div className="space-y-3">
-          {(Array.isArray(stats) ? stats : [stats]).map((segments, i) => (
-            <StatBarSkeleton key={i} segments={segments + (statRows ?? 0)} />
-          ))}
-        </div>
+        <StatBarSkeleton
+          groups={Array.isArray(stats) ? stats : [stats]}
+          headings={statHeadings}
+        />
       )}
 
       {panes ? (

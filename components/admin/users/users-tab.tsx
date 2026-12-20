@@ -1,6 +1,26 @@
 "use client";
 
-import { Users, Search, RefreshCw, Eye } from "lucide-react";
+import {
+  Activity,
+  Calendar,
+  CalendarCheck,
+  Eye,
+  Globe,
+  KeyRound,
+  Lock,
+  Mail,
+  MailCheck,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Share2,
+  UserCheck,
+  UserPlus,
+  UserX,
+  Users,
+  Webhook,
+  Zap,
+} from "lucide-react";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -31,8 +51,8 @@ import {
   LOW_PRIORITY_COLUMN,
   SortableHeader,
   TableScrollArea,
-  StatCards,
-  type StatDetailGroup,
+  StatStrips,
+  type StatStripGroup,
   StatusPill,
   UserAvatar,
   type SortDirection,
@@ -96,19 +116,10 @@ function BillingChip({ user }: { user: AdminUser }) {
 }
 
 /** A count with its share of the group it was drawn from, as "40%". */
-function shareRow(
-  label: string,
-  count: number,
-  of: number,
-): { label: string; value: number; sub?: string } {
-  return {
-    label,
-    value: count,
-    sub:
-      count === 0 || of === 0
-        ? undefined
-        : `${Math.round((count / of) * 100)}%`,
-  };
+function share(count: number, of: number): string | undefined {
+  return count === 0 || of === 0
+    ? undefined
+    : `${Math.round((count / of) * 100)}%`;
 }
 
 /**
@@ -176,39 +187,12 @@ export function UsersTab({
 
   return (
     <>
-      {/* Four headline cards, then one details card for the rest. Total
-          clears the filters and Disabled applies the status filter, so the
-          numbers here are also the way into the rows behind them. */}
+      {/* Total clears the filters, Disabled and Google-only apply the status
+          filter, so those numbers are also the way into the rows behind them. */}
       {stats && (
         <div data-skeleton-section="stats">
-          <StatCards
-            items={[
-              {
-                label: "Total users",
-                value: Number(stats.total_users),
-                onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
-                active: !filtersActive,
-              },
-              {
-                label: "Scans in the last 24h",
-                value: Number(stats.scans_24h),
-              },
-              {
-                label: "New users in 7 days",
-                value: Number(stats.new_users_7d),
-              },
-              {
-                label: "Disabled",
-                value: Number(stats.disabled_users),
-                onClick: () =>
-                  onFiltersChange({
-                    ...filters,
-                    status: filters.status === "disabled" ? "all" : "disabled",
-                  }),
-                active: filters.status === "disabled",
-              },
-            ]}
-            details={detailGroups(stats, filters, onFiltersChange)}
+          <StatStrips
+            groups={statGroups(stats, filters, filtersActive, onFiltersChange)}
           />
         </div>
       )}
@@ -731,65 +715,182 @@ export function UsersTab({
 }
 
 /**
- * The numbers behind the headline cards: usage totals, how far the last 30
- * days of signups got, and what the two lifecycle emails brought back.
+ * Every number on the page as a tile, in four strips: accounts, usage, how far
+ * the last 30 days of signups got, and what the two lifecycle emails brought
+ * back.
  */
-function detailGroups(
+function statGroups(
   stats: AdminStats,
   filters: UserListFilters,
+  filtersActive: boolean,
   onFiltersChange: (next: UserListFilters) => void,
-): StatDetailGroup[] {
+): StatStripGroup[] {
   const a = stats.activation;
   const cohort = a.new_accounts_30d;
   const googleOnly = filters.status === "google_removed";
+  const toggleStatus = (status: UserListFilters["status"]) =>
+    onFiltersChange({
+      ...filters,
+      status: filters.status === status ? "all" : status,
+    });
   return [
     {
-      heading: "Accounts and usage",
-      rows: [
-        { label: "Total scans", value: Number(stats.total_scans) },
-        { label: "2FA enabled", value: Number(stats.users_with_2fa) },
+      heading: "Accounts",
+      items: [
         {
-          label: "Google-only accounts left",
+          label: "Total users",
+          value: Number(stats.total_users),
+          icon: Users,
+          tone: "primary",
+          onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
+          active: !filtersActive,
+        },
+        {
+          label: "New users (7d)",
+          value: Number(stats.new_users_7d),
+          icon: UserPlus,
+          tone: "success",
+        },
+        {
+          label: "2FA enabled",
+          value: Number(stats.users_with_2fa),
+          icon: Lock,
+          tone: "success",
+        },
+        {
+          label: "Disabled",
+          value: Number(stats.disabled_users),
+          icon: UserX,
+          tone: "destructive",
+          onClick: () => toggleStatus("disabled"),
+          active: filters.status === "disabled",
+        },
+        {
+          label: "Google-only left",
           value: Number(stats.google_only_users ?? 0),
-          onClick: () =>
-            onFiltersChange({
-              ...filters,
-              status: googleOnly ? "all" : "google_removed",
-            }),
+          icon: Globe,
+          tone: "orange",
+          onClick: () => toggleStatus("google_removed"),
           active: googleOnly,
         },
-        { label: "Active API keys", value: Number(stats.active_api_keys) },
-        { label: "Active webhooks", value: Number(stats.active_webhooks) },
-        { label: "Schedules", value: Number(stats.active_schedules) },
-        { label: "Shared scans", value: Number(stats.shared_scans) },
+      ],
+    },
+    {
+      heading: "Usage",
+      items: [
+        {
+          label: "Total scans",
+          value: Number(stats.total_scans),
+          icon: Activity,
+          tone: "purple",
+        },
+        {
+          label: "Scans (24h)",
+          value: Number(stats.scans_24h),
+          icon: Zap,
+          tone: "orange",
+        },
+        {
+          label: "Active API keys",
+          value: Number(stats.active_api_keys),
+          icon: KeyRound,
+          tone: "purple",
+        },
+        {
+          label: "Active webhooks",
+          value: Number(stats.active_webhooks),
+          icon: Webhook,
+          tone: "primary",
+        },
+        {
+          label: "Schedules",
+          value: Number(stats.active_schedules),
+          icon: Calendar,
+          tone: "primary",
+        },
+        {
+          label: "Shared scans",
+          value: Number(stats.shared_scans),
+          icon: Share2,
+          tone: "primary",
+        },
       ],
     },
     {
       heading: "Signups in the last 30 days",
-      rows: [
-        { label: "Signed up", value: cohort },
-        shareRow("Ran a scan", a.with_completed_scan, cohort),
-        shareRow("Active schedule", a.with_active_schedule, cohort),
-        shareRow("Active webhook", a.with_active_webhook, cohort),
-        shareRow("Back a week later", a.returned_after_7d, cohort),
-        shareRow("2FA on", a.with_two_factor, cohort),
+      items: [
+        {
+          label: "Signed up",
+          value: cohort,
+          icon: UserPlus,
+          tone: "success",
+        },
+        {
+          label: "Ran a scan",
+          value: a.with_completed_scan,
+          sub: share(a.with_completed_scan, cohort),
+          icon: Activity,
+          tone: "purple",
+        },
+        {
+          label: "Active schedule",
+          value: a.with_active_schedule,
+          sub: share(a.with_active_schedule, cohort),
+          icon: CalendarCheck,
+          tone: "primary",
+        },
+        {
+          label: "Active webhook",
+          value: a.with_active_webhook,
+          sub: share(a.with_active_webhook, cohort),
+          icon: Webhook,
+          tone: "primary",
+        },
+        {
+          label: "Back a week later",
+          value: a.returned_after_7d,
+          sub: share(a.returned_after_7d, cohort),
+          icon: RotateCcw,
+          tone: "success",
+        },
+        {
+          label: "2FA on",
+          value: a.with_two_factor,
+          sub: share(a.with_two_factor, cohort),
+          icon: Lock,
+          tone: "success",
+        },
       ],
     },
     {
       heading: "Lifecycle emails",
-      rows: [
-        { label: "Watch reminders", value: a.watch_reminded },
-        shareRow(
-          "Scheduled within 7d",
-          a.watch_reminded_scheduled,
-          a.watch_reminded,
-        ),
-        { label: "Dormant notes", value: a.dormant_noted },
-        shareRow(
-          "Scanned within 14d",
-          a.dormant_noted_returned,
-          a.dormant_noted,
-        ),
+      items: [
+        {
+          label: "Watch reminders",
+          value: a.watch_reminded,
+          icon: Mail,
+          tone: "primary",
+        },
+        {
+          label: "Scheduled within 7d",
+          value: a.watch_reminded_scheduled,
+          sub: share(a.watch_reminded_scheduled, a.watch_reminded),
+          icon: MailCheck,
+          tone: "success",
+        },
+        {
+          label: "Dormant notes",
+          value: a.dormant_noted,
+          icon: Mail,
+          tone: "orange",
+        },
+        {
+          label: "Scanned within 14d",
+          value: a.dormant_noted_returned,
+          sub: share(a.dormant_noted_returned, a.dormant_noted),
+          icon: UserCheck,
+          tone: "success",
+        },
       ],
     },
   ];

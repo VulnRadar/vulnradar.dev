@@ -1,6 +1,13 @@
 "use client";
 
-import { History, RefreshCw } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  History,
+  RefreshCw,
+  UserCog,
+  Users,
+} from "lucide-react";
 import React, { useReducer, useState, type ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
@@ -28,7 +35,7 @@ import {
 } from "@/components/admin/audit/audit-row";
 import {
   SkeletonRegion,
-  StatCards,
+  StatStrip,
   EmptyState,
   TableScrollArea,
   DataTableSkeleton,
@@ -203,10 +210,12 @@ export function AuditLog({
           the filter leaves. */}
       {auditStats && !isInitialLoad ? (
         <div data-skeleton-section="stats">
-          <StatCards
+          <StatStrip
             items={[
               {
                 label: "Last 24 hours",
+                icon: Clock,
+                tone: "primary",
                 value: auditStats.last24h,
                 onClick: () =>
                   applyFilters({
@@ -216,6 +225,8 @@ export function AuditLog({
               },
               {
                 label: "Last 7 days",
+                icon: Calendar,
+                tone: "primary",
                 value: auditStats.last7d,
                 onClick: () =>
                   applyFilters({
@@ -225,10 +236,14 @@ export function AuditLog({
               },
               {
                 label: "Staff active (7d)",
+                icon: UserCog,
+                tone: "purple",
                 value: auditStats.activeAdmins7d,
               },
               {
                 label: "On accounts (7d)",
+                icon: Users,
+                tone: "primary",
                 value: auditStats.userActions7d,
               },
             ]}

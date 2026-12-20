@@ -1,12 +1,14 @@
 "use client";
 
 import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
   ListOrdered,
   RefreshCw,
-  AlertTriangle,
-  ChevronDown,
   XCircle,
-  Activity,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
@@ -16,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
   SkeletonRegion,
   AdminPanelHeader,
-  StatCards,
+  StatStrip,
   QueueBodySkeleton,
   StatusPill,
   StatusValue,
@@ -359,18 +361,24 @@ export function QueueStatusManager() {
             </SkeletonRegion>
           ) : (
             <>
-              <StatCards
+              <StatStrip
                 items={[
                   {
                     label: "Pending",
+                    icon: Clock,
+                    tone: "primary",
                     value: data.counts.pending,
                   },
                   {
                     label: "Running",
+                    icon: Activity,
+                    tone: "purple",
                     value: data.counts.running,
                   },
                   {
                     label: `Completed (${data.recentWindowHours}h)`,
+                    icon: CheckCircle2,
+                    tone: "success",
                     value: data.counts.completedLast24h,
                   },
                   {
@@ -378,6 +386,8 @@ export function QueueStatusManager() {
                     // turned a URL away and a target that was down are not
                     // the scanner breaking; they are counted just below.
                     label: `Failed (${data.recentWindowHours}h)`,
+                    icon: XCircle,
+                    tone: "destructive",
                     value: engineFailed,
                   },
                 ]}

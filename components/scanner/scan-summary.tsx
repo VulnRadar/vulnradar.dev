@@ -3,8 +3,15 @@
 import Link from "next/link";
 import {
   Check,
+  Clock,
   Copy,
+  Gauge,
+  Globe,
+  ListChecks,
+  Lock,
   MessageCircle,
+  Percent,
+  Timer,
   ShieldAlert,
   ShieldCheck,
   ShieldX,
@@ -41,7 +48,7 @@ import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import { confidenceLabel, gradeConfidence } from "@/lib/scanner/confidence";
 import { StatIcon, type StatTone } from "@/components/shared/stat-icon";
-import { StatCards, type StatCardItem } from "@/components/shared/stat-cards";
+import { StatStrips, type StatStripItem } from "@/components/shared/stat-strip";
 import { useAuth } from "@/components/providers/auth-provider";
 import { askAiChatAbout } from "@/lib/ai/chat-bridge";
 
@@ -459,12 +466,19 @@ export function ScanSummary({
     info: result.summary.info || 0,
   };
 
-  const cards: StatCardItem[] = [
-    { label: t("findingsLabel"), value: fmt.number(total) ?? String(total) },
+  const cards: StatStripItem[] = [
+    {
+      label: t("findingsLabel"),
+      value: fmt.number(total) ?? String(total),
+      icon: ShieldAlert,
+      tone: total > 0 ? "orange" : "success",
+    },
   ];
   if (result.dangerScore !== undefined) {
     cards.push({
       label: t("riskScore"),
+      icon: Gauge,
+      tone: "primary",
       value: (
         <TierValue
           value={`${result.dangerScore}/10`}
@@ -477,6 +491,8 @@ export function ScanSummary({
   if (result.sslGrade) {
     cards.push({
       label: t("sslGrade"),
+      icon: Lock,
+      tone: "success",
       value: (
         <TierValue
           value={result.sslGrade}
@@ -489,6 +505,8 @@ export function ScanSummary({
   if (result.engineConfidence !== undefined) {
     cards.push({
       label: t("confidence"),
+      icon: Percent,
+      tone: "purple",
       value: fmt.percent(result.engineConfidence / 100) ?? "",
       hint: (
         <ScoreHint hint="engineConfidence" align="end">
@@ -501,17 +519,21 @@ export function ScanSummary({
       ),
     });
   }
-  const facts: StatCardItem[] = [];
+  const facts: StatStripItem[] = [];
   // A clean scan already says how many checks ran, in the verdict's body.
   if (total > 0 && result.checksRun !== undefined && result.checksRun > 0) {
     facts.push({
       label: t("checksRun"),
+      icon: ListChecks,
+      tone: "purple",
       value: fmt.number(result.checksRun) ?? "",
     });
   }
   if (!hideDuration) {
     facts.push({
       label: t("duration"),
+      icon: Timer,
+      tone: "primary",
       value:
         fmt.number(result.duration / 1000, {
           style: "unit",
@@ -525,12 +547,16 @@ export function ScanSummary({
   if (result.scanners) {
     facts.push({
       label: t("scope"),
+      icon: Globe,
+      tone: "primary",
       value: t("scopeCount", { count: result.scanners.length }),
     });
   }
   if (scannedAgo) {
     facts.push({
       label: t("scanned"),
+      icon: Clock,
+      tone: "muted",
       value: (
         <span title={fmt.dateTime(result.scannedAt) ?? undefined}>
           {scannedAgo}
@@ -538,7 +564,9 @@ export function ScanSummary({
       ),
     });
   }
-  const details = facts.length > 0 ? [{ rows: facts }] : undefined;
+  const statGroups = [cards, facts]
+    .filter((items) => items.length > 0)
+    .map((items) => ({ items }));
 
   return (
     <div className="flex flex-col gap-4">
@@ -654,7 +682,7 @@ export function ScanSummary({
           {...tourAnchor("scanReadouts")}
           className="border-t border-border p-4 sm:px-[22px]"
         >
-          <StatCards nested items={cards} details={details} />
+          <StatStrips groups={statGroups} />
           {diff && (
             <div className="mt-3">
               <ScanDiffLine diff={diff} compareScanId={compareScanId} />

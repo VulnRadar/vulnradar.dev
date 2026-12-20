@@ -1,7 +1,7 @@
 // Admin shared components barrel export
 
 export * from "./toast";
-export * from "./stat-cards";
+export * from "./stat-strip";
 export * from "./user-avatar";
 export * from "./action-badge";
 export * from "./skeleton";

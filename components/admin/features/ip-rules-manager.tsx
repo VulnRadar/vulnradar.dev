@@ -1,15 +1,19 @@
 "use client";
 
 import {
-  Plus,
-  Trash2,
-  RefreshCw,
-  Network,
-  Globe,
-  Eye,
+  Activity,
   AlertTriangle,
+  Ban,
+  CheckCircle2,
+  Eye,
+  Globe,
+  ListChecks,
+  Network,
   PauseCircle,
   PlayCircle,
+  Plus,
+  RefreshCw,
+  Trash2,
 } from "lucide-react";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,7 +41,7 @@ import {
   SortableHeader,
   DataTableSkeleton,
   nextSortDirection,
-  StatCards,
+  StatStrip,
   AdminPanelHeader,
   StatusPill,
   type SortDirection,
@@ -609,28 +613,36 @@ export function IPRulesManager() {
           <StatBarSkeleton segments={4} />
         ) : (
           <div data-skeleton-section="stats">
-            <StatCards
+            <StatStrip
               items={[
                 {
                   label: "All Rules",
+                  icon: ListChecks,
+                  tone: "primary",
                   value: rules.length,
                   onClick: () => setTypeFilter("all"),
                   active: typeFilter === "all",
                 },
                 {
                   label: "Block list",
+                  icon: Ban,
+                  tone: "destructive",
                   value: blacklistCount,
                   onClick: () => setTypeFilter("blacklist"),
                   active: typeFilter === "blacklist",
                 },
                 {
                   label: "Allow list",
+                  icon: CheckCircle2,
+                  tone: "success",
                   value: whitelistCount,
                   onClick: () => setTypeFilter("whitelist"),
                   active: typeFilter === "whitelist",
                 },
                 {
                   label: "Total Hits",
+                  icon: Activity,
+                  tone: "purple",
                   value: totalHits,
                 },
               ]}

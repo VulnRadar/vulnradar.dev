@@ -194,8 +194,7 @@ describe("Revenue skeleton matches the loaded page", () => {
   const skeleton = read("components/admin/panel-skeletons.tsx");
 
   it("reserves the five-cell headline strip", () => {
-    // Four cards and one details row, which is how StatCards lays five out.
-    expect(skeleton).toContain("<StatCardsSkeleton cards={4} rows={1} />");
+    expect(skeleton).toContain("<StatStripSkeleton cells={5} />");
     const labels =
       code(`${REVENUE_DIR}/revenue-headline.tsx`).match(/\blabel:/g) ?? [];
     expect(labels).toHaveLength(5);

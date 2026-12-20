@@ -5,8 +5,8 @@
  *
  * Two patterns replace them, both in components/shared: `StatSummary` for
  * numbers that are parts of a whole (a total, a proportional bar, a legend),
- * and `StatCards` for independent counts (foreground numbers on a card grid, no
- * per-number colour). This test flags the two ways the old look comes back:
+ * and `StatStrip` for independent counts (a strip of compact tiles, the number
+ * in the foreground colour and the meaning carried by a small icon square). This test flags the two ways the old look comes back:
  *
  * 1. a call site that passes `textTone` or `iconTone` to a stat component. The
  *    props are gone, so passing one means the author still thinks the number
@@ -114,7 +114,6 @@ function offences(): Record<string, number> {
 
 /** Every file that lays stats out, which must stay a grid and never a line. */
 const STAT_FILES = [
-  "components/shared/stat-cards.tsx",
   "components/shared/stat-summary.tsx",
   "components/assets/assets-stats.tsx",
   "components/history/history-stats.tsx",
@@ -131,13 +130,12 @@ describe("no coloured stat rows", () => {
     expect(src).not.toContain("flex-wrap");
   });
 
-  it("StatCards has no state colour and no icon", () => {
+  it("StatStrip keeps the number in the foreground colour", () => {
     const src = fs.readFileSync(
-      path.join(process.cwd(), "components/shared/stat-cards.tsx"),
+      path.join(process.cwd(), "components/shared/stat-strip.tsx"),
       "utf8",
     );
     expect(colouredBigNumbers(src)).toBe(0);
-    expect(src).not.toContain("lucide-react");
   });
 
   it("has no file past its recorded count, and no new file", () => {

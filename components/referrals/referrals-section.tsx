@@ -2,7 +2,17 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Check, Copy, Share2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Clock,
+  Copy,
+  DollarSign,
+  MousePointerClick,
+  Share2,
+  UserPlus,
+  UserX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   SettingRow,
@@ -12,7 +22,7 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { StatCards } from "@/components/shared/stat-cards";
+import { StatStrip } from "@/components/shared/stat-strip";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { useConfirm } from "@/components/shared/use-confirm";
 import {
@@ -167,22 +177,42 @@ function Results({ data }: { data: ReferralData }) {
   const { stats } = data;
   return (
     <SettingsSection title={t("stats.title")}>
-      <StatCards
-        nested
+      <StatStrip
         items={[
-          { label: t("stats.linkOpens"), value: n(stats.linkOpens) },
-          { label: t("stats.signUps"), value: n(stats.signUps) },
-          { label: t("stats.paid"), value: n(stats.paidConversions) },
+          {
+            label: t("stats.linkOpens"),
+            value: n(stats.linkOpens),
+            icon: MousePointerClick,
+            tone: "primary",
+          },
+          {
+            label: t("stats.signUps"),
+            value: n(stats.signUps),
+            icon: UserPlus,
+            tone: "success",
+          },
+          {
+            label: t("stats.paid"),
+            value: n(stats.paidConversions),
+            icon: DollarSign,
+            tone: "success",
+          },
           {
             label: t("stats.creditEarned"),
+            icon: DollarSign,
+            tone: "purple",
             value: formatCreditAmount(fmt, stats.earnedCents),
           },
           {
             label: t("stats.creditPending"),
+            icon: Clock,
+            tone: "orange",
             value: formatCreditAmount(fmt, stats.pendingCents),
           },
           {
             label: t("stats.notQualified"),
+            icon: UserX,
+            tone: "muted",
             value: (
               <span className="inline-flex items-center justify-end gap-1.5">
                 {n(stats.notQualified)}

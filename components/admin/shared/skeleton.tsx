@@ -1,7 +1,4 @@
-import {
-  MAX_CARDS_PER_ROW,
-  StatCardsSkeleton,
-} from "@/components/shared/stat-cards";
+import { StatStripSkeleton } from "@/components/shared/stat-strip";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { HEALTH_ROW_COUNT } from "@/components/admin/features/health-overview-utils";
 import {
@@ -28,16 +25,21 @@ import {
 export { SkeletonRegion };
 
 /**
- * Skeleton for StatCards: `segments` is the item count the panel passes, so
- * the first four draw as cards and the rest as rows of the details list.
+ * Skeleton for the admin stat strip: `segments` is the tile count the panel
+ * passes, or `groups` the tile count of each strip on a page with several.
  */
-export function StatBarSkeleton({ segments = 5 }: { segments?: number }) {
+export function StatBarSkeleton({
+  segments = 5,
+  groups,
+  headings,
+}: {
+  segments?: number;
+  groups?: number[];
+  headings?: boolean;
+}) {
   return (
     <div data-skeleton-section="stats">
-      <StatCardsSkeleton
-        cards={Math.min(segments, MAX_CARDS_PER_ROW)}
-        rows={Math.max(0, segments - MAX_CARDS_PER_ROW)}
-      />
+      <StatStripSkeleton cells={segments} groups={groups} headings={headings} />
     </div>
   );
 }
@@ -216,7 +218,7 @@ export function RowListSkeleton({
 export function QueueBodySkeleton() {
   return (
     <div className="space-y-4">
-      <StatCardsSkeleton cards={4} />
+      <StatStripSkeleton cells={4} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[0, 1].map((i) => (
           <div

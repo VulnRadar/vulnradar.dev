@@ -1,24 +1,26 @@
 "use client";
 
 import {
-  Shield,
-  RefreshCw,
-  Monitor,
   Activity,
+  Calendar,
+  Check,
   Clock,
-  Globe,
   Dot,
   Eye,
-  User,
+  Globe,
   Key,
-  Calendar,
-  ShieldCheck,
-  Zap,
-  UserPlus,
   Loader2,
-  Check,
-  Trash2,
+  Lock,
   Mail,
+  Monitor,
+  RefreshCw,
+  Shield,
+  ShieldCheck,
+  Trash2,
+  User,
+  UserPlus,
+  UserX,
+  Zap,
 } from "lucide-react";
 import React, { useState, useEffect, useCallback } from "react";
 
@@ -44,7 +46,8 @@ import {
 import {
   UserAvatar,
   ActionBadge,
-  StatCards,
+  StatStrip,
+  StatStripSkeleton,
   EmptyState,
   TableScrollArea,
   SortableHeader,
@@ -54,7 +57,6 @@ import {
   type SortDirection,
 } from "@/components/admin/shared";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 import { TableBones } from "@/components/admin/shared/skeleton-parts";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -1042,37 +1044,47 @@ export function StaffList({
         <div data-skeleton-section="stats">
           {adminsLoading ? (
             <SkeletonRegion label="Loading staff counts">
-              <StatCardsSkeleton cards={4} rows={1} />
+              <StatStripSkeleton cells={5} />
             </SkeletonRegion>
           ) : (
-            <StatCards
+            <StatStrip
               items={[
                 {
                   label: "Total Staff",
+                  icon: Shield,
+                  tone: "primary",
                   value: activeAdmins.length,
                   onClick: () => handleStatusFilter("all"),
                   active: statusFilter === "all",
                 },
                 {
                   label: "Active Now",
+                  icon: Activity,
+                  tone: "success",
                   value: activeNow,
                   onClick: () => handleStatusFilter("active"),
                   active: statusFilter === "active",
                 },
                 {
                   label: "Recently Active",
+                  icon: Clock,
+                  tone: "primary",
                   value: recentlyActive,
                   onClick: () => handleStatusFilter("recent"),
                   active: statusFilter === "recent",
                 },
                 {
                   label: "Offline",
+                  icon: UserX,
+                  tone: "muted",
                   value: offline,
                   onClick: () => handleStatusFilter("offline"),
                   active: statusFilter === "offline",
                 },
                 {
                   label: "2FA Enabled",
+                  icon: Lock,
+                  tone: "success",
                   value: with2FA,
                 },
               ]}

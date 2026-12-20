@@ -1,14 +1,16 @@
 "use client";
 
 import {
-  AlertTriangle,
-  CheckCircle2,
-  RefreshCw,
-  Ban,
   AlertCircle,
+  AlertTriangle,
+  Ban,
+  Bell,
+  CheckCircle2,
   Clock,
-  ShieldAlert,
+  Info,
   Loader2,
+  RefreshCw,
+  ShieldAlert,
 } from "lucide-react";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Card } from "@/components/ui/card";
@@ -19,7 +21,7 @@ import { SaveConfirmationModal } from "@/components/shared/save-confirmation-mod
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
   SkeletonRegion,
-  StatCards,
+  StatStrip,
   EmptyState,
   RowListSkeleton,
   AdminPanelHeader,
@@ -79,7 +81,7 @@ const severityConfig = {
     icon: AlertCircle,
     color: "text-[hsl(var(--severity-low))]",
     bgColor: "bg-[hsl(var(--severity-low))]/10",
-    borderColor: "border-[hsl(var(--severity-low))]/20",
+    borderColor: "border-l-[hsl(var(--severity-low))]/20",
     badge:
       "bg-[hsl(var(--severity-low))]/10 text-[hsl(var(--severity-low))] border-[hsl(var(--severity-low))]/20",
   },
@@ -87,7 +89,7 @@ const severityConfig = {
     icon: AlertTriangle,
     color: "text-[hsl(var(--severity-medium))]",
     bgColor: "bg-[hsl(var(--severity-medium))]/10",
-    borderColor: "border-[hsl(var(--severity-medium))]/20",
+    borderColor: "border-l-[hsl(var(--severity-medium))]/20",
     badge:
       "bg-[hsl(var(--severity-medium))]/10 text-[hsl(var(--severity-medium))] border-[hsl(var(--severity-medium))]/20",
   },
@@ -95,7 +97,7 @@ const severityConfig = {
     icon: AlertTriangle,
     color: "text-[hsl(var(--severity-high))]",
     bgColor: "bg-[hsl(var(--severity-high))]/10",
-    borderColor: "border-[hsl(var(--severity-high))]/20",
+    borderColor: "border-l-[hsl(var(--severity-high))]/20",
     badge:
       "bg-[hsl(var(--severity-high))]/10 text-[hsl(var(--severity-high))] border-[hsl(var(--severity-high))]/20",
   },
@@ -103,7 +105,7 @@ const severityConfig = {
     icon: AlertTriangle,
     color: "text-destructive",
     bgColor: "bg-destructive/10",
-    borderColor: "border-destructive/20",
+    borderColor: "border-l-destructive/20",
     badge: "bg-destructive/10 text-destructive border-destructive/20",
   },
 };
@@ -357,37 +359,47 @@ export function SecurityAlertsManager() {
 
       {/* Severity stats, doubling as the severity filter */}
       <div data-skeleton-section="stats">
-        <StatCards
+        <StatStrip
           className="mb-4"
           items={[
             {
               // Every unresolved alert, from the server's count: the list itself
               // is one page, narrowed by the severity filter.
               label: "All Alerts",
+              icon: Bell,
+              tone: "primary",
               value: unresolvedTotal,
               onClick: () => setSelectedSeverity("all"),
               active: selectedSeverity === "all",
             },
             {
               label: "Critical",
+              icon: ShieldAlert,
+              tone: "destructive",
               value: severityStats.critical,
               onClick: () => setSelectedSeverity("critical"),
               active: selectedSeverity === "critical",
             },
             {
               label: "High",
+              icon: AlertTriangle,
+              tone: "severity-high",
               value: severityStats.high,
               onClick: () => setSelectedSeverity("high"),
               active: selectedSeverity === "high",
             },
             {
               label: "Medium",
+              icon: AlertCircle,
+              tone: "severity-medium",
               value: severityStats.medium,
               onClick: () => setSelectedSeverity("medium"),
               active: selectedSeverity === "medium",
             },
             {
               label: "Low",
+              icon: Info,
+              tone: "severity-low",
               value: severityStats.low,
               onClick: () => setSelectedSeverity("low"),
               active: selectedSeverity === "low",
@@ -438,7 +450,7 @@ export function SecurityAlertsManager() {
         />
 
         {/* Alerts List */}
-        <div className="divide-y divide-border/40">
+        <div className="divide-y divide-border/50">
           {loading && alerts.length === 0 ? (
             // Alert rows, not table rows: an icon tile, a title and two lines
             // of detail. The container above already draws the dividers.
@@ -495,7 +507,7 @@ export function SecurityAlertsManager() {
                   key={alert.id}
                   className={cn(
                     // The left rail is what makes severity readable down the
-                    // column: severityConfig has always carried a borderColor
+                    // column, and only the left edge is coloured so the hairlines between rows stay neutral: severityConfig has always carried a borderColor
                     // and nothing rendered it, so the only severity cue was a
                     // 10px badge you had to read row by row.
                     "p-4 sm:p-5 border-l-2 hover:bg-muted/50 transition-colors group",

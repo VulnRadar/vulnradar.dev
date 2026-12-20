@@ -320,18 +320,20 @@ describe("a label the developer wrote is never truncated", () => {
 });
 
 /**
- * Stat cards give their captions room: two columns on a phone, never a
- * wrapping line, and the label is our own known caption so it is not clipped.
+ * Stat tiles give their captions room: two to a row on a phone, and the label
+ * is our own known caption so it is never clipped (only the number, which can
+ * be user data such as a formatted amount, truncates).
  */
-describe("stat cards give their captions room", () => {
-  it("is two columns on a phone and never a flex-wrap line", () => {
-    const src = code("components/shared/stat-cards.tsx");
-    expect(src).toContain("grid-cols-2");
-    expect(src).not.toContain("flex-wrap");
+describe("stat tiles give their captions room", () => {
+  it("is two tiles to a row on a phone", () => {
+    const src = code("components/shared/stat-strip.tsx");
+    expect(src).toContain("basis-[calc(50%-1px)]");
   });
 
   it("the caption is not truncated", () => {
-    expect(code("components/shared/stat-cards.tsx")).not.toContain("truncate");
+    const src = code("components/shared/stat-strip.tsx");
+    const caption = src.slice(src.indexOf("uppercase tracking-wider"));
+    expect(caption.slice(0, 60)).not.toContain("truncate");
   });
 });
 

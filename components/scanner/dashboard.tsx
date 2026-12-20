@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { AlertTriangle, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  AlertTriangle,
+  Globe,
+  History,
+  TrendingDown,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
@@ -22,7 +29,7 @@ import { GettingStarted } from "@/components/dashboard/getting-started";
 import { TrialEndingNotice } from "@/components/dashboard/trial-ending-notice";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
-import { StatCards, StatCardsSkeleton } from "@/components/shared/stat-cards";
+import { StatStrip, StatStripSkeleton } from "@/components/shared/stat-strip";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import {
   Tooltip,
@@ -174,7 +181,7 @@ export function DashboardPanelsSkeleton() {
           <SkeletonBlock className="h-6 w-20" />
           <SkeletonBlock className="h-4 w-16" />
         </div>
-        <StatCardsSkeleton cards={4} sub nested className="p-4" />
+        <StatStripSkeleton cells={4} subLine className="p-4" />
       </section>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-4">
@@ -415,12 +422,13 @@ export function Dashboard() {
             {t("allHistory")}
           </a>
         </div>
-        <StatCards
-          nested
+        <StatStrip
           className="p-4"
           items={[
             {
               label: t("scansRun"),
+              icon: History,
+              tone: "purple",
               value: data.totalScans,
               sub:
                 activity.length > 0
@@ -433,18 +441,24 @@ export function Dashboard() {
             },
             {
               label: t("hostsCovered"),
+              icon: Globe,
+              tone: "primary",
               value: data.uniqueSites,
               sub: t("subDistinctAddresses"),
               href: ROUTES.ASSETS,
             },
             {
               label: t("criticalAndHigh"),
+              icon: AlertTriangle,
+              tone: "destructive",
               value: highPlusCritical,
               sub: t("subLatestPerHost"),
               href: `${ROUTES.HISTORY}?severity=high`,
             },
             {
               label: t("startedFromApi"),
+              icon: Zap,
+              tone: "orange",
               value: apiCount,
               sub: t("subApiShare", { api: apiCount, total: data.totalScans }),
               href: FEATURES.API_KEYS

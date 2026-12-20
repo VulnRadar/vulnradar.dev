@@ -1,20 +1,21 @@
 "use client";
 
 import {
-  Mail,
-  Send,
-  Eye,
-  Trash2,
-  RefreshCw,
-  Loader2,
-  MailCheck,
+  AlertTriangle,
   BookmarkPlus,
-  FileEdit,
   CheckCircle2,
   Clock,
-  Users,
+  Eye,
+  FileEdit,
+  FileText,
+  Loader2,
+  Mail,
+  MailCheck,
   MailOpen,
-  AlertTriangle,
+  RefreshCw,
+  Send,
+  Trash2,
+  Users,
 } from "lucide-react";
 import { useState, useEffect, useId, useCallback } from "react";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ import {
   AdminPanelHeader,
   EmptyState,
   RowListSkeleton,
-  StatCards,
+  StatStrip,
   StatusPill,
   Toast,
   generateEmailPreviewHtml,
@@ -724,22 +725,28 @@ export function MassEmailManager() {
     <div className="space-y-4">
       {/* Stats */}
       <div data-skeleton-section="stats">
-        <StatCards
+        <StatStrip
           items={[
             {
               label: "Total Broadcasts",
+              icon: Mail,
+              tone: "primary",
               value: messages.length,
               onClick: () => setHistoryFilter("all"),
               active: historyFilter === "all",
             },
             {
               label: "Drafts",
+              icon: FileText,
+              tone: "orange",
               value: drafts.length,
               onClick: () => setHistoryFilter("draft"),
               active: historyFilter === "draft",
             },
             {
               label: "Sent",
+              icon: Send,
+              tone: "success",
               value: sent.length,
               onClick: () => setHistoryFilter("sent"),
               active: historyFilter === "sent",

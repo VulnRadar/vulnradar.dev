@@ -58,14 +58,14 @@ const STAT_CARD_SKELETONS = [
 ];
 
 describe("stat-card placeholders come from the cards themselves", () => {
-  it.each(STAT_CARD_SKELETONS)("%s imports StatCardsSkeleton", (rel) => {
-    expect(code(rel)).toContain("StatCardsSkeleton");
+  it.each(STAT_CARD_SKELETONS)("%s imports a StatStrip skeleton", (rel) => {
+    expect(code(rel)).toMatch(/StatStripSkeleton/);
   });
 
-  it("StatCardsSkeleton lives beside StatCards", () => {
-    const src = code("components/shared/stat-cards.tsx");
-    expect(src).toContain("export function StatCards(");
-    expect(src).toContain("export function StatCardsSkeleton");
+  it("StatStripSkeleton lives beside StatStrip", () => {
+    const src = code("components/shared/stat-strip.tsx");
+    expect(src).toContain("export function StatStrip(");
+    expect(src).toContain("export function StatStripSkeleton");
   });
 });
 
@@ -232,14 +232,23 @@ describe("every admin section reserves the shape it arrives in", () => {
     expect(FILES.size).toBe(VALID_TABS.length);
   });
 
-  /** Cells in each `<StatCards items={[...]} />` the panel renders, in order. */
+  /** Cells in each strip the panel renders, in order: every
+   *  `<StatStrip items={[...]} />`, or every `items: [...]` group a panel
+   *  hands to `<StatStrips>`. */
   function realStripCells(src: string): number[] {
     const out: number[] = [];
-    for (const m of src.matchAll(/<StatCards\b/g)) {
-      const from = src.indexOf("items={[", m.index);
+    const starts = /<StatStrip\b|\bitems: \[/g;
+    for (const m of src.matchAll(starts)) {
+      const from = m[0].startsWith("<")
+        ? src.indexOf("items={[", m.index)
+        : m.index;
       if (from === -1) continue;
       let depth = 0;
-      let i = from + "items={".length;
+      let i =
+        from +
+        (src[from] === "i" && src[from + 5] === "="
+          ? "items={".length
+          : "items: ".length);
       for (; i < src.length; i++) {
         if (src[i] === "[") depth++;
         else if (src[i] === "]" && --depth === 0) break;

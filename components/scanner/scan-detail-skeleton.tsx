@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { StatCardsSkeleton } from "@/components/shared/stat-cards";
+import { StatStripSkeleton } from "@/components/shared/stat-strip";
 
 /** One grey block of the loading picture. */
 function Bone({ className }: { className: string }) {
@@ -45,7 +45,7 @@ export function ScanDetailBlocks() {
           </div>
         </div>
         <div className="border-t border-border p-4 sm:px-[22px]">
-          <StatCardsSkeleton nested rows={3} />
+          <StatStripSkeleton groups={[3, 3]} />
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { StatCardsSkeleton } from "@/components/shared/stat-cards";
+import { StatStripSkeleton } from "@/components/shared/stat-strip";
 import {
   CardBones,
   FactGridBones,
@@ -98,7 +98,7 @@ export function NotificationsSkeleton() {
     <SkeletonRegion label="Loading notifications">
       <div className="space-y-4">
         <div data-skeleton-section="stats">
-          <StatCardsSkeleton cards={4} />
+          <StatStripSkeleton cells={4} />
         </div>
         <CardBones section="list">
           <PanelHeaderBones actionWidth={176} />
@@ -172,7 +172,7 @@ function RevenueBones() {
   return (
     <div className="space-y-4">
       <div data-skeleton-section="headline" className="space-y-2">
-        <StatCardsSkeleton cards={4} rows={1} />
+        <StatStripSkeleton cells={5} />
         <SkeletonBlock width="55%" height={16} />
       </div>
       <RevenuePanelBones section="attention">
@@ -200,8 +200,7 @@ function RevenueBones() {
 
 /**
  * The seven regions the loaded Revenue page stacks under its heading, in
- * order: the headline cards (four and a details row, as StatCards lays five
- * figures out), what needs attention, the 160px chart, the payments and
+ * order: the headline strip (five tiles), what needs attention, the 160px chart, the payments and
  * renewals lists, the plan mix and the collapsed AI usage band.
  */
 export function RevenueSkeleton() {

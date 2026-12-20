@@ -274,75 +274,71 @@ describe("the verdict strip", () => {
     expect(out).toContain("Scanned");
   });
 
-  describe("as stat cards", () => {
-    const cardLabels = (out: string) =>
+  describe("as stat tiles", () => {
+    const tileLabels = (out: string) =>
       [
         ...out.matchAll(
-          /<span class="mt-1 block text-xs text-muted-foreground">([^<]+)<\/span>/g,
+          /<span class="text-\[11px\] font-medium uppercase tracking-wider text-muted-foreground">([^<]+)<\/span>/g,
         ),
       ].map((m) => m[1]);
-    const detailLabels = (out: string) =>
-      [...out.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]);
 
-    it("makes Findings, Risk score, SSL grade and Confidence the four cards", async () => {
+    it("makes Findings, Risk score, SSL grade and Confidence the first strip, then the facts", async () => {
       const out = await html("en", { result: full() });
-      expect(cardLabels(out)).toEqual([
+      expect(tileLabels(out)).toEqual([
         "Findings",
         "Risk score",
         "SSL grade",
         "Confidence",
+        "Checks run",
+        "Duration",
+        "Scanned",
       ]);
-      expect(out).toContain("grid-cols-2 sm:grid-cols-4");
-    });
-
-    it("puts checks run, duration and when it ran in the details list, not in a wrapping line", async () => {
-      const out = await html("en", { result: full() });
-      expect(detailLabels(out)).toEqual(["Checks run", "Duration", "Scanned"]);
+      expect(out).not.toContain("<dl");
       expect(out).not.toContain("flex-wrap items-center gap-x-5");
     });
 
-    it("adds the scope to the details only for a narrowed scan", async () => {
+    it("adds the scope only for a narrowed scan", async () => {
       const narrowed = await html("en", {
         result: { ...full(), scanners: ["ssl", "headers"] },
       });
-      expect(detailLabels(narrowed)).toEqual([
+      expect(tileLabels(narrowed)).toEqual([
+        "Findings",
+        "Risk score",
+        "SSL grade",
+        "Confidence",
         "Checks run",
         "Duration",
         "Scope",
         "Scanned",
       ]);
       expect(narrowed).toContain("2 categories");
-      expect(detailLabels(await html("en", { result: full() }))).not.toContain(
+      expect(tileLabels(await html("en", { result: full() }))).not.toContain(
         "Scope",
       );
     });
 
-    it("drops a card the scan has no number for, and the duration on the host report", async () => {
+    it("drops a tile the scan has no number for, and the duration on the host report", async () => {
       const out = await html("en", {
         result: result({ checksRun: 120 }),
         hideDuration: true,
       });
-      expect(cardLabels(out)).toEqual(["Findings"]);
       // A clean scan says how many checks ran in the verdict's body already.
-      expect(detailLabels(out)).toEqual(["Scanned"]);
+      expect(tileLabels(out)).toEqual(["Findings", "Scanned"]);
     });
 
-    it("pins each card's (i) to its top-right corner, beside the card", async () => {
+    it("puts each (i) at the right edge of its tile", async () => {
       const out = await html("en", { result: full() });
-      const corners = out.split(
-        'class="absolute right-2 top-2 flex flex-col items-end"',
-      );
-      expect(corners).toHaveLength(4);
-      expect(corners[1]).toMatch(
+      const hints = out.split('class="ml-auto shrink-0 self-start"');
+      expect(hints).toHaveLength(4);
+      expect(hints[1]).toMatch(
         /^[^]*?aria-label="What does the risk score mean\?"/,
       );
-      expect(corners[2]).toMatch(
+      expect(hints[2]).toMatch(
         /^[^]*?aria-label="What does the SSL grade mean\?"/,
       );
-      expect(corners[3]).toMatch(
+      expect(hints[3]).toMatch(
         /^[^]*?aria-label="What does engine confidence mean\?"/,
       );
-      expect(out).toContain("relative min-w-0");
     });
 
     it("keeps the tier colour on a dot and the number in the foreground colour", async () => {
@@ -352,9 +348,7 @@ describe("the verdict strip", () => {
         "rounded-full bg-current text-[hsl(var(--severity-critical))]",
       );
       expect(out).toContain("rounded-full bg-current text-destructive");
-      expect(out).toContain(
-        "text-2xl font-semibold tabular-nums text-foreground",
-      );
+      expect(out).toContain("font-bold leading-5 tabular-nums text-foreground");
     });
   });
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { StatCards } from "@/components/shared/stat-cards";
+import { CheckCircle2, GitBranch, ScanSearch, ShieldAlert } from "lucide-react";
+import { StatStrip } from "@/components/shared/stat-strip";
 import type { GithubRepo, RepoScanSummary } from "./types";
 
 /**
@@ -38,18 +39,24 @@ export function ReposStats({
   );
 
   return (
-    <StatCards
+    <StatStrip
       items={[
         {
           value: repos.length,
+          icon: GitBranch,
+          tone: "primary",
           label: repos.length === 1 ? t("statRepo") : t("statRepos"),
         },
         {
           value: scanned,
+          icon: ScanSearch,
+          tone: "purple",
           label: t("statScanned"),
         },
         {
           value: clean,
+          icon: CheckCircle2,
+          tone: "success",
           label: t("statClean"),
         },
         {
@@ -57,6 +64,8 @@ export function ReposStats({
           // rescanning a repo replaces its contribution rather than adding to
           // it. That is the number the rows below add up to.
           value: findings,
+          icon: ShieldAlert,
+          tone: "orange",
           label: t("statFindings"),
         },
       ]}

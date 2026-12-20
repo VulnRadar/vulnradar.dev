@@ -1,16 +1,18 @@
 "use client";
 
 import {
-  Trash2,
-  RefreshCw,
-  Globe,
-  Network,
-  Loader2,
   AlertTriangle,
-  Search,
+  Ban,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Globe,
+  Loader2,
+  Network,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Trash2,
 } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,7 +37,7 @@ import {
   EmptyState,
   TableScrollArea,
   RowListSkeleton,
-  StatCards,
+  StatStrip,
   Toast,
   AdminPanelHeader,
   StatBarSkeleton,
@@ -580,10 +582,12 @@ export function BlockedDataManager() {
           <StatBarSkeleton segments={3} />
         ) : (
           <div data-skeleton-section="stats">
-            <StatCards
+            <StatStrip
               items={[
                 {
                   label: "Blocked Rules",
+                  icon: Ban,
+                  tone: "primary",
                   value: blockedRules.length,
                 },
                 {
@@ -593,10 +597,14 @@ export function BlockedDataManager() {
                   // says what the number is instead of implying a platform-wide
                   // total the client does not have.
                   label: "Scans Found So Far",
+                  icon: Search,
+                  tone: "purple",
                   value: totalScansFound,
                 },
                 {
                   label: "Block Attempts",
+                  icon: ShieldAlert,
+                  tone: "orange",
                   value: blockedRules.reduce((sum, r) => sum + r.hit_count, 0),
                 },
               ]}

@@ -1,13 +1,15 @@
 "use client";
 
 import {
-  MessageCircle,
-  UserX,
-  Search,
-  RefreshCw,
-  ArrowUpRight,
-  ThumbsDown,
   AlertTriangle,
+  ArrowUpRight,
+  MessageCircle,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  ThumbsDown,
+  User,
+  UserX,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -30,7 +32,7 @@ import {
   AdminPanelHeader,
   DataTableSkeleton,
   EmptyState,
-  StatCards,
+  StatStrip,
   StatBarSkeleton,
   SortableHeader,
   StatusPill,
@@ -262,7 +264,7 @@ export function AIChatsManager() {
         <StatBarSkeleton segments={6} />
       ) : (
         <div data-skeleton-section="stats">
-          <StatCards
+          <StatStrip
             items={[
               // Signed-in vs guest is an identity split, not a verdict, so
               // these carry chart hues rather than the ok/warn palette. "All
@@ -270,12 +272,16 @@ export function AIChatsManager() {
               // stored conversations was good news.
               {
                 label: "All",
+                icon: MessageCircle,
+                tone: "primary",
                 value: signals.allConversations,
                 onClick: () => chooseIdentity("all"),
                 active: identityFilter === "all",
               },
               {
                 label: "Signed-in",
+                icon: User,
+                tone: "purple",
                 value: signals.signedInConversations,
                 onClick: () => chooseIdentity("signed-in"),
                 active: identityFilter === "signed-in",
@@ -289,6 +295,8 @@ export function AIChatsManager() {
               // replies read as 4 on a tile that opened one row.
               {
                 label: "Rated unhelpful (7 days)",
+                icon: ThumbsDown,
+                tone: "orange",
                 value:
                   signals.unhelpfulConversationsLast7Days ??
                   signals.unhelpfulLast7Days,
@@ -297,6 +305,8 @@ export function AIChatsManager() {
               },
               {
                 label: "With a failed reply (7 days)",
+                icon: AlertTriangle,
+                tone: "destructive",
                 value:
                   signals.erroredConversationsLast7Days ??
                   signals.errorsLast7Days,
@@ -305,12 +315,16 @@ export function AIChatsManager() {
               },
               {
                 label: "Guests",
+                icon: UserX,
+                tone: "muted",
                 value: signals.allConversations - signals.signedInConversations,
                 onClick: () => chooseIdentity("guest"),
                 active: identityFilter === "guest",
               },
               {
                 label: "Messages (this page)",
+                icon: MessageSquare,
+                tone: "primary",
                 value: messageCountOnPage,
               },
             ]}

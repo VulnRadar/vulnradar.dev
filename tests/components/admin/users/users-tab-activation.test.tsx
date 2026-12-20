@@ -60,16 +60,16 @@ function render(a: Partial<typeof activation> = {}) {
   );
 }
 
-/** The count printed in the details row for `label`, with its share as "30 (75%)". */
+/** The count printed on the tile for `label`, with its share as "30 (75%)". */
 function valueOf(html: string, label: string): string | undefined {
-  const row = new RegExp(
-    `<dt[^>]*>${label}</dt><dd[^>]*>([^<]*)(?:<span[^>]*>([^<]*)</span>)?</dd>`,
+  const tile = new RegExp(
+    `>([^<]*)(?:<span[^>]*>([^<]*)</span>)?</span><span[^>]*>${label}</span>`,
   ).exec(html);
-  if (!row) return undefined;
-  return row[2] ? `${row[1]} (${row[2]})` : row[1];
+  if (!tile) return undefined;
+  return tile[2] ? `${tile[1]} (${tile[2]})` : tile[1];
 }
 
-describe("Users tab details card", () => {
+describe("Users tab stat strips", () => {
   it("renders every number with its label", () => {
     const html = render();
     expect(valueOf(html, "Signed up")).toBe("40");
@@ -98,24 +98,26 @@ describe("Users tab details card", () => {
     expect(html).not.toContain("NaN");
   });
 
-  it("groups the rows under three headings, not a line of numbers", () => {
+  it("groups the tiles in headed strips, with no details list", () => {
     const html = render();
     for (const h of [
-      "Accounts and usage",
+      "Accounts",
+      "Usage",
       "Signups in the last 30 days",
       "Lifecycle emails",
     ])
       expect(html).toContain(h);
-    expect((html.match(/<dl/g) ?? []).length).toBe(3);
+    expect(html).not.toContain("<dl");
   });
 
-  it("leads with four headline cards", () => {
+  it("opens with the accounts tiles, Disabled and Google-only among them", () => {
     const html = render();
     for (const l of [
       "Total users",
-      "Scans in the last 24h",
-      "New users in 7 days",
+      "Scans (24h)",
+      "New users (7d)",
       "Disabled",
+      "Google-only left",
     ])
       expect(html).toContain(`>${l}</span>`);
   });

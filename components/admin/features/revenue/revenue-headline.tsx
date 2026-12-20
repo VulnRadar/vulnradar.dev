@@ -1,6 +1,13 @@
 "use client";
 
-import { StatCards } from "@/components/admin/shared";
+import {
+  AlertTriangle,
+  DollarSign,
+  TrendingDown,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import { StatStrip } from "@/components/admin/shared";
 import { InfoHint } from "@/components/shared/info-hint";
 import { pluralize } from "@/lib/ui/plural";
 import {
@@ -25,28 +32,38 @@ export function RevenueHeadline({ data }: { data: RevenueOverview }) {
 
   return (
     <div data-skeleton-section="headline" className="space-y-2">
-      <StatCards
+      <StatStrip
         items={[
           {
             label: "MRR",
+            icon: DollarSign,
+            tone: "success",
             value: formatMoney(mrr.cents, currency),
           },
           {
             label: "Subscribers",
+            icon: Users,
+            tone: "primary",
             value: mrr.subscribers,
           },
           {
             label: "At risk",
+            icon: AlertTriangle,
+            tone: "orange",
             value: `${formatMoney(mrr.atRiskCents, currency)} (${formatCount(mrr.pastDue)})`,
           },
           {
             label: "Net, 30 days",
+            icon: TrendingUp,
+            tone: "primary",
             value: payments
               ? formatMoney(payments.last30d.netCents, currency)
               : "Unavailable",
           },
           {
             label: "Leaving",
+            icon: TrendingDown,
+            tone: "destructive",
             value: `${formatMoney(mrr.leavingCents, currency)} (${formatCount(mrr.canceling)})`,
           },
         ]}

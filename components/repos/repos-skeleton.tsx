@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { StatCardsSkeleton } from "@/components/shared/stat-cards";
+import { StatStripSkeleton } from "@/components/shared/stat-strip";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 const ROW_COUNT = 5;
@@ -40,7 +40,7 @@ export function ReposDataSkeleton() {
           </section>
           {/* The page opens with the same four-cell strip /history does. Left out
           here, the whole list jumped down ~74px the moment the repos landed. */}
-          <StatCardsSkeleton cards={4} />
+          <StatStripSkeleton cells={4} />
 
           {/* The search field only. It is unconditional on the loaded page, so it
           is the one control here that is always right.

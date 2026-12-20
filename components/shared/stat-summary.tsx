@@ -14,7 +14,7 @@ import { SkeletonBlock } from "@/components/shared/skeleton";
  * numbers, was called horrible twice by the owner. The colour is still here,
  * but on a 6px bar and an 8px dot, where it says which part is which, and the
  * numbers stay in the foreground colour where they can be read. Numbers that
- * have nothing to do with each other do not belong here: use `StatCards`.
+ * have nothing to do with each other do not belong here: use `StatStrip`.
  *
  * `layout="summary"` is the page-opening block: total text, bar and legend.
  * `layout="strip"` is the severity strip of the result cards: no total, the

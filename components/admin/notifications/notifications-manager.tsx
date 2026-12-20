@@ -1,23 +1,25 @@
 "use client";
 
 import {
-  Bell,
-  Plus,
-  Pencil,
-  Trash2,
-  Loader2,
   AlertTriangle,
-  Info,
+  Bell,
   CheckCircle,
-  XCircle,
+  CheckCircle2,
+  Clock,
   ExternalLink,
-  Megaphone,
   Eye,
   EyeOff,
-  Clock,
-  Users,
+  Info,
   Layers,
+  Loader2,
+  Megaphone,
+  PauseCircle,
+  Pencil,
+  Plus,
   RefreshCw,
+  Trash2,
+  Users,
+  XCircle,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +41,7 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   AdminPanelHeader,
-  StatCards,
+  StatStrip,
   StatusPill,
 } from "@/components/admin/shared";
 import { NotificationsSkeleton } from "@/components/admin/panel-skeletons";
@@ -494,11 +496,18 @@ export function NotificationsManager() {
 
       {/* Stats */}
       <div data-skeleton-section="stats">
-        <StatCards
+        <StatStrip
           items={[
-            { label: "Total", value: stats.total },
+            {
+              label: "Total",
+              icon: Bell,
+              tone: "primary",
+              value: stats.total,
+            },
             {
               label: "Active",
+              icon: CheckCircle2,
+              tone: "success",
               value: stats.active,
               onClick: () =>
                 setStatusFilter(statusFilter === "active" ? "all" : "active"),
@@ -506,6 +515,8 @@ export function NotificationsManager() {
             },
             {
               label: "Inactive",
+              icon: PauseCircle,
+              tone: "muted",
               value: stats.inactive,
               onClick: () =>
                 setStatusFilter(
@@ -515,6 +526,8 @@ export function NotificationsManager() {
             },
             {
               label: "Expiring Soon",
+              icon: Clock,
+              tone: "orange",
               value: stats.expiring,
               onClick: () =>
                 setStatusFilter(

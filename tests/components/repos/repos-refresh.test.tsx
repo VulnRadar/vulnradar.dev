@@ -126,7 +126,7 @@ describe("the repos surfaces", () => {
 
   it("draws the stat line with the shared cards and no per-number colour", () => {
     const stats = read("components/repos/repos-stats.tsx");
-    expect(stats).toContain("StatCards");
+    expect(stats).toContain("StatStrip");
     expect(stats).not.toMatch(/text-\[hsl\(var\(--(severity|success|warning)/);
     expect(stats).not.toMatch(/textTone|iconTone/);
   });
