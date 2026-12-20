@@ -85,6 +85,7 @@ import { canonicalPageUrl } from "./page-url";
 import type { ScanSessionBinding, ScanAuthReport } from "./auth/types";
 import { redactSensitiveResponseHeaders } from "./response-headers";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
+import { versionCheckFindings } from "@/lib/check-research/scan-pass";
 import { applyAdaptiveConfidence } from "./adaptive-confidence";
 import { snapshotCheckOverrides } from "./check-overrides";
 import { attachCvssScores } from "./cvss";
@@ -1098,6 +1099,19 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       }
     } catch {
       /* never: correlateSoftwareCves swallows its own errors */
+    }
+
+    // Version checks, built in and this server's own, over the merged
+    // inventory, before the exploit-intel pass, as in execute-scan.ts.
+    for (const f of await versionCheckFindings(
+      softwareInventory?.inventory.items,
+      allFindings,
+      normalizedMainUrl,
+    )) {
+      if (!seenIds.has(f.id)) {
+        seenIds.add(f.id);
+        allFindings.push(f);
+      }
     }
 
     allFindings.sort(

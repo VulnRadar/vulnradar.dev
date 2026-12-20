@@ -104,6 +104,7 @@ import { redactSensitiveResponseHeaders } from "./response-headers";
 import { checkSourceMapSourcesExposed } from "./checks/content";
 import { getCheckDef, buildVulnerabilityFromEvidence } from "./registry";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
+import { versionCheckFindings } from "@/lib/check-research/scan-pass";
 import {
   applyAdaptiveConfidence,
   withCurrentEvidence,
@@ -1048,6 +1049,17 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       ...riskyPortFindings,
       ...(softwareInventory?.findings ?? []),
     ]);
+
+    // Version checks, built in and this server's own, over the inventory just
+    // settled: after its findings so a CVE they name is not reported twice,
+    // before the exploit-intel pass so an instance finding is annotated too.
+    findings.push(
+      ...(await versionCheckFindings(
+        softwareInventory?.inventory.items,
+        findings,
+        normalizedUrl,
+      )),
+    );
 
     // Worst first. SEVERITY_PRIORITY counts UP with severity, so this
     // comparator subtracts b from a, unlike the local table it replaced
