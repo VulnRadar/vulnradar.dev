@@ -250,9 +250,6 @@ export async function runInstanceCheckBootPass(
     }
     if (counts.upgraded + counts.needsReview + counts.superseded > 0) {
       invalidateInstanceChecksCache();
-      console.log(
-        `[${APP_NAME}] Instance checks: ${counts.upgraded} upgraded, ${counts.needsReview} set aside for review, ${counts.superseded} superseded by this release.`,
-      );
     }
   } catch (err) {
     logError("scan", "The instance check boot pass failed (non-fatal)", err);
