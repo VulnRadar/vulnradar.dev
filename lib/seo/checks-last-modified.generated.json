@@ -32,79 +32,79 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "7d39f6e92aabd28f",
+    "hash": "b72848a04f2fb0c3",
     "lastModified": "2026-12-20"
   },
   "/checks/category/active-probes": {
-    "hash": "0047ba94eacbe972",
+    "hash": "5a7e6af26c236f7e",
     "lastModified": "2026-12-20"
   },
   "/checks/category/api": {
-    "hash": "c1857973e0037a57",
+    "hash": "4343a9d048204a4b",
     "lastModified": "2026-12-20"
   },
   "/checks/category/client-side": {
-    "hash": "9405a64c483e491b",
+    "hash": "bbb217dd9fce76d1",
     "lastModified": "2026-12-20"
   },
   "/checks/category/code": {
-    "hash": "30abeda5a2647f38",
+    "hash": "722878e5fb2a50dd",
     "lastModified": "2026-12-20"
   },
   "/checks/category/configuration": {
-    "hash": "46f8351b053ff303",
+    "hash": "e8e15eb3040bd7a7",
     "lastModified": "2026-12-20"
   },
   "/checks/category/content": {
-    "hash": "2b7f64b5ddf48a0d",
+    "hash": "9cf6618c2b89f5db",
     "lastModified": "2026-12-20"
   },
   "/checks/category/cookies": {
-    "hash": "09826e88442f312a",
+    "hash": "d1ea45f2f65b9377",
     "lastModified": "2026-12-20"
   },
   "/checks/category/dns": {
-    "hash": "a72ddd7c6982fefe",
+    "hash": "c1dd8b9ed18d7409",
     "lastModified": "2026-12-20"
   },
   "/checks/category/email": {
-    "hash": "61e4b675ddedc6e3",
+    "hash": "9aaa223086d1dd1a",
     "lastModified": "2026-12-20"
   },
   "/checks/category/headers": {
-    "hash": "c3d04eca8ea4636d",
+    "hash": "be2fa8c50ac1b225",
     "lastModified": "2026-12-20"
   },
   "/checks/category/host-validation": {
-    "hash": "32fe635a73bc4869",
+    "hash": "a4a87c7b88381079",
     "lastModified": "2026-12-20"
   },
   "/checks/category/information-disclosure": {
-    "hash": "1ba8e526154ec234",
+    "hash": "08e2f67986ea8e95",
     "lastModified": "2026-12-20"
   },
   "/checks/category/reputation": {
-    "hash": "f4cb348420e98895",
+    "hash": "332009b658ee58a0",
     "lastModified": "2026-12-20"
   },
   "/checks/category/secrets-extended": {
-    "hash": "9943a1d5f14d94cf",
+    "hash": "8849e402e9952cd0",
     "lastModified": "2026-12-20"
   },
   "/checks/category/ssl": {
-    "hash": "99a535d49cd3a71c",
+    "hash": "db198ea77d823846",
     "lastModified": "2026-12-20"
   },
   "/checks/category/supply-chain": {
-    "hash": "b6e9d15e0d393f68",
+    "hash": "081c3f422b780bbb",
     "lastModified": "2026-12-20"
   },
   "/checks/category/tls": {
-    "hash": "4a9e58304880d085",
+    "hash": "536f92d4bdc0feb8",
     "lastModified": "2026-12-20"
   },
   "/checks/category/vibe-code": {
-    "hash": "b59445c16d246ed0",
+    "hash": "04804a04a6e5eb19",
     "lastModified": "2026-12-20"
   },
   "access-control-allow-headers-wildcard": {
@@ -2420,11 +2420,11 @@
     "lastModified": "2026-12-19"
   },
   "js-runtime-angular-dev-mode": {
-    "hash": "aa6c470da1b80793",
+    "hash": "c0d8b02ab493a374",
     "lastModified": "2026-12-20"
   },
   "js-runtime-angularjs-eol": {
-    "hash": "18a3dffc1920a98e",
+    "hash": "26e681bcf8be6355",
     "lastModified": "2026-12-20"
   },
   "js-runtime-bootstrap3-eol-banner": {
