@@ -662,7 +662,9 @@ export async function readCnameChain(
 
 /**
  * The names a DNS pack may resolve: the scanned host's own zone, the CNAME
- * chain and the hosts its MX and NS records name. Anything else is a host the
+ * chain and the hosts its MX and NS records name, and the MX and NS hosts of
+ * any name in the zone once the pack has resolved them (a scan of www reaches
+ * the apex's nameservers that way). Anything else is a host the
  * scan never reached, and a takeover check that resolved one would be
  * looking at somebody else's infrastructure.
  */
@@ -707,7 +709,17 @@ export function packResolver(
       asked.set(key, pending);
     }
     try {
-      return { records: await pending };
+      const answer = await pending;
+      // Only the zone's own records extend the scope, never a CNAME target's.
+      const inZone = name === zone || name.endsWith(`.${zone}`);
+      if (inZone && type === "ns") {
+        for (const n of answer as string[]) reached.add(lower(n));
+      }
+      if (inZone && type === "mx") {
+        for (const m of answer as DnsRecords["mx"])
+          reached.add(lower(m.exchange));
+      }
+      return { records: answer };
     } catch (err) {
       return { error: errorCodeOf(err) };
     }

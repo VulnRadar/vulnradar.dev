@@ -812,6 +812,37 @@ describe("DNS packs", () => {
     expect(calls).not.toContain("a victim.example.org");
   });
 
+  it("reaches the nameservers and mail hosts a name in the zone names, once resolved", async () => {
+    const { lookup, calls } = lookupFrom({
+      "ns example.test": ["ns1.provider.example.net"],
+      "mx example.test": [
+        { priority: 10, exchange: "mx.provider.example.org" },
+      ],
+      "cname ns1.provider.example.net": [],
+      "a mx.provider.example.org": ["192.0.2.25"],
+      "ns edge.cdn.example.net": ["ns.cdn-owner.example"],
+    });
+    const resolve = packResolver(records, ["edge.cdn.example.net"], lookup);
+
+    await resolve("edge.cdn.example.net", "ns");
+    expect(await resolve("ns.cdn-owner.example", "a")).toEqual({
+      error: "failed",
+    });
+
+    expect(await resolve("ns1.provider.example.net", "cname")).toEqual({
+      error: "failed",
+    });
+    await resolve("example.test", "ns");
+    await resolve("example.test", "mx");
+    expect(await resolve("ns1.provider.example.net", "cname")).toEqual({
+      records: [],
+    });
+    expect(await resolve("mx.provider.example.org", "a")).toEqual({
+      records: ["192.0.2.25"],
+    });
+    expect(calls).toHaveLength(5);
+  });
+
   it("does nothing, and fetches nothing, when no pack has a DNS check", async () => {
     const { lookup, calls } = lookupFrom({});
     const mainResponse = vi.fn(async () => null);
