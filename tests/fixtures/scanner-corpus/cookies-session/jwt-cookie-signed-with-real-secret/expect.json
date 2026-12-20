@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A session JWT, HS256, signed with a random secret and valid for 15 minutes.",
+  "mustFire": [],
+  "mustNotFire": [
+    "session-cookie-jwt-default-secret",
+    "session-cookie-jwt-lifetime-over-30-days"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A session JWT with iat and exp 365 days apart.",
+  "mustFire": ["session-cookie-jwt-lifetime-over-30-days"],
+  "mustNotFire": []
+}

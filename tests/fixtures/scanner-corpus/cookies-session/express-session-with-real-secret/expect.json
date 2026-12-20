@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "express-session's id signed with a random secret.",
+  "mustFire": [],
+  "mustNotFire": ["session-cookie-express-session-default-secret"]
+}

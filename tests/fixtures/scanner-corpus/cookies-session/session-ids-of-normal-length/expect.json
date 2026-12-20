@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A 32 character PHPSESSID, a 24 character ASP.NET_SessionId and a 6 character cookie that is not a session id.",
+  "mustFire": [],
+  "mustNotFire": ["session-cookie-short-id"]
+}

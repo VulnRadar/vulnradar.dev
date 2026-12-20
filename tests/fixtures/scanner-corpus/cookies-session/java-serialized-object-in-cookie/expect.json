@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A cookie whose value is a base64 Java serialization stream.",
+  "mustFire": ["session-cookie-serialized-object"],
+  "mustNotFire": []
+}

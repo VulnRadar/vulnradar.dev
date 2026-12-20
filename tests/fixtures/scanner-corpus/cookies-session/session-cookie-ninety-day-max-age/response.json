@@ -1,0 +1,11 @@
+{
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "sid_token=a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6; Max-Age=7776000; Path=/; Secure; HttpOnly; SameSite=Lax"
+    ]
+  },
+  "bodyFile": "body.html"
+}

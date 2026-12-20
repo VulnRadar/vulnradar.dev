@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A cookie of base64 JSON that holds interface preferences, and a separate one with a theme and a role-less layout.",
+  "mustFire": [],
+  "mustNotFire": [
+    "session-cookie-unsigned-json-privilege-claim",
+    "session-cookie-serialized-object"
+  ]
+}

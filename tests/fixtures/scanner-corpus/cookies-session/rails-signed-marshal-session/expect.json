@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Rails' older cookie store: base64 of a Marshal dump, then -- and a 40 digit HMAC.",
+  "mustFire": ["session-cookie-rails-marshal-signed"],
+  "mustNotFire": []
+}

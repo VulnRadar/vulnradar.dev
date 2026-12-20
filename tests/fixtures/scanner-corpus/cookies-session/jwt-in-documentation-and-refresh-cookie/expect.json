@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A docs page quoting a JWT, and a refresh_token cookie that is long-lived on purpose.",
+  "mustFire": [],
+  "mustNotFire": [
+    "session-cookie-jwt-default-secret",
+    "session-cookie-jwt-lifetime-over-30-days"
+  ]
+}

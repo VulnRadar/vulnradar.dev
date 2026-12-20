@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A password cookie being deleted, a boolean flag and a reset marker with another name.",
+  "mustFire": [],
+  "mustNotFire": ["cookie-named-password-holds-value"]
+}

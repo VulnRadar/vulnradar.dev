@@ -1,0 +1,9 @@
+{
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": ["PHPSESSID=k3d8x1q; path=/; Secure; HttpOnly; SameSite=Lax"]
+  },
+  "bodyFile": "body.html"
+}

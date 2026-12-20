@@ -1,0 +1,9 @@
+{
+  "url": "https://docs.example.test/servlets",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": ["theme=light; Path=/; Secure; SameSite=Lax"]
+  },
+  "bodyFile": "body.html"
+}

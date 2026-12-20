@@ -1,0 +1,13 @@
+{
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "locale=en-GB; Max-Age=31536000; Path=/; Secure; SameSite=Lax",
+      "remember_me_token=9f8e7d6c9f8e7d6c9f8e7d6c9f8e7d6c; Max-Age=5184000; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "session_token=0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d; Max-Age=2592000; Path=/; Secure; HttpOnly; SameSite=Lax"
+    ]
+  },
+  "bodyFile": "body.html"
+}

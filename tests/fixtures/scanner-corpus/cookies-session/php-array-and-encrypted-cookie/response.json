@@ -1,0 +1,14 @@
+{
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "cart=a%3A2%3A%7Bs%3A3%3A%22sku%22%3Bs%3A5%3A%22A-100%22%3Bs%3A3%3A%22qty%22%3Bi%3A2%3B%7D; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "trace_id=CzBVep_E6Q4zWH2ix-wRNluApcrvFDle; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "legacy=O%3A4%3A%22Cart%22%3A1%3A%7Bs%3A2%3A%22id%22%3Bi%3A7%3B%7D; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "legacy.sig=IvA07shPIYl70wOYoH514tSj00o; Path=/; Secure; HttpOnly; SameSite=Lax"
+    ]
+  },
+  "bodyFile": "body.html"
+}

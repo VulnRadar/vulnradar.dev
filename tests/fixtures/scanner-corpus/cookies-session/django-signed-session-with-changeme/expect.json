@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Django signed_cookies session whose HMAC-SHA256 verifies with SECRET_KEY changeme.",
+  "mustFire": ["session-cookie-django-default-secret"],
+  "mustNotFire": []
+}

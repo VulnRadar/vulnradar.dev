@@ -1,0 +1,13 @@
+{
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "PHPSESSID=0e6b1d29f4a37c58b2d90e41a7c3f586; path=/; Secure; HttpOnly; SameSite=Lax",
+      "ASP.NET_SessionId=bhvp0yoc4k1sn2dkrf5xq3zv; path=/; Secure; HttpOnly; SameSite=Lax",
+      "sidebar=closed; path=/; Secure; SameSite=Lax"
+    ]
+  },
+  "bodyFile": "body.html"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A PHPSESSID of 7 characters.",
+  "mustFire": ["session-cookie-short-id"],
+  "mustNotFire": []
+}

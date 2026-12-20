@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A cookie called password that holds a value.",
+  "mustFire": ["cookie-named-password-holds-value"],
+  "mustNotFire": []
+}

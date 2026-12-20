@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The same Django format signed with a random SECRET_KEY.",
+  "mustFire": [],
+  "mustNotFire": [
+    "session-cookie-django-default-secret",
+    "session-cookie-flask-default-secret"
+  ]
+}

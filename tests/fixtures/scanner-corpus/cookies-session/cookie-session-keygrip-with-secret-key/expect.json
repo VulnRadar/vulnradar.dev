@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "express cookie-session: the session cookie and its .sig, signed with the key secret.",
+  "mustFire": ["session-cookie-express-cookie-session-default-secret"],
+  "mustNotFire": []
+}

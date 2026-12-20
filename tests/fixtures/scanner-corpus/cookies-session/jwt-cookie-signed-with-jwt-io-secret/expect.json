@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A session JWT, HS256, signed with the jwt.io example secret.",
+  "mustFire": ["session-cookie-jwt-default-secret"],
+  "mustNotFire": []
+}

@@ -1,0 +1,11 @@
+{
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "session=eyJ1c2VyX2lkIjo0MiwiY3NyZiI6IngifQ.aye7iQ.2TYydTDEZioZqJ_1BPDgN6P_jQo; Path=/; Secure; HttpOnly; SameSite=Lax"
+    ]
+  },
+  "bodyFile": "body.html"
+}

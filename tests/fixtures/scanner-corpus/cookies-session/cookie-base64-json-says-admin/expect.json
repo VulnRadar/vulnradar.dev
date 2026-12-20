@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A cookie of plain base64 JSON that carries isAdmin and role, with no signature beside it.",
+  "mustFire": ["session-cookie-unsigned-json-privilege-claim"],
+  "mustNotFire": []
+}

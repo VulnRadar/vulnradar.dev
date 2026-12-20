@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A locale cookie for a year, a remember-me cookie for 60 days, a session cookie for exactly 30 days.",
+  "mustFire": [],
+  "mustNotFire": ["session-cookie-max-age-over-30-days"]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "express-session's id signed with the documentation's own example secret.",
+  "mustFire": ["session-cookie-express-session-default-secret"],
+  "mustNotFire": []
+}

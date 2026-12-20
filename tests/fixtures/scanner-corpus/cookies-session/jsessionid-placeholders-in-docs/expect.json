@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A docs page that shows the parameter with a placeholder, and one link with a short value.",
+  "mustFire": [],
+  "mustNotFire": ["jsessionid-path-parameter-in-page-links"]
+}

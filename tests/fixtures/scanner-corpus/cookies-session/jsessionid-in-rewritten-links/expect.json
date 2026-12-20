@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A servlet container that rewrote its links to carry the session id.",
+  "mustFire": ["jsessionid-path-parameter-in-page-links"],
+  "mustNotFire": []
+}

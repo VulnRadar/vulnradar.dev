@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "Rails' current AES-GCM cookie: ciphertext, iv and tag joined by --, not a Marshal dump.",
+  "mustFire": [],
+  "mustNotFire": [
+    "session-cookie-rails-marshal-signed",
+    "session-cookie-serialized-object"
+  ]
+}

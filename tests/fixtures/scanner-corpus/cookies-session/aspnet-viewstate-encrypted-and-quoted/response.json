@@ -1,0 +1,11 @@
+{
+  "url": "https://intranet.example.test/Orders.aspx",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "ASP.NET_SessionId=bhvp0yoc4k1sn2dkrf5xq3zv; path=/; HttpOnly; SameSite=Lax; Secure"
+    ]
+  },
+  "bodyFile": "body.html"
+}

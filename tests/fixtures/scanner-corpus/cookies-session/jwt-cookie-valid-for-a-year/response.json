@@ -1,0 +1,12 @@
+{
+  "comment": "Built with a space after each opening brace so it is not the literal eyJ shape of a credential; the secret is random.",
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "auth_token=eyAiYWxnIjoiSFMyNTYiLCJ0eXAiOiJKV1QifQ.eyAic3ViIjoiNDIiLCJpYXQiOjE3NjAwMDAwMDAsImV4cCI6MTc5MTUzNjAwMH0._rlbrNv5thSsfrXeY4b2-EANkg5-HGWONZvKJgnXbk0; Path=/; Secure; HttpOnly; SameSite=Lax"
+    ]
+  },
+  "bodyFile": "body.html"
+}

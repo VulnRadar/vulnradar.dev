@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "An encrypted __VIEWSTATE (random bytes, no FF 01 header), and a docs paragraph that only names the field.",
+  "mustFire": [],
+  "mustNotFire": ["aspnet-viewstate-readable-strings"]
+}

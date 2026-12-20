@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The same Flask session shape, signed with a random key that is on no list.",
+  "mustFire": [],
+  "mustNotFire": [
+    "session-cookie-flask-default-secret",
+    "session-cookie-django-default-secret",
+    "session-cookie-jwt-default-secret"
+  ]
+}

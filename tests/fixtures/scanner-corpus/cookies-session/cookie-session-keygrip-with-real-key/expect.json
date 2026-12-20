@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "express cookie-session signed with a random key. The plain JSON inside has no admin claim either.",
+  "mustFire": [],
+  "mustNotFire": [
+    "session-cookie-express-cookie-session-default-secret",
+    "session-cookie-unsigned-json-privilege-claim"
+  ]
+}

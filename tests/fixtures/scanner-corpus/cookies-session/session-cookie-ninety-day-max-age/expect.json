@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A session cookie kept for 90 days.",
+  "mustFire": ["session-cookie-max-age-over-30-days"],
+  "mustNotFire": []
+}

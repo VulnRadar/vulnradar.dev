@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Flask session whose itsdangerous signature verifies with the word secret.",
+  "mustFire": ["session-cookie-flask-default-secret"],
+  "mustNotFire": []
+}
