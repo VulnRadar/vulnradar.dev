@@ -928,7 +928,11 @@ const STAFF_ERA_FIELDS: Readonly<
     ...INSTANCE_CHECK_FIELDS,
     advisoryId: str(120),
   },
-  "check_research.approved": INSTANCE_CHECK_FIELDS,
+  // An update or retire proposal also names the check it changed.
+  "check_research.approved": {
+    ...INSTANCE_CHECK_FIELDS,
+    targetCheckId: str(120),
+  },
   // The names of the fields changed; the values are in the row's details.
   "check_research.edited": {
     ...INSTANCE_CHECK_FIELDS,

@@ -525,6 +525,40 @@ describe("PATCH a check", () => {
     expect(res.status).toBe(200);
     expect(store.transition).not.toHaveBeenCalled();
     expect(mockLogAction.mock.calls[0][2]).toBe("check_research.approved");
+    const [, , , sentence, , metadata] = mockLogAction.mock.calls[0];
+    expect(sentence).toContain("replaced instance-jquery-cve-2099-0001-old");
+    expect(metadata).toMatchObject({
+      targetCheckId: "instance-jquery-cve-2099-0001-old",
+    });
+  });
+
+  it("names the check a retire proposal turned off", async () => {
+    const row = storedRow({
+      proposal: "retire",
+      target_check_id: "instance-jquery-cve-2099-0001-old",
+    });
+    rowRead(row);
+    store.approveProposal.mockResolvedValue({
+      ok: true,
+      proposal: { before: row, after: { ...row, status: "approved" } },
+      target: { before: row, after: row },
+    });
+    await checkRoute.PATCH(json({ action: "approve" }), params("5"));
+    const [, , , sentence, , metadata] = mockLogAction.mock.calls[0];
+    expect(sentence).toContain("turned off instance-jquery-cve-2099-0001-old");
+    expect(metadata.targetCheckId).toBe("instance-jquery-cve-2099-0001-old");
+  });
+
+  it("adds no target to the audit row of an ordinary approval", async () => {
+    const row = storedRow({ status: "draft" });
+    rowRead(row);
+    store.transition.mockResolvedValue({
+      ok: true,
+      before: row,
+      after: { ...row, status: "approved" },
+    });
+    await checkRoute.PATCH(json({ action: "approve" }), params("5"));
+    expect(mockLogAction.mock.calls[0][5]).not.toHaveProperty("targetCheckId");
   });
 
   it("refuses to enable a proposal, which never runs", async () => {

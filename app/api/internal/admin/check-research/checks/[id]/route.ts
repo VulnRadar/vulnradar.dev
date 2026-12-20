@@ -70,15 +70,25 @@ async function auditMove(
   const facts = auditFacts(row);
   const ip = await getClientIp();
   switch (action) {
-    case "approve":
+    case "approve": {
+      // An update or retire proposal changes its target at once, so the row
+      // names the target: the proposal row can be deleted later.
+      const target =
+        (row.proposal === "update" || row.proposal === "retire") &&
+        row.target_check_id
+          ? row.target_check_id
+          : null;
       return logAction(
         adminId,
         null,
         "check_research.approved",
-        `Approved ${subject}`,
+        target
+          ? `Approved ${subject}, which ${row.proposal === "retire" ? "turned off" : "replaced"} ${target}`
+          : `Approved ${subject}`,
         ip,
-        facts,
+        target ? { ...facts, targetCheckId: target } : facts,
       );
+    }
     case "enable":
       return logAction(
         adminId,
