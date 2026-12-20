@@ -100,16 +100,16 @@ export function evidenceOf(finding: Vulnerability): {
         ? methodForLegacyType(def.type)
         : undefined;
   // A finding scored before keeps its evidence number, not its shown one.
-  const said =
-    finding.confidenceFactors?.find((f) => f.source === "evidence")?.effect ??
-    finding.confidence;
-  return resolveEvidence(
-    checkId,
-    method,
-    said,
-    finding,
-    pageCheck ?? pack?.check,
+  const stored = finding.confidenceFactors?.find(
+    (f) => f.source === "evidence",
   );
+  const said = stored?.effect ?? finding.confidence;
+  // An id no table knows (an instance- version check) keeps the reason it was written with.
+  const declared =
+    pageCheck ??
+    pack?.check ??
+    (def || !stored ? undefined : { evidenceNote: stored.reason });
+  return resolveEvidence(checkId, method, said, finding, declared);
 }
 
 /**

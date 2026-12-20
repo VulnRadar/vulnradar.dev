@@ -117,6 +117,20 @@ describe("applyAdaptiveConfidence", () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
+  it("keeps the stored evidence reason of a check no table knows", async () => {
+    const reason = "Added on this server by its admins from CVE-2021-23017.";
+    const result = await applyAdaptiveConfidence([
+      finding({
+        id: "instance-nginx-resolver--abc123",
+        confidence: 95,
+        confidenceFactors: [{ source: "evidence", effect: 95, reason }],
+      }),
+    ]);
+    expect(
+      result[0].confidenceFactors?.find((f) => f.source === "evidence")?.reason,
+    ).toBe(reason);
+  });
+
   it("leaves a finding's confidence untouched when its check has no feedback at all", async () => {
     feedbackRows([]);
     const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
