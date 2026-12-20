@@ -25,6 +25,44 @@ export function encodeChatEvent(event: ChatStreamEvent): string {
 }
 
 /**
+ * Joins the text blocks of one reply. A provider can end a text block or a
+ * tool step without the space the next one needs, which printed
+ * "I'lllook that up for you.Change them". A boundary gets a space inside a
+ * step and a blank line between steps, unless either side already has
+ * whitespace.
+ */
+export function createTextJoiner() {
+  let last = "";
+  let pending = "";
+  let blockId: string | undefined;
+  return {
+    step() {
+      if (last) pending = "\n\n";
+      blockId = undefined;
+    },
+    block(id: string) {
+      if (last && !pending && blockId !== undefined && id !== blockId)
+        pending = " ";
+      blockId = id;
+    },
+    text(text: string): string {
+      const out =
+        pending && !/\s$/.test(last) && !/^\s/.test(text)
+          ? pending + text
+          : text;
+      if (text) pending = "";
+      last = out.slice(-1) || last;
+      return out;
+    },
+    reset() {
+      last = "";
+      pending = "";
+      blockId = undefined;
+    },
+  };
+}
+
+/**
  * Incremental decoder. Feed it each decoded chunk as it arrives; it returns
  * the complete events in that chunk and holds a partial line for the next.
  */

@@ -29,6 +29,7 @@ import {
 } from "@/lib/ai/chat/tool-runtime";
 import {
   CHAT_STREAM_CONTENT_TYPE,
+  createTextJoiner,
   encodeChatEvent,
   type ChatStreamEvent,
 } from "@/lib/ai/chat/stream-protocol";
@@ -635,6 +636,7 @@ export async function POST(req: Request) {
       // The start of a reply that may call tools is held back until it is
       // clearly an answer and not a tool call the model printed as text.
       let held = "";
+      const joiner = createTextJoiner();
       let sniffing = withTools;
       let printed = false;
       let usageTokens: number | null = null;
@@ -653,17 +655,25 @@ export async function POST(req: Request) {
 
       const handle = (part: Part) => {
         switch (part.type) {
-          case "text-delta":
+          case "start-step":
+            joiner.step();
+            break;
+          case "text-start":
+            joiner.block(part.id);
+            break;
+          case "text-delta": {
             if (!part.text) break;
+            const text = joiner.text(part.text);
             if (sniffing) {
-              held += part.text;
+              held += text;
               if (printsToolCall(held, chatToolNames)) printed = true;
               else if (held.length >= SNIFF_CHARS) release();
               break;
             }
-            chars += part.text.length;
-            send({ type: "text", text: part.text });
+            chars += text.length;
+            send({ type: "text", text });
             break;
+          }
           case "tool-call":
             release();
             tools.push(part.toolName);
@@ -744,6 +754,7 @@ export async function POST(req: Request) {
         sniffing = false;
         printed = false;
         held = "";
+        joiner.reset();
         failure = null;
         finishReason = undefined;
         const next = await prime(current.result.fullStream);
