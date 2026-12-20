@@ -186,7 +186,9 @@ export function UsersTab({
       : "No users have registered yet.";
 
   return (
-    <>
+    // space-y-4: the stat strips and the directory are siblings in a wrapper
+    // with no spacing of its own, so the two panels touched.
+    <div className="space-y-4">
       {/* Total clears the filters, Disabled and Google-only apply the status
           filter, so those numbers are also the way into the rows behind them. */}
       {stats && (
@@ -710,7 +712,7 @@ export function UsersTab({
           )}
         </CardContent>
       </Card>
-    </>
+    </div>
   );
 }
 
