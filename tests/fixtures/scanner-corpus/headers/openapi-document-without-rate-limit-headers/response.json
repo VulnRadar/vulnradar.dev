@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/api/v3/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "cache-control": "public, max-age=3600"
+  },
+  "body": "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"Example\",\"version\":\"3\"},\"paths\":{\"/scan\":{\"post\":{\"responses\":{\"200\":{\"description\":\"ok\"},\"429\":{\"description\":\"Rate limited\"}}}}}}"
+}

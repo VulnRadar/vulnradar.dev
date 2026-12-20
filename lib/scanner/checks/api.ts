@@ -245,8 +245,12 @@ function looksLikeGraphQLBatch(body: string): boolean {
  */
 const GRAPHQL_PATH = /\/graphql(?:[/?#]|$)/i;
 
+/** The opening of an OpenAPI or Swagger document, JSON or YAML. */
+const API_DESCRIPTION =
+  /^\s*\{[\s\S]{0,1500}?"(?:openapi|swagger)"\s*:\s*"\d|^(?:openapi|swagger)\s*:\s*["']?\d/m;
+
 const rawDetectors: Record<string, DetectFn> = {
-  "rate-limiting": (url, headers) => {
+  "rate-limiting": (url, headers, body) => {
     // Rate-limit headers only appear on API/auth endpoints, not HTML pages.
     // Firing on a homepage is always a false positive.
     try {
@@ -269,6 +273,10 @@ const rawDetectors: Record<string, DetectFn> = {
     // API endpoint.
     const contentType = headers.get("content-type") || "";
     if (/text\/html/i.test(contentType)) return null;
+    // An OpenAPI or Swagger description is a document about the API, not an
+    // endpoint anyone can abuse, and it is usually served cached with no
+    // limit headers (VulnRadar's own /api/v3/openapi.json fired this).
+    if (API_DESCRIPTION.test(body.slice(0, 2048))) return null;
     const rateHeaders = [
       "x-ratelimit-limit",
       "x-rate-limit-limit",

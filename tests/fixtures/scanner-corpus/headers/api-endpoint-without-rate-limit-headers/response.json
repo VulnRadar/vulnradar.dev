@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/api/v1/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"data\":[{\"id\":1,\"total\":42}]}"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["rate-limiting"],
+  "note": "An API description document carries no rate-limit headers and is not an endpoint to abuse. Found scanning VulnRadar's own /api/v3/openapi.json."
+}

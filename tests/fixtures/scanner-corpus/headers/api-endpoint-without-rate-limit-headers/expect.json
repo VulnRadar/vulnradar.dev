@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["rate-limiting"],
+  "mustNotFire": [],
+  "note": "A JSON API endpoint with no rate-limit headers still gets the prompt; only API description documents are skipped."
+}
