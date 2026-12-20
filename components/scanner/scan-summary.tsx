@@ -6,7 +6,6 @@ import {
   Clock,
   Copy,
   Gauge,
-  Globe,
   ListChecks,
   Lock,
   MessageCircle,
@@ -19,7 +18,7 @@ import {
   type LucideIcon as LucideIconType,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Fragment } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { ScanResult } from "@/lib/scanner/types";
 import { SITE_GRADE_SUMMARY, type SiteGrade } from "@/lib/scanner/site-grade";
 import { setQueryParam, useQueryParam } from "@/lib/ui/url-state";
@@ -48,7 +47,6 @@ import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import { confidenceLabel, gradeConfidence } from "@/lib/scanner/confidence";
 import { StatIcon, type StatTone } from "@/components/shared/stat-icon";
-import { StatStrips, type StatStripItem } from "@/components/shared/stat-strip";
 import { useAuth } from "@/components/providers/auth-provider";
 import { askAiChatAbout } from "@/lib/ai/chat-bridge";
 
@@ -233,25 +231,45 @@ function letterGradeValueClass(grade: string): string {
 }
 
 /**
- * A grade or a score on a stat card: the number in the foreground colour with
- * its tier as a dot beside it. The tier colours are the ones above, but a
- * card's number is 24px, and a row of big coloured numbers is what
- * tests/repo/no-coloured-stat-rows.test.ts keeps out, so the colour is spent
- * on the dot (bg-current takes the tier's text colour) and not the number.
+ * One reading in the card's bottom row: a small coloured icon inline before
+ * the number, the label under it, and the (i) beside the label. No box of its
+ * own: the row draws the hairlines between cells.
  */
-function TierValue({ value, tierClass }: { value: string; tierClass: string }) {
+function Reading({
+  label,
+  value,
+  icon: Icon,
+  iconClass,
+  hint,
+}: {
+  label: string;
+  value: ReactNode;
+  icon: LucideIconType;
+  iconClass: string;
+  hint?: ReactNode;
+}) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        aria-hidden
-        className={cn(
-          "h-2.5 w-2.5 shrink-0 rounded-full bg-current",
-          tierClass,
-        )}
-      />
-      {value}
-    </span>
+    <div className="min-w-0 border-l border-t border-border/50 px-3 py-3 sm:px-4">
+      <div className="flex items-center gap-1.5">
+        <Icon aria-hidden className={cn("size-4 shrink-0", iconClass)} />
+        <span className="truncate text-base font-medium tabular-nums text-foreground">
+          {value}
+        </span>
+      </div>
+      <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+        <span>{label}</span>
+        {hint}
+      </div>
+    </div>
   );
+}
+
+/** Readings per row: two on a phone, then one row up to six across. */
+function readingColumns(count: number): CSSProperties {
+  return {
+    "--cols": Math.max(count, 1),
+    "--sm-cols": count >= 6 ? 3 : Math.max(count, 1),
+  } as CSSProperties;
 }
 
 /** Whole-site letter-grade table: the A+ to F scale every free peer grades on,
@@ -466,107 +484,100 @@ export function ScanSummary({
     info: result.summary.info || 0,
   };
 
-  const cards: StatStripItem[] = [
-    {
-      label: t("findingsLabel"),
-      value: fmt.number(total) ?? String(total),
-      icon: ShieldAlert,
-      tone: total > 0 ? "orange" : "success",
-    },
-  ];
+  const readings: ReactNode[] = [];
   if (result.dangerScore !== undefined) {
-    cards.push({
-      label: t("riskScore"),
-      icon: Gauge,
-      tone: "primary",
-      value: (
-        <TierValue
-          value={`${result.dangerScore}/10`}
-          tierClass={riskScoreClass(result.dangerScore)}
-        />
-      ),
-      hint: <ScoreHint hint="dangerScore" align="end" />,
-    });
+    readings.push(
+      <Reading
+        key="risk"
+        label={t("riskScore")}
+        icon={Gauge}
+        iconClass={riskScoreClass(result.dangerScore)}
+        value={`${result.dangerScore}/10`}
+        hint={<ScoreHint hint="dangerScore" align="end" />}
+      />,
+    );
   }
   if (result.sslGrade) {
-    cards.push({
-      label: t("sslGrade"),
-      icon: Lock,
-      tone: "success",
-      value: (
-        <TierValue
-          value={result.sslGrade}
-          tierClass={letterGradeValueClass(result.sslGrade)}
-        />
-      ),
-      hint: <SslGradeHint />,
-    });
+    readings.push(
+      <Reading
+        key="ssl"
+        label={t("sslGrade")}
+        icon={Lock}
+        iconClass={letterGradeValueClass(result.sslGrade)}
+        value={result.sslGrade}
+        hint={<SslGradeHint />}
+      />,
+    );
   }
   if (result.engineConfidence !== undefined) {
-    cards.push({
-      label: t("confidence"),
-      icon: Percent,
-      tone: "purple",
-      value: fmt.percent(result.engineConfidence / 100) ?? "",
-      hint: (
-        <ScoreHint hint="engineConfidence" align="end">
-          {result.findings.length > 0 && (
-            <span className="mt-1.5 block">
-              {t("confidenceSummaryCounts", confidenceSpread(result.findings))}
-            </span>
-          )}
-        </ScoreHint>
-      ),
-    });
+    readings.push(
+      <Reading
+        key="confidence"
+        label={t("confidence")}
+        icon={Percent}
+        iconClass="text-[hsl(var(--chart-4))]"
+        value={fmt.percent(result.engineConfidence / 100) ?? ""}
+        hint={
+          <ScoreHint hint="engineConfidence" align="end">
+            {result.findings.length > 0 && (
+              <span className="mt-1.5 block">
+                {t(
+                  "confidenceSummaryCounts",
+                  confidenceSpread(result.findings),
+                )}
+              </span>
+            )}
+          </ScoreHint>
+        }
+      />,
+    );
   }
-  const facts: StatStripItem[] = [];
   // A clean scan already says how many checks ran, in the verdict's body.
   if (total > 0 && result.checksRun !== undefined && result.checksRun > 0) {
-    facts.push({
-      label: t("checksRun"),
-      icon: ListChecks,
-      tone: "purple",
-      value: fmt.number(result.checksRun) ?? "",
-    });
+    readings.push(
+      <Reading
+        key="checks"
+        label={t("checksRun")}
+        icon={ListChecks}
+        iconClass="text-primary"
+        value={fmt.number(result.checksRun) ?? ""}
+      />,
+    );
   }
   if (!hideDuration) {
-    facts.push({
-      label: t("duration"),
-      icon: Timer,
-      tone: "primary",
-      value:
-        fmt.number(result.duration / 1000, {
-          style: "unit",
-          unit: "second",
-          unitDisplay: "narrow",
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        }) ?? "",
-    });
-  }
-  if (result.scanners) {
-    facts.push({
-      label: t("scope"),
-      icon: Globe,
-      tone: "primary",
-      value: t("scopeCount", { count: result.scanners.length }),
-    });
+    readings.push(
+      <Reading
+        key="duration"
+        label={t("duration")}
+        icon={Timer}
+        iconClass="text-muted-foreground"
+        value={
+          fmt.number(result.duration / 1000, {
+            style: "unit",
+            unit: "second",
+            unitDisplay: "narrow",
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }) ?? ""
+        }
+      />,
+    );
   }
   if (scannedAgo) {
-    facts.push({
-      label: t("scanned"),
-      icon: Clock,
-      tone: "muted",
-      value: (
-        <span title={fmt.dateTime(result.scannedAt) ?? undefined}>
-          {scannedAgo}
-        </span>
-      ),
-    });
+    readings.push(
+      <Reading
+        key="scanned"
+        label={t("scanned")}
+        icon={Clock}
+        iconClass="text-muted-foreground"
+        value={
+          <span title={fmt.dateTime(result.scannedAt) ?? undefined}>
+            {scannedAgo}
+          </span>
+        }
+      />,
+    );
   }
-  const statGroups = [cards, facts]
-    .filter((items) => items.length > 0)
-    .map((items) => ({ items }));
 
   return (
     <div className="flex flex-col gap-4">
@@ -600,95 +611,117 @@ export function ScanSummary({
         </div>
       )}
 
-      {/* The verdict, as one strip: the grade, what it means and what to fix
-          first, the severity counts once (they filter the list below), and the
-          readings in a line under it. The panel is a neutral card; the grade
-          tile carries the verdict's colour, so the answer is still the one
-          coloured thing before anything is read. */}
+      {/* One card. Top: the grade, what it means and what to fix first on the
+          left, the findings count with its severity bar and legend on the
+          right. Bottom: one row of readings between hairlines. The panel is
+          neutral; the grade tile carries the verdict's colour, so the answer
+          is still the one coloured thing before anything is read. */}
       <section
         {...tourAnchor("scanVerdict")}
         aria-label={t("verdict")}
         data-skeleton-section="verdict"
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 p-4 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,24rem)] sm:gap-x-5 sm:px-[22px] sm:py-5">
-          <GradeTile grade={result.siteGrade} verdict={verdict} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <h2
-              className={cn(
-                "text-balance text-base font-semibold leading-snug tracking-tight sm:text-lg",
-                verdict.text,
-              )}
-            >
-              {t(verdict.headline)}
-            </h2>
-            <p className="max-w-prose text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm">
-              {t(verdict.detail)}
-            </p>
-            {total === 0 &&
-              result.checksRun !== undefined &&
-              result.checksRun > 0 && (
-                <p className="text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm">
-                  {t.rich("checksRanCount", {
-                    count: result.checksRun,
-                    n: (chunks) => (
-                      <span className="font-semibold tabular-nums text-[hsl(var(--success))]">
-                        {chunks}
-                      </span>
-                    ),
-                  })}{" "}
-                  {t("noneFired")}
+        <div className="grid gap-5 p-4 sm:px-[22px] sm:py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-8">
+          <div className="flex min-w-0 items-start gap-4">
+            <GradeTile grade={result.siteGrade} verdict={verdict} />
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2
+                className={cn(
+                  "text-balance text-base font-semibold leading-snug tracking-tight sm:text-lg",
+                  verdict.text,
+                )}
+              >
+                {t(verdict.headline)}
+              </h2>
+              <p className="max-w-prose text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm">
+                {t(verdict.detail)}
+              </p>
+              {total === 0 &&
+                result.checksRun !== undefined &&
+                result.checksRun > 0 && (
+                  <p className="text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm">
+                    {t.rich("checksRanCount", {
+                      count: result.checksRun,
+                      n: (chunks) => (
+                        <span className="font-semibold tabular-nums text-[hsl(var(--success))]">
+                          {chunks}
+                        </span>
+                      ),
+                    })}{" "}
+                    {t("noneFired")}
+                  </p>
+                )}
+              {fixFirst && (
+                <p
+                  data-fix-first
+                  className="text-[13.5px] font-medium leading-relaxed text-foreground sm:text-sm"
+                >
+                  {fixFirst}
                 </p>
               )}
-            {fixFirst && (
-              <p
-                data-fix-first
-                className="text-[13.5px] font-medium leading-relaxed text-foreground sm:text-sm"
-              >
-                {fixFirst}
-              </p>
-            )}
+            </div>
           </div>
-          <SeverityStrip
-            {...tourAnchor("scanSeverity")}
-            counts={counts}
-            className="col-span-full sm:col-span-1"
-            hint={<ScoreHint hint="severityStrip" align="end" />}
-            filter={
-              filterFindings
-                ? {
-                    active: parseSeverityFilter(sevParam),
-                    onPress: (severity) =>
-                      setQueryParam(
-                        SEVERITY_FILTER_PARAM,
-                        serializeSeverityFilter(
-                          pressSeverity(
-                            parseSeverityFilter(sevParam),
-                            severity,
+          <div className="flex min-w-0 flex-col gap-2.5">
+            <p data-findings-count className="m-0 leading-none">
+              {t.rich("findingsHeading", {
+                count: total,
+                n: (chunks) => (
+                  <span className="text-3xl font-semibold tabular-nums text-foreground">
+                    {chunks}
+                  </span>
+                ),
+                w: (chunks) => (
+                  <span className="text-sm text-muted-foreground">
+                    {chunks}
+                  </span>
+                ),
+              })}
+            </p>
+            <SeverityStrip
+              {...tourAnchor("scanSeverity")}
+              counts={counts}
+              hint={<ScoreHint hint="severityStrip" align="end" />}
+              filter={
+                filterFindings
+                  ? {
+                      active: parseSeverityFilter(sevParam),
+                      onPress: (severity) =>
+                        setQueryParam(
+                          SEVERITY_FILTER_PARAM,
+                          serializeSeverityFilter(
+                            pressSeverity(
+                              parseSeverityFilter(sevParam),
+                              severity,
+                            ),
                           ),
+                          { replace: true },
                         ),
-                        { replace: true },
-                      ),
-                  }
-                : undefined
-            }
-          />
+                    }
+                  : undefined
+              }
+            />
+          </div>
         </div>
 
-        {/* The readings, as cards: the four a reader compares between scans,
-            each with its (i) in the corner like the grade tile's, and the
-            run's own facts in the aligned list under them. */}
-        <div
-          {...tourAnchor("scanReadouts")}
-          className="border-t border-border p-4 sm:px-[22px]"
-        >
-          <StatStrips groups={statGroups} />
-          {diff && (
-            <div className="mt-3">
-              <ScanDiffLine diff={diff} compareScanId={compareScanId} />
+        {readings.length > 0 && (
+          <div
+            {...tourAnchor("scanReadouts")}
+            className="overflow-hidden border-t border-border/50"
+          >
+            <div
+              style={readingColumns(readings.length)}
+              className="-ml-px -mt-px grid grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(var(--sm-cols),minmax(0,1fr))] lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
+            >
+              {readings}
             </div>
-          )}
-        </div>
+          </div>
+        )}
+        {diff && (
+          <div className="border-t border-border/50 px-4 py-3 sm:px-[22px]">
+            <ScanDiffLine diff={diff} compareScanId={compareScanId} />
+          </div>
+        )}
       </section>
 
       {/* A scan that found things AND did not finish is still a partial scan.

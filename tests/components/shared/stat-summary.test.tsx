@@ -139,11 +139,10 @@ describe("StatSummary markup", () => {
 });
 
 describe("StatSummary strip layout (the severity strip)", () => {
-  it("has equal phone columns, one per part, and the number above the label", () => {
+  it("is an inline wrapping legend, one entry per part", () => {
     const out = html(SEVERITIES, { layout: "strip" });
-    expect(out).toContain("--cols:5");
-    expect(out).toContain("grid-cols-[repeat(var(--cols),minmax(0,1fr))]");
-    expect(out).toContain("flex-col items-start");
+    expect(out).toContain("flex flex-wrap gap-x-4 gap-y-1");
+    expect(out.match(/<li /g)).toHaveLength(5);
   });
 
   it("has no total text", () => {

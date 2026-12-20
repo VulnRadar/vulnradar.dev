@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { SkeletonBlock } from "@/components/shared/skeleton";
@@ -17,9 +17,8 @@ import { SkeletonBlock } from "@/components/shared/skeleton";
  * have nothing to do with each other do not belong here: use `StatStrip`.
  *
  * `layout="summary"` is the page-opening block: total text, bar and legend.
- * `layout="strip"` is the severity strip of the result cards: no total, the
- * bar above the legend, and on a phone the legend becomes equal columns with
- * the count above its label.
+ * `layout="strip"` is the severity meter of the result card: no total, the
+ * bar above an inline legend of dot, count and label that wraps as needed.
  *
  * The bar is aria-hidden and decorative: the total and the legend are the
  * accessible text, and a legend entry with `href` or `onClick` is a real link
@@ -122,7 +121,7 @@ function LegendEntry({
           className={cn(
             "font-semibold tabular-nums",
             zero ? "text-muted-foreground" : "text-foreground",
-            strip ? "text-lg" : "text-[13px]",
+            "text-[13px]",
           )}
         >
           {part.count.toLocaleString()}
@@ -131,10 +130,7 @@ function LegendEntry({
       <span>{part.label}</span>
     </>
   );
-  const cls = cn(
-    "flex min-w-0",
-    strip ? "flex-col items-start gap-0.5" : "items-center gap-1.5",
-  );
+  const cls = cn("flex min-w-0 items-center gap-1.5");
   const interactive = cn(
     // Padding on the control, negative margin returning the room: the target
     // is 24px tall and the legend does not grow.
@@ -242,11 +238,9 @@ export function StatSummary({
       className={cn(
         "m-0 list-none p-0 text-[13px] text-muted-foreground",
         strip
-          ? // Equal columns with the count above the label.
-            "grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-x-2 sm:gap-x-4"
+          ? "flex flex-wrap gap-x-4 gap-y-1"
           : "grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4",
       )}
-      style={{ "--cols": parts.length } as CSSProperties}
     >
       {parts.map((p) => (
         <LegendEntry key={p.key} part={p} layout={layout} />
