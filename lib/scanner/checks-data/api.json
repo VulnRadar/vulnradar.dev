@@ -1665,11 +1665,11 @@
     "type": "body-pattern",
     "title": "OIDC discovery advertises implicit-grant response types",
     "category": "api",
-    "severity": "low",
+    "severity": "info",
     "description": "The authorization-server metadata advertises a response type that returns a token from the authorization endpoint. The advertised value is \"token\" or \"id_token token\", neither of which comes with a code.",
     "evidence": "Authorization-server metadata at {{url}} advertises implicit-grant response types.",
     "riskImpact": "Any client that reads this document is told the implicit grant is available. A token returned that way lands in the URL fragment, so it reaches browser history, third-party scripts on the callback page, and anything that logs full URLs, and it is issued without client authentication or PKCE.",
-    "explanation": "This describes what the server advertises, not what any particular client uses, so it is a Low finding rather than a confirmed weakness. It still matters: OAuth 2.0 Security Best Current Practice (RFC 9700) says the implicit grant must not be used and OAuth 2.1 removes it, so an advertised implicit response type is a migration that has not finished. Turning it off in the metadata is only cosmetic unless the authorization endpoint stops honouring it too.",
+    "explanation": "This describes what the server advertises, not what any particular client uses, so it is an Info finding rather than a confirmed weakness. It still matters: OAuth 2.0 Security Best Current Practice (RFC 9700) says the implicit grant must not be used and OAuth 2.1 removes it, so an advertised implicit response type is a migration that has not finished. Turning it off in the metadata is only cosmetic unless the authorization endpoint stops honouring it too.",
     "fixSteps": [
       "Migrate remaining clients to authorization code with PKCE.",
       "Remove implicit entries from response_types_supported once no client depends on them.",

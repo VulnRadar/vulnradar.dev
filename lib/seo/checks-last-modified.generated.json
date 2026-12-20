@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "bda8fdedd0e28ddb",
+    "hash": "720e9621f5a54a77",
     "lastModified": "2026-12-20"
   },
   "/checks/category/active-probes": {
@@ -40,7 +40,7 @@
     "lastModified": "2026-12-20"
   },
   "/checks/category/api": {
-    "hash": "0f72b4a75b589a16",
+    "hash": "cb32fd473c3150d8",
     "lastModified": "2026-12-20"
   },
   "/checks/category/client-side": {
@@ -308,8 +308,8 @@
     "lastModified": "2026-12-09"
   },
   "api-oidc-discovery-implicit-flow-supported": {
-    "hash": "4cdeb46d83c88ba7",
-    "lastModified": "2026-12-09"
+    "hash": "c38b1669d729959c",
+    "lastModified": "2026-12-20"
   },
   "api-oidc-discovery-pkce-not-advertised": {
     "hash": "57b705e475e37bd0",
