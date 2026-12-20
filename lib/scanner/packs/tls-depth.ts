@@ -454,7 +454,7 @@ ssl_prefer_server_ciphers off;`,
     // word would read them as single DES.
     const words = `${cipher.name ?? ""}-${cipher.standardName ?? ""}`
       .toUpperCase()
-      .replace(/DES[-_]CBC3|DES[-_]EDE3?/g, "3DES")
+      .replace(/(?<![A-Z0-9])3?DES[-_](?:CBC3|EDE3?)/g, "3DES")
       .split(/[-_]/);
     for (const [pattern, what, severe] of BROKEN_WORDS) {
       if (!words.some((w) => pattern.test(w))) continue;

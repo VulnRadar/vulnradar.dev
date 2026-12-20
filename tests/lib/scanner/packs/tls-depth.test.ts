@@ -137,6 +137,14 @@ describe("what the checks decide", () => {
     expect(f!.evidence).not.toMatch(/single DES/);
   });
 
+  it("reads 3DES from the standard name alone, not just OpenSSL's", () => {
+    const hs = caseOf("cipher-3des-sweet32");
+    const only = { ...hs, cipher: { ...hs.cipher!, name: "" } };
+    const [f] = findings(only);
+    expect(f!.evidence).toMatch(/a suite with 3DES/);
+    expect(f!.severity).toBe("medium");
+  });
+
   it("stays quiet when the server sent nothing to read", () => {
     const empty = { ...caseOf("normal-90-day-chain"), cert: null };
     expect(findings(empty)).toEqual([]);
