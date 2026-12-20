@@ -35,7 +35,7 @@ import {
   advisorySeverity,
   cleanReferences,
 } from "./advisory";
-import { hashDefinition, instanceCheckDefinitionSchema } from "./definition";
+import { instanceCheckDefinitionSchema } from "./definition";
 import {
   buildDraftPrompt,
   DRAFT_MAX_TOKENS,
@@ -461,7 +461,8 @@ export async function storeDraft(input: {
     row =
       (await saveGate(
         Number(row.id),
-        hashDefinition(input.definition),
+        // The hash the store wrote, of the definition as parsed (it trims).
+        row.definition_hash,
         input.gate as unknown as { passed: boolean } & Record<string, unknown>,
       )) ?? row;
   }

@@ -102,6 +102,7 @@ beforeEach(() => {
     id: 11,
     check_id: (input as { definition: VersionPackCheck }).definition.id,
     notice: null,
+    definition_hash: "hash-the-store-wrote",
   }));
   saveGate.mockReset().mockResolvedValue(null);
   query.mockReset().mockResolvedValue({ rows: [], rowCount: 1 });
@@ -329,9 +330,10 @@ describe("draftAdvisory", () => {
       promptVersion: PROMPT_VERSION,
     });
     expect(input.definition.id).toBe("instance-nginx-cve-2021-23017");
+    // Pinned to the hash the store wrote, not one of the unparsed input.
     expect(saveGate).toHaveBeenCalledWith(
       11,
-      expect.any(String),
+      "hash-the-store-wrote",
       expect.objectContaining({ passed: true }),
     );
     expect(m.record).toHaveBeenCalledWith(321);
