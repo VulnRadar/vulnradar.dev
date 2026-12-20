@@ -161,7 +161,7 @@ export function advisoryStateWords(advisory: AdvisoryView): {
   }
 }
 
-const MODEL_SKIP_PREFIX = "The model skipped it: ";
+export const MODEL_SKIP_PREFIX = "The model skipped it: ";
 
 /**
  * Draft now makes sense where the route accepts it. "drafted" is included: a
