@@ -681,7 +681,7 @@ export const AUDIT_ACTIONS = {
   },
   "check_research.enabled": {
     category: "system",
-    tone: "warning",
+    tone: "high",
     label: "Instance Check Enabled",
     verb: "enabled an instance check for every scan",
     icon: "play",
@@ -702,7 +702,7 @@ export const AUDIT_ACTIONS = {
   },
   "check_research.deleted": {
     category: "system",
-    tone: "warning",
+    tone: "destructive",
     label: "Instance Check Deleted",
     verb: "deleted an instance check",
     icon: "trash-2",

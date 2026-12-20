@@ -9,7 +9,7 @@ import {
   auditActionsIn,
   isAuditAction,
 } from "@/lib/admin/audit-actions";
-import { isPlatformAuditEvent } from "@/lib/audit/registry";
+import { getAuditEventDef, isPlatformAuditEvent } from "@/lib/audit/registry";
 
 /**
  * Every action name written to admin_audit_log is registered and categorised.
@@ -208,8 +208,10 @@ describe("audit action registry", () => {
       expect(AUDIT_ACTIONS[name].category).toBe("system");
       expect("actor" in AUDIT_ACTIONS[name], name).toBe(false);
     }
+    // The stored severity comes from the registry, which reads only the
+    // destructive and high tones as a warning.
     expect(
-      names.filter((name) => AUDIT_ACTIONS[name].tone === "warning"),
+      names.filter((name) => getAuditEventDef(name)!.severity === "warning"),
     ).toEqual(["check_research.enabled", "check_research.deleted"]);
   });
 
