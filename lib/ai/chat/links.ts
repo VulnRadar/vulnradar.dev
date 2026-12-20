@@ -133,3 +133,43 @@ export function classifyChatLink(
   }
   return plain;
 }
+
+/** First path segments of the app's own pages, for the inline-code fallback. */
+const APP_PAGE_PREFIXES = new Set([
+  "admin",
+  "attack-surface",
+  "badge",
+  "changelog",
+  "checks",
+  "compare",
+  "contact",
+  "dashboard",
+  "docs",
+  "domains",
+  "donate",
+  "history",
+  "legal",
+  "login",
+  "notifications",
+  "pricing",
+  "profile",
+  "repos",
+  "schedules",
+  "security",
+  "signup",
+  "support",
+  "teams",
+  "tools",
+]);
+
+/**
+ * A reply that wrote an app page as inline code (`/profile?tab=developer`)
+ * instead of a link. Returns the path when the whole code span is one, so the
+ * renderer can link it; anything else (a shell path, /etc/passwd) is null.
+ */
+export function inlineCodeAppPath(text: string): string | null {
+  const raw = text.trim();
+  if (!/^\/[a-z0-9][a-z0-9\-/_.]*(\?[\w=&%.-]*)?$/i.test(raw)) return null;
+  const first = raw.slice(1).split(/[/?]/)[0].toLowerCase();
+  return APP_PAGE_PREFIXES.has(first) ? raw : null;
+}

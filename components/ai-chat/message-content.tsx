@@ -5,7 +5,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/ui/utils";
 import { visibleText } from "@/lib/ai/think-parser";
-import { classifyChatLink } from "@/lib/ai/chat/links";
+import { classifyChatLink, inlineCodeAppPath } from "@/lib/ai/chat/links";
 import { APP_URL } from "@/lib/config/client-constants";
 
 function appOrigin(): string {
@@ -89,13 +89,26 @@ export const messageMarkdownComponents: Components = {
     // breaks a token that will not fit on a line *by itself*, so a command, a
     // header name or a config key moves down whole and only something genuinely
     // wider than the bubble is ever cut.
-    return (
+    const appPath =
+      typeof children === "string" ? inlineCodeAppPath(children) : null;
+    const chip = (
       <code
         className="bg-background text-foreground px-1 py-0.5 rounded-md text-[0.82em] font-mono border border-border/60 wrap-break-word"
         {...props}
       >
         {children}
       </code>
+    );
+    const link = appPath ? classifyChatLink(appPath, appOrigin()) : null;
+    return link?.kind === "internal" ? (
+      <a
+        href={link.href}
+        className="text-primary underline underline-offset-2 hover:text-primary/80"
+      >
+        {chip}
+      </a>
+    ) : (
+      chip
     );
   },
   // Same rule on links: the widget is a ~260px-wide bubble on a phone and the
