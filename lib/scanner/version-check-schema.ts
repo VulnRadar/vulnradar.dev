@@ -22,11 +22,20 @@ export const BUILT_IN_VERSION_REASON =
 export const VERSION_CHECK_CWE = "CWE-1104";
 export const VERSION_CHECK_OWASP = "A06:2021";
 
+/**
+ * The limits a copied advisory field has to fit. advisory.ts cuts its titles
+ * and references to these, so a drafter can copy them across as they are.
+ * The id limit is instance_checks.check_id's CHECK (08-check-research.mjs).
+ */
+export const MAX_CHECK_ID_LENGTH = 120;
+export const MAX_CHECK_TITLE_LENGTH = 200;
+export const MAX_CHECK_REFERENCE_LENGTH = 500;
+
 const version = z.string().trim().min(1).max(64);
 
 const httpsUrl = z
   .string()
-  .max(500)
+  .max(MAX_CHECK_REFERENCE_LENGTH)
   .refine((value) => {
     try {
       return new URL(value).protocol === "https:";
@@ -52,7 +61,10 @@ const range = z
   );
 
 export const versionPackCheckSchema = z.strictObject({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{2,99}$/),
+  id: z
+    .string()
+    .max(MAX_CHECK_ID_LENGTH)
+    .regex(/^[a-z0-9][a-z0-9-]{2,}$/),
   product: z
     .string()
     .min(1)
@@ -87,7 +99,7 @@ export const versionPackCheckSchema = z.strictObject({
     .string()
     .regex(/^CWE-\d+$/)
     .optional(),
-  title: prose(200),
+  title: prose(MAX_CHECK_TITLE_LENGTH),
   description: prose(2000),
   riskImpact: prose(2000),
   explanation: prose(4000),

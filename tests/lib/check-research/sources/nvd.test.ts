@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TITLE_MAX } from "@/lib/check-research/advisory";
 import type { KevEntry } from "@/lib/check-research/sources/kev";
 import {
   cpeMatchRange,
@@ -239,7 +240,7 @@ describe("parseNvdRecord", () => {
     };
     long.cve.descriptions = [{ lang: "en", value: "a".repeat(5000) }];
     const advisory = parseNvdRecord(long, NGINX);
-    expect(advisory?.title).toHaveLength(300);
+    expect(advisory?.title).toHaveLength(TITLE_MAX);
     expect(advisory?.summary).toHaveLength(2000);
   });
 });

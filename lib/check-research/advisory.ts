@@ -14,6 +14,10 @@ import { stripHiddenText } from "@/lib/ai/chat/untrusted";
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import { severityFromCvssScore } from "@/lib/scanner/cvss";
 import type { Severity } from "@/lib/scanner/types";
+import {
+  MAX_CHECK_REFERENCE_LENGTH,
+  MAX_CHECK_TITLE_LENGTH,
+} from "@/lib/scanner/version-check-schema";
 
 /**
  * One affected interval, in OSV's semantics: from `introduced` ("0" for the
@@ -44,7 +48,12 @@ export interface Advisory {
   cvss: AdvisoryCvss | null;
   /** The advisory database's own rating, when it gives one. */
   dbSeverity: Severity | null;
+  /**
+   * A definition's `kev` is `{ dateAdded }` alone: copy that and leave
+   * `ransomware` here, since the strict schema refuses an extra key.
+   */
   kev: { dateAdded: string; ransomware: boolean } | null;
+  /** A definition has one `cwe`: the first of these. */
   cwe: string[];
   published: string | null;
   modified: string | null;
@@ -55,7 +64,8 @@ export interface Advisory {
   references: string[];
 }
 
-export const TITLE_MAX = 300;
+/** A definition's title limit, so a copied title is never refused. */
+export const TITLE_MAX = MAX_CHECK_TITLE_LENGTH;
 export const SUMMARY_MAX = 2000;
 export const MAX_REFERENCES = 8;
 
@@ -74,13 +84,14 @@ export function cleanText(value: unknown, max: number): string {
   return `${clean.slice(0, cut)}...`;
 }
 
-/** The https references only, cleaned, deduplicated, at most eight. */
+/** The https references only, none longer than a definition takes, cleaned, deduplicated, at most eight. */
 export function cleanReferences(urls: readonly unknown[]): string[] {
   const kept = new Set<string>();
   for (const raw of urls) {
     if (typeof raw !== "string") continue;
     const text = stripHiddenText(raw).trim();
-    if (text.length > 2000 || !URL.canParse(text)) continue;
+    if (text.length > MAX_CHECK_REFERENCE_LENGTH || !URL.canParse(text))
+      continue;
     const url = new URL(text);
     if (url.protocol !== "https:" || url.username || url.password) continue;
     kept.add(url.href);
