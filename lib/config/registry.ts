@@ -189,6 +189,10 @@ import {
   CONFIG_AI_AUTOTAG_MAX_TOKENS,
   CONFIG_AI_AUTOTAG_TOP_FINDINGS_LIMIT,
   CONFIG_AI_AUTOTAG_MAX_SUGGESTIONS,
+  CONFIG_CHECK_RESEARCH_INTERVAL_HOURS,
+  CONFIG_CHECK_RESEARCH_DAILY_TOKEN_CAP,
+  CONFIG_CHECK_RESEARCH_MAX_ADVISORIES_PER_RUN,
+  CONFIG_CHECK_RESEARCH_MAX_DRAFTS_PER_RUN,
   CONFIG_AI_USAGE_WINDOW_HOURS,
   CONFIG_GITHUB_REVIEW_MAX_TOKENS_PER_RUN,
   CONFIG_GITHUB_REVIEW_CALL_TIMEOUT_MS,
@@ -3175,6 +3179,46 @@ export const SETTINGS_REGISTRY = {
     min: 1,
     max: 10,
   },
+  CHECK_RESEARCH_INTERVAL_HOURS: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_CHECK_RESEARCH_INTERVAL_HOURS,
+    group: "AI",
+    label: "Check research schedule (hours)",
+    help: "How often the server researches new advisories on its own. 0 is off: research runs only when an admin starts it from Check research. Anything from 1 to 5 runs every 6 hours, since the advisory databases change about once a day.",
+    min: 0,
+    max: 720,
+  },
+  CHECK_RESEARCH_DAILY_TOKEN_CAP: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_CHECK_RESEARCH_DAILY_TOKEN_CAP,
+    group: "AI",
+    label: "Check research daily token cap",
+    help: "Tokens check research may spend on this server's AI provider in any 24 hours, manual and scheduled runs together. Drafting stops before the call that would cross it; the advisories left over stay listed for the next run. Counted on the server, never against an account.",
+    min: 1000,
+    max: 10000000,
+  },
+  CHECK_RESEARCH_MAX_ADVISORIES_PER_RUN: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_CHECK_RESEARCH_MAX_ADVISORIES_PER_RUN,
+    group: "AI",
+    label: "Check research advisories per run",
+    help: "Advisories one research run reads from the sources before it stops. Reading costs no tokens, only requests to the advisory databases.",
+    min: 1,
+    max: 5000,
+  },
+  CHECK_RESEARCH_MAX_DRAFTS_PER_RUN: {
+    tier: "runtime",
+    type: "int",
+    default: CONFIG_CHECK_RESEARCH_MAX_DRAFTS_PER_RUN,
+    group: "AI",
+    label: "Check research drafts per run",
+    help: "Version checks one run may ask the AI to draft. Each draft is one call, and every draft still needs an admin to approve and enable it before a scan runs it.",
+    min: 1,
+    max: 100,
+  },
   AI_USAGE_WINDOW_HOURS: {
     tier: "runtime",
     type: "int",
@@ -3849,6 +3893,8 @@ export const NEVER_CONFIGURABLE = {
   // worse than no field. Give one a real reader and it can move back.
   POSTURE_DIGEST_MAX_FINDINGS_LISTED:
     "Read directly from the shipped constant in lib/notifications/posture-digest.ts, alongside POSTURE_DIGEST_WINDOW_DAYS above, so a runtime admin edit would not reach the digest builder.",
+  CHECK_RESEARCH_TICK_INTERVAL_MS:
+    "How often the check research worker wakes to see whether a scheduled run is due, read from the shipped constant by lib/check-research/worker.ts and the admin worker overview. The schedule itself is CHECK_RESEARCH_INTERVAL_HOURS.",
   DOMAIN_REVERIFY_TICK_INTERVAL_MS:
     "Read directly from the shipped constant in lib/domains/reverify-worker.ts, which also uses it as a default parameter value, so a runtime admin edit would not change the worker's tick.",
   PAGINATION_MAX_PAGE_SIZE:

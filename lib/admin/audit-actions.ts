@@ -648,6 +648,72 @@ export const AUDIT_ACTIONS = {
     verb: "cleared a scanner check override",
     icon: "eye",
   },
+  // Check research (app/api/internal/admin/check-research). Each row carries
+  // checkId, cveIds and product. Enable and delete are warnings: one changes
+  // what every scan on this server reports, the other removes a reviewed check.
+  "check_research.run_started": {
+    category: "system",
+    tone: "neutral",
+    label: "Check Research Started",
+    verb: "started a check research run",
+    icon: "search",
+  },
+  "check_research.draft_requested": {
+    category: "system",
+    tone: "neutral",
+    label: "Check Draft Requested",
+    verb: "asked for an instance check draft",
+    icon: "file-plus",
+  },
+  "check_research.approved": {
+    category: "system",
+    tone: "primary",
+    label: "Instance Check Approved",
+    verb: "approved an instance check",
+    icon: "check-circle",
+  },
+  "check_research.edited": {
+    category: "system",
+    tone: "neutral",
+    label: "Instance Check Edited",
+    verb: "edited an instance check",
+    icon: "file-pen",
+  },
+  "check_research.enabled": {
+    category: "system",
+    tone: "warning",
+    label: "Instance Check Enabled",
+    verb: "enabled an instance check for every scan",
+    icon: "play",
+  },
+  "check_research.disabled": {
+    category: "system",
+    tone: "neutral",
+    label: "Instance Check Disabled",
+    verb: "disabled an instance check",
+    icon: "pause",
+  },
+  "check_research.rejected": {
+    category: "system",
+    tone: "muted",
+    label: "Instance Check Rejected",
+    verb: "rejected an instance check",
+    icon: "x-circle",
+  },
+  "check_research.deleted": {
+    category: "system",
+    tone: "warning",
+    label: "Instance Check Deleted",
+    verb: "deleted an instance check",
+    icon: "trash-2",
+  },
+  "check_research.exported": {
+    category: "system",
+    tone: "neutral",
+    label: "Instance Check Exported",
+    verb: "exported an instance check for upstream",
+    icon: "download",
+  },
   updater_apply_started: {
     category: "system",
     tone: "warning",

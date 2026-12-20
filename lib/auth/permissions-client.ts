@@ -133,6 +133,11 @@ export const STAFF_PERMISSIONS = {
   // the OPS role, which triages feedback, cannot do it: ADMIN and SUPER_ADMIN
   // get it through Object.values, nobody else is granted it.
   MANAGE_CHECK_OVERRIDES: "manage_check_overrides",
+  // Check research: approving, enabling and editing the instance's own
+  // version checks. An enabled instance check changes what every scan on this
+  // server reports, so like MANAGE_CHECK_OVERRIDES it reaches ADMIN and
+  // SUPER_ADMIN through Object.values only.
+  MANAGE_CHECK_RESEARCH: "manage_check_research",
 
   // User data management (webhooks/schedules/notes/avatar are each their own
   // resource, distinct from scans/badges above -- reusing an unrelated

@@ -234,6 +234,20 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
     );
   }
 
+  // Always armed, hourly: each tick re-reads CHECK_RESEARCH_INTERVAL_HOURS
+  // and does nothing while it is 0, so turning the schedule on needs no
+  // restart. See lib/check-research/worker.ts.
+  try {
+    const { schedulePeriodicCheckResearch } =
+      await import("@/lib/check-research/worker");
+    schedulePeriodicCheckResearch();
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the check research worker:`,
+      scheduleError,
+    );
+  }
+
   // Not a timer: one pass that holds every stored instance check against
   // this release (an update, a rollback or a restore), turning off a copy a
   // built-in now ships. Not awaited; it never throws. See
@@ -297,6 +311,8 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       (
         await import("@/lib/billing/trial-reminders")
       ).stopPeriodicTrialReminders(),
+    async () =>
+      (await import("@/lib/check-research/worker")).stopPeriodicCheckResearch(),
   ];
   for (const stop of stops) {
     try {

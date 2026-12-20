@@ -693,6 +693,31 @@ export const PLATFORM_AUDIT_EVENTS = {
     },
     archive: false,
   },
+  // One research pass ending (lib/check-research/worker.ts). System for a
+  // scheduled run, the admin who started it for a manual one. A run that
+  // failed outright, or lost a source, is a warning.
+  "check_research.run_finished": {
+    subsystem: "scans",
+    actors: ["system", "staff"],
+    severity: "info",
+    label: "Check Research Finished",
+    sentence:
+      "Check research run {runId} finished {status}: {advisoriesSeen} advisories, {draftsCreated} drafts, {proposalsCreated} proposals",
+    fields: {
+      runId: num,
+      trigger: str(16),
+      status: str(16),
+      advisoriesSeen: num,
+      draftsCreated: num,
+      proposalsCreated: num,
+      // The AI tokens the run spent. Not named for tokens: the redactor
+      // drops any key that looks like a credential.
+      spent: num,
+      failedSources: strings(10),
+      error: str(200),
+    },
+    archive: false,
+  },
   "api_key.created": {
     subsystem: "api_keys",
     actors: ["user"],
@@ -887,11 +912,33 @@ const SETTING_CHANGE_FIELDS = {
   masked: bool,
 } as const;
 
+/** Which instance check a check research action was about. */
+const INSTANCE_CHECK_FIELDS = {
+  checkId: str(120),
+  cveIds: strings(10),
+  product: str(100),
+} as const;
+
 const STAFF_ERA_FIELDS: Readonly<
   Record<string, Readonly<Record<string, AuditFieldSpec>>>
 > = {
   system_setting_changed: SETTING_CHANGE_FIELDS,
   system_setting_reset: SETTING_CHANGE_FIELDS,
+  "check_research.draft_requested": {
+    ...INSTANCE_CHECK_FIELDS,
+    advisoryId: str(120),
+  },
+  "check_research.approved": INSTANCE_CHECK_FIELDS,
+  // The names of the fields changed; the values are in the row's details.
+  "check_research.edited": {
+    ...INSTANCE_CHECK_FIELDS,
+    fields: strings(10),
+  },
+  "check_research.enabled": INSTANCE_CHECK_FIELDS,
+  "check_research.disabled": INSTANCE_CHECK_FIELDS,
+  "check_research.rejected": INSTANCE_CHECK_FIELDS,
+  "check_research.deleted": INSTANCE_CHECK_FIELDS,
+  "check_research.exported": INSTANCE_CHECK_FIELDS,
 };
 
 function staffEraDef(name: string, def: AuditActionDef): AuditEventDef {

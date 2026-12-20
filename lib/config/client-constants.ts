@@ -434,6 +434,21 @@ export const API = {
   /** Auto-tag rules promoted from AI tags: GET to list, DELETE to remove
    *  one (audited as demote_ai_tag). */
   ADMIN_PROMOTED_TAGS: int("/admin/engine-feedback/promoted-tags"),
+  /** Check research (MANAGE_CHECK_RESEARCH): GET the status, POST to start
+   *  a run. */
+  ADMIN_CHECK_RESEARCH: int("/admin/check-research"),
+  /** The run log, paged (GET). */
+  ADMIN_CHECK_RESEARCH_RUNS: int("/admin/check-research/runs"),
+  /** Advisories read, filtered and paged (GET); POST { advisoryId } drafts one. */
+  ADMIN_CHECK_RESEARCH_ADVISORIES: int("/admin/check-research/advisories"),
+  /** Drafts, instance checks and proposals (GET). */
+  ADMIN_CHECK_RESEARCH_CHECKS: int("/admin/check-research/checks"),
+  /** One instance check: PATCH { action } or { edit }, DELETE. */
+  ADMIN_CHECK_RESEARCH_CHECK: (id: number | string) =>
+    int(`/admin/check-research/checks/${segment(id)}`),
+  /** The upstream export text of one approved or enabled check (GET). */
+  ADMIN_CHECK_RESEARCH_CHECK_EXPORT: (id: number | string) =>
+    int(`/admin/check-research/checks/${segment(id)}/export`),
   ADMIN: int("/admin"),
   /** Off-site backup targets: GET to list, POST to add one. */
   ADMIN_BACKUP_TARGETS: int("/admin/backup/targets"),

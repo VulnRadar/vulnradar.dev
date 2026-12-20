@@ -191,6 +191,28 @@ describe("audit action registry", () => {
     }
   });
 
+  it("registers every check research action as a staff action in System, loud where it reaches every scan", () => {
+    const names = [
+      "check_research.run_started",
+      "check_research.draft_requested",
+      "check_research.approved",
+      "check_research.edited",
+      "check_research.enabled",
+      "check_research.disabled",
+      "check_research.rejected",
+      "check_research.deleted",
+      "check_research.exported",
+    ] as const;
+    for (const name of names) {
+      expect(isAuditAction(name), name).toBe(true);
+      expect(AUDIT_ACTIONS[name].category).toBe("system");
+      expect("actor" in AUDIT_ACTIONS[name], name).toBe(false);
+    }
+    expect(
+      names.filter((name) => AUDIT_ACTIONS[name].tone === "warning"),
+    ).toEqual(["check_research.enabled", "check_research.deleted"]);
+  });
+
   it("registers what people do to their own teams, apart from the staff actions", () => {
     for (const name of [
       "team_invite.cancelled",

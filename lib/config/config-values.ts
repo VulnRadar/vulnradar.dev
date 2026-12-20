@@ -1261,6 +1261,19 @@ export const CONFIG_AI_AUTOTAG_TOP_FINDINGS_LIMIT = 15;
 // only changes the ceiling on what's kept, not model behavior.
 export const CONFIG_AI_AUTOTAG_MAX_SUGGESTIONS = 2;
 
+// CHECK RESEARCH (lib/check-research, Admin > Check research). The instance's
+// own AI drafts version checks from public advisories. These tokens are the
+// server's spend, metered in check_research_runs and never against an
+// account. 0 hours means research only runs when an admin starts it; when on,
+// the worker treats anything under 6 hours as 6 (lib/check-research/worker.ts),
+// since the advisory databases change on a daily cadence.
+export const CONFIG_CHECK_RESEARCH_INTERVAL_HOURS = 0;
+export const CONFIG_CHECK_RESEARCH_DAILY_TOKEN_CAP = 200_000;
+export const CONFIG_CHECK_RESEARCH_MAX_ADVISORIES_PER_RUN = 300;
+export const CONFIG_CHECK_RESEARCH_MAX_DRAFTS_PER_RUN = 10;
+// The worker wakes this often to see whether a scheduled run is due.
+export const CONFIG_CHECK_RESEARCH_TICK_INTERVAL_MS = 60 * 60 * 1000;
+
 // UNIFIED AI USAGE (lib/billing/ai-usage.ts): fixed-window token tracking
 // shared across AI chat (app/api/v3/ai/chat), AI finding verification
 // (lib/ai/verify-findings.ts), and AI scan summaries
