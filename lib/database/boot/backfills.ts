@@ -31,6 +31,7 @@ import {
 } from "@/lib/config/registry";
 import { isSealedSetting, sealSetting } from "@/lib/config/secret-settings";
 import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
 import { GOOGLE_REMOVAL_SQL } from "@/lib/database/schema/google-removal.mjs";
 import { logError } from "@/lib/logging/log";
@@ -80,6 +81,7 @@ export async function runBootBackfills(
     await redactSecretSettingAuditRows(executor);
     await encryptStoredDataExports(executor, appName);
     await clearGoogleSignIn(executor);
+    await moveStoredAvatarUrls(executor);
     // Awaited, unlike the finding id remap that follows it (see
     // carryOverLegacyTriage): every read that hides a finding goes by
     // source, so an AI row still marked human would suppress a finding from
@@ -281,6 +283,30 @@ export async function clearGoogleSignIn(pool: BackfillExecutor): Promise<void> {
       "Failed to clear the stored Google sign-in data (non-fatal)",
       err,
     );
+  }
+}
+
+/**
+ * Point stored avatar URLs at the address the avatar route moved to in 4.0
+ * (/api/v3/avatar/<id> to /api/avatar/<id>), keeping the ?v= cache buster, so
+ * no stored URL is left on an address that retires with API v3. Only this
+ * app's own relative avatar paths match; a GitHub or Discord picture is a URL
+ * on another host and never does. Idempotent: a moved row no longer matches.
+ */
+export async function moveStoredAvatarUrls(
+  pool: BackfillExecutor,
+): Promise<void> {
+  const from = V3_ADDRESSES.AVATAR("");
+  try {
+    const { rowCount } = await pool.query(
+      `UPDATE users
+          SET avatar_url = $2 || substr(avatar_url, length($1) + 1)
+        WHERE starts_with(avatar_url, $1)`,
+      [from, FROZEN.AVATAR("")],
+    );
+    recordBackfill("avatar_urls_moved", rowCount ?? 0);
+  } catch (err) {
+    logError("db", "Failed to move stored avatar URLs (non-fatal)", err);
   }
 }
 

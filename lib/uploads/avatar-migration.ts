@@ -2,7 +2,7 @@
  * One-time boot backfill of legacy avatars into the user_avatars table.
  *
  * Uploaded avatars now live in Postgres (see lib/uploads/avatar-storage.ts),
- * served by GET /api/v3/avatar/[userId]. Two older storage shapes are
+ * served by GET /api/avatar/[userId]. Two older storage shapes are
  * migrated here, both idempotently and best-effort at boot so a fresh
  * `docker compose up` (or a serverless cold start) heals itself with no
  * separate command:
@@ -16,7 +16,7 @@
  *     an uploaded avatar as a file at data/avatars/<id>.(png|jpg). This reads
  *     any such files and writes their bytes into user_avatars.
  *
- * Both then normalize users.avatar_url to /api/v3/avatar/<id>?v=<ts>. Safe to
+ * Both then normalize users.avatar_url to /api/avatar/<id>?v=<ts>. Safe to
  * run on every boot: a user that already has a user_avatars row is skipped, a
  * single bad/oversized/undecodable/unreadable row is logged and skipped, and
  * neither ever throws (a failed backfill must never block startup). External
@@ -28,14 +28,15 @@ import { Buffer } from "node:buffer";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pool from "@/lib/database/db";
-import { FROZEN } from "@/lib/api/frozen-paths";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import {
   LEGACY_AVATAR_MAX_BYTES,
   validateAvatarDataUrl,
 } from "@/lib/uploads/avatar";
 
-// FROZEN.AVATAR("") is the path with nothing after the slash: the stored-URL prefix.
-const AVATAR_PREFIX = FROZEN.AVATAR("");
+// The path with nothing after the slash: the stored-URL prefix, at the current
+// address and at the v3 one rows still hold until the boot backfill moves them.
+const AVATAR_PREFIXES = [FROZEN.AVATAR(""), V3_ADDRESSES.AVATAR("")];
 
 const MIME_BY_EXT: Record<string, "image/png" | "image/jpeg"> = {
   png: "image/png",
@@ -146,7 +147,8 @@ export async function migrateAvatarFilesToDatabase(): Promise<number> {
       );
       const currentUrl = userRow.rows[0]?.avatar_url;
       if (userRow.rows.length === 0) continue;
-      if (!currentUrl || !currentUrl.startsWith(AVATAR_PREFIX)) continue;
+      if (!currentUrl || !AVATAR_PREFIXES.some((p) => currentUrl.startsWith(p)))
+        continue;
 
       const bytes = await readFile(path.join(legacyAvatarDir(), name));
       if (bytes.length === 0 || bytes.length > LEGACY_AVATAR_MAX_BYTES)
