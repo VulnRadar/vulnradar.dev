@@ -101,7 +101,7 @@ export const PROBES_IN_FLIGHT = 3;
 export const REFERENCED_URL_BUDGET = 5;
 
 /** Names a DNS pack may resolve beyond the records it was handed. */
-export const DNS_EXTRA_LOOKUPS_PER_PACK = 10;
+export const DNS_EXTRA_LOOKUPS_PER_PACK = 16;
 
 /** How much of a probe's body is read when it declares no range. */
 export const PROBE_BODY_BYTES = 32_768;

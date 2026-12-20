@@ -783,9 +783,9 @@ describe("DNS packs", () => {
     expect(calls).toEqual([]);
   });
 
-  it("resolves only names the scan reached, within a budget of ten", async () => {
+  it("resolves only names the scan reached, within a budget of sixteen", async () => {
     const table: Record<string, unknown> = {};
-    for (let i = 0; i < 12; i++)
+    for (let i = 0; i < 18; i++)
       table[`txt s${i}._domainkey.example.test`] = [`k=${i}`];
     table["a edge.cdn.example.net"] = ["192.0.2.9"];
     const { lookup, calls } = lookupFrom(table);
@@ -804,11 +804,11 @@ describe("DNS packs", () => {
       error: "ENOTFOUND",
     });
     const answers = [];
-    for (let i = 0; i < 12; i++)
+    for (let i = 0; i < 18; i++)
       answers.push(await resolve(`s${i}._domainkey.example.test`, "txt"));
-    expect(answers.filter((a) => "records" in a)).toHaveLength(8);
-    expect(answers.slice(8)).toEqual(Array(4).fill({ error: "budget" }));
-    expect(calls).toHaveLength(10);
+    expect(answers.filter((a) => "records" in a)).toHaveLength(14);
+    expect(answers.slice(14)).toEqual(Array(4).fill({ error: "budget" }));
+    expect(calls).toHaveLength(16);
     expect(calls).not.toContain("a victim.example.org");
   });
 
