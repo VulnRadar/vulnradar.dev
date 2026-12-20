@@ -5,6 +5,7 @@ import { buildPageContext } from "@/lib/scanner/page-context";
 import type { ProbeResponse } from "@/lib/scanner/packs/types";
 import { packCheckGroups } from "@/lib/scanner/packs";
 import { dedupeFindings } from "@/lib/scanner/dedupe";
+import { tierOf } from "@/lib/scanner/finding-tier";
 import { storedProbeFetch, casesWith } from "../corpus/_probe-fixtures";
 import { CEILING_MS, SHAPES, SUBJECT_CHARS } from "../inventory/_assert-linear";
 
@@ -60,6 +61,14 @@ describe("the cloud-storage pack", () => {
     ]);
     expect(pack.pageChecks).toHaveLength(0);
     expect(pack.pathProbes).toHaveLength(0);
+  });
+
+  it("rates a page loading code from a missing bucket as exploitable, like a claimable CNAME", () => {
+    for (const c of checks) {
+      const tier = tierOf({ id: `${c.id}--a1`, severity: c.severity });
+      if (c.id.endsWith("-unclaimed")) expect(tier, c.id).toBe("exploitable");
+      else expect(tier, c.id).not.toBe("exploitable");
+    }
   });
 
   it("only ever asks with GET, and names the hosts it may touch", () => {

@@ -346,6 +346,7 @@ type ListingMeta = Pick<
   | "evidenceClass"
   | "evidenceNote"
   | "dedupeGroup"
+  | "tier"
 >;
 
 function listingMeta(options: {
@@ -423,6 +424,8 @@ function unclaimedMeta(options: {
     evidenceClass: "observed",
     evidenceNote: UNCLAIMED_NOTE,
     dedupeGroup: "unclaimed-storage-bucket",
+    // The same takeover class as takeover-proof's claimable names, rated alike.
+    tier: "exploitable",
   };
 }
 
