@@ -236,6 +236,36 @@ const CHANGELOG: Release[] = [
       "The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.",
     changes: [
       {
+        icon: Bot,
+        label: "Vera's Replies Keep Their Spaces",
+        desc: 'When Vera looked something up partway through a reply, the words on either side of the lookup could run together, as in "I\'lllook that up for you.Change them". Each part of a reply is now joined with a space, or a paragraph break after a lookup, in the chat and in the saved conversation.',
+        category: "fixed",
+      },
+      {
+        icon: Tag,
+        label: "Plan Names in the Account Menu",
+        desc: "The account menu showed the plan's internal id, such as elite_supporter, under your email. It now shows the plan's name, such as Elite Supporter, and so does the referral detail in the admin panel.",
+        category: "fixed",
+      },
+      {
+        icon: Bell,
+        label: "No More Flashing 1 on the Bell",
+        desc: "A staff notice you had already dismissed counted as unread for a moment on every page load, so the bell flashed a 1 and then cleared. A dismissed notice now stays out of the count from the start.",
+        category: "fixed",
+      },
+      {
+        icon: UserCog,
+        label: "Banners No Longer Cover the Header",
+        desc: "While staff impersonate an account, the warning bar at the top of the page covered the top edge of the site header. The impersonation bar, site notices and the cookie notice now all leave the header exactly the room they take.",
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "Two Checks Stop Reading Descriptions as Findings",
+        desc: "The ViewState MAC check and the internal IP check fired on pages that only describe those problems, such as our own check catalogue. The ViewState check now needs a real __VIEWSTATE form field, and an internal address in page text counts only where a machine printed it: with a port, inside a URL, after a label, or in code, a link or a comment.",
+        category: "engine",
+      },
+      {
         icon: CalendarClock,
         label: "Finding Types Retires With API v3",
         desc: "GET /api/v3/finding-types was the one v3 address meant to stay forever. It now retires with the rest of v3: it carries the Deprecation and Sunset headers with /api/v4/finding-types as its successor, and answers 410 on an instance that enforces the v3 sunset. The v4 address returns the same catalogue, so scripts only need the new path.",
