@@ -643,6 +643,7 @@ const pathProbes: readonly PathProbeCheck[] = [
   },
   {
     id: "api-graphql-ide-path-served",
+    dedupeGroup: "graphql-ide",
     title: "GraphQL IDE served at a well-known path",
     ...API_DOC,
     severity: "medium",
@@ -756,6 +757,7 @@ const pathProbes: readonly PathProbeCheck[] = [
   },
   {
     id: "api-swagger-ui-path-served",
+    dedupeGroup: "api-docs-ui",
     title: "API documentation UI served at a well-known path",
     ...API_DOC,
     severity: "low",
@@ -916,6 +918,7 @@ const pathProbes: readonly PathProbeCheck[] = [
   },
   {
     id: "api-wsdl-document-at-service-path",
+    dedupeGroup: "wsdl-document",
     title: "WSDL document served at a common service path",
     ...API_DOC,
     severity: "medium",
@@ -971,6 +974,7 @@ const pathProbes: readonly PathProbeCheck[] = [
   },
   {
     id: "api-wadl-document-at-application-path",
+    dedupeGroup: "wadl-document",
     title: "WADL document served at application.wadl",
     ...API_DOC,
     severity: "low",
@@ -1023,6 +1027,7 @@ const pathProbes: readonly PathProbeCheck[] = [
   },
   {
     id: "api-odata-metadata-at-well-known-path",
+    dedupeGroup: "odata-metadata",
     title: "OData $metadata served at a well-known path",
     ...API_DOC,
     severity: "low",
@@ -1070,6 +1075,7 @@ const pathProbes: readonly PathProbeCheck[] = [
   },
   {
     id: "api-graphql-schema-sdl-at-well-known-path",
+    dedupeGroup: "graphql-schema-sdl",
     title: "GraphQL schema file served at a well-known path",
     ...API_DOC,
     severity: "low",

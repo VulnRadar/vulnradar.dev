@@ -205,6 +205,30 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // finding.
   "osv-vulnerable-library": "vulnerable-library",
 
+  // Swagger UI or ReDoc, on the scanned page or at a default path the
+  // api-exposure pack probes.
+  "swagger-docs-exposed": "api-docs-ui",
+
+  // A GraphQL IDE (GraphiQL, Playground and the like), on the scanned page or
+  // at a default path the api-exposure pack probes.
+  "api-graphql-ide-exposed": "graphql-ide",
+
+  // A GraphQL schema file, on the scanned page or at a well-known path the
+  // api-exposure pack probes.
+  "api-graphql-schema-sdl-exposed": "graphql-schema-sdl",
+
+  // OData $metadata, on the scanned page or at a well-known path the
+  // api-exposure pack probes.
+  "api-odata-metadata-document-exposed": "odata-metadata",
+
+  // A WADL document, on the scanned page or at the application path the
+  // api-exposure pack probes.
+  "api-wadl-document-exposed": "wadl-document",
+
+  // A WSDL document, on the scanned page or at a service path the api-exposure
+  // pack probes.
+  "api-soap-wsdl-publicly-accessible": "wsdl-document",
+
   // A Vite dev server on a live site: the page references /@vite/client, or
   // the admin-devtools probe fetched /@vite/client and got the client itself.
   "vite-client-exposed": "vite-dev-server",
