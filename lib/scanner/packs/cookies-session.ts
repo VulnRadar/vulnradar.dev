@@ -16,6 +16,8 @@ import type { CheckPack, PackPageCheck } from "./types";
  *   - a JWT cookie with alg none: page-jwt-alg-none reads cookie values
  *   - a session id in a query string: exposed-session-id (this pack only reads
  *     the ;jsessionid= path parameter, which that check does not)
+ *   - a ;jsessionid= that opens with 16 hex digits, Tomcat's form:
+ *     token-exposure reads it from the page source
  *   - a session cookie lasting over a year: cookie-expires-too-far (the
  *     Max-Age check here stops at a year, so the two never name one cookie)
  * and because no published secret exists to verify against: Laravel's APP_KEY
@@ -1226,21 +1228,22 @@ const viewState: PackPageCheck = {
     if (!field?.value) return null;
     const bytes = fromBase64(field.value.trim());
     if (!bytes || bytes[0] !== 0xff || bytes[1] !== 0x01) return null;
-    const strings: string[] = [];
+    const strings = new Set<string>();
     let run = "";
     const end = Math.max(0, bytes.length - 32);
     for (let i = 0; i <= end; i++) {
       const b = i < end ? bytes[i]! : 0;
       if (b >= 0x20 && b < 0x7f) run += String.fromCharCode(b);
       else {
-        if (run.length >= 8 && !strings.includes(run)) strings.push(run);
+        if (run.length >= 8) strings.add(run);
         run = "";
       }
     }
-    if (strings.length === 0) return null;
+    if (strings.size === 0) return null;
+    const list = [...strings];
     return {
-      evidence: `__VIEWSTATE decodes without a key and holds ${strings.length} readable string${strings.length === 1 ? "" : "s"}, for example "${strings[0]!.slice(0, 40)}".`,
-      excerpts: strings
+      evidence: `__VIEWSTATE decodes without a key and holds ${list.length} readable string${list.length === 1 ? "" : "s"}, for example "${list[0]!.slice(0, 40)}".`,
+      excerpts: list
         .slice(0, 3)
         .map((s) => excerpt("ViewState string", s.slice(0, 80))),
     };
@@ -1269,7 +1272,7 @@ const jsessionidLinks: PackPageCheck = {
   riskImpact:
     "An id in a URL travels in the Referer header to other sites, into server, proxy and browser history, and into anything a user pastes. Anyone who sees the URL can use the session, and an attacker can hand a victim a link with an id they chose.",
   explanation:
-    "Servlet containers rewrite URLs to carry the session when the browser has not yet accepted a cookie. The check reads anchors and form actions for the ;jsessionid= path parameter. The existing exposed-session-id check only reads ?session_id= style query parameters, so it cannot see this form. Placeholders, short values and ids that are all one character are skipped, and the value itself is never put in the evidence.",
+    "Servlet containers rewrite URLs to carry the session when the browser has not yet accepted a cookie. The check reads anchors and form actions for the ;jsessionid= path parameter. The existing exposed-session-id check only reads ?session_id= style query parameters, so it cannot see this form, and token-exposure already reports an id that opens with 16 hex digits (Tomcat's), so this check reads the others, such as Jetty's node0 ids. Placeholders, short values and ids that are all one character are skipped, and the value itself is never put in the evidence.",
   fixSteps: [
     "Turn URL rewriting off: set the tracking mode to COOKIE only.",
     "Regenerate the session id on login so an id seen in a URL before login is worthless afterwards.",
@@ -1306,7 +1309,7 @@ const jsessionidLinks: PackPageCheck = {
       const id = m[1]!;
       if (PLACEHOLDER_ID.test(id) || !/\d/.test(id) || !/[A-Za-z]/.test(id))
         continue;
-      if (new Set(id).size < 6) continue;
+      if (new Set(id).size < 6 || /^[a-f0-9]{16}/i.test(id)) continue;
       found.push(href.replace(P.jsessionid, ";jsessionid=<redacted>"));
     }
     if (found.length === 0) return null;

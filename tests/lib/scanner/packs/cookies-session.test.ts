@@ -178,14 +178,14 @@ describe("the corpus cases", () => {
           expect(f.evidence).not.toContain(secret);
         for (const value of [
           "2TYydTDEZioZqJ",
-          "8F3A1C5D7E9B2A4C",
+          "node01x7k2q9m4w8r3t6y5c0v1b2n8z",
           "Tr0ub4dor3x",
           "eyJ1c2VyX2lk",
         ])
           expect(f.evidence).not.toContain(value);
         if (f.excerpt) {
           expect(f.excerpt).not.toContain("Tr0ub4dor3x");
-          expect(f.excerpt).not.toContain("8F3A1C5D7E9B2A4C6D8E0F1A3B5C7D9E");
+          expect(f.excerpt).not.toContain("node01x7k2q9m4w8r3t6y5c0v1b2n8z");
         }
       }
     }

@@ -1,6 +1,6 @@
 {
   "kind": "look-alike",
-  "note": "A docs page that shows the parameter with a placeholder, and one link with a short value.",
+  "note": "A docs page that shows the parameter with a placeholder, one link with a short value, and a Tomcat hex id, which token-exposure already reports.",
   "mustFire": [],
   "mustNotFire": ["jsessionid-path-parameter-in-page-links"]
 }
