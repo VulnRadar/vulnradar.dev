@@ -135,6 +135,11 @@ vi.mock("@/lib/backup/scheduled-backup-worker", () => ({
   stopPeriodicBackup: stopped.stopPeriodicBackup,
 }));
 
+const bootPass = vi.hoisted(() => ({
+  runInstanceCheckBootPass: vi.fn(async () => ({})),
+}));
+vi.mock("@/lib/check-research/boot-pass", () => bootPass);
+
 const { runInitialCleanup, startBackgroundWorkers, stopBackgroundWorkers } =
   await import("@/lib/database/boot/workers");
 const { register } = await import("@/instrumentation");
@@ -165,6 +170,16 @@ describe("startBackgroundWorkers", () => {
     for (const [name, fn] of Object.entries(armed)) {
       expect(fn, name).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("starts the instance check boot pass without waiting for it", async () => {
+    bootPass.runInstanceCheckBootPass.mockReturnValueOnce(
+      new Promise(() => {}),
+    );
+    await startBackgroundWorkers("VulnRadar");
+    await vi.waitFor(() =>
+      expect(bootPass.runInstanceCheckBootPass).toHaveBeenCalledTimes(1),
+    );
   });
 
   it("keeps arming the rest when one worker fails to arm", async () => {

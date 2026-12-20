@@ -659,6 +659,40 @@ export const PLATFORM_AUDIT_EVENTS = {
     subjectVisible: true,
     archive: false,
   },
+
+  // Instance checks the boot pass turned off (lib/check-research/boot-pass.ts).
+  // A superseded copy is a release catching up, so info; a copy set aside for
+  // review stopped running without anyone choosing it, so a warning.
+  "check_research.superseded": {
+    subsystem: "scans",
+    actors: ["system"],
+    severity: "info",
+    label: "Instance Check Superseded",
+    sentence: "Turned off {checkId}: version {appVersion} ships {builtInId}",
+    fields: {
+      checkId: str(120),
+      cveIds: strings(10),
+      builtInId: str(120),
+      appVersion: version,
+      reason: str(200),
+    },
+    archive: false,
+  },
+  "check_research.needs_review": {
+    subsystem: "scans",
+    actors: ["system"],
+    severity: "warning",
+    label: "Instance Check Needs Review",
+    sentence: "Turned off {checkId} for review: {reason}",
+    fields: {
+      checkId: str(120),
+      cveIds: strings(10),
+      builtInId: str(120),
+      appVersion: version,
+      reason: str(200),
+    },
+    archive: false,
+  },
   "api_key.created": {
     subsystem: "api_keys",
     actors: ["user"],

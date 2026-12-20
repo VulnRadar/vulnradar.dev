@@ -233,6 +233,19 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
       scheduleError,
     );
   }
+
+  // Not a timer: one pass that holds every stored instance check against
+  // this release (an update, a rollback or a restore), turning off a copy a
+  // built-in now ships. Not awaited; it never throws. See
+  // lib/check-research/boot-pass.ts.
+  void import("@/lib/check-research/boot-pass")
+    .then(({ runInstanceCheckBootPass }) => runInstanceCheckBootPass())
+    .catch((err) => {
+      console.error(
+        `[${appName}] Failed to start the instance check boot pass:`,
+        err,
+      );
+    });
 }
 
 /**
