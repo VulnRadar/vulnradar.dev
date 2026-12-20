@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A proxy's short policy ahead of the application's year-long one.",
+  "mustFire": [
+    "hsts-duplicate-header"
+  ],
+  "mustNotFire": []
+}

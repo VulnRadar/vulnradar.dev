@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Looks strict at the start, applies unsafe-url.",
+  "mustFire": [
+    "referrer-policy-unsafe-in-token-list"
+  ],
+  "mustNotFire": []
+}

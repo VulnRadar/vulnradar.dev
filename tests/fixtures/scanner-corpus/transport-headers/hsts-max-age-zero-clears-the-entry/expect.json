@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A rollback value left in place.",
+  "mustFire": [
+    "hsts-max-age-zero"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "unsafe-none",
+    "cross-origin-embedder-policy": "unsafe-none"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Example</title></head><body><h1>Example</h1><p>Hello.</p></body></html>"
+}

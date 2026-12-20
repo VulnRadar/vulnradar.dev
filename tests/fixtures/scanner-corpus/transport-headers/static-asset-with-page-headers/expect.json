@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "A script file carrying the site's security headers.",
+  "mustFire": [],
+  "mustNotFire": [
+    "hsts-max-age-zero",
+    "hsts-duplicate-header",
+    "hsts-comma-separated-directives",
+    "server-timing-internal-address"
+  ]
+}

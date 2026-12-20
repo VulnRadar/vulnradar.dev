@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A private address in a description.",
+  "mustFire": [
+    "server-timing-internal-address"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "nel": "{\"report_to\":\"nel\",\"max_age\":2592000,\"success_fraction\":1,\"failure_fraction\":1}",
+    "report-to": "{\"group\":\"nel\",\"max_age\":2592000,\"endpoints\":[{\"url\":\"https://reports.example.test/nel\"}]}"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Example</title></head><body><h1>Example</h1><p>Hello.</p></body></html>"
+}

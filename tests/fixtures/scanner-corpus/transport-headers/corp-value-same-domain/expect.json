@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Not a defined value.",
+  "mustFire": [
+    "corp-invalid-value"
+  ],
+  "mustNotFire": []
+}

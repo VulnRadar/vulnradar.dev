@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Not a defined value.",
+  "mustFire": [
+    "coop-invalid-value"
+  ],
+  "mustNotFire": []
+}

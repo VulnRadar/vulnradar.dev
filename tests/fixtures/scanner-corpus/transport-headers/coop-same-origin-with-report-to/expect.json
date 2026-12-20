@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A valid value with a parameter.",
+  "mustFire": [],
+  "mustNotFire": [
+    "coop-invalid-value"
+  ]
+}

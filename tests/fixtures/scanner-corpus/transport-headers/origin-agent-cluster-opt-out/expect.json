@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Opts out of origin keying.",
+  "mustFire": [
+    "origin-agent-cluster-opted-out"
+  ],
+  "mustNotFire": []
+}

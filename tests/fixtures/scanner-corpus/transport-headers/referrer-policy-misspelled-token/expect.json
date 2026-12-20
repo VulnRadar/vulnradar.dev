@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "One letter off, so the header is ignored.",
+  "mustFire": [
+    "referrer-policy-no-valid-token"
+  ],
+  "mustNotFire": []
+}

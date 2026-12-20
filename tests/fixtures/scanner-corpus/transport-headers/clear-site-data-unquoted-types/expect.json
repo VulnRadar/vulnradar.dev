@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "No entry is quoted, so none applies.",
+  "mustFire": [
+    "clear-site-data-ignored-values"
+  ],
+  "mustNotFire": []
+}

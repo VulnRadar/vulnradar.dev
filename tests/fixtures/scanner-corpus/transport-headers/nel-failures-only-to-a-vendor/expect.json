@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "success_fraction 0, the way CDNs send it.",
+  "mustFire": [],
+  "mustNotFire": [
+    "nel-reports-successes-to-third-party"
+  ]
+}

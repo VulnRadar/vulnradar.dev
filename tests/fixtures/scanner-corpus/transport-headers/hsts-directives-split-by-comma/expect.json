@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Comma where the grammar wants a semicolon.",
+  "mustFire": [
+    "hsts-comma-separated-directives"
+  ],
+  "mustNotFire": []
+}

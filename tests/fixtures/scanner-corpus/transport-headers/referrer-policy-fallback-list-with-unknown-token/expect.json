@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "An unknown first token with a known fallback after it.",
+  "mustFire": [],
+  "mustNotFire": [
+    "referrer-policy-no-valid-token",
+    "referrer-policy-unsafe-in-token-list"
+  ]
+}

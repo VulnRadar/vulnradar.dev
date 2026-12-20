@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A blog post about retired headers, with none of them sent.",
+  "mustFire": [],
+  "mustNotFire": [
+    "expect-ct-header-present",
+    "hpkp-header-present"
+  ]
+}

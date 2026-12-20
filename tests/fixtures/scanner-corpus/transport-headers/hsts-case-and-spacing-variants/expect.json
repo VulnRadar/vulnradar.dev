@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A valid header written with odd case, quotes and spacing.",
+  "mustFire": [],
+  "mustNotFire": [
+    "hsts-max-age-zero",
+    "hsts-duplicate-header",
+    "hsts-comma-separated-directives"
+  ]
+}

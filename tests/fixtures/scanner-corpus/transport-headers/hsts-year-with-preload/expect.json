@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A correct, preload-eligible header.",
+  "mustFire": [],
+  "mustNotFire": [
+    "hsts-max-age-zero",
+    "hsts-duplicate-header",
+    "hsts-comma-separated-directives"
+  ]
+}

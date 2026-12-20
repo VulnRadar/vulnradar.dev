@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "server-timing": "cdn-cache;desc=HIT"
+  },
+  "body": "console.log('ready');\n"
+}

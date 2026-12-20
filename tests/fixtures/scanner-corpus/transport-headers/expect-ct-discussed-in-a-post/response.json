@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Retired headers</title></head><body><h1>Retired headers</h1><p>Expect-CT and Public-Key-Pins are gone from every browser. Do not send Expect-CT: max-age=86400 or Public-Key-Pins: pin-sha256=\"x\".</p></body></html>"
+}

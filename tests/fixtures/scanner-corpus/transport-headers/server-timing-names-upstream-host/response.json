@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "server-timing": "upstream;desc=\"10.0.3.14:8080\";dur=41, app;dur=53.2"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Example</title></head><body><h1>Example</h1><p>Hello.</p></body></html>"
+}

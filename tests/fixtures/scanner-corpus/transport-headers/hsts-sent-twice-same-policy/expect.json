@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "Server and proxy each add the same header, which is harmless.",
+  "mustFire": [],
+  "mustNotFire": [
+    "hsts-duplicate-header",
+    "hsts-comma-separated-directives"
+  ]
+}

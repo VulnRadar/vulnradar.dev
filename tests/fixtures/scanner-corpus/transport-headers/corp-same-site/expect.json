@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A valid value.",
+  "mustFire": [],
+  "mustNotFire": [
+    "corp-invalid-value"
+  ]
+}

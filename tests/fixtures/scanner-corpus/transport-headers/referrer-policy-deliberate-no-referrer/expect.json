@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A strict policy chosen on purpose.",
+  "mustFire": [],
+  "mustNotFire": [
+    "referrer-policy-no-valid-token",
+    "referrer-policy-unsafe-in-token-list"
+  ]
+}

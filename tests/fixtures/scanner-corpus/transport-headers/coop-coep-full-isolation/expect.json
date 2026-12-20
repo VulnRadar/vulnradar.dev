@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The pair that does isolate.",
+  "mustFire": [],
+  "mustNotFire": [
+    "coop-coep-cannot-isolate",
+    "coop-invalid-value",
+    "coep-invalid-value"
+  ]
+}
