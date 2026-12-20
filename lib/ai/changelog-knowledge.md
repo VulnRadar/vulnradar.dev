@@ -403,7 +403,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [GitMerge] **[SELFHOST]** **Our Own Testing Catches More Before a Release Ships**
   Several gaps in our own automated testing were closed. The tests were running against a different database version than the one the self-hosting setup actually uses; they now match. The browser extension gained the same check the main app has that catches a dependency file accidentally broken by being regenerated on Windows, which could otherwise break builds. New checks also make sure related facts that are recorded in more than one place, such as the app's version number, its pricing plan limits, and which payment events it listens for, stay consistent with each other.
 - [Trash2] **[REMOVED]** **Checks That Could Never Report Anything Are Gone**
-  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 845+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
+  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 1005+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
 - [Trash2] **[REMOVED]** **Removed Code That Nothing Used**
   About 260 lines of unused code were removed after checking that nothing in the app, its scripts, background workers or tests actually used them. This included a second, weaker copy of an internal helper function that was easy to accidentally use by mistake instead of the real one, and a helper that had been marked for removal five months earlier but still had a few callers, which now use the proper replacement instead. This is internal cleanup with no visible effect on how the product works.
 - [ShieldAlert] **[CHANGED]** **Engine Version 3.5.0**
@@ -2461,13 +2461,53 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Filter] **[ENGINE]** **Path checks ignore pages that answer every address**
   A site that answers any address with its app or its own error page could make the scanner report files like .env that were never there. Each scan now asks the site for a random address first and ignores any probe answer that looks the same.
 - [Timer] **[ENGINE]** **Politer file probes**
-  File and path checks added through check packs send at most 25 requests on a quick scan and 150 on a deep scan, three at a time, and stop as soon as the site rate-limits the scan or shows a bot challenge, or the scan is cancelled. They only ever read, never send data or a write request.
+  File and path checks added through check packs send at most 25 requests on a quick scan and 200 on a deep scan, three at a time, and stop as soon as the site rate-limits the scan or shows a bot challenge, or the scan is cancelled. They only ever read, never send data or a write request.
 - [Bug] **[ENGINE]** **Fewer false alarms on look-alike pages**
   Nineteen checks stopped firing on pages that only resemble a problem: a stack trace quoted in an article, a Firebase or Maps browser key, a documentation placeholder key, a router help page, a login form or not-found page under an admin path, a font served with a wildcard origin, and a CSP that relies on a nonce with strict-dynamic.
 - [Gauge] **[ENGINE]** **Checks that cannot be proven from one response now report as info**
   Missing rate-limit headers, a single allowed CORS origin with credentials, a root service worker and the public Firebase web config are now informational notes and weigh less in the grade.
 - [BookOpen] **[CHANGED]** **Contributor guide for adding a check**
   The contributing guide now walks through adding a detection check: choose a pack, declare the evidence class, add a true-positive and a look-alike case, run the corpus, and what happens when a case is missing. It also explains how opt-in active probes differ.
+- [KeyRound] **[ENGINE]** **25 new client-side secret checks**
+  Scans now recognise credentials from 21 more services when they are shipped in a page, among them Slack app-level tokens, OpenAI service account and admin keys, Shopify Admin tokens, Telegram bot tokens, Doppler, Vault, Pulumi and Terraform Cloud tokens, Sentry auth tokens and age secret keys. The finding shows only the service, where the value was and its first and last four characters.
+- [ShieldCheck] **[ENGINE]** **Secret findings that verify the token**
+  GitHub tokens are now confirmed by their built-in checksum, Discord bot tokens by the bot id they encode, Supabase keys by the role written inside them rather than a nearby label, and Google service account keys by a full private key beside the account's email. Made-up or documentation values no longer read as confirmed leaks.
+- [Globe] **[ENGINE]** **Proven subdomain takeover checks**
+  16 new DNS checks that flag a hostname whose CNAME points at a service (GitHub Pages, Heroku, Amazon S3, Shopify, Fastly, Pantheon, Surge, Bitbucket, Read the Docs, Help Scout, Zendesk, Tumblr, WordPress.com, Azure and Elastic Beanstalk) when that service says the name is unclaimed or the target no longer exists. They need the CNAME and the service's own sign together, so a page that only quotes an error message no longer looks like a takeover.
+- [FileSearch] **[ENGINE]** **21 new exposed-file checks**
+  The scanner now looks for Subversion, Mercurial, Bazaar and CVS metadata, the Git index, CI pipeline files, and credential files such as .aws/credentials, SSH private keys, kubeconfig, .pypirc and Docker config.json. It also checks config and settings backups: wp-config, PHP, Django, Spring and ASP.NET Core. Editor SFTP and JetBrains project files, Terraform state backups and composer.lock are covered too. Each finding is confirmed from the file's own contents, never from the status code, so a site that answers every path with a page does not trigger them.
+- [Lock] **[SECURITY]** **Secrets are masked in these findings**
+  A credential found in an exposed file is shown only by its name and its first and last four characters, or by its length when it is short. Private key contents are never shown.
+- [Database] **[ENGINE]** **Backups, dumps and logs in the web root**
+  15 new checks look for files that should never be downloadable: site archives, SQL and PostgreSQL dumps, SQLite databases, Vim swap files, core dumps, shell history, and PHP, Laravel, WordPress, npm, Yarn, nohup and web server logs. Each one fires only on the file's own signature or log format, so a page that answers 200 for every path stays quiet.
+- [Wrench] **[ENGINE]** **30 new checks for exposed admin panels and developer tools**
+  Scans now look for Spring Boot actuator endpoints (environment, heap dump, mappings, configuration, loggers), Jolokia, Laravel Telescope, Horizon and Ignition, Rails and Werkzeug debug pages, an open Jenkins script console and API, Kibana, Prometheus, Traefik, Consul, etcd, Elasticsearch, Solr, RabbitMQ, Airflow, Docker and Node debugger endpoints, nginx, HAProxy and Apache status pages, and Vite, webpack and Storybook servers left on a live site. A check fires only when the answer has the product's own structure, so login pages, 401 and 403 answers, app shells and articles about these tools are not reported.
+- [Lock] **[SECURITY]** **Heap dump check reads 64 bytes**
+  The Spring Boot heap dump check asks for the first 64 bytes of the file with a Range request and looks for the JVM heap dump header, so it never downloads process memory.
+- [ServerCrash] **[ENGINE]** **Error pages that name the framework or its version**
+  The scanner now recognises Spring Boot's Whitelabel page, Tomcat and Jetty error-page footers with their exact versions, ASP.NET's version line, Xdebug's error table, CodeIgniter's error block, ColdFusion, classic ASP, IIS detailed errors, the Starlette debug page and Struts development-mode reports. Each one is read from text the framework printed, and a tutorial that quotes the page is ignored.
+- [ServerCrash] **[ENGINE]** **Stack traces that reveal paths, symbols and where the app runs**
+  New checks read PHP backtraces with call arguments, .NET frames that carry source files and line numbers (including inside JSON error bodies), and stack frames that show the deployment root such as /app, /var/task or the Azure web root.
+- [FileSearch] **[ENGINE]** **ELMAH and ASP.NET trace viewer probes**
+  Two GET-only path checks look for /elmah.axd and /trace.axd on a deep scan. Answers that match the site's own not-found page are ignored.
+- [Container] **[ENGINE]** **Open and abandoned cloud storage checks**
+  Scans now check the storage a page references: buckets on Google Cloud (bucket.storage.googleapis.com addresses), DigitalOcean Spaces, Wasabi, Backblaze B2, Linode, Vultr and Scaleway that list their files to anyone, Firebase Realtime Databases that answer a read without a login, and Firebase Storage buckets that list their files. Nine new checks, each reported with the answer the provider actually gave.
+- [ShieldAlert] **[SECURITY]** **Pages loading code from a deleted bucket**
+  A new check reports a script, stylesheet or frame that a page loads from an Amazon S3, Google Cloud or S3-compatible bucket the provider says no longer exists, because anyone could register that name and run their code on the page. Buckets named in text, images and domain-verified Google buckets are left alone.
+- [Layout] **[ENGINE]** **CMS and framework exposure checks**
+  A new set of 15 checks looks for WordPress, Drupal, Joomla, Magento, Ghost, Strapi and TYPO3 problems on the paths where they live, such as an installer left open, a Strapi with no administrator, an exposed Magento 1 configuration file, listable WordPress folders and version leaks. Each fires only on content the site actually returned, and 4.0 adds these on top of the existing checks.
+- [AlertTriangle] **[ADDED]** **Installers and first-run screens flagged as critical**
+  A WordPress or Drupal install screen that is still being served, and a Strapi that reports no administrator, are now critical findings, because the first visitor to finish the form takes over the site. The scanner reads the page and submits nothing.
+- [Network] **[ENGINE]** **14 more API exposure checks**
+  The scanner now reports an API description or a GraphQL tool served at the paths frameworks use by default. That covers OpenAPI and Swagger documents, GraphiQL, Playground, Altair and Voyager, Swagger UI and ReDoc, the Spring Data REST profile and HAL Browser, WSDL, WADL, OData metadata and GraphQL schema files. These run on a deep scan. A page that only names a tool, a docs demo pointed at another site, and a single-page app that answers every path do not trigger them.
+- [KeyRound] **[ENGINE]** **Postman collections with typed credentials**
+  A Postman collection served on a site is now checked for bearer tokens, API keys and Authorization headers that were typed in instead of kept as variables. The finding names the request and the value's length and never shows the value.
+- [FileText] **[ENGINE]** **OpenAPI documents that list internal operations**
+  An OpenAPI or Swagger document that marks operations as internal, private or admin, by an x-internal flag, a tag or an /internal/ or /admin/ path, is now reported with the operations it lists.
+- [List] **[ENGINE]** **Route tables and the DRF browsable API**
+  A JSON response that lists the API's routes with their HTTP methods, and the Django REST framework browsable API left on in production, are now reported.
+- [Layers] **[ENGINE]** **One finding per problem across old and new checks**
+  When a new check and an older one see the same problem, the report now keeps one finding: a Supabase service_role key, a subdomain takeover and the dangling CNAME behind it, an exposed .git directory found through HEAD and through the index, a Vite dev server, and a WSDL, WADL, OData, GraphQL schema, GraphQL IDE or Swagger UI found both on the page and at its default path.
 
 ---
 
@@ -4776,6 +4816,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 2080
+- **Total changes documented:** 2100
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

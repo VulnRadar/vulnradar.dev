@@ -1864,19 +1864,19 @@
           "Config",
           "configuration",
           "Server banner, framework fingerprint, exposed debug endpoints.",
-          "24"
+          "49"
         ],
         [
           "Info disclosure",
           "information-disclosure",
           "Source maps, .env files, .git exposure, stack traces in errors.",
-          "55"
+          "120"
         ],
         [
           "DNS",
           "dns",
           "DNSSEC, CAA records, dangling CNAMEs, open zone transfers.",
-          "29"
+          "45"
         ],
         [
           "Email",
@@ -1888,7 +1888,7 @@
           "API",
           "api",
           "CORS policy, rate-limit headers, GraphQL introspection, OpenAPI.",
-          "64"
+          "78"
         ],
         [
           "Code",
@@ -1900,7 +1900,7 @@
           "Secrets",
           "secrets-extended",
           "AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings.",
-          "62"
+          "99"
         ],
         [
           "AI code",
@@ -1918,7 +1918,7 @@
           "Supply chain",
           "supply-chain",
           "Exposed lock files, dependency manifests, build artifacts, source maps.",
-          "48"
+          "52"
         ],
         [
           "Host validation",
@@ -4907,7 +4907,7 @@
       "id": "get-finding-types",
       "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types, which keeps working after API v3 is retired.",
       "auth": "None. Anyone can call it.",
-      "responseExample": "{\n  \"success\": true,\n  \"count\": 846,\n  \"categories\": {\n    \"headers\": 122,\n    \"ssl\": 14,\n    \"tls\": 24\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
+      "responseExample": "{\n  \"success\": true,\n  \"count\": 1007,\n  \"categories\": {\n    \"headers\": 122,\n    \"ssl\": 14,\n    \"tls\": 24\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],

@@ -32,80 +32,80 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "a5f4b2866b14eb26",
-    "lastModified": "2026-12-14"
+    "hash": "45d35c7fd33bb6e0",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/active-probes": {
-    "hash": "97dff0c4fbedc33b",
-    "lastModified": "2026-12-09"
+    "hash": "19548ec3a7bc8007",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/api": {
-    "hash": "299f51dbf255225a",
-    "lastModified": "2026-12-14"
+    "hash": "25159902dbac9442",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/client-side": {
-    "hash": "9a8a2eec7f7fe388",
-    "lastModified": "2026-12-09"
+    "hash": "db9cf9d1b2e779a7",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/code": {
-    "hash": "ae1083464bd1d9e2",
-    "lastModified": "2026-12-09"
+    "hash": "b9fc661ef1e5b6c4",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/configuration": {
-    "hash": "e993a5bfcc06a14e",
-    "lastModified": "2026-12-09"
+    "hash": "9ea98b4afa340292",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/content": {
-    "hash": "ae766e238422d1b4",
-    "lastModified": "2026-12-14"
+    "hash": "c200932b4eda9533",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/cookies": {
-    "hash": "73fd115827de9278",
-    "lastModified": "2026-12-09"
+    "hash": "95e545bee1b9d9c5",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/dns": {
-    "hash": "9e6c553688d5a99b",
-    "lastModified": "2026-12-09"
+    "hash": "b1dec5fd71a2f05d",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/email": {
-    "hash": "0a0458ca6f48e65b",
-    "lastModified": "2026-12-09"
+    "hash": "4879983a5aa0e7ec",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/headers": {
-    "hash": "fff66056180a3353",
-    "lastModified": "2026-12-14"
+    "hash": "82f85fefd7e8ccac",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/host-validation": {
-    "hash": "5bcc5d008bb190ad",
-    "lastModified": "2026-12-09"
+    "hash": "e71a746b41759268",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/information-disclosure": {
-    "hash": "d4704da701de80c2",
-    "lastModified": "2026-12-12"
+    "hash": "05b4418f36ba026b",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/reputation": {
-    "hash": "a708d4a18a297138",
-    "lastModified": "2026-12-09"
+    "hash": "bb4ccfce500a08e5",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/secrets-extended": {
-    "hash": "d31ed94da4f9d5b7",
-    "lastModified": "2026-12-14"
+    "hash": "cb813a892eb31837",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/ssl": {
-    "hash": "705761d386b25166",
-    "lastModified": "2026-12-09"
+    "hash": "304f778e272a8bf9",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/supply-chain": {
-    "hash": "993b29b942700291",
-    "lastModified": "2026-12-09"
+    "hash": "136947e77d8d5953",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/tls": {
-    "hash": "e6dd5f9a8635e529",
-    "lastModified": "2026-12-09"
+    "hash": "e6d404d106215dc4",
+    "lastModified": "2026-12-19"
   },
   "/checks/category/vibe-code": {
-    "hash": "cead8c98d6d3b807",
-    "lastModified": "2026-12-09"
+    "hash": "d61aecad51788553",
+    "lastModified": "2026-12-19"
   },
   "access-control-allow-headers-wildcard": {
     "hash": "ef4337d7cc6591f2",
@@ -127,9 +127,33 @@
     "hash": "f68f22ea43341b3d",
     "lastModified": "2026-12-09"
   },
+  "actuator-configprops-readable": {
+    "hash": "db356444eaa7519c",
+    "lastModified": "2026-12-19"
+  },
+  "actuator-env-readable": {
+    "hash": "ce728ab6517e62fc",
+    "lastModified": "2026-12-19"
+  },
+  "actuator-heapdump-readable": {
+    "hash": "7268c316f2227afd",
+    "lastModified": "2026-12-19"
+  },
+  "actuator-loggers-readable": {
+    "hash": "d645bcf13cbc2f20",
+    "lastModified": "2026-12-19"
+  },
+  "actuator-mappings-readable": {
+    "hash": "8c21bb273a40a364",
+    "lastModified": "2026-12-19"
+  },
   "admin-endpoint": {
     "hash": "1842f13cc832070d",
     "lastModified": "2026-12-09"
+  },
+  "airflow-api-unauthenticated": {
+    "hash": "5a07c9f686d74a23",
+    "lastModified": "2026-12-19"
   },
   "angular-bypass-security": {
     "hash": "ed002a9bd36c4b9a",
@@ -138,6 +162,10 @@
   "apache-htaccess-content-leaked": {
     "hash": "baf21eab0579d569",
     "lastModified": "2026-12-09"
+  },
+  "apache-server-info-exposed": {
+    "hash": "d7c94248fff0cfce",
+    "lastModified": "2026-12-19"
   },
   "apache-version-404-disclosure": {
     "hash": "fbd47f9e8dae766c",
@@ -171,6 +199,10 @@
     "hash": "2608680dd78d5549",
     "lastModified": "2026-12-09"
   },
+  "api-django-rest-framework-browsable-api": {
+    "hash": "23da278886b043a8",
+    "lastModified": "2026-12-19"
+  },
   "api-graphql-batch-queries": {
     "hash": "25f878af81a02e0d",
     "lastModified": "2026-12-09"
@@ -182,6 +214,10 @@
   "api-graphql-ide-exposed": {
     "hash": "7a616542b637a816",
     "lastModified": "2026-12-09"
+  },
+  "api-graphql-ide-path-served": {
+    "hash": "c2cf48aa0783b89e",
+    "lastModified": "2026-12-19"
   },
   "api-graphql-introspection-enabled": {
     "hash": "38af06874a6176df",
@@ -195,6 +231,10 @@
     "hash": "75b5f9a34eb91a75",
     "lastModified": "2026-12-09"
   },
+  "api-graphql-schema-sdl-at-well-known-path": {
+    "hash": "b7fe3d1fb0bd5c78",
+    "lastModified": "2026-12-19"
+  },
   "api-graphql-schema-sdl-exposed": {
     "hash": "80390ce2b8e91b02",
     "lastModified": "2026-12-09"
@@ -202,6 +242,10 @@
   "api-graphql-suggestions-enabled": {
     "hash": "5759407928beccc5",
     "lastModified": "2026-12-09"
+  },
+  "api-hal-browser-path-served": {
+    "hash": "64f7145905ccd3e7",
+    "lastModified": "2026-12-19"
   },
   "api-insomnia-export-exposed": {
     "hash": "f4d9d9c419b998f4",
@@ -251,6 +295,10 @@
     "hash": "1b356ea27b3337d2",
     "lastModified": "2026-12-09"
   },
+  "api-odata-metadata-at-well-known-path": {
+    "hash": "86ac5a64569da2db",
+    "lastModified": "2026-12-19"
+  },
   "api-odata-metadata-document-exposed": {
     "hash": "ac459d262e68d895",
     "lastModified": "2026-12-09"
@@ -274,6 +322,14 @@
   "api-openapi-deprecated-operations-exposed": {
     "hash": "800e399928211fa6",
     "lastModified": "2026-12-09"
+  },
+  "api-openapi-document-at-well-known-path": {
+    "hash": "40d1e62a45f50f3c",
+    "lastModified": "2026-12-19"
+  },
+  "api-openapi-internal-operations-listed": {
+    "hash": "42ad08ace34d5290",
+    "lastModified": "2026-12-19"
   },
   "api-openapi-no-security-declared": {
     "hash": "39334138f177b2d9",
@@ -302,6 +358,10 @@
   "api-postman-collection-exposed": {
     "hash": "1d8be6e9ac06581c",
     "lastModified": "2026-12-09"
+  },
+  "api-postman-collection-literal-credential": {
+    "hash": "001d9ea7389ad6df",
+    "lastModified": "2026-12-19"
   },
   "api-problem-json-trace-exposed": {
     "hash": "aee5ac7d4c584a00",
@@ -351,6 +411,10 @@
     "hash": "9487e9efd7c84a88",
     "lastModified": "2026-12-09"
   },
+  "api-route-table-in-json-response": {
+    "hash": "62d7ccb0f502f397",
+    "lastModified": "2026-12-19"
+  },
   "api-soap-soapaction-injection": {
     "hash": "759b2fd14f604ff3",
     "lastModified": "2026-12-09"
@@ -363,17 +427,33 @@
     "hash": "9681b7f06f6ba367",
     "lastModified": "2026-12-09"
   },
+  "api-spring-data-rest-profile-exposed": {
+    "hash": "9e14285b5b1388ba",
+    "lastModified": "2026-12-19"
+  },
   "api-sunset-header-in-past": {
     "hash": "4c415b568b44acdf",
     "lastModified": "2026-12-09"
+  },
+  "api-swagger-resources-index-exposed": {
+    "hash": "5c2806243ffe021a",
+    "lastModified": "2026-12-19"
   },
   "api-swagger-ui-outdated-version": {
     "hash": "ed63147fe019a68b",
     "lastModified": "2026-12-09"
   },
+  "api-swagger-ui-path-served": {
+    "hash": "34185599944b41ee",
+    "lastModified": "2026-12-19"
+  },
   "api-verbose-error-internal-path": {
     "hash": "0ad12263d5ef9346",
     "lastModified": "2026-12-09"
+  },
+  "api-wadl-document-at-application-path": {
+    "hash": "aa7a92e2fd5c5ada",
+    "lastModified": "2026-12-19"
   },
   "api-wadl-document-exposed": {
     "hash": "cbedf08531ddd289",
@@ -383,6 +463,10 @@
     "hash": "9229cf28d4ec387e",
     "lastModified": "2026-12-09"
   },
+  "api-wsdl-document-at-service-path": {
+    "hash": "4dd779f7d92c1887",
+    "lastModified": "2026-12-19"
+  },
   "api-www-authenticate-realm-internal-detail": {
     "hash": "06af1afd14aeaffd",
     "lastModified": "2026-12-09"
@@ -390,6 +474,14 @@
   "asp-error-in-page": {
     "hash": "b8c11fd7aa552ecb",
     "lastModified": "2026-12-09"
+  },
+  "aspnet-error-page-version-line": {
+    "hash": "6d71c6dfa06fb9c2",
+    "lastModified": "2026-12-19"
+  },
+  "aspnet-trace-viewer-exposed": {
+    "hash": "cc6f8427c1209ee8",
+    "lastModified": "2026-12-19"
   },
   "aspnet-viewstate-no-mac": {
     "hash": "2cd75ff5eece12af",
@@ -471,6 +563,10 @@
     "hash": "25fcc7162cc97d86",
     "lastModified": "2026-12-09"
   },
+  "classic-asp-script-error": {
+    "hash": "c6fa568ebc1bb8f9",
+    "lastModified": "2026-12-19"
+  },
   "clear-site-data-missing": {
     "hash": "c09ee4a9ee3b878f",
     "lastModified": "2026-12-09"
@@ -478,6 +574,106 @@
   "clickjack-missing": {
     "hash": "ba7d3d8e3e529c90",
     "lastModified": "2026-12-09"
+  },
+  "client-secret-age-secret-key": {
+    "hash": "39e4a592ecc40718",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-airtable-token": {
+    "hash": "f9082a135e663a2a",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-atlassian-api-token": {
+    "hash": "1a013d68b2a6922f",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-contentful-management-token": {
+    "hash": "e25809cb6085d6da",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-databricks-token": {
+    "hash": "4fb5f41852251236",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-digitalocean-oauth-token": {
+    "hash": "df9b4db84a943c38",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-discord-bot-token": {
+    "hash": "30e8b38552a1a248",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-doppler-token": {
+    "hash": "6b55ef203dd64edb",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-dynatrace-token": {
+    "hash": "b89d6592caa6683a",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-figma-token": {
+    "hash": "04984a9680673b7c",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-flutterwave-secret-key": {
+    "hash": "7ec5a0bd0cbab6ed",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-gcp-service-account-key": {
+    "hash": "47aa04db865a7fca",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-github-token-checksum": {
+    "hash": "1305018552661fb1",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-grafana-token": {
+    "hash": "9e678ad91456e415",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-openai-service-key": {
+    "hash": "97b135bec5f5e05b",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-postman-api-key": {
+    "hash": "3a4d20d6d3d8d165",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-pulumi-token": {
+    "hash": "eb9752c3e463ae39",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-sentry-auth-token": {
+    "hash": "9ed51bad657f9008",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-shippo-live-token": {
+    "hash": "541a528779c3935f",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-shopify-admin-token": {
+    "hash": "48c2a0aa4c2cea83",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-slack-app-token": {
+    "hash": "da93bdaf8543433a",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-supabase-service-role-jwt": {
+    "hash": "b53d3ca6b0a40ab9",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-telegram-bot-token": {
+    "hash": "6c695f52db649709",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-terraform-cloud-token": {
+    "hash": "43af79c83f6b3319",
+    "lastModified": "2026-12-19"
+  },
+  "client-secret-vault-token": {
+    "hash": "d637ba419b64cf22",
+    "lastModified": "2026-12-19"
   },
   "clipboard-access": {
     "hash": "4604a35804ef26cb",
@@ -487,9 +683,105 @@
     "hash": "f137b4db1b20e8ee",
     "lastModified": "2026-12-09"
   },
+  "cloud-digitalocean-spaces-listing": {
+    "hash": "7f122db44ced0b7b",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-firebase-rtdb-open-read": {
+    "hash": "9913bf1b9f4f6ad2",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-firebase-storage-listing": {
+    "hash": "6d8e14f17d4a481c",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-gcs-bucket-unclaimed": {
+    "hash": "a7ab9df31e50829c",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-gcs-vhost-bucket-listing": {
+    "hash": "72089db135be947c",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-s3-bucket-unclaimed": {
+    "hash": "f89c001ae602b52d",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-s3-compatible-bucket-listing": {
+    "hash": "f88c0165b5f2327f",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-s3-compatible-bucket-unclaimed": {
+    "hash": "42c571c80c95b509",
+    "lastModified": "2026-12-19"
+  },
+  "cloud-wasabi-bucket-listing": {
+    "hash": "f6c93588c9d54b2d",
+    "lastModified": "2026-12-19"
+  },
+  "cms-drupal-changelog-version": {
+    "hash": "df64ca83ce7280bb",
+    "lastModified": "2026-12-19"
+  },
+  "cms-drupal-install-open": {
+    "hash": "9c369ea7ff0daeac",
+    "lastModified": "2026-12-19"
+  },
+  "cms-drupal-jsonapi-user-listing": {
+    "hash": "9b46733d7737351f",
+    "lastModified": "2026-12-19"
+  },
   "cms-fingerprinting": {
     "hash": "768516847af7bf14",
     "lastModified": "2026-12-12"
+  },
+  "cms-ghost-site-version": {
+    "hash": "855a5d52ae4b9e18",
+    "lastModified": "2026-12-19"
+  },
+  "cms-joomla-manifest-version": {
+    "hash": "8f6dfc5a8d63e00b",
+    "lastModified": "2026-12-19"
+  },
+  "cms-magento-version-endpoint": {
+    "hash": "189b6393b4e9106e",
+    "lastModified": "2026-12-19"
+  },
+  "cms-magento1-local-xml-exposed": {
+    "hash": "e75152846a8b5999",
+    "lastModified": "2026-12-19"
+  },
+  "cms-strapi-admin-unclaimed": {
+    "hash": "4f9b3c4ebd8c1c63",
+    "lastModified": "2026-12-19"
+  },
+  "cms-typo3-install-tool-login": {
+    "hash": "b3d6d2033f11ff11",
+    "lastModified": "2026-12-19"
+  },
+  "cms-wordpress-includes-directory-listing": {
+    "hash": "4bada480e01a6d66",
+    "lastModified": "2026-12-19"
+  },
+  "cms-wordpress-install-open": {
+    "hash": "c3a09e9a499bb5fd",
+    "lastModified": "2026-12-19"
+  },
+  "cms-wordpress-plugin-readme-version": {
+    "hash": "b7b0c8ae807eec22",
+    "lastModified": "2026-12-19"
+  },
+  "cms-wordpress-readme-version": {
+    "hash": "3a87db8d81ca3cca",
+    "lastModified": "2026-12-19"
+  },
+  "cms-wordpress-uploads-directory-listing": {
+    "hash": "effa76dfcf6ac240",
+    "lastModified": "2026-12-19"
+  },
+  "cms-wordpress-xmlrpc-enabled": {
+    "hash": "4861f2304306ca10",
+    "lastModified": "2026-12-19"
   },
   "code-angular-interpolation-bypass": {
     "hash": "67ad54a332f76512",
@@ -779,6 +1071,10 @@
     "hash": "2aa51b3731547a86",
     "lastModified": "2026-12-09"
   },
+  "codeigniter-php-error-block": {
+    "hash": "82fef54a5fb5a924",
+    "lastModified": "2026-12-19"
+  },
   "coep-credentialless": {
     "hash": "4f044be941027140",
     "lastModified": "2026-12-09"
@@ -786,6 +1082,10 @@
   "coep-missing": {
     "hash": "eba1f26f2e07092a",
     "lastModified": "2026-12-09"
+  },
+  "coldfusion-error-page": {
+    "hash": "ada7e061722a3a4b",
+    "lastModified": "2026-12-19"
   },
   "command-injection": {
     "hash": "dd29e83c5fb46c40",
@@ -806,6 +1106,10 @@
   "confirmed-open-redirect": {
     "hash": "60e8a8184837bd78",
     "lastModified": "2026-12-09"
+  },
+  "consul-agent-self-open": {
+    "hash": "7d3d3f48d7bde3fe",
+    "lastModified": "2026-12-19"
   },
   "consul-api-exposed": {
     "hash": "f16e060e3629e36e",
@@ -1271,6 +1575,10 @@
     "hash": "9060503e0e8c809c",
     "lastModified": "2026-12-09"
   },
+  "docker-engine-api-exposed": {
+    "hash": "904ebc00e2d7b6d6",
+    "lastModified": "2026-12-19"
+  },
   "docker-hub-token-exposed": {
     "hash": "45f380911b786be4",
     "lastModified": "2026-12-09"
@@ -1319,9 +1627,21 @@
     "hash": "ab89e3b10429e3f7",
     "lastModified": "2026-12-09"
   },
+  "dotnet-stack-trace-source-lines": {
+    "hash": "da172c04ae181c57",
+    "lastModified": "2026-12-19"
+  },
   "elasticsearch-api-unauthenticated": {
     "hash": "89c2de4b5acf6c4b",
     "lastModified": "2026-12-09"
+  },
+  "elasticsearch-cat-indices-open": {
+    "hash": "c023072e4e09a8f2",
+    "lastModified": "2026-12-19"
+  },
+  "elmah-error-log-exposed": {
+    "hash": "9d00ca17dd1f6d7d",
+    "lastModified": "2026-12-19"
   },
   "email-bimi-logo-invalid": {
     "hash": "3df57eba46a48299",
@@ -1459,6 +1779,10 @@
     "hash": "ccbaba4e72e705e9",
     "lastModified": "2026-12-09"
   },
+  "etcd-v2-keys-readable": {
+    "hash": "571a77bfa8d38c3e",
+    "lastModified": "2026-12-19"
+  },
   "eval-in-client-script": {
     "hash": "da1208a84c1f748a",
     "lastModified": "2026-12-09"
@@ -1471,21 +1795,161 @@
     "hash": "124c2985bc3e207b",
     "lastModified": "2026-12-09"
   },
+  "exposed-access-log": {
+    "hash": "147e6f68a2ab595e",
+    "lastModified": "2026-12-19"
+  },
   "exposed-api-version": {
     "hash": "a5747aae57c062da",
     "lastModified": "2026-12-09"
+  },
+  "exposed-appsettings-json": {
+    "hash": "47df5e01a477dc28",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-aws-credentials-file": {
+    "hash": "85a7732a4792f25e",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-bzr-branch-format": {
+    "hash": "0b1f02fd8b5a9def",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-ci-pipeline-config": {
+    "hash": "024693c71e7a5ebf",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-composer-lock": {
+    "hash": "a62b2b1c78977e2f",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-core-dump": {
+    "hash": "8973c24a8a28d0ab",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-cvs-root": {
+    "hash": "fede7ea6faa177d5",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-django-settings": {
+    "hash": "9ade926f5fc22f6b",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-docker-config-json": {
+    "hash": "8968079f70a77977",
+    "lastModified": "2026-12-19"
   },
   "exposed-error-messages": {
     "hash": "e865394c3e81aad9",
     "lastModified": "2026-12-09"
   },
+  "exposed-git-index": {
+    "hash": "cbc0cbe27f18c1ad",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-hg-requires": {
+    "hash": "4bd2cb9aac436e81",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-idea-project-files": {
+    "hash": "436b56056020db06",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-kube-config": {
+    "hash": "73733222a8cc1304",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-laravel-log": {
+    "hash": "3a9192775ad6eead",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-nohup-output": {
+    "hash": "cb73f5cf7ba8232e",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-package-manager-log": {
+    "hash": "e8efb1c807b836df",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-php-config-backup": {
+    "hash": "8968a5c12a87004e",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-php-error-log": {
+    "hash": "deab1594c3f7691e",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-postgres-custom-dump": {
+    "hash": "f9ff24fbcecdccdb",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-pypirc": {
+    "hash": "ef199a39a4278f73",
+    "lastModified": "2026-12-19"
+  },
   "exposed-session-id": {
     "hash": "addfe17b36d91ffa",
     "lastModified": "2026-12-09"
   },
+  "exposed-sftp-config": {
+    "hash": "fdac58bdc94296f9",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-shell-history": {
+    "hash": "5e572d6724fca290",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-site-archive": {
+    "hash": "2953ec486a9e92bb",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-spring-application-config": {
+    "hash": "3863e4ff0d6b2e85",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-sql-dump": {
+    "hash": "90acba7fbd438e44",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-sqlite-database": {
+    "hash": "1e97761928f8a07a",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-ssh-private-key": {
+    "hash": "2c5672f4411cc5de",
+    "lastModified": "2026-12-19"
+  },
   "exposed-stack-trace": {
     "hash": "dc60cba10e07131a",
     "lastModified": "2026-12-09"
+  },
+  "exposed-svn-entries": {
+    "hash": "635097655be9fd58",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-svn-wc-db": {
+    "hash": "8dfa2a7eb915ecd7",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-terraform-state-variants": {
+    "hash": "2de3ec38d3cea717",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-vim-swap-file": {
+    "hash": "15932ec7fde2ad5e",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-web-server-error-log": {
+    "hash": "69189dddd6acec26",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-wordpress-debug-log": {
+    "hash": "9264747fa4caf542",
+    "lastModified": "2026-12-19"
+  },
+  "exposed-wp-config-backup": {
+    "hash": "4d393f4bb915755a",
+    "lastModified": "2026-12-19"
   },
   "express-cookie-exposes": {
     "hash": "dcf3512a71cb314d",
@@ -1579,6 +2043,10 @@
     "hash": "c5454e531b990847",
     "lastModified": "2026-12-09"
   },
+  "haproxy-stats-page-exposed": {
+    "hash": "7bec46742e584f6d",
+    "lastModified": "2026-12-19"
+  },
   "hardcoded-credentials": {
     "hash": "5a551038af161f8f",
     "lastModified": "2026-12-09"
@@ -1659,6 +2127,10 @@
     "hash": "e6c7561fafecd30a",
     "lastModified": "2026-12-09"
   },
+  "iis-detailed-error-page": {
+    "hash": "cee6fa394de7233a",
+    "lastModified": "2026-12-19"
+  },
   "iis-version-404-disclosure": {
     "hash": "42e060f9534e1798",
     "lastModified": "2026-12-09"
@@ -1711,9 +2183,25 @@
     "hash": "95df0cfbfad87e54",
     "lastModified": "2026-12-14"
   },
+  "jenkins-api-anonymous-read": {
+    "hash": "b2275a1a81320fb3",
+    "lastModified": "2026-12-19"
+  },
+  "jenkins-script-console-open": {
+    "hash": "1a096ca54aadac11",
+    "lastModified": "2026-12-19"
+  },
   "jenkins-version-exposure": {
     "hash": "6eebb0a2e560a927",
     "lastModified": "2026-12-09"
+  },
+  "jetty-error-page-version": {
+    "hash": "a55284a0c3a4771f",
+    "lastModified": "2026-12-19"
+  },
+  "jolokia-list-readable": {
+    "hash": "dd248850cb226b87",
+    "lastModified": "2026-12-19"
   },
   "json-hijacking-vulnerable": {
     "hash": "8ca88ba31e571ba1",
@@ -1739,6 +2227,10 @@
     "hash": "06fc96c0dfcce5ad",
     "lastModified": "2026-12-09"
   },
+  "kibana-status-api-open": {
+    "hash": "ac63a2e1e4e7b3f5",
+    "lastModified": "2026-12-19"
+  },
   "kubernetes-api-server-exposed": {
     "hash": "2901c386456535eb",
     "lastModified": "2026-12-09"
@@ -1747,9 +2239,21 @@
     "hash": "a7df2c176949a537",
     "lastModified": "2026-12-09"
   },
+  "laravel-horizon-api-open": {
+    "hash": "502c392d901e8d41",
+    "lastModified": "2026-12-19"
+  },
+  "laravel-ignition-health-check-open": {
+    "hash": "e74aa6fc5133ae47",
+    "lastModified": "2026-12-19"
+  },
   "laravel-session-cookie-exposes": {
     "hash": "5fa07f1bcf5af8d4",
     "lastModified": "2026-12-09"
+  },
+  "laravel-telescope-dashboard-open": {
+    "hash": "80fcdf4054c3c272",
+    "lastModified": "2026-12-19"
   },
   "ldap-error-exposed": {
     "hash": "16bb4747889371b0",
@@ -1811,9 +2315,17 @@
     "hash": "d34f306e6a3d6a56",
     "lastModified": "2026-12-09"
   },
+  "nginx-stub-status-exposed": {
+    "hash": "cfd8a028064add0a",
+    "lastModified": "2026-12-19"
+  },
   "nginx-version-404-disclosure": {
     "hash": "ce9728d4dc6520e4",
     "lastModified": "2026-12-09"
+  },
+  "node-inspector-exposed": {
+    "hash": "6868e0011159c810",
+    "lastModified": "2026-12-19"
   },
   "nodejs-unhandled-rejection-exposed": {
     "hash": "c59bed224dd69857",
@@ -2063,6 +2575,10 @@
     "hash": "b1444c00ba897666",
     "lastModified": "2026-12-09"
   },
+  "permissive-clientaccesspolicy": {
+    "hash": "212f2ff8e99d46e4",
+    "lastModified": "2026-12-19"
+  },
   "phishing-lookalike-domain": {
     "hash": "451f3e16a4cea9ef",
     "lastModified": "2026-12-09"
@@ -2078,6 +2594,10 @@
   "php-error-in-page": {
     "hash": "a40cd82761b89d00",
     "lastModified": "2026-12-09"
+  },
+  "php-exception-trace-with-frames": {
+    "hash": "4dcf64dedae68c44",
+    "lastModified": "2026-12-19"
   },
   "php-version-exposed-in-cookie": {
     "hash": "1b17400f0ac658e2",
@@ -2115,6 +2635,10 @@
     "hash": "d1fb61686c76ff64",
     "lastModified": "2026-12-09"
   },
+  "prometheus-targets-api-open": {
+    "hash": "811dca85f4c8aac4",
+    "lastModified": "2026-12-19"
+  },
   "prototype-js-outdated": {
     "hash": "659377ac70ace9ec",
     "lastModified": "2026-12-09"
@@ -2127,6 +2651,10 @@
     "hash": "19671a391b9d8f6a",
     "lastModified": "2026-12-09"
   },
+  "rabbitmq-management-api-open": {
+    "hash": "9ba06007d7d90b1c",
+    "lastModified": "2026-12-19"
+  },
   "rails-cookie-httponly": {
     "hash": "e5c138f314580eee",
     "lastModified": "2026-12-09"
@@ -2134,6 +2662,10 @@
   "rails-error-page-disclosure": {
     "hash": "3c0bd614b64a13fe",
     "lastModified": "2026-12-09"
+  },
+  "rails-info-pages-exposed": {
+    "hash": "a912c9227a49c259",
+    "lastModified": "2026-12-19"
   },
   "rails-version-exposure": {
     "hash": "a30f1a718e78e9a4",
@@ -2523,6 +3055,10 @@
     "hash": "756a2321233bbbf7",
     "lastModified": "2026-12-09"
   },
+  "solr-admin-api-open": {
+    "hash": "ee7cefc20684fffd",
+    "lastModified": "2026-12-19"
+  },
   "source-code-comment": {
     "hash": "584ba0b719f96019",
     "lastModified": "2026-12-09"
@@ -2554,6 +3090,10 @@
   "spring-boot-h2-console-exposed": {
     "hash": "e24d6288e86a222b",
     "lastModified": "2026-12-09"
+  },
+  "spring-whitelabel-error-page": {
+    "hash": "642e995f17ad783f",
+    "lastModified": "2026-12-19"
   },
   "sql-error-exposure": {
     "hash": "74af93f5a75d5bb5",
@@ -2631,9 +3171,21 @@
     "hash": "74404a14a5578131",
     "lastModified": "2026-12-09"
   },
+  "stack-frame-container-path": {
+    "hash": "a365cd65d037a3c4",
+    "lastModified": "2026-12-19"
+  },
+  "starlette-debug-page": {
+    "hash": "a7cbfff178b2f613",
+    "lastModified": "2026-12-19"
+  },
   "storage-api-usage": {
     "hash": "c70b31e97ce9abd0",
     "lastModified": "2026-12-09"
+  },
+  "storybook-index-public": {
+    "hash": "a1ab87b42d3339fd",
+    "lastModified": "2026-12-19"
   },
   "strict-transport-security-include-subdomains": {
     "hash": "40b4707c35ff5357",
@@ -2642,6 +3194,10 @@
   "stripe-key-exposed": {
     "hash": "c8af7d3bdb40e2c2",
     "lastModified": "2026-12-09"
+  },
+  "struts-problem-report": {
+    "hash": "44ee31dd5ca1614b",
+    "lastModified": "2026-12-19"
   },
   "subdomain-takeover-fingerprint": {
     "hash": "57f7bfccf0e8dffd",
@@ -2835,6 +3391,70 @@
     "hash": "c86b07c05b1d435e",
     "lastModified": "2026-12-09"
   },
+  "takeover-azure-cloudapp": {
+    "hash": "655ba8bfa2bed53f",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-azure-traffic-manager": {
+    "hash": "98f8464cc5c68bbb",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-bitbucket": {
+    "hash": "be6d9d515e92c39b",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-elastic-beanstalk": {
+    "hash": "374cff6c63f6b692",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-fastly": {
+    "hash": "8a1e1397a763c1a9",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-github-pages": {
+    "hash": "67dea1611ad14a13",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-help-scout": {
+    "hash": "f3c9b455c8e41394",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-heroku": {
+    "hash": "2ab3b43d82d5e773",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-pantheon": {
+    "hash": "4a30ef50d6f6b0c9",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-read-the-docs": {
+    "hash": "fe6e73f0f4152dd0",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-s3-bucket": {
+    "hash": "fa6d4c391eb820fa",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-shopify": {
+    "hash": "db1935c694b2139c",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-surge": {
+    "hash": "e275d76b084cf93a",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-tumblr": {
+    "hash": "9e8d148bab0e1be8",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-wordpress-com": {
+    "hash": "413e911e9b097f85",
+    "lastModified": "2026-12-19"
+  },
+  "takeover-zendesk": {
+    "hash": "d734d6713f1850eb",
+    "lastModified": "2026-12-19"
+  },
   "terraform-state-file-exposed": {
     "hash": "16789d91e319801c",
     "lastModified": "2026-12-09"
@@ -2951,9 +3571,17 @@
     "hash": "ec58ffb9ee0cb22b",
     "lastModified": "2026-12-09"
   },
+  "tomcat-error-page-version": {
+    "hash": "39c49c526303dbbb",
+    "lastModified": "2026-12-19"
+  },
   "trace-method-enabled": {
     "hash": "83abdfdb66d394cc",
     "lastModified": "2026-12-09"
+  },
+  "traefik-api-open": {
+    "hash": "476ad32af2a60777",
+    "lastModified": "2026-12-19"
   },
   "twilio-credentials-exposed": {
     "hash": "e202c4e3499e6bfe",
@@ -3167,6 +3795,10 @@
     "hash": "a6369c9fc71e42b6",
     "lastModified": "2026-12-09"
   },
+  "vite-dev-server-exposed": {
+    "hash": "2d23c30cdb1fec19",
+    "lastModified": "2026-12-19"
+  },
   "vue-v-html-directive": {
     "hash": "c750f05e256e82a6",
     "lastModified": "2026-12-09"
@@ -3191,9 +3823,17 @@
     "hash": "f305dbebdb97ec8f",
     "lastModified": "2026-12-09"
   },
+  "webpack-dev-server-sockjs-exposed": {
+    "hash": "5d131f0f596858aa",
+    "lastModified": "2026-12-19"
+  },
   "websocket-unencrypted": {
     "hash": "4d2aa61238a10874",
     "lastModified": "2026-12-09"
+  },
+  "werkzeug-console-reachable": {
+    "hash": "dff3f500ec95ae24",
+    "lastModified": "2026-12-19"
   },
   "window-name-storage": {
     "hash": "99502382303cb70b",
@@ -3278,6 +3918,10 @@
   "xcto-missing": {
     "hash": "d77aa86fd4489baa",
     "lastModified": "2026-12-09"
+  },
+  "xdebug-error-table": {
+    "hash": "01bee6b9c22e32dd",
+    "lastModified": "2026-12-19"
   },
   "xml-error-exposed": {
     "hash": "634503dcc100a955",
