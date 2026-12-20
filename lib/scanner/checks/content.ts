@@ -15,6 +15,7 @@ import {
   stripExampleContent,
   stripDocBlocks,
   isDemonstratedExample,
+  NODE_STACK_FRAME,
   stripProse,
   withProseStripped,
   type EvidenceFn as DetectFn,
@@ -1303,15 +1304,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "exposed-stack-trace": (_url, _headers, body) => {
-    const patterns = [
-      /at\s+\w+\s+\(\/[^\s)]+:\d+:\d+\)/i,
-      /at\s+\w+\s+\(file:\/\/[^\s)]+:\d+:\d+\)/i,
-      /at\s+\w+\s+\([A-Z]:\\[^\s)]+:\d+:\d+\)/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body))
-        return "Stack trace with file paths and line numbers found.";
-    }
+    // Examples marked as code are left out and a bare <pre> is kept, the
+    // same view page-stack-trace-disclosed reads: Express prints its trace
+    // in a bare <pre>.
+    if (NODE_STACK_FRAME.test(stripTagElements(body, ["code", "kbd", "samp"])))
+      return "Stack trace with file paths and line numbers found.";
     return null;
   },
 

@@ -35,6 +35,23 @@ const fixtures: PageCheckFixtures = {
       expect: "skip",
     },
     {
+      description:
+        "Express's error page: frames after <br> and an &nbsp; indent",
+      body: `<pre>TypeError: x<br> &nbsp; &nbsp;at buildReport (/srv/app/routes/report.js:41:27)</pre>`,
+      expect: "fire",
+    },
+    {
+      description: "a JSON error body carrying err.stack",
+      body: `{"error":"x","stack":"TypeError: x\\n    at run (/app/index.js:12:34)"}`,
+      expect: "fire",
+    },
+    {
+      description:
+        "regression: a Node frame quoted in a sentence of an article",
+      body: `<p>A Node service prints frames such as "at handler (/app/src/orders.js:44:19)" in its stack.</p>`,
+      expect: "skip",
+    },
+    {
       description: "a Node trace in inline <code> in prose",
       body: `<p>The log line <code>at Object.run (/app/index.js:12:34)</code> means the handler threw.</p>`,
       expect: "skip",

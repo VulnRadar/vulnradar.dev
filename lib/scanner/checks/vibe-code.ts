@@ -14,6 +14,7 @@ import {
   withDocBlocksStripped,
   withProseStripped,
   extractScriptContents,
+  NODE_STACK_FRAME,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import { looksBundled } from "./_sinks";
@@ -260,15 +261,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-expose-stacktrace": (_url, _headers, body) => {
-    const patterns = [
-      /at\s+\w+\s+\([^)]+\.(?:js|ts|mjs):\d+:\d+\)/,
-      /\.(?:js|ts):\d+\s+at\s+/,
-      /at\s+Object\.<anonymous>\s+\(/,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
-        return "JavaScript stack trace detected in response: leaks file paths and internal code structure.";
-      }
+    if (NODE_STACK_FRAME.test(body)) {
+      return "JavaScript stack trace detected in response: leaks file paths and internal code structure.";
     }
     return null;
   },

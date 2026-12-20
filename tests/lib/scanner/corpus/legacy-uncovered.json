@@ -718,7 +718,6 @@
   "vibe-disabled-ssl-verify",
   "vibe-dynamic-import-user-input",
   "vibe-eval-usage",
-  "vibe-expose-stacktrace",
   "vibe-generic-error-message",
   "vibe-http-not-https",
   "vibe-insecure-cookie-domain",

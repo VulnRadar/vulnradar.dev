@@ -814,6 +814,19 @@ export function isFrameworkPage(body: string): boolean {
 }
 
 /**
+ * A Node/V8 stack frame the way a trace prints it, one frame per line: after
+ * a real newline, JSON's \n, a <br> (Express's error page, which also turns
+ * the indent into &nbsp;), or as an indented string in a JSON array, the way
+ * Lambda returns its trace. Quoted inside a sentence ("frames such as
+ * "at handler (/app/x.js:1:2)"") it is an example, not the page's own trace.
+ * The three checks that report a Node trace in a response share this rule,
+ * and stack-frame-container-path in packs/error-disclosure.ts applies the same
+ * line rule to its frames. The match starts at "at", for the excerpt.
+ */
+export const NODE_STACK_FRAME =
+  /(?<=(?:^|\\n|<br\s{0,3}\/?>)(?:[ \t]|&nbsp;|&#160;){0,40}|"[ \t]{1,40})at\s{1,3}(?:[^\n()"]{1,300}?\s\()?(?:file:\/\/)?[^\s()"<>]{1,500}\.(?:[cm]?[jt]s|[jt]sx):\d{1,6}:\d{1,6}/m;
+
+/**
  * Werkzeug's debugger page, by what it serves rather than what it is called:
  * the ?__debugger__=yes&cmd=resource links it loads its stylesheet and script
  * from, or the script that sets EVALEX and SECRET. Both are on the traceback

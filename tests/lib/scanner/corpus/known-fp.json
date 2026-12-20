@@ -1,17 +1,1 @@
-[
-  {
-    "checkId": "exposed-stack-trace",
-    "case": "pages/blog-post-quotes-server-internals",
-    "note": "A Node frame quoted in a sentence of an article is read as the page's own stack trace."
-  },
-  {
-    "checkId": "page-stack-trace-disclosed",
-    "case": "pages/blog-post-quotes-server-internals",
-    "note": "A Node frame quoted in a sentence of an article is read as the page's own stack trace; a real trace prints each frame on its own line."
-  },
-  {
-    "checkId": "vibe-expose-stacktrace",
-    "case": "pages/blog-post-quotes-server-internals",
-    "note": "A Node frame quoted in a sentence of an article is read as the page's own stack trace."
-  }
-]
+[]

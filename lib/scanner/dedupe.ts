@@ -249,6 +249,12 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // value; the client-secrets pack decodes the JWT and reads the role inside it.
   // A key labelled service_role satisfied both and read as two findings.
   "secret-supabase-service-role": "supabase-service-role-key",
+
+  // A stack trace printed into the response. Three checks read the same Node
+  // frame (page-stack-trace-disclosed declares this group itself), so one
+  // trace read as three medium findings.
+  "exposed-stack-trace": "stack-trace-in-response",
+  "vibe-expose-stacktrace": "stack-trace-in-response",
 };
 
 /**

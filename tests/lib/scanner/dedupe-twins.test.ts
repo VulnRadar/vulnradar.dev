@@ -198,6 +198,16 @@ describe("twin checks that report one fact are collapsed", () => {
     expect(findings).toHaveLength(2);
   });
 
+  it("reports one Node stack trace once, whichever checks read it", () => {
+    const { findings, merged } = collapse([
+      "exposed-stack-trace",
+      "page-stack-trace-disclosed",
+      "vibe-expose-stacktrace",
+    ]);
+    expect(merged).toBe(2);
+    expect(findings).toHaveLength(1);
+  });
+
   it("collapses the two inline-handler injection detectors", () => {
     const { findings, merged } = collapse([
       "html-injection-patterns",

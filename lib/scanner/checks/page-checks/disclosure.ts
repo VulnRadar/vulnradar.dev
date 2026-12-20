@@ -14,7 +14,11 @@
 import type { PageCheck } from "../../check-types";
 import { excerpt } from "../../check-types";
 import { stripTagElements } from "../_tag-scan";
-import { stripProse, WERKZEUG_DEBUGGER_MARKUP } from "../../_helpers";
+import {
+  NODE_STACK_FRAME,
+  stripProse,
+  WERKZEUG_DEBUGGER_MARKUP,
+} from "../../_helpers";
 
 /**
  * The body without inline code examples or script/style, for the checks below.
@@ -52,10 +56,7 @@ const STACK_TRACE_PATTERNS: { name: string; re: RegExp }[] = [
   // Every run below is bounded. A frame is one short line, and `[^)]*` let
   // each unclosed "at x (" rescan the rest of the body, which took 22 seconds
   // on a 1 MB page of them.
-  {
-    name: "Node.js/V8",
-    re: /at\s+[\w$.<>]{1,300}\s+\([^)\n]{0,500}\.(?:js|ts):\d+:\d+\)/,
-  },
+  { name: "Node.js/V8", re: NODE_STACK_FRAME },
   { name: "Python", re: /Traceback \(most recent call last\):/ },
   {
     name: "PHP",
@@ -179,13 +180,14 @@ export const disclosureChecks: PageCheck[] = [
     riskImpact:
       "Stack traces reveal internal file paths, function and class names, and sometimes library versions or query fragments, all of which shorten the work needed to find a way in.",
     explanation:
-      "Matched against known stack-trace and interpreter-error formats (Node.js, Python, PHP, Java, .NET). A page that discusses error handling in prose could coincidentally match one of these formats; verify the matched excerpt is a real error before treating this as confirmed.",
+      "Matched against known stack-trace and interpreter-error formats (Node.js, Python, PHP, Java, .NET). A Node frame has to open a line the way a trace prints it, so one quoted in a sentence does not match. A page that discusses error handling in prose could coincidentally match one of these formats; verify the matched excerpt is a real error before treating this as confirmed.",
     fixSteps: [
       "Disable detailed/debug error output in the production environment configuration.",
       "Return a generic error page to users and log the full trace server-side only.",
     ],
     codeExamples: [],
     needs: ["body"],
+    dedupeGroup: "stack-trace-in-response",
     run(ctx) {
       const haystack =
         withoutExamples(ctx.body) + "\n" + ctx.comments.join("\n");
