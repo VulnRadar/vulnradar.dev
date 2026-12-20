@@ -3,7 +3,11 @@ import { MessageCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
-import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
+import {
+  CHAT_LAUNCHER,
+  PHONE_LAUNCHER_GAP,
+  TOAST_GAP,
+} from "@/lib/ui/overlay-offsets";
 
 /**
  * The look of the floating chat launcher, shared by the real one in
@@ -12,17 +16,18 @@ import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
  * two launchers drifted apart once already, and the swap from one to the other
  * must not move or resize anything.
  *
- * Desktop only. Below sm the chat is a full-screen sheet and nothing floats
- * over the page: it is opened from the More sheet in the app and from the
- * phone menu on public pages (components/ai-chat/open-chat.ts), so there is no
- * button sitting on top of content on a phone.
+ * On a phone the same button rides above the tab bar and its safe-area inset,
+ * and opens the full-screen chat sheet; the More sheet and the public phone
+ * menu still open it too (components/ai-chat/open-chat.ts). It is hidden while
+ * that sheet is open, which has its own close control.
  *
  * 48px solid brand circle with a chat bubble, and a tooltip. It changes
  * colour on hover and never moves or scales. The greeting beside it is
  * launcher-callout.tsx.
  */
 export const LAUNCHER_CLASS = cn(
-  "vr-chat-launcher group fixed right-5 z-50 hidden sm:flex",
+  "vr-chat-launcher group fixed right-5 z-50 flex",
+  "bottom-(--vr-launcher-bottom-phone) sm:bottom-(--vr-launcher-bottom)",
   "h-12 w-12 items-center justify-center rounded-full",
   "bg-primary text-primary-foreground shadow-lg",
   "hover:bg-primary/90 transition-colors touch-manipulation",
@@ -31,19 +36,52 @@ export const LAUNCHER_CLASS = cn(
 
 // right-5 and h-12 w-12 above are this same inset and size as Tailwind literals.
 const BASE_BOTTOM = `${CHAT_LAUNCHER.inset}px`;
+// A phone adds the tab bar (published by the shell, absent on public pages)
+// and its safe-area inset under the same gap.
+const PHONE_BASE_BOTTOM = `calc(var(--vr-tab-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + ${PHONE_LAUNCHER_GAP}px)`;
 
 /**
- * Where the launcher sits. `--vr-cookie-h` is the cookie notice's measured
- * height, `barLift` clears a page's own bottom action bar (measured in
- * chat-widget.tsx), and `footerLift` is how far up a footer has pushed it
- * (footer-stop.ts). A footer and an action bar are never the same thing, so
- * the larger of the two wins rather than their sum.
+ * Where the launcher sits, as the `bottom` for desktop and for a phone.
+ * `--vr-cookie-h` is the cookie notice's measured height, `barLift` clears a
+ * page's own bottom action bar (measured in chat-widget.tsx), and `footerLift`
+ * is how far up a footer has pushed it (footer-stop.ts). A footer and an
+ * action bar are never the same thing, so the larger of the two wins rather
+ * than their sum.
  */
-export function launcherStyle(barLift = 0, footerLift = 0): CSSProperties {
-  const resting = `calc(${BASE_BOTTOM} + var(--vr-cookie-h, 0px) + ${barLift}px)`;
+export function launcherBottoms(
+  barLift = 0,
+  footerLift = 0,
+  panelOpen = false,
+): { desktop: string; phone: string; clear: string } {
+  const rest = (base: string) =>
+    `calc(${base} + var(--vr-cookie-h, 0px) + ${barLift}px)`;
+  const lift = (resting: string) =>
+    footerLift > 0 ? `max(${resting}, ${footerLift}px)` : resting;
   return {
-    bottom: footerLift > 0 ? `max(${resting}, ${footerLift}px)` : resting,
+    desktop: lift(rest(BASE_BOTTOM)),
+    phone: lift(rest(PHONE_BASE_BOTTOM)),
+    clear: panelOpen ? `${CHAT_LAUNCHER.size + TOAST_GAP}px` : "0px",
   };
+}
+
+/**
+ * While a toast shows, the closed launcher and its callout fade and slide
+ * out (the toast takes the corner), and come back when the last one closes.
+ * `visibility` is in the transition so it stays visible until the fade ends
+ * and the hidden button is not focusable. Reduced motion: it just goes.
+ */
+export const LAUNCHER_TOAST_HIDE = cn(
+  "transition-[opacity,transform,visibility,background-color] duration-200 motion-reduce:transition-none",
+  "[html[data-vr-toast]_&]:pointer-events-none [html[data-vr-toast]_&]:invisible [html[data-vr-toast]_&]:translate-y-2 [html[data-vr-toast]_&]:opacity-0",
+);
+
+/** The two bottoms as the custom properties LAUNCHER_CLASS reads. */
+export function launcherStyle(barLift = 0, footerLift = 0): CSSProperties {
+  const { desktop, phone } = launcherBottoms(barLift, footerLift);
+  return {
+    "--vr-launcher-bottom": desktop,
+    "--vr-launcher-bottom-phone": phone,
+  } as CSSProperties;
 }
 
 /** The icon and the tooltip: the children of every launcher button. */

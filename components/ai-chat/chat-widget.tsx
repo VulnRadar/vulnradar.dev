@@ -58,7 +58,9 @@ import { fetchAiInfo } from "@/components/shared/ai-info";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 import {
   LAUNCHER_CLASS,
+  LAUNCHER_TOAST_HIDE,
   LauncherFace,
+  launcherBottoms,
   launcherStyle,
 } from "@/components/ai-chat/chat-launcher";
 import { LauncherCallout } from "@/components/ai-chat/launcher-callout";
@@ -676,14 +678,19 @@ export function ChatWidget({
   // adjusting the value it already has.
   const barLiftRef = useRef(0);
   // How far a footer on this page has pushed the launcher up (footer-stop.ts).
-  const footerLift = useFooterStop(!isMobile);
+  const footerLift = useFooterStop();
+  // The open sheet covers a phone, and the launcher is hidden under it.
+  const launcherGone = isOpen && isMobile;
+  const launcherBottomNow = launcherBottoms(
+    barLift,
+    isOpen ? 0 : footerLift,
+    isOpen,
+  );
   usePublishLauncherBottom(
-    isMobile || chatHiddenOn(pathname)
-      ? null
-      : String(launcherStyle(barLift, isOpen ? 0 : footerLift).bottom),
+    launcherGone || chatHiddenOn(pathname) ? null : launcherBottomNow,
   );
   useEffect(() => {
-    if (isOpen || isMobile) {
+    if (isOpen) {
       barLiftRef.current = 0;
       // oxlint-disable-next-line react/set-state-in-effect -- resets the measurement when the panel opens and the probe stops running; gated on isOpen so it fires on the state change, not every render
       setBarLift(0);
@@ -696,8 +703,7 @@ export function ChatWidget({
       frame = 0;
       const applied = barLiftRef.current;
       const r = el.getBoundingClientRect();
-      // Below sm the launcher is display: none, so there is nothing to lift
-      // and no point probing what is painted at the top-left corner.
+      // Not laid out (display: none), so there is nothing to lift.
       if (r.width === 0) {
         barLiftRef.current = 0;
         setBarLift((prev) => (prev === 0 ? prev : 0));
@@ -723,7 +729,11 @@ export function ChatWidget({
         // pages this exists for.
         let node: Element | null = hit;
         while (node && node !== document.body) {
-          if (getComputedStyle(node).position === "fixed") break;
+          const position = getComputedStyle(node).position;
+          // A phone's sticky bars (the results action bar) sit where the
+          // launcher does; a desktop sidebar must not push it around.
+          if (position === "fixed" || (isMobile && position === "sticky"))
+            break;
           node = node.parentElement;
         }
         if (!node || node === document.body) continue;
@@ -1148,8 +1158,8 @@ export function ChatWidget({
   // duplicating chat UI of its own.
   //
   // An empty prompt is the plain open-the-chat request
-  // (components/ai-chat/open-chat.ts): below 640px there is no launcher, so the
-  // More sheet and the public phone menu open it this way, and nothing is sent.
+  // (components/ai-chat/open-chat.ts): the More sheet and the public phone menu
+  // open it this way, and nothing is sent.
   useEffect(() => {
     function onAsk(e: Event) {
       const detail = (e as CustomEvent<AiChatAskDetail>).detail;
@@ -1173,8 +1183,7 @@ export function ChatWidget({
 
   // Focus goes back to the control that opened the panel, but only after it
   // has actually been opened once, so the launcher does not steal focus on
-  // first paint. The launcher itself is the fallback, and on a phone it is not
-  // displayed, so there focus simply stays where it landed.
+  // first paint. The launcher itself is the fallback.
   const hasOpenedRef = useRef(false);
   useEffect(() => {
     if (isOpen) {
@@ -1641,8 +1650,8 @@ export function ChatWidget({
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 ))}
-              {/* Mobile only: the panel is a full-screen sheet here and there
-                  is no launcher to close it with, so this is the top-right
+              {/* Mobile only: the panel is a full-screen sheet here and the
+                  launcher is hidden under it, so this is the top-right
                   close a user expects on that layout, 44px. Desktop closes
                   via the launcher button, which becomes an X while the panel
                   is open, so this is redundant there. Not dimmed: it is the
@@ -1898,11 +1907,10 @@ export function ChatWidget({
 
       {/* Launcher. Mounted so it can double as the desktop close control: once
           open, it swaps to an X in the same spot rather than disappearing.
-          Below sm it is not rendered at all (LAUNCHER_CLASS is `hidden
-          sm:flex`): the panel is a full-screen sheet with its own close
-          control there, and the chat is opened from the More sheet or the
-          public phone menu through openAiChat(), so no button floats over
-          the page on a phone. Its look, offset and footer stop are in
+          On a phone it rides above the tab bar and is hidden while the
+          full-screen sheet is open (the sheet has its own close control); the
+          More sheet and the public phone menu open the same sheet through
+          openAiChat(). Its look, offset and footer stop are in
           chat-launcher.tsx and footer-stop.ts.
 
           The one thing that takes it away entirely is the product tour, and
@@ -1929,7 +1937,13 @@ export function ChatWidget({
             // viewport, and a launcher that had ridden up with the footer would
             // be drawn across it.
             style={launcherStyle(barLift, isOpen ? 0 : footerLift)}
-            className={LAUNCHER_CLASS}
+            className={cn(
+              LAUNCHER_CLASS,
+              // An open panel leaves its close button alone; only the closed
+              // bubble steps aside for a toast.
+              !isOpen && LAUNCHER_TOAST_HIDE,
+              launcherGone && "max-sm:hidden",
+            )}
             aria-label={
               isOpen
                 ? t("launcherClose")

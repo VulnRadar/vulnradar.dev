@@ -64,11 +64,11 @@ describe("a visitor who already dismissed it", () => {
   });
 
   it("needs no rule to keep the launcher off the notice on a phone", () => {
-    // The launcher is hidden below sm by its own class, so the old
-    // notice-open rule that stood it down there had nothing left to hide.
+    // The launcher adds the notice's height to its own bottom on a phone, so
+    // no notice-open rule is needed to stand it down.
     expect(css).not.toContain("data-cookie-notice");
     expect(read("components/ai-chat/chat-launcher.tsx")).toContain(
-      "hidden sm:flex",
+      "--vr-cookie-h",
     );
   });
 

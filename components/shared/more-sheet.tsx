@@ -177,8 +177,8 @@ function AccountBody({
       ),
     [layout, flags],
   );
-  // Phones only: there is no floating launcher below sm, so this is the way in;
-  // a desktop keeps the launcher and a second entry would only repeat it.
+  // Phones only: the floating launcher is there too, but this is where the
+  // rest of the app's destinations are, and a desktop would only repeat it.
   const assistant = layout === "grid" && !chatHiddenOn(pathname);
 
   const askAssistant = assistant ? (

@@ -237,6 +237,12 @@ const CHANGELOG: Release[] = [
     changes: [
       {
         icon: Bot,
+        label: "Vera's Chat Bubble on Phones",
+        desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",
+        category: "improved",
+      },
+      {
+        icon: Bot,
         label: "Vera's Replies Keep Their Spaces",
         desc: 'When Vera looked something up partway through a reply, the words on either side of the lookup could run together, as in "I\'lllook that up for you.Change them". Each part of a reply is now joined with a space, or a paragraph break after a lookup, in the chat and in the saved conversation.',
         category: "fixed",

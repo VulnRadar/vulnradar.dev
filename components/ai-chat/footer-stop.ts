@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
 
 /**
- * Keeps the desktop launcher off the footer.
+ * Keeps the launcher off the footer.
  *
  * The launcher floats at the bottom-right while the page scrolls and, once a
  * footer comes up under it, stops at the footer's top edge instead of riding
@@ -69,7 +69,7 @@ export function clearsLauncher(
   return right + FOOTER_GAP <= launcherLeft;
 }
 
-/** `enabled` is false where the launcher is not shown, so a phone observes nothing. */
+/** `enabled` is false where the launcher is not shown, so nothing is observed. */
 export function useFooterStop(enabled = true): number {
   const pathname = usePathname();
   const [lift, setLift] = useState(0);

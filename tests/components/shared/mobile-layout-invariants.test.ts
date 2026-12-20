@@ -131,6 +131,9 @@ const TAB_BAR_EXEMPT = new Set([
   "components/shared/floating-save-bar.tsx",
   "components/docs/docs-mobile-nav.tsx",
   "components/auth/account-state-dialog.tsx",
+  // Its phone offset is --vr-toast-bottom-phone, built from --vr-tab-bar-h in
+  // the style prop (the launcher's place, above the tab bar).
+  "components/shared/site-notifications.tsx",
   "app/browser/[id]/page.tsx",
 ]);
 

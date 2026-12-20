@@ -25,21 +25,29 @@ const launcher = code("components/ai-chat/chat-launcher.tsx");
 const content = code("components/ai-chat/message-content.tsx");
 const mount = code("components/shared/chat-widget-mount.tsx");
 
-describe("no launcher below sm", () => {
-  it("is display: none until sm, for the real launcher and the static one", () => {
+describe("the launcher on a phone", () => {
+  it("is drawn at every width, above the tab bar below sm", () => {
     expect(launcher).toMatch(
-      /"vr-chat-launcher group fixed right-5 z-50 hidden sm:flex"/,
+      /"vr-chat-launcher group fixed right-5 z-50 flex"/,
     );
-    expect(widget).toContain("className={LAUNCHER_CLASS}");
-    expect(mount).toContain("className={LAUNCHER_CLASS}");
+    expect(launcher).toContain("bottom-(--vr-launcher-bottom-phone)");
+    expect(launcher).toContain("--vr-tab-bar-h");
+    expect(launcher).toContain("env(safe-area-inset-bottom");
+    expect(widget).toContain("LAUNCHER_CLASS");
+    expect(mount).toContain("LAUNCHER_CLASS");
+    expect(mount).toContain("LAUNCHER_TOAST_HIDE");
+  });
+
+  it("is hidden under the open phone sheet", () => {
+    expect(widget).toContain('launcherGone && "max-sm:hidden"');
   });
 
   it("does not stack a second hide-and-show rule on the open state", () => {
     expect(widget).not.toContain('isOpen && "hidden sm:flex"');
   });
 
-  it("does not probe for bottom bars while it is not on screen", () => {
-    expect(widget).toMatch(/if \(isOpen \|\| isMobile\) \{/);
+  it("does not probe for bottom bars while the panel is open", () => {
+    expect(widget).toMatch(/if \(isOpen\) \{/);
   });
 });
 

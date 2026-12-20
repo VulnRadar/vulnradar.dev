@@ -175,10 +175,10 @@ describe("ChatWidgetMount", () => {
     expect(seen).toEqual([{ prompt: "explain" }, { prompt: "explain" }]);
   });
 
-  it("the static launcher is the 48px desktop-only button with the Ask AI tooltip", async () => {
+  it("the static launcher is the 48px button with the Ask AI tooltip", async () => {
     const { screen } = await mount();
     const launcher = screen.getByRole("button", { name: /^open /i });
-    expect(launcher.className).toContain("hidden sm:flex");
+    expect(launcher.className).toContain("bottom-(--vr-launcher-bottom-phone)");
     expect(launcher.className).toContain("h-12 w-12");
     expect(launcher.className).not.toContain("h-14");
     expect(launcher.textContent).toBe("Ask AI");
@@ -186,7 +186,12 @@ describe("ChatWidgetMount", () => {
     expect(launcher.querySelector("span[aria-hidden]")?.textContent).toBe(
       "Ask AI",
     );
-    expect(launcher.style.bottom).toContain("--vr-cookie-h");
+    expect(launcher.style.getPropertyValue("--vr-launcher-bottom")).toContain(
+      "--vr-cookie-h",
+    );
+    expect(
+      launcher.style.getPropertyValue("--vr-launcher-bottom-phone"),
+    ).toContain("--vr-tab-bar-h");
   });
 
   it("openAiChat loads the widget for a visitor with no button on screen and replays the request", async () => {

@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from "lucide-react";
 
 import {
+  LAUNCHER_BOTTOM_PHONE_VAR,
+  LAUNCHER_CLEAR_VAR,
   LAUNCHER_BOTTOM_VAR,
   toastViewportMetrics as metrics,
 } from "@/lib/ui/overlay-offsets";
@@ -46,8 +48,8 @@ const ToastViewport = React.forwardRef<
     ref={ref}
     style={
       {
-        "--vr-toast-bottom-phone": `calc(${metrics.bottomPhone}px + env(safe-area-inset-bottom, 0px) + var(--vr-cookie-h, 0px))`,
-        "--vr-toast-bottom-desktop": `calc(var(${LAUNCHER_BOTTOM_VAR}, calc(${metrics.launcherInset}px + var(--vr-cookie-h, 0px))) + ${metrics.launcherClearance}px)`,
+        "--vr-toast-bottom-phone": `calc(var(${LAUNCHER_BOTTOM_PHONE_VAR}, calc(var(--vr-tab-bar-h, 0px) + ${metrics.launcherPhoneGap}px + env(safe-area-inset-bottom, 0px) + var(--vr-cookie-h, 0px))) + var(${LAUNCHER_CLEAR_VAR}, 0px))`,
+        "--vr-toast-bottom-desktop": `calc(var(${LAUNCHER_BOTTOM_VAR}, calc(${metrics.launcherInset}px + var(--vr-cookie-h, 0px))) + var(${LAUNCHER_CLEAR_VAR}, 0px))`,
         "--vr-toast-right": `${metrics.right}px`,
         "--vr-toast-side": `${metrics.side}px`,
         "--vr-toast-width": `${metrics.width}px`,
@@ -56,10 +58,12 @@ const ToastViewport = React.forwardRef<
     }
     className={cn(
       // Placement comes from lib/ui/overlay-offsets.ts: phones are bottom
-      // centre above the tab bar and the safe-area inset, desktop is
-      // bottom-right stacked above the Ask AI launcher, wherever it is now
-      // (--vr-launcher-bottom, which it publishes while it is lifted over a
-      // footer). --vr-cookie-h is the cookie notice's measured height, added
+      // centre and desktop is bottom-right, both in the Ask AI launcher's
+      // place, wherever it is now (--vr-launcher-bottom and
+      // --vr-launcher-bottom-phone, which it publishes; on a phone it rides
+      // above the tab bar and the safe-area inset). The closed launcher hides
+      // while a toast shows; an open chat panel keeps its close button and the
+      // stack clears it (--vr-launcher-clear). --vr-cookie-h is the cookie notice's measured height, added
       // to the resting offset and part of the launcher's own.
       // Bottom, not top: the app header is position:fixed at the top, so a
       // top-anchored toast painted straight over it.
