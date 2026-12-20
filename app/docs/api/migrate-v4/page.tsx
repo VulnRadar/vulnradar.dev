@@ -184,7 +184,11 @@ export default function MigrateV4Page() {
             What changed
           </a>
           , mostly renamed keys, and a status code you accept as a range instead
-          of as one number.
+          of as one number. The{" "}
+          <Link href="/changelog/4.0.0" className={LINK}>
+            4.0.0 summary
+          </Link>{" "}
+          lists the other things that change when you upgrade.
         </p>
         <DocsCallout variant="info" title="Using a first-party client?">
           <p>

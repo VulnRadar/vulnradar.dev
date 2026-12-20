@@ -9,6 +9,8 @@ import { CHANGELOG } from "@/lib/changelog/data";
 import { APP_NAME } from "@/lib/config/client-constants";
 import { ChangelogRelease } from "@/components/changelog/changelog-release";
 import { ChangelogPageNode } from "@/components/changelog/changelog-page-node";
+import { ReleaseHighlightsSummary } from "@/components/changelog/release-highlights";
+import { highlightsFor } from "@/lib/changelog/highlights";
 import { ReleaseRail } from "@/components/changelog/release-rail";
 import { releaseMetadata } from "@/components/changelog/changelog-metadata";
 import {
@@ -42,6 +44,7 @@ export default async function ChangelogReleasePage({ params }: Props) {
   const release = CHANGELOG[index];
   const newer = CHANGELOG[index - 1];
   const older = CHANGELOG[index + 1];
+  const highlights = highlightsFor(release.version);
   const nonce = (await headers()).get("x-nonce") ?? "";
 
   return (
@@ -74,6 +77,7 @@ export default async function ChangelogReleasePage({ params }: Props) {
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
         <div className="min-w-0">
+          {highlights && <ReleaseHighlightsSummary highlights={highlights} />}
           <ChangelogRelease release={release} isLatest={index === 0} full />
 
           <nav
