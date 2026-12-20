@@ -755,6 +755,7 @@ export function SiteNotifications({
       <div
         aria-live="polite"
         aria-relevant="additions"
+        data-rides-launcher=""
         // Placed from lib/ui/overlay-offsets.ts, the same numbers the in-app
         // toasts use: in the Ask AI launcher's place, wherever it is now (above
         // the tab bar on a phone), and above the cookie bar (--vr-cookie-h).

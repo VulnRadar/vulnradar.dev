@@ -46,6 +46,7 @@ const ToastViewport = React.forwardRef<
 >(({ className, style, ...props }, ref) => (
   <ToastPrimitives.Viewport
     ref={ref}
+    data-rides-launcher=""
     style={
       {
         "--vr-toast-bottom-phone": `calc(var(${LAUNCHER_BOTTOM_PHONE_VAR}, calc(var(--vr-tab-bar-h, 0px) + ${metrics.launcherPhoneGap}px + env(safe-area-inset-bottom, 0px) + var(--vr-cookie-h, 0px))) + var(${LAUNCHER_CLEAR_VAR}, 0px))`,

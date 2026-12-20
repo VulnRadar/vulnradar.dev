@@ -743,6 +743,10 @@ export function ChatWidget({
         // that variable landed, the cookie notice read as a bar to clear and
         // the launcher was lifted by its height twice, parked mid-screen.
         if ((node as HTMLElement).dataset.publishesBottomOffset) continue;
+        // A toast stack is placed from the launcher's own bottom. Read as a bar
+        // to clear, it lifted the launcher, the stack followed, the probe then
+        // missed it and both dropped back, many times a second.
+        if ((node as HTMLElement).dataset.ridesLauncher !== undefined) continue;
         const nr = node.getBoundingClientRect();
         // Only a bar sitting along the bottom can collide with a
         // bottom-anchored launcher; a fixed header or a full-screen scrim
