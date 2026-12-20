@@ -405,7 +405,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [GitMerge] **[SELFHOST]** **Our Own Testing Catches More Before a Release Ships**
   Several gaps in our own automated testing were closed. The tests were running against a different database version than the one the self-hosting setup actually uses; they now match. The browser extension gained the same check the main app has that catches a dependency file accidentally broken by being regenerated on Windows, which could otherwise break builds. New checks also make sure related facts that are recorded in more than one place, such as the app's version number, its pricing plan limits, and which payment events it listens for, stay consistent with each other.
 - [Trash2] **[REMOVED]** **Checks That Could Never Report Anything Are Gone**
-  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 1005+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
+  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 1105+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
 - [Trash2] **[REMOVED]** **Removed Code That Nothing Used**
   About 260 lines of unused code were removed after checking that nothing in the app, its scripts, background workers or tests actually used them. This included a second, weaker copy of an internal helper function that was easy to accidentally use by mistake instead of the real one, and a helper that had been marked for removal five months earlier but still had a few callers, which now use the proper replacement instead. This is internal cleanup with no visible effect on how the product works.
 - [ShieldAlert] **[CHANGED]** **Engine Version 3.5.0**
@@ -2520,6 +2520,40 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Avatar addresses saved in profiles are rewritten from /api/v3/avatar to /api/avatar when the new release first boots, keeping the part that makes browsers fetch a fresh copy. Pictures from GitHub or Discord are not touched.
 - [BookOpen] **[CHANGED]** **Docs Say Which Addresses Are Being Removed**
   The API versioning and migration pages and the self-hosting upgrade guide open with a notice that the old /api/v3 webhook, sign-in and health addresses are being removed, list each old address beside its new one with the retirement date, and walk through what to change in Stripe and each sign-in console. The finding types catalogue is now shown at its v4 address.
+- [Fingerprint] **[ENGINE]** **Cookie Value Checks**
+  The scanner now reads what cookie values say, not only their flags. It recomputes the signature on Flask, Django, Express cookie-session, express-session and HS256 JWT cookies locally and reports a session signed with a published default secret, with no request sent to your site. It also flags session tokens valid over 30 days, plain JSON role claims, serialized objects in cookies, and a few related patterns.
+- [Eye] **[ADDED]** **ViewState and URL Session IDs**
+  New checks report an ASP.NET ViewState that decodes without a key and links that carry a ;jsessionid= session id in the path.
+- [KeyRound] **[ENGINE]** **Sign-In Server Checks**
+  Scans now read a site's JWK Set and its OpenID Connect or OAuth discovery document at their standard addresses. They report a key set that publishes private or secret keys, RSA keys under 2048 bits, the none signing algorithm, the implicit and password grants, PKCE offered only as plain, and endpoints named over plain http.
+- [Link2] **[ENGINE]** **Sign-In Link Checks**
+  Every OAuth sign-in link on a page is now checked for the implicit flow, an http redirect address, PKCE plain and a client secret in the address. The secret is never shown in the finding.
+- [ShieldCheck] **[ENGINE]** **17 New Content-Security-Policy Checks**
+  The scanner now reads every policy a response carries, including a second policy in the same header, a meta tag policy and a report-only policy, and reports 17 problems the existing CSP checks could not see: script-src open to hosting platforms and to hosts known to serve JSONP or AngularJS, a nonce policy with no base-uri while a nonced script loads by relative address, a password form with no form-action, and 'strict-dynamic' with no nonce or hash.
+- [ShieldAlert] **[ENGINE]** **CSP Mistakes That Make a Policy Do Nothing**
+  New checks flag directives that are silently ignored: a repeated directive, keywords written without quotes, misspelled directive names, upgrade-insecure-requests or sandbox in a report-only policy, a report-only policy in a meta tag, a meta policy placed after a script, and script-src-elem or script-src-attr looser than the script-src beside them. Each finding names what was seen, and a policy that is done right stays quiet.
+- [Shield] **[ENGINE]** **15 New Header Checks**
+  The scanner now reads headers a browser silently drops or that cannot do their job: HSTS set to zero, sent twice with different settings or split by commas, a Referrer-Policy that holds no valid token or ends on a leaky one, invalid COOP, COEP and CORP values, and a COOP and COEP pair that cannot isolate the page.
+- [Server] **[ENGINE]** **Retired and Leaky Headers**
+  New checks flag leftover Expect-CT and Public-Key-Pins headers, Origin-Agent-Cluster opt-outs, Clear-Site-Data entries without quotes, Server-Timing values that name private addresses, and Network Error Logging that sends successful requests to another site.
+- [Package] **[ENGINE]** **Seven Supply-Chain Script Checks**
+  The scanner now flags scripts loaded from polyfill.io, the domains behind that 2024 attack and the CDNs named in its follow-up report. It also flags integrity attributes with no readable hash, third-party module preloads with no hash, import maps pointing at moving GitHub files, and CDN scripts that ask for a version range instead of an exact version.
+- [Network] **[ENGINE]** **Cross-Origin Checks**
+  Five new checks for cross-origin trust. They flag a postMessage listener whose origin test a look-alike host passes, and a handler that writes message data into the page without checking who sent it. They also flag CORS that allows credentials for a plain HTTP or localhost origin, and a third-party script requested with cookies.
+- [Code] **[ENGINE]** **Twelve JavaScript Runtime Checks**
+  New checks read a library's own banner or markers instead of its file name, so React, Vue and Angular development builds, AngularJS 1.x, jQuery 1.x and 2.x, Bootstrap 3 and Moment.js are found even when the script is bundled or renamed.
+- [Search] **[ENGINE]** **Local Paths, Nuxt State and Debug Flags**
+  The scanner now flags a developer's local path in a sourceURL or public path, a secret-named value in a Nuxt page state, a global debug flag set to true and a webpack development bundle.
+- [Lock] **[ENGINE]** **Seven New TLS Certificate Checks**
+  Scans now flag a server certificate that is itself a CA, a certificate not valid for TLS servers, a weak key on an intermediate CA, internal host names or private addresses in the certificate, a chain from a development or staging CA, and an intermediate that expires before the server certificate. Each reads the handshake the scan already made and reports what the certificate says.
+- [Lock] **[ENGINE]** **Broken Cipher Primitives Named**
+  When a server negotiates 3DES, RC4, DES, a NULL cipher, an export-grade key or an anonymous key exchange, the finding now says which one, rated medium for 3DES and high for the rest, and the older CBC finding for the same suite folds into it instead of showing beside it.
+- [Mail] **[ENGINE]** **DNS and Email Record Depth**
+  Eleven new checks read the values in your zone's records instead of only their presence: nameservers that do not exist or are aliases, SOA timers that let a zone expire too early, SPF records with void lookups, very wide or private address ranges, DMARC tags with unreadable values, BIMI on a DMARC policy it does not accept, and invalid or doubled TLS-RPT records. A scan of a subdomain such as www now checks the zone's own nameservers too.
+- [Layers] **[ENGINE]** **New Checks Fold Into Their Older Twins**
+  Where a new check reports the same problem as an older one in more detail, one problem now gives one finding with the other check listed under it: a missing base-uri or form-action, a CSP host on a bypass list or a hosting platform, a postMessage handler with no origin test, HSTS max-age=0, a Server-Timing leak and a CBC suite built on a broken cipher. On a JSON API, the new Referrer-Policy and cross-origin isolation checks are marked not applicable, like their older twins.
+- [Newspaper] **[ADDED]** **What's New Summary for 4.0.0**
+  The 4.0.0 release page now opens with a short summary of the changes you will notice, the breaking changes, and six steps for moving from API v3 to v4, with links to the pages where each change shows up and to the full migration guide. The changelog index points to it while 4.0.0 is the latest release.
 
 ---
 
@@ -4909,6 +4943,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2124
+- **Total changes documented:** 2141
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

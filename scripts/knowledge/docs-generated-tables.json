@@ -1948,7 +1948,7 @@
           "Headers",
           "headers",
           "CSP, HSTS, X-Frame-Options, referrer policy, permissions policy.",
-          "122"
+          "155"
         ],
         [
           "SSL",
@@ -1960,7 +1960,7 @@
           "TLS",
           "tls",
           "Protocol version, cipher suite, ALPN negotiation, OCSP stapling.",
-          "24"
+          "31"
         ],
         [
           "Content",
@@ -1972,37 +1972,37 @@
           "Cookies",
           "cookies",
           "Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes.",
-          "28"
+          "41"
         ],
         [
           "Config",
           "configuration",
           "Server banner, framework fingerprint, exposed debug endpoints.",
-          "49"
+          "54"
         ],
         [
           "Info disclosure",
           "information-disclosure",
           "Source maps, .env files, .git exposure, stack traces in errors.",
-          "120"
+          "123"
         ],
         [
           "DNS",
           "dns",
           "DNSSEC, CAA records, dangling CNAMEs, open zone transfers.",
-          "45"
+          "49"
         ],
         [
           "Email",
           "email",
           "MX records, SMTP TLS, SPF alignment, spoofing surface area.",
-          "35"
+          "42"
         ],
         [
           "API",
           "api",
           "CORS policy, rate-limit headers, GraphQL introspection, OpenAPI.",
-          "78"
+          "89"
         ],
         [
           "Code",
@@ -2014,7 +2014,7 @@
           "Secrets",
           "secrets-extended",
           "AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings.",
-          "99"
+          "100"
         ],
         [
           "AI code",
@@ -2026,13 +2026,13 @@
           "Client-side",
           "client-side",
           "DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution.",
-          "25"
+          "29"
         ],
         [
           "Supply chain",
           "supply-chain",
           "Exposed lock files, dependency manifests, build artifacts, source maps.",
-          "52"
+          "63"
         ],
         [
           "Host validation",
@@ -3106,28 +3106,28 @@
           "rest-api",
           "An answer labelled as JSON whose body parses as JSON.",
           "Every category but Client-side, Supply chain and AI code",
-          "109 browser-only checks"
+          "115 browser-only checks"
         ],
         [
           "GraphQL endpoint",
           "graphql",
           "A /graphql address that answers with a GraphQL errors or data envelope.",
           "Every category but Client-side, Supply chain and AI code",
-          "109 browser-only checks"
+          "115 browser-only checks"
         ],
         [
           "OpenAPI-described API",
           "openapi-api",
           "An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby).",
           "Every category but Client-side, Supply chain and AI code",
-          "109 browser-only checks"
+          "115 browser-only checks"
         ],
         [
           "gRPC-web",
           "grpc-web",
           "An application/grpc-web content type, or a grpc-status header on an answer that is not a page.",
           "Every category but Client-side, Supply chain and AI code",
-          "109 browser-only checks"
+          "115 browser-only checks"
         ],
         [
           "Mail only",
@@ -5082,7 +5082,7 @@
       "id": "get-finding-types",
       "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types until API v3 is retired.",
       "auth": "None. Anyone can call it.",
-      "responseExample": "{\n  \"success\": true,\n  \"count\": 1007,\n  \"categories\": {\n    \"headers\": 122,\n    \"ssl\": 14,\n    \"tls\": 24\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
+      "responseExample": "{\n  \"success\": true,\n  \"count\": 1106,\n  \"categories\": {\n    \"headers\": 155,\n    \"ssl\": 14,\n    \"tls\": 31\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],

@@ -192,10 +192,10 @@ Route: /docs/results
 | Website | website | An HTML page that is none of the kinds below. | Every category | None |
 | Single-page app | spa | An HTML page whose body is an empty mount node, or a notice asking for JavaScript, filled in by script bundles. | Every category | None |
 | Static site | static-site | An HTML page from a host that only serves files (GitHub Pages, Netlify, Cloudflare Pages and the like), with no cookie and no form posting back. | Every category | None |
-| REST API | rest-api | An answer labelled as JSON whose body parses as JSON. | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
-| GraphQL endpoint | graphql | A /graphql address that answers with a GraphQL errors or data envelope. | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
-| OpenAPI-described API | openapi-api | An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby). | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
-| gRPC-web | grpc-web | An application/grpc-web content type, or a grpc-status header on an answer that is not a page. | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
+| REST API | rest-api | An answer labelled as JSON whose body parses as JSON. | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
+| GraphQL endpoint | graphql | A /graphql address that answers with a GraphQL errors or data envelope. | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
+| OpenAPI-described API | openapi-api | An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby). | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
+| gRPC-web | grpc-web | An application/grpc-web content type, or a grpc-status header on an answer that is not a page. | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
 | Mail only | mail-only | Nothing serves HTTP (no A or AAAA record, or the connection is refused), and the name has MX records. | Only SSL, TLS, DNS, Email and Reputation | None |
 | DNS only | dns-only | Nothing serves HTTP and the name has no MX record either. | Only SSL, TLS, DNS, Email and Reputation | None |
 | Redirect only | redirect-only | The address sends every visitor to another site. | Every category but Content, Code, Secrets, Client-side, Supply chain and AI code | None |
@@ -2847,11 +2847,11 @@ Every check the engine can report: id, type, title, category, severity and descr
 ```json
 {
   "success": true,
-  "count": 1007,
+  "count": 1106,
   "categories": {
-    "headers": 122,
+    "headers": 155,
     "ssl": 14,
-    "tls": 24
+    "tls": 31
   },
   "data": [
     {
@@ -3300,7 +3300,7 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 
 ### Notes
 - Nothing breaks on the day v4 launches. A v3 path is an alias for the same operation, so an installed extension, a pinned Action and a script you wrote last year keep working through the window the versioning page describes. Once it is announced, every v3 answer says so in its headers.
-- Moving is two steps. Swap the prefix, using the table below. Then make the 11 changes in What changed , mostly renamed keys, and a status code you accept as a range instead of as one number.
+- Moving is two steps. Swap the prefix, using the table below. Then make the 11 changes in What changed , mostly renamed keys, and a status code you accept as a range instead of as one number. The 4.0.0 summary lists the other things that change when you upgrade.
 - If you use the extension, the CLI, the Action or the GitLab template, you do not edit anything: update it. The client sections say how.
 - Every v4 path is its v3 path with the prefix changed. The operation names are the operation ids in the OpenAPI document at /api/v4/openapi.json. auth.me answers a key only on v4.
 - The web app's own routes moved to /api/internal. They are not part of this table because they never were part of the API: they take a browser session, not a key.
@@ -4241,8 +4241,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1005+ deterministic checks back with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
-- `TOTAL_CHECKS_LABEL` (build tier; string; default "1005+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1105+ deterministic checks back with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `TOTAL_CHECKS_LABEL` (build tier; string; default "1105+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects and by staff SSO, and by nothing else. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else reads NEXT_PUBLIC_APP_URL as it was at build time (or the compiled CONFIG_APP_URL), so set that env var and rebuild to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
 - `DISCORD_INVITE_URL` (build tier; url; default "https://discord.gg/Y7R6hdGbNe"; env NEXT_PUBLIC_DISCORD_INVITE_URL): Discord invite URL. Community link shown in the footer and support pages.
@@ -5214,21 +5214,21 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 
 | Category | Id | What it covers | Checks |
 |---|---|---|---|
-| Headers | headers | CSP, HSTS, X-Frame-Options, referrer policy, permissions policy. | 122 |
+| Headers | headers | CSP, HSTS, X-Frame-Options, referrer policy, permissions policy. | 155 |
 | SSL | ssl | Certificate chain, signature algorithm, issuer, expiry date. | 14 |
-| TLS | tls | Protocol version, cipher suite, ALPN negotiation, OCSP stapling. | 24 |
+| TLS | tls | Protocol version, cipher suite, ALPN negotiation, OCSP stapling. | 31 |
 | Content | content | XSS sinks, reflected parameters, open redirects, mixed content. | 153 |
-| Cookies | cookies | Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes. | 28 |
-| Config | configuration | Server banner, framework fingerprint, exposed debug endpoints. | 49 |
-| Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 120 |
-| DNS | dns | DNSSEC, CAA records, dangling CNAMEs, open zone transfers. | 45 |
-| Email | email | MX records, SMTP TLS, SPF alignment, spoofing surface area. | 35 |
-| API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 78 |
+| Cookies | cookies | Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes. | 41 |
+| Config | configuration | Server banner, framework fingerprint, exposed debug endpoints. | 54 |
+| Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 123 |
+| DNS | dns | DNSSEC, CAA records, dangling CNAMEs, open zone transfers. | 49 |
+| Email | email | MX records, SMTP TLS, SPF alignment, spoofing surface area. | 42 |
+| API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 89 |
 | Code | code | Inline JS patterns, vulnerable library versions, leaked tokens. | 106 |
-| Secrets | secrets-extended | AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings. | 99 |
+| Secrets | secrets-extended | AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings. | 100 |
 | AI code | vibe-code | Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with. | 36 |
-| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 25 |
-| Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 52 |
+| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 29 |
+| Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 63 |
 | Host validation | host-validation | Open redirects, SSRF through the Host header, subdomain takeover markers. | 13 |
 | Reputation | reputation | Google Web Risk lookup for known malware, phishing, and unwanted-software listings. | 3 |
 | Active probing | active-probes | Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection. | 5 |
