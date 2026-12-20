@@ -1359,6 +1359,11 @@
           "/docs/architecture"
         ],
         [
+          "lib/check-research/",
+          "Server-added version checks: their storage, the boot pass, the scan-time pass, and the advisory readers and matcher.",
+          "/docs/scanning"
+        ],
+        [
           "lib/config/",
           "Every tunable: config-values.ts, the settings registry, env validation.",
           "/docs/architecture#config"

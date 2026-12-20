@@ -5048,6 +5048,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | lib/brand/ | The brand kit data behind /brand. | /docs/architecture |
 | lib/browserbase/ | Browser sessions: the client, the concurrency queue, the log poller. | /docs/scanning |
 | lib/changelog/ | The release notes /changelog renders. | /docs/architecture |
+| lib/check-research/ | Server-added version checks: their storage, the boot pass, the scan-time pass, and the advisory readers and matcher. | /docs/scanning |
 | lib/config/ | Every tunable: config-values.ts, the settings registry, env validation. | /docs/architecture#config |
 | lib/database/ | The connection pool, query helpers, boot steps and schema files. | /docs/architecture#database |
 | lib/discord/ | Discord sign-in and profile helpers. | /docs/account-security |
