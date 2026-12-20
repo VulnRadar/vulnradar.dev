@@ -545,10 +545,12 @@ export default function ArchitecturePage() {
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             {PERMANENT_URL_ROWS.length} URLs are registered, saved or printed
             somewhere this repository cannot reach, so each stays a file at
-            exactly its address. The <InlineCode>v3</InlineCode> inside most of
-            them is history, not a version: they do not follow{" "}
-            <InlineCode>API_VERSION</InlineCode> and they are not retired with
-            API v3. Their paths are spelled once in{" "}
+            exactly its address, and none carries an API version, so no
+            version's retirement can take one away. Until 4.0.0 most of them sat
+            under <InlineCode>{PREFIX.V3}</InlineCode>; those v3 addresses are
+            now thin files that call the same handler, listed in{" "}
+            <InlineCode>V3_PERMALINKS</InlineCode>, and they retire with v3.
+            Their paths are spelled once in{" "}
             <InlineCode>lib/api/frozen-paths.ts</InlineCode>, and a new one
             needs an owner decision, because it is a promise.
           </p>

@@ -11,6 +11,11 @@ import {
   deprecationHeaders,
 } from "@/lib/api/deprecation";
 import { PERMALINKS, PREFIX } from "@/lib/api/route-registry";
+import {
+  MOVED_RETIRE_ON,
+  MovedAddressesCallout,
+  MovedAddressesTable,
+} from "./moved-addresses";
 import CLIENT_VERSIONS from "@/lib/api/client-versions.json";
 import { DocsTocSpy } from "../../docs-toc-spy";
 import {
@@ -147,7 +152,7 @@ export default function ApiVersioningPage() {
       <DocsHero
         id="overview"
         title="API Versioning"
-        description={`How the ${APP_NAME} API changes without breaking you: what a version promises, how long each one is supported, how to stay on one, and which URLs never move.`}
+        description={`How the ${APP_NAME} API changes without breaking you: what a version promises, how long each one is supported, how to stay on one, which addresses moved out of ${PREFIX.V3}, and which URLs never move.`}
         stats={[
           { value: API_CURRENT_VERSION, label: "Current version" },
           {
@@ -156,6 +161,8 @@ export default function ApiVersioningPage() {
           },
         ]}
       />
+
+      <MovedAddressesCallout />
 
       <DocsSection id="promise" title="The compatibility promise">
         <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -205,6 +212,8 @@ export default function ApiVersioningPage() {
           3.9.1 documentation listed, which have no v4 successor to name. They
           are absent before that day, and they are never sent on a v4 path, a
           permanent URL, or <InlineCode>{PREFIX.V3}/finding-types</InlineCode>.
+          The old v3 addresses of the permanent URLs carry them too, with the
+          new address as the successor.
         </p>
         <CodeBlock
           code={HEADERS_SAMPLE}
@@ -310,13 +319,55 @@ export default function ApiVersioningPage() {
         </p>
       </DocsSection>
 
+      <DocsSection
+        id="moved"
+        title={`Addresses that moved out of ${PREFIX.V3}`}
+      >
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          Until 4.0.0 the addresses that outside systems hold lived under{" "}
+          <InlineCode>{PREFIX.V3}</InlineCode>, which tied them to one API
+          version: retiring v3 would have meant keeping part of it forever, and
+          the same again for every later version. In 4.0.0 they moved to
+          addresses with no version in them, so no future version can move them
+          again.
+        </p>
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          Everything this server writes uses the new address from 4.0.0 on: the
+          sign-in redirect it sends to GitHub, Discord and your identity
+          provider, the Stripe endpoint it registers, unsubscribe links, avatar
+          and badge addresses, and the health check in the image. The old
+          address is served by the same code, so it answers exactly as before,
+          with the same signature, state and token checks. It is never a
+          redirect: Stripe and the sign-in providers expect the answer itself.
+          It retires with v3 {MOVED_RETIRE_ON}: until then it carries the{" "}
+          <InlineCode>Deprecation</InlineCode> and{" "}
+          <InlineCode>Sunset</InlineCode> headers with the new address as the
+          successor, and on an instance that enforces the Sunset it then answers
+          410.
+        </p>
+        <MovedAddressesTable />
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          A self-hosted server tells its operator when an outside system still
+          calls an old address: one line in the server log an hour per address,
+          and a row on the admin Overview while one was used in the last 30
+          days. The step-by-step changes for Stripe and each sign-in console are
+          in{" "}
+          <Link
+            href="/docs/self-hosting/upgrades#moved-addresses"
+            className={LINK}
+          >
+            the upgrade guide
+          </Link>
+          .
+        </p>
+      </DocsSection>
+
       <DocsSection id="permanent" title="What permanent means">
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           Some URLs are registered or saved somewhere this server cannot reach:
           an OAuth console, Stripe, an email already delivered, a README badge.
-          They stay at the address they have, and they do not retire with v3,
-          whatever the prefix looks like. They carry no{" "}
-          <InlineCode>Deprecation</InlineCode> or{" "}
+          None of them carries an API version, so none retires with one. They
+          carry no <InlineCode>Deprecation</InlineCode> or{" "}
           <InlineCode>Sunset</InlineCode> header and never answer 410, even with
           enforcement on.
         </p>
@@ -329,11 +380,13 @@ export default function ApiVersioningPage() {
           data={permalinkRows}
         />
         <p className="max-w-[68ch] text-sm text-muted-foreground">
-          <InlineCode>GET {PREFIX.V3}/finding-types</InlineCode> is permanent
-          for a different reason: it is anonymous and read-only, and its answer
-          is the same on v3 and v4. It keeps answering at its old address, with
-          no headers and no 410, so a script or SDK that only needs the
-          catalogue never has to change.
+          The catalogue of checks is a versioned operation like the rest: call{" "}
+          <InlineCode>GET {PREFIX.V4}/finding-types</InlineCode>. Its old
+          address <InlineCode>GET {PREFIX.V3}/finding-types</InlineCode> is
+          permanent for a different reason: it is anonymous and read-only and
+          its answer is the same on v3 and v4, so it keeps answering with no
+          headers and no 410, and a script that only needs the catalogue never
+          breaks. New code should still call the v4 one.
         </p>
       </DocsSection>
 

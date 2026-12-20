@@ -11,7 +11,7 @@ import {
   CONFIG_SUBDOMAIN_CACHE_TTL_HOURS,
 } from "@/lib/config/config-values";
 import { internalPath } from "@/lib/api/api-path";
-import { FROZEN } from "@/lib/api/frozen-paths";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import {
   BreadcrumbStructuredData,
   TechArticleStructuredData,
@@ -834,7 +834,12 @@ docker compose logs -f app   # watch startup`}
             can this process serve traffic right now. It needs no credentials.
             The image&rsquo;s HEALTHCHECK and the compose healthcheck both call
             it, and it is the address to give a load balancer. Anything but a
-            200 means take the instance out of rotation.
+            200 means take the instance out of rotation. Before 4.0.0 it was{" "}
+            <InlineCode>{V3_ADDRESSES.HEALTH}</InlineCode>, which still answers
+            until API v3 retires: move a probe you wrote yourself.{" "}
+            <InlineCode>{FROZEN.API_HEALTH}</InlineCode> is a different thing,
+            the API versions for installed clients, rate limited and cached, so
+            never point a probe at it.
           </p>
           <CodeBlock
             shell="host"
@@ -924,7 +929,15 @@ docker compose logs -f app   # watch startup`}
             a public operation answers <InlineCode>410</InlineCode> in the short
             brownout windows before the Sunset date and for good after it. Leave
             it out and v3 keeps answering. Either way the permanent URLs, such
-            as the health check above, never retire.
+            as the health check above, never retire. The old v3 addresses they
+            had before 4.0.0 do retire with v3: see{" "}
+            <Link
+              href="/docs/self-hosting/upgrades#moved-addresses"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              addresses that moved
+            </Link>{" "}
+            for what to change first.
           </p>
         </DocsSubSection>
 

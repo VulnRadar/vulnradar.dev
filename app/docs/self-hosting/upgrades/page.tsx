@@ -9,6 +9,12 @@ import {
 } from "@/lib/config/constants";
 import { DocsTocSpy } from "../../docs-toc-spy";
 import {
+  MovedAddressesCallout,
+  MovedAddressesTable,
+} from "../../api/versioning/moved-addresses";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
+import { PREFIX } from "@/lib/api/route-registry";
+import {
   CodeBlock,
   DocsCallout,
   DocsHero,
@@ -646,6 +652,115 @@ docker compose logs -f app`}
             .
           </p>
         </DocsCallout>
+
+        <DocsSubSection
+          id="moved-addresses"
+          title={`Upgrading to 4.0.0: addresses that moved out of ${PREFIX.V3}`}
+        >
+          <MovedAddressesCallout />
+          <p>
+            Stripe and the sign-in providers hold addresses of your server that
+            used to sit under <InlineCode>{PREFIX.V3}</InlineCode>. They moved
+            to addresses with no version in them, and the old ones stop
+            answering when API v3 retires. The old ones keep working until then,
+            served by the same code, so nothing breaks on the day you upgrade
+            except a sign-in provider that does not know the new redirect
+            address yet.
+          </p>
+          <MovedAddressesTable />
+          <p>
+            Do these with <InlineCode>yourdomain.com</InlineCode> replaced by
+            your app URL. The new release sends the new redirect address to
+            GitHub, Discord and your identity provider from its first sign-in,
+            and a provider refuses an address it does not know, so register the
+            new ones before step 5 above and keep the old ones beside them until
+            the upgrade is done. A sign-in started on the old release comes back
+            to the old address and still completes.
+          </p>
+          <ol className="list-decimal space-y-3 pl-5">
+            <li>
+              Stripe. In the dashboard, open Developers, Webhooks and the
+              endpoint whose URL ends in{" "}
+              <InlineCode>{V3_ADDRESSES.STRIPE_WEBHOOK}</InlineCode>. Choose
+              Update details and change the URL to{" "}
+              <InlineCode>
+                https://yourdomain.com{FROZEN.STRIPE_WEBHOOK}
+              </InlineCode>
+              . The signing secret stays the same, so{" "}
+              <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode> does not change,
+              and both addresses take events, so the order does not matter. Do
+              not add a second endpoint: Stripe would send every event twice,
+              signed with a secret the app does not hold.
+            </li>
+            <li>
+              Discord. In the developer portal, open your application, OAuth2,
+              Redirects, and add{" "}
+              <InlineCode>
+                https://yourdomain.com{FROZEN.OAUTH_CALLBACK("discord")}
+              </InlineCode>{" "}
+              and{" "}
+              <InlineCode>
+                https://yourdomain.com{FROZEN.DISCORD_CALLBACK}
+              </InlineCode>
+              . Save. Once the new release is running, remove the two that
+              contain <InlineCode>{PREFIX.V3}</InlineCode>.
+            </li>
+            <li>
+              GitHub. A GitHub OAuth app has one Authorization callback URL.
+              Change it to{" "}
+              <InlineCode>
+                https://yourdomain.com{FROZEN.OAUTH_CALLBACK("github")}
+              </InlineCode>{" "}
+              right after step 5, when the new container is running: until then
+              the old release sends the old address and GitHub would refuse it.
+              GitHub sign-in and the repository connection fail for the minute
+              in between. A GitHub App takes several callback URLs: add the new
+              one first and remove the old one afterwards.
+            </li>
+            <li>
+              Staff single sign-on. In your identity provider (Okta, Microsoft
+              Entra ID, Google Workspace, Keycloak or any other OpenID Connect
+              provider), add{" "}
+              <InlineCode>
+                https://yourdomain.com{FROZEN.STAFF_OIDC_CALLBACK}
+              </InlineCode>{" "}
+              as a redirect URI on the app registration, and remove the old one
+              once the upgrade is done.
+            </li>
+            <li>
+              The IPv4 echo, if you set{" "}
+              <InlineCode>NEXT_PUBLIC_IPV4_ECHO_URL</InlineCode>. Change its
+              path to <InlineCode>{FROZEN.WHOAMI_IP}</InlineCode> and rebuild:
+              it is read at build time. If the proxy on the IPv4-only host names
+              the path, change it there too.
+            </li>
+            <li>
+              A health check you wrote yourself. Point it at{" "}
+              <InlineCode>{FROZEN.HEALTH}</InlineCode>. The image and the
+              compose file already use it.
+            </li>
+          </ol>
+          <p>
+            Nothing else needs you. Stored avatar addresses are rewritten when
+            the new release first boots, new mail carries the new unsubscribe
+            link, and the badge builder hands out the new badge address. A badge
+            already pasted somewhere keeps working until v3 retires; copy it
+            again from the badge builder when you can.
+          </p>
+          <p>
+            The server tells you what you missed. While an outside system still
+            calls an old address, the server log gets one line an hour for it,
+            for example{" "}
+            <InlineCode>
+              [old-address] Stripe is still calling{" "}
+              {V3_ADDRESSES.STRIPE_WEBHOOK}: change the webhook endpoint URL in
+              the Stripe dashboard to {FROZEN.STRIPE_WEBHOOK} before API v3
+              retires
+            </InlineCode>
+            , and the admin Overview shows an Old v3 addresses row for 30 days
+            after the last such call.
+          </p>
+        </DocsSubSection>
 
         <DocsSubSection id="in-app-updater" title="The in-app updater">
           <p>

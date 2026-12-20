@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -1496,8 +1497,16 @@ export default function ConfigPage() {
               switched off, whatever the date: a self-hosted instance keeps
               answering v3 until you decide otherwise. The finding-types list,
               the routes that moved to the internal space and the permanent URLs
-              are never retired. Set it in the environment and restart, the same
-              as <InlineCode>MAINTENANCE_MODE</InlineCode>.
+              are never retired. The old v3 addresses of the permanent URLs are:
+              change what an outside system holds first, as the{" "}
+              <Link
+                href="/docs/self-hosting/upgrades#moved-addresses"
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                upgrade guide
+              </Link>{" "}
+              describes. Set it in the environment and restart, the same as{" "}
+              <InlineCode>MAINTENANCE_MODE</InlineCode>.
             </li>
             <li>
               <InlineCode>SECURITY_ALLOW_NON_BROWSER_API</InlineCode>: exactly{" "}

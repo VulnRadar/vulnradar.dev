@@ -12,6 +12,11 @@ export const toc: TocItem[] = [
   { id: "key-rotation", label: "Rotating the encryption key", level: 2 },
   { id: "restore", label: "Restore a backup" },
   { id: "upgrade", label: "Upgrade" },
+  {
+    id: "moved-addresses",
+    label: "Addresses that moved in 4.0.0",
+    level: 2,
+  },
   { id: "in-app-updater", label: "The in-app updater", level: 2 },
   { id: "rollback", label: "Roll back" },
   { id: "migration", label: "Schema migration" },

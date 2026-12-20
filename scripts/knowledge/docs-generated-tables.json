@@ -1005,6 +1005,67 @@
     },
     {
       "route": "/docs/api/migrate-v4",
+      "caption": "The 10 addresses that moved out of /api/v3",
+      "headers": [
+        "Old address",
+        "New address",
+        "What you change"
+      ],
+      "rows": [
+        [
+          "/api/v3/health",
+          "/api/health/ready",
+          "Your own health check, if you wrote one. The image and compose file already use the new one."
+        ],
+        [
+          "/api/v3/webhooks/stripe",
+          "/api/webhooks/stripe",
+          "The endpoint URL in the Stripe dashboard. The signing secret stays the same."
+        ],
+        [
+          "/api/v3/account/unsubscribe",
+          "/api/account/unsubscribe",
+          "Nothing. Mail sent from 4.0.0 on carries the new link, and older mail keeps working until v3 retires."
+        ],
+        [
+          "/api/v3/auth/discord/callback",
+          "/api/auth/discord/callback",
+          "The redirect URI in the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/oauth/:provider/callback",
+          "/api/auth/oauth/:provider/callback",
+          "The redirect URI in the GitHub OAuth app and the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/staff-oidc/callback",
+          "/api/auth/staff-oidc/callback",
+          "The redirect URI registered with your staff identity provider."
+        ],
+        [
+          "/api/v3/whoami-ip",
+          "/api/whoami-ip",
+          "NEXT_PUBLIC_IPV4_ECHO_URL, and the proxy on the IPv4-only host if it names the path."
+        ],
+        [
+          "/api/v3/avatar/:userId",
+          "/api/avatar/:userId",
+          "Nothing. Stored avatar addresses are rewritten when 4.0.0 first boots."
+        ],
+        [
+          "/api/v3/badge/:token",
+          "/api/badge/:token",
+          "The badge snippet in your README or page: copy it again from the badge builder."
+        ],
+        [
+          "/api/v3/openapi.json",
+          "/api/v4/openapi.json",
+          "A tool that imported the v3 document by URL: import the v4 document instead."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/migrate-v4",
       "caption": "What you see, why, and what to do",
       "headers": [
         "What you see",
@@ -1055,51 +1116,108 @@
     },
     {
       "route": "/docs/api/versioning",
-      "caption": "The 13 URLs that never move",
+      "caption": "The 10 addresses that moved out of /api/v3",
+      "headers": [
+        "Old address",
+        "New address",
+        "What you change"
+      ],
+      "rows": [
+        [
+          "/api/v3/health",
+          "/api/health/ready",
+          "Your own health check, if you wrote one. The image and compose file already use the new one."
+        ],
+        [
+          "/api/v3/webhooks/stripe",
+          "/api/webhooks/stripe",
+          "The endpoint URL in the Stripe dashboard. The signing secret stays the same."
+        ],
+        [
+          "/api/v3/account/unsubscribe",
+          "/api/account/unsubscribe",
+          "Nothing. Mail sent from 4.0.0 on carries the new link, and older mail keeps working until v3 retires."
+        ],
+        [
+          "/api/v3/auth/discord/callback",
+          "/api/auth/discord/callback",
+          "The redirect URI in the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/oauth/:provider/callback",
+          "/api/auth/oauth/:provider/callback",
+          "The redirect URI in the GitHub OAuth app and the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/staff-oidc/callback",
+          "/api/auth/staff-oidc/callback",
+          "The redirect URI registered with your staff identity provider."
+        ],
+        [
+          "/api/v3/whoami-ip",
+          "/api/whoami-ip",
+          "NEXT_PUBLIC_IPV4_ECHO_URL, and the proxy on the IPv4-only host if it names the path."
+        ],
+        [
+          "/api/v3/avatar/:userId",
+          "/api/avatar/:userId",
+          "Nothing. Stored avatar addresses are rewritten when 4.0.0 first boots."
+        ],
+        [
+          "/api/v3/badge/:token",
+          "/api/badge/:token",
+          "The badge snippet in your README or page: copy it again from the badge builder."
+        ],
+        [
+          "/api/v3/openapi.json",
+          "/api/v4/openapi.json",
+          "A tool that imported the v3 document by URL: import the v4 document instead."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/versioning",
+      "caption": "The 12 URLs that never move",
       "headers": [
         "URL",
         "What it is for"
       ],
       "rows": [
         [
-          "/api/v3/health",
-          "Liveness and readiness for load balancers and containers."
+          "/api/health/ready",
+          "Readiness for load balancers and containers: 200 or 503."
         ],
         [
-          "/api/v3/webhooks/stripe",
+          "/api/webhooks/stripe",
           "The endpoint registered with Stripe."
         ],
         [
-          "/api/v3/account/unsubscribe",
-          "The unsubscribe link in mail that has already been delivered."
+          "/api/account/unsubscribe",
+          "The unsubscribe link in the mail we send."
         ],
         [
-          "/api/v3/auth/discord/callback",
-          "The redirect address registered with Discord."
+          "/api/auth/discord/callback",
+          "The Discord connect redirect address, registered with Discord."
         ],
         [
-          "/api/v3/auth/oauth/:provider/callback",
-          "The redirect address registered with each sign-in provider."
+          "/api/auth/oauth/:provider/callback",
+          "The sign-in redirect address registered with each sign-in provider."
         ],
         [
-          "/api/v3/auth/staff-oidc/callback",
+          "/api/auth/staff-oidc/callback",
           "The redirect address registered with a staff single sign-on provider."
         ],
         [
-          "/api/v3/whoami-ip",
+          "/api/whoami-ip",
           "The address the server sees you coming from."
         ],
         [
-          "/api/v3/avatar/:userId",
+          "/api/avatar/:userId",
           "Avatar image addresses saved in profiles."
         ],
         [
-          "/api/v3/badge/:token",
+          "/api/badge/:token",
           "Badge images embedded in READMEs and pages."
-        ],
-        [
-          "/api/v3/openapi.json",
-          "The description of API v3, kept as a snapshot. The v4 document is a separate address."
         ],
         [
           "/api/version",
@@ -1592,44 +1710,40 @@
       ],
       "rows": [
         [
-          "/api/v3/health",
+          "/api/health/ready",
           "Load balancers, container health checks and compose files, which probe it every few seconds."
         ],
         [
-          "/api/v3/webhooks/stripe",
+          "/api/webhooks/stripe",
           "The webhook endpoint registered in the Stripe dashboard."
         ],
         [
-          "/api/v3/account/unsubscribe",
+          "/api/account/unsubscribe",
           "The unsubscribe link in the footer of every email already delivered."
         ],
         [
-          "/api/v3/auth/discord/callback",
+          "/api/auth/discord/callback",
           "The redirect URI registered in the Discord developer portal."
         ],
         [
-          "/api/v3/auth/oauth/:provider/callback",
-          "The redirect URIs registered with Google, GitHub and Discord for sign-in."
+          "/api/auth/oauth/:provider/callback",
+          "The redirect URIs registered with GitHub and Discord for sign-in."
         ],
         [
-          "/api/v3/auth/staff-oidc/callback",
+          "/api/auth/staff-oidc/callback",
           "The redirect URI registered with the staff single sign-on provider."
         ],
         [
-          "/api/v3/whoami-ip",
+          "/api/whoami-ip",
           "A hostname with only an IPv4 address, which the browser asks for its IPv4."
         ],
         [
-          "/api/v3/avatar/:userId",
+          "/api/avatar/:userId",
           "Avatar URLs saved in the database and in mail already sent."
         ],
         [
-          "/api/v3/badge/:token",
+          "/api/badge/:token",
           "Badge images pasted into READMEs and sites we do not control."
-        ],
-        [
-          "/api/v3/openapi.json",
-          "Tools that imported the v3 OpenAPI document by URL."
         ],
         [
           "/api/version",
@@ -2122,22 +2236,22 @@
       "rows": [
         [
           "GitHub: sign-in, sign-up, linking, repository connect",
-          "/api/v3/auth/oauth/github/callback",
+          "/api/auth/oauth/github/callback",
           "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state."
         ],
         [
           "Discord sign-in and sign-up",
-          "/api/v3/auth/oauth/discord/callback",
+          "/api/auth/oauth/discord/callback",
           "Creates an account on first use."
         ],
         [
           "Discord, Profile, Connections",
-          "/api/v3/auth/discord/callback",
+          "/api/auth/discord/callback",
           "Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow."
         ],
         [
           "Staff SSO (OIDC)",
-          "/api/v3/auth/staff-oidc/callback",
+          "/api/auth/staff-oidc/callback",
           "Registered with your own identity provider, not the three above. See Administration, Staff SSO."
         ]
       ]
@@ -3254,6 +3368,67 @@
         [
           "GET /api/v4/finding-types",
           "The catalogue of checks. No key needed."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/self-hosting/upgrades",
+      "caption": "The 10 addresses that moved out of /api/v3",
+      "headers": [
+        "Old address",
+        "New address",
+        "What you change"
+      ],
+      "rows": [
+        [
+          "/api/v3/health",
+          "/api/health/ready",
+          "Your own health check, if you wrote one. The image and compose file already use the new one."
+        ],
+        [
+          "/api/v3/webhooks/stripe",
+          "/api/webhooks/stripe",
+          "The endpoint URL in the Stripe dashboard. The signing secret stays the same."
+        ],
+        [
+          "/api/v3/account/unsubscribe",
+          "/api/account/unsubscribe",
+          "Nothing. Mail sent from 4.0.0 on carries the new link, and older mail keeps working until v3 retires."
+        ],
+        [
+          "/api/v3/auth/discord/callback",
+          "/api/auth/discord/callback",
+          "The redirect URI in the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/oauth/:provider/callback",
+          "/api/auth/oauth/:provider/callback",
+          "The redirect URI in the GitHub OAuth app and the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/staff-oidc/callback",
+          "/api/auth/staff-oidc/callback",
+          "The redirect URI registered with your staff identity provider."
+        ],
+        [
+          "/api/v3/whoami-ip",
+          "/api/whoami-ip",
+          "NEXT_PUBLIC_IPV4_ECHO_URL, and the proxy on the IPv4-only host if it names the path."
+        ],
+        [
+          "/api/v3/avatar/:userId",
+          "/api/avatar/:userId",
+          "Nothing. Stored avatar addresses are rewritten when 4.0.0 first boots."
+        ],
+        [
+          "/api/v3/badge/:token",
+          "/api/badge/:token",
+          "The badge snippet in your README or page: copy it again from the badge builder."
+        ],
+        [
+          "/api/v3/openapi.json",
+          "/api/v4/openapi.json",
+          "A tool that imported the v3 document by URL: import the v4 document instead."
         ]
       ]
     },
@@ -4984,7 +5159,7 @@
       "path": "/openapi.json",
       "title": "Get this document",
       "id": "get-openapi.json",
-      "description": "The OpenAPI 3.1 description of API v4, this document. The v3 one stays at /api/v3/openapi.json.",
+      "description": "The OpenAPI 3.1 description of API v4, this document. The v3 one, at /api/v3/openapi.json, retires with API v3.",
       "auth": "None. Anyone can call it.",
       "responseExample": "{\n  \"openapi\": \"3.1.0\",\n  \"info\": { \"title\": \"VulnRadar API\", \"version\": \"4.0.0\" },\n  \"servers\": [{ \"url\": \"/api/v4\" }],\n  \"paths\": {}\n}",
       "successStatus": 200,
@@ -5008,9 +5183,9 @@
     {
       "route": "/docs/api",
       "method": "GET",
-      "path": "/api/v3/health",
+      "path": "/api/health/ready",
       "title": "Readiness check",
-      "id": "get-health",
+      "id": "get-api-health-ready",
       "description": "Whether this deployment can serve traffic: the database answers and its schema is ready. 200 when it can and 503 when it cannot, so an orchestrator can act on the status alone. This URL keeps working whatever API version is current.",
       "auth": "None. Anyone can call it.",
       "responseExample": "{ \"status\": \"ok\" }",

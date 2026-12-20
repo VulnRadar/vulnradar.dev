@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { APP_NAME } from "@/lib/config/constants";
-import { FROZEN } from "@/lib/api/frozen-paths";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { STAFF_ROLES } from "@/lib/config/client-constants";
 import {
   AUDIT_ACTOR_KINDS,
@@ -562,7 +562,7 @@ export default function AdministrationPage() {
           data={[
             {
               step: "Register the app",
-              detail: `With your provider, add this redirect URI: your app URL followed by ${FROZEN.STAFF_OIDC_CALLBACK}. It is fixed; releases do not move it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL.`,
+              detail: `With your provider, add this redirect URI: your app URL followed by ${FROZEN.STAFF_OIDC_CALLBACK}. It carries no API version, so releases do not move it. A provider set up before 4.0.0 holds ${V3_ADDRESSES.STAFF_OIDC_CALLBACK}, which retires with API v3: add the new one beside it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL.`,
             },
             {
               step: "Enter three settings",

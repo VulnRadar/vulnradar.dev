@@ -15,6 +15,10 @@ import { PREFIX } from "@/lib/api/route-registry";
 import { CONFIG_API_V3_SUNSET } from "@/lib/config/config-values";
 import { DocsTocSpy } from "../../docs-toc-spy";
 import {
+  MovedAddressesCallout,
+  MovedAddressesTable,
+} from "../versioning/moved-addresses";
+import {
   CodeBlock,
   DocsCallout,
   DocsHero,
@@ -159,6 +163,8 @@ export default function MigrateV4Page() {
           </>
         }
       />
+
+      <MovedAddressesCallout />
 
       <DocsSection id="what-to-do" title="What you have to do">
         <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -319,6 +325,20 @@ export default function MigrateV4Page() {
         </DocsSubSection>
       </DocsSection>
 
+      <DocsSection
+        id="moved"
+        title={`Addresses that moved out of ${PREFIX.V3}`}
+      >
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          These are not API operations but addresses that Stripe, the sign-in
+          providers, load balancers, mailboxes and other people&apos;s pages
+          hold. In 4.0.0 they moved to addresses with no version in them. The
+          old ones are served by the same code until v3 retires, with the same
+          headers as every other v3 answer, and then stop like the rest of v3.
+        </p>
+        <MovedAddressesTable />
+      </DocsSection>
+
       <DocsSection id="the-410" title="What the 410 says">
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           An instance that enforces the Sunset answers a v3 path with 410 and
@@ -333,8 +353,10 @@ export default function MigrateV4Page() {
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           A 410 is never sent for a permanent URL, for{" "}
           <InlineCode>{`${PREFIX.V3}/finding-types`}</InlineCode>, or for a v3
-          path that reaches one of the web app&apos;s own routes. During a
-          brownout it carries <InlineCode>Retry-After</InlineCode> and{" "}
+          path that reaches one of the web app&apos;s own routes. The old v3
+          address of a permanent URL does get it, with the new address in{" "}
+          <InlineCode>details.successor</InlineCode>. During a brownout it
+          carries <InlineCode>Retry-After</InlineCode> and{" "}
           <InlineCode>details.brownout</InlineCode> is true, which is a cue to
           retry later and not to give up. The answer is never cached.
         </p>

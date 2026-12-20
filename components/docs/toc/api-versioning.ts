@@ -7,6 +7,7 @@ export const toc: TocItem[] = [
   { id: "windows", label: "Support windows" },
   { id: "pinning", label: "Pinning a version" },
   { id: "enforcement", label: "The enforcement switch" },
+  { id: "moved", label: "Addresses that moved out of v3" },
   { id: "permanent", label: "What permanent means" },
   { id: "next", label: "Next" },
 ];

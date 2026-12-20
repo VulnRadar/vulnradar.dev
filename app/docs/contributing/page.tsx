@@ -819,7 +819,7 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
             },
             {
               who: "Somebody else's configuration holds the URL",
-              folder: `app${PREFIX.V3}/<path>/route.ts, or app/api/<path>/route.ts for an unversioned one`,
+              folder: `app/api/<path>/route.ts, never under ${PREFIX.V3} or another version`,
               registry:
                 "A PERMALINKS row and a FROZEN entry. It never moves, so this needs the owner's say before it is written.",
             },

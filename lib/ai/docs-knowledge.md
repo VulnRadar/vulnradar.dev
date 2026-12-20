@@ -703,18 +703,18 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - A badge is tied to a URL, not to one frozen scan: every time you scan that URL again, the same embedded image updates on its own. Paste the snippet once and leave it.
 - Open Badge and choose a scan of the URL. It issues an auto-updating token for that URL. Asking twice returns the same one, so your embed code never has to change.
 - HTML, Markdown and Image URL each have a Copy button. Paste it into the README or page.
-- The image lives at /api/v3/badge/<token> and the click-through goes to /shared/<token>. The image is cached for at most five minutes, so a fresh scan may take up to that long to show through a CDN.
+- The image lives at /api/badge/<token> and the click-through goes to /shared/<token>. The image is cached for at most five minutes, so a fresh scan may take up to that long to show through a CDN.
 - The switch Update from anyone's scan decides which scan a badge reflects, and you can flip it any time without regenerating the token.
 - When the badge resolves to a scan you did not run, only the findings summary is shown. That scan's notes, the tags its owner typed and the identity of whoever ran it stay private; only the tags generated from its findings are shown. Because the scan has to be public and not signed-in, a private or logged-in scan can never be pulled in this way.
 - Turning a badge off stops its token from resolving without touching the scan itself, and an expired or revoked token renders a neutral "Link Expired" image instead of a verdict.
 
 ### Code examples
 ```html
-<a href="https://vulnradar.dev/shared/YOUR_TOKEN" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="https://vulnradar.dev/api/v3/badge/YOUR_TOKEN" alt="Secured by VulnRadar" style="border: 0;"/></a>
+<a href="https://vulnradar.dev/shared/YOUR_TOKEN" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="https://vulnradar.dev/api/badge/YOUR_TOKEN" alt="Secured by VulnRadar" style="border: 0;"/></a>
 ```
 
 ```text
-[![Secured by VulnRadar](https://vulnradar.dev/api/v3/badge/YOUR_TOKEN)](https://vulnradar.dev/shared/YOUR_TOKEN)
+[![Secured by VulnRadar](https://vulnradar.dev/api/badge/YOUR_TOKEN)](https://vulnradar.dev/shared/YOUR_TOKEN)
 ```
 
 ## Reports and exports
@@ -1939,7 +1939,7 @@ Route: /docs/api
 
 ### Callouts
 > **WARNING: API v3 is being retired**
-> API v3 still answers, with Deprecation and Sunset headers on the routes that moved, and stops on . The permanent URLs are not part of that. Move to v4 before then: the migration guide lists every difference, and versioning has the dates.
+> API v3 still answers, with Deprecation and Sunset headers on the routes that moved, and stops on . The permanent URLs are not part of that, but their old v3 addresses are: what moved . Move to v4 before then: the migration guide lists every difference, and versioning has the dates.
 
 > **INFO: What this page covers**
 > The cards on this page and the OpenAPI document are the supported integrator surface. Every other route is the web app's back end: unversioned, unsupported, and free to change in any release. The old cards for those routes are listed under Moved to internal .
@@ -2930,7 +2930,7 @@ A quick anonymous scan of one page, the one the landing page runs. Nothing is st
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `GET /openapi.json`: Get this document
-The OpenAPI 3.1 description of API v4, this document. The v3 one stays at /api/v3/openapi.json.
+The OpenAPI 3.1 description of API v4, this document. The v3 one, at /api/v3/openapi.json, retires with API v3.
 
 - **Auth:** None. Anyone can call it.
 - **Response (200):**
@@ -2950,7 +2950,7 @@ The OpenAPI 3.1 description of API v4, this document. The v3 one stays at /api/v
   - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `GET /api/v3/health`: Readiness check
+#### `GET /api/health/ready`: Readiness check
 Whether this deployment can serve traffic: the database answers and its schema is ready. 200 when it can and 503 when it cannot, so an orchestrator can act on the status alone. This URL keeps working whatever API version is current.
 
 - **Auth:** None. Anyone can call it.
@@ -2960,7 +2960,7 @@ Whether this deployment can serve traffic: the database answers and its schema i
 ```
 
 - **Notes:**
-  - 200 when the database answers and its schema is ready, 503 when it is not, so an orchestrator can act on the status alone. This address is permanent: it keeps answering whatever API version is current.
+  - 200 when the database answers and its schema is ready, 503 when it is not, so an orchestrator can act on the status alone. This address is permanent: it keeps answering whatever API version is current. Before 4.0.0 it was /api/v3/health, which retires with v3.
 
 - **Errors:**
   - `503`: Not ready (status: degraded or unhealthy)
@@ -3004,7 +3004,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - Try these calls in your browser
 
 ### Notes
-- API v3 still answers, with Deprecation and Sunset headers on the routes that moved, and stops on . The permanent URLs are not part of that. Move to v4 before then: the migration guide lists every difference, and versioning has the dates.
+- API v3 still answers, with Deprecation and Sunset headers on the routes that moved, and stops on . The permanent URLs are not part of that, but their old v3 addresses are: what moved . Move to v4 before then: the migration guide lists every difference, and versioning has the dates.
 - The cards on this page and the OpenAPI document are the supported integrator surface. Every other route is the web app's back end: unversioned, unsupported, and free to change in any release. The old cards for those routes are listed under Moved to internal .
 - Every operation lives under . This deployment answers , and an additive change to v4 never breaks a client: ignore fields you do not know. Coming from v3? See Migrating to v4 . New here? Start with the API quickstart .
 - Authentication is a Bearer API key prefixed vr_live_. Quota is counted per key, so read Rate Limits before you wire this into CI, and API Errors for what to retry.
@@ -3140,13 +3140,14 @@ X-Request-Id: 7f3c9a1e2b4d
 ## API Versioning
 Route: /docs/api/versioning
 
-How the VulnRadar API changes without breaking you: what a version promises, how long each one is supported, how to stay on one, and which URLs never move.
+How the VulnRadar API changes without breaking you: what a version promises, how long each one is supported, how to stay on one, which addresses moved out of /api/v3, and which URLs never move.
 
 ### Sections
 - **The compatibility promise** (`#promise`)
 - **Support windows** (`#windows`)
 - **Pinning a version** (`#pinning`)
 - **The enforcement switch** (`#enforcement`)
+- **Addresses that moved out of /api/v3** (`#moved`)
 - **What permanent means** (`#permanent`)
 - **Next** (`#next`)
 
@@ -3178,20 +3179,34 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 | /api/v4 | Current | Not deprecated | Supported until a successor exists, then for at least 6 months after that successor launches. |
 | /api/v3 | Deprecated | Set by the 4.0.0 release | 6 calendar months after it is deprecated. |
 
-**Table: The 13 URLs that never move**
+**Table: The 10 addresses that moved out of /api/v3**
+
+| Old address | New address | What you change |
+|---|---|---|
+| /api/v3/health | /api/health/ready | Your own health check, if you wrote one. The image and compose file already use the new one. |
+| /api/v3/webhooks/stripe | /api/webhooks/stripe | The endpoint URL in the Stripe dashboard. The signing secret stays the same. |
+| /api/v3/account/unsubscribe | /api/account/unsubscribe | Nothing. Mail sent from 4.0.0 on carries the new link, and older mail keeps working until v3 retires. |
+| /api/v3/auth/discord/callback | /api/auth/discord/callback | The redirect URI in the Discord developer portal. |
+| /api/v3/auth/oauth/:provider/callback | /api/auth/oauth/:provider/callback | The redirect URI in the GitHub OAuth app and the Discord developer portal. |
+| /api/v3/auth/staff-oidc/callback | /api/auth/staff-oidc/callback | The redirect URI registered with your staff identity provider. |
+| /api/v3/whoami-ip | /api/whoami-ip | NEXT_PUBLIC_IPV4_ECHO_URL, and the proxy on the IPv4-only host if it names the path. |
+| /api/v3/avatar/:userId | /api/avatar/:userId | Nothing. Stored avatar addresses are rewritten when 4.0.0 first boots. |
+| /api/v3/badge/:token | /api/badge/:token | The badge snippet in your README or page: copy it again from the badge builder. |
+| /api/v3/openapi.json | /api/v4/openapi.json | A tool that imported the v3 document by URL: import the v4 document instead. |
+
+**Table: The 12 URLs that never move**
 
 | URL | What it is for |
 |---|---|
-| /api/v3/health | Liveness and readiness for load balancers and containers. |
-| /api/v3/webhooks/stripe | The endpoint registered with Stripe. |
-| /api/v3/account/unsubscribe | The unsubscribe link in mail that has already been delivered. |
-| /api/v3/auth/discord/callback | The redirect address registered with Discord. |
-| /api/v3/auth/oauth/:provider/callback | The redirect address registered with each sign-in provider. |
-| /api/v3/auth/staff-oidc/callback | The redirect address registered with a staff single sign-on provider. |
-| /api/v3/whoami-ip | The address the server sees you coming from. |
-| /api/v3/avatar/:userId | Avatar image addresses saved in profiles. |
-| /api/v3/badge/:token | Badge images embedded in READMEs and pages. |
-| /api/v3/openapi.json | The description of API v3, kept as a snapshot. The v4 document is a separate address. |
+| /api/health/ready | Readiness for load balancers and containers: 200 or 503. |
+| /api/webhooks/stripe | The endpoint registered with Stripe. |
+| /api/account/unsubscribe | The unsubscribe link in the mail we send. |
+| /api/auth/discord/callback | The Discord connect redirect address, registered with Discord. |
+| /api/auth/oauth/:provider/callback | The sign-in redirect address registered with each sign-in provider. |
+| /api/auth/staff-oidc/callback | The redirect address registered with a staff single sign-on provider. |
+| /api/whoami-ip | The address the server sees you coming from. |
+| /api/avatar/:userId | Avatar image addresses saved in profiles. |
+| /api/badge/:token | Badge images embedded in READMEs and pages. |
 | /api/version | The API versions this server answers. |
 | /api/security-txt | Served at the well-known security.txt address. |
 | /api/health | The API versions in service, the retirement date of v3 and the current client releases. |
@@ -3200,14 +3215,18 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 - The version is the first segment of the path: /api/v4 is the contract this documentation describes. Inside a version the API only grows, so code that works today keeps working. Anything that could break it ships as a new version.
 - Routes under /api/internal belong to the web app. They carry no contract, never accept an API key, and may change in any release. Do not call them.
 - v3 is supported for 6 months after v4 launches. The Sunset date is the deprecation date plus those calendar months, not a count of days, so it lands on the same day of the month. A successor to v4 gets at least 6 months, and that is a minimum: the release notes name the real date when it is announced.
-- From the day v3 is deprecated, every answer from a v3 path that has a v4 equivalent carries three headers, and so do the web app routes the 3.9.1 documentation listed, which have no v4 successor to name. They are absent before that day, and they are never sent on a v4 path, a permanent URL, or /api/v3/finding-types.
+- From the day v3 is deprecated, every answer from a v3 path that has a v4 equivalent carries three headers, and so do the web app routes the 3.9.1 documentation listed, which have no v4 successor to name. They are absent before that day, and they are never sent on a v4 path, a permanent URL, or /api/v3/finding-types. The old v3 addresses of the permanent URLs carry them too, with the new address as the successor.
 - To read the dates without making a call that could be refused, ask GET /api/health. It is anonymous, rate limited per address, and lists a version under api.deprecated only once it has a date. The same block is in GET /api/version.
 - On an instance that enforces the Sunset, v3 answers 410 during these windows, so a caller finds out before the real date: .
 - There is no version header and no default version. The prefix you call is the version you get, and the server never moves your calls to another one. A client built for v3 stays on v3 until you ship one for v4.
 - The Sunset date is a statement. Whether an instance acts on it is the API_V3_SUNSET_ENFORCE environment variable, and it is off unless you set it to exactly true.
 - The dates are read at the edge, before any route runs, so they are constants in the build and not settings you can edit at runtime.
-- Some URLs are registered or saved somewhere this server cannot reach: an OAuth console, Stripe, an email already delivered, a README badge. They stay at the address they have, and they do not retire with v3, whatever the prefix looks like. They carry no Deprecation or Sunset header and never answer 410, even with enforcement on.
-- GET /api/v3/finding-types is permanent for a different reason: it is anonymous and read-only, and its answer is the same on v3 and v4. It keeps answering at its old address, with no headers and no 410, so a script or SDK that only needs the catalogue never has to change.
+- Until 4.0.0 the addresses that outside systems hold lived under /api/v3, which tied them to one API version: retiring v3 would have meant keeping part of it forever, and the same again for every later version. In 4.0.0 they moved to addresses with no version in them, so no future version can move them again.
+- Everything this server writes uses the new address from 4.0.0 on: the sign-in redirect it sends to GitHub, Discord and your identity provider, the Stripe endpoint it registers, unsubscribe links, avatar and badge addresses, and the health check in the image. The old address is served by the same code, so it answers exactly as before, with the same signature, state and token checks. It is never a redirect: Stripe and the sign-in providers expect the answer itself.
+- It retires with v3 : until then it carries the Deprecation and Sunset headers with the new address as the successor, and on an instance that enforces the Sunset it then answers 410.
+- A self-hosted server tells its operator when an outside system still calls an old address: one line in the server log an hour per address, and a row on the admin Overview while one was used in the last 30 days. The step-by-step changes for Stripe and each sign-in console are in the upgrade guide .
+- Some URLs are registered or saved somewhere this server cannot reach: an OAuth console, Stripe, an email already delivered, a README badge. None of them carries an API version, so none retires with one. They carry no Deprecation or Sunset header and never answer 410, even with enforcement on.
+- The catalogue of checks is a versioned operation like the rest: call GET /api/v4/finding-types. Its old address GET /api/v3/finding-types is permanent for a different reason: it is anonymous and read-only and its answer is the same on v3 and v4, so it keeps answering with no headers and no 410, and a script that only needs the catalogue never breaks. New code should still call the v4 one.
 
 ## Migrating to API v4
 Route: /docs/api/migrate-v4
@@ -3219,6 +3238,7 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 - **Paths** (`#paths`)
 - **What changed** (`#changes`)
 - **Client by client** (`#clients`)
+- **Addresses that moved out of /api/v3** (`#moved`)
 - **What the 410 says** (`#the-410`)
 - **Next** (`#next`)
 
@@ -3255,6 +3275,21 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 | scan.verify | POST | /api/v3/scan/verify | /api/v4/scan/verify |
 | scan.verifyBatch | POST | /api/v3/scan/verify-batch | /api/v4/scan/verify-batch |
 
+**Table: The 10 addresses that moved out of /api/v3**
+
+| Old address | New address | What you change |
+|---|---|---|
+| /api/v3/health | /api/health/ready | Your own health check, if you wrote one. The image and compose file already use the new one. |
+| /api/v3/webhooks/stripe | /api/webhooks/stripe | The endpoint URL in the Stripe dashboard. The signing secret stays the same. |
+| /api/v3/account/unsubscribe | /api/account/unsubscribe | Nothing. Mail sent from 4.0.0 on carries the new link, and older mail keeps working until v3 retires. |
+| /api/v3/auth/discord/callback | /api/auth/discord/callback | The redirect URI in the Discord developer portal. |
+| /api/v3/auth/oauth/:provider/callback | /api/auth/oauth/:provider/callback | The redirect URI in the GitHub OAuth app and the Discord developer portal. |
+| /api/v3/auth/staff-oidc/callback | /api/auth/staff-oidc/callback | The redirect URI registered with your staff identity provider. |
+| /api/v3/whoami-ip | /api/whoami-ip | NEXT_PUBLIC_IPV4_ECHO_URL, and the proxy on the IPv4-only host if it names the path. |
+| /api/v3/avatar/:userId | /api/avatar/:userId | Nothing. Stored avatar addresses are rewritten when 4.0.0 first boots. |
+| /api/v3/badge/:token | /api/badge/:token | The badge snippet in your README or page: copy it again from the badge builder. |
+| /api/v3/openapi.json | /api/v4/openapi.json | A tool that imported the v3 document by URL: import the v4 document instead. |
+
 **Table: What you see, why, and what to do**
 
 | What you see | Why | What to do |
@@ -3274,8 +3309,9 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 - Update to the latest release, . If you pin it in CI, change the pin. A self-hosted server needs its v4 base in --api-base or VULNRADAR_API_BASE. The CLI reads both v3 and v4 replies, so a self-hosted server older than 4.0 works with its v3 base.
 - Move the pin to the latest scan-gate release. Its default base is the v4 one, and it reads v3 and v4 replies, so a self-hosted server on either works. On a self-hosted server set api-base-url to that server's v4 base. Do not change the base on an old pin and stop there: the v4 create answer has no scanId, so the job fails reading it.
 - Take the template from the release you run, or copy its job again. It reads v3 and v4 replies and logs a line when the server calls its API version deprecated. Set VR_API_BASE to your server's v4 base.
+- These are not API operations but addresses that Stripe, the sign-in providers, load balancers, mailboxes and other people's pages hold. In 4.0.0 they moved to addresses with no version in them. The old ones are served by the same code until v3 retires, with the same headers as every other v3 answer, and then stop like the rest of v3.
 - An instance that enforces the Sunset answers a v3 path with 410 and the code API_VERSION_SUNSET, after the Sunset and during a brownout window before it. The message is one sentence meant to be printed as it is by a client that cannot be updated in time: it says update first, because a client merely pointed at the new prefix fails in a more confusing way. The link to this page is in details.migrationGuide.
-- A 410 is never sent for a permanent URL, for /api/v3/finding-types, or for a v3 path that reaches one of the web app's own routes. During a brownout it carries Retry-After and details.brownout is true, which is a cue to retry later and not to give up. The answer is never cached.
+- A 410 is never sent for a permanent URL, for /api/v3/finding-types, or for a v3 path that reaches one of the web app's own routes. The old v3 address of a permanent URL does get it, with the new address in details.successor. During a brownout it carries Retry-After and details.brownout is true, which is a cue to retry later and not to give up. The answer is never cached.
 - The error codes are listed on API Errors . Read this page at /docs/api/migrate-v4 on any instance: it is the address the headers and the 410 point at.
 
 ### Code examples
@@ -3328,7 +3364,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 > Lock the file down (chmod 600 .env, outside any web root); the app reads plain environment variables only.
 
 > **INFO: /api/version is not a probe**
-> It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/v3/health for anything that restarts or reroutes.
+> It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/health/ready for anything that restarts or reroutes.
 
 > **INFO: Note**
 > Full reference on which settings live where: Configuration → Admin Settings Page .
@@ -3454,11 +3490,11 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 - With DATABASE_SSL=true the app and the db scripts verify the certificate and ignore any TLS setting in the URL, such as sslmode. A URL that sets sslcert or sslkey is refused at startup. On a source install the database commands read .env.local and then .env, and a variable already set in the shell wins over both. Keep the POSTGRES_* lines from .env.example, since the base file still names them. This needs Docker Compose 2.24 or newer. Check what compose will actually run with docker compose config --services, which should list app and not postgres.
 - --build matters on a source checkout. The compose file names both the published image and a build context, and when both are present a plain docker compose up pulls the published image rather than building yours. That image was built from upstream's config-values.ts with NEXT_PUBLIC_APP_URL empty, so its pages carry upstream's own domain and the edits from the previous steps would silently not be there.
 - On boot, instrumentation.ts checks the schema version, then calls apply-boot-schema ( lib/database/boot/apply-boot-schema.ts), which runs the idempotent CREATE ... IF NOT EXISTS statements in lib/database/schema/ for every table. On an empty database the version check stamps the vulnradar_schema_meta row first, at schema v 3.0.0. A database that has tables but no recorded version is not touched: the app prints a SCHEMA VERSION NOT SET box and exits, and npm run db:migrate is what records one. Look for Database schema verified successfully in the logs.
-- GET /api/v3/health answers one question: can this process serve traffic right now. It needs no credentials. The image's HEALTHCHECK and the compose healthcheck both call it, and it is the address to give a load balancer. Anything but a 200 means take the instance out of rotation.
+- GET /api/health/ready answers one question: can this process serve traffic right now. It needs no credentials. The image's HEALTHCHECK and the compose healthcheck both call it, and it is the address to give a load balancer. Anything but a 200 means take the instance out of rotation. Before 4.0.0 it was /api/v3/health, which still answers until API v3 retires: move a probe you wrote yourself. /api/health is a different thing, the API versions for installed clients, rate limited and cached, so never point a probe at it.
 - A probe must never read a healthy deployment as down, so two things that gate everything else skip this endpoint. Maintenance mode does not cover it, whether you switched it on in the admin panel or with the MAINTENANCE_MODE environment variable, so an orchestrator does not restart the container in a loop for as long as maintenance lasts. And the redirect of plain-HTTP requests to HTTPS does not apply, because a probe connects directly over HTTP and a redirect to a TLS port nothing listens on would fail every check. The answer is never cached; the response carries Cache-Control: no-store.
-- It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/v3/health for anything that restarts or reroutes.
+- It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/health/ready for anything that restarts or reroutes.
 - The move to API v4 keeps every v3 URL answering for six calendar months after the release, so your own scripts and CI jobs have time to move. During that window each v3 answer carries Deprecation, Sunset and Link headers that name the date and the v4 address to use instead.
-- Nothing on your instance is switched off unless you ask for it. Set API_V3_SUNSET_ENFORCE=true in .env and run docker compose up -d app, and a v3 call to a public operation answers 410 in the short brownout windows before the Sunset date and for good after it. Leave it out and v3 keeps answering. Either way the permanent URLs, such as the health check above, never retire.
+- Nothing on your instance is switched off unless you ask for it. Set API_V3_SUNSET_ENFORCE=true in .env and run docker compose up -d app, and a v3 call to a public operation answers 410 in the short brownout windows before the Sunset date and for good after it. Leave it out and v3 keeps answering. Either way the permanent URLs, such as the health check above, never retire. The old v3 addresses they had before 4.0.0 do retire with v3: see addresses that moved for what to change first.
 - Moving to a new version is more than a pull: follow Upgrade .
 - The first account created on a fresh instance is given the super_admin role automatically, so signing up is all it takes to get an admin account.
 - On every boot, if no account at all holds super_admin, the app promotes the account with the lowest id that is verified and not disabled, and records it in the audit log. That is normally the first one ever registered. If no account qualifies, nobody is promoted. It is the way back for a first account you demoted by mistake, and it is also why you cannot retire the last super admin by editing the role: the next restart hands the role to whoever qualifies with the lowest id then. While any account holds super_admin the check does nothing.
@@ -3655,7 +3691,7 @@ Put a working VulnRadar install behind TLS, turn on the services you use, and cl
 - Go through it once before you point real users at the instance, and again after a big upgrade. The first admin is already the highest role, so nothing here asks you to change a role in the database.
 - Staff two-factor is worth a line of its own. Even with Require 2FA for staff off, applying an update from the admin panel and starting an impersonation both ask for a second factor, a code from an authenticator app or a freshly emailed one. Administration has the details.
 - The full security policy and disclosure procedure live in SECURITY.md at the repo root and are served at /.well-known/security.txt.
-- Failures while installing, such as a container that restarts or a schema mismatch, are on the install page . The health check is /api/v3/health, described under Health check .
+- Failures while installing, such as a container that restarts or a schema mismatch, are on the install page . The health check is /api/health/ready, described under Health check .
 
 ### Code examples
 ```caddyfile
@@ -3799,6 +3835,21 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 | npm run db:backup | Writes a full dump. Run this before any upgrade or repair. |
 | npm run db:restore | Restores a dump written by db:backup. |
 
+**Table: The 10 addresses that moved out of /api/v3**
+
+| Old address | New address | What you change |
+|---|---|---|
+| /api/v3/health | /api/health/ready | Your own health check, if you wrote one. The image and compose file already use the new one. |
+| /api/v3/webhooks/stripe | /api/webhooks/stripe | The endpoint URL in the Stripe dashboard. The signing secret stays the same. |
+| /api/v3/account/unsubscribe | /api/account/unsubscribe | Nothing. Mail sent from 4.0.0 on carries the new link, and older mail keeps working until v3 retires. |
+| /api/v3/auth/discord/callback | /api/auth/discord/callback | The redirect URI in the Discord developer portal. |
+| /api/v3/auth/oauth/:provider/callback | /api/auth/oauth/:provider/callback | The redirect URI in the GitHub OAuth app and the Discord developer portal. |
+| /api/v3/auth/staff-oidc/callback | /api/auth/staff-oidc/callback | The redirect URI registered with your staff identity provider. |
+| /api/v3/whoami-ip | /api/whoami-ip | NEXT_PUBLIC_IPV4_ECHO_URL, and the proxy on the IPv4-only host if it names the path. |
+| /api/v3/avatar/:userId | /api/avatar/:userId | Nothing. Stored avatar addresses are rewritten when 4.0.0 first boots. |
+| /api/v3/badge/:token | /api/badge/:token | The badge snippet in your README or page: copy it again from the badge builder. |
+| /api/v3/openapi.json | /api/v4/openapi.json | A tool that imported the v3 document by URL: import the v4 document instead. |
+
 ### Notes
 - VulnRadar ships a backup script: a SQL dump, gzipped, encrypted with AES-256-GCM, written to a local file, with optional pruning and offsite upload. This is the one place that describes taking, scheduling and keeping a backup. A backup made by 4.0.0 or later is a single file: it carries its own IV and auth tag, so restoring it needs that file and the key and nothing else. Only a backup made before 4.0.0 still needs the .json sidecar written beside it.
 - The file is named vulnradar-backup-<timestamp>.sql.gz.enc . The Backup button in /admin runs the same script and streams the same log to the panel, and only one backup runs at a time.
@@ -3831,6 +3882,10 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - Skip step 4 and the new container boots, sees a database older than MIN_SCHEMA_VERSION, prints a SCHEMA VERSION MISMATCH box and exits 1, which is a crash loop, not a rollback.
 - Staff single sign-on now trusts an email address only when the ID token says email_verified is true. Microsoft Entra ID sends no such claim unless you configure it, so on an Entra install every staff SSO sign-in is refused after this upgrade. Either add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. Only the super admin can set it, and a token that says false is still refused with it on. Until then, staff sign in another way, such as with a password.
 - The details are in the staff SSO section of the administration docs .
+- Stripe and the sign-in providers hold addresses of your server that used to sit under /api/v3. They moved to addresses with no version in them, and the old ones stop answering when API v3 retires. The old ones keep working until then, served by the same code, so nothing breaks on the day you upgrade except a sign-in provider that does not know the new redirect address yet.
+- Do these with yourdomain.com replaced by your app URL. The new release sends the new redirect address to GitHub, Discord and your identity provider from its first sign-in, and a provider refuses an address it does not know, so register the new ones before step 5 above and keep the old ones beside them until the upgrade is done. A sign-in started on the old release comes back to the old address and still completes.
+- Nothing else needs you. Stored avatar addresses are rewritten when the new release first boots, new mail carries the new unsubscribe link, and the badge builder hands out the new badge address. A badge already pasted somewhere keeps working until v3 retires; copy it again from the badge builder when you can.
+- The server tells you what you missed. While an outside system still calls an old address, the server log gets one line an hour for it, for example [old-address] Stripe is still calling /api/v3/webhooks/stripe: change the webhook endpoint URL in the Stripe dashboard to /api/webhooks/stripe before API v3 retires , and the admin Overview shows an Old v3 addresses row for 30 days after the last such call.
 - Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again and then for a second factor, whatever the Require 2FA for staff setting says: a code from their authenticator app, or a freshly emailed one.
 - It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four. It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
 - Without the cosign binary on the host the update stops before downloading anything. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
@@ -4055,10 +4110,10 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 
 | Flow | Register this URI | Notes |
 |---|---|---|
-| GitHub: sign-in, sign-up, linking, repository connect | /api/v3/auth/oauth/github/callback | One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state. |
-| Discord sign-in and sign-up | /api/v3/auth/oauth/discord/callback | Creates an account on first use. |
-| Discord, Profile, Connections | /api/v3/auth/discord/callback | Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow. |
-| Staff SSO (OIDC) | /api/v3/auth/staff-oidc/callback | Registered with your own identity provider, not the three above. See Administration, Staff SSO. |
+| GitHub: sign-in, sign-up, linking, repository connect | /api/auth/oauth/github/callback | One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state. |
+| Discord sign-in and sign-up | /api/auth/oauth/discord/callback | Creates an account on first use. |
+| Discord, Profile, Connections | /api/auth/discord/callback | Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow. |
+| Staff SSO (OIDC) | /api/auth/staff-oidc/callback | Registered with your own identity provider, not the three above. See Administration, Staff SSO. |
 
 **Table: Context window and max output tokens per AI model, from lib/ai/model-catalog.ts**
 
@@ -4174,7 +4229,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ```
 
 ### Settings: Operations
-- `MAINTENANCE_MODE` (runtime tier; bool; default false): Maintenance mode. Serves a maintenance page instead of the app to everyone except staff. Staff keep full access, including the login page and the admin panel, so this cannot lock you out. Scans, signups and new logins are refused for the duration. /api/v3/health keeps answering so your orchestrator does not restart the container in a loop. Also settable as the environment variable MAINTENANCE_MODE=true, which is the form to use when the database is down and this panel is unreachable.
+- `MAINTENANCE_MODE` (runtime tier; bool; default false): Maintenance mode. Serves a maintenance page instead of the app to everyone except staff. Staff keep full access, including the login page and the admin panel, so this cannot lock you out. Scans, signups and new logins are refused for the duration. /api/health/ready keeps answering so your orchestrator does not restart the container in a loop. Also settable as the environment variable MAINTENANCE_MODE=true, which is the form to use when the database is down and this panel is unreachable.
 - `MAINTENANCE_MESSAGE` (runtime tier; string; default empty; max 500): Maintenance message. Shown on the maintenance page and returned with every refused request. Say what is happening and when you expect to be back. Leave empty for the built-in wording.
 - `PAUSE_SIGNUPS` (runtime tier; bool; default false): Pause new signups. Refuses new account creation at the API: the signup endpoint and first-time OAuth sign-in, which would otherwise create an account silently. Existing users are unaffected and can still sign in. Staff invitations still work, since those are an operator action rather than a public signup.
 - `PAUSE_SIGNUPS_MESSAGE` (runtime tier; string; default empty; max 500): Paused signups message. Reason shown to someone who tries to register while signups are paused. Leave empty for the built-in wording.
@@ -4504,7 +4559,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `ENFORCE_STAFF_2FA` (runtime tier; bool; default true): Require 2FA for staff/admin panel access. On by default for new installs. While it is on, a staff or admin account without two-factor is refused by every /admin page and admin API, and can still reach Profile, Security to turn two-factor on and get back in. An upgrade from before 4.0.0 whose staff included an account without two-factor keeps it off, saved here as an explicit off, and the server log says how many; the Staff page lists them. Turn it on once they have enrolled.
 - `STAFF_OIDC_ISSUER_URL` (runtime tier; string; default empty; max 512; super admin only): Staff SSO: OIDC issuer URL. Base URL of your OIDC identity provider (e.g. https://your-org.okta.com, https://login.microsoftonline.com/<tenant>/v2.0). Must serve a standard /.well-known/openid-configuration discovery document. Leave empty to disable staff SSO -- privileged accounts sign in with password/OAuth like everyone else. Only the super admin can change this: whoever chooses the provider decides which staff account an ID token signs into, the super admin's included.
 - `STAFF_OIDC_CLIENT_ID` (runtime tier; string; default empty; max 256; super admin only): Staff SSO: OIDC client ID. The client/application ID your IdP issued when you registered this app. Required alongside the issuer URL and client secret for staff SSO to activate. Only the super admin can change this.
-- `STAFF_OIDC_CLIENT_SECRET` (runtime tier; string; default a secret, never shown; max 512; super admin only): Staff SSO: OIDC client secret. The client secret your IdP issued alongside the client ID. Register this app's redirect URI with your IdP as: <your app URL>/api/v3/auth/staff-oidc/callback. Only the super admin can change this.
+- `STAFF_OIDC_CLIENT_SECRET` (runtime tier; string; default a secret, never shown; max 512; super admin only): Staff SSO: OIDC client secret. The client secret your IdP issued alongside the client ID. Register this app's redirect URI with your IdP as: <your app URL>/api/auth/staff-oidc/callback (before 4.0 it was under /api/v3, which retires with API v3). Only the super admin can change this.
 - `STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED` (runtime tier; bool; default false; super admin only): Staff SSO: accept a missing email_verified claim. Off by default: staff SSO signs in only when the ID token's email_verified claim is true (or the string "true"). Turn this on only if your provider never sends the claim, which is the case for Microsoft Entra ID unless you configure it; a token without the claim then counts as verified. A token that says false is refused either way. Only the super admin can change this, and every change is written to the audit log.
 - `CONTACT_MESSAGE_MAX_LENGTH` (runtime tier; int; default 5000; min 100; max 50000): Contact message max length. Hard cap on contact-form and landing-page-contact message length.
 - `DASHBOARD_WIDGET_LIMIT` (runtime tier; int; default 6; min 1; max 50): Dashboard widget row limit. Row cap for both the Recent Scans and Top Vulnerabilities dashboard widgets.
@@ -4604,7 +4659,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 
 | Step | Detail |
 |---|---|
-| Register the app | With your provider, add this redirect URI: your app URL followed by /api/v3/auth/staff-oidc/callback. It is fixed; releases do not move it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL. |
+| Register the app | With your provider, add this redirect URI: your app URL followed by /api/auth/staff-oidc/callback. It carries no API version, so releases do not move it. A provider set up before 4.0.0 holds /api/v3/auth/staff-oidc/callback, which retires with API v3: add the new one beside it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL. |
 | Enter three settings | In Settings, Advanced: the issuer URL, the client ID and the client secret (STAFF_OIDC_ISSUER_URL, STAFF_OIDC_CLIENT_ID, STAFF_OIDC_CLIENT_SECRET). All three are needed, and any empty one leaves SSO off. Only the super admin can save them. The secret is write-only, so it is not shown again once saved. The app asks for the openid, email and profile scopes. |
 | Check the email_verified claim | Sign-in needs the ID token to say email_verified: true (the string "true" also counts). Microsoft Entra ID leaves the claim out unless you configure it, and without it every SSO sign-in is refused. Add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in the same tab, which lets a token without the claim count as verified. A token that says false is refused either way. |
 | Sign in | The login page offers the SSO link. A successful sign-in lands on /admin. |
@@ -4684,7 +4739,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 - Four switches under Settings, Operations answer one question: is the service open right now. They are enforced where a request arrives, not by greying out a button, and each flip is written to the audit log as a settings change. Each has a companion message that is shown, or returned with the refusal, in place of the built-in wording. A refused request is a 503 with a Retry-After of five minutes, not a 403, so a client knows to come back.
 - In the order you would reach for them, least disruptive first:
 - The login pause and the maintenance page spare staff. The scanning and signup pauses do not, and maintenance turns both on, so during maintenance a staff member can use the panel and the rest of the app but a scan is still refused for them. Pausing logins does not sign anyone out. Revoke sessions from the user panel if that is what you mean.
-- The panel is unreachable then, so no switch can be flipped. Set MAINTENANCE_MODE=true in the environment and restart. The middleware answers 503 on every path except /api/v3/health (so an orchestrator does not restart the container in a loop for as long as it lasts), security.txt, robots.txt, the web manifest, /login, /admin, the auth and admin APIs, and the static files those pages are built from. That is a way back in for staff, and nothing more: this form cannot tell staff from anyone else, so every other page stays a 503 for them too.
+- The panel is unreachable then, so no switch can be flipped. Set MAINTENANCE_MODE=true in the environment and restart. The middleware answers 503 on every path except /api/health/ready (so an orchestrator does not restart the container in a loop for as long as it lasts), security.txt, robots.txt, the web manifest, /login, /admin, the auth and admin APIs, and the static files those pages are built from. That is a way back in for staff, and nothing more: this form cannot tell staff from anyone else, so every other page stays a 503 for them too.
 - Only the exact value true counts, so the two ways of turning it on agree. Remove the variable and restart to end it.
 - Every row records who or what acted, on what, from which address when there is one, and when. Staff actions are the part everyone expects: settings changes and resets, user actions, broadcasts, blocked-data operations, backups, staff invites and revocations, impersonation start and stop, and exporting the audit log itself. The log also records what the platform did on its own, so a worker that stopped, a payment that failed, a lockout or an API key that changed has a row too. A healthy worker pass writes nothing: rows record changes of state and decisions, not ticks.
 - Each row also carries an area, which is what the Area filter in the panel lists: . An event can raise its severity when it happens and never lower it.
@@ -4824,7 +4879,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 |---|---|---|
 | An integrator, the CLI, the extension or a CI job | app/api/v4/<resource>/route.ts | A V4_ROUTES row, and each method's name in OP_NAMES. A promise: it is documented, versioned and kept. |
 | Only our own pages | app/api/internal/<resource>/route.ts | Nothing, unless it must work without a session (INTERNAL_ANONYMOUS) or during maintenance (INTERNAL_MAINTENANCE). Not documented as an API, and free to change. |
-| Somebody else's configuration holds the URL | app/api/v3/<path>/route.ts, or app/api/<path>/route.ts for an unversioned one | A PERMALINKS row and a FROZEN entry. It never moves, so this needs the owner's say before it is written. |
+| Somebody else's configuration holds the URL | app/api/<path>/route.ts, never under /api/v3 or another version | A PERMALINKS row and a FROZEN entry. It never moves, so this needs the owner's say before it is written. |
 
 **Table: The four evidence classes in lib/scanner/evidence-class.ts**
 
@@ -4857,7 +4912,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 - The app is at http://localhost:3000. The first run creates the schema through instrumentation.ts: look for Database schema verified successfully in the output. Nothing to migrate by hand on an empty database. To run the whole stack in containers instead, docker compose -f docker-compose.dev.yml up -d --build builds the image from your checkout. That is a production build with no hot reload, and it needs POSTGRES_PASSWORD in .env as well.
 - npm run build then npm start runs the production build the way the image does, and listens on port 3000 by default. With no TLS in front of it, set ALLOW_INSECURE_HTTP=1 in .env: otherwise every request redirects to an https port nothing listens on. Trusted networks only, since traffic and the session cookie are unencrypted while it is set.
 - Open http://localhost:3000 and sign up at /signup. The first account on a fresh instance becomes super_admin, so you already have full access. Then make a key at Profile > Developer > API keys: type a name, keep the scan scopes ticked, click Create key. The key is shown once.
-- Repeat the poll until the response says status: completed. The result comes back in the same response. The health check answers without a login: curl -i http://localhost:3000/api/v3/health is 200 when the database answered and its schema is current, and the fields are described under Self-Hosting, Health check .
+- Repeat the poll until the response says status: completed. The result comes back in the same response. The health check answers without a login: curl -i http://localhost:3000/api/health/ready is 200 when the database answered and its schema is current, and the fields are described under Self-Hosting, Health check .
 - The first account is already super_admin, so there is nothing to run for it. This statement promotes a later account to admin, one level lower. Run against the first account it demotes it, and no screen in the product can grant super_admin back. Put that later account's address where the placeholder is.
 - Every npm script and what it does, defined in package.json. Not listed: predev and prebuild, which npm runs for you and which both do the same work as npm run build:knowledge.
 - There are two tiers. The unit tier is npm test: it fakes pg, needs no database, and is where almost everything you write goes. Anything that depends on what Postgres actually does goes in the integration tier, tests/integration, which npm test never touches and which needs a real database of its own:
@@ -5069,16 +5124,15 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 
 | URL | Who holds it |
 |---|---|
-| /api/v3/health | Load balancers, container health checks and compose files, which probe it every few seconds. |
-| /api/v3/webhooks/stripe | The webhook endpoint registered in the Stripe dashboard. |
-| /api/v3/account/unsubscribe | The unsubscribe link in the footer of every email already delivered. |
-| /api/v3/auth/discord/callback | The redirect URI registered in the Discord developer portal. |
-| /api/v3/auth/oauth/:provider/callback | The redirect URIs registered with Google, GitHub and Discord for sign-in. |
-| /api/v3/auth/staff-oidc/callback | The redirect URI registered with the staff single sign-on provider. |
-| /api/v3/whoami-ip | A hostname with only an IPv4 address, which the browser asks for its IPv4. |
-| /api/v3/avatar/:userId | Avatar URLs saved in the database and in mail already sent. |
-| /api/v3/badge/:token | Badge images pasted into READMEs and sites we do not control. |
-| /api/v3/openapi.json | Tools that imported the v3 OpenAPI document by URL. |
+| /api/health/ready | Load balancers, container health checks and compose files, which probe it every few seconds. |
+| /api/webhooks/stripe | The webhook endpoint registered in the Stripe dashboard. |
+| /api/account/unsubscribe | The unsubscribe link in the footer of every email already delivered. |
+| /api/auth/discord/callback | The redirect URI registered in the Discord developer portal. |
+| /api/auth/oauth/:provider/callback | The redirect URIs registered with GitHub and Discord for sign-in. |
+| /api/auth/staff-oidc/callback | The redirect URI registered with the staff single sign-on provider. |
+| /api/whoami-ip | A hostname with only an IPv4 address, which the browser asks for its IPv4. |
+| /api/avatar/:userId | Avatar URLs saved in the database and in mail already sent. |
+| /api/badge/:token | Badge images pasted into READMEs and sites we do not control. |
 | /api/version | Clients and monitors that read the running release. |
 | /api/security-txt | The file next.config.mjs serves at /security.txt and /.well-known/security.txt. |
 | /api/health | Installed clients, which call it before they know which API version to use. |
@@ -5093,7 +5147,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 - The earlier per-service "probes": ["ssh:2222"] array no longer exists: it was collapsed into that single boolean.
 - Everything under /api belongs to one of four URL spaces, and the space decides who may depend on the route, what credential it takes and how long it has to keep its shape. The route registry (lib/api/route-registry.ts) is the one list of which path is in which space; the middleware reads it and nothing else keeps a copy.
 - The first two spaces are the ones you write code in. A new route that a third party should call goes under app/api/v4/ and gets a row in V4_ROUTES; a route that only our own pages call goes under app/api/internal/ and needs no row. The developer guide has the full checklist.
-- URLs are registered, saved or printed somewhere this repository cannot reach, so each stays a file at exactly its address. The v3 inside most of them is history, not a version: they do not follow API_VERSION and they are not retired with API v3. Their paths are spelled once in lib/api/frozen-paths.ts, and a new one needs an owner decision, because it is a promise.
+- URLs are registered, saved or printed somewhere this repository cannot reach, so each stays a file at exactly its address, and none carries an API version, so no version's retirement can take one away. Until 4.0.0 most of them sat under /api/v3; those v3 addresses are now thin files that call the same handler, listed in V3_PERMALINKS, and they retire with v3. Their paths are spelled once in lib/api/frozen-paths.ts, and a new one needs an owner decision, because it is a promise.
 - Nine roles, defined as STAFF_ROLE_HIERARCHY in lib/config/client-constants.ts. The numbers below are read from that table, not typed out here:
 - The gaps of 10 leave room to insert a role without renumbering, and every comparison goes through a named key rather than a literal. Two things the shape does not show on its own:
 - Step 5 sets x-vr-api-version on every API request, overwriting whatever the client sent, and deletes it on every page request. Its value is v4 for a direct public call, v3 for a v3 alias of a public operation, internal for the app's own routes and permalink for the URLs that never move. A handler reads it through apiVersionOf() to choose the shape of its answer, which is how one handler serves both the v4 URL and the v3 alias of it. With no marker it falls back to the URL and fails closed: anything under /api/v4 projects as v4.
