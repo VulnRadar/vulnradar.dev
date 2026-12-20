@@ -1102,6 +1102,7 @@ export const pack: CheckPack = {
         ],
       }),
       id: "client-secret-supabase-service-role-jwt",
+      dedupeGroup: "supabase-service-role-key",
       run: (ctx) =>
         report(
           ctx,

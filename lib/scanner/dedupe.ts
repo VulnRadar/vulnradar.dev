@@ -204,6 +204,11 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // this group itself). Scoped per component, so each library stays its own
   // finding.
   "osv-vulnerable-library": "vulnerable-library",
+
+  // A Supabase service_role key. The legacy check reads the label beside the
+  // value; the client-secrets pack decodes the JWT and reads the role inside it.
+  // A key labelled service_role satisfied both and read as two findings.
+  "secret-supabase-service-role": "supabase-service-role-key",
 };
 
 /**
