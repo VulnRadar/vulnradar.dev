@@ -124,6 +124,8 @@ const HOMES: Record<string, string> = {
   "app/docs/reports/page.tsx":
     "a DefectDojo import sample: that URL is DefectDojo's API, not ours",
   "lib/scanner/subdomain-discovery-engine.ts": "OTX and urlscan APIs, not ours",
+  "lib/scanner/packs/":
+    "the products a pack probes or writes fixes for (Prometheus, Airflow, Dynatrace, a site's own API), not ours",
   "scripts/spike/":
     "the routing spike drives a fixture app with the exact paths it proves",
   "scripts/maintenance/move-api-routes.mjs":
