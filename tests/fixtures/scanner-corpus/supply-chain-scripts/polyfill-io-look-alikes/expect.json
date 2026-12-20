@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Safe mirrors, a first-party polyfill file, names that only end or start the same, and prose that names the domain.",
+  "mustFire": [],
+  "mustNotFire": [
+    "supply-chain-polyfill-io-script",
+    "supply-chain-script-from-polyfill-campaign-host",
+    "supply-chain-script-from-cdn-flagged-in-polyfill-campaign"
+  ],
+  "linear": true
+}

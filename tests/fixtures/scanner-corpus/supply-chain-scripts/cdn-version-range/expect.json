@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A major version and a caret range.",
+  "mustFire": [
+    "supply-chain-cdn-script-floating-version-range"
+  ],
+  "mustNotFire": []
+}

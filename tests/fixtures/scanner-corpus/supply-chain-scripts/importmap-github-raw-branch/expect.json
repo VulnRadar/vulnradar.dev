@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A branch and a gist at its latest revision.",
+  "mustFire": [
+    "supply-chain-importmap-github-raw-source"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic page on a reserved test host; every URL is made up or a documented public CDN path, and the hash is a random base64 string.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

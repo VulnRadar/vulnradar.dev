@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A hash, a same-origin chunk, a module a script tag already names, and a plain preload.",
+  "mustFire": [],
+  "mustNotFire": [
+    "supply-chain-modulepreload-third-party-no-integrity"
+  ]
+}

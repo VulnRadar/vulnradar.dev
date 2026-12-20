@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "The 2024 takeover host loaded from a script tag.",
+  "mustFire": [
+    "supply-chain-polyfill-io-script"
+  ],
+  "mustNotFire": []
+}

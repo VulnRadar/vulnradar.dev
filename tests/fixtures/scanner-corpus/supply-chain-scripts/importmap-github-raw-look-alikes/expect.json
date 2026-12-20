@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "Commit-pinned URLs, an npm URL, a branch with an integrity entry, and mentions outside the map.",
+  "mustFire": [],
+  "mustNotFire": [
+    "supply-chain-importmap-github-raw-source"
+  ]
+}

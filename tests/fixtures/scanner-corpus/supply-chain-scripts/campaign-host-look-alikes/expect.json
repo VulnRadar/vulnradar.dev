@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "Names that only share a suffix, a first-party file, and an incident write-up listing the indicators.",
+  "mustFire": [],
+  "mustNotFire": [
+    "supply-chain-script-from-polyfill-campaign-host"
+  ]
+}

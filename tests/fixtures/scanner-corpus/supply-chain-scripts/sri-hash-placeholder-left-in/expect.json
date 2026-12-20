@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A template placeholder and an empty digest, both ignored by browsers.",
+  "mustFire": [
+    "supply-chain-sri-integrity-unparseable"
+  ],
+  "mustNotFire": []
+}

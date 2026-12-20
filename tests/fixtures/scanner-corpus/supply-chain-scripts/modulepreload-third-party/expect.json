@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "A third-party module fetched through modulepreload alone.",
+  "mustFire": [
+    "supply-chain-modulepreload-third-party-no-integrity"
+  ],
+  "mustNotFire": []
+}

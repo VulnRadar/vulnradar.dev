@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "note": "A well-known CDN, a suffix look-alike, a host left out on purpose and prose.",
+  "mustFire": [],
+  "mustNotFire": [
+    "supply-chain-script-from-cdn-flagged-in-polyfill-campaign"
+  ]
+}
