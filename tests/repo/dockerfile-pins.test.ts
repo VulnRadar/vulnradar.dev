@@ -264,7 +264,7 @@ describe("the self-host job proves all of it against the real image", () => {
     });
 
     it("waits for the health endpoint to answer 200", () => {
-      expect(quickstart().code).toContain("/api/v3/health");
+      expect(quickstart().code).toContain("/api/health/ready");
       expect(quickstart().code).toMatch(/= "200"/);
     });
 

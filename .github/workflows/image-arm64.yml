@@ -97,7 +97,7 @@ jobs:
           # while the image's own HEALTHCHECK (wget, which follows it into an
           # https port nothing serves) was failing on every install.
           for i in $(seq 1 60); do
-            code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/v3/health 2>/dev/null || true)
+            code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/health/ready 2>/dev/null || true)
             if [ "$code" = "200" ]; then
               echo "healthy after ${i}0s"
               exit 0
@@ -127,7 +127,7 @@ jobs:
       - name: Assert the image's own HEALTHCHECK passes
         run: |
           set -euo pipefail
-          docker exec vr-smoke wget --no-verbose --tries=1 --spider http://localhost:3000/api/v3/health
+          docker exec vr-smoke wget --no-verbose --tries=1 --spider http://localhost:3000/api/health/ready
 
       - name: Container logs on failure
         if: failure()

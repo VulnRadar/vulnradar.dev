@@ -166,7 +166,7 @@ jobs:
             -e API_KEY_ENCRYPTION_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff \
             vulnradar:site
           for i in $(seq 1 60); do
-            if docker exec vr-app wget -qO- http://localhost:3000/api/v3/health > /dev/null 2>&1; then
+            if docker exec vr-app wget -qO- http://localhost:3000/api/health/ready > /dev/null 2>&1; then
               echo "the app is healthy after $((i * 5))s"
               exit 0
             fi
@@ -337,7 +337,7 @@ jobs:
             -e API_KEY_ENCRYPTION_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff \
             vulnradar:site
           for i in $(seq 1 60); do
-            if docker exec vr-app wget -qO- http://localhost:3000/api/v3/health > /dev/null 2>&1; then
+            if docker exec vr-app wget -qO- http://localhost:3000/api/health/ready > /dev/null 2>&1; then
               echo "the app is healthy after $((i * 5))s"
               exit 0
             fi
@@ -519,7 +519,7 @@ jobs:
             -e API_KEY_ENCRYPTION_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff \
             vulnradar:site
           for i in $(seq 1 60); do
-            code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/v3/health 2>/dev/null || true)
+            code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/health/ready 2>/dev/null || true)
             if [ "$code" = "200" ]; then
               echo "healthy after ${i}0s"
               exit 0
@@ -643,7 +643,7 @@ jobs:
             -e ENFORCE_STAFF_2FA=false \
             vulnradar:site
           for i in $(seq 1 60); do
-            code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/v3/health 2>/dev/null || true)
+            code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/health/ready 2>/dev/null || true)
             if [ "$code" = "200" ]; then
               echo "healthy after ${i}0s"
               exit 0

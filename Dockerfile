@@ -191,11 +191,11 @@ COPY --from=builder /app/lib ./lib
 RUN apk add --no-cache wget tini postgresql-client
 
 # infra: HEALTHCHECK gives orchestrators (k8s, ECS, compose) a real
-# signal of app readiness. /api/v3/health checks database connectivity;
+# signal of app readiness. /api/health/ready checks database connectivity;
 # /api/version only checks GitHub's releases API, so a container with a
 # dead database would report healthy forever on that endpoint.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/api/v3/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/api/health/ready || exit 1
 
 # infra: everything the server writes, and nothing else. .next/cache is Next's
 # image and fetch cache; this build has no ISR route, so nothing writes under

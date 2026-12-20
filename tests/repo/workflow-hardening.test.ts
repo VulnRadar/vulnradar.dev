@@ -775,7 +775,7 @@ describe("every boot of the image is the same boot", () => {
     "%s waits for a 200 from the health endpoint, checks the schema and the HEALTHCHECK",
     (_, job) => {
       expect(job.code).toContain(
-        "code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/v3/health 2>/dev/null || true)",
+        "code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/health/ready 2>/dev/null || true)",
       );
       expect(job.code).toMatch(/if \[ "\$code" = "200" \]; then/);
       expect(job.code).toMatch(/for i in \$\(seq 1 60\); do/);
@@ -785,7 +785,7 @@ describe("every boot of the image is the same boot", () => {
       );
       expect(job.code).toMatch(/test "\$count" -gt 40 \|\|/);
       expect(job.code).toContain(
-        "docker exec vr-smoke wget --no-verbose --tries=1 --spider http://localhost:3000/api/v3/health",
+        "docker exec vr-smoke wget --no-verbose --tries=1 --spider http://localhost:3000/api/health/ready",
       );
     },
   );
