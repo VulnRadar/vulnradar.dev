@@ -64,16 +64,30 @@ vi.mock("@/lib/scanner/subdomain-auto", () => ({
   readSubdomains: () => undefined,
 }));
 
+// The real enrichment runs; only the two feeds it reads are answered. The CVE
+// is in the check's cveIds and in none of its text, as a drafted check's is.
 const enriched = vi.hoisted(() => ({ input: [] as Vulnerability[] }));
-vi.mock("@/lib/scanner/cve-enrichment", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/scanner/cve-enrichment")>()),
-  enrichFindingsWithExploitIntel: async (findings: Vulnerability[]) => {
-    enriched.input = findings;
-    return findings.map((f) =>
-      f.cveIds?.includes(CVE) ? { ...f, inKev: true } : f,
-    );
-  },
-}));
+vi.mock("@/lib/scanner/cve-enrichment", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/lib/scanner/cve-enrichment")>();
+  return {
+    ...real,
+    enrichFindingsWithExploitIntel: async (findings: Vulnerability[]) => {
+      enriched.input = findings;
+      return real.enrichFindingsWithExploitIntel(findings);
+    },
+  };
+});
+vi.stubGlobal(
+  "fetch",
+  vi.fn(async (url: string) => {
+    if (url.includes("known_exploited_vulnerabilities"))
+      return Response.json({ vulnerabilities: [{ cveID: CVE }] });
+    if (url.includes("first.org"))
+      return Response.json({ data: [{ cve: CVE, epss: "0.42" }] });
+    return new Response("", { status: 404 });
+  }),
+);
 
 const CVE = "CVE-2024-99991";
 const inventory = vi.hoisted(() => ({
@@ -168,6 +182,7 @@ describe("the version-check pass in execute-scan", () => {
     );
     const stored = storedFindings().find((f) => f.id.startsWith(INSTANCE.id));
     expect(stored?.inKev).toBe(true);
+    expect(stored?.epssScore).toBe(0.42);
   });
 
   it("does not repeat a CVE the inventory's own correlation already reported", async () => {
