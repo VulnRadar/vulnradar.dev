@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "Prose that names WordPress's /wp-content/ and /wp-includes/, /xmlrpc.php, /actuator/health, the Werkzeug Debugger, PHP's error levels, a container stack frame and a log file path, with the examples in code blocks.",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

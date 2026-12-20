@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What your server gives away</title>
+<meta name="description" content="WordPress's /wp-content/ folder, /xmlrpc.php, Spring Boot's /actuator/health and the Werkzeug Debugger: what each one tells a stranger.">
+</head>
+<body>
+<article>
+<h1>What your server gives away</h1>
+<p>A WordPress site serves its theme from /wp-content/themes/ and its scripts from /wp-includes/js/, and Drupal pages define Drupal.settings in drupal.js. Old Joomla installs kept everything under /joomla/.</p>
+<p>WordPress also answers XML-RPC at /xmlrpc.php, and Python's SimpleXMLRPCServer listens on /RPC2. Block both at the proxy if nothing calls them.</p>
+<p>On Spring Boot, "/actuator/health" is fine to expose; "/actuator/env" and /actuator/beans are not.</p>
+<h2>Debug pages</h2>
+<p>If a 500 shows a page titled "Werkzeug Debugger" with a console icon on every frame, debug mode is on. The page sets EVALEX = true and a SECRET in its script, and anyone who gets the PIN runs code.</p>
+<p>PHP is no better with display_errors on: a PHP Fatal error, a PHP Warning or a PHP Notice goes straight into the page. The log lines look like this:</p>
+<pre><code>[19-Dec-2026 10:02:11 UTC] PHP Warning:  Undefined variable $user in /var/www/html/profile.php on line 14
+Fatal error: Uncaught Error: Call to undefined function foo() in /var/www/html/index.php:3</code></pre>
+<p>A Node service that returns err.stack prints frames such as "at handler (/app/src/orders.js:44:19)", and a Python one prints File "/app/orders/views.py", line 31. Both tell you the app lives in /app.</p>
+<p>Send the log somewhere outside the web root, such as /var/log/php/error.log, and keep /home/deploy/app/config.php out of it too.</p>
+</article>
+</body>
+</html>
