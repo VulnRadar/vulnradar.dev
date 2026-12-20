@@ -38,6 +38,18 @@ const STALE_PHRASES: [RegExp, string][] = [
     "history shows a bar line, shares and assets a summary bar and repos cards",
   ],
   [
+    /Firebase Storage buckets that list their files\. Nine new checks/,
+    "that entry describes the six listing and Firebase checks; the three deleted-bucket checks have their own entry",
+  ],
+  [
+    /A new check reports a script, stylesheet or frame/,
+    "there are three deleted-bucket checks, for Amazon S3, Google Cloud and S3-compatible storage",
+  ],
+  [
+    /200 on a deep scan/,
+    "the deep pack probe budget is 150 (owner decision C6), and a scan at the limit leaves out the least severe",
+  ],
+  [
     /backups until they are pruned, which is up to 90 days/,
     "the 14 and 90 day windows are server defaults and an off-site copy follows its own storage retention, newest copy kept (0f16a38d)",
   ],

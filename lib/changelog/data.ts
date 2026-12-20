@@ -7657,13 +7657,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Container,
         label: "Open and abandoned cloud storage checks",
-        desc: "Scans now check the storage a page references: buckets on Google Cloud (bucket.storage.googleapis.com addresses), DigitalOcean Spaces, Wasabi, Backblaze B2, Linode, Vultr and Scaleway that list their files to anyone, Firebase Realtime Databases that answer a read without a login, and Firebase Storage buckets that list their files. Nine new checks, each reported with the answer the provider actually gave.",
+        desc: "Scans now check the storage a page references: buckets on Google Cloud (bucket.storage.googleapis.com addresses), DigitalOcean Spaces, Wasabi, Backblaze B2, Linode, Vultr and Scaleway that list their files to anyone, Firebase Realtime Databases that answer a read without a login, and Firebase Storage buckets that list their files. Six new checks, each reported with the answer the provider actually gave.",
         category: "engine",
       },
       {
         icon: ShieldAlert,
         label: "Pages loading code from a deleted bucket",
-        desc: "A new check reports a script, stylesheet or frame that a page loads from an Amazon S3, Google Cloud or S3-compatible bucket the provider says no longer exists, because anyone could register that name and run their code on the page. Buckets named in text, images and domain-verified Google buckets are left alone.",
+        desc: "Three new checks, one each for Amazon S3, Google Cloud and S3-compatible storage, report a script, stylesheet or frame that a page loads from a bucket the provider says no longer exists, because anyone could register that name and run their code on the page. The safety rating counts one as exploitable, the same as a subdomain anyone can take over. Buckets named in text, images and domain-verified Google buckets are left alone.",
         category: "security",
       },
       {
