@@ -288,6 +288,8 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
     "the generic missing directive is low, the password-form case medium",
   "tls-cipher-suite":
     "any CBC suite is low, a broken primitive medium or high",
+  "hsts-max-age":
+    "a short max-age is low, a max-age of zero that switches HSTS off medium",
   "oidc-discovery-implicit-grant":
     "the scanned-URL check is low, the discovery document read is info because OIDC still allows the grant",
 };

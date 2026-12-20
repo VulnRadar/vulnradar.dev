@@ -110,6 +110,7 @@ const hstsMaxAgeZero: PackPageCheck = {
   id: "hsts-max-age-zero",
   title: "HSTS is switched off by max-age=0",
   severity: "medium",
+  dedupeGroup: "hsts-max-age",
   needs: ["https"],
   cwe: "CWE-319",
   owasp: "A02:2021",
@@ -874,6 +875,7 @@ const serverTimingInternal: PackPageCheck = {
   id: "server-timing-internal-address",
   title: "Server-Timing names an internal address",
   severity: "low",
+  dedupeGroup: "server-timing-disclosure",
   cwe: "CWE-200",
   evidenceNote:
     "A Server-Timing metric carries a private IP address or an internal host name.",

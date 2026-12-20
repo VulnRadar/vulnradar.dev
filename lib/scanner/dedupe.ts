@@ -64,6 +64,14 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // tls-depth check names the broken algorithm and is rated higher.
   "tls-cipher-cbc-mode": "tls-cipher-suite",
 
+  // HSTS with max-age=0: hsts-no-preload reports it as under a year, and the
+  // transport-headers pack reports that it switches HSTS off.
+  "hsts-no-preload": "hsts-max-age",
+
+  // Server-Timing values that leak internals: operation names here, private
+  // addresses in the transport-headers pack. One header, one finding.
+  "server-timing-exposure": "server-timing-disclosure",
+
   // Source map references shipped to production.
   "sourcemap-reference": "source-map-exposed",
   "source-map-exposed-production": "source-map-exposed",
