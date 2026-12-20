@@ -55,6 +55,11 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "postmessage-wildcard": "postmessage-wildcard",
   "cs-postmessage-wildcard-origin": "postmessage-wildcard",
 
+  // A message listener with no origin test. postmessage-data-to-sink-unchecked
+  // in the cross-origin pack reports the same handler when it also reaches a
+  // sink, and its higher confidence makes it the survivor.
+  "postmessage-no-origin-check": "postmessage-unchecked-listener",
+
   // Source map references shipped to production.
   "sourcemap-reference": "source-map-exposed",
   "source-map-exposed-production": "source-map-exposed",

@@ -192,7 +192,6 @@ const weakOriginCheck: PackPageCheck = {
   owasp: "A05:2021",
   seoDescription:
     "Finds a postMessage listener that checks event.origin with indexOf, includes, startsWith or an unanchored regex that a look-alike host passes.",
-  dedupeGroup: "postmessage-weak-origin",
   run(ctx) {
     for (const l of listeners(ctx.inlineScript)) {
       if (comparesOrigin(l)) continue;
