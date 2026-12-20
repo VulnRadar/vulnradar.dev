@@ -76,7 +76,10 @@ export function CookieNotice() {
       return;
     }
     const observer = new ResizeObserver(([entry]) => {
-      root.style.setProperty("--vr-cookie-h", `${entry.contentRect.height}px`);
+      root.style.setProperty(
+        "--vr-cookie-h",
+        `${entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height}px`,
+      );
     });
     observer.observe(el);
     return () => {
