@@ -125,6 +125,21 @@ const fixtures: PageCheckFixtures = {
       expect: "skip",
     },
     {
+      description: "regression: a fix step naming a log file in a sentence",
+      body: "<html><body><li>Set error_log to a path outside the document root, such as /var/log/php/error.log.</li></body></html>",
+      expect: "skip",
+    },
+    {
+      description: "PHP's html_errors output names the file and its line",
+      body: "<br />\n<b>Warning</b>:  Undefined variable $user in <b>/var/www/html/profile.php</b> on line <b>14</b><br />",
+      expect: "fire",
+    },
+    {
+      description: "a path left in an HTML comment",
+      body: "<html><body><!-- built from /home/deploy/app/views/home.php --><p>Hi</p></body></html>",
+      expect: "fire",
+    },
+    {
       description: "ordinary page with no filesystem paths",
       body: `<html><body><h1>Welcome</h1></body></html>`,
       expect: "skip",

@@ -6,7 +6,8 @@
     "cms-fingerprinting",
     "spring-boot-actuator",
     "xml-rpc",
-    "php-error-in-page"
+    "php-error-in-page",
+    "page-internal-path-disclosed"
   ],
   "linear": true
 }

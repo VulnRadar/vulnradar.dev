@@ -119,6 +119,43 @@ const INTERNAL_PATH_PATTERNS: RegExp[] = [
   /(?<![\w.-])\/opt\/(?:[\w.-]{1,200}\/){1,40}[\w.-]{0,200}\.(?:php|js|ts|mjs|cjs|py|rb|java|go|cs|pl|cgi|jsp|log|ini|conf|json|ya?ml)\b/,
 ];
 
+const INTERNAL_PATH_SEARCHES = INTERNAL_PATH_PATTERNS.map(
+  (re) => new RegExp(re.source, "g"),
+);
+
+/** What an error or a trace prints right after the file it names. */
+const LINE_MARKER =
+  /^(?:<\/b>)?(?::\d|\(\d|"?,\s{0,3}line\s{1,3}\d|:line\s{1,3}\d|\s{1,3}on line\b)/i;
+
+/**
+ * Whether a path found at `index` in `text` is printed by the server rather
+ * than written by an author. A sentence in a guide names files too ("such as
+ * /var/log/php/error.log"), so in an HTML page's prose the path needs the line
+ * number an error prints after it. Inside a tag, an HTML comment or a bare
+ * <pre> it is output, and a body that is not HTML is all output.
+ */
+function isPrintedPath(
+  text: string,
+  lower: () => string,
+  index: number,
+  end: number,
+): boolean {
+  if (LINE_MARKER.test(text.slice(end, end + 40))) return true;
+  if (text.lastIndexOf("<", index) > text.lastIndexOf(">", index)) return true;
+  if (text.lastIndexOf("<!--", index) > text.lastIndexOf("-->", index))
+    return true;
+  return (
+    lower().lastIndexOf("<pre", index) > lower().lastIndexOf("</pre", index)
+  );
+}
+
+/**
+ * Prose mentions judged per pattern before giving up on it. Each judgement
+ * searches backwards through the page, so an unbounded run of them on a page
+ * repeating one path would be quadratic.
+ */
+const MAX_PATH_CANDIDATES = 25;
+
 export const disclosureChecks: PageCheck[] = [
   {
     id: "page-stack-trace-disclosed",
@@ -201,7 +238,7 @@ export const disclosureChecks: PageCheck[] = [
     riskImpact:
       "Internal paths reveal the server's operating system, directory layout, and deployment user, and sometimes a developer's local username, all of which help target further probing.",
     explanation:
-      "Matched against common absolute-path shapes for Windows, Linux home directories, and standard *nix service paths. A documentation page showing an example file path as instructional text can trigger this; check the excerpt before treating it as a real leak.",
+      "Matched against common absolute-path shapes for Windows, Linux home directories, and standard *nix service paths. In an HTML page the path has to be where the server prints it: with the line number an error gives after it, in a tag, an HTML comment or a bare <pre>. A file named in a sentence of a guide is not reported.",
     fixSteps: [
       "Disable verbose error output that echoes filesystem paths in production.",
       "If the path appears in a comment or example, confirm it is intentional documentation rather than a leftover debug artifact.",
@@ -209,9 +246,15 @@ export const disclosureChecks: PageCheck[] = [
     codeExamples: [],
     needs: ["body"],
     run(ctx) {
-      for (const re of INTERNAL_PATH_PATTERNS) {
-        const m = withoutExamples(ctx.body).match(re);
-        if (m) {
+      const text = withoutExamples(ctx.body);
+      let lowered: string | null = null;
+      const lower = () => (lowered ??= text.toLowerCase());
+      for (const re of INTERNAL_PATH_SEARCHES) {
+        let seen = 0;
+        for (const m of text.matchAll(re)) {
+          if (++seen > MAX_PATH_CANDIDATES) break;
+          const end = m.index + m[0].length;
+          if (ctx.isHtml && !isPrintedPath(text, lower, m.index, end)) continue;
           return {
             evidence: "An absolute filesystem path is present in the response.",
             excerpts: [excerpt("path", m[0])],

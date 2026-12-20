@@ -437,7 +437,6 @@
   "page-form-cross-origin-action",
   "page-form-missing-csrf-token",
   "page-inline-source-map-data-uri",
-  "page-internal-path-disclosed",
   "page-jwt-cookie-not-httponly",
   "page-jwt-in-web-storage",
   "page-jwt-missing-exp-claim",
