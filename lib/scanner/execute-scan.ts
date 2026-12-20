@@ -128,6 +128,7 @@ import {
 } from "./port-scan";
 import {
   analyzeSoftwareInventory,
+  fingerprintSoftware,
   type SoftwareInventoryResult,
 } from "./software-inventory";
 
@@ -895,13 +896,19 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // network hiccup or a self-hosted instance with no outbound internet just
     // means no inventory panel and no software CVE findings. Raw-IP targets
     // skip the HTTP fetch, so there is nothing to fingerprint for them.
+    //
+    // The fingerprint is pure and local, so it is taken here and kept: the
+    // version checks read it whatever the correlation does, including losing
+    // the race below to a slow NVD.
+    const fingerprintItems = noPage
+      ? []
+      : fingerprintSoftware(headers, bodyForChecks, normalizedUrl);
     const softwareInventoryPromise: Promise<SoftwareInventoryResult | null> =
       noPage
         ? Promise.resolve(null)
         : analyzeSoftwareInventory(
             normalizedUrl,
-            headers,
-            bodyForChecks,
+            fingerprintItems,
             cancelSignal,
           );
     softwareInventoryPromise.catch(() => {});
@@ -1055,7 +1062,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // before the exploit-intel pass so an instance finding is annotated too.
     findings.push(
       ...(await versionCheckFindings(
-        softwareInventory?.inventory.items,
+        fingerprintItems,
         findings,
         normalizedUrl,
       )),

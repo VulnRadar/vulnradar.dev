@@ -207,18 +207,16 @@ export async function correlateSoftwareCves(
 }
 
 /**
- * Fingerprint and correlate in one call, for the single-URL scan path where
- * the response headers and body are in scope. Null when nothing was detected
- * (a clean host renders no panel). Never throws.
+ * Correlate a fingerprinted inventory, for the single-URL scan path. Null when
+ * nothing was detected (a clean host renders no panel). Never throws. The
+ * caller fingerprints, so it still has the items when this loses its race.
  */
 export async function analyzeSoftwareInventory(
   url: string,
-  headers: Headers,
-  body: string,
+  items: SoftwareItem[],
   cancelSignal?: AbortSignal,
 ): Promise<SoftwareInventoryResult | null> {
   try {
-    const items = fingerprintSoftware(headers, body, url);
     if (items.length === 0) return null;
     return await correlateSoftwareCves(url, items, cancelSignal);
   } catch (err) {

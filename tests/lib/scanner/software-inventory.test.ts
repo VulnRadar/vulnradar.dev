@@ -686,16 +686,15 @@ describe("correlateSoftwareCves: host guard", () => {
   });
 });
 
-// ── analyzeSoftwareInventory (fingerprint + correlate) ──────────────────────
+// ── analyzeSoftwareInventory (correlate what the caller fingerprinted) ──────
 
 describe("analyzeSoftwareInventory", () => {
-  it("fingerprints from headers/body and correlates in one call", async () => {
+  it("correlates the items the caller fingerprinted", async () => {
     stubFetch(() => nvdVulnerable([{ id: "CVE-2021-23017", score: 9.4 }]));
     const headers = new Headers({ Server: "nginx/1.18.0" });
     const result = await analyzeSoftwareInventory(
       "https://example.com",
-      headers,
-      "",
+      fingerprintSoftware(headers, "", "https://example.com"),
     );
     expect(result!.findings).toHaveLength(1);
     const entry = result!.inventory.items.find((e) => e.name === "nginx");
@@ -705,8 +704,11 @@ describe("analyzeSoftwareInventory", () => {
   it("returns null when nothing is detected (clean host renders no panel)", async () => {
     const result = await analyzeSoftwareInventory(
       "https://example.com",
-      new Headers(),
-      "<html></html>",
+      fingerprintSoftware(
+        new Headers(),
+        "<html></html>",
+        "https://example.com",
+      ),
     );
     expect(result).toBeNull();
   });

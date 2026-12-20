@@ -54,6 +54,7 @@ vi.mock("@/lib/scanner/cve-enrichment", () => ({
 }));
 vi.mock("@/lib/scanner/software-inventory", () => ({
   analyzeSoftwareInventory: async () => null,
+  fingerprintSoftware: () => [],
 }));
 const mockDnsRecords = vi.fn();
 vi.mock("@/lib/scanner/dns-records", () => ({

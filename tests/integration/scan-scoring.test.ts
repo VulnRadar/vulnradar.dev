@@ -70,6 +70,7 @@ vi.mock("@/lib/scanner/cve-enrichment", () => ({
 }));
 vi.mock("@/lib/scanner/software-inventory", () => ({
   analyzeSoftwareInventory: async () => null,
+  fingerprintSoftware: () => [],
 }));
 vi.mock("@/lib/notifications/notifications", () => ({
   sendNotificationEmail: async () => {},

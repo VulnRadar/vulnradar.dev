@@ -64,6 +64,7 @@ vi.mock("@/lib/scanner/cve-enrichment", () => ({
 }));
 vi.mock("@/lib/scanner/software-inventory", () => ({
   analyzeSoftwareInventory: async () => null,
+  fingerprintSoftware: () => [],
 }));
 
 const { executeScan } = await import("@/lib/scanner/execute-scan");

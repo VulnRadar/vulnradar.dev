@@ -92,31 +92,36 @@ vi.stubGlobal(
 const CVE = "CVE-2024-99991";
 const inventory = vi.hoisted(() => ({
   findings: [] as unknown[],
+  /** True when the correlation lost its race or its lookups failed. */
+  correlationFailed: false,
 }));
 vi.mock("@/lib/scanner/software-inventory", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@/lib/scanner/software-inventory")
   >()),
-  analyzeSoftwareInventory: async () => ({
-    inventory: {
-      host: "example.com",
-      analyzedAt: "2026-12-20T00:00:00.000Z",
-      itemCount: 1,
-      vulnerableCount: 0,
-      items: [
-        {
-          name: "nginx",
-          version: "1.18.0",
-          versionKind: "exact",
-          category: "web-server",
-          source: "Server header",
-          confidence: 95,
-          evidence: ["header server"],
+  analyzeSoftwareInventory: async () =>
+    inventory.correlationFailed
+      ? null
+      : {
+          inventory: {
+            host: "example.com",
+            analyzedAt: "2026-12-20T00:00:00.000Z",
+            itemCount: 1,
+            vulnerableCount: 0,
+            items: [
+              {
+                name: "nginx",
+                version: "1.18.0",
+                versionKind: "exact",
+                category: "web-server",
+                source: "Server header",
+                confidence: 95,
+                evidence: ["header server"],
+              },
+            ],
+          },
+          findings: inventory.findings,
         },
-      ],
-    },
-    findings: inventory.findings,
-  }),
 }));
 
 const INSTANCE = {
@@ -169,6 +174,7 @@ beforeEach(() => {
   mockQuery.mockClear();
   enriched.input = [];
   inventory.findings = [];
+  inventory.correlationFailed = false;
 });
 
 describe("the version-check pass in execute-scan", () => {
@@ -183,6 +189,12 @@ describe("the version-check pass in execute-scan", () => {
     const stored = storedFindings().find((f) => f.id.startsWith(INSTANCE.id));
     expect(stored?.inKev).toBe(true);
     expect(stored?.epssScore).toBe(0.42);
+  });
+
+  it("still runs when the inventory correlation returned nothing", async () => {
+    inventory.correlationFailed = true;
+    await run();
+    expect(enriched.input.some((f) => f.id.startsWith(INSTANCE.id))).toBe(true);
   });
 
   it("does not repeat a CVE the inventory's own correlation already reported", async () => {
