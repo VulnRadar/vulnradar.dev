@@ -612,6 +612,7 @@ const pageChecks: PackPageCheck[] = [
     shortTitle: "Secret in Nuxt state",
     category: "secrets-extended",
     severity: "high",
+    dedupeGroup: "nuxt-state-secret",
     method: "script-analysis",
     description:
       "The window.__NUXT__ state in the page holds a key named like a secret (secret, password, private key) with a long value that is not a placeholder.",

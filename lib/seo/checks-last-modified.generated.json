@@ -32,79 +32,79 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "86f987e204492184",
+    "hash": "bda8fdedd0e28ddb",
     "lastModified": "2026-12-20"
   },
   "/checks/category/active-probes": {
-    "hash": "ffa8a8154a774b5f",
+    "hash": "95804f8a2436bd6e",
     "lastModified": "2026-12-20"
   },
   "/checks/category/api": {
-    "hash": "5d29aded434cd338",
+    "hash": "0f72b4a75b589a16",
     "lastModified": "2026-12-20"
   },
   "/checks/category/client-side": {
-    "hash": "6487627e702d4a42",
+    "hash": "10c1f766fb839d6e",
     "lastModified": "2026-12-20"
   },
   "/checks/category/code": {
-    "hash": "9291f0edc3f194bd",
+    "hash": "d4301c2b0b20e0d8",
     "lastModified": "2026-12-20"
   },
   "/checks/category/configuration": {
-    "hash": "aeed9b10f2c3ae55",
+    "hash": "158df6722e7f1db6",
     "lastModified": "2026-12-20"
   },
   "/checks/category/content": {
-    "hash": "d46671f26df46822",
+    "hash": "8f99101542a3de07",
     "lastModified": "2026-12-20"
   },
   "/checks/category/cookies": {
-    "hash": "e10465a8cda5f75e",
+    "hash": "2451907f0baff177",
     "lastModified": "2026-12-20"
   },
   "/checks/category/dns": {
-    "hash": "127fad7a96a75400",
+    "hash": "feeb0ac6aa1a4fd8",
     "lastModified": "2026-12-20"
   },
   "/checks/category/email": {
-    "hash": "dd8efe48399c9973",
+    "hash": "959ca85a86f550e4",
     "lastModified": "2026-12-20"
   },
   "/checks/category/headers": {
-    "hash": "60d0a5c5493ac6ea",
+    "hash": "796393691ac45320",
     "lastModified": "2026-12-20"
   },
   "/checks/category/host-validation": {
-    "hash": "8a656f2537afcbce",
+    "hash": "49346b02462c1332",
     "lastModified": "2026-12-20"
   },
   "/checks/category/information-disclosure": {
-    "hash": "b5ba2e87146cfe35",
+    "hash": "f0b71706839acc28",
     "lastModified": "2026-12-20"
   },
   "/checks/category/reputation": {
-    "hash": "918c4d33dd1c671a",
+    "hash": "ef60a1b9c0b0f370",
     "lastModified": "2026-12-20"
   },
   "/checks/category/secrets-extended": {
-    "hash": "0f5c3e771e6cfb65",
+    "hash": "ab4a0cf63e48e7c5",
     "lastModified": "2026-12-20"
   },
   "/checks/category/ssl": {
-    "hash": "155faf78f1a6d851",
+    "hash": "97fd3ccfb18054ee",
     "lastModified": "2026-12-20"
   },
   "/checks/category/supply-chain": {
-    "hash": "8ab87963238f913e",
+    "hash": "f0ea31d1b1f6a069",
     "lastModified": "2026-12-20"
   },
   "/checks/category/tls": {
-    "hash": "da2bbb5a4bdb1ec4",
+    "hash": "6bc2de8739c95e16",
     "lastModified": "2026-12-20"
   },
   "/checks/category/vibe-code": {
-    "hash": "114d0c013754f2b0",
+    "hash": "fc991daadd35740e",
     "lastModified": "2026-12-20"
   },
   "access-control-allow-headers-wildcard": {
@@ -2448,7 +2448,7 @@
     "lastModified": "2026-12-20"
   },
   "js-runtime-nuxt-state-secret-key": {
-    "hash": "843537ad8fa5f112",
+    "hash": "02558d531fb844e6",
     "lastModified": "2026-12-20"
   },
   "js-runtime-react-dev-build": {
@@ -3344,7 +3344,7 @@
     "lastModified": "2026-12-20"
   },
   "session-cookie-jwt-lifetime-over-30-days": {
-    "hash": "9fc15b3494086a00",
+    "hash": "9d19bf43f8f05b1e",
     "lastModified": "2026-12-20"
   },
   "session-cookie-max-age-over-30-days": {

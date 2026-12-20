@@ -6,9 +6,10 @@ import {
 } from "@/lib/scanner/dedupe";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { pack } from "@/lib/scanner/packs/csp-depth";
+import { pack as jsRuntime } from "@/lib/scanner/packs/js-runtime";
 import { METHOD_CONFIDENCE } from "@/lib/scanner/check-types";
 import { allCheckDefs } from "@/lib/scanner/registry";
-import { pageCheckGroups } from "@/lib/scanner/checks/page-checks";
+import { pageCheckGroups, pageChecks } from "@/lib/scanner/checks/page-checks";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
 
 function finding(
@@ -214,6 +215,41 @@ describe("twin checks that report one fact are collapsed", () => {
     const { findings, merged } = collapse([
       "html-injection-patterns",
       "dangerous-html-attrs",
+    ]);
+    expect(merged).toBe(1);
+    expect(findings).toHaveLength(1);
+  });
+});
+
+describe("twins the integration pass first missed", () => {
+  it("reports a secret in Nuxt state once, under the check that names Nuxt", () => {
+    const nuxt = jsRuntime.pageChecks.find(
+      (c) => c.id === "js-runtime-nuxt-state-secret-key",
+    )!;
+    const inline = pageChecks.find(
+      (c) => c.id === "page-inline-script-high-entropy-secret",
+    )!;
+    const { findings, merged } = dedupeFindings(
+      [
+        finding(inline.id, {
+          severity: inline.severity,
+          confidence: inline.confidence,
+        }),
+        finding(nuxt.id, {
+          severity: nuxt.severity,
+          confidence: METHOD_CONFIDENCE[nuxt.method],
+        }),
+      ],
+      pageCheckGroups,
+    );
+    expect(merged).toBe(1);
+    expect(findings.map((f) => checkIdOf(f))).toEqual([nuxt.id]);
+  });
+
+  it("reports one long-lived session JWT cookie once", () => {
+    const { findings, merged } = collapse([
+      "session-cookie-jwt-lifetime-over-30-days",
+      "api-jwt-long-lived-token",
     ]);
     expect(merged).toBe(1);
     expect(findings).toHaveLength(1);

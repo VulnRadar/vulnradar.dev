@@ -64,6 +64,10 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // tls-depth check names the broken algorithm and is rated higher.
   "tls-cipher-cbc-mode": "tls-cipher-suite",
 
+  // A session JWT cookie valid for months: api-jwt-long-lived-token reads the
+  // Set-Cookie header too, and the cookies-session pack names it as a session.
+  "api-jwt-long-lived-token": "jwt-long-lifetime",
+
   // HSTS with max-age=0: hsts-no-preload reports it as under a year, and the
   // transport-headers pack reports that it switches HSTS off.
   "hsts-no-preload": "hsts-max-age",

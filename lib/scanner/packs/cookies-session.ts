@@ -24,6 +24,10 @@ import type { CheckPack, PackPageCheck } from "./types";
  * (a cookie there is AES-encrypted, and the key is random per app) and Rails'
  * secret_key_base.
  *
+ * Kept, but folded into its twin: a JWT cookie valid for over 90 days is also
+ * read by api-jwt-long-lived-token, so session-cookie-jwt-lifetime-over-30-days
+ * shares its dedupeGroup and the one cookie is shown once.
+ *
  * No request is sent and no secret is ever tried against the site: every
  * signature is recomputed here over the cookie the response already carried.
  * Evidence never prints a cookie value or the secret that matched.
@@ -718,6 +722,7 @@ const jwtLifetime: PackPageCheck = {
   id: "session-cookie-jwt-lifetime-over-30-days",
   title: "Session JWT in a cookie is valid for more than 30 days",
   severity: "low",
+  dedupeGroup: "jwt-long-lifetime",
   evidenceClass: "observed",
   evidenceNote:
     "The lifetime is read from the token's own iat and exp claims, which the site sent.",

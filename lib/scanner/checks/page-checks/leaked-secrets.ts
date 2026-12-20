@@ -74,6 +74,7 @@ export const leakedSecretChecks: PageCheck[] = [
       "High-entropy value assigned to a secret-shaped variable in inline script",
     category: "secrets-extended",
     severity: "high",
+    dedupeGroup: "nuxt-state-secret",
     method: "script-analysis",
     confidence: 55,
     description:
