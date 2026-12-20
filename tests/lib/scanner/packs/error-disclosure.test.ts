@@ -6,12 +6,7 @@ import {
 import type { ProbeResponse } from "@/lib/scanner/packs/types";
 import { CLASS_RANGE } from "@/lib/scanner/evidence-class";
 import { buildPageContext } from "@/lib/scanner/page-context";
-import {
-  CHECK_IDS,
-  loadCorpus,
-  runCase,
-  type CorpusCase,
-} from "../corpus/_harness";
+import { CHECK_IDS, loadCorpus, runCase } from "../corpus/_harness";
 import { SHAPES, assertLinear } from "../inventory/_assert-linear";
 
 const checks = [...pack.pageChecks, ...pack.pathProbes];
@@ -22,7 +17,7 @@ const corpus = loadCorpus().filter((c) => c.id.startsWith("error-disclosure/"));
 describe("the error-disclosure pack", () => {
   it("declares 14 page checks and 3 path probes, once each", () => {
     expect(pack.pageChecks).toHaveLength(14);
-    expect(pack.pathProbes).toHaveLength(3);
+    expect(pack.pathProbes).toHaveLength(2);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(CHECK_IDS.has(id), id).toBe(true);
   });
@@ -68,13 +63,13 @@ describe("the error-disclosure pack", () => {
     },
   );
 
-  it("sends nothing but GET, quick for at most four probes", () => {
+  it("sends nothing but GET, and only on a deep scan", () => {
     for (const probe of pack.pathProbes) {
       expect(probe.method).toBe("GET");
       for (const path of probe.paths) expect(path).toMatch(/^\/[\w./-]+$/);
     }
     expect(pack.pathProbes.filter((p) => p.scanTier === "quick")).toHaveLength(
-      1,
+      0,
     );
   });
 });
@@ -114,7 +109,6 @@ describe("the corpus cases", () => {
       /HTTP Error 404\.0 and the physical path D:\\Sites\\intranet\\orders\\nope/,
     "starlette-debug-page": /KeyError: 'id'/,
     "struts-problem-report": /Problem Report/,
-    "laravel-ignition-health-check": /can_execute_commands: (?:true|false)/,
     "elmah-error-log-exposed": /ELMAH error log \(version 1\.2\.14706\)/,
     "aspnet-trace-viewer-exposed": /Application Trace viewer/,
   };
@@ -132,15 +126,6 @@ describe("the corpus cases", () => {
       }
     }
     expect([...seen].sort()).toEqual([...ids].sort());
-  });
-
-  it("raises the Ignition finding to high only when it says commands can run", () => {
-    const sev = (name: string) =>
-      runCase(corpus.find((c) => c.id.endsWith(name)) as CorpusCase).fired.find(
-        (f) => f.checkId === "laravel-ignition-health-check",
-      )?.severity;
-    expect(sev("ignition-health-check-open")).toBe("high");
-    expect(sev("ignition-health-check-commands-off")).toBe("medium");
   });
 });
 
@@ -201,24 +186,6 @@ const answer = (
 });
 
 describe("what a path probe reads", () => {
-  const ignition = probe("laravel-ignition-health-check");
-
-  it("needs a 200 and a boolean can_execute_commands", () => {
-    expect(
-      ignition.verify(answer(404, '{"can_execute_commands":true}'), null),
-    ).toBeNull();
-    expect(ignition.verify(answer(200, "not json"), null)).toBeNull();
-    expect(ignition.verify(answer(200, "null"), null)).toBeNull();
-    expect(
-      ignition.verify(answer(200, '{"can_execute_commands":"yes"}'), null),
-    ).toBeNull();
-    expect(ignition.verify(answer(200, "[]"), null)).toBeNull();
-    expect(
-      ignition.verify(answer(200, '{"can_execute_commands":true}'), null)
-        ?.severity,
-    ).toBe("high");
-  });
-
   it("wants ELMAH's name and its Error Log heading on a 200", () => {
     const elmah = probe("elmah-error-log-exposed");
     const page = "<h1>Error Log for / on WEB01</h1><p>Powered by ELMAH</p>";

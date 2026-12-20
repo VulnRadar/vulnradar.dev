@@ -821,63 +821,6 @@ const PROBE_BASE: Pick<
   evidenceClass: "observed",
 };
 
-const ignition: PathProbeCheck = {
-  ...PROBE_BASE,
-  id: "laravel-ignition-health-check",
-  title: "Laravel Ignition routes are reachable in production",
-  severity: "medium",
-  cwe: "CWE-489",
-  scanTier: "quick",
-  paths: ["/_ignition/health-check"],
-  evidenceNote:
-    "The scanner requested the Ignition health-check route and it answered with Ignition's own can_execute_commands field.",
-  seoDescription:
-    "The /_ignition/health-check route answers, so Laravel Ignition is registered on a public server, the surface of CVE-2021-3129.",
-  description:
-    "The /_ignition/health-check route answered with JSON that holds Ignition's can_execute_commands field, so Ignition's debug routes are registered on this server.",
-  riskImpact:
-    "Ignition registers routes that can run solutions and write files. Versions before 2.5.2 allowed remote code execution through them (CVE-2021-3129). When the field reads true the server itself says commands can run, and the finding is raised to high.",
-  explanation:
-    "The route only exists while Ignition's routes are registered, which Laravel does when APP_DEBUG is on. The check reads the JSON the route returns and needs the boolean field, so a catch-all page that returns 200 is not enough, and an answer that matches the site's not-found page is dropped by the runner before it gets here. It does not call the execute route, which would be a write. The finding is medium when the field is false and high when it is true.",
-  fixSteps: [
-    "Set APP_DEBUG=false in the production environment and clear the config cache.",
-    "Remove spatie/laravel-ignition and facade/ignition from the production install (composer install --no-dev).",
-    "Update Ignition to 2.5.2 or later wherever it is still installed.",
-  ],
-  codeExamples: [
-    example(
-      ".env (production)",
-      "ini",
-      `APP_ENV=production
-APP_DEBUG=false`,
-    ),
-  ],
-  references: [
-    "https://laravel.com/docs/12.x/configuration#debug-mode",
-    "https://nvd.nist.gov/vuln/detail/CVE-2021-3129",
-    "https://github.com/spatie/laravel-ignition",
-  ],
-  verify(response) {
-    if (response.status !== 200) return null;
-    let json: unknown;
-    try {
-      json = JSON.parse(response.body);
-    } catch {
-      return null;
-    }
-    if (!json || typeof json !== "object") return null;
-    const can = (json as Record<string, unknown>).can_execute_commands;
-    if (typeof can !== "boolean") return null;
-    return {
-      evidence: can
-        ? `${response.url} answers can_execute_commands: true.`
-        : `${response.url} answers can_execute_commands: false.`,
-      excerpts: [excerpt("health check", response.body)],
-      severity: can ? "high" : "medium",
-    };
-  },
-};
-
 const elmah: PathProbeCheck = {
   ...PROBE_BASE,
   id: "elmah-error-log-exposed",
@@ -999,6 +942,6 @@ export const pack: CheckPack = {
   ],
   tlsChecks: [],
   dnsChecks: [],
-  pathProbes: [ignition, elmah, traceAxd],
+  pathProbes: [elmah, traceAxd],
   referenced: [],
 };
