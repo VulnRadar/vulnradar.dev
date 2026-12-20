@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic. A status page whose script calls an XML-RPC endpoint.",
+  "url": "https://ops.example.test/status",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

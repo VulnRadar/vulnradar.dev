@@ -320,7 +320,13 @@ const rawDetectors: Record<string, DetectFn> = {
     // page, so a real endpoint reference further down went unreported: a
     // silent false negative, worse than the false positive the guard exists
     // to prevent. Iterate and `continue` past each doc-context hit instead.
-    const xmlRpcPattern = /xmlrpc|\/RPC2\b/gi;
+    //
+    // The match is the endpoint's own path, not the word: a link to a page
+    // whose slug is "wordpress-xmlrpc-enabled" or to Python's xmlrpc.html
+    // docs is a reference to an article about XML-RPC, and this view keeps
+    // every href.
+    const xmlRpcPattern =
+      /xmlrpc\.(?:php|cgi)\b|\/xmlrpc\/?(?=["'?#\s]|$)|\/RPC2(?=["'?#/\s]|$)/gim;
     let match: RegExpExecArray | null;
     while ((match = xmlRpcPattern.exec(withoutPingback)) !== null) {
       const before = withoutPingback

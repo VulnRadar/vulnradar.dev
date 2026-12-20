@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Supervisor status</title></head>
+<body>
+<h1>Processes</h1>
+<ul id="procs"></ul>
+<form method="post" action="/xmlrpc.php"><button type="submit">Ping</button></form>
+<script>
+fetch("/RPC2", {
+  method: "POST",
+  headers: { "Content-Type": "text/xml" },
+  body: "<?xml version='1.0'?><methodCall><methodName>supervisor.getAllProcessInfo</methodName></methodCall>",
+}).then((r) => r.text()).then((xml) => {
+  document.getElementById("procs").textContent = xml.length + " bytes";
+});
+</script>
+</body>
+</html>

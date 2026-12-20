@@ -780,7 +780,6 @@
   "x-xss-protection-block",
   "xml-error-exposed",
   "xml-external-entity",
-  "xml-rpc",
   "xpcdp-missing",
   "xxe-server-xml"
 ]

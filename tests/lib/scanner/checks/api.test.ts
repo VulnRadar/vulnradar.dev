@@ -320,6 +320,17 @@ const fixtures: DetectorFixtures = {
       body: "<html><body><p>For example, xmlrpc.php should be disabled.</p></body></html>",
       expect: "skip",
     },
+    {
+      description:
+        "regression: a link to an article whose slug and text name xmlrpc",
+      body: '<html><body><a href="/checks/cms-wordpress-xmlrpc-enabled">WordPress XML-RPC endpoint answers at /xmlrpc.php</a><a href="https://docs.python.org/3/library/xmlrpc.html">xmlrpc</a></body></html>',
+      expect: "skip",
+    },
+    {
+      description: "a script that posts to /RPC2",
+      body: '<html><body><script>fetch("/RPC2", { method: "POST" });</script></body></html>',
+      expect: "fire",
+    },
   ],
 
   "api-bearer-header-leak": [

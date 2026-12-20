@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "An inline script posts methodCall XML to /RPC2, and a form posts to /xmlrpc.php.",
+  "mustFire": [
+    "xml-rpc"
+  ],
+  "mustNotFire": []
+}
