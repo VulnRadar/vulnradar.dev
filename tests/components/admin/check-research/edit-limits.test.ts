@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 
 import { editProblem } from "@/components/admin/features/check-research/edit-check-dialog";
-import { checkEditSchema, editCheck } from "@/lib/check-research/admin";
+import { checkEditSchema } from "@/lib/check-research/admin";
 import { FIELD_LIMITS, MAX_FIX_STEPS } from "@/lib/check-research/limits";
 
 const ok = {
