@@ -70,6 +70,7 @@ export function checkView(row: InstanceCheckRow) {
     sourceAdvisories: row.source_advisories,
     runId: row.run_id === null ? null : Number(row.run_id),
     model: row.model,
+    promptVersion: row.prompt_version,
     notice: row.notice,
     supersededBy: row.superseded_by,
     supersededIn: row.superseded_in,

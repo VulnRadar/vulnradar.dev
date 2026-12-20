@@ -327,6 +327,7 @@ describe("GET lists", () => {
       id: 5,
       checkId: DEFINITION.id,
       gateCurrent: true,
+      promptVersion: 1,
     });
   });
 
