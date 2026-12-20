@@ -428,9 +428,20 @@ const fixtures: DetectorFixtures = {
 
   "flask-debug-page-exposure": [
     {
-      description: "Werkzeug debugger page",
-      body: "<html><body><h1>Werkzeug Debugger</h1></body></html>",
+      description: "Werkzeug debugger page: its resource link",
+      body: '<html><head><title>KeyError // Werkzeug Debugger</title><link rel="stylesheet" href="?__debugger__=yes&amp;cmd=resource&amp;f=style.css"></head><body><div class="debugger"></div></body></html>',
       expect: "fire",
+    },
+    {
+      description: "Werkzeug console page: its EVALEX and SECRET script",
+      body: '<html><head><script>var CONSOLE_MODE = true, EVALEX = true, EVALEX_TRUSTED = false, SECRET = "abc";</script></head><body></body></html>',
+      expect: "fire",
+    },
+    {
+      description:
+        "regression: a page about the debugger names it in its title, text and meta description",
+      body: '<html><head><title>Werkzeug Debugger reachable</title><meta name="description" content="The Werkzeug Debugger answered at /console."></head><body><h1>Werkzeug Debugger</h1><p>Set EVALEX = False and keep the SECRET out of reach.</p><pre><code>?__debugger__=yes&amp;cmd=resource</code></pre></body></html>',
+      expect: "skip",
     },
     {
       description:
