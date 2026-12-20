@@ -47,7 +47,7 @@ describe("the check packs", () => {
     ].map((m) => `${m[1]}.ts`);
     expect(imported.sort()).toEqual(packFiles);
     expect(PACKS).toHaveLength(packFiles.length);
-    expect(packFiles).toHaveLength(18);
+    expect(packFiles).toHaveLength(19);
   });
 
   it("loads each pack with all five lists", () => {
@@ -75,6 +75,7 @@ describe("the check packs", () => {
         ...pack.dnsChecks,
         ...pack.pathProbes,
         ...pack.referenced,
+        ...(pack.versionChecks ?? []),
       ].map((c) => c.id);
       const counted = checksInSource(file, source).map(
         ({ id }: { id: string }) => id,

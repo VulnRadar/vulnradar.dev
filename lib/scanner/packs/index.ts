@@ -13,6 +13,14 @@ import type { DetectionMethod, CheckHit } from "../check-types";
 import { CLASS_RANGE, inClassRange, resolveEvidence } from "../evidence-class";
 import { generateId, hitDistinguisher } from "../_helpers";
 import type { Vulnerability } from "../types";
+import {
+  BUILT_IN_VERSION_REASON,
+  isInstanceCheckId,
+  parseVersionCheck,
+  VERSION_CHECK_CWE,
+  VERSION_CHECK_OWASP,
+} from "../version-check-schema";
+import { rangeParses } from "../version-range";
 import type {
   AnyPackCheck,
   CheckPack,
@@ -22,6 +30,7 @@ import type {
   PathProbeCheck,
   ReferencedResourceCheck,
   TlsPackCheck,
+  VersionPackCheck,
 } from "./types";
 
 import { pack as cspDepth } from "./csp-depth";
@@ -42,6 +51,7 @@ import { pack as takeoverProof } from "./takeover-proof";
 import { pack as clientSecrets } from "./client-secrets";
 import { pack as supplyChainScripts } from "./supply-chain-scripts";
 import { pack as errorDisclosure } from "./error-disclosure";
+import { pack as advisories } from "./advisories";
 
 export const PACKS: readonly CheckPack[] = [
   cspDepth,
@@ -62,12 +72,19 @@ export const PACKS: readonly CheckPack[] = [
   clientSecrets,
   supplyChainScripts,
   errorDisclosure,
+  advisories,
 ];
 
 /** The detection method each non-page kind stands on. */
 export const TLS_PACK_METHOD: DetectionMethod = "tls-handshake";
 export const DNS_PACK_METHOD: DetectionMethod = "dns-record";
 export const PROBE_PACK_METHOD: DetectionMethod = "network-probe";
+/**
+ * A version check reads the inventory, which mostly reads a Server or
+ * X-Powered-By header; no method names the inventory itself, and the check
+ * declares its own class and reason either way.
+ */
+export const VERSION_PACK_METHOD: DetectionMethod = "header-value";
 
 /**
  * The confidence a pack check starts at: its own value when it set one,
@@ -147,8 +164,60 @@ export const packReferenced: readonly ReferencedResourceCheck[] = collect(
   (p) => p.referenced,
 );
 
+/**
+ * Refuses, at import, a built-in version check the strict schema refuses, one
+ * whose range the comparator cannot read, or one whose id starts with the
+ * prefix reserved for checks an admin adds on one server: the results label
+ * keys off that prefix. Exported so the test can prove each refusal.
+ */
+export function assertValidVersionChecks(
+  checks: readonly VersionPackCheck[],
+): void {
+  for (const check of checks) {
+    if (isInstanceCheckId(check.id))
+      throw new Error(
+        `Check pack id ${check.id}: the instance- prefix is reserved for checks added on one server`,
+      );
+    const parsed = parseVersionCheck(check);
+    if (!parsed.ok)
+      throw new Error(`Check pack id ${check.id}: ${parsed.error}`);
+    if (!check.ranges.every(rangeParses))
+      throw new Error(
+        `Check pack id ${check.id}: a range the version comparator cannot read`,
+      );
+  }
+}
+
+export const packVersionChecks: readonly VersionPackCheck[] = collect(
+  (p) => p.versionChecks ?? [],
+);
+assertValidVersionChecks(packVersionChecks);
+
+/** A version check as the metadata the registry, the /checks pages and the tiers read. */
+export function versionCheckMeta(check: VersionPackCheck): PackCheckMeta {
+  return {
+    id: check.id,
+    title: check.title,
+    // What inventory/finding-category.ts gives every software category.
+    category: "supply-chain",
+    severity: check.severity,
+    description: check.description,
+    riskImpact: check.riskImpact,
+    explanation: check.explanation,
+    fixSteps: [...check.fixSteps],
+    codeExamples: [],
+    references: [...check.references],
+    cwe: check.cwe ?? VERSION_CHECK_CWE,
+    owasp: VERSION_CHECK_OWASP,
+    evidenceClass: "observed",
+    evidenceNote: BUILT_IN_VERSION_REASON,
+    ...(check.kev ? { tier: "exploitable" as const } : {}),
+  };
+}
+
 export interface PackCheckEntry {
-  check: AnyPackCheck;
+  /** A version check is carried as its metadata: it has no run of its own here. */
+  check: AnyPackCheck | PackCheckMeta;
   method: DetectionMethod;
 }
 
@@ -159,6 +228,10 @@ export const packChecks: readonly PackCheckEntry[] = [
   ...packDnsChecks.map((check) => ({ check, method: DNS_PACK_METHOD })),
   ...packPathProbes.map((check) => ({ check, method: PROBE_PACK_METHOD })),
   ...packReferenced.map((check) => ({ check, method: PROBE_PACK_METHOD })),
+  ...packVersionChecks.map((check) => ({
+    check: versionCheckMeta(check),
+    method: VERSION_PACK_METHOD,
+  })),
 ];
 
 /** `{ checkId -> dedupeGroup }` for every pack check of every kind that declared one. */
