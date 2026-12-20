@@ -230,8 +230,19 @@ describe("sendEmail without SMTP configured", () => {
     const params = emailLogInserts[0];
     expect(params[2]).toBe("skipped_not_configured");
     expect(params[6]).toBe("scanComplete");
-    // Nothing was attempted, so there is no From, relay or reply to record.
-    expect(params.slice(7)).toEqual([null, null, null, null, null, null, null]);
+    // Nothing was attempted, so there is no From, relay or reply to record,
+    // and nothing to retry.
+    expect(params.slice(7)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 
   it("throws in production instead of silently no-op'ing", async () => {
@@ -2257,5 +2268,112 @@ describe("the retired landing-contact templates", () => {
     const email = (await loadEmail()) as Record<string, unknown>;
     expect(email.landingContactEmail).toBeUndefined();
     expect(email.landingContactConfirmationEmail).toBeUndefined();
+  });
+});
+
+describe("a failure on our side is queued for a retry", () => {
+  /** The relay refused our own login: 535 under EAUTH, fixed on our side. */
+  function authFailure() {
+    return Object.assign(
+      new Error("Invalid login: 535 Authentication failed"),
+      {
+        code: "EAUTH",
+        responseCode: 535,
+        command: "AUTH PLAIN",
+      },
+    );
+  }
+
+  it("resolves, and keeps the message as sent with its Message-ID and the first delay", async () => {
+    configureSmtp();
+    sendMailMock.mockRejectedValueOnce(authFailure());
+    const { sendEmail } = await loadEmail();
+
+    await expect(
+      sendEmail({
+        to: "u@x.com",
+        subject: "s",
+        text: "t",
+        html: "<p/>",
+        template: "scanComplete",
+      }),
+    ).resolves.toBeUndefined();
+
+    const handed = sendMailMock.mock.calls[0][0] as { messageId: string };
+    expect(handed.messageId).toMatch(/^<[0-9a-f-]{36}@example\.com>$/);
+    const row = emailLogInserts[0];
+    expect(row[2]).toBe("failed");
+    const stored = JSON.parse(row[14] as string);
+    expect(stored).toMatchObject({
+      to: "u@x.com",
+      messageId: handed.messageId,
+    });
+    expect(row[15]).toBe(60_000);
+  });
+
+  it("rejects and keeps nothing for a recipient the relay refused", async () => {
+    configureSmtp();
+    sendMailMock.mockRejectedValueOnce(
+      Object.assign(new Error("550 5.1.1 mailbox unavailable"), {
+        code: "EENVELOPE",
+        responseCode: 550,
+      }),
+    );
+    const { sendEmail } = await loadEmail();
+
+    await expect(
+      sendEmail({
+        to: "u@x.com",
+        subject: "s",
+        text: "t",
+        html: "<p/>",
+        template: "scanComplete",
+      }),
+    ).rejects.toThrow("mailbox unavailable");
+    expect(emailLogInserts[0][14]).toBeNull();
+    expect(emailLogInserts[0][15]).toBeNull();
+  });
+
+  it("never keeps a password reset link, whatever the failure", async () => {
+    configureSmtp();
+    sendMailMock.mockRejectedValueOnce(authFailure());
+    const { sendEmail } = await loadEmail();
+
+    await expect(
+      sendEmail({
+        to: "u@x.com",
+        subject: "s",
+        text: "t",
+        html: "<p/>",
+        template: "passwordReset",
+      }),
+    ).rejects.toThrow("Invalid login");
+    expect(emailLogInserts[0][14]).toBeNull();
+  });
+
+  it("rejects when the row holding the retry could not be written", async () => {
+    configureSmtp();
+    sendMailMock.mockRejectedValueOnce(authFailure());
+    const original = mockDbQuery.getMockImplementation()!;
+    mockDbQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.trim().startsWith("INSERT INTO email_logs")) {
+        throw new Error("db down");
+      }
+      return original(sql, params);
+    });
+    try {
+      const { sendEmail } = await loadEmail();
+      await expect(
+        sendEmail({
+          to: "u@x.com",
+          subject: "s",
+          text: "t",
+          html: "<p/>",
+          template: "scanComplete",
+        }),
+      ).rejects.toThrow("Invalid login");
+    } finally {
+      mockDbQuery.mockImplementation(original);
+    }
   });
 });

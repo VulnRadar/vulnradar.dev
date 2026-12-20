@@ -24,6 +24,10 @@ interface EmailLogRow {
   error_message: string | null;
   redacted_preview: string | null;
   template: string | null;
+  /** Sends tried, the first one included. */
+  attempts: number;
+  /** When the next retry is due; NULL when none is pending. */
+  next_retry_at: string | null;
   created_at: string;
 }
 
@@ -104,7 +108,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       const detailRes = await pool.query<EmailLogDetailRow>(
         `SELECT id, recipient, subject, status, error_message, redacted_preview, redacted_html,
                 template, from_address, smtp_host, smtp_code, smtp_command, smtp_response,
-                error_code, message_id, created_at
+                error_code, message_id, attempts, next_retry_at, created_at
            FROM email_logs
           WHERE id = $1`,
         [id],
@@ -167,7 +171,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       pool.query<EmailLogRow>(
         // id breaks ties: a broadcast logs many rows in the same instant,
         // and without it OFFSET pages could drop or repeat one.
-        `SELECT id, recipient, subject, status, error_message, redacted_preview, template, created_at
+        `SELECT id, recipient, subject, status, error_message, redacted_preview, template,
+              attempts, next_retry_at, created_at
        FROM email_logs
        ${whereClause}
        ORDER BY created_at DESC, id DESC

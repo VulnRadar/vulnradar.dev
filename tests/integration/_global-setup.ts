@@ -79,13 +79,18 @@ function installOfflineFetch(): () => void {
  * cannot elapse (its scheduler clears the previous timer first).
  */
 async function stopBackgroundWorkers(): Promise<void> {
-  const [cleanup, digest, reverify, backup, scheduled] = await Promise.all([
-    import("@/lib/database/cleanup"),
-    import("@/lib/notifications/posture-digest"),
-    import("@/lib/domains/reverify-worker"),
-    import("@/lib/backup/scheduled-backup-worker"),
-    import("@/lib/scanner/scheduled-scans-worker"),
-  ]);
+  const [cleanup, digest, reverify, backup, scheduled, emailRetry] =
+    await Promise.all([
+      import("@/lib/database/cleanup"),
+      import("@/lib/notifications/posture-digest"),
+      import("@/lib/domains/reverify-worker"),
+      import("@/lib/backup/scheduled-backup-worker"),
+      import("@/lib/scanner/scheduled-scans-worker"),
+      import("@/lib/email/retry-worker"),
+    ]);
+  // A pass here has no relay, so it would give up the rows
+  // tests/integration/email-retry.test.ts queues.
+  emailRetry.stopPeriodicEmailRetries();
   cleanup.stopPeriodicCleanup();
   digest.stopPeriodicPostureDigest();
   reverify.stopPeriodicDomainReverify();

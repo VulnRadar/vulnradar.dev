@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { getSeverityLabeller, getTranslator } from "@/lib/i18n/translate";
@@ -57,6 +58,12 @@ import type { CreditKind } from "@/lib/billing/credit-reversal-ledger";
 import { escapeRegExp } from "@/lib/utils/escape";
 import type { NotificationColumn } from "@/lib/notifications/columns";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
+import {
+  isRetryableSendError,
+  isRetryableTemplate,
+  retryDelayAfter,
+  type StoredEmail,
+} from "@/lib/email/retry-policy";
 
 // SMTP CREDENTIALS
 //
@@ -761,7 +768,7 @@ const EMAIL_LOG_HTML_MAX_CHARS = 100_000;
  * knowing which template it was and which stage refused it is the difference
  * between fixing the template and chasing the sender's DNS.
  */
-interface EmailLogDelivery {
+export interface EmailLogDelivery {
   /** The Message-ID the relay accepted the message under. Its own logs are
    *  searched by this. */
   messageId?: string | null;
@@ -825,6 +832,9 @@ function deliveryFromInfo(info: unknown): EmailLogDelivery {
  * "Never throws" is not "never says anything". The catch used to be empty, so
  * a send that failed while the database was also down left no trace at all: no
  * log row and no line in the server log. It reports to the error log now.
+ *
+ * Resolves whether the row was written, because a retry exists only once it
+ * is: a failed send is reported as queued only when its payload is stored.
  */
 async function logEmailAttempt(params: {
   to: string;
@@ -838,17 +848,22 @@ async function logEmailAttempt(params: {
   fromAddress?: string;
   smtpHost?: string;
   delivery?: EmailLogDelivery;
-}): Promise<void> {
+  /** Kept to send it again, for a failure lib/email/retry-policy.ts retries. */
+  retry?: StoredEmail;
+}): Promise<boolean> {
   try {
     const { default: pool } = await import("@/lib/database/db");
     const redactedHtml = redactEmailHtml(params.html);
     const delivery = params.delivery ?? {};
+    // next_retry_at is NULL, and the row is never picked up, unless a payload
+    // was kept: NULL times an interval is NULL.
     await pool.query(
       `INSERT INTO email_logs
          (recipient, subject, status, error_message, redacted_preview, redacted_html,
           template, from_address, smtp_host, smtp_code, smtp_command, smtp_response,
-          error_code, message_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+          error_code, message_id, retry_payload, next_retry_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+               NOW() + $16::float8 * INTERVAL '1 millisecond')`,
       [
         params.to,
         params.subject,
@@ -863,14 +878,18 @@ async function logEmailAttempt(params: {
         delivery.smtpCommand ?? null,
         delivery.smtpResponse ?? null,
         delivery.errorCode ?? null,
-        delivery.messageId ?? null,
+        delivery.messageId ?? params.retry?.messageId ?? null,
+        params.retry ? JSON.stringify(params.retry) : null,
+        params.retry ? retryDelayAfter(1) : null,
       ],
     );
+    return true;
   } catch (err) {
     logError("email", "could not write the email log row", err, {
       template: params.template,
       status: params.status,
     });
+    return false;
   }
 }
 
@@ -1043,6 +1062,12 @@ function noteRelayFailure(
     .catch(() => {});
 }
 
+/**
+ * Resolves when the relay accepted the message, or when it failed for a reason
+ * on our side and was queued to be sent again (lib/email/retry-policy.ts).
+ * Rejects when it was refused for good, could not be queued, or is a kind that
+ * is never retried, such as a sign-in code.
+ */
 export async function sendEmail({
   to,
   subject,
@@ -1168,17 +1193,22 @@ export async function sendEmail({
     ? text
     : `${text}${await textFooter(unsubscribeUrl, locale)}`;
 
+  // Set here rather than left to nodemailer so a later retry of this message
+  // carries the same one (see StoredEmail).
+  const message: StoredEmail = {
+    from,
+    to,
+    subject,
+    text: finalText,
+    html: finalHtml,
+    replyTo,
+    headers,
+    messageId: `<${randomUUID()}@${fromAddress.split("@").pop() || "localhost"}>`,
+  };
+
   try {
     const info: unknown = await withSmtpRetry(() =>
-      transporter.sendMail({
-        from,
-        to,
-        subject,
-        text: finalText,
-        html: finalHtml,
-        replyTo,
-        headers,
-      }),
+      transporter.sendMail(message),
     );
     await logEmailAttempt({
       ...attempt,
@@ -1189,11 +1219,16 @@ export async function sendEmail({
   } catch (err) {
     const delivery = deliveryFromError(err);
     noteRelayFailure(delivery, template);
-    await logEmailAttempt({
+    const retry =
+      isRetryableTemplate(template) && isRetryableSendError(err)
+        ? message
+        : undefined;
+    const queued = await logEmailAttempt({
       ...attempt,
       status: "failed",
       error: err instanceof Error ? err.message : String(err),
       delivery,
+      retry,
     });
     // One line in the server log per failed send, on top of the Email Logs
     // row. Without it a relay outage was visible only to someone who thought
@@ -1205,8 +1240,42 @@ export async function sendEmail({
       smtpCode: delivery.smtpCode,
       smtpCommand: delivery.smtpCommand,
       errorCode: delivery.errorCode,
+      queuedForRetry: queued && retry !== undefined,
     });
+    // Queued to be sent again (lib/email/retry-worker.ts), so it is on its
+    // way and the caller is told so. A caller that releases a claim when this
+    // throws and tries again itself would otherwise send it a second time.
+    if (queued && retry) return;
     throw err;
+  }
+}
+
+/**
+ * Sends a message kept by a failed sendEmail, exactly as it was built, for
+ * lib/email/retry-worker.ts. Resolves the outcome rather than throwing, so the
+ * worker can write it to the row.
+ */
+export async function resendStoredMessage(
+  mail: StoredEmail,
+): Promise<
+  | { sent: true; delivery: EmailLogDelivery }
+  | { sent: false; error: unknown; delivery: EmailLogDelivery }
+> {
+  if (!transporter) {
+    return {
+      sent: false,
+      error: new Error("Email service not configured"),
+      delivery: {},
+    };
+  }
+  try {
+    const info: unknown = await transporter.sendMail(mail);
+    noteRelaySuccess();
+    return { sent: true, delivery: deliveryFromInfo(info) };
+  } catch (error) {
+    const delivery = deliveryFromError(error);
+    noteRelayFailure(delivery, undefined);
+    return { sent: false, error, delivery };
   }
 }
 

@@ -60,7 +60,27 @@ interface EmailLogEntry {
   redacted_preview: string | null;
   /** Which template produced it. NULL on rows from before it was recorded. */
   template: string | null;
+  /** Sends tried, the first one included. More than one means it was retried. */
+  attempts: number;
+  /** When the next retry of a failed send is due; NULL when none is pending. */
+  next_retry_at: string | null;
   created_at: string;
+}
+
+/**
+ * The retry state of a row, when it has one: a failure still being retried, a
+ * failure that ran out of retries, or a message that went on a later try.
+ */
+function retryNote(log: EmailLogEntry): string | null {
+  if (log.next_retry_at) {
+    return `Attempt ${log.attempts} failed. Retrying ${formatTimestamp(log.next_retry_at)}.`;
+  }
+  if (log.attempts > 1) {
+    return log.status === "sent"
+      ? `Sent on attempt ${log.attempts}.`
+      : `Gave up after ${log.attempts} attempts.`;
+  }
+  return null;
 }
 
 /**
@@ -641,6 +661,11 @@ export function EmailLogsManager() {
                           className="text-xs text-destructive mt-0.5 truncate"
                         >
                           {log.error_message}
+                        </p>
+                      )}
+                      {retryNote(log) && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {retryNote(log)}
                         </p>
                       )}
                     </div>

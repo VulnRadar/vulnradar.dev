@@ -25,6 +25,7 @@ const armed = vi.hoisted(() => ({
   schedulePeriodicGoogleRemovedNotice: vi.fn(),
   schedulePeriodicReferralPass: vi.fn(),
   schedulePeriodicTrialReminders: vi.fn(),
+  schedulePeriodicEmailRetries: vi.fn(),
 }));
 
 vi.mock("@/lib/config/constants", async (importOriginal) => ({
@@ -43,6 +44,7 @@ const stopped = vi.hoisted(() => ({
   stopPeriodicGoogleRemovedNotice: vi.fn(),
   stopPeriodicReferralPass: vi.fn(),
   stopPeriodicTrialReminders: vi.fn(),
+  stopPeriodicEmailRetries: vi.fn(),
 }));
 const performDatabaseCleanup = vi.hoisted(() => vi.fn());
 
@@ -123,6 +125,10 @@ vi.mock("@/lib/referrals/worker", () => ({
 vi.mock("@/lib/billing/trial-reminders", () => ({
   schedulePeriodicTrialReminders: armed.schedulePeriodicTrialReminders,
   stopPeriodicTrialReminders: stopped.stopPeriodicTrialReminders,
+}));
+vi.mock("@/lib/email/retry-worker", () => ({
+  schedulePeriodicEmailRetries: armed.schedulePeriodicEmailRetries,
+  stopPeriodicEmailRetries: stopped.stopPeriodicEmailRetries,
 }));
 vi.mock("@/lib/backup/scheduled-backup-worker", () => ({
   schedulePeriodicBackup: armed.schedulePeriodicBackup,

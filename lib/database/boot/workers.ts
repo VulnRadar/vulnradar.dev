@@ -177,6 +177,20 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
     );
   }
 
+  // Mail that failed on our side (relay down, timeout, 4xx), sent again on a
+  // backoff from its Email Logs row. See lib/email/retry-worker.ts.
+  try {
+    const { schedulePeriodicEmailRetries } =
+      await import("@/lib/email/retry-worker");
+    schedulePeriodicEmailRetries();
+    console.log(`[${appName}] Scheduled the email retry worker.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the email retry worker:`,
+      scheduleError,
+    );
+  }
+
   // Referral payouts, expiry and mail. Always armed, so turning
   // REFERRALS_ENABLED on takes effect on the next tick; each tick does nothing
   // while billing is off. See lib/referrals/worker.ts.
@@ -262,6 +276,8 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       (
         await import("@/lib/notifications/google-removed-notice")
       ).stopPeriodicGoogleRemovedNotice(),
+    async () =>
+      (await import("@/lib/email/retry-worker")).stopPeriodicEmailRetries(),
     async () =>
       (await import("@/lib/referrals/worker")).stopPeriodicReferralPass(),
     async () =>
