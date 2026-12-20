@@ -2532,7 +2532,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The scanner now reads every policy a response carries, including a second policy in the same header, a meta tag policy and a report-only policy, and reports 17 problems the existing CSP checks could not see: script-src open to hosting platforms and to hosts known to serve JSONP or AngularJS, a nonce policy with no base-uri while a nonced script loads by relative address, a password form with no form-action, and 'strict-dynamic' with no nonce or hash.
 - [ShieldAlert] **[ENGINE]** **CSP Mistakes That Make a Policy Do Nothing**
   New checks flag directives that are silently ignored: a repeated directive, keywords written without quotes, misspelled directive names, upgrade-insecure-requests or sandbox in a report-only policy, a report-only policy in a meta tag, a meta policy placed after a script, and script-src-elem or script-src-attr looser than the script-src beside them. Each finding names what was seen, and a policy that is done right stays quiet.
-- [Shield] **[ENGINE]** **15 New Header Checks**
+- [Shield] **[ENGINE]** **New Header Checks**
   The scanner now reads headers a browser silently drops or that cannot do their job: HSTS set to zero, sent twice with different settings or split by commas, a Referrer-Policy that holds no valid token or ends on a leaky one, invalid COOP, COEP and CORP values, and a COOP and COEP pair that cannot isolate the page.
 - [Server] **[ENGINE]** **Retired and Leaky Headers**
   New checks flag leftover Expect-CT and Public-Key-Pins headers, Origin-Agent-Cluster opt-outs, Clear-Site-Data entries without quotes, Server-Timing values that name private addresses, and Network Error Logging that sends successful requests to another site.
@@ -2544,7 +2544,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
   New checks read a library's own banner or markers instead of its file name, so React, Vue and Angular development builds, AngularJS 1.x, jQuery 1.x and 2.x, Bootstrap 3 and Moment.js are found even when the script is bundled or renamed.
 - [Search] **[ENGINE]** **Local Paths, Nuxt State and Debug Flags**
   The scanner now flags a developer's local path in a sourceURL or public path, a secret-named value in a Nuxt page state, a global debug flag set to true and a webpack development bundle.
-- [Lock] **[ENGINE]** **Seven New TLS Certificate Checks**
+- [Lock] **[ENGINE]** **New TLS Certificate Checks**
   Scans now flag a server certificate that is itself a CA, a certificate not valid for TLS servers, a weak key on an intermediate CA, internal host names or private addresses in the certificate, a chain from a development or staging CA, and an intermediate that expires before the server certificate. Each reads the handshake the scan already made and reports what the certificate says.
 - [Lock] **[ENGINE]** **Broken Cipher Primitives Named**
   When a server negotiates 3DES, RC4, DES, a NULL cipher, an export-grade key or an anonymous key exchange, the finding now says which one, rated medium for 3DES and high for the rest, and the older CBC finding for the same suite folds into it instead of showing beside it.

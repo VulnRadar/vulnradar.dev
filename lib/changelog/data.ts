@@ -7782,7 +7782,7 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: Shield,
-        label: "15 New Header Checks",
+        label: "New Header Checks",
         desc: "The scanner now reads headers a browser silently drops or that cannot do their job: HSTS set to zero, sent twice with different settings or split by commas, a Referrer-Policy that holds no valid token or ends on a leaky one, invalid COOP, COEP and CORP values, and a COOP and COEP pair that cannot isolate the page.",
         category: "engine",
       },
@@ -7818,7 +7818,7 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: Lock,
-        label: "Seven New TLS Certificate Checks",
+        label: "New TLS Certificate Checks",
         desc: "Scans now flag a server certificate that is itself a CA, a certificate not valid for TLS servers, a weak key on an intermediate CA, internal host names or private addresses in the certificate, a chain from a development or staging CA, and an intermediate that expires before the server certificate. Each reads the handshake the scan already made and reports what the certificate says.",
         category: "engine",
       },
