@@ -272,6 +272,22 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
       },
     ],
   },
+  "check-research": {
+    cards: [
+      { section: "status", body: "none" },
+      { section: "drafts", body: "rows", rows: 2 },
+      { section: "checks", body: "rows", rows: 2 },
+      { section: "proposals", body: "none" },
+      {
+        section: "advisories",
+        filterRows: 1,
+        body: "table",
+        rows: 5,
+        columns: [96, 72, 64, 64],
+      },
+      { section: "runs", body: "rows", rows: 3 },
+    ],
+  },
 };
 
 const DEFAULT_CARDS: CardShape[] = [{ section: "list", body: "table" }];

@@ -292,6 +292,12 @@ describe("every admin section reserves the shape it arrives in", () => {
   // Feedback's fourth card was missed exactly that way.
   const CHILD_PANEL_FILES: Record<string, string[]> = {
     "engine-feedback": ["components/admin/features/promoted-rules-panel.tsx"],
+    "check-research": [
+      "components/admin/features/check-research/status-section.tsx",
+      "components/admin/features/check-research/check-sections.tsx",
+      "components/admin/features/check-research/advisories-section.tsx",
+      "components/admin/features/check-research/runs-section.tsx",
+    ],
   };
 
   // A panel whose second card the placeholder never heard of grows by roughly

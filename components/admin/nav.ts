@@ -25,6 +25,7 @@ import {
   Bug,
   DatabaseBackup,
   DownloadCloud,
+  FlaskConical,
   Gauge,
   Gift,
   Globe,
@@ -73,6 +74,7 @@ export const VALID_TABS = [
   "billing-overview",
   "referrals",
   "api-key-versions",
+  "check-research",
 ] as const;
 
 export type AdminTabKey = (typeof VALID_TABS)[number];
@@ -318,6 +320,15 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Engine Feedback",
         icon: Gauge,
         permission: STAFF_PERMISSIONS.MANAGE_ENGINE_FEEDBACK,
+      },
+      {
+        // Its own grant: an enabled instance check changes what every scan
+        // on this server reports, the reason MANAGE_CHECK_OVERRIDES is kept
+        // from the ops role too.
+        key: "check-research",
+        label: "Check Research",
+        icon: FlaskConical,
+        permission: STAFF_PERMISSIONS.MANAGE_CHECK_RESEARCH,
       },
     ],
   },

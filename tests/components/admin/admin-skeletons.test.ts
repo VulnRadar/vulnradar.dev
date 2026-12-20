@@ -148,6 +148,12 @@ const LOADED: Partial<Record<AdminTabKey, string[]>> = {
     "components/admin/features/engine-feedback-manager.tsx",
     "components/admin/features/promoted-rules-panel.tsx",
   ],
+  "check-research": [
+    "components/admin/features/check-research/status-section.tsx",
+    "components/admin/features/check-research/check-sections.tsx",
+    "components/admin/features/check-research/advisories-section.tsx",
+    "components/admin/features/check-research/runs-section.tsx",
+  ],
 };
 
 describe("each skeleton names the regions the loaded panel carries", () => {

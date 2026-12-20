@@ -227,6 +227,11 @@ const EngineFeedbackManager = panel("engine-feedback", () =>
     default: m.EngineFeedbackManager,
   })),
 );
+const CheckResearchManager = panel("check-research", () =>
+  import("@/components/admin/features/check-research/check-research-manager").then(
+    (m) => ({ default: m.CheckResearchManager }),
+  ),
+);
 const QueueStatusManager = panel("queue-status", () =>
   import("@/components/admin/features/queue-status-manager").then((m) => ({
     default: m.QueueStatusManager,
@@ -2012,6 +2017,7 @@ function AdminContent() {
               {activeTab === "error-logs" && <ErrorLogsManager />}
               {activeTab === "email-logs" && <EmailLogsManager />}
               {activeTab === "engine-feedback" && <EngineFeedbackManager />}
+              {activeTab === "check-research" && <CheckResearchManager />}
               {activeTab === "billing-overview" && <BillingOverviewManager />}
               {activeTab === "referrals" && <ReferralsManager />}
               {activeTab === "api-key-versions" && <ApiKeyVersionsManager />}
