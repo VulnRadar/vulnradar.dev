@@ -170,6 +170,7 @@ describe("what the message checks read", () => {
     'window.addEventListener("message", e => { if (e.origin.endsWith(".example.test")) go(); })',
     'window.addEventListener("message", e => { if (/^https:\\/\\/a\\.example\\.test$/.test(e.origin)) go(); })',
     'window.addEventListener("message", e => { if (e.origin.indexOf("example.test") > -1 && e.origin === "https://example.test") go(); })',
+    'window.addEventListener("message", e => { if (e.origin.endsWith("https://example.test")) go(); })',
     'window.addEventListener("message", handler)',
   ])("stays quiet on a sound or unseen test: %s", (script) => {
     expect(weak(script)).toBeNull();

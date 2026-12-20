@@ -121,9 +121,10 @@ function weakOriginTest(l: Listener): WeakMatch | null {
   if (str && STRING_METHODS.test(str[1])) {
     const [text, method, , lit] = str;
     // An origin never ends in a slash and never has a path, so a literal that
-    // starts or ends with one can only fail closed.
+    // starts or ends with one can only fail closed. An endsWith of a whole
+    // origin (scheme included) cannot be extended on the left either.
     if (method === "startsWith" && lit.endsWith("/")) return null;
-    if (method === "endsWith" && /^[./]/.test(lit)) return null;
+    if (method === "endsWith" && /^(?:[./]|https?:\/\/)/.test(lit)) return null;
     const verb =
       method === "startsWith"
         ? "begins with"
