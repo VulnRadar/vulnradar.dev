@@ -59,5 +59,6 @@
   "errorUnavailable": "L'assistant n'est pas disponible pour le moment. Réessayez plus tard.",
   "errorNoAnswer": "Aucune réponse n'est arrivée. Renvoyez la question.",
   "errorCutOff": "La réponse a été coupée. Renvoyez la question pour obtenir la suite.",
+  "errorStopped": "La réponse s'est arrêtée trop tôt à cause d'une erreur et peut être incomplète. Renvoyez la question.",
   "errorNetwork": "Cela n'a pas atteint le modèle. Vérifiez votre connexion et renvoyez la question."
 }

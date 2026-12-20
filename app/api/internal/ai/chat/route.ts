@@ -3,6 +3,7 @@ import {
   RetryError,
   stepCountIs,
   streamText,
+  ToolChoiceViolationError,
   type ModelMessage,
   type TextStreamPart,
   type ToolSet,
@@ -490,14 +491,19 @@ export async function POST(req: Request) {
    * One attempt at the reply. With tools the model looks things up itself;
    * without them (an endpoint that refused tools) the old keyword retrieval
    * pastes the best matching excerpts in before the question instead.
+   * `lastStep` repeats the tool run's final, tool-free request on its own.
    */
-  function attempt(useTools: boolean, reasoning: boolean) {
-    const system = buildSystemPrompt(promptFacts, { tools: useTools });
-    const messages: ModelMessage[] = turns.map((t) => ({
-      role: t.role,
-      content: t.content,
-    }));
-    if (!useTools) {
+  function attempt(
+    useTools: boolean,
+    reasoning: boolean,
+    lastStep?: ModelMessage[],
+  ) {
+    const system = buildSystemPrompt(promptFacts, {
+      tools: useTools || !!lastStep,
+    });
+    const messages: ModelMessage[] =
+      lastStep ?? turns.map((t) => ({ role: t.role, content: t.content }));
+    if (!useTools && !lastStep) {
       // The last two questions, not one: "how do I fix that?" names nothing,
       // and the turn before it is what "that" was.
       const query = turns
@@ -547,7 +553,11 @@ export async function POST(req: Request) {
             prepareStep: runtime.prepareStep,
             toolCallConcurrency: TOOL_CALL_CONCURRENCY,
           }
-        : {}),
+        : // No tools are sent; "none" makes the SDK fail a call made anyway
+          // instead of ending the reply silently on it.
+          lastStep
+          ? { toolChoice: "none" as const }
+          : {}),
       maxOutputTokens: maxTokens,
       providerOptions: providerOptions as never,
       abortSignal: AbortSignal.any([abort.signal, own.signal]),
@@ -743,6 +753,37 @@ export async function POST(req: Request) {
           await drain();
         }
       }
+
+      // The last step went out with no tools and the provider called one
+      // anyway, which the SDK treats as a failed reply. Send that same
+      // tool-free request once more on its own, so the answer is still built
+      // from what the lookups returned. One call, no tools, counted below.
+      const lastStep = runtime.lastStepMessages;
+      if (
+        lastStep &&
+        ToolChoiceViolationError.isInstance(failure) &&
+        !abort.signal.aborted
+      ) {
+        console.error(
+          `[AI chat] ${host} (${modelId}) called a tool on the last step, which had none; asked once more for an answer in words`,
+        );
+        current.stop();
+        // The failed run never reaches its finish part, so it is estimated as
+        // its first request plus its last one, the size of the retry's.
+        const recovery = attempt(false, true, lastStep);
+        abandonedChars += inputChars + recovery.inputChars;
+        current = recovery;
+        inputChars = current.inputChars;
+        withTools = false;
+        failure = null;
+        finishReason = undefined;
+        const next = await prime(current.result.fullStream);
+        if (next.error) failure = next.error;
+        else {
+          ({ it, buffered } = next);
+          await drain();
+        }
+      }
       release();
 
       const clientGone = abort.signal.aborted;
@@ -757,7 +798,7 @@ export async function POST(req: Request) {
           type: "error",
           message:
             chars > 0
-              ? "The reply was cut off. Ask again to get the rest."
+              ? "The reply stopped early because of an error, so it may be incomplete. Ask again to retry."
               : userFacingError(failure),
         });
       } else if (chars === 0 && !clientGone) {
@@ -779,6 +820,7 @@ export async function POST(req: Request) {
           type: "error",
           message:
             "The reply hit its length limit. Ask for the rest if you need it.",
+          reason: "length",
         });
       }
       send({ type: "done" });

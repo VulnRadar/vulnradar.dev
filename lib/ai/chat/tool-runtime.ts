@@ -1,5 +1,6 @@
-import type { ToolSet } from "ai";
+import type { ModelMessage, ToolResultPart, ToolSet } from "ai";
 
+import { neutraliseFence } from "@/lib/ai/chat/untrusted";
 import { logError } from "@/lib/logging/log";
 
 /**
@@ -70,6 +71,67 @@ export function describeCall(name: string, input: unknown): string | undefined {
     : undefined;
 }
 
+const LAST_STEP_NOTE =
+  "[Server note: the lookups for this reply are used up. Answer the question now, in words, from the results above. If they do not cover it, say what is missing.]";
+
+function resultText(part: ToolResultPart): string {
+  const { output } = part;
+  // Account tools already hand the model a fenced envelope of their own.
+  if (output.type === "text") return output.value;
+  const body =
+    output.type === "error-text"
+      ? output.value
+      : "value" in output
+        ? JSON.stringify(output.value)
+        : output.type;
+  // The name of a call the SDK found invalid is whatever the model wrote.
+  const name = part.toolName.replace(/[^\w-]/g, "");
+  return `<tool_result tool="${name}" trust="data">${neutraliseFence(body ?? "null")}</tool_result>`;
+}
+
+/**
+ * The conversation with every tool call and result turned into plain text,
+ * for a request that offers no tools: Anthropic-style APIs refuse tool_use
+ * and tool_result blocks when no tools are defined. Results go in as the
+ * reader's side of the conversation, inside the same tool_result envelope the
+ * prompt already tells the model is data.
+ */
+export function answerOnlyMessages(messages: ModelMessage[]): ModelMessage[] {
+  const out: ModelMessage[] = [];
+  const push = (role: "user" | "assistant", text: string) => {
+    if (!text) return;
+    const prev = out[out.length - 1];
+    if (prev?.role === role && typeof prev.content === "string")
+      prev.content = `${prev.content}\n\n${text}`;
+    else out.push({ role, content: text });
+  };
+  for (const m of messages) {
+    if (m.role === "assistant")
+      push(
+        "assistant",
+        typeof m.content === "string"
+          ? m.content
+          : m.content
+              .map((p) => (p.type === "text" ? p.text : ""))
+              .join("")
+              .trim(),
+      );
+    else if (m.role === "tool")
+      push(
+        "user",
+        m.content
+          .map((p) => (p.type === "tool-result" ? resultText(p) : ""))
+          .filter(Boolean)
+          .join("\n\n"),
+      );
+    else if (m.role === "user" && typeof m.content === "string")
+      push("user", m.content);
+    else out.push(m);
+  }
+  push("user", LAST_STEP_NOTE);
+  return out;
+}
+
 const isNotFound = (result: unknown) =>
   !!result &&
   typeof result === "object" &&
@@ -82,6 +144,7 @@ export function createToolRuntime(maxSteps: number, limits = TOOL_LIMITS) {
   const perTool = new Map<string, number>();
   const audit: ToolAuditEntry[] = [];
   const recorded = new Set<string>();
+  let lastStepMessages: ModelMessage[] | null = null;
 
   // Keyed by call id, so a call the SDK timed out and the late return of its
   // execute cannot both leave an entry.
@@ -102,11 +165,31 @@ export function createToolRuntime(maxSteps: number, limits = TOOL_LIMITS) {
   return {
     audit,
 
-    /** For streamText: tracks the step, and takes the tools away on the
-     *  last one so the reply ends in words rather than another lookup. */
-    prepareStep({ stepNumber }: { stepNumber: number }) {
+    /** For streamText: tracks the step, and sends the last one with no tools
+     *  at all and the lookups so far as plain text, so the reply ends in
+     *  words. toolChoice "none" alone was ignored by some providers, and the
+     *  SDK then failed the whole reply. */
+    prepareStep({
+      stepNumber,
+      messages = [],
+    }: {
+      stepNumber: number;
+      messages?: ModelMessage[];
+    }) {
       step = stepNumber;
-      return stepNumber >= maxSteps - 1 ? { toolChoice: "none" as const } : {};
+      if (stepNumber < maxSteps - 1) return {};
+      lastStepMessages = answerOnlyMessages(messages);
+      return {
+        activeTools: [],
+        toolChoice: "none" as const,
+        messages: lastStepMessages,
+      };
+    },
+
+    /** What the last step was sent, for one text-only retry when a provider
+     *  answers it with a tool call anyway. Null until the last step runs. */
+    get lastStepMessages() {
+      return lastStepMessages;
     },
 
     wrap<T extends ToolSet>(tools: T): T {

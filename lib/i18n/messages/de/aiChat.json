@@ -59,5 +59,6 @@
   "errorUnavailable": "Der Assistent ist gerade nicht verfügbar. Versuche es später noch einmal.",
   "errorNoAnswer": "Es kam keine Antwort an. Sende die Frage noch einmal.",
   "errorCutOff": "Die Antwort wurde abgebrochen. Sende die Frage noch einmal, um den Rest zu bekommen.",
+  "errorStopped": "Die Antwort wurde wegen eines Fehlers vorzeitig beendet und ist vielleicht unvollständig. Sende die Frage noch einmal.",
   "errorNetwork": "Die Frage hat das Modell nicht erreicht. Prüfe deine Verbindung und sende sie noch einmal."
 }

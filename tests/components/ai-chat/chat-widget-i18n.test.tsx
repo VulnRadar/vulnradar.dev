@@ -6,7 +6,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { AI_BOT_NAME, APP_NAME } from "@/lib/config/client-constants";
-import { TOOL_ACTIVITY_LABELS } from "@/lib/ai/chat/stream-protocol";
+import {
+  TOOL_ACTIVITY_LABELS,
+  encodeChatEvent,
+  type ChatStreamEvent,
+} from "@/lib/ai/chat/stream-protocol";
 
 /**
  * The chat panel's own words come from the aiChat catalog, not from the
@@ -118,6 +122,38 @@ describe("the chat panel in German", () => {
     fireEvent.click(screen.getByRole("button", { name: c.clearConversation }));
     expect(screen.getByText(c.clearPrompt)).toBeTruthy();
     expect(screen.getByRole("button", { name: c.clearCancel })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["a reply that broke off", {}, "errorStopped", "errorCutOff"],
+    [
+      "a reply that hit its length limit",
+      { reason: "length" },
+      "errorCutOff",
+      "errorStopped",
+    ],
+  ] as const)("names %s honestly", async (_label, extra, shown, notShown) => {
+    h.me = { userId: 1 };
+    const body = (
+      [
+        { type: "text", text: "Starte das Docker-Image." },
+        { type: "error", message: "English text", ...extra },
+        { type: "done" },
+      ] as ChatStreamEvent[]
+    )
+      .map(encodeChatEvent)
+      .join("");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(body, { status: 200 }))),
+    );
+    mount("de");
+    const c = CATALOG.de.aiChat;
+    fireEvent.click(screen.getByText(c.starterRecent));
+    expect(await screen.findByText(c[shown])).toBeTruthy();
+    expect(screen.queryByText(c[notShown])).toBeNull();
+    expect(screen.queryByText(/English text/)).toBeNull();
     vi.unstubAllGlobals();
   });
 

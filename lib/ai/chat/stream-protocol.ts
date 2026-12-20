@@ -13,7 +13,9 @@
 export type ChatStreamEvent =
   | { type: "text"; text: string }
   | { type: "tool"; name: string }
-  | { type: "error"; message: string }
+  /** `reason: "length"` is a reply that hit its length limit; any other
+   *  error after the first word is a reply that broke off. */
+  | { type: "error"; message: string; reason?: "length" }
   | { type: "done" };
 
 export const CHAT_STREAM_CONTENT_TYPE = "application/x-ndjson; charset=utf-8";

@@ -59,5 +59,6 @@
   "errorUnavailable": "The assistant is not available right now. Try again later.",
   "errorNoAnswer": "No answer came back. Send it again.",
   "errorCutOff": "The reply was cut off. Send it again for the rest.",
+  "errorStopped": "The reply stopped early because of an error, so it may be incomplete. Send it again to retry.",
   "errorNetwork": "That did not reach the model. Check your connection and send it again."
 }

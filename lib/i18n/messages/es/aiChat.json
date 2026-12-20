@@ -59,5 +59,6 @@
   "errorUnavailable": "El asistente no está disponible ahora. Inténtalo más tarde.",
   "errorNoAnswer": "No llegó ninguna respuesta. Envíala de nuevo.",
   "errorCutOff": "La respuesta se cortó. Envíala de nuevo para ver el resto.",
+  "errorStopped": "La respuesta se detuvo antes de tiempo por un error y puede estar incompleta. Envíala de nuevo.",
   "errorNetwork": "No llegó al modelo. Revisa tu conexión y envíala de nuevo."
 }

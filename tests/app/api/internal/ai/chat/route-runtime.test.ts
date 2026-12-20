@@ -277,16 +277,104 @@ describe("chat runtime: steps", () => {
 
   it("makes the last step answer in words when the model keeps calling tools", async () => {
     script((req) =>
-      req.tool_choice === "none"
-        ? text("Here is what I found.")
-        : calls({ name: "get_check", args: { id: "hsts-missing" } }),
+      req.tools
+        ? calls({ name: "get_check", args: { id: "hsts-missing" } })
+        : text("Here is what I found."),
     );
     const evs = await events(await ask("tell me everything about hsts"));
     expect(fetchMock).toHaveBeenCalledTimes(5);
-    expect(sent(4).tool_choice).toBe("none");
-    for (const n of [0, 1, 2, 3]) expect(sent(n).tool_choice).not.toBe("none");
+    for (const n of [0, 1, 2, 3]) expect(toolNames(sent(n))).not.toEqual([]);
+    // No tools at all on the last step, and nothing in its history that an
+    // Anthropic-style API would refuse without them.
+    const last = sent(4);
+    expect(last.tools).toBeUndefined();
+    expect(last.tool_choice).toBeUndefined();
+    expect(last.messages.some((m) => m.role === "tool")).toBe(false);
+    expect(JSON.stringify(last.messages)).not.toContain("tool_calls");
+    expect(JSON.stringify(last.messages)).toContain(
+      '<tool_result tool=\\"get_check\\"',
+    );
     expect(answer(evs)).toBe("Here is what I found.");
     expect(evs.some((e) => e.type === "error")).toBe(false);
+  });
+
+  it("still answers from the lookups when the provider calls a tool on the last step anyway", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    script((_req, n) =>
+      n < 3
+        ? calls({ name: "search_knowledge", args: { query: "self host" } })
+        : n === 3
+          ? calls({
+              name: "read_knowledge",
+              args: { ref: "docs/Self-Hosting" },
+            })
+          : n === 4
+            ? // The last step offered no tools; this provider calls one anyway.
+              calls({ name: "read_knowledge", args: { ref: "docs/Other" } })
+            : text("Run the Docker image and set DATABASE_URL."),
+    );
+    const evs = await events(await ask("How do I self-host VulnRadar?"));
+    expect(answer(evs)).toBe("Run the Docker image and set DATABASE_URL.");
+    expect(evs.some((e) => e.type === "error")).toBe(false);
+
+    // One extra request, the same tool-free one, built from what was read.
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(sent(5).tools).toBeUndefined();
+    expect(sent(5).messages).toEqual(sent(4).messages);
+    expect(JSON.stringify(sent(5).messages)).toContain("read_knowledge");
+
+    // The stray call never ran, and the extra request is counted.
+    const event = recorded();
+    expect(event.error).toBeNull();
+    expect(event.usage.toolAudit?.map((a) => a.name)).toEqual([
+      "search_knowledge",
+      "search_knowledge",
+      "search_knowledge",
+      "read_knowledge",
+    ]);
+    const usage = event.usage as { totalTokens: number; estimated: boolean };
+    expect(usage.estimated).toBe(true);
+    expect(usage.totalTokens).toBeGreaterThan(
+      JSON.stringify(sent(5).messages).length / 4,
+    );
+    expect(errors).toHaveBeenCalledWith(
+      expect.stringContaining("called a tool on the last step"),
+    );
+  });
+
+  it("tries the tool-free last step only once", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    script((req, n) =>
+      n === 0 && req.tools
+        ? sse([
+            chunk({ role: "assistant", content: "Looking that up. " }),
+            chunk({
+              tool_calls: [
+                {
+                  index: 0,
+                  id: "call_x",
+                  type: "function",
+                  function: {
+                    name: "get_check",
+                    arguments: JSON.stringify({ id: "hsts-missing" }),
+                  },
+                },
+              ],
+            }),
+            chunk({}, "tool_calls"),
+          ])
+        : calls({ name: "get_check", args: { id: "hsts-missing" } }),
+    );
+    const evs = await events(await ask("tell me everything about hsts"));
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(answer(evs)).toBe("Looking that up. ");
+    expect(evs).toContainEqual(
+      expect.objectContaining({
+        type: "error",
+        message: expect.stringContaining("may be incomplete"),
+      }),
+    );
+    expect(evs.find((e) => e.type === "error")).not.toHaveProperty("reason");
   });
 });
 

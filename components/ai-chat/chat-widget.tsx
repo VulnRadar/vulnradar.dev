@@ -1289,6 +1289,7 @@ export function ChatWidget({
     const events = createChatEventDecoder();
     let text = "";
     let sawError = false;
+    let hitLength = false;
     const apply = (chunk: string, final = false) => {
       const batch = final ? events.flush() : events.feed(chunk);
       for (const event of batch) {
@@ -1310,6 +1311,7 @@ export function ChatWidget({
           }));
         } else if (event.type === "error") {
           sawError = true;
+          hitLength = event.reason === "length";
         }
       }
     };
@@ -1334,7 +1336,7 @@ export function ChatWidget({
     } else if (sawError) {
       updateMessage(aiMsgId, (m) => ({
         ...m,
-        content: `${m.content}\n\n_${t("errorCutOff")}_`,
+        content: `${m.content}\n\n_${t(hitLength ? "errorCutOff" : "errorStopped")}_`,
       }));
     }
     setMessages((prev) => {
