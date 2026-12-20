@@ -24,6 +24,7 @@ export const REPO_DIRS = {
     "brand",
     "browserbase",
     "changelog",
+    "check-research",
     "config",
     "database",
     "discord",

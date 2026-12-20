@@ -7846,6 +7846,48 @@ const CHANGELOG: Release[] = [
         desc: "The 4.0.0 release page now opens with a short summary of the changes you will notice, the breaking changes, and six steps for moving from API v3 to v4, with links to the pages where each change shows up and to the full migration guide. The changelog index points to it while 4.0.0 is the latest release.",
         category: "added",
       },
+      {
+        icon: FileSearch,
+        label: "Version Checks for Published Advisories",
+        desc: "A published advisory can now be a check: it names a product, its CVEs and the affected version ranges, and fires only when the software inventory proved that product at an exact version inside a range. A distro build, a partial or prerelease version, or a low-confidence match never fires, and a CVE another finding already reports is not reported twice.",
+        category: "engine",
+      },
+      {
+        icon: ShieldCheck,
+        label: "A Gate for Every Version Check",
+        desc: "Every version check is tested against cases generated from its own ranges: the first affected release, the release just before the fix, the fixed release, and look-alikes such as an Ubuntu build or another product at the same version. A check that repeats one already shipped, uses a version the comparator cannot read, or can never fire is refused.",
+        category: "engine",
+      },
+      {
+        icon: Database,
+        label: "Server-Added Version Checks Survive Updates",
+        desc: "Version checks a server adds for itself are stored in its database rather than shipped with the code, so an update, a rollback or a restore keeps them. Each one carries a definition version with upgraders, and a check written by a newer release never runs.",
+        category: "engine",
+      },
+      {
+        icon: RefreshCw,
+        label: "Duplicate Version Checks Turned Off on Start",
+        desc: "On every start the server compares its own version checks with the ones the running release ships. A copy the release now covers is turned off with a notice naming the built-in check, a copy that cannot be upgraded is set aside for review, and each change is recorded in the audit log.",
+        category: "selfhost",
+      },
+      {
+        icon: ScanSearch,
+        label: "Version Checks Run in Every Scan",
+        desc: "Single-page scans and crawls now run every built-in and server-added version check over the exact software versions they detect. These findings get the same known-exploited and exploit-likelihood labels as any other finding, and a CVE already reported is not reported twice.",
+        category: "engine",
+      },
+      {
+        icon: Globe,
+        label: "Advisory Readers for Check Research",
+        desc: "Check research can read advisories from CISA KEV, NVD (faster with the optional NVD_API_KEY) and OSV, which includes the GitHub advisory database. It asks only about products, never about a scanned site or a user, follows no redirects, and keeps going when one source is down or unreachable. Nothing starts a research run on its own yet.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Advisory Matching for Version Checks",
+        desc: "Each advisory is sorted by code into draft-ready, covered by a built-in check, below the threshold, unprovable or skipped. Severity comes from the CVSS score or the database rating, and a listing in CISA KEV raises it to at least high and puts it first. Ranges that cannot be compared exactly are never guessed.",
+        category: "engine",
+      },
     ],
   },
   {
