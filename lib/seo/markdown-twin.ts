@@ -14,6 +14,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { APP_URL } from "@/lib/config/client-constants";
 
 const TWIN =
   /^\/(?:docs(?:\/[a-z0-9-]+)*|checks\/[a-z0-9-]+|checks\/category\/[a-z0-9-]+|shared\/[A-Za-z0-9_-]+)$/;
@@ -71,6 +72,15 @@ export function markdownRewrite(
   return TWIN.test(pathname) && prefersMarkdown(accept)
     ? `/md${pathname}`
     : null;
+}
+
+/**
+ * The Link header that names the HTML page as the canonical copy of its
+ * twin, so a search engine folds /checks/x.md into /checks/x instead of
+ * indexing both.
+ */
+export function canonicalLink(pagePath: string): Record<string, string> {
+  return { Link: `<${APP_URL}${pagePath}>; rel="canonical"` };
 }
 
 /** A twin's response. The docs and check twins are build output, cached like /llms.txt. */

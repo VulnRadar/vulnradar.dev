@@ -29,6 +29,15 @@ describe("GET /checks/<id>.md", () => {
     expect(text).toContain(`- ${check.references[0]}`);
   });
 
+  it("names the HTML page as canonical, so search folds the twin into it", async () => {
+    const res = await getCheck(new Request("http://localhost"), {
+      params: Promise.resolve({ id: check.id }),
+    });
+    expect(res.headers.get("link")).toBe(
+      `<${APP_URL}/checks/${check.id}>; rel="canonical"`,
+    );
+  });
+
   it("404s an id that has no page", async () => {
     const res = await getCheck(new Request("http://localhost"), {
       params: Promise.resolve({ id: "no-such-check" }),

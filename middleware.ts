@@ -994,14 +994,20 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // A check page this release removed. 301, unlike the short links above:
   // the old URL is gone for good and search engines should move its standing
   // to the target. Own-origin target, so there is nothing to move later.
+  // A ".md" twin of a retired page follows it to the replacement's twin.
+  const checkTwin = pathname.endsWith(".md") ? ".md" : "";
+  const retiredId = pathname.slice(8, pathname.length - checkTwin.length);
   const retiredCheck = pathname.startsWith("/checks/")
-    ? Object.hasOwn(RETIRED_CHECK_REDIRECTS, pathname.slice(8))
-      ? RETIRED_CHECK_REDIRECTS[pathname.slice(8)]
+    ? Object.hasOwn(RETIRED_CHECK_REDIRECTS, retiredId)
+      ? RETIRED_CHECK_REDIRECTS[retiredId]
       : undefined
     : undefined;
   if (retiredCheck) {
     return finish(
-      NextResponse.redirect(new URL(retiredCheck, request.url), 301),
+      NextResponse.redirect(
+        new URL(`${retiredCheck}${checkTwin}`, request.url),
+        301,
+      ),
     );
   }
 
@@ -1120,6 +1126,17 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
         : passThrough();
       if (markdownAlternate(pathname)) {
         publicResponse.headers.append("Vary", "Accept");
+      }
+      // Reached by Accept on the page URL, the reply shares that URL with the
+      // HTML. Cloudflare ignores Vary: Accept, so a public cache could hand the
+      // Markdown to a browser. Only the explicit .md URL is publicly cacheable.
+      if (markdown && !pathname.endsWith(".md")) {
+        publicResponse.headers.set(
+          "Cache-Control",
+          markdown.startsWith("/md/shared/")
+            ? "private, no-store"
+            : "private, max-age=3600",
+        );
       }
       // A protected page bounces an anonymous visitor (and a crawler following
       // a footer link) to /login?redirect=<path>. Each of those is the login

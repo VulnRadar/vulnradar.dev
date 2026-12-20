@@ -319,6 +319,23 @@ describe("middleware: public path / auth redirects", () => {
       expect(vary("/pricing")).not.toContain("Accept");
     });
 
+    it("keeps a negotiated twin out of shared caches; only the .md URL is public", () => {
+      const cache = (path: string, accept?: string) =>
+        middleware(
+          makeRequest(path, accept ? { headers: { accept } } : {}),
+        ).headers.get("cache-control");
+      // Cloudflare ignores Vary: Accept, so the page URL's Markdown must not
+      // be stored where a browser could be handed it.
+      expect(cache("/docs/teams", "text/markdown")).toBe(
+        "private, max-age=3600",
+      );
+      expect(cache(`/shared/${"a".repeat(64)}`, "text/markdown")).toBe(
+        "private, no-store",
+      );
+      // The .md URL keeps the route's own public cache header.
+      expect(cache("/docs/teams.md")).toBeNull();
+    });
+
     it("keeps noindex and the security headers on a shared report's twin", () => {
       const res = middleware(makeRequest(`/shared/${"a".repeat(64)}.md`));
       expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
@@ -334,6 +351,11 @@ describe("middleware: public path / auth redirects", () => {
     );
     const live = middleware(makeRequest("/checks/clickjack-missing"));
     expect(live.headers.get("location")).toBeNull();
+    const twin = middleware(makeRequest("/checks/csp-frame-ancestors.md"));
+    expect(twin.status).toBe(301);
+    expect(twin.headers.get("location")).toBe(
+      "https://vulnradar.dev/checks/clickjack-missing.md",
+    );
     // An inherited property name is not a retired check.
     expect(
       middleware(makeRequest("/checks/constructor")).headers.get("location"),

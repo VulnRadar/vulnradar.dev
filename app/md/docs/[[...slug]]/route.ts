@@ -1,7 +1,11 @@
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { readKnowledgeFile } from "@/lib/ai/knowledge-files";
 import { APP_URL } from "@/lib/config/constants";
-import { markdownNotFound, markdownResponse } from "@/lib/seo/markdown-twin";
+import {
+  markdownNotFound,
+  canonicalLink,
+  markdownResponse,
+} from "@/lib/seo/markdown-twin";
 
 // Served at /docs/<page>.md (and /docs.md), rewritten here by middleware.ts.
 // The text is the page's section of lib/ai/docs-knowledge.md, which
@@ -36,5 +40,7 @@ export async function GET(
   const body = DOCS_PAGES.some((page) => page.href === href)
     ? docsMarkdown(href)
     : null;
-  return body ? markdownResponse(body) : markdownNotFound();
+  return body
+    ? markdownResponse(body, undefined, canonicalLink(href))
+    : markdownNotFound();
 }

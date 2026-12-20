@@ -6,7 +6,11 @@ import {
   getCheckById,
 } from "@/lib/seo/checks-content";
 import { mdFenced } from "@/lib/reports/md-escape";
-import { markdownNotFound, markdownResponse } from "@/lib/seo/markdown-twin";
+import {
+  markdownNotFound,
+  canonicalLink,
+  markdownResponse,
+} from "@/lib/seo/markdown-twin";
 
 // Served at /checks/<id>.md, rewritten here by middleware.ts. The same
 // loader and the same sections as app/checks/[id]/page.tsx.
@@ -78,5 +82,9 @@ export async function GET(
     for (const ref of check.references) lines.push(`- ${ref}`);
     lines.push("");
   }
-  return markdownResponse(lines.join("\n"));
+  return markdownResponse(
+    lines.join("\n"),
+    undefined,
+    canonicalLink(`/checks/${id}`),
+  );
 }

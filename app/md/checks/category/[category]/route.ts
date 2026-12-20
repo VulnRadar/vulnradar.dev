@@ -6,7 +6,11 @@ import {
   getChecksInCategory,
 } from "@/lib/seo/checks-content";
 import type { Category } from "@/lib/scanner/types";
-import { markdownNotFound, markdownResponse } from "@/lib/seo/markdown-twin";
+import {
+  markdownNotFound,
+  canonicalLink,
+  markdownResponse,
+} from "@/lib/seo/markdown-twin";
 
 // Served at /checks/category/<category>.md, rewritten here by middleware.ts,
 // from the loaders app/checks/category/[category]/page.tsx uses.
@@ -43,5 +47,9 @@ export async function GET(
     ),
     "",
   ];
-  return markdownResponse(lines.join("\n"));
+  return markdownResponse(
+    lines.join("\n"),
+    undefined,
+    canonicalLink(`/checks/category/${category}`),
+  );
 }
