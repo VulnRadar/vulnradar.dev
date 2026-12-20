@@ -205,6 +205,10 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // finding.
   "osv-vulnerable-library": "vulnerable-library",
 
+  // A Git repository served from the web root, proven by /.git/HEAD answering
+  // with a ref or by /.git/index answering with the DIRC index.
+  "async-git-head-file-exposed": "git-metadata-exposed",
+
   // Subdomain takeover of the scanned host. The body fingerprint reads the
   // service's unclaimed text alone and the two dangling-CNAME checks read DNS
   // alone; the takeover-proof pack needs both, and its checks declare this

@@ -937,6 +937,7 @@ export const pack: CheckPack = {
     },
     {
       id: "exposed-git-index",
+      dedupeGroup: "git-metadata-exposed",
       title: "Git Index File Exposed (.git/index)",
       shortTitle: "Git .git/index Exposed",
       category: "information-disclosure",
