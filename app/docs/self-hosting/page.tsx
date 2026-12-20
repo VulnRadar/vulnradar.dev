@@ -96,6 +96,12 @@ const EGRESS_EVERY_SCAN: EgressRow[] = [
     blocked:
       "The check for publicly listable storage buckets gets no answer for that scan.",
   },
+  {
+    host: "*.firebaseio.com, *.firebasedatabase.app, firebasestorage.googleapis.com, *.digitaloceanspaces.com, *.wasabisys.com, *.backblazeb2.com, *.linodeobjects.com, *.vultrobjects.com, *.scw.cloud",
+    sent: "An anonymous GET of a storage bucket or Firebase database the scanned page itself names, to see whether it is open or no longer exists. At most 5 per scan across these hosts and the S3 and Google Cloud Storage hosts above, and each request stays on the host the page named.",
+    blocked:
+      "The checks for open Firebase databases, buckets anyone can list on these providers and pages loading code from a deleted bucket get no answer for that scan.",
+  },
 ];
 
 const EGRESS_SUBDOMAIN_SOURCES: { host: string; what: string }[] = [

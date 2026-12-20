@@ -469,6 +469,15 @@ describe("the self-hosting page names every host the server fetches", () => {
     expect(hostsCalled.has("www.gravatar.com")).toBe(true);
   });
 
+  // The check packs' storage checks build their URLs from the scanned page,
+  // so no literal above names those hosts; each check declares them instead.
+  it("lists every storage host a check pack may fetch", async () => {
+    const { packReferenced } = await import("@/lib/scanner/packs");
+    const hosts = [...new Set(packReferenced.flatMap((c) => c.hosts))];
+    expect(hosts.length).toBeGreaterThan(5);
+    expect(hosts.filter((host) => !page.includes(host))).toEqual([]);
+  });
+
   it("lists each one in the Network egress section", () => {
     const missing = [...hostsCalled.entries()]
       .filter(([host]) => !page.includes(host))
