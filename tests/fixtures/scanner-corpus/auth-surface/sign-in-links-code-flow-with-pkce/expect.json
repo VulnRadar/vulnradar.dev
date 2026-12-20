@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "The same sign-in page done correctly: code flow with S256 and state, an ID-token-only link with a nonce, a loopback redirect for a native app (RFC 8252), and a docs link that merely has a response_type word.",
+  "mustFire": [],
+  "mustNotFire": [
+    "auth-oauth-link-implicit-flow",
+    "auth-oauth-link-redirect-uri-cleartext",
+    "auth-oauth-link-pkce-plain",
+    "auth-oauth-link-client-secret"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "Four sign-in links, each with one weak setting: the implicit flow, an http redirect_uri, PKCE plain, and a client_secret in the address. The secret is a fake string.",
+  "mustFire": [
+    "auth-oauth-link-implicit-flow",
+    "auth-oauth-link-redirect-uri-cleartext",
+    "auth-oauth-link-pkce-plain",
+    "auth-oauth-link-client-secret"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,28 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "kid": "signing-2026-01",
+      "use": "sig",
+      "alg": "RS256",
+      "n": "lEZr6AHDRsphAA2UsawEVBJgRb9Buk571RCap2P-fp5kA-MB8ptaKjCLp23PMADKYNePTPvkyYKNza9iGbzpTpfFeL46Zr0HnSWTKZDx4O7mXGZmgcs3mayAOuNJUu6s5Xukzja88CLaRNg82fVqSSftTs8om6s9UawvWSXBkOnGHH3soyLBQ6AwJ1NhWUoYySImsaf0ypf_v7eBBTap3MVQCn4YAikCSsT6CZ0VOhQjOOfcaxhjQJTGeVjpDEO2_bAh016-wjL8ju3rToCZ8eYcehNcH50demPcxzr00V1RpPUfcdEBWppHVhbmfsWlrcgjqsSGWs45K10I_-dPKw",
+      "e": "AQAB"
+    },
+    {
+      "kty": "EC",
+      "kid": "signing-ec",
+      "use": "sig",
+      "alg": "ES256",
+      "crv": "P-256",
+      "x": "qr4oF7eXaqMEqcEB-3E0cBYCsVS1yLaJlY-X5mzGM3c",
+      "y": "aJFH-ObAPGb7wVc2HpuUGmh3HCmDAHRQGDddrXOxxMM"
+    },
+    {
+      "kty": "RSA",
+      "kid": "doc-sample",
+      "use": "enc",
+      "n": "AQAB",
+      "e": "AQAB"
+    }
+  ]
+}

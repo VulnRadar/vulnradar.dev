@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "A development server whose addresses are all loopback, with PKCE S256 beside plain. It lists none, which is a true finding here at medium because only the code flow is offered; the other checks stay quiet.",
+  "mustFire": ["auth-oidc-discovery-alg-none"],
+  "mustNotFire": [
+    "auth-oidc-discovery-cleartext-endpoint",
+    "auth-oidc-discovery-pkce-plain-only",
+    "auth-oidc-discovery-implicit-grant",
+    "auth-oidc-discovery-password-grant"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://accounts.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"error\":\"not found\"}"
+}

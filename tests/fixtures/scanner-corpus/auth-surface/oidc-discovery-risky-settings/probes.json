@@ -1,0 +1,4 @@
+{
+  "/.well-known/openid-configuration": "discovery.json",
+  "*": "not-found.json"
+}

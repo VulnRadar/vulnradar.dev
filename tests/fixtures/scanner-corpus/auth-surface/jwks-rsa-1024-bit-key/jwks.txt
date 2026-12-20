@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "kid": "legacy-1024",
+      "use": "sig",
+      "alg": "RS256",
+      "n": "zgzWe8r5Zen3Kv_M-A47voDGYCqtRJYR00Hoxi2MV-uipR5pDW_J-y6lAS1BWy6aWvsRig-sSd2pPJp04NzWpFvK85ERBZfmxd6vPkU0wdqJYVzGqrccpGxqaYfljVAvElXOWvXfgmxSDdHh7srts4WSyKYWcwX1xEfpBH1VlZ8",
+      "e": "AQAB"
+    }
+  ]
+}

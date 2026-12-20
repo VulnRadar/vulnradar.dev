@@ -1,0 +1,10 @@
+{
+  "keys": [
+    {
+      "kty": "oct",
+      "kid": "hmac-1",
+      "alg": "HS256",
+      "k": "ZmFrZS1vY3Qtay3PYM81945Fp-1eecSwGaTeAS4C5fjr"
+    }
+  ]
+}

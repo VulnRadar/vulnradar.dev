@@ -1,0 +1,4 @@
+{
+  "/jwks.json": "jwks.json",
+  "*": "not-found.json"
+}

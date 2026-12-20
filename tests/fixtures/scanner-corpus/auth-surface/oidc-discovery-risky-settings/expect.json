@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "note": "A discovery document that advertises the none algorithm, the implicit and password grants, only the plain PKCE method, and plain http addresses.",
+  "mustFire": [
+    "auth-oidc-discovery-alg-none",
+    "auth-oidc-discovery-implicit-grant",
+    "auth-oidc-discovery-cleartext-endpoint",
+    "auth-oidc-discovery-password-grant",
+    "auth-oidc-discovery-pkce-plain-only"
+  ],
+  "mustNotFire": []
+}

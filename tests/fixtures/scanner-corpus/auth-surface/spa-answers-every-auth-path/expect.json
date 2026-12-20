@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "A single-page app answers the key set and discovery paths with its index page, as it does for any random path.",
+  "mustFire": [],
+  "mustNotFire": [
+    "auth-jwks-private-key-published",
+    "auth-jwks-rsa-key-too-short",
+    "auth-oidc-discovery-alg-none",
+    "auth-oidc-discovery-implicit-grant",
+    "auth-oidc-discovery-cleartext-endpoint",
+    "auth-oidc-discovery-password-grant",
+    "auth-oidc-discovery-pkce-plain-only"
+  ]
+}

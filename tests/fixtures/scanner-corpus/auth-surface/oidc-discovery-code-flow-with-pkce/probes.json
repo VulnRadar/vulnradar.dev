@@ -1,0 +1,5 @@
+{
+  "/.well-known/openid-configuration": "discovery.json",
+  "/.well-known/oauth-authorization-server": "discovery.json",
+  "*": "not-found.json"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A key set that lists an oct key with its k member: the shared HMAC secret itself. The value is a fake string.",
+  "mustFire": ["auth-jwks-private-key-published"],
+  "mustNotFire": []
+}

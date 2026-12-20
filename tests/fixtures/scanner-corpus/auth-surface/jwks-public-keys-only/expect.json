@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The key set a correct server serves: a 2048-bit RSA key and a P-256 key with public members only, and a sample key whose modulus is too short to be a real key.",
+  "mustFire": [],
+  "mustNotFire": [
+    "auth-jwks-private-key-published",
+    "auth-jwks-rsa-key-too-short"
+  ]
+}

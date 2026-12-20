@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OAuth 2.0 tutorial: the implicit flow</title>
+  </head>
+  <body>
+    <h1>The implicit flow, and why not to use it</h1>
+    <p>Older guides send the browser to a link like this one:</p>
+    <p>
+      <a
+        href="https://auth.example.test/authorize?response_type=token&amp;client_id=YOUR_CLIENT_ID&amp;redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcb&amp;state=STATE"
+        >Example request (do not copy)</a
+      >
+    </p>
+    <p>
+      <a
+        href="https://auth.example.test/authorize?response_type=code&amp;client_id={client_id}&amp;client_secret=YOUR_CLIENT_SECRET&amp;code_challenge=CHALLENGE&amp;code_challenge_method=plain&amp;redirect_uri=http%3A%2F%2Fexample.test%2Fcb"
+        >Template</a
+      >
+    </p>
+    <pre><code>GET https://auth.example.test/authorize?response_type=token&amp;client_id=abc123&amp;redirect_uri=http://app.example.test/cb</code></pre>
+    <p>
+      The token comes back in the fragment, which is why current guidance moves
+      to the code flow.
+    </p>
+  </body>
+</html>

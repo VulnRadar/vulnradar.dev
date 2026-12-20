@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A key set with a 1024-bit RSA public key. The modulus is random bytes, not a real key.",
+  "mustFire": ["auth-jwks-rsa-key-too-short"],
+  "mustNotFire": ["auth-jwks-private-key-published"]
+}

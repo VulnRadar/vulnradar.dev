@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "A current server: authorization code only, S256 PKCE, https everywhere, signed ID tokens.",
+  "mustFire": [],
+  "mustNotFire": [
+    "auth-jwks-private-key-published",
+    "auth-jwks-rsa-key-too-short",
+    "auth-oidc-discovery-alg-none",
+    "auth-oidc-discovery-implicit-grant",
+    "auth-oidc-discovery-cleartext-endpoint",
+    "auth-oidc-discovery-password-grant",
+    "auth-oidc-discovery-pkce-plain-only"
+  ]
+}

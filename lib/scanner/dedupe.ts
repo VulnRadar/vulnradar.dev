@@ -229,6 +229,14 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // pack probes.
   "api-soap-wsdl-publicly-accessible": "wsdl-document",
 
+  // OIDC discovery and OAuth sign-in links. The legacy checks read the URL the
+  // scan was pointed at; the auth-surface pack reads the same condition in the
+  // document at its registered path and in every sign-in link on the page.
+  "api-oidc-discovery-alg-none-supported": "oidc-discovery-alg-none",
+  "api-oidc-discovery-implicit-flow-supported": "oidc-discovery-implicit-grant",
+  "api-oauth-implicit-flow-response-type-token": "oauth-implicit-flow-request",
+  "api-oauth-authorize-redirect-uri-insecure": "oauth-redirect-uri-cleartext",
+
   // A Vite dev server on a live site: the page references /@vite/client, or
   // the admin-devtools probe fetched /@vite/client and got the client itself.
   "vite-client-exposed": "vite-dev-server",

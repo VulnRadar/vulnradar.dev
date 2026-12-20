@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "A tutorial whose links are templates (YOUR_CLIENT_ID, a {client_id} field, YOUR_CLIENT_SECRET) and whose real-looking request sits in a code block, not in a link.",
+  "mustFire": [],
+  "mustNotFire": [
+    "auth-oauth-link-implicit-flow",
+    "auth-oauth-link-redirect-uri-cleartext",
+    "auth-oauth-link-pkce-plain",
+    "auth-oauth-link-client-secret"
+  ]
+}

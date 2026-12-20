@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sign in</title>
+  </head>
+  <body>
+    <h1>Sign in to Example</h1>
+    <ul>
+      <li>
+        <a
+          href="https://auth.example.test/oauth2/authorize?response_type=token&amp;client_id=web-app-7f3a&amp;redirect_uri=https%3A%2F%2Fapp.example.test%2Fcb&amp;state=k29dj2&amp;scope=profile"
+          >Continue with Example ID</a
+        >
+      </li>
+      <li>
+        <a
+          href="https://auth.example.test/authorize?response_type=code&amp;client_id=web-app-7f3a&amp;redirect_uri=http%3A%2F%2Fapp.example.test%2Fcb&amp;state=k29dj3&amp;code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&amp;code_challenge_method=S256"
+          >Continue over http</a
+        >
+      </li>
+      <li>
+        <a
+          href="https://auth.example.test/authorize?response_type=code&amp;client_id=web-app-7f3a&amp;redirect_uri=https%3A%2F%2Fapp.example.test%2Fcb&amp;state=k29dj4&amp;code_challenge=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk&amp;code_challenge_method=plain"
+          >Continue (plain)</a
+        >
+      </li>
+      <li>
+        <a
+          href="https://auth.example.test/authorize?response_type=code&amp;client_id=legacy-app-1b2c&amp;client_secret=ZmFrZS1jbGllbnQtc2VjcmV0LXgEd5wmwTDd&amp;redirect_uri=https%3A%2F%2Fapp.example.test%2Fcb&amp;state=k29dj5"
+          >Legacy sign in</a
+        >
+      </li>
+    </ul>
+  </body>
+</html>

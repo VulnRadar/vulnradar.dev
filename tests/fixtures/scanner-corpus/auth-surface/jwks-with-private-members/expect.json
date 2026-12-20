@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A key set that was exported with its private half: the RSA key carries d, p, q, dp, dq and qi. Every value is a fake string, not key material.",
+  "mustFire": ["auth-jwks-private-key-published"],
+  "mustNotFire": []
+}
