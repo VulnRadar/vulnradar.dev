@@ -88,7 +88,7 @@ const CSS = `
 .vr-ge-digest{width:100%;margin-top:0.5rem;border:1px solid var(--ge-border,${PALETTE.darkBorder});border-radius:0.5rem;background:var(--ge-surface,${PALETTE.darkSurface});overflow:hidden;text-align:left}
 .vr-ge-digest-head{display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0.75rem;border-bottom:1px solid var(--ge-border,${PALETTE.darkBorder})}
 .vr-ge-digest-label{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem;color:var(--ge-muted,${PALETTE.darkMuted})}
-.vr-ge-digest-value{margin:0;padding:0.625rem 0.75rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem;word-break:break-all}
+.vr-ge-digest-value{margin:0;padding:0.625rem 0.75rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem;word-break:wrap-anywhere}
 .vr-ge-actions{display:flex;gap:0.75rem;width:100%}
 @media (max-width:640px){.vr-ge-actions{flex-direction:column}}
 .vr-ge-btn{flex:1;min-width:0;min-height:2.75rem;padding:0.625rem 1rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.5rem;text-decoration:none;font-family:inherit}

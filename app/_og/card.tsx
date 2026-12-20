@@ -416,7 +416,7 @@ export function OgReportCard({
               fontFamily: MONO,
               lineHeight: 1.05,
               letterSpacing: -3,
-              wordBreak: "break-all",
+              wordBreak: "wrap-anywhere",
             }}
           >
             {name}
@@ -599,7 +599,7 @@ export function OgMessageCard({
             fontFamily: mono ? MONO : SANS,
             lineHeight: 1.06,
             letterSpacing: mono ? -3 : -2.4,
-            ...(mono ? { wordBreak: "break-all" as const } : {}),
+            ...(mono ? { wordBreak: "wrap-anywhere" as const } : {}),
           }}
         >
           <span style={accent ? { marginRight: 20 } : undefined}>

@@ -37,7 +37,7 @@ function Person({ person }: { person: ReferralPerson }) {
   return (
     <AdminLink
       href={href}
-      className="-my-1 inline-block break-all rounded-sm py-1 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="-my-1 inline-block wrap-anywhere rounded-sm py-1 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       {label}
     </AdminLink>

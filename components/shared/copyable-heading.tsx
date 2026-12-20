@@ -54,7 +54,7 @@ export function CopyableHeading({
         >
           {/* pr-[0.1em]: truncate clips at the box edge, and with tight tracking a
               last glyph that leans right (the "/" of a URL) lost its top. */}
-          <span className="break-all pr-[0.1em] text-xl font-semibold sm:truncate tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">
+          <span className="wrap-anywhere pr-[0.1em] text-xl font-semibold sm:truncate tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">
             {display ?? value}
           </span>
           <span className="sr-only">{t("copyHeadingSuffix", { noun })}</span>

@@ -659,7 +659,7 @@ function SubdomainRow({
       />
       <span
         title={sub.subdomain}
-        className="min-w-0 break-all text-[11px] sm:truncate sm:text-xs font-mono text-foreground"
+        className="min-w-0 wrap-anywhere text-[11px] sm:truncate sm:text-xs font-mono text-foreground"
       >
         {sub.subdomain}
       </span>
@@ -750,7 +750,7 @@ function UnreachableSection({
               className="flex items-center gap-2 px-2 py-1 rounded-md"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
-              <span className="min-w-0 break-all text-[11px] font-mono text-muted-foreground sm:truncate">
+              <span className="min-w-0 wrap-anywhere text-[11px] font-mono text-muted-foreground sm:truncate">
                 {sub.subdomain}
               </span>
               <div className="flex items-center gap-1 shrink-0">

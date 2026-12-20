@@ -132,7 +132,7 @@ export function CrawlPagesInfo({
                     />
                     <span
                       title={page.url}
-                      className="min-w-0 flex-1 break-all font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
+                      className="min-w-0 flex-1 wrap-anywhere font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
                     >
                       {getPath(page.url)}
                     </span>
@@ -215,7 +215,7 @@ export function CrawlPagesInfo({
                         <div className="flex items-baseline gap-3">
                           <span
                             title={page.url}
-                            className="min-w-0 flex-1 break-all font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
+                            className="min-w-0 flex-1 wrap-anywhere font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
                           >
                             {getPath(page.url)}
                           </span>

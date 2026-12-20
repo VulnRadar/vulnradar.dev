@@ -315,7 +315,7 @@ export default function APIDocsPage() {
           <div className="flex min-w-0 items-baseline gap-1.5">
             <dt>Base URL</dt>
             <dd>
-              <InlineCode className="break-all text-foreground">
+              <InlineCode className="wrap-anywhere text-foreground">
                 {BASE}
               </InlineCode>
             </dd>

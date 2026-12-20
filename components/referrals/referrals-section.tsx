@@ -126,7 +126,7 @@ function LinkPanel({ data }: { data: ReferralData }) {
       <SettingRow
         title={t("link.linkRow")}
         description={
-          <span className="block break-all font-mono text-[13px] text-foreground">
+          <span className="block wrap-anywhere font-mono text-[13px] text-foreground">
             {link}
           </span>
         }

@@ -542,7 +542,7 @@ export function ScheduleEditDialog({
               />
             </div>
           ) : (
-            <p className="break-all font-mono text-sm text-foreground">
+            <p className="wrap-anywhere font-mono text-sm text-foreground">
               {schedule.url}
             </p>
           )}

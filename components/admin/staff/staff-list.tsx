@@ -693,8 +693,8 @@ export function StaffList({
                     <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
                       User ID
                     </p>
-                    {/* break-all: an id is one unbreakable token. */}
-                    <p className="text-sm font-mono break-all">
+                    {/* wrap-anywhere: an id is one unbreakable token. */}
+                    <p className="text-sm font-mono wrap-anywhere">
                       {selectedAdmin.id}
                     </p>
                   </div>
@@ -755,9 +755,9 @@ export function StaffList({
                       <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
                         Last IP
                       </p>
-                      {/* break-all: a full IPv6 is 39 mono characters, wider
+                      {/* wrap-anywhere: a full IPv6 is 39 mono characters, wider
                           than this grid cell on a phone. */}
-                      <p className="text-sm font-mono break-all">
+                      <p className="text-sm font-mono wrap-anywhere">
                         {selectedAdmin.last_ip}
                       </p>
                     </div>

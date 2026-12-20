@@ -385,7 +385,7 @@ function ReferralListRow({
           {formatDate(row.createdAt)}
         </span>
       </span>
-      <span className="min-w-0 break-all text-xs text-muted-foreground">
+      <span className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
         {personLabel(row.referrer)} referred {personLabel(row.referee)}
         {reason ? `. ${reason}` : ""}
       </span>

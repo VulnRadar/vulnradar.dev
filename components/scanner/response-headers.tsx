@@ -140,10 +140,10 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
                       isSecurity && "bg-[hsl(var(--success))]/5",
                     )}
                   >
-                    <dt className="break-all font-mono text-xs font-semibold text-foreground sm:text-right">
+                    <dt className="wrap-anywhere font-mono text-xs font-semibold text-foreground sm:text-right">
                       {key}
                     </dt>
-                    <dd className="break-all font-mono text-xs text-muted-foreground">
+                    <dd className="wrap-anywhere font-mono text-xs text-muted-foreground">
                       {value}
                     </dd>
                   </div>

@@ -262,7 +262,7 @@ export function LoginForm({
           {t.rich("resentTo", {
             email: resentTo,
             strong: (chunks) => (
-              <span className="font-medium break-all">{chunks}</span>
+              <span className="font-medium wrap-anywhere">{chunks}</span>
             ),
           })}
         </AuthAlert>

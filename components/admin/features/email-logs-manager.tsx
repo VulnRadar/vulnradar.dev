@@ -819,7 +819,7 @@ export function EmailLogsManager() {
                     </span>
                   </MetaField>
                   <MetaField label="Message-ID">
-                    <span className="font-mono text-sm break-all">
+                    <span className="font-mono text-sm wrap-anywhere">
                       {recorded(detail?.message_id)}
                     </span>
                   </MetaField>

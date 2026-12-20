@@ -591,7 +591,7 @@ export function ProfileGeneralTab({
               </span>
             }
             description={
-              <span className="block break-all font-mono text-[13.5px] font-semibold text-foreground">
+              <span className="block wrap-anywhere font-mono text-[13.5px] font-semibold text-foreground">
                 {user?.email}
               </span>
             }

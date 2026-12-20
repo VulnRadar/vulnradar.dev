@@ -272,7 +272,7 @@ function Facts({ scan }: { scan: AdminScanDetail }) {
       </h2>
       <dl className="mt-1 divide-y divide-border/50">
         <Fact label="Target">
-          <span className="font-mono text-xs break-all">{scan.url}</span>
+          <span className="font-mono text-xs wrap-anywhere">{scan.url}</span>
         </Fact>
         <Fact label="Owner">
           {scan.user.email ? (
@@ -286,7 +286,7 @@ function Facts({ scan }: { scan: AdminScanDetail }) {
             <span className="font-mono text-xs">user #{scan.user.id}</span>
           )}
           {scan.user.email && scan.user.name && (
-            <span className="block break-all font-mono text-xs text-muted-foreground">
+            <span className="block wrap-anywhere font-mono text-xs text-muted-foreground">
               {scan.user.email}
             </span>
           )}
@@ -319,7 +319,7 @@ function Facts({ scan }: { scan: AdminScanDetail }) {
         <Fact label="Ids">
           <span className="block font-mono text-xs">#{scan.id}</span>
           {scan.publicId && (
-            <span className="block break-all font-mono text-xs text-muted-foreground">
+            <span className="block wrap-anywhere font-mono text-xs text-muted-foreground">
               {scan.publicId}
             </span>
           )}

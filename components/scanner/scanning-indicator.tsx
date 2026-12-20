@@ -381,7 +381,7 @@ export function ScanningIndicator({
               ? t.rich("siScanningHost", {
                   host,
                   h: (chunks) => (
-                    <span className="break-all font-mono">{chunks}</span>
+                    <span className="wrap-anywhere font-mono">{chunks}</span>
                   ),
                 })
               : t("siScanningTarget")}

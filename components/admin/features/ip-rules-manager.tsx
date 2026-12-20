@@ -436,7 +436,7 @@ export function IPRulesManager() {
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
               {selectedRule.value_type === "ip" ? "IP Address" : "URL / Domain"}
             </p>
-            <p className="text-sm font-mono text-foreground break-all">
+            <p className="text-sm font-mono text-foreground wrap-anywhere">
               {selectedRule.ip_address}
             </p>
           </div>

@@ -360,7 +360,7 @@ export function BackupManager() {
 
           {job && job.log.length > 0 && (jobRunning || showOutcome) && (
             <ScrollArea className="h-32 rounded-lg border border-border/40 bg-muted/20">
-              <pre className="p-3 text-xs font-mono whitespace-pre-wrap break-all text-muted-foreground">
+              <pre className="p-3 text-xs font-mono whitespace-pre-wrap wrap-anywhere text-muted-foreground">
                 {job.log.join("\n")}
               </pre>
             </ScrollArea>

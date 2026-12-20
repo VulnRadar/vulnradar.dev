@@ -265,7 +265,7 @@
 
      This is a floor, not a licence: it hides a sliver, it does not fix a
      layout that is genuinely too wide. A long unbroken URL still needs
-     `min-w-0` and `break-all` at the component. */
+     `min-w-0` and `wrap-anywhere` at the component. */
   html,
   body {
     overflow-x: clip;

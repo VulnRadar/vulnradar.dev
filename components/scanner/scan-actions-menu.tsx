@@ -1629,7 +1629,7 @@ export function ScanActionsMenu({
                   href={safeHref(githubResult.url)}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-primary hover:underline break-all"
+                  className="text-primary hover:underline wrap-anywhere"
                 >
                   {githubResult.url}
                 </a>

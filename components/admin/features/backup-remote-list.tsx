@@ -165,7 +165,7 @@ export function BackupRemoteList({
               replaces anything.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <code className="break-all rounded-md border border-border bg-background px-2 py-1 font-mono text-xs text-foreground">
+              <code className="wrap-anywhere rounded-md border border-border bg-background px-2 py-1 font-mono text-xs text-foreground">
                 {fetched}
               </code>
               <Button

@@ -580,7 +580,7 @@ export function emailFallbackLink(
 ): string {
   return `
     <p class="${C.faint}" style="margin:0 0 4px 0;font-family:${SANS_STACK};font-size:12.5px;color:${PALETTE.textFaint};line-height:1.6;">${label}</p>
-    <p class="${C.body}" style="margin:0 0 18px 0;font-family:${MONO_STACK};font-size:12px;color:${PALETTE.textMuted};word-break:break-all;line-height:1.6;">${escapeHtml(url)}</p>`;
+    <p class="${C.body}" style="margin:0 0 18px 0;font-family:${MONO_STACK};font-size:12px;color:${PALETTE.textMuted};overflow-wrap:anywhere;word-break:break-word;line-height:1.6;">${escapeHtml(url)}</p>`;
 }
 
 /**
@@ -659,7 +659,7 @@ export function emailDetailPanel(rows: EmailDetailRow[]): string {
       const a = rowAccent(r.accent);
       const rule = rowRule(i);
       const hint = r.hint
-        ? `<div class="${C.faint}" style="margin-top:4px;font-family:${MONO_STACK};font-size:11px;line-height:1.5;color:${PALETTE.textFaint};word-break:break-all;">${r.hint}</div>`
+        ? `<div class="${C.faint}" style="margin-top:4px;font-family:${MONO_STACK};font-size:11px;line-height:1.5;color:${PALETTE.textFaint};overflow-wrap:anywhere;word-break:break-word;">${r.hint}</div>`
         : "";
       return `
         <tr>
@@ -711,7 +711,7 @@ export function emailRowList(rows: EmailListRow[]): string {
       const rule = rowRule(i);
       return `
         <tr>
-          <td class="${r.dim ? C.body : C.text} ${C.rule}" style="padding:11px 16px;${rule}font-family:${MONO_STACK};font-size:13px;color:${r.dim ? PALETTE.textMuted : PALETTE.text};word-break:break-all;">${escapeHtml(r.name)}</td>
+          <td class="${r.dim ? C.body : C.text} ${C.rule}" style="padding:11px 16px;${rule}font-family:${MONO_STACK};font-size:13px;color:${r.dim ? PALETTE.textMuted : PALETTE.text};overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(r.name)}</td>
           <td align="right" class="${C.body} ${C.rule}" style="padding:11px 16px;${rule}font-family:${SANS_STACK};font-size:13px;color:${PALETTE.textMuted};white-space:nowrap;">${escapeHtml(r.value)}</td>
         </tr>`;
     })
@@ -1023,7 +1023,7 @@ export function emailLayout({
   const sentToLine =
     recipient && footer.sentTo
       ? `
-              <p class="${C.faint}" style="margin:8px 0 0 0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};line-height:1.7;word-break:break-all;">${escapeHtml(footer.sentTo)} ${escapeHtml(recipient)}</p>`
+              <p class="${C.faint}" style="margin:8px 0 0 0;font-family:${SANS_STACK};font-size:12px;color:${PALETTE.textFaint};line-height:1.7;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(footer.sentTo)} ${escapeHtml(recipient)}</p>`
       : "";
   const labelCell = label
     ? `<td align="right" class="${C.faint}" style="font-family:${SANS_STACK};font-size:12.5px;color:${PALETTE.textFaint};">${label}</td>`

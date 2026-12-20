@@ -721,9 +721,9 @@ export function ApiKeysSection({
             <DialogDescription>{t("keys.revealBody")}</DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3">
-            {/* break-all inside a full-width box: a key is one unbreakable
+            {/* wrap-anywhere inside a full-width box: a key is one unbreakable
                 string, and left alone it set the dialog's width on a phone. */}
-            <code className="block w-full break-all rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm text-foreground">
+            <code className="block w-full wrap-anywhere rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm text-foreground">
               {newlyCreatedKey &&
                 (showKey
                   ? newlyCreatedKey

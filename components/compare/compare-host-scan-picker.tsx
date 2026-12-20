@@ -83,11 +83,11 @@ export function CompareHostScanPicker({
     >
       <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
         <div className="min-w-0">
-          {/* break-all: a hostname is one unbroken token, so a long one (a deep
+          {/* wrap-anywhere: a hostname is one unbroken token, so a long one (a deep
               subdomain on a long registrable domain) set this block's min width
               and pushed the page sideways on a phone. */}
           <h2 className="text-base font-semibold tracking-tight text-foreground">
-            <span className="break-all font-mono">{host}</span>
+            <span className="wrap-anywhere font-mono">{host}</span>
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t("pickerSubtitle", { count: selectableCount })}

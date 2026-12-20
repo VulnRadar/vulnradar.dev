@@ -560,7 +560,7 @@ export function ProfileDataTab({
           user?.email ? "confirmDescriptionEmail" : "confirmDescriptionPlain",
           {
             email: (chunks) => (
-              <span className="font-mono break-all">{chunks}</span>
+              <span className="font-mono wrap-anywhere">{chunks}</span>
             ),
             token: (chunks) => (
               <span className="font-mono font-semibold text-destructive">

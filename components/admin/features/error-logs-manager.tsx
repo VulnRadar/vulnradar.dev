@@ -538,7 +538,7 @@ export function ErrorLogsManager() {
                     {isExpanded && log.detail && (
                       <div className="px-5 pb-4 bg-muted/10 border-t border-border/30">
                         <ScrollArea className="h-48 rounded-md border border-border/40 bg-muted/20 mt-3">
-                          <pre className="p-3 text-xs font-mono whitespace-pre-wrap break-all text-muted-foreground">
+                          <pre className="p-3 text-xs font-mono whitespace-pre-wrap wrap-anywhere text-muted-foreground">
                             {log.detail}
                           </pre>
                         </ScrollArea>

@@ -293,7 +293,7 @@ export function ScanResultDetail({
             <p className="text-xs leading-relaxed text-muted-foreground">
               {result.redirect.reason}
             </p>
-            <p className="break-all font-mono text-[11px] text-muted-foreground">
+            <p className="wrap-anywhere font-mono text-[11px] text-muted-foreground">
               {result.redirect.requestedUrl} &rarr; {result.redirect.finalUrl}
             </p>
           </div>

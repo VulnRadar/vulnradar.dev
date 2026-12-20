@@ -74,7 +74,7 @@ describe("Revenue 390px contract", () => {
     expect(parts).toContain("flex-col");
     expect(parts).toContain("sm:flex-row");
     expect(parts).toContain("min-w-0");
-    expect(parts).toContain("break-all");
+    expect(parts).toContain("wrap-anywhere");
   });
 
   it("keeps the header stack the mobile-layout invariant pins", () => {

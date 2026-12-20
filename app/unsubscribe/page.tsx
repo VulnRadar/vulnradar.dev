@@ -37,7 +37,7 @@ const GROUP_WORDS: Record<string, string> = {
 function UnsubscribeContent() {
   const t = useTranslations("unsubscribe");
   const who = (chunks: ReactNode) => (
-    <span className="font-medium text-foreground break-all">{chunks}</span>
+    <span className="font-medium text-foreground wrap-anywhere">{chunks}</span>
   );
   const searchParams = useSearchParams();
   const token = searchParams.get("token");

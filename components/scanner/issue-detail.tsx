@@ -950,7 +950,7 @@ function Evidence({
           {visible.map((line, i) => (
             <li
               key={i}
-              className="whitespace-pre-wrap break-all font-mono text-[13px] leading-relaxed text-foreground"
+              className="whitespace-pre-wrap wrap-anywhere font-mono text-[13px] leading-relaxed text-foreground"
             >
               {line}
             </li>
@@ -1297,7 +1297,7 @@ export function IssueDetail({
               and it is printed as text. */}
           {locationLabel && (
             <p className="flex items-start gap-1.5 font-mono text-[11px] text-muted-foreground">
-              {/* items-start, not items-center: break-all below guarantees a
+              {/* items-start, not items-center: wrap-anywhere below guarantees a
                   long path wraps, and centring parked the file icon halfway
                   down a three-line path. */}
               {/* The icon-lead utility on a WRAPPER, not on the svg: it works
@@ -1306,7 +1306,7 @@ export function IssueDetail({
               <span aria-hidden className="icon-lead text-[11px]">
                 <FileCode2 className="h-3 w-3" />
               </span>
-              <span className="min-w-0 break-all">{locationLabel}</span>
+              <span className="min-w-0 wrap-anywhere">{locationLabel}</span>
             </p>
           )}
         </div>

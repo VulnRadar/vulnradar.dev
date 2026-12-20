@@ -158,7 +158,7 @@ function TokenRow({
     <tr>
       <th scope="row" className="py-3 pr-3 align-top font-normal">
         <span className="block font-medium text-foreground">{entry.name}</span>
-        <code className="block break-all font-mono text-xs text-muted-foreground">
+        <code className="block wrap-anywhere font-mono text-xs text-muted-foreground">
           --{entry.token}
         </code>
         {use && (

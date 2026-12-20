@@ -821,7 +821,7 @@ function SecretKey({ secret }: { secret: string }) {
   const { copied, copy } = useCopyFeedback();
   return (
     <div className="flex items-start gap-2 min-w-0">
-      <code className="min-w-0 flex-1 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-primary break-all select-all">
+      <code className="min-w-0 flex-1 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-primary wrap-anywhere select-all">
         {secret}
       </code>
       <Button
@@ -1719,12 +1719,12 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     >
                       {i + 1}
                     </span>
-                    {/* break-all, not truncate. This is the one screen where a
+                    {/* wrap-anywhere, not truncate. This is the one screen where a
                         backup code is ever shown, and a clipped code is a code
                         the reader cannot write down. Breaking is the safe
                         failure, and it keeps a long code from widening the
                         dialog (ledger 6k14). */}
-                    <span className="min-w-0 break-all">{code}</span>
+                    <span className="min-w-0 wrap-anywhere">{code}</span>
                   </li>
                 ))}
               </ul>

@@ -390,7 +390,7 @@ describe("opaque identifiers can break", () => {
     "components/admin/features/updater-manager.tsx",
     "app/admin/ai-chats/[id]/page.tsx",
   ])("%s breaks its ids", (rel) => {
-    expect(code(rel)).toContain("break-all");
+    expect(code(rel)).toContain("wrap-anywhere");
   });
 });
 
