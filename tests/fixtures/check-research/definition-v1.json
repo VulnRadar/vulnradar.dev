@@ -1,0 +1,24 @@
+{
+  "check_id": "instance-cve-2021-23017-nginx",
+  "definition_version": 1,
+  "definition": {
+    "id": "instance-cve-2021-23017-nginx",
+    "product": "nginx",
+    "cves": ["CVE-2021-23017"],
+    "ranges": [{ "introduced": "0.6.18", "fixed": "1.20.1" }],
+    "severity": "high",
+    "cvss": {
+      "version": "3.1",
+      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "score": 8.1
+    },
+    "cwe": "CWE-193",
+    "title": "nginx resolver off-by-one (CVE-2021-23017)",
+    "description": "The nginx version this server reports is inside the range affected by CVE-2021-23017.",
+    "riskImpact": "A forged DNS answer can write one byte past a buffer in the nginx resolver.",
+    "explanation": "nginx 0.6.18 up to 1.20.0 mishandles a crafted DNS response when the resolver directive is used.",
+    "fixSteps": ["Upgrade nginx to 1.20.1 or later."],
+    "references": ["https://nginx.org/en/security_advisories.html"],
+    "evidenceClass": "observed"
+  }
+}
