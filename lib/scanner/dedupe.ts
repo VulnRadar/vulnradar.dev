@@ -60,6 +60,10 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // sink, and its higher confidence makes it the survivor.
   "postmessage-no-origin-check": "postmessage-unchecked-listener",
 
+  // A CBC suite that is also built on a broken primitive (3DES is CBC). The
+  // tls-depth check names the broken algorithm and is rated higher.
+  "tls-cipher-cbc-mode": "tls-cipher-suite",
+
   // Source map references shipped to production.
   "sourcemap-reference": "source-map-exposed",
   "source-map-exposed-production": "source-map-exposed",

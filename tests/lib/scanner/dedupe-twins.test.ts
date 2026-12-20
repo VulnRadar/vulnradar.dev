@@ -286,6 +286,8 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
     "the generic missing directive is low, the nonce-and-relative-script case medium",
   "csp-form-action":
     "the generic missing directive is low, the password-form case medium",
+  "tls-cipher-suite":
+    "any CBC suite is low, a broken primitive medium or high",
   "oidc-discovery-implicit-grant":
     "the scanned-URL check is low, the discovery document read is info because OIDC still allows the grant",
 };

@@ -348,7 +348,6 @@ const testCa: TlsPackCheck = {
     "The issuer's own name in the chain is that of a development or staging CA.",
   seoDescription:
     "The certificate chain is issued by a test CA such as Let's Encrypt staging, Pebble or mkcert, which no browser trusts for the public web.",
-  dedupeGroup: "tls-cert-trust",
   description:
     "A certificate in the chain this server sends is issued by a CA that exists for testing: Let's Encrypt's staging CA, Pebble, mkcert or minica.",
   riskImpact:
