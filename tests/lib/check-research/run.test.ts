@@ -23,7 +23,8 @@ async function query(sql: string, params: unknown[] = []) {
   }
   if (sql.includes("max(started_at)")) return { rows: [{ since: null }] };
   if (sql.includes("FROM instance_checks")) return { rows: db.instanceRows };
-  if (sql.includes("WHERE state IN")) return { rows: db.storedStates };
+  if (sql.includes("SELECT source, advisory_id, state,"))
+    return { rows: db.storedStates };
   if (sql.includes("FROM check_research_advisories"))
     return { rows: db.advisoryRow ? [db.advisoryRow] : [] };
   return { rows: [], rowCount: 1 };
@@ -246,6 +247,33 @@ describe("runResearch", () => {
     expect(result.ok && result.errors).toContain(
       "1 advisories over the per-run limit of 1 were not stored",
     );
+  });
+
+  it("stores the advisories one run left over on the next run", async () => {
+    const first = await run(deps(), { ...caps, maxAdvisories: 1 });
+    expect(first).toMatchObject({ ok: true, status: "partial" });
+    // The last write per advisory: drafting rewrites the row it stored.
+    const storedFirst = [
+      ...new Map(
+        upsertAdvisory.mock.calls.map((c) => [c[0].advisoryId, c[0]]),
+      ).values(),
+    ];
+    expect(storedFirst).toHaveLength(1);
+
+    // What the first run stored is read back by the second.
+    db.storedStates = storedFirst.map((r) => ({
+      source: r.source,
+      advisory_id: r.advisoryId,
+      state: r.state,
+      state_note: r.stateNote ?? null,
+      modified: r.modified,
+    }));
+    upsertAdvisory.mockClear();
+    const second = await run(deps(), { ...caps, maxAdvisories: 1 });
+    const ids = upsertAdvisory.mock.calls.map((c) => c[0].advisoryId);
+    expect(ids).toContain("GHSA-2222-3333-4444");
+    expect(ids).toContain(storedFirst[0].advisoryId);
+    expect(second).toMatchObject({ ok: true, status: "ok" });
   });
 
   it("does not draft a CVE a check already exists for", async () => {

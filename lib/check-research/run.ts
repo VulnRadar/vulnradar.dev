@@ -195,8 +195,7 @@ async function storedStates(): Promise<Map<string, StoredState>> {
     modified: Date | string | null;
   }>(
     `SELECT source, advisory_id, state, state_note, modified
-       FROM check_research_advisories
-      WHERE state IN ('drafted', 'failed', 'skipped')`,
+       FROM check_research_advisories`,
   );
   return new Map(
     rows.map((r) => [
@@ -342,18 +341,31 @@ export async function runResearch(
         return d.kind === "superseded" ? d.checkId : null;
       },
     });
-    const matches = matched.slice(0, Math.max(0, opts.caps.maxAdvisories));
-    // An error makes the run partial, so the next one reads from the same point.
-    if (matched.length > matches.length) {
+    const stored = await storedStates();
+    // The limit counts only advisories not stored yet (or changed since), so
+    // a run that hit it stores the next batch instead of the same top ones.
+    let fresh = 0;
+    let left = 0;
+    const matches = matched.filter((m) => {
+      const have = stored.get(advisoryKey(m.advisory));
+      if (have && have.modified === time(m.advisory.modified)) return true;
+      if (fresh < Math.max(0, opts.caps.maxAdvisories)) {
+        fresh++;
+        return true;
+      }
+      left++;
+      return false;
+    });
+    // An error makes the run partial; the next one stores what is left.
+    if (left > 0) {
       errors.push(
-        `${matched.length - matches.length} advisories over the per-run limit of ${opts.caps.maxAdvisories} were not stored`,
+        `${left} advisories over the per-run limit of ${opts.caps.maxAdvisories} were not stored`,
       );
     }
 
     const rows = await instanceRows();
     const takenIds = new Set(rows.map((r) => r.check_id));
     const draftedAs = draftedIndex(rows);
-    const stored = await storedStates();
     const states = new Map<Match, AdvisoryInput>();
     for (const match of matches) {
       const row = carriedState(
