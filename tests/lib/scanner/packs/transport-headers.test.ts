@@ -240,6 +240,12 @@ describe("what a check does with an edge value", () => {
         "cross-origin-opener-policy": "same-origin",
         "cross-origin-embedder-policy": "unsafe-none",
       }),
+    ).toBe(false);
+    expect(
+      fires("coop-coep-cannot-isolate", {
+        "cross-origin-opener-policy": "unsafe-none",
+        "cross-origin-embedder-policy": "credentialless",
+      }),
     ).toBe(true);
     expect(
       fires("coop-coep-cannot-isolate", {

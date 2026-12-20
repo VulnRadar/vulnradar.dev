@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "COOP same-origin with an explicit COEP unsafe-none: window isolation without paying for cross-origin isolation.",
+  "mustFire": [],
+  "mustNotFire": [
+    "coop-coep-cannot-isolate",
+    "coop-invalid-value",
+    "coep-invalid-value"
+  ]
+}

@@ -438,7 +438,7 @@ const coepInvalid: PackPageCheck = {
   description:
     "The response sends Cross-Origin-Embedder-Policy with a value the HTML standard does not define, so browsers treat the header as absent.",
   riskImpact:
-    "Cross-origin isolation is off, and features that need it, such as SharedArrayBuffer and precise timers, stay off with it. The page is also open to the cross-process timing reads the header is meant to cut, while its owner believes it is closed.",
+    "Cross-origin isolation is off, and features that need it, such as SharedArrayBuffer and precise timers, stay off with it. The page also lacks the process separation that COOP and COEP give together, while its owner believes it is there.",
   explanation:
     "The header takes unsafe-none, require-corp or credentialless. require_corp, require-cors and a bare true are common slips and all fail to parse, which leaves the default, unsafe-none. The check compares without regard to case and ignores quotes and parameters. It is low because nothing breaks and nothing is exposed that was not already; the finding is that a control the site wrote does not exist.",
   fixSteps: [
@@ -519,15 +519,15 @@ const isolationCannot: PackPageCheck = {
   severity: "info",
   cwe: "CWE-693",
   evidenceNote:
-    "Both headers are present with valid values, and the pair is not the one cross-origin isolation needs.",
+    "COEP asks for isolation with require-corp or credentialless, and COOP is not same-origin, so the pair cannot isolate.",
   seoDescription:
-    "Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy are both sent, but not as same-origin plus require-corp or credentialless.",
+    "Cross-Origin-Embedder-Policy asks for isolation with require-corp or credentialless, but Cross-Origin-Opener-Policy is not same-origin.",
   description:
-    "The response sets both Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy, and the pair does not meet the rule for cross-origin isolation.",
+    "The response sets Cross-Origin-Embedder-Policy to require-corp or credentialless and Cross-Origin-Opener-Policy to something other than same-origin, so the pair does not meet the rule for cross-origin isolation.",
   riskImpact:
     "The site is paying for isolation, because COEP blocks cross-origin resources that do not opt in, and not getting it: window.crossOriginIsolated stays false, so SharedArrayBuffer is unavailable and the page keeps the weaker process separation.",
   explanation:
-    "A page is cross-origin isolated only when COOP is same-origin and COEP is require-corp or credentialless. Both headers present with any other pairing is a policy half applied, for example same-origin-allow-popups with require-corp, or same-origin with an explicit unsafe-none. The check needs both headers, both valid and not both unsafe-none, which is the harmless way to say nothing. The inline-script checks coep-credentialless and shared-array-buffer-not-isolated need a script that depends on isolation; this one does not, and reads the headers alone.",
+    "A page is cross-origin isolated only when COOP is same-origin and COEP is require-corp or credentialless. A COEP of require-corp or credentialless next to any other COOP, such as same-origin-allow-popups or unsafe-none, is a policy half applied. The check needs both headers, both valid. An explicit COEP of unsafe-none costs the site nothing and is left alone, so COOP same-origin with COEP unsafe-none is not reported. The inline-script checks coep-credentialless and shared-array-buffer-not-isolated need a script that depends on isolation; this one does not, and reads the headers alone.",
   fixSteps: [
     "Set Cross-Origin-Opener-Policy: same-origin.",
     "Set Cross-Origin-Embedder-Policy: require-corp, or credentialless if third-party resources cannot opt in.",
@@ -553,8 +553,7 @@ add_header Cross-Origin-Embedder-Policy "require-corp" always;`,
     const [a] = coop;
     const [b] = coep;
     if (!COOP_VALUES.has(a!) || !COEP_VALUES.has(b!)) return null;
-    if (a === "same-origin" && b !== "unsafe-none") return null;
-    if (a === "unsafe-none" && b === "unsafe-none") return null;
+    if (b === "unsafe-none" || a === "same-origin") return null;
     return {
       evidence: `Cross-Origin-Opener-Policy is ${a} and Cross-Origin-Embedder-Policy is ${b}, which does not isolate the page: that needs same-origin with require-corp or credentialless.`,
       excerpts: [
@@ -656,7 +655,7 @@ const hpkp: PackPageCheck = {
   evidenceNote:
     "The response carries a Public-Key-Pins header, which browsers removed years ago.",
   seoDescription:
-    "Public-Key-Pins (HPKP) was removed from browsers in 2018 after it proved easy to lock yourself out, so the header pins nothing today.",
+    "Public-Key-Pins (HPKP) was removed from browsers after it proved easy to lock yourself out, so the header pins nothing in a current browser.",
   description:
     "The response sends Public-Key-Pins or Public-Key-Pins-Report-Only. HPKP was removed from Chrome in version 72 and from Firefox in version 72.",
   riskImpact:
@@ -786,7 +785,7 @@ Report-To: {"group":"nel","max_age":2592000,"endpoints":[{"url":"https://reports
       }
       if (extractRootDomain(host) === pageDomain) continue;
       return {
-        evidence: `NEL asks browsers to report ${Math.round(fraction * 100)}% of successful requests, and the Report-To group ${JSON.stringify(group)} delivers them to ${origin}, outside ${pageDomain}.`,
+        evidence: `NEL asks browsers to report ${+(fraction * 100).toFixed(2)}% of successful requests, and the Report-To group ${JSON.stringify(group)} delivers them to ${origin}, outside ${pageDomain}.`,
         excerpts: [excerpt("NEL", nel), excerpt("Report-To endpoint", origin)],
       };
     }
