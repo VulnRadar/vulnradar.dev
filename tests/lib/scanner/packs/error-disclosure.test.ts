@@ -170,6 +170,25 @@ describe("what a page check ignores", () => {
       run("at handler (/var/task/src/orders.js:44:19)", check),
     ).not.toBeNull();
   });
+
+  it("wants a container frame on a line of its own, not quoted in a sentence", () => {
+    const check = byId("stack-frame-container-path");
+    expect(
+      run(
+        '<p>A frame is required (at (/app/x.js:1:2) for Node, File "/app/x.py", line 4 for Python).</p>',
+        check,
+      ),
+    ).toBeNull();
+    expect(
+      run('{"stack":"Error: x\\n    at run (/app/x.js:1:2)"}', check),
+    ).not.toBeNull();
+    expect(
+      run('{"trace":["Error: x","    at run (/var/task/x.js:1:2)"]}', check),
+    ).not.toBeNull();
+    expect(
+      run("<pre>Error: x<br>  at /app/x.js:1:2</pre>", check),
+    ).not.toBeNull();
+  });
 });
 
 const probe = (id: string) => pack.pathProbes.find((p) => p.id === id)!;

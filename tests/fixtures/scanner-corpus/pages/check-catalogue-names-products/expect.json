@@ -8,6 +8,7 @@
     "xml-rpc",
     "php-error-in-page",
     "flask-debug-page-exposure",
+    "stack-frame-container-path",
     "page-internal-path-disclosed"
   ],
   "linear": true

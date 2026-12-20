@@ -75,10 +75,13 @@ export const ERROR_DISCLOSURE_PATTERNS = {
   phpStringArg: /\w\(\s{0,3}'[^'\n]{1,200}'/,
   dotnetFrame:
     /(?<![\w.<>`$+,[\]&;])[\w.<>`$+,[\]&;]{1,300}\([^)\n]{0,300}\)\s{1,3}in\s{1,3}(?:[A-Za-z]:\\{1,2}|\/)[^\n"<>]{1,300}?\.(?:cs|vb|fs):(?:line\s{1,3})?\d{1,6}/g,
+  // A trace prints one frame per line, so the frame has to open a line: a real
+  // newline, JSON's \n, <br>, or an indented string in a JSON array, the way
+  // Lambda returns its trace. Quoted inside a sentence it is an example.
   containerNode:
-    /(?:\(|\bat\s{1,3})(?:file:\/\/)?(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/node\/app|home\/site\/wwwroot|vercel\/path0|opt\/render\/project\/src))\/[^\s()<>"']{1,300}\.(?:[cm]?[jt]s|[jt]sx):\d{1,6}:\d{1,6}/,
+    /(?<=(?:^|\\n|<br\s{0,3}\/?>)[ \t]{0,40}|"[ \t]{1,40})at\s{1,3}(?:[^\n()<>]{1,300}?\s\()?(?:file:\/\/)?(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/node\/app|home\/site\/wwwroot|vercel\/path0|opt\/render\/project\/src))\/[^\s()<>"']{1,300}\.(?:[cm]?[jt]s|[jt]sx):\d{1,6}:\d{1,6}/m,
   containerPython:
-    /File "(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/site\/wwwroot|opt\/render\/project\/src))\/[^"\n]{1,300}\.py", line \d{1,6}/,
+    /(?<=(?:^|\\n)[ \t]{0,40})File "(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/site\/wwwroot|opt\/render\/project\/src))\/[^"\n]{1,300}\.py", line \d{1,6}/m,
   cfHeading: /Error Occurred While Processing Request/,
   cfLocation:
     /The error occurred in\s{0,5}(?:<[^>]{0,80}>\s{0,5}){0,3}([^<\n]{1,300}?\.cf[mc]):\s{0,3}line\s{1,3}(\d{1,6})/,
@@ -536,7 +539,7 @@ const containerPath: PackPageCheck = {
   riskImpact:
     "The root names the hosting platform (a container, Lambda, Azure App Service, Vercel or Render) and the layout of the build, which tells an attacker which metadata services and default paths to try.",
   explanation:
-    'The internal-path check covers /home, /var/www, /usr/local and /opt, so frames under /app and the serverless roots were not reported at all. This reports the deployment root a frame prints. A frame is required (at (/app/x.js:1:2) for Node, File "/app/x.py", line 4 for Python), not a bare path, so a configuration guide that mentions /app does not match. It shares its cause with the stack trace checks and fixing that clears it.',
+    'The internal-path check covers /home, /var/www, /usr/local and /opt, so frames under /app and the serverless roots were not reported at all. This reports the deployment root a frame prints. A frame is required (at (/app/x.js:1:2) for Node, File "/app/x.py", line 4 for Python), on a line of its own the way a trace prints it, not a bare path or a frame quoted in a sentence, so a configuration guide that mentions /app does not match. It shares its cause with the stack trace checks and fixing that clears it.',
   fixSteps: [
     "Return a generic error page in production and log the trace server-side.",
     "In Node, do not send err.stack in a response; in Python, turn off the framework's debug mode.",
