@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A server certificate that a different CA issued with CA:TRUE.",
+  "mustFire": ["tls-cert-leaf-is-ca"],
+  "mustNotFire": []
+}

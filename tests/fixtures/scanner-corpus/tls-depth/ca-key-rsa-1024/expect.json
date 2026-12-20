@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An intermediate with a 1024-bit RSA key.",
+  "mustFire": ["tls-chain-weak-ca-key"],
+  "mustNotFire": []
+}

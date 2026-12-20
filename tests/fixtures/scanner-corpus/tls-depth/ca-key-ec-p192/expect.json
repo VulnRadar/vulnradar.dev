@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An intermediate on a 192-bit EC curve.",
+  "mustFire": ["tls-chain-weak-ca-key"],
+  "mustNotFire": []
+}

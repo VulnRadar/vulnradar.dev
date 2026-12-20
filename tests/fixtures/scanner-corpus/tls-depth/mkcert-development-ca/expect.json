@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A certificate signed by a developer's mkcert CA.",
+  "mustFire": ["tls-cert-issued-by-test-ca"],
+  "mustNotFire": []
+}

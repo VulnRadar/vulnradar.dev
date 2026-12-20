@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The intermediate ends seven months before the leaf, and is valid today.",
+  "mustFire": ["tls-chain-ca-expires-before-leaf"],
+  "mustNotFire": []
+}

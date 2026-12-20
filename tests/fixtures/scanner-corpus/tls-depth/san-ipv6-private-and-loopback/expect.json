@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A unique-local and a loopback IPv6 address.",
+  "mustFire": ["tls-cert-san-internal-names"],
+  "mustNotFire": []
+}

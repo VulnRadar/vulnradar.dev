@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "An intermediate that has already expired is tls-cert-expired-ca-chain's finding, not this one.",
+  "mustFire": [],
+  "mustNotFire": [
+    "tls-cert-leaf-is-ca",
+    "tls-cert-eku-no-server-auth",
+    "tls-chain-weak-ca-key",
+    "tls-cert-san-internal-names",
+    "tls-cert-issued-by-test-ca",
+    "tls-cipher-broken-primitive",
+    "tls-chain-ca-expires-before-leaf"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "RC4 negotiated over TLS 1.2.",
+  "mustFire": ["tls-cipher-broken-primitive"],
+  "mustNotFire": []
+}

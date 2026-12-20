@@ -1,0 +1,60 @@
+{
+  "authorized": true,
+  "authorizationError": null,
+  "protocol": "TLSv1.3",
+  "cipher": {
+    "name": "TLS_AES_128_GCM_SHA256",
+    "standardName": "TLS_AES_128_GCM_SHA256",
+    "version": "TLSv1.3"
+  },
+  "ephemeral": {
+    "type": "ECDH",
+    "name": "X25519",
+    "size": 253
+  },
+  "stapled": true,
+  "cert": {
+    "subject": {
+      "CN": "www.example.test"
+    },
+    "issuer": {
+      "CN": "Example Trust Issuing CA 1",
+      "O": "Example Trust"
+    },
+    "ca": false,
+    "bits": 2048,
+    "valid_from": "Jan  1 00:00:00 2026 GMT",
+    "valid_to": "Apr  1 00:00:00 2027 GMT",
+    "subjectaltname": "DNS:www.example.test",
+    "ext_key_usage": ["1.3.6.1.5.5.7.3.1", "1.3.6.1.5.5.7.3.2"],
+    "issuerCertificate": {
+      "subject": {
+        "CN": "Example Trust Issuing CA 1",
+        "O": "Example Trust"
+      },
+      "issuer": {
+        "CN": "Example Trust Root",
+        "O": "Example Trust"
+      },
+      "ca": true,
+      "bits": 4096,
+      "valid_from": "Jan  1 00:00:00 2024 GMT",
+      "valid_to": "Jan  1 00:00:00 2040 GMT",
+      "issuerCertificate": {
+        "subject": {
+          "CN": "Example Trust Root",
+          "O": "Example Trust"
+        },
+        "issuer": {
+          "CN": "Example Trust Root",
+          "O": "Example Trust"
+        },
+        "ca": true,
+        "bits": 4096,
+        "valid_from": "Jan  1 00:00:00 2020 GMT",
+        "valid_to": "Jan  1 00:00:00 2050 GMT",
+        "issuerCertificate": "self"
+      }
+    }
+  }
+}

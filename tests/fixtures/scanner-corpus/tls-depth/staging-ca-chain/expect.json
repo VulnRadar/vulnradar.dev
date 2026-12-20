@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A certificate issued under Let's Encrypt's staging hierarchy.",
+  "mustFire": ["tls-cert-issued-by-test-ca"],
+  "mustNotFire": []
+}
