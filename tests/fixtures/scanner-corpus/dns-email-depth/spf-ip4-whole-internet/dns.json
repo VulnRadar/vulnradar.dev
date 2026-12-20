@@ -1,0 +1,28 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "ns": ["ns1.example.test", "ns2.example.test"],
+    "soa": {
+      "nsname": "ns1.example.test",
+      "hostmaster": "hostmaster.example.test",
+      "serial": 2026010101,
+      "refresh": 7200,
+      "retry": 900,
+      "expire": 1209600,
+      "minttl": 3600
+    },
+    "txt": ["v=spf1 ip4:0.0.0.0/0 -all"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ]
+  },
+  "ns1.example.test": {
+    "a": ["192.0.2.53"]
+  },
+  "ns2.example.test": {
+    "a": ["192.0.2.54"]
+  }
+}

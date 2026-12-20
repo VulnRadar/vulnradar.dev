@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Both nameservers exist and have addresses of their own.",
+  "mustFire": [],
+  "mustNotFire": ["dns-ns-name-does-not-exist", "dns-ns-name-is-cname"]
+}

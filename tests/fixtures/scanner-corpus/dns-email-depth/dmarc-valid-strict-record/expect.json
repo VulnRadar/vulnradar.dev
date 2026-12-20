@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A record with p, sp, pct, adkim and aspf all valid, in mixed case.",
+  "mustFire": [],
+  "mustNotFire": ["email-dmarc-invalid-tag-value"]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An ip4 mechanism for a /8 where a /28 was meant.",
+  "mustFire": ["email-spf-ip-range-too-wide"],
+  "mustNotFire": ["email-spf-private-address-authorized"]
+}

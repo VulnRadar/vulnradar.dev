@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "One of two delegated nameservers does not exist in DNS.",
+  "mustFire": ["dns-ns-name-does-not-exist"],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "One record with a mailto and an https destination.",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-tls-rpt-rua-invalid-uri",
+    "email-tls-rpt-multiple-records"
+  ]
+}

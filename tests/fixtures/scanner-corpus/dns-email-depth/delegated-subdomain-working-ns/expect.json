@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A delegated subdomain whose own nameserver exists, scanned through the subdomain.",
+  "mustFire": [],
+  "mustNotFire": ["dns-ns-name-does-not-exist", "dns-ns-name-is-cname"]
+}

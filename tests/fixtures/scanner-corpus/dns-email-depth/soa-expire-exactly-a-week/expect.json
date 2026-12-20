@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "Expire at exactly 604800 seconds is not under a week, and is longer than refresh.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-soa-expire-under-a-week",
+    "dns-soa-expire-before-refresh"
+  ]
+}

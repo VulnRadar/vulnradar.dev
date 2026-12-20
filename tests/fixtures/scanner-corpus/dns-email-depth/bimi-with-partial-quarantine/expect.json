@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A BIMI record on a domain that enforces only half of its mail.",
+  "mustFire": ["email-bimi-dmarc-not-enforced"],
+  "mustNotFire": []
+}

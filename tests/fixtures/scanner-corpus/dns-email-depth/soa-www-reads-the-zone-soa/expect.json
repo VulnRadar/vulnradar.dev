@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Scanned through www: the SOA is read from the registrable domain.",
+  "mustFire": ["dns-soa-expire-under-a-week"],
+  "mustNotFire": []
+}

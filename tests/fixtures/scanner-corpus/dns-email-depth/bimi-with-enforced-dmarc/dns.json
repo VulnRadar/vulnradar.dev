@@ -1,0 +1,36 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "ns": ["ns1.example.test", "ns2.example.test"],
+    "soa": {
+      "nsname": "ns1.example.test",
+      "hostmaster": "hostmaster.example.test",
+      "serial": 2026010101,
+      "refresh": 7200,
+      "retry": 900,
+      "expire": 1209600,
+      "minttl": 3600
+    },
+    "txt": ["v=spf1 ip4:203.0.113.25 -all"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ]
+  },
+  "ns1.example.test": {
+    "a": ["192.0.2.53"]
+  },
+  "ns2.example.test": {
+    "a": ["192.0.2.54"]
+  },
+  "default._bimi.example.test": {
+    "txt": [
+      "v=BIMI1; l=https://example.test/logo.svg; a=https://example.test/vmc.pem"
+    ]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=quarantine; pct=100; rua=mailto:dmarc@example.test"]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An internal relay address next to the real one.",
+  "mustFire": ["email-spf-private-address-authorized"],
+  "mustNotFire": ["email-spf-ip-range-too-wide"]
+}

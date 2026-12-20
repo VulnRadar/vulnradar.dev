@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A rua that is a bare mail address without mailto:.",
+  "mustFire": ["email-tls-rpt-rua-invalid-uri"],
+  "mustNotFire": ["email-tls-rpt-multiple-records"]
+}

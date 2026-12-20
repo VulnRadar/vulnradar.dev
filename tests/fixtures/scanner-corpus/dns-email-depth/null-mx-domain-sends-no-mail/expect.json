@@ -1,0 +1,18 @@
+{
+  "kind": "look-alike",
+  "note": "A domain that sends and receives no mail: null MX, SPF -all, DMARC reject, sound DNS.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-ns-name-does-not-exist",
+    "dns-ns-name-is-cname",
+    "dns-soa-expire-under-a-week",
+    "dns-soa-expire-before-refresh",
+    "email-dmarc-invalid-tag-value",
+    "email-bimi-dmarc-not-enforced",
+    "email-tls-rpt-rua-invalid-uri",
+    "email-tls-rpt-multiple-records",
+    "email-spf-ip-range-too-wide",
+    "email-spf-private-address-authorized",
+    "email-spf-void-lookups"
+  ]
+}

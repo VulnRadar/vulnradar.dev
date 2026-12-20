@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A policy of rejected, which is not a DMARC policy.",
+  "mustFire": ["email-dmarc-invalid-tag-value"],
+  "mustNotFire": []
+}

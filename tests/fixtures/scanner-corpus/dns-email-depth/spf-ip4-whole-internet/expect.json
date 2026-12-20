@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "ip4:0.0.0.0/0 pasted to make a test pass.",
+  "mustFire": ["email-spf-ip-range-too-wide"],
+  "mustNotFire": []
+}

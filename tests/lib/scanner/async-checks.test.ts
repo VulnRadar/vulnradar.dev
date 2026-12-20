@@ -491,6 +491,9 @@ describe("lookup deadlines", () => {
     });
 
     const pending = checkDNSSecurity("example.com", "https://example.com");
+    // The probes hit their 4s deadline first, then the packs' own lookups (the
+    // never-answered _smtp._tls among them) hit theirs.
+    await vi.advanceTimersByTimeAsync(5000);
     await vi.advanceTimersByTimeAsync(5000);
     const titles = (await pending).map((f) => f.title);
 

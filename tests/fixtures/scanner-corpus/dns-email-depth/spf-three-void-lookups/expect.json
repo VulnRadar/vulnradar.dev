@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Three terms for hosts that were decommissioned.",
+  "mustFire": ["email-spf-void-lookups"],
+  "mustNotFire": []
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Refresh and expire are both two weeks, so the zone can expire before the next poll.",
+  "mustFire": ["dns-soa-expire-before-refresh"],
+  "mustNotFire": ["dns-soa-expire-under-a-week"]
+}

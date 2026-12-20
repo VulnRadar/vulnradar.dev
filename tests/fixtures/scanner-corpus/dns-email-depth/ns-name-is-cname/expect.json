@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A nameserver name that is an alias instead of a host with addresses.",
+  "mustFire": ["dns-ns-name-is-cname"],
+  "mustNotFire": []
+}

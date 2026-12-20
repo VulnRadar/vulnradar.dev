@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "Addresses just outside the private ranges: 172.32.x, 100.128.x, 11.x and a global ip6.",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-spf-private-address-authorized",
+    "email-spf-ip-range-too-wide"
+  ]
+}

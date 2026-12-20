@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A correct record at nine DNS terms, with two names that no longer exist, one that only has IPv6, and a bare mx.",
+  "mustFire": [],
+  "mustNotFire": ["email-spf-void-lookups"]
+}

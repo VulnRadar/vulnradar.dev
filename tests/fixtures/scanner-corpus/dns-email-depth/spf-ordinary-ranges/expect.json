@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A /24, a single address, a /16, and an ip6 /32: none of them very wide.",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-spf-ip-range-too-wide",
+    "email-spf-private-address-authorized"
+  ]
+}
