@@ -236,6 +236,12 @@ const CHANGELOG: Release[] = [
       "The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.",
     changes: [
       {
+        icon: CalendarClock,
+        label: "Finding Types Retires With API v3",
+        desc: "GET /api/v3/finding-types was the one v3 address meant to stay forever. It now retires with the rest of v3: it carries the Deprecation and Sunset headers with /api/v4/finding-types as its successor, and answers 410 on an instance that enforces the v3 sunset. The v4 address returns the same catalogue, so scripts only need the new path.",
+        category: "api",
+      },
+      {
         icon: Shield,
         label: "Extension Privacy Section Matches the Extension",
         desc: "The privacy policy's browser extension section now says exactly what version 0.3.0 of the extension sends and keeps: Site Alerts drops the query string and the part after #, cuts a path that holds a secret (such as a password-reset link) down to the site's root, and never looks up local names like .local or .internal; a scan you start leaves out the part after # and any user name and password; and the list of what is stored on your device is now complete. It also says what older versions did differently.",

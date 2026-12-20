@@ -22,11 +22,6 @@ const JSON_TYPE = { "Content-Type": "application/json" };
 const BAD_KEY = "vr_live_x";
 const FOREIGN = "https://evil.example";
 
-/**
- * Operations of the served v3 document that keep working after the Sunset.
- * /health is not one: it moved to /api/health/ready and retires with v3.
- */
-const PERMANENT_V3_PATHS = new Set(["/finding-types"]);
 const OPERATIONS = new Set([
   "get",
   "put",
@@ -71,8 +66,8 @@ function challenges(res) {
 }
 
 /**
- * The v3 document marks every operation deprecated except the two that keep
- * their URL for good (lib/api/openapi-v3-snapshot.ts).
+ * The v3 document marks every operation deprecated
+ * (lib/api/openapi-v3-snapshot.ts).
  */
 export function v3DocumentProblems(res) {
   const doc = parseJson(res);
@@ -83,11 +78,7 @@ export function v3DocumentProblems(res) {
     for (const [method, op] of Object.entries(item)) {
       if (!OPERATIONS.has(method)) continue;
       operations++;
-      const permanent = PERMANENT_V3_PATHS.has(path);
-      if (permanent && op.deprecated === true) {
-        problems.push(`${method.toUpperCase()} ${path} is marked deprecated`);
-      }
-      if (!permanent && op.deprecated !== true) {
+      if (op.deprecated !== true) {
         problems.push(`${method.toUpperCase()} ${path} is not deprecated`);
       }
     }

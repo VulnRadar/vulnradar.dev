@@ -72,13 +72,11 @@ export interface Operation extends OperationFacts {
   template: string;
   /** The template has a scan id in its path, which v4 accepts only as 32 hex. */
   pathId: boolean;
-  /** Its v3 alias never gets Deprecation, Sunset or a 410. */
-  sunsetExempt: boolean;
 }
 
 /**
  * Every v4 operation as data: what the OpenAPI document, the migration notes
- * and versioned() read. Method, template and sunsetExempt come from V4_ROUTES,
+ * and versioned() read. Method and template come from V4_ROUTES,
  * which middleware routes by, so the two cannot disagree; the adapter itself
  * is getAdapter(op) in ./adapters, and tests/lib/api/v4/operations.test.ts
  * keeps `projects` and `creates202` equal to what it does.
@@ -90,7 +88,6 @@ export const OPERATIONS: readonly Operation[] = V4_ROUTES.flatMap((route) =>
       method,
       template: route.template,
       pathId: route.template.split("/").includes(":id"),
-      sunsetExempt: route.sunsetExempt === true,
       ...FACTS[op],
     }),
   ),

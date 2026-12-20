@@ -85,9 +85,7 @@ describe("Deprecation, Sunset and Link on v3 aliases", () => {
   });
 
   it.each([
-    ["finding-types, a permanent alias", "/api/v3/finding-types"],
     ["an undocumented internal alias", "/api/v3/admin"],
-    ["the health permalink", "/api/v3/health"],
     ["an internal path", "/api/internal/admin"],
     ["a page", "/dashboard"],
   ])("leaves %s unmarked", (_name, path) => {
@@ -167,13 +165,27 @@ describe("retirement", () => {
     ).toMatchObject({ brownout: true });
   });
 
-  it.each([
-    "/api/v3/finding-types",
-    "/api/v3/keys",
-    "/api/v3/admin",
-    "/api/v3/health",
-    "/api/v3/openapi.json",
-  ])("never retires %s", (path) => {
+  it("marks finding-types like every other alias, pointing at its v4 address", () => {
+    const res = call("/api/v3/finding-types");
+    expect(res.headers.get("deprecation")).not.toBeNull();
+    expect(res.headers.get("sunset")).not.toBeNull();
+    expect(links(res)).toContain(
+      '</api/v4/finding-types>; rel="successor-version"',
+    );
+  });
+
+  it("answers 410 for finding-types under enforcement", async () => {
+    vi.stubEnv("API_V3_SUNSET_ENFORCE", "true");
+    vi.setSystemTime(AFTER);
+    const res = call("/api/v3/finding-types");
+    expect(res.status).toBe(410);
+    expect(
+      ((await res.json()) as { details: { successor: string } }).details
+        .successor,
+    ).toBe("/api/v4/finding-types");
+  });
+
+  it.each(["/api/v3/keys", "/api/v3/admin"])("never retires %s", (path) => {
     vi.stubEnv("API_V3_SUNSET_ENFORCE", "true");
     vi.setSystemTime(AFTER);
     expect(call(path).status).not.toBe(410);

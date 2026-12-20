@@ -11,7 +11,7 @@
 //   routes, carry Deprecation, Sunset and Link, with the same dates;
 // - the v3 spellings of the permalinks that moved in 4.0 point at the new
 //   address with the same headers;
-// - the permalinks, finding-types, v4 itself and an undocumented internal
+// - the permalinks, v4 itself and an undocumented internal
 //   alias carry none of them;
 // - the internal aliases answer like their internal targets;
 // - every answer carries x-request-id, which only the app sets, so a missing
@@ -47,7 +47,11 @@ export const PROBES = [
   },
   { path: "/api/whoami-ip", status: 200, deprecated: false },
   { path: "/api/v3/whoami-ip", status: 200, deprecated: "/api/whoami-ip" },
-  { path: "/api/v3/finding-types", status: 200, deprecated: false },
+  {
+    path: "/api/v3/finding-types",
+    status: 200,
+    deprecated: "/api/v4/finding-types",
+  },
   { path: "/api/v4/finding-types", status: 200, deprecated: false },
   { path: "/api/v3/config/client", status: 200, deprecated: false },
   { path: "/api/internal/config/client", status: 200, deprecated: false },

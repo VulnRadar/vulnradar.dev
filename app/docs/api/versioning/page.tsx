@@ -211,9 +211,8 @@ export default function ApiVersioningPage() {
           v4 equivalent carries three headers, and so do the web app routes the
           3.9.1 documentation listed, which have no v4 successor to name. They
           are absent before that day, and they are never sent on a v4 path, a
-          permanent URL, or <InlineCode>{PREFIX.V3}/finding-types</InlineCode>.
-          The old v3 addresses of the permanent URLs carry them too, with the
-          new address as the successor.
+          permanent URL. The old v3 addresses of the permanent URLs carry them
+          too, with the new address as the successor.
         </p>
         <CodeBlock
           code={HEADERS_SAMPLE}
@@ -382,11 +381,9 @@ export default function ApiVersioningPage() {
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           The catalogue of checks is a versioned operation like the rest: call{" "}
           <InlineCode>GET {PREFIX.V4}/finding-types</InlineCode>. Its old
-          address <InlineCode>GET {PREFIX.V3}/finding-types</InlineCode> is
-          permanent for a different reason: it is anonymous and read-only and
-          its answer is the same on v3 and v4, so it keeps answering with no
-          headers and no 410, and a script that only needs the catalogue never
-          breaks. New code should still call the v4 one.
+          address <InlineCode>GET {PREFIX.V3}/finding-types</InlineCode> retires
+          with the rest of v3: it carries the same three headers and answers 410
+          under enforcement, with the v4 address as its successor.
         </p>
       </DocsSection>
 

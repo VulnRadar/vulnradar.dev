@@ -5080,7 +5080,7 @@
       "path": "/finding-types",
       "title": "List finding types",
       "id": "get-finding-types",
-      "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types, which keeps working after API v3 is retired.",
+      "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types until API v3 is retired.",
       "auth": "None. Anyone can call it.",
       "responseExample": "{\n  \"success\": true,\n  \"count\": 1007,\n  \"categories\": {\n    \"headers\": 122,\n    \"ssl\": 14,\n    \"tls\": 24\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
       "successStatus": 200,
@@ -5089,7 +5089,7 @@
       "queryParams": [],
       "notes": [
         "Read count from the answer instead of typing a number. The example is cut to two entries. Entries for live probes carry idPrefix, and a write-up no scan reports under its own id carries emitted: false and emittedAs.",
-        "Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address, which keeps working after v3 is retired."
+        "Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address until v3 is retired."
       ],
       "errors": [
         {

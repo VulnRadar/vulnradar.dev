@@ -50,7 +50,7 @@ const V3_DOC = {
   paths: {
     "/scan": { post: { deprecated: true } },
     "/history": { get: { deprecated: true }, parameters: [] },
-    "/finding-types": { get: {} },
+    "/finding-types": { get: { deprecated: true } },
     "/health": { get: { deprecated: true } },
   },
 };
@@ -272,15 +272,15 @@ describe("the alias smoke test", () => {
 });
 
 describe("the checks on their own", () => {
-  it("wants finding-types left undeprecated and health deprecated with the rest", () => {
+  it("wants every operation, finding-types and health included, deprecated", () => {
     const doc = {
       paths: {
-        "/finding-types": { get: { deprecated: true } },
+        "/finding-types": { get: {} },
         "/health": { get: {} },
       },
     };
     expect(v3DocumentProblems(res(200, doc))).toEqual([
-      "GET /finding-types is marked deprecated",
+      "GET /finding-types is not deprecated",
       "GET /health is not deprecated",
     ]);
     expect(v3DocumentProblems(res(200, { paths: {} }))).toEqual([

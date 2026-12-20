@@ -892,7 +892,7 @@ function buildOverlays(): Record<string, Overlay> {
           <>
             Split a finding&apos;s id on the last <InlineCode>--</InlineCode> to
             get the check id this list holds. The same answer is served at the
-            v3 address, which keeps working after v3 is retired.
+            v3 address until v3 is retired.
           </>,
         ),
       ],

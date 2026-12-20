@@ -76,13 +76,10 @@ describe("registry data", () => {
     ).toEqual(["/demo-scan", "/finding-types", "/openapi.json"]);
   });
 
-  it("gives demo-scan the CSRF exemption and finding-types the sunset exemption, and nobody else", () => {
+  it("gives demo-scan the CSRF exemption and nobody else", () => {
     expect(
       V4_ROUTES.filter((r) => r.csrfExempt).map((r) => r.template),
     ).toEqual(["/demo-scan"]);
-    expect(
-      V4_ROUTES.filter((r) => r.sunsetExempt).map((r) => r.template),
-    ).toEqual(["/finding-types"]);
   });
 
   it("flags the permalinks the way the design table does", () => {
@@ -569,11 +566,12 @@ describe("resolveApiPath: /api/v3 aliases", () => {
     });
   });
 
-  it("keeps finding-types on the alias with its sunset exemption", () => {
-    const resolved = resolveApiPath("/api/v3/finding-types", false);
-    expect(resolved.kind === "alias" && resolved.route?.sunsetExempt).toBe(
-      true,
-    );
+  it("keeps finding-types an ordinary alias of its v4 operation", () => {
+    expect(resolveApiPath("/api/v3/finding-types", false)).toMatchObject({
+      kind: "alias",
+      target: "v4",
+      to: "/api/v4/finding-types",
+    });
   });
 
   it("does not let history/:id swallow the internal history routes", () => {

@@ -34,8 +34,6 @@ export interface V4Route {
   operations: Readonly<Partial<Record<HttpMethod, string>>>;
   /** Demo scan only: no Origin check, its limiter is keyed on the caller's IP. */
   csrfExempt?: true;
-  /** finding-types only: its v3 alias never gets Deprecation, Sunset or a 410. */
-  sunsetExempt?: true;
 }
 
 export interface Permalink {
@@ -94,7 +92,6 @@ export const V4_ROUTES: readonly V4Route[] = [
   {
     template: "/finding-types",
     bearer: "none",
-    sunsetExempt: true,
     operations: { GET: "findingTypes.list" },
   },
   {

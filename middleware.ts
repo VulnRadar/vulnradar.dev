@@ -572,7 +572,7 @@ function reachesV4(r: Resolved): boolean {
  * What a v3 alias says about its own retirement (spec 4.5). An alias of a
  * v4 operation points at its successor with the received path kept; one of
  * the 18 session-only routes the 3.9.1 docs advertised has no successor to
- * point at; finding-types never retires, and the internal routes nobody was
+ * point at; the internal routes nobody was
  * told about say nothing. A v3 spelling of a permalink points at the
  * unversioned address it moved to. Null means no headers.
  */
@@ -583,7 +583,7 @@ function deprecationOf(r: Resolved): { successorPath?: string } | null {
   }
   if (r.kind !== "alias") return null;
   if (r.target === "v4") {
-    return r.route?.sunsetExempt ? null : { successorPath: r.to };
+    return { successorPath: r.to };
   }
   return r.documentedSessionOnly ? {} : null;
 }
@@ -1007,12 +1007,12 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // A retired v3 operation (spec 4.6). Before the Origin check on purpose:
   // an old client should read that v3 is gone, not a 403. Only on an
   // instance that set API_V3_SUNSET_ENFORCE, exactly "true" like
-  // MAINTENANCE_MODE, and never for finding-types, the internal aliases or a
+  // MAINTENANCE_MODE, and never for the internal aliases or a
   // permalink that never moves. The v3 spellings of the moved permalinks
   // retire here too, pointing at their new address. Until the release fills
   // in the dates retired() answers false whatever the switch says.
   const retiringTo =
-    r.kind === "alias" && r.target === "v4" && !r.route?.sunsetExempt
+    r.kind === "alias" && r.target === "v4"
       ? r.to
       : r.kind === "permalink"
         ? successorOf(r.link, r.path)

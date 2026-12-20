@@ -204,7 +204,7 @@ function paths(): Record<string, Json> {
       get: operation("findingTypes.list", {
         tags: ["System"],
         summary: "List finding types",
-        description: `Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at ${PREFIX.V3}/finding-types, which keeps working after API v3 is retired.`,
+        description: `Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at ${PREFIX.V3}/finding-types until API v3 is retired.`,
         success: ok("The catalogue of checks", schemaRef("FindingTypes")),
         errors: [],
       }),

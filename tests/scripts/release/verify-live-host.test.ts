@@ -51,6 +51,8 @@ function good(path: string): Answer {
       return movedV3("/api/health/ready");
     case "/api/v3/whoami-ip":
       return movedV3("/api/whoami-ip");
+    case "/api/v3/finding-types":
+      return movedV3("/api/v4/finding-types");
     case "/api/version":
       return {
         status: 200,
@@ -209,12 +211,12 @@ describe("the live host check", () => {
       "on a URL that is not deprecated",
     ],
     [
-      "finding-types deprecated with the rest",
+      "finding-types left undeprecated",
       (p) =>
         p === "/api/v3/finding-types"
-          ? { status: 200, headers: DEPRECATION }
+          ? { status: 200, headers: {} }
           : undefined,
-      "GET /api/v3/finding-types: Deprecation",
+      "GET /api/v3/finding-types",
     ],
     [
       "an internal alias that does not answer",
@@ -253,6 +255,7 @@ describe("the live host check", () => {
       "GET /api/v3/health",
       "GET /api/v3/openapi.json",
       "GET /api/v3/whoami-ip",
+      "GET /api/v3/finding-types",
       "GET /api/v3/public-scans",
       "GET /api/v3/history (bad key)",
     ]);

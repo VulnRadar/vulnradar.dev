@@ -71,8 +71,9 @@ describe("/docs/api/versioning", () => {
     expect(text).toContain(CONFIG_API_SUPPORTED_VERSIONS.join(", "));
   });
 
-  it("says finding-types never retires", () => {
-    expect(text).toContain("finding-types is permanent");
+  it("says finding-types retires with the rest of v3", () => {
+    expect(text).toContain("retires with the rest of v3");
+    expect(text).not.toContain("finding-types is permanent");
   });
 
   it("uses none of the dashes the copy rules forbid", () => {

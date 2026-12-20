@@ -14,9 +14,7 @@ import snapshot from "./openapi-v3.snapshot.json";
  * generators and bookmarks. The corrections live in the v4 document.
  *
  * Three things are added when it is served. Every operation is marked
- * deprecated, with x-sunset once the release sets the date, except
- * /finding-types, which keeps working for good (a permanent alias), so a
- * generator that acts on `deprecated` is never told to stop calling it.
+ * deprecated, with x-sunset once the release sets the date.
  * /health retires with the rest and says where it moved. The description opens with the notice. And `servers` is
  * rebuilt the way the live builder writes it (AUDIT-014#apidoc-03): the first
  * entry relative, so a self-hosted instance points clients at itself, and
@@ -24,7 +22,6 @@ import snapshot from "./openapi-v3.snapshot.json";
  * snapshot happened to be taken on.
  */
 
-const PERMANENT_PATHS = new Set(["/finding-types"]);
 const MOVED_PATHS: Record<string, string> = { "/health": FROZEN.HEALTH };
 const OPERATION_KEYS = new Set([
   "get",
@@ -38,8 +35,6 @@ const OPERATION_KEYS = new Set([
 ]);
 
 export const V3_DEPRECATION_NOTICE = `Deprecated: API v3 is replaced by ${PREFIX.V4}. See ${MIGRATION_GUIDE_PATH} for what changed.`;
-export const PERMANENT_URL_NOTICE =
-  "Permanent URL: this operation keeps working at its v3 address after API v3 is retired.";
 
 type Operation = Record<string, unknown> & { description?: string };
 
@@ -72,11 +67,6 @@ export function servedOpenApiV3(
   for (const [path, item] of Object.entries(document.paths)) {
     for (const [key, operation] of Object.entries(item)) {
       if (!OPERATION_KEYS.has(key)) continue;
-      if (PERMANENT_PATHS.has(path)) {
-        operation.description =
-          `${PERMANENT_URL_NOTICE} ${operation.description ?? ""}`.trim();
-        continue;
-      }
       if (path in MOVED_PATHS) {
         operation.description =
           `Moved to ${MOVED_PATHS[path]}, which carries no API version. ${operation.description ?? ""}`.trim();

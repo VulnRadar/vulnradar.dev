@@ -2840,7 +2840,7 @@ Who the key belongs to, the key itself and its scopes, and where the account sta
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `GET /finding-types`: List finding types
-Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types, which keeps working after API v3 is retired.
+Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types until API v3 is retired.
 
 - **Auth:** None. Anyone can call it.
 - **Response (200):**
@@ -2876,7 +2876,7 @@ Every check the engine can report: id, type, title, category, severity and descr
 
 - **Notes:**
   - Read count from the answer instead of typing a number. The example is cut to two entries. Entries for live probes carry idPrefix, and a write-up no scan reports under its own id carries emitted: false and emittedAs.
-  - Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address, which keeps working after v3 is retired.
+  - Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address until v3 is retired.
 
 - **Errors:**
   - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
@@ -3215,7 +3215,7 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 - The version is the first segment of the path: /api/v4 is the contract this documentation describes. Inside a version the API only grows, so code that works today keeps working. Anything that could break it ships as a new version.
 - Routes under /api/internal belong to the web app. They carry no contract, never accept an API key, and may change in any release. Do not call them.
 - v3 is supported for 6 months after v4 launches. The Sunset date is the deprecation date plus those calendar months, not a count of days, so it lands on the same day of the month. A successor to v4 gets at least 6 months, and that is a minimum: the release notes name the real date when it is announced.
-- From the day v3 is deprecated, every answer from a v3 path that has a v4 equivalent carries three headers, and so do the web app routes the 3.9.1 documentation listed, which have no v4 successor to name. They are absent before that day, and they are never sent on a v4 path, a permanent URL, or /api/v3/finding-types. The old v3 addresses of the permanent URLs carry them too, with the new address as the successor.
+- From the day v3 is deprecated, every answer from a v3 path that has a v4 equivalent carries three headers, and so do the web app routes the 3.9.1 documentation listed, which have no v4 successor to name. They are absent before that day, and they are never sent on a v4 path, a permanent URL. The old v3 addresses of the permanent URLs carry them too, with the new address as the successor.
 - To read the dates without making a call that could be refused, ask GET /api/health. It is anonymous, rate limited per address, and lists a version under api.deprecated only once it has a date. The same block is in GET /api/version.
 - On an instance that enforces the Sunset, v3 answers 410 during these windows, so a caller finds out before the real date: .
 - There is no version header and no default version. The prefix you call is the version you get, and the server never moves your calls to another one. A client built for v3 stays on v3 until you ship one for v4.
@@ -3226,7 +3226,7 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 - It retires with v3 : until then it carries the Deprecation and Sunset headers with the new address as the successor, and on an instance that enforces the Sunset it then answers 410.
 - A self-hosted server tells its operator when an outside system still calls an old address: one line in the server log an hour per address, and a row on the admin Overview while one was used in the last 30 days. The step-by-step changes for Stripe and each sign-in console are in the upgrade guide .
 - Some URLs are registered or saved somewhere this server cannot reach: an OAuth console, Stripe, an email already delivered, a README badge. None of them carries an API version, so none retires with one. They carry no Deprecation or Sunset header and never answer 410, even with enforcement on.
-- The catalogue of checks is a versioned operation like the rest: call GET /api/v4/finding-types. Its old address GET /api/v3/finding-types is permanent for a different reason: it is anonymous and read-only and its answer is the same on v3 and v4, so it keeps answering with no headers and no 410, and a script that only needs the catalogue never breaks. New code should still call the v4 one.
+- The catalogue of checks is a versioned operation like the rest: call GET /api/v4/finding-types. Its old address GET /api/v3/finding-types retires with the rest of v3: it carries the same three headers and answers 410 under enforcement, with the v4 address as its successor.
 
 ## Migrating to API v4
 Route: /docs/api/migrate-v4
@@ -3311,7 +3311,7 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 - Take the template from the release you run, or copy its job again. It reads v3 and v4 replies and logs a line when the server calls its API version deprecated. Set VR_API_BASE to your server's v4 base.
 - These are not API operations but addresses that Stripe, the sign-in providers, load balancers, mailboxes and other people's pages hold. In 4.0.0 they moved to addresses with no version in them. The old ones are served by the same code until v3 retires, with the same headers as every other v3 answer, and then stop like the rest of v3.
 - An instance that enforces the Sunset answers a v3 path with 410 and the code API_VERSION_SUNSET, after the Sunset and during a brownout window before it. The message is one sentence meant to be printed as it is by a client that cannot be updated in time: it says update first, because a client merely pointed at the new prefix fails in a more confusing way. The link to this page is in details.migrationGuide.
-- A 410 is never sent for a permanent URL, for /api/v3/finding-types, or for a v3 path that reaches one of the web app's own routes. The old v3 address of a permanent URL does get it, with the new address in details.successor. During a brownout it carries Retry-After and details.brownout is true, which is a cue to retry later and not to give up. The answer is never cached.
+- A 410 is never sent for a permanent URL or for a v3 path that reaches one of the web app's own routes. /api/v3/finding-types is not one of them: it retires with v3, so call /api/v4/finding-types. The old v3 address of a permanent URL does get it, with the new address in details.successor. During a brownout it carries Retry-After and details.brownout is true, which is a cue to retry later and not to give up. The answer is never cached.
 - The error codes are listed on API Errors . Read this page at /docs/api/migrate-v4 on any instance: it is the address the headers and the 410 point at.
 
 ### Code examples

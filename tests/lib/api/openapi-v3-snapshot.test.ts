@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  PERMANENT_URL_NOTICE,
   V3_DEPRECATION_NOTICE,
   servedOpenApiV3,
 } from "@/lib/api/openapi-v3-snapshot";
@@ -49,17 +48,12 @@ describe("servedOpenApiV3", () => {
     ]);
   });
 
-  it("marks every operation deprecated except finding-types, and says where health moved", () => {
+  it("marks every operation deprecated, finding-types included, and says where health moved", () => {
     for (const [path, method, op] of operations(served)) {
       if (path === "/health") {
         expect(op.description).toMatch(/^Moved to \/api\/health\/ready, /);
       }
-      if (path === "/finding-types") {
-        expect(op.deprecated, `${method} ${path}`).toBeUndefined();
-        expect(op.description).toMatch(new RegExp(`^${PERMANENT_URL_NOTICE}`));
-      } else {
-        expect(op.deprecated, `${method} ${path}`).toBe(true);
-      }
+      expect(op.deprecated, `${method} ${path}`).toBe(true);
     }
     expect(served.info.description.startsWith(V3_DEPRECATION_NOTICE)).toBe(
       true,
@@ -72,12 +66,8 @@ describe("servedOpenApiV3", () => {
       "https://example.com",
       "2027-07-04T00:00:00Z",
     ) as any;
-    for (const [path, , op] of operations(dated)) {
-      if (path === "/finding-types") {
-        expect(op["x-sunset"]).toBeUndefined();
-      } else {
-        expect(op["x-sunset"]).toBe("2027-07-04T00:00:00.000Z");
-      }
+    for (const [, , op] of operations(dated)) {
+      expect(op["x-sunset"]).toBe("2027-07-04T00:00:00.000Z");
     }
   });
 

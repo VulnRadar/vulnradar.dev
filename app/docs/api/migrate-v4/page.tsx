@@ -351,9 +351,11 @@ export default function MigrateV4Page() {
         </p>
         <CodeBlock code={GONE_SAMPLE} language="http" title="A 410 answer" />
         <p className="max-w-[68ch] text-sm text-muted-foreground">
-          A 410 is never sent for a permanent URL, for{" "}
-          <InlineCode>{`${PREFIX.V3}/finding-types`}</InlineCode>, or for a v3
-          path that reaches one of the web app&apos;s own routes. The old v3
+          A 410 is never sent for a permanent URL or for a v3 path that reaches
+          one of the web app&apos;s own routes.{" "}
+          <InlineCode>{`${PREFIX.V3}/finding-types`}</InlineCode> is not one of
+          them: it retires with v3, so call{" "}
+          <InlineCode>{`${PREFIX.V4}/finding-types`}</InlineCode>. The old v3
           address of a permanent URL does get it, with the new address in{" "}
           <InlineCode>details.successor</InlineCode>. During a brownout it
           carries <InlineCode>Retry-After</InlineCode> and{" "}
@@ -389,7 +391,7 @@ export default function MigrateV4Page() {
             {
               href: "/docs/api/versioning",
               label: "API Versioning",
-              reason: "How long v3 is supported and what never retires.",
+              reason: "How long v3 is supported and which URLs never move.",
             },
             {
               href: "/docs/api/quickstart",

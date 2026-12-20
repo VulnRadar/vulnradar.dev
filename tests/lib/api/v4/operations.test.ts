@@ -31,13 +31,12 @@ describe("OPERATIONS", () => {
     );
   });
 
-  it("takes method, template and sunsetExempt from the route registry", () => {
+  it("takes method and template from the route registry", () => {
     for (const route of V4_ROUTES) {
       for (const [method, op] of Object.entries(route.operations)) {
         const entry = operation(op as OpName);
         expect(entry.method).toBe(method);
         expect(entry.template).toBe(route.template);
-        expect(entry.sunsetExempt).toBe(route.sunsetExempt === true);
       }
     }
   });

@@ -1495,10 +1495,10 @@ export default function ConfigPage() {
               brownout windows before the Sunset date and for good after it, so
               a client you control finds out early. Without it nothing is ever
               switched off, whatever the date: a self-hosted instance keeps
-              answering v3 until you decide otherwise. The finding-types list,
-              the routes that moved to the internal space and the permanent URLs
-              are never retired. The old v3 addresses of the permanent URLs are:
-              change what an outside system holds first, as the{" "}
+              answering v3 until you decide otherwise. The routes that moved to
+              the internal space and the permanent URLs are never retired. The
+              old v3 addresses of the permanent URLs are: change what an outside
+              system holds first, as the{" "}
               <Link
                 href="/docs/self-hosting/upgrades#moved-addresses"
                 className="text-primary underline-offset-2 hover:underline"
