@@ -125,9 +125,10 @@ describe("the two-column contact page", () => {
     );
     // Opens on Bug Report, so the right column is a form, not an empty box.
     expect(
-      (screen.getByRole("radio", { name: /Bug Report/ }) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
+      screen
+        .getByRole("radio", { name: /Bug Report/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
     expect(screen.getByLabelText("Message")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: /Apply for Staff/ }));
     expect(screen.getByLabelText("Role")).toBeTruthy();
