@@ -579,6 +579,16 @@ const EMAIL_LOGS_SQL = `
 
   CREATE INDEX IF NOT EXISTS idx_email_logs_created_at
     ON email_logs(created_at DESC);
+
+  -- The send-again columns lib/email/retry-worker.ts reads, as in
+  -- lib/database/schema/01-core.mjs: a migrated database that lacks them
+  -- fails every retry claim.
+  ALTER TABLE email_logs
+    ADD COLUMN IF NOT EXISTS attempts SMALLINT NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS next_retry_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS retry_payload JSONB;
+  CREATE INDEX IF NOT EXISTS idx_email_logs_next_retry
+    ON email_logs(next_retry_at) WHERE next_retry_at IS NOT NULL;
 `;
 
 // Page screenshot bytes, keyed 1:1 on the scan that produced them.
