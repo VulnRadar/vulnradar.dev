@@ -1,6 +1,5 @@
 "use client";
 
-import { isValidElement } from "react";
 import { cn } from "@/lib/ui/utils";
 import { InlineCode } from "./docs-inline-code";
 import type { EndpointParam } from "./docs-types";
@@ -107,11 +106,25 @@ export function DocsTable<T extends Record<string, unknown>>({
   const [keyColumn, ...rest] = columns;
   const meta = rest.filter((col) => STACKED_META_COLUMNS.has(col.key));
   const details = rest.filter((col) => !STACKED_META_COLUMNS.has(col.key));
+  // A key that is a sentence (an error message, a symptom) was squeezed to a
+  // word per line beside a long description, and each page fixed it with its
+  // own width. A third of the table, unless the call site sized the column.
+  const sentenceKeys =
+    !/\bw-/.test(keyColumn.className ?? "") &&
+    data.some((row) => {
+      const value = row[keyColumn.key];
+      return typeof value === "string" && value.length > 24;
+    });
+  const keyClass = cn(sentenceKeys && "w-[30%]", keyColumn.className);
   const text = (row: T, col: Column) => String(row[col.key] ?? "");
-  // A prose cell can hold a link; everything else is a value to print.
+  // A cell is a value to print or a node (a link). Not isValidElement: a server
+  // page's elements can reach this client component as deferred references,
+  // which fail that check and printed as "[object Object]" on /docs/checks.
   const cell = (row: T, col: Column): React.ReactNode => {
     const value = row[col.key];
-    return isValidElement(value) ? value : text(row, col);
+    return value !== null && typeof value === "object"
+      ? (value as React.ReactNode)
+      : text(row, col);
   };
 
   return (
@@ -155,11 +168,14 @@ export function DocsTable<T extends Record<string, unknown>>({
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead className="bg-muted/40">
             <tr>
-              {columns.map((col) => (
+              {columns.map((col, colIndex) => (
                 <th
                   key={col.key}
                   scope="col"
-                  className={cn(headCell, col.className)}
+                  className={cn(
+                    headCell,
+                    colIndex === 0 ? keyClass : col.className,
+                  )}
                 >
                   {col.header}
                 </th>
@@ -174,7 +190,7 @@ export function DocsTable<T extends Record<string, unknown>>({
                     <th
                       key={col.key}
                       scope="row"
-                      className={cn(keyCell, col.className)}
+                      className={cn(keyCell, keyClass)}
                     >
                       {cell(row, col)}
                     </th>

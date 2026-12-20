@@ -1,3 +1,4 @@
+import { lazy, type ComponentType, type ReactNode } from "react";
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -178,5 +179,64 @@ describe("EndpointTable on a phone", () => {
 
   it("gives the endpoint link a 24px target", () => {
     expect(html.match(/<a href="#start-scan"[^>]*min-h-6/g)).toHaveLength(2);
+  });
+});
+
+describe("DocsTable cells that are not plain elements", () => {
+  // A server page's elements can reach this client component as deferred
+  // (lazy) references; /docs/checks printed "[object Object]" for them.
+  const deferred = lazy(
+    () =>
+      ({
+        // oxlint-disable-next-line unicorn/no-thenable -- a thenable that resolves at once, so React reads the lazy node without suspending
+        then: (resolve: (m: { default: ReactNode }) => void) =>
+          resolve({ default: <a href="/checks/category/email">Email</a> }),
+      }) as unknown as Promise<{ default: ComponentType }>,
+  );
+
+  it("renders a deferred link instead of printing it as an object", () => {
+    const html = renderToStaticMarkup(
+      <DocsTable
+        columns={[
+          { key: "category", header: "Category" },
+          { key: "count", header: "Checks" },
+        ]}
+        data={[{ category: deferred, count: 35 }]}
+      />,
+    );
+    expect(html).not.toContain("[object Object]");
+    expect(html).toContain('href="/checks/category/email"');
+    expect(html).toContain(">35<");
+  });
+});
+
+describe("DocsTable key column width", () => {
+  const render = (key: string, className?: string) =>
+    renderToStaticMarkup(
+      <DocsTable
+        columns={[
+          { key: "seen", header: "What you see", className },
+          { key: "means", header: "What it usually is" },
+        ]}
+        data={[
+          { seen: key, means: "A long description that would take the room." },
+        ]}
+      />,
+    );
+
+  it("gives a column of sentences a third of the table, not a word per line", () => {
+    expect(render("The target's hostname could not be resolved.")).toMatch(
+      /<th scope="row" class="[^"]*w-\[30%\]/,
+    );
+  });
+
+  it("leaves short keys and call-site widths alone", () => {
+    expect(render("headers")).not.toContain("w-[30%]");
+    const sized = render(
+      "The target's hostname could not be resolved.",
+      "w-[40%]",
+    );
+    expect(sized).toContain("w-[40%]");
+    expect(sized).not.toContain("w-[30%]");
   });
 });
