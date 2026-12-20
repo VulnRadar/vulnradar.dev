@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic WordPress page.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8"
+  },
+  "bodyFile": "body.html"
+}

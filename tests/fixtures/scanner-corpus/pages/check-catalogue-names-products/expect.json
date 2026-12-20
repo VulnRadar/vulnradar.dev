@@ -2,6 +2,6 @@
   "kind": "look-alike",
   "note": "A check catalogue page: link titles, descriptions, fix steps and code examples that name WordPress's wp-content, Spring Boot's /actuator/env, /xmlrpc.php, PHP's error levels, the Werkzeug debugger, a container stack frame and a log path, repeated in the Next.js flight payload. None of it is the thing.",
   "mustFire": [],
-  "mustNotFire": ["xml-rpc"],
+  "mustNotFire": ["cms-fingerprinting", "spring-boot-actuator", "xml-rpc"],
   "linear": true
 }

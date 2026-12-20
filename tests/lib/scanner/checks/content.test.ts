@@ -1205,6 +1205,49 @@ const fixtures: DetectorFixtures = {
       body: '<html><body><a href="/actuator/env">env</a></body></html>',
       expect: "fire",
     },
+    {
+      description: "Actuator's own _links index",
+      body: '{"_links":{"health":{"href":"https://api.example.test/actuator/health","templated":false}}}',
+      expect: "fire",
+    },
+    {
+      description:
+        "regression: a link titled with the endpoint, to a page about it",
+      body: '<html><body><a href="/checks/actuator-env-readable">Spring Boot /actuator/env answers without a login</a></body></html>',
+      expect: "skip",
+    },
+  ],
+  "cms-fingerprinting": [
+    {
+      description: "a WordPress theme stylesheet",
+      body: '<html><head><link rel="stylesheet" href="/wp-content/themes/x/style.css"></head><body></body></html>',
+      expect: "fire",
+      evidenceIncludes: "WordPress",
+    },
+    {
+      description: "a plugin URL JSON-escaped in an inline script",
+      body: '<html><body><script>var cfg = {"ajax":"https:\\/\\/www.example.test\\/wp-content\\/plugins\\/x\\/a.php"};</script></body></html>',
+      expect: "fire",
+      evidenceIncludes: "WordPress",
+    },
+    {
+      description: "Drupal's settings in an inline script",
+      body: '<html><body><script>jQuery.extend(Drupal.settings, {"basePath":"/"});</script></body></html>',
+      expect: "fire",
+      evidenceIncludes: "Drupal",
+    },
+    {
+      description: "a generator meta tag",
+      body: '<html><head><meta name="generator" content="WordPress 6.7"></head><body></body></html>',
+      expect: "fire",
+      evidenceIncludes: "Generator: WordPress 6.7",
+    },
+    {
+      description:
+        "regression: link text and a paragraph that name wp-content, Drupal.settings and /joomla/",
+      body: '<html><body><a href="/checks/exposed-wordpress-debug-log">WordPress debug.log downloadable from wp-content</a><p>Drupal.settings in drupal.js, or an old /joomla/ folder.</p></body></html>',
+      expect: "skip",
+    },
   ],
   // outdated-jquery and outdated-angular — handled by content.ts; smoke-only here
 

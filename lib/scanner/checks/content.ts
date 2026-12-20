@@ -15,6 +15,7 @@ import {
   stripExampleContent,
   stripDocBlocks,
   isDemonstratedExample,
+  stripProse,
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
@@ -781,9 +782,15 @@ const rawDetectors: Record<string, DetectFn> = {
     if (generator) found.push(`Generator: ${generator[1]}`);
     const powered = headers.get("x-powered-by");
     if (powered) found.push(`X-Powered-By: ${powered}`);
-    if (/wp-content|wp-includes/i.test(body)) found.push("WordPress");
-    if (/drupal\.js|Drupal\.settings/i.test(body)) found.push("Drupal");
-    if (/\/joomla\//i.test(body)) found.push("Joomla");
+    // The CMS's own asset paths and script globals, read where a page loads
+    // or runs them. Searched in the whole page, a catalogue entry titled
+    // "WordPress debug.log downloadable from wp-content" made the catalogue
+    // a WordPress site.
+    const code = stripProse(body);
+    // A JSON-escaped path in wp_localize_script output reads wp-content\/.
+    if (/\/wp-(?:content|includes)\\?\//i.test(code)) found.push("WordPress");
+    if (/drupal\.js|Drupal\.settings/i.test(code)) found.push("Drupal");
+    if (/\/joomla\//i.test(code)) found.push("Joomla");
     // Removed Next.js and Nuxt.js: __NEXT_DATA__ / /_next/ appear on EVERY
     // page of those frameworks — flagging them produces a finding on 100 % of
     // Next.js / Nuxt.js sites with no actionable security signal.
@@ -974,6 +981,8 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
+  // Reads stripProse's view (READS_CODE below): a link, a fetch or an
+  // Actuator's own _links index, not a sentence naming /actuator/env.
   "spring-boot-actuator": (_url, _headers, body) => {
     if (/\/actuator\/(health|env|info|beans|mappings)/i.test(body)) {
       return "Spring Boot Actuator endpoints found in page source.";
@@ -2882,6 +2891,7 @@ const rawDetectors: Record<string, DetectFn> = {
  * page as served and keeps it.
  */
 const READS_CODE = new Set([
+  "spring-boot-actuator",
   "xxe-server-xml",
   "jsonp-endpoint",
   "service-worker-scope",

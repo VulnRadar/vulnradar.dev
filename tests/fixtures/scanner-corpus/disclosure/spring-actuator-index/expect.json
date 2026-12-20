@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Actuator's own _links index, listing its health, info and env endpoints.",
+  "mustFire": [
+    "spring-boot-actuator"
+  ],
+  "mustNotFire": []
+}

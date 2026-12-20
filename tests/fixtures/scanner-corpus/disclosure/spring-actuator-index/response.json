@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic. The index Spring Boot Actuator serves at /actuator.",
+  "url": "https://api.example.test/actuator",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.spring-boot.actuator.v3+json"
+  },
+  "bodyFile": "body.json"
+}
