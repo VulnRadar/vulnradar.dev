@@ -11,6 +11,7 @@ import {
   LauncherFace,
   launcherStyle,
 } from "@/components/ai-chat/chat-launcher";
+import { LauncherCallout } from "@/components/ai-chat/launcher-callout";
 import { useFooterStop } from "@/components/ai-chat/footer-stop";
 import { usePublishLauncherBottom } from "@/components/ai-chat/launcher-bottom";
 import { AI_BOT_NAME } from "@/lib/config/client-constants";
@@ -138,22 +139,29 @@ function StaticLauncher({
   const footerLift = useFooterStop();
   usePublishLauncherBottom(String(launcherStyle(0, footerLift).bottom));
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      onPointerEnter={onWarm}
-      onFocus={onWarm}
-      // Same box, offset and footer stop as the real launcher in
-      // chat-widget.tsx (both come from chat-launcher.tsx). It does not measure
-      // and lift clear of a fixed bottom bar the way that one does (the save
-      // bars belong to signed-in surfaces, which never get this button); the
-      // site notice stack and offline banner can still sit under it until the
-      // visitor opens the real one. Upgrade if that gets reported.
-      style={launcherStyle(0, footerLift)}
-      className={LAUNCHER_CLASS}
-      aria-label={t("launcherOpen", { name: AI_BOT_NAME })}
-    >
-      <LauncherFace />
-    </button>
+    <>
+      <LauncherCallout
+        open={false}
+        onOpen={onOpen}
+        style={launcherStyle(0, footerLift)}
+      />
+      <button
+        type="button"
+        onClick={onOpen}
+        onPointerEnter={onWarm}
+        onFocus={onWarm}
+        // Same box, offset and footer stop as the real launcher in
+        // chat-widget.tsx (both come from chat-launcher.tsx). It does not measure
+        // and lift clear of a fixed bottom bar the way that one does (the save
+        // bars belong to signed-in surfaces, which never get this button); the
+        // site notice stack and offline banner can still sit under it until the
+        // visitor opens the real one. Upgrade if that gets reported.
+        style={launcherStyle(0, footerLift)}
+        className={LAUNCHER_CLASS}
+        aria-label={t("launcherOpen", { name: AI_BOT_NAME })}
+      >
+        <LauncherFace />
+      </button>
+    </>
   );
 }

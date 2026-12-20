@@ -62,8 +62,8 @@ describe("overlay offsets", () => {
     expect(rectsOverlap(old, chatLauncherRect(1440, 900)!)).toBe(true);
   });
 
-  it("describes a 44px round launcher", () => {
-    expect(CHAT_LAUNCHER.size).toBe(44);
+  it("describes a 48px round launcher", () => {
+    expect(CHAT_LAUNCHER.size).toBe(48);
   });
 
   it("feeds the viewport the same numbers the rectangles use", () => {
@@ -77,9 +77,9 @@ describe("the chat launcher draws the size and inset the stack clears", () => {
   it("matches CHAT_LAUNCHER in its classes", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("components/ai-chat/chat-launcher.tsx", "utf8");
-    // h-11 is 44px and right-5 is 20px; the bottom offset reads the constant.
-    expect(CHAT_LAUNCHER).toEqual({ size: 44, inset: 20 });
-    expect(src).toContain("h-11 w-11");
+    // h-12 is 48px and right-5 is 20px; the bottom offset reads the constant.
+    expect(CHAT_LAUNCHER).toEqual({ size: 48, inset: 20 });
+    expect(src).toContain("h-12 w-12");
     expect(src).toContain("right-5");
     expect(src).toContain("`${CHAT_LAUNCHER.inset}px`");
   });

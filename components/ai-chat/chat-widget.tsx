@@ -61,6 +61,7 @@ import {
   LauncherFace,
   launcherStyle,
 } from "@/components/ai-chat/chat-launcher";
+import { LauncherCallout } from "@/components/ai-chat/launcher-callout";
 import { useFooterStop } from "@/components/ai-chat/footer-stop";
 import { usePublishLauncherBottom } from "@/components/ai-chat/launcher-bottom";
 import { trapTabKey } from "@/components/ai-chat/focus-trap";
@@ -1902,24 +1903,33 @@ export function ChatWidget({
           tour clears the flag when it pauses, ends or unmounts, so this is
           never gone for longer than the tour is running. */}
       {tourWantsCornerClear ? null : (
-        <button
-          ref={toggleRef}
-          onClick={() => setIsOpen((v) => !v)}
-          // barLift clears the bottom action bar of a page and footerLift stops
-          // the launcher at a footer; inline because both are runtime
-          // measurements. Open, it stays put: the panel is anchored to the
-          // viewport, and a launcher that had ridden up with the footer would
-          // be drawn across it.
-          style={launcherStyle(barLift, isOpen ? 0 : footerLift)}
-          className={LAUNCHER_CLASS}
-          aria-label={
-            isOpen ? t("launcherClose") : t("launcherOpen", { name: BOT_NAME })
-          }
-          aria-expanded={isOpen}
-          {...tourAnchor("chatLauncher")}
-        >
-          <LauncherFace open={isOpen} />
-        </button>
+        <>
+          <LauncherCallout
+            open={isOpen}
+            onOpen={() => setIsOpen(true)}
+            style={launcherStyle(barLift, isOpen ? 0 : footerLift)}
+          />
+          <button
+            ref={toggleRef}
+            onClick={() => setIsOpen((v) => !v)}
+            // barLift clears the bottom action bar of a page and footerLift stops
+            // the launcher at a footer; inline because both are runtime
+            // measurements. Open, it stays put: the panel is anchored to the
+            // viewport, and a launcher that had ridden up with the footer would
+            // be drawn across it.
+            style={launcherStyle(barLift, isOpen ? 0 : footerLift)}
+            className={LAUNCHER_CLASS}
+            aria-label={
+              isOpen
+                ? t("launcherClose")
+                : t("launcherOpen", { name: BOT_NAME })
+            }
+            aria-expanded={isOpen}
+            {...tourAnchor("chatLauncher")}
+          >
+            <LauncherFace open={isOpen} />
+          </button>
+        </>
       )}
     </>
   );

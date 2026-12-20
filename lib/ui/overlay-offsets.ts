@@ -13,8 +13,8 @@
 /** Matches Tailwind's `sm` breakpoint: at or below it the layout is the phone one. */
 export const PHONE_MAX_WIDTH = 639;
 
-/** The Ask AI launcher: a 44px round icon button, `inset` px from the right and bottom edges. Desktop only. */
-export const CHAT_LAUNCHER = { size: 44, inset: 20 } as const;
+/** The Ask AI launcher: a 48px round icon button, `inset` px from the right and bottom edges. Desktop only. */
+export const CHAT_LAUNCHER = { size: 48, inset: 20 } as const;
 
 /**
  * The root custom property the launcher publishes: its current `bottom`, as a

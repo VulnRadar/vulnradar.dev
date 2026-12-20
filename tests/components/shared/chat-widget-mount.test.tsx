@@ -175,11 +175,11 @@ describe("ChatWidgetMount", () => {
     expect(seen).toEqual([{ prompt: "explain" }, { prompt: "explain" }]);
   });
 
-  it("the static launcher is the 44px desktop-only button with the Ask AI tooltip", async () => {
+  it("the static launcher is the 48px desktop-only button with the Ask AI tooltip", async () => {
     const { screen } = await mount();
     const launcher = screen.getByRole("button", { name: /^open /i });
     expect(launcher.className).toContain("hidden sm:flex");
-    expect(launcher.className).toContain("h-11 w-11");
+    expect(launcher.className).toContain("h-12 w-12");
     expect(launcher.className).not.toContain("h-14");
     expect(launcher.textContent).toBe("Ask AI");
     // The tooltip is decoration: the button's own label is its name.

@@ -44,11 +44,11 @@ describe("no launcher below sm", () => {
 });
 
 describe("the launcher on desktop", () => {
-  it("is a 44px round icon button in the brand tint", () => {
+  it("is a 48px solid brand round icon button", () => {
     expect(launcher).toContain(
-      '"h-11 w-11 items-center justify-center rounded-full"',
+      '"h-12 w-12 items-center justify-center rounded-full"',
     );
-    expect(launcher).toContain("border-primary/35 bg-primary/15 text-primary");
+    expect(launcher).toContain("bg-primary text-primary-foreground");
   });
 
   it("carries the Ask AI tooltip, shown on hover and keyboard focus", () => {

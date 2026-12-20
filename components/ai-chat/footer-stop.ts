@@ -22,7 +22,7 @@ export const FOOTER_SELECTOR = "[data-page-footer]";
 
 /** Space between the launcher's bottom edge and the footer's top edge. */
 export const FOOTER_GAP = 12;
-/** The launcher's own size (h-11 w-11), used to tell whether it can fit above a footer. */
+/** The launcher's own size (h-12 w-12), used to tell whether it can fit above a footer. */
 export const LAUNCHER_SIZE = CHAT_LAUNCHER.size;
 
 const THRESHOLDS = Array.from({ length: 101 }, (_, i) => i / 100);

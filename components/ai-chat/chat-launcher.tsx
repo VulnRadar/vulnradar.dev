@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Sparkles, X } from "lucide-react";
+import { MessageCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
@@ -17,19 +17,19 @@ import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
  * phone menu on public pages (components/ai-chat/open-chat.ts), so there is no
  * button sitting on top of content on a phone.
  *
- * 44px, in the brand tint rather than a filled circle, with a tooltip. The
- * text-primary colour is routed to --primary-text in app/globals.css, so the
- * icon holds its contrast in the light theme too.
+ * 48px solid brand circle with a chat bubble, and a tooltip. It changes
+ * colour on hover and never moves or scales. The greeting beside it is
+ * launcher-callout.tsx.
  */
 export const LAUNCHER_CLASS = cn(
   "vr-chat-launcher group fixed right-5 z-50 hidden sm:flex",
-  "h-11 w-11 items-center justify-center rounded-full",
-  "border border-primary/35 bg-primary/15 text-primary shadow-lg",
-  "hover:bg-primary/25 transition-colors touch-manipulation",
+  "h-12 w-12 items-center justify-center rounded-full",
+  "bg-primary text-primary-foreground shadow-lg",
+  "hover:bg-primary/90 transition-colors touch-manipulation",
   focus.ring,
 );
 
-// right-5 and h-11 w-11 above are this same inset and size as Tailwind literals.
+// right-5 and h-12 w-12 above are this same inset and size as Tailwind literals.
 const BASE_BOTTOM = `${CHAT_LAUNCHER.inset}px`;
 
 /**
@@ -54,7 +54,7 @@ export function LauncherFace({ open = false }: { open?: boolean }) {
       {open ? (
         <X className="h-5 w-5" aria-hidden="true" />
       ) : (
-        <Sparkles className="h-5 w-5" aria-hidden="true" />
+        <MessageCircle className="h-5 w-5" aria-hidden="true" />
       )}
       {/* aria-hidden: the button's own aria-label is its name, and a second
           copy of it in the tree would be read twice. */}
