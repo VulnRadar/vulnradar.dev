@@ -242,6 +242,32 @@ describe("runInstanceCheckBootPass", () => {
     );
   });
 
+  it("turns off a current-version row this release's schema refuses, instead of letting it stop firing unseen", async () => {
+    const f = fakeDb([
+      storedRow({ definition: { ...V1.definition, pattern: "x" } }),
+    ]);
+    const counts = await runInstanceCheckBootPass({
+      db: f.db,
+      index: covering,
+    });
+    expect(counts).toMatchObject({ needsReview: 1, upgraded: 0 });
+    const [move] = f.ran(/WITH cur AS/);
+    expect(move.params.slice(0, 3)).toEqual([1, "enabled", "needs_review"]);
+    expect(f.ran(/SET definition = \$2/)).toHaveLength(0);
+  });
+
+  it("leaves a current-version row that parses as it is", async () => {
+    const f = fakeDb([storedRow()]);
+    const counts = await runInstanceCheckBootPass({ db: f.db, index: empty });
+    expect(counts).toEqual({
+      upgraded: 0,
+      needsReview: 0,
+      superseded: 0,
+      overlap: 0,
+    });
+    expect(f.ran(/UPDATE/)).toHaveLength(0);
+  });
+
   it("never throws: a failed connection is a logged no-op", async () => {
     const db = {
       connect: vi.fn(async () => Promise.reject(new Error("down"))),

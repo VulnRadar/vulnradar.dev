@@ -7,8 +7,9 @@
  *
  *   (a) a row written in an older definition version goes through the
  *       upgraders in its own transaction; a row an upgrader refuses, or that
- *       fails the schema afterwards, is turned off as needs_review with the
- *       reason in its notice. A row written by a NEWER release is left alone:
+ *       fails this release's schema (upgraded or not), is turned off as
+ *       needs_review with the reason in its notice, so a check that stopped
+ *       running says so. A row written by a NEWER release is left alone:
  *       the loader never runs it, and rolling forward again brings it back.
  *   (b) an approved, enabled or disabled check whose CVEs a built-in check of
  *       this release now covers is turned off as superseded, so scans do not
@@ -80,7 +81,11 @@ async function inTransaction(
   }
 }
 
-/** Upgrade one older row, or turn it off for review. Returns the definition it can run. */
+/**
+ * Upgrade an older row, or turn off for review a row this release cannot run
+ * (an upgrader refused it, or it fails the schema). Returns the definition it
+ * can run.
+ */
 async function upgradeRow(
   client: PoolClient,
   row: Row,
@@ -89,6 +94,7 @@ async function upgradeRow(
 ): Promise<InstanceCheckDefinition | null> {
   const parsed = parseStored(row);
   const id = Number(row.id);
+  if (parsed.ok && !parsed.upgraded) return parsed.definition;
   if (parsed.ok) {
     const hash = hashDefinition(parsed.definition);
     // A format change, not a new check: a gate that passed for the old
@@ -221,13 +227,9 @@ export async function runInstanceCheckBootPass(
     const index = (options.index ?? builtinCveIndex)();
     for (const row of rows) {
       try {
-        let definition: InstanceCheckDefinition | null = null;
-        if (row.definition_version < DEFINITION_VERSION) {
-          definition = await upgradeRow(client, row, appVersion, counts);
-        } else if (row.definition_version === DEFINITION_VERSION) {
-          const parsed = parseStored(row);
-          if (parsed.ok) definition = parsed.definition;
-        }
+        // A row from a newer release is left for that release to read.
+        if (row.definition_version > DEFINITION_VERSION) continue;
+        const definition = await upgradeRow(client, row, appVersion, counts);
         if (definition && LIVE.has(row.status)) {
           await supersedeRow(
             client,

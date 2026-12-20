@@ -127,6 +127,9 @@ describeIntegration("check research storage", () => {
         expect(step, name).toBeDefined();
         await client.query(step!.sql);
       }
+      // With the scratch schema first on the path, public's sequence names
+      // print schema-qualified in column_default and the two never compare.
+      await client.query("RESET search_path");
       const shape = async (schema: string) =>
         (
           await client.query(
