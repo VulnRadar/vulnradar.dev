@@ -27,4 +27,29 @@ describe("no break-all in the UI", () => {
       });
     expect(hits).toEqual([]);
   });
+
+  it("never writes wrap-anywhere as a word-break value", () => {
+    // wrap-anywhere is a Tailwind class for overflow-wrap; as a word-break
+    // value CSS drops the rule and TypeScript rejects it in a style object.
+    let out = "";
+    try {
+      out = execFileSync(
+        "git",
+        [
+          "grep",
+          "-n",
+          "-E",
+          'word-?[bB]reak:? *"?wrap-anywhere',
+          "--",
+          "app",
+          "components",
+          "lib",
+        ],
+        { encoding: "utf8" },
+      );
+    } catch {
+      // nothing matched
+    }
+    expect(out).toBe("");
+  });
 });
