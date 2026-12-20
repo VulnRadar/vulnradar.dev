@@ -1,5 +1,6 @@
 import { excerpt } from "../check-types";
 import type { CheckPack, PathProbeCheck, ProbeResponse } from "./types";
+import { pathOf } from "./_probe-helpers";
 
 /**
  * Check pack: CMS and framework exposures.
@@ -44,14 +45,6 @@ const html = (r: ProbeResponse) =>
 
 const json = (r: ProbeResponse) =>
   /json/i.test(r.headers.get("content-type") ?? "");
-
-function pathOf(r: ProbeResponse): string {
-  try {
-    return new URL(r.url).pathname;
-  } catch {
-    return "";
-  }
-}
 
 /** Opening tags of one element, each cut at 400 characters so a stray "<form" cannot rescan the page. */
 function startTags(body: string, name: string): string[] {

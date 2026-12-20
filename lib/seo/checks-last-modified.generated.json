@@ -32,79 +32,79 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "45d35c7fd33bb6e0",
+    "hash": "0445665cea3d2761",
     "lastModified": "2026-12-19"
   },
   "/checks/category/active-probes": {
-    "hash": "19548ec3a7bc8007",
+    "hash": "ff43ffa284f841a4",
     "lastModified": "2026-12-19"
   },
   "/checks/category/api": {
-    "hash": "25159902dbac9442",
+    "hash": "8ac1d7f7761cc801",
     "lastModified": "2026-12-19"
   },
   "/checks/category/client-side": {
-    "hash": "db9cf9d1b2e779a7",
+    "hash": "ba052b2e48c769d1",
     "lastModified": "2026-12-19"
   },
   "/checks/category/code": {
-    "hash": "b9fc661ef1e5b6c4",
+    "hash": "6b226ad8675dddb9",
     "lastModified": "2026-12-19"
   },
   "/checks/category/configuration": {
-    "hash": "9ea98b4afa340292",
+    "hash": "960cba3a19ba961f",
     "lastModified": "2026-12-19"
   },
   "/checks/category/content": {
-    "hash": "c200932b4eda9533",
+    "hash": "7e1494254ad013e6",
     "lastModified": "2026-12-19"
   },
   "/checks/category/cookies": {
-    "hash": "95e545bee1b9d9c5",
+    "hash": "a2d5c2f7963c9b9b",
     "lastModified": "2026-12-19"
   },
   "/checks/category/dns": {
-    "hash": "b1dec5fd71a2f05d",
+    "hash": "95af1913fc7a779b",
     "lastModified": "2026-12-19"
   },
   "/checks/category/email": {
-    "hash": "4879983a5aa0e7ec",
+    "hash": "72489f9baee5942e",
     "lastModified": "2026-12-19"
   },
   "/checks/category/headers": {
-    "hash": "82f85fefd7e8ccac",
+    "hash": "191ec2efc98e401b",
     "lastModified": "2026-12-19"
   },
   "/checks/category/host-validation": {
-    "hash": "e71a746b41759268",
+    "hash": "9e0c3cc8d9ce705b",
     "lastModified": "2026-12-19"
   },
   "/checks/category/information-disclosure": {
-    "hash": "05b4418f36ba026b",
+    "hash": "50e2dbb80875d1ac",
     "lastModified": "2026-12-19"
   },
   "/checks/category/reputation": {
-    "hash": "bb4ccfce500a08e5",
+    "hash": "9ea04d52da588d97",
     "lastModified": "2026-12-19"
   },
   "/checks/category/secrets-extended": {
-    "hash": "cb813a892eb31837",
+    "hash": "761bd11f629733fc",
     "lastModified": "2026-12-19"
   },
   "/checks/category/ssl": {
-    "hash": "304f778e272a8bf9",
+    "hash": "d15750c6ac28b56f",
     "lastModified": "2026-12-19"
   },
   "/checks/category/supply-chain": {
-    "hash": "136947e77d8d5953",
+    "hash": "ec4497ac57a78e3d",
     "lastModified": "2026-12-19"
   },
   "/checks/category/tls": {
-    "hash": "e6d404d106215dc4",
+    "hash": "d36ee6a06b96e163",
     "lastModified": "2026-12-19"
   },
   "/checks/category/vibe-code": {
-    "hash": "d61aecad51788553",
+    "hash": "ddb1517358b38f81",
     "lastModified": "2026-12-19"
   },
   "access-control-allow-headers-wildcard": {
@@ -128,7 +128,7 @@
     "lastModified": "2026-12-09"
   },
   "actuator-configprops-readable": {
-    "hash": "db356444eaa7519c",
+    "hash": "01ee3b4e18de84c3",
     "lastModified": "2026-12-19"
   },
   "actuator-env-readable": {
@@ -140,11 +140,11 @@
     "lastModified": "2026-12-19"
   },
   "actuator-loggers-readable": {
-    "hash": "d645bcf13cbc2f20",
+    "hash": "a1d38f622ae8aa06",
     "lastModified": "2026-12-19"
   },
   "actuator-mappings-readable": {
-    "hash": "8c21bb273a40a364",
+    "hash": "04cb4301bbf09645",
     "lastModified": "2026-12-19"
   },
   "admin-endpoint": {
@@ -152,7 +152,7 @@
     "lastModified": "2026-12-09"
   },
   "airflow-api-unauthenticated": {
-    "hash": "5a07c9f686d74a23",
+    "hash": "ce281332e10ab351",
     "lastModified": "2026-12-19"
   },
   "angular-bypass-security": {
@@ -1636,7 +1636,7 @@
     "lastModified": "2026-12-09"
   },
   "elasticsearch-cat-indices-open": {
-    "hash": "c023072e4e09a8f2",
+    "hash": "b3351ee85b57a3d2",
     "lastModified": "2026-12-19"
   },
   "elmah-error-log-exposed": {
@@ -1780,7 +1780,7 @@
     "lastModified": "2026-12-09"
   },
   "etcd-v2-keys-readable": {
-    "hash": "571a77bfa8d38c3e",
+    "hash": "58d267ec7489fc2f",
     "lastModified": "2026-12-19"
   },
   "eval-in-client-script": {
@@ -1796,7 +1796,7 @@
     "lastModified": "2026-12-09"
   },
   "exposed-access-log": {
-    "hash": "147e6f68a2ab595e",
+    "hash": "ad2f6510bbd09756",
     "lastModified": "2026-12-19"
   },
   "exposed-api-version": {
@@ -1860,7 +1860,7 @@
     "lastModified": "2026-12-19"
   },
   "exposed-laravel-log": {
-    "hash": "3a9192775ad6eead",
+    "hash": "8167a8573e5dac70",
     "lastModified": "2026-12-19"
   },
   "exposed-nohup-output": {
@@ -1896,7 +1896,7 @@
     "lastModified": "2026-12-19"
   },
   "exposed-shell-history": {
-    "hash": "5e572d6724fca290",
+    "hash": "3a8836e59876b9b5",
     "lastModified": "2026-12-19"
   },
   "exposed-site-archive": {
@@ -1908,7 +1908,7 @@
     "lastModified": "2026-12-19"
   },
   "exposed-sql-dump": {
-    "hash": "90acba7fbd438e44",
+    "hash": "08892ee6c3b83f97",
     "lastModified": "2026-12-19"
   },
   "exposed-sqlite-database": {
@@ -1940,7 +1940,7 @@
     "lastModified": "2026-12-19"
   },
   "exposed-web-server-error-log": {
-    "hash": "69189dddd6acec26",
+    "hash": "689ffee4a669bfca",
     "lastModified": "2026-12-19"
   },
   "exposed-wordpress-debug-log": {
@@ -2240,7 +2240,7 @@
     "lastModified": "2026-12-09"
   },
   "laravel-horizon-api-open": {
-    "hash": "502c392d901e8d41",
+    "hash": "0e1cfbe340522f32",
     "lastModified": "2026-12-19"
   },
   "laravel-ignition-health-check-open": {
@@ -2636,7 +2636,7 @@
     "lastModified": "2026-12-09"
   },
   "prometheus-targets-api-open": {
-    "hash": "811dca85f4c8aac4",
+    "hash": "74b9951baa5dea9e",
     "lastModified": "2026-12-19"
   },
   "prototype-js-outdated": {
@@ -3056,7 +3056,7 @@
     "lastModified": "2026-12-09"
   },
   "solr-admin-api-open": {
-    "hash": "ee7cefc20684fffd",
+    "hash": "844f8a51fa48f178",
     "lastModified": "2026-12-19"
   },
   "source-code-comment": {
@@ -3184,7 +3184,7 @@
     "lastModified": "2026-12-09"
   },
   "storybook-index-public": {
-    "hash": "a1ab87b42d3339fd",
+    "hash": "76543c25acc5a577",
     "lastModified": "2026-12-19"
   },
   "strict-transport-security-include-subdomains": {
@@ -3580,7 +3580,7 @@
     "lastModified": "2026-12-09"
   },
   "traefik-api-open": {
-    "hash": "476ad32af2a60777",
+    "hash": "7c402f3706b98e70",
     "lastModified": "2026-12-19"
   },
   "twilio-credentials-exposed": {

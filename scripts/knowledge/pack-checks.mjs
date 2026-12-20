@@ -12,7 +12,10 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 
-/** Every pack file in `packsDir`, sorted: everything but index.ts and types.ts. */
+/**
+ * Every pack file in `packsDir`, sorted: everything but index.ts, types.ts and
+ * the shared helpers, whose names start with "_".
+ */
 export function packFiles(packsDir) {
   if (!existsSync(packsDir)) return [];
   return readdirSync(packsDir, { withFileTypes: true })
@@ -20,6 +23,7 @@ export function packFiles(packsDir) {
       (d) =>
         d.isFile() &&
         d.name.endsWith(".ts") &&
+        !d.name.startsWith("_") &&
         d.name !== "index.ts" &&
         d.name !== "types.ts",
     )

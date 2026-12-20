@@ -7,6 +7,7 @@ import type {
   PathProbeCheck,
   ProbeResponse,
 } from "./types";
+import { isRecord, mediaType } from "./_probe-helpers";
 
 /**
  * Check pack: exposed API descriptions and endpoints.
@@ -30,10 +31,6 @@ import type {
 /** Most of a JSON body worth parsing; a bigger document is not read. */
 const MAX_JSON_CHARS = 2_000_000;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function parseJson(body: string): unknown {
   if (body.length > MAX_JSON_CHARS) return null;
   const text = body.trimStart();
@@ -43,13 +40,6 @@ function parseJson(body: string): unknown {
   } catch {
     return null;
   }
-}
-
-function mediaType(response: ProbeResponse): string {
-  return (response.headers.get("content-type") ?? "")
-    .split(";")[0]!
-    .trim()
-    .toLowerCase();
 }
 
 const OPENAPI_HTTP_METHODS = [

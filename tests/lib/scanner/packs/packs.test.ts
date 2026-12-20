@@ -16,14 +16,30 @@ import { checksInSource } from "../../../../scripts/knowledge/pack-checks.mjs";
 /** The real pack files, as they are on disk. */
 
 const PACKS_DIR = path.resolve(__dirname, "../../../../lib/scanner/packs");
+// A file starting with "_" holds helpers the packs share, not a pack.
 const packFiles = readdirSync(PACKS_DIR)
-  .filter((f) => f.endsWith(".ts") && f !== "index.ts" && f !== "types.ts")
+  .filter(
+    (f) =>
+      f.endsWith(".ts") &&
+      !f.startsWith("_") &&
+      f !== "index.ts" &&
+      f !== "types.ts",
+  )
   .sort();
 
 const [samplePage] = samplePack.pageChecks;
 const [sampleTls] = samplePack.tlsChecks;
 
 describe("the check packs", () => {
+  it("writes none of the shared probe helpers again", () => {
+    const local =
+      /^(?:function|const)\s+(mediaType|isRecord|pathOf|plural|noun)\b/m;
+    for (const file of packFiles) {
+      const source = readFileSync(path.join(PACKS_DIR, file), "utf8");
+      expect(source.match(local)?.[1], file).toBeUndefined();
+    }
+  });
+
   it("imports every pack file in lib/scanner/packs", () => {
     const index = readFileSync(path.join(PACKS_DIR, "index.ts"), "utf8");
     const imported = [

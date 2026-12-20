@@ -1,5 +1,7 @@
 import type { CodeExample } from "../check-types";
 import type { CheckPack, ProbeResponse } from "./types";
+import { pluralize } from "@/lib/ui/plural";
+import { pathOf } from "./_probe-helpers";
 
 /**
  * Check pack: exposed backups, dumps and logs.
@@ -37,14 +39,6 @@ function looksLikeHtml(r: ProbeResponse): boolean {
 const isTextFile = (r: ProbeResponse): boolean =>
   served(r) && !looksLikeHtml(r);
 
-const pathOf = (r: ProbeResponse): string => {
-  try {
-    return new URL(r.url).pathname;
-  } catch {
-    return r.url;
-  }
-};
-
 const startsWith = (
   bytes: Uint8Array,
   magic: readonly number[],
@@ -77,9 +71,6 @@ const linesOf = (body: string, max = 400): string[] =>
 
 const countMatching = (lines: readonly string[], re: RegExp): number =>
   lines.reduce((n, l) => n + (re.test(l) ? 1 : 0), 0);
-
-const noun = (n: number, one: string, many = `${one}s`): string =>
-  `${n} ${n === 1 ? one : many}`;
 
 /** nginx and Apache rules that refuse a file shape, with no backslash to mangle. */
 const denyExamples = (nginx: string, apache: string): CodeExample[] => [
@@ -129,7 +120,7 @@ function phpLogEvidence(r: ProbeResponse): string | null {
   const hits = lines.filter((l) => PHP_LOG_LINE.test(l));
   if (hits.length === 0) return null;
   const named = hits.map((l) => PHP_LOG_PATH.exec(l)?.[1]).find(Boolean);
-  return `${pathOf(r)} answered ${r.status} with ${noun(hits.length, "PHP error line")} in the part read${named ? `, the first naming the server path ${named}` : ""}.`;
+  return `${pathOf(r)} answered ${r.status} with ${pluralize(hits.length, "PHP error line")} in the part read${named ? `, the first naming the server path ${named}` : ""}.`;
 }
 
 /** 203.0.113.9 - - [28/Oct/2023:12:34:56 +0000] "GET /x HTTP/1.1" 200 512 */
@@ -270,7 +261,7 @@ export const pack: CheckPack = {
         const inserts = countMatching(lines, /^[ \t]*INSERT INTO\b/i);
         if (!marker && !(creates > 0 && inserts > 0)) return null;
         return {
-          evidence: `${pathOf(r)} answered ${r.status} with a SQL dump (${marker ?? "CREATE TABLE and INSERT INTO statements"}): ${noun(creates, "CREATE TABLE statement")} and ${noun(inserts, "INSERT INTO statement")} in the part read. No rows are copied into this report.`,
+          evidence: `${pathOf(r)} answered ${r.status} with a SQL dump (${marker ?? "CREATE TABLE and INSERT INTO statements"}): ${pluralize(creates, "CREATE TABLE statement")} and ${pluralize(inserts, "INSERT INTO statement")} in the part read. No rows are copied into this report.`,
         };
       },
     },
@@ -491,7 +482,7 @@ export const pack: CheckPack = {
         if (hits.length === 0) return null;
         const levels = [...new Set(hits.map((h) => h.level))].join(", ");
         return {
-          evidence: `${pathOf(r)} answered ${r.status} with ${noun(hits.length, "log line")} in the part read, from the ${hits[0]!.env} environment, at the levels ${levels}. No line is copied into this report.`,
+          evidence: `${pathOf(r)} answered ${r.status} with ${pluralize(hits.length, "log line")} in the part read, from the ${hits[0]!.env} environment, at the levels ${levels}. No line is copied into this report.`,
         };
       },
     },
@@ -653,7 +644,7 @@ export const pack: CheckPack = {
         });
         if (clients.length < 2) return null;
         return {
-          evidence: `${pathOf(r)} answered ${r.status} with ${noun(clients.length, "request line")} in the combined log format from ${noun(new Set(clients).size, "distinct client address", "distinct client addresses")} in the part read. No address or URL is copied into this report.`,
+          evidence: `${pathOf(r)} answered ${r.status} with ${pluralize(clients.length, "request line")} in the combined log format from ${pluralize(new Set(clients).size, "distinct client address", "distinct client addresses")} in the part read. No address or URL is copied into this report.`,
         };
       },
     },
@@ -709,7 +700,7 @@ export const pack: CheckPack = {
         const nginx = countMatching(lines, NGINX_ERROR_LINE);
         if (apache < 2 && nginx < 2) return null;
         return {
-          evidence: `${pathOf(r)} answered ${r.status} with ${noun(Math.max(apache, nginx), "error line")} in ${apache >= nginx ? "Apache" : "nginx"}'s error log format in the part read. No line is copied into this report.`,
+          evidence: `${pathOf(r)} answered ${r.status} with ${pluralize(Math.max(apache, nginx), "error line")} in ${apache >= nginx ? "Apache" : "nginx"}'s error log format in the part read. No line is copied into this report.`,
         };
       },
     },
@@ -818,7 +809,7 @@ export const pack: CheckPack = {
         ).length;
         if (lines.length < 5 || commands / lines.length < 0.7) return null;
         return {
-          evidence: `${pathOf(r)} answered ${r.status} with ${noun(lines.length, "line")} in the part read, ${commands} of them starting with a shell command. No command is copied into this report.`,
+          evidence: `${pathOf(r)} answered ${r.status} with ${pluralize(lines.length, "line")} in the part read, ${commands} of them starting with a shell command. No command is copied into this report.`,
         };
       },
     },

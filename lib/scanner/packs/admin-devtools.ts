@@ -1,5 +1,7 @@
 import type { EvidenceExcerpt } from "../check-types";
 import type { CheckPack, ProbeResponse } from "./types";
+import { pluralize } from "@/lib/ui/plural";
+import { isRecord, mediaType } from "./_probe-helpers";
 
 /**
  * Check pack: exposed admin panels and developer tools.
@@ -107,13 +109,6 @@ function at(r: ProbeResponse): string {
   }
 }
 
-function mediaType(r: ProbeResponse): string {
-  return (r.headers.get("content-type") ?? "")
-    .split(";")[0]!
-    .trim()
-    .toLowerCase();
-}
-
 /** An HTML document by its type or its first characters, whatever the status. */
 function isHtml(r: ProbeResponse): boolean {
   return (
@@ -125,10 +120,6 @@ function isHtml(r: ProbeResponse): boolean {
 /** A 200 that is not a web page: the shape the data endpoints answer in. */
 function isData(r: ProbeResponse): boolean {
   return r.status === 200 && !isHtml(r);
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
 /** The body as a JSON object, or null when it is not one or was cut at the read limit. */
@@ -147,10 +138,6 @@ function occurrences(body: string, needle: string): number {
   for (let i = body.indexOf(needle); i !== -1; i = body.indexOf(needle, i + 1))
     n++;
   return n;
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
 }
 
 const SPRING_ACTUATOR_YAML = `management:
@@ -368,7 +355,7 @@ export const pack: CheckPack = {
           return null;
         const handlers = occurrences(r.body, '"handler"');
         return {
-          evidence: `${at(r)} answered 200 with Spring Boot's request-mapping table${handlers ? `, ${plural(handlers, "handler", "handlers")} in the part read` : ""}.`,
+          evidence: `${at(r)} answered 200 with Spring Boot's request-mapping table${handlers ? `, ${pluralize(handlers, "handler", "handlers")} in the part read` : ""}.`,
         };
       },
     },
@@ -419,7 +406,7 @@ export const pack: CheckPack = {
         if (!PATTERNS.configpropsEntry.test(r.body)) return null;
         const prefixes = occurrences(r.body, '"prefix"');
         return {
-          evidence: `${at(r)} answered 200 with Spring Boot's configuration report, ${plural(prefixes, "property prefix", "property prefixes")} in the part read.`,
+          evidence: `${at(r)} answered 200 with Spring Boot's configuration report, ${pluralize(prefixes, "property prefix", "property prefixes")} in the part read.`,
         };
       },
     },
@@ -463,7 +450,7 @@ export const pack: CheckPack = {
         const debug = occurrences(r.body, '"configuredLevel":"DEBUG"');
         const trace = occurrences(r.body, '"configuredLevel":"TRACE"');
         return {
-          evidence: `${at(r)} answered 200 with the logger report${debug + trace ? `, ${plural(debug + trace, "logger", "loggers")} set to DEBUG or TRACE in the part read` : ""}.`,
+          evidence: `${at(r)} answered 200 with the logger report${debug + trace ? `, ${pluralize(debug + trace, "logger", "loggers")} set to DEBUG or TRACE in the part read` : ""}.`,
         };
       },
     },
@@ -627,7 +614,7 @@ export const pack: CheckPack = {
         )
           return null;
         return {
-          evidence: `${at(r)} answered 200 with Horizon's queue stats: status ${state}, ${plural(stats.processes, "process", "processes")}, ${stats.jobsPerMinute} jobs a minute.`,
+          evidence: `${at(r)} answered 200 with Horizon's queue stats: status ${state}, ${pluralize(stats.processes, "process", "processes")}, ${stats.jobsPerMinute} jobs a minute.`,
         };
       },
     },
@@ -887,7 +874,7 @@ export const pack: CheckPack = {
           return null;
         const targets = occurrences(r.body, '"scrapeUrl"');
         return {
-          evidence: `${at(r)} answered 200 with Prometheus's active targets, ${plural(targets, "scrape URL", "scrape URLs")} in the part read.`,
+          evidence: `${at(r)} answered 200 with Prometheus's active targets, ${pluralize(targets, "scrape URL", "scrape URLs")} in the part read.`,
         };
       },
     },
@@ -1054,7 +1041,7 @@ export const pack: CheckPack = {
         ) {
           const routers = occurrences(body, '"entryPoints"');
           return {
-            evidence: `${at(r)} answered 200 with Traefik's raw configuration, ${plural(routers, "router", "routers")} in the part read.`,
+            evidence: `${at(r)} answered 200 with Traefik's raw configuration, ${pluralize(routers, "router", "routers")} in the part read.`,
           };
         }
         if (PATTERNS.traefikOverviewHead.test(body)) {
@@ -1168,7 +1155,7 @@ client_addr = "127.0.0.1"`,
         const keys = occurrences(r.body, '"key"');
         const index = r.headers.get("x-etcd-index");
         return {
-          evidence: `${at(r)} answered 200 with the etcd root directory${keys ? `, ${plural(keys, "key", "keys")} listed` : ", empty"}${index && /^\d+$/.test(index) ? `; X-Etcd-Index ${index}` : ""}.`,
+          evidence: `${at(r)} answered 200 with the etcd root directory${keys ? `, ${pluralize(keys, "key", "keys")} listed` : ", empty"}${index && /^\d+$/.test(index) ? `; X-Etcd-Index ${index}` : ""}.`,
         };
       },
     },
@@ -1218,7 +1205,7 @@ network.host: 10.0.0.5`,
           return null;
         const indices = occurrences(r.body, '"index"');
         return {
-          evidence: `${at(r)} answered 200 with the index list, ${plural(indices, "index", "indices")} in the part read.`,
+          evidence: `${at(r)} answered 200 with the index list, ${pluralize(indices, "index", "indices")} in the part read.`,
         };
       },
     },
@@ -1268,7 +1255,7 @@ network.host: 10.0.0.5`,
           return null;
         const cores = occurrences(r.body, '"instanceDir"');
         return {
-          evidence: `${at(r)} answered 200 with Solr's core list, ${plural(cores, "core", "cores")} in the part read.`,
+          evidence: `${at(r)} answered 200 with Solr's core list, ${pluralize(cores, "core", "cores")} in the part read.`,
         };
       },
     },
@@ -1581,7 +1568,7 @@ network.host: 10.0.0.5`,
         const stories = occurrences(r.body, '"importPath"');
         if (stories === 0) return null;
         return {
-          evidence: `${at(r)} answered 200 with a Storybook index, ${plural(stories, "entry", "entries")} in the part read.`,
+          evidence: `${at(r)} answered 200 with a Storybook index, ${pluralize(stories, "entry", "entries")} in the part read.`,
         };
       },
     },
@@ -1755,7 +1742,7 @@ network.host: 10.0.0.5`,
         )
           return null;
         return {
-          evidence: `${at(r)} answered 200 with Airflow's DAG list, ${plural(o.total_entries, "DAG", "DAGs")} in total.`,
+          evidence: `${at(r)} answered 200 with Airflow's DAG list, ${pluralize(o.total_entries, "DAG", "DAGs")} in total.`,
         };
       },
     },

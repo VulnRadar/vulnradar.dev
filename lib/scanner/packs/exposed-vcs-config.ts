@@ -1,5 +1,7 @@
 import type { CodeExample } from "../check-types";
 import type { CheckPack, PathProbeCheck, ProbeResponse } from "./types";
+import { pluralize } from "@/lib/ui/plural";
+import { pathOf } from "./_probe-helpers";
 
 /**
  * Check pack: exposed version control, credential and project files.
@@ -75,23 +77,11 @@ function linesOf(body: string): string[] {
     .map((l) => (l.length > MAX_LINE_CHARS ? l.slice(0, MAX_LINE_CHARS) : l));
 }
 
-function pathOf(r: ProbeResponse): string {
-  try {
-    return new URL(r.url).pathname;
-  } catch {
-    return r.url;
-  }
-}
-
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
 /** A secret as evidence: four characters each end when that hides most of it. */
 function mask(value: string): string {
   return value.length >= 16
-    ? `${value.slice(0, 4)}...${value.slice(-4)} (${plural(value.length, "character")})`
-    : `${plural(value.length, "character")}, not shown`;
+    ? `${value.slice(0, 4)}...${value.slice(-4)} (${pluralize(value.length, "character")})`
+    : `${pluralize(value.length, "character")}, not shown`;
 }
 
 /** A value a template, an example or an empty setting holds in a secret's place. */
@@ -161,7 +151,7 @@ const svnEntries: PathProbeCheck["verify"] = (r) => {
     const where = url ? `, repository ${url.replace(/\/\/[^/@]*@/, "//")}` : "";
     const files = lines.filter((l) => l === "file").length;
     return {
-      evidence: `${pathOf(r)} is a Subversion entries file (format ${format}) listing ${plural(files, "file")}${where}. Each listed file also has a pristine copy under .svn/text-base.`,
+      evidence: `${pathOf(r)} is a Subversion entries file (format ${format}) listing ${pluralize(files, "file")}${where}. Each listed file also has a pristine copy under .svn/text-base.`,
     };
   }
   // 1.7 and newer keep a single number here and the real data in wc.db.
@@ -256,7 +246,7 @@ const gitIndex: PathProbeCheck["verify"] = (r) => {
   const entries = u32(b, 8);
   if (version < 2 || version > 4 || entries > 10_000_000) return null;
   return {
-    evidence: `${pathOf(r)} is a Git index (format version ${version}) listing ${plural(entries, "tracked file")}. The index names every path of the repository, and each name leads to its object under .git/objects.`,
+    evidence: `${pathOf(r)} is a Git index (format version ${version}) listing ${pluralize(entries, "tracked file")}. The index names every path of the repository, and each name leads to its object under .git/objects.`,
   };
 };
 
@@ -367,7 +357,7 @@ const dockerConfig: PathProbeCheck["verify"] = (r) => {
   }
   if (registries.length === 0) return null;
   return {
-    evidence: `${pathOf(r)} is a Docker client config holding stored credentials for ${plural(registries.length, "registry", "registries")} (${registries.slice(0, 3).join(", ")}). The first is ${mask(sample)}.`,
+    evidence: `${pathOf(r)} is a Docker client config holding stored credentials for ${pluralize(registries.length, "registry", "registries")} (${registries.slice(0, 3).join(", ")}). The first is ${mask(sample)}.`,
   };
 };
 
@@ -420,7 +410,7 @@ const sshPrivateKey: PathProbeCheck["verify"] = (r) => {
     lines.slice(1, 4).some((l) => /^Proc-Type:[ \t]*4,ENCRYPTED/.test(l)) ||
     (begin[1] === "OPENSSH " && opensshIsEncrypted(payload));
   return {
-    evidence: `${pathOf(r)} is a ${encrypted ? "passphrase-protected" : "plain"} ${type} private key of ${plural(end - 1, "line")}. The key material is not shown.`,
+    evidence: `${pathOf(r)} is a ${encrypted ? "passphrase-protected" : "plain"} ${type} private key of ${pluralize(end - 1, "line")}. The key material is not shown.`,
     severity: encrypted ? "high" : "critical",
   };
 };
@@ -680,7 +670,7 @@ const ideaProject: PathProbeCheck["verify"] = (r) => {
   if (components.length === 0) return null;
   const jdbc = /<jdbc-url>(jdbc:[a-z0-9]{1,20}):/i.exec(body)?.[1];
   return {
-    evidence: `${pathOf(r)} is a JetBrains IDE project file with ${plural(components.length, "component")} (${components.slice(0, 4).join(", ")})${jdbc ? ` and a ${jdbc} data source` : ""}. It carries local paths, recent files and run configurations.`,
+    evidence: `${pathOf(r)} is a JetBrains IDE project file with ${pluralize(components.length, "component")} (${components.slice(0, 4).join(", ")})${jdbc ? ` and a ${jdbc} data source` : ""}. It carries local paths, recent files and run configurations.`,
   };
 };
 
@@ -706,7 +696,7 @@ const terraformVariants: PathProbeCheck["verify"] = (r) => {
       ),
     );
     return {
-      evidence: `${path} is Terraform's backend cache for a ${type} backend with ${plural(keys.length, "setting")} (${keys.slice(0, 5).join(", ")})${credentials.length ? `, including ${credentials.join(", ")}` : ""}.`,
+      evidence: `${path} is Terraform's backend cache for a ${type} backend with ${pluralize(keys.length, "setting")} (${keys.slice(0, 5).join(", ")})${credentials.length ? `, including ${credentials.join(", ")}` : ""}.`,
       severity: credentials.length ? "critical" : "medium",
     };
   }
@@ -716,7 +706,7 @@ const terraformVariants: PathProbeCheck["verify"] = (r) => {
     ? state.resources.length
     : null;
   return {
-    evidence: `${path} is a Terraform state backup${version ? ` written by Terraform ${version}` : ""}${resources === null ? "" : ` with ${plural(resources, "resource")}`}. State holds attribute values, including secrets, in the clear.`,
+    evidence: `${path} is a Terraform state backup${version ? ` written by Terraform ${version}` : ""}${resources === null ? "" : ` with ${pluralize(resources, "resource")}`}. State holds attribute values, including secrets, in the clear.`,
   };
 };
 
@@ -731,7 +721,7 @@ const composerLock: PathProbeCheck["verify"] = (r) => {
     ),
   ].length;
   return {
-    evidence: `${pathOf(r)} is a Composer lockfile naming at least ${plural(named, "package")} with exact versions (read from its first 32 KB).`,
+    evidence: `${pathOf(r)} is a Composer lockfile naming at least ${pluralize(named, "package")} with exact versions (read from its first 32 KB).`,
   };
 };
 
