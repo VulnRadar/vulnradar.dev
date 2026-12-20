@@ -74,6 +74,7 @@ import {
   sendEmail,
   adminNotificationEmail,
   adminAccountChangeEmail,
+  adminAccountNoticeEmail,
   passwordResetEmail,
   passwordChangedEmail,
   twoFactorRecoveryCodeEmail,
@@ -102,6 +103,12 @@ import {
 } from "@/lib/admin/account-schedules";
 import { logError } from "@/lib/logging/log";
 import { pluralize } from "@/lib/ui/plural";
+import {
+  noticeAccountChange,
+  type AccountChange,
+  type AccountChangeValues,
+} from "@/lib/admin/account-change-notice";
+import { createFormatters } from "@/lib/i18n/format";
 
 // Helper to send email only if user notification is enabled
 async function sendNotificationIfEnabled(
@@ -121,13 +128,27 @@ async function sendNotificationIfEnabled(
   }
 }
 
-// Helper to get admin name for emails
-async function getAdminName(adminId: number): Promise<string> {
-  const result = await pool.query(
-    "SELECT name, email FROM users WHERE id = $1",
-    [adminId],
+// One staff change mailed as a sentence in the reader's language, the same one
+// its bell notice shows (lib/admin/account-change-notice.ts). Never names the
+// staff member.
+async function mailAccountNotice(
+  shouldSend: boolean | undefined,
+  to: string,
+  locale: Locale,
+  userName: string,
+  change: AccountChange,
+  values?: AccountChangeValues,
+) {
+  await sendNotificationIfEnabled(
+    shouldSend,
+    to,
+    await adminAccountNoticeEmail(locale, {
+      userName,
+      change,
+      values,
+      timestamp: new Date(),
+    }),
   );
-  return result.rows[0]?.name || result.rows[0]?.email || "Administrator";
 }
 
 // Helper to get user name for emails
@@ -877,15 +898,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Changed role of ${targetUser.email} from ${oldRole} to ${newRole}`,
         ip,
       );
+      await noticeAccountChange(userId, "role", {
+        value: STAFF_ROLE_LABELS[newRole] || newRole,
+      });
 
       // Send email notification
-      const [adminName, userName] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userName = await getUserName(userId);
       const emailPayload = await adminAccountChangeEmail(recipientLocale, {
         userName,
-        adminName,
         changes: [
           {
             field: "Account Role",
@@ -937,6 +957,17 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Granted admin to ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "role", {
+        value: STAFF_ROLE_LABELS["admin"],
+      });
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "role",
+        { value: STAFF_ROLE_LABELS["admin"] },
+      );
       return NextResponse.json({ success: true });
 
     case "remove_admin":
@@ -951,6 +982,17 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         "remove_admin",
         `Removed admin from ${targetUser.email}`,
         ip,
+      );
+      await noticeAccountChange(userId, "role", {
+        value: STAFF_ROLE_LABELS["user"],
+      });
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "role",
+        { value: STAFF_ROLE_LABELS["user"] },
       );
       return NextResponse.json({ success: true });
 
@@ -1000,6 +1042,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Updated password for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "passwordSet");
       // Every sibling case here notifies (reset_password, revoke_sessions,
       // disable, update_email, update_plan, force_logout_all). This one did
       // not, and it is the one where a staff member now knows the account's
@@ -1064,6 +1107,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Sent a password reset link to ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "passwordReset");
 
       const resetLink = `${secretLinkAppUrl()}/reset-password?token=${resetToken}`;
       const emailPayloadPwd = await passwordResetEmail(
@@ -1092,15 +1136,12 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Revoked all sessions for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "sessionsRevoked");
 
       // Send email notification
-      const [adminNameSess, userNameSess] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameSess = await getUserName(userId);
       const emailPayloadSess = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameSess,
-        adminName: adminNameSess,
         changes: [
           {
             field: "Active Sessions",
@@ -1150,17 +1191,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Revoked API key ${keyPrefix} for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "apiKeyRevoked", { value: keyPrefix });
 
-      const [adminNameKey, userNameKey] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameKey = await getUserName(userId);
       await sendNotificationIfEnabled(
         notifyUser,
         targetUser.email,
         await adminAccountChangeEmail(recipientLocale, {
           userName: userNameKey,
-          adminName: adminNameKey,
           changes: [
             { field: "API Key", oldValue: keyPrefix, newValue: "Revoked" },
           ],
@@ -1184,15 +1222,12 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Revoked all API keys for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "apiKeysRevoked");
 
       // Send email notification
-      const [adminNameKeys, userNameKeys] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameKeys = await getUserName(userId);
       const emailPayloadKeys = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameKeys,
-        adminName: adminNameKeys,
         changes: [
           { field: "API Keys", oldValue: "All keys", newValue: "Revoked" },
         ],
@@ -1226,13 +1261,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       );
 
       // Send email notification
-      const [adminNameDis, userNameDis] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameDis = await getUserName(userId);
       const emailPayloadDis = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameDis,
-        adminName: adminNameDis,
         changes: [
           { field: "Account Status", oldValue: "Active", newValue: "Disabled" },
         ],
@@ -1263,15 +1294,12 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Re-enabled account for ${targetUser.email} and resumed ${pluralize(schedulesResumed, "scheduled scan")}`,
         ip,
       );
+      await noticeAccountChange(userId, "enabled");
 
       // Send email notification
-      const [adminNameEn, userNameEn] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameEn = await getUserName(userId);
       const emailPayloadEn = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameEn,
-        adminName: adminNameEn,
         changes: [
           { field: "Account Status", oldValue: "Disabled", newValue: "Active" },
         ],
@@ -1320,16 +1348,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Awarded badge "${badgeInfo.rows[0].display_name}" to ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "badgeAwarded", {
+        value: badgeInfo.rows[0].display_name,
+      });
 
       // Send email notification
       if (notifyUser) {
-        const [adminName, userName] = await Promise.all([
-          getAdminName(session.userId),
-          getUserName(userId),
-        ]);
+        const userName = await getUserName(userId);
         const emailPayload = await adminAccountChangeEmail(recipientLocale, {
           userName,
-          adminName,
           changes: [
             {
               field: "Badge Awarded",
@@ -1379,6 +1406,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Revoked badge "${badgeInfoRevoke.rows[0].display_name}" from ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "badgeRevoked", {
+        value: badgeInfoRevoke.rows[0].display_name,
+      });
       return NextResponse.json({ success: true });
     }
 
@@ -1528,14 +1558,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       // Send before storing. The other order destroys whatever codes the
       // account still had and then discovers SMTP is down, leaving an already
       // locked-out user with strictly less than they started with.
-      const adminIssuer = await getAdminName(session.userId);
       await sendEmail({
         to: targetUser.email,
-        ...(await twoFactorRecoveryCodeEmail(
-          recipientLocale,
-          recoveryCode,
-          adminIssuer,
-        )),
+        ...(await twoFactorRecoveryCodeEmail(recipientLocale, recoveryCode)),
       });
 
       await pool.query("UPDATE users SET backup_codes = $1 WHERE id = $2", [
@@ -1552,6 +1577,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Issued a one-time two-factor recovery code to ${targetUser.email} and replaced its backup codes`,
         ip,
       );
+      await noticeAccountChange(userId, "recoveryCode");
 
       return NextResponse.json({ success: true });
     }
@@ -1568,6 +1594,17 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         "delete_scans",
         `Deleted ${pluralize(purged.scans, "scan")} and purged ${pluralize(purged.hostReports, "public host report")} for ${targetUser.email}`,
         ip,
+      );
+      await noticeAccountChange(userId, "scansDeleted", {
+        count: purged.scans,
+      });
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "scansDeleted",
+        { count: purged.scans },
       );
       return NextResponse.json({
         success: true,
@@ -1606,6 +1643,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Cleared ${cleared} rate limit bucket(s) for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "rateLimitsCleared");
       return NextResponse.json({ success: true });
     }
 
@@ -1628,6 +1666,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Reset today's daily scan count for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "dailyLimitReset");
       return NextResponse.json({ success: true });
     }
 
@@ -1652,6 +1691,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Reset current-window AI usage for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "aiUsageReset");
       return NextResponse.json({ success: true });
     }
 
@@ -1673,6 +1713,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Reset current-window GitHub review usage for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "githubReviewReset");
       return NextResponse.json({ success: true });
     }
 
@@ -1696,6 +1737,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Reset free GitHub review trial for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "githubTrialReset");
       return NextResponse.json({ success: true });
     }
 
@@ -1756,6 +1798,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         "toggle_ai_ban",
         `${newBan ? "Banned" : "Unbanned"} ${targetUser.email} from AI chat`,
         ip,
+      );
+      const aiChange = newBan ? "aiBanned" : "aiUnbanned";
+      await noticeAccountChange(userId, aiChange);
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        aiChange,
       );
       return NextResponse.json({ success: true, ai_chat_banned: newBan });
     }
@@ -1819,6 +1870,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Manually verified email for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "emailVerified");
       return NextResponse.json({ success: true });
     }
 
@@ -1857,6 +1909,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Unverified email for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "emailUnverified");
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "emailUnverified",
+      );
       return NextResponse.json({ success: true });
     }
 
@@ -1872,6 +1932,18 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         "delete_webhooks",
         `Deleted ${webhookCount.rows[0].count} webhooks for ${targetUser.email}`,
         ip,
+      );
+      const webhooksDeletedCount = Number(webhookCount.rows[0].count);
+      await noticeAccountChange(userId, "webhooksDeleted", {
+        count: webhooksDeletedCount,
+      });
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "webhooksDeleted",
+        { count: webhooksDeletedCount },
       );
       return NextResponse.json({ success: true });
     }
@@ -1890,6 +1962,18 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         "delete_schedules",
         `Deleted ${scheduleCount.rows[0].count} scheduled scans for ${targetUser.email}`,
         ip,
+      );
+      const schedulesDeletedCount = Number(scheduleCount.rows[0].count);
+      await noticeAccountChange(userId, "schedulesDeleted", {
+        count: schedulesDeletedCount,
+      });
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "schedulesDeleted",
+        { count: schedulesDeletedCount },
       );
       return NextResponse.json({ success: true });
     }
@@ -1992,17 +2076,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
           : `Force logged out ${targetUser.email} (API keys left in place: caller cannot revoke them)`,
         ip,
       );
+      await noticeAccountChange(userId, "sessionsRevoked");
+      if (mayRevokeKeys) await noticeAccountChange(userId, "apiKeysRevoked");
 
       // Send email notification
-      const [adminNameLogout, userNameLogout] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameLogout = await getUserName(userId);
       const emailPayloadLogout = await adminAccountChangeEmail(
         recipientLocale,
         {
           userName: userNameLogout,
-          adminName: adminNameLogout,
           changes: [
             {
               field: "Active Sessions",
@@ -2141,6 +2223,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Cleared avatar for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "avatarCleared");
       return NextResponse.json({ success: true });
     }
 
@@ -2217,6 +2300,21 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Gifted ${giftPlan} plan until ${expiresAt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`,
         ip,
       );
+      const giftValues = {
+        value: getPlanById(giftPlan)?.name || giftPlan,
+        date:
+          createFormatters(recipientLocale).date(expiresAt) ??
+          expiresAt.toISOString(),
+      };
+      await noticeAccountChange(userId, "giftGranted", giftValues);
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "giftGranted",
+        giftValues,
+      );
       return NextResponse.json({ success: true });
     }
 
@@ -2246,6 +2344,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Revoked gifted subscription from ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "giftRevoked");
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "giftRevoked",
+      );
       return NextResponse.json({ success: true });
     }
 
@@ -2274,6 +2380,16 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         "grant_credits",
         `Granted ${formatGrantAmount(grantType, grantAmount)} of ${ADMIN_CREDIT_TYPES[grantType].label} to ${targetUser.email}: ${grantReason}`,
         ip,
+      );
+      const grantValues = { kind: grantType, amount: grantAmount };
+      await noticeAccountChange(userId, "creditsGranted", grantValues);
+      await mailAccountNotice(
+        notifyUser,
+        targetUser.email,
+        recipientLocale,
+        targetUser.name || targetUser.email,
+        "creditsGranted",
+        grantValues,
       );
       return NextResponse.json({
         success: true,
@@ -2322,6 +2438,24 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Removed ${removedLabel} of ${ADMIN_CREDIT_TYPES[adjustType].label} from ${targetUser.email} (balance ${formatCreditBalance(adjustType, adjustment.balanceBefore)} to ${formatCreditBalance(adjustType, adjustment.balanceAfter)})${shortfall ? `, ${formatGrantAmount(adjustType, adjustAmount)} was asked for and the balance cannot go below zero` : ""}: ${adjustReason}`,
         ip,
       );
+      if (adjustment.removed > 0) {
+        const removedValues = {
+          kind: adjustType,
+          amount:
+            adjustType === "browser"
+              ? Math.floor(adjustment.removed / 60)
+              : adjustment.removed,
+        };
+        await noticeAccountChange(userId, "creditsRemoved", removedValues);
+        await mailAccountNotice(
+          notifyUser,
+          targetUser.email,
+          recipientLocale,
+          targetUser.name || targetUser.email,
+          "creditsRemoved",
+          removedValues,
+        );
+      }
       return NextResponse.json({
         success: true,
         balance: adjustment.balanceAfter,
@@ -2356,15 +2490,16 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Changed display name from "${oldName}" to "${safeName}" for ${targetUser.email}`,
         ip,
       );
+      if (safeName) {
+        await noticeAccountChange(userId, "name", { value: safeName });
+      } else {
+        await noticeAccountChange(userId, "nameCleared");
+      }
 
       // Send email notification
-      const [adminNameN, userNameN] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameN = await getUserName(userId);
       const emailPayloadN = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameN,
-        adminName: adminNameN,
         changes: [
           {
             field: "Display Name",
@@ -2436,9 +2571,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Changed email from "${oldEmail}" to "${newEmail}"`,
         ip,
       );
+      await noticeAccountChange(userId, "email", { value: newEmail });
 
       // Send email notification to BOTH old and new email addresses
-      const adminNameE = await getAdminName(session.userId);
       const userNameE = targetUser.name || oldEmail;
 
       // Notification to OLD email. This one is NOT routed through
@@ -2451,7 +2586,6 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       // password-gated for the calling admin via PASSWORD_GATED_ACTIONS.
       const emailPayloadOld = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameE,
-        adminName: adminNameE,
         changes: [
           { field: "Email Address", oldValue: oldEmail, newValue: newEmail },
         ],
@@ -2467,7 +2601,6 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       // Notification to NEW email (welcome/verification)
       const emailPayloadNew = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameE,
-        adminName: adminNameE,
         changes: [
           {
             field: "Email Address",
@@ -2525,16 +2658,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Changed subscription plan from "${oldPlan}" to "${plan}" for ${targetUser.email}`,
         ip,
       );
+      await noticeAccountChange(userId, "plan", {
+        value: getPlanById(plan)?.name || plan,
+      });
 
       // Send email notification
       const formatPlan = (p: string) => getPlanById(p)?.name || p;
-      const [adminNameP, userNameP] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameP = await getUserName(userId);
       const emailPayloadP = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameP,
-        adminName: adminNameP,
         changes: [
           {
             field: "Subscription Plan",
@@ -2586,13 +2718,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       if (changes.length === 0) {
         return NextResponse.json({ success: true });
       }
-      const [adminNameC, userNameC] = await Promise.all([
-        getAdminName(session.userId),
-        getUserName(userId),
-      ]);
+      const userNameC = await getUserName(userId);
       const emailPayloadC = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameC,
-        adminName: adminNameC,
         changes,
         timestamp: new Date(),
       });
@@ -2692,10 +2820,8 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       );
 
       // Send final notification to user's email
-      const adminNameDel = await getAdminName(session.userId);
       const emailPayloadDel = await adminAccountChangeEmail(recipientLocale, {
         userName: userName,
-        adminName: adminNameDel,
         changes: [
           {
             field: "Account",

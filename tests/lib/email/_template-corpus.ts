@@ -152,11 +152,7 @@ export async function buildTemplateCorpus(
     },
     {
       name: "twoFactorRecoveryCode",
-      ...(await e.twoFactorRecoveryCodeEmail(
-        locale,
-        "7KQ2-9XFD",
-        "Ada from Support",
-      )),
+      ...(await e.twoFactorRecoveryCodeEmail(locale, "7KQ2-9XFD")),
     },
     {
       name: "backupCodesRegenerated",
@@ -682,11 +678,19 @@ export async function buildTemplateCorpus(
       name: "adminAccountChange",
       ...(await e.adminAccountChangeEmail(locale, {
         userName: "Sam",
-        adminName: "Priya",
         changes: [
           { field: "Plan", oldValue: "free", newValue: "pro_supporter" },
           { field: "Daily scan limit", oldValue: "25", newValue: "500" },
         ],
+        timestamp: WHEN,
+      })),
+    },
+    {
+      name: "adminAccountNotice",
+      ...(await e.adminAccountNoticeEmail(locale, {
+        userName: "Sam",
+        change: "creditsGranted",
+        values: { kind: "ai", amount: 200000 },
         timestamp: WHEN,
       })),
     },

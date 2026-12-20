@@ -7,6 +7,7 @@ import { getClientIp } from "@/lib/api/request-utils";
 import { grantExtraTrial } from "@/lib/admin/trial-extra";
 import { EXTRA_TRIAL_REASON_MAX } from "@/lib/admin/trial-extra-shared";
 import { logError } from "@/lib/logging/log";
+import { noticeAccountChange } from "@/lib/admin/account-change-notice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,6 +74,8 @@ export const POST = withErrorHandling(async (request: Request) => {
       `Allowed one more free trial. Reason: ${reason}`,
       await getClientIp(),
     );
+    // The reason is staff's own note and stays in the audit row.
+    await noticeAccountChange(userId, "trialAllowed");
     return NextResponse.json({ success: true });
   } catch (error) {
     logError("admin-trials", "Allowing an extra trial failed", error, {

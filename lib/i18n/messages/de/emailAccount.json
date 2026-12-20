@@ -75,7 +75,7 @@
     "subject": "Dein {app}-Wiederherstellungscode für die Zwei-Faktor-Anmeldung",
     "preheader": "Verwende ihn einmal bei der Zwei-Faktor-Abfrage und erstelle danach neue Backup-Codes.",
     "heading": "Dein Zwei-Faktor-Wiederherstellungscode",
-    "lead": "{issuer} hat einen einmaligen Wiederherstellungscode für dein {app}-Konto ausgestellt, weil du um Hilfe beim Zugang gebeten hast.",
+    "lead": "Unser Team hat einen einmaligen Wiederherstellungscode für dein {app}-Konto ausgestellt, weil du um Hilfe beim Zugang gebeten hast.",
     "textCode": "Dein Wiederherstellungscode lautet {code}",
     "caption": "Funktioniert einmal",
     "howTo": "Melde dich wie gewohnt mit deinem Passwort an. Wähle bei der Zwei-Faktor-Abfrage „Backup-Code verwenden“ und gib diesen ein. Er funktioniert einmal, und alle Backup-Codes, die du vorher hattest, sind ungültig.",
@@ -193,10 +193,11 @@
   },
   "adminChange": {
     "subject": "Ein Administrator hat dein {app}-Konto aktualisiert",
-    "preheader": "{count, plural, one {# Feld} other {# Felder}} geändert von {admin}.",
+    "preheader": "{count, plural, one {# Feld} other {# Felder}} von unserem Team geändert.",
     "heading": "Dein Konto wurde aktualisiert",
-    "lead": "Hallo {name}, {admin} hat am {date} einige Angaben in deinem {app}-Konto geändert.",
-    "footer": "Wenn dir etwas davon falsch vorkommt, erreichst du das Team unter {support}."
+    "lead": "Hallo {name}, unser Team hat am {date} einige Angaben in deinem {app}-Konto geändert.",
+    "footer": "Wenn dir etwas davon falsch vorkommt, erreichst du das Team unter {support}.",
+    "noticeLead": "Hallo {name}, unser Team hat am {date} diese Änderung an deinem {app}-Konto vorgenommen:"
   },
   "adminMessage": {
     "preheader": "Von {admin} aus dem {app}-Team.",

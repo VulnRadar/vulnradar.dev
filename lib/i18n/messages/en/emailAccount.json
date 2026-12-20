@@ -75,7 +75,7 @@
     "subject": "Your {app} two-factor recovery code",
     "preheader": "Use it once at the two-factor prompt, then generate a fresh set of backup codes.",
     "heading": "Your two-factor recovery code",
-    "lead": "{issuer} issued a one-time recovery code for your {app} account, because you asked for help getting back in.",
+    "lead": "Our staff issued a one-time recovery code for your {app} account, because you asked for help getting back in.",
     "textCode": "Your recovery code is {code}",
     "caption": "Works once",
     "howTo": "Sign in with your password as usual. At the two-factor prompt, choose \"Use a backup code\" and enter this one. It works once, and any backup codes you had before it no longer work.",
@@ -193,10 +193,11 @@
   },
   "adminChange": {
     "subject": "An administrator updated your {app} account",
-    "preheader": "{count, plural, one {# field} other {# fields}} changed by {admin}.",
+    "preheader": "{count, plural, one {# field} other {# fields}} changed by our staff.",
     "heading": "Your account was updated",
-    "lead": "Hi {name}, {admin} changed some details on your {app} account on {date}.",
-    "footer": "If any of this looks wrong, reach the team at {support}."
+    "lead": "Hi {name}, our staff changed some details on your {app} account on {date}.",
+    "footer": "If any of this looks wrong, reach the team at {support}.",
+    "noticeLead": "Hi {name}, our staff made this change to your {app} account on {date}:"
   },
   "adminMessage": {
     "preheader": "From {admin} on the {app} team.",

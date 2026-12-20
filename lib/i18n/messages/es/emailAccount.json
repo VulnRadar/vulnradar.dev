@@ -75,7 +75,7 @@
     "subject": "Tu código de recuperación de dos pasos de {app}",
     "preheader": "Úsalo una vez en la verificación en dos pasos y luego genera un juego nuevo de códigos de respaldo.",
     "heading": "Tu código de recuperación de dos pasos",
-    "lead": "{issuer} emitió un código de recuperación de un solo uso para tu cuenta de {app}, porque pediste ayuda para volver a entrar.",
+    "lead": "Nuestro equipo emitió un código de recuperación de un solo uso para tu cuenta de {app}, porque pediste ayuda para volver a entrar.",
     "textCode": "Tu código de recuperación es {code}",
     "caption": "Funciona una vez",
     "howTo": "Inicia sesión con tu contraseña como siempre. En la verificación en dos pasos, elige \"Usar un código de respaldo\" e introduce este. Funciona una vez, y los códigos de respaldo que tenías antes ya no funcionan.",
@@ -193,10 +193,11 @@
   },
   "adminChange": {
     "subject": "Un administrador actualizó tu cuenta de {app}",
-    "preheader": "{count, plural, one {# campo cambiado} other {# campos cambiados}} por {admin}.",
+    "preheader": "{count, plural, one {# campo cambiado} other {# campos cambiados}} por nuestro equipo.",
     "heading": "Se actualizó tu cuenta",
-    "lead": "Hola {name}: {admin} cambió algunos datos de tu cuenta de {app} el {date}.",
-    "footer": "Si algo de esto no parece correcto, escribe al equipo en {support}."
+    "lead": "Hola {name}: nuestro equipo cambió algunos datos de tu cuenta de {app} el {date}.",
+    "footer": "Si algo de esto no parece correcto, escribe al equipo en {support}.",
+    "noticeLead": "Hola {name}: nuestro equipo hizo este cambio en tu cuenta de {app} el {date}:"
   },
   "adminMessage": {
     "preheader": "De {admin}, del equipo de {app}.",

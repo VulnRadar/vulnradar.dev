@@ -184,6 +184,12 @@ vi.mock("@/lib/email/email", () => ({
     html: "<p>h</p>",
     locale,
   })),
+  adminAccountNoticeEmail: vi.fn((locale: string, ..._rest: unknown[]) => ({
+    subject: "notice",
+    text: "t",
+    html: "<p>h</p>",
+    locale,
+  })),
   passwordResetEmail: vi.fn((locale: string, ..._rest: unknown[]) => ({
     subject: "s",
     text: "t",
@@ -202,6 +208,15 @@ vi.mock("@/lib/email/email", () => ({
     html: "<p>h</p>",
     locale,
   })),
+}));
+
+// The bell row itself is one INSERT, proved by its own suite
+// (tests/lib/admin/account-change-notice.test.ts). Here only which actions
+// leave one, and with what, is in question, and a real call would take a
+// queued pool answer meant for the action.
+const mockNotice = vi.fn();
+vi.mock("@/lib/admin/account-change-notice", () => ({
+  noticeAccountChange: (...args: unknown[]) => mockNotice(...args),
 }));
 
 // Mocked at this module boundary (not the filesystem below it): the
@@ -431,6 +446,8 @@ beforeEach(() => {
   mockResumeSchedules.mockResolvedValue(0);
   mockRefundRateLimitAttempt.mockReset();
   mockRefundRateLimitAttempt.mockResolvedValue(undefined);
+  mockNotice.mockReset();
+  mockNotice.mockResolvedValue(undefined);
 
   // Generic default for any query this suite doesn't specifically assert
   // on (e.g. getAdminName/getUserName lookups fired inside action handlers).
@@ -5151,4 +5168,245 @@ describe("PATCH /api/v3/admin, allowed paths", () => {
       },
     );
   });
+});
+
+describe("PATCH /api/v3/admin, staff changes are told to the account", () => {
+  /**
+   * One row per action that used to change an account and tell nobody: the
+   * queries it needs after the target lookup, the bell notice it now leaves,
+   * and whether it also mails. The mails are the account-access and data
+   * deletion ones; a reset of a limit or a cleared avatar is the bell alone.
+   */
+  const cases: {
+    action: string;
+    body?: Record<string, unknown>;
+    gated?: boolean;
+    queue?: () => void;
+    notice: [string, Record<string, unknown>?];
+    mails: boolean;
+  }[] = [
+    {
+      action: "make_admin",
+      gated: true,
+      notice: ["role", { value: "Admin" }],
+      mails: true,
+    },
+    {
+      action: "remove_admin",
+      gated: true,
+      notice: ["role", { value: "User" }],
+      mails: true,
+    },
+    {
+      action: "toggle_ai_ban",
+      gated: true,
+      queue: () =>
+        mockQuery.mockResolvedValueOnce({ rows: [{ ai_chat_banned: false }] }),
+      notice: ["aiBanned"],
+      mails: true,
+    },
+    {
+      action: "delete_webhooks",
+      gated: true,
+      queue: () => mockQuery.mockResolvedValueOnce({ rows: [{ count: "3" }] }),
+      notice: ["webhooksDeleted", { count: 3 }],
+      mails: true,
+    },
+    {
+      action: "delete_schedules",
+      gated: true,
+      queue: () => mockQuery.mockResolvedValueOnce({ rows: [{ count: "2" }] }),
+      notice: ["schedulesDeleted", { count: 2 }],
+      mails: true,
+    },
+    { action: "unverify_email", notice: ["emailUnverified"], mails: true },
+    {
+      action: "revoke_gift",
+      queue: () => mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 1 }),
+      notice: ["giftRevoked"],
+      mails: true,
+    },
+    {
+      action: "grant_credits",
+      gated: true,
+      body: { creditType: "ai", amount: 1000, reason: "ticket #123 internal" },
+      queue: () =>
+        mockQuery.mockResolvedValueOnce({
+          rows: [{ ai_credit_balance: "51000" }],
+        }),
+      notice: ["creditsGranted", { kind: "ai", amount: 1000 }],
+      mails: true,
+    },
+    {
+      action: "adjust_credits",
+      gated: true,
+      body: { creditType: "ai", amount: 500, reason: "ticket #123 internal" },
+      queue: () =>
+        mockQuery.mockResolvedValueOnce({
+          rows: [{ balance_before: "2000", balance_after: "1500" }],
+        }),
+      notice: ["creditsRemoved", { kind: "ai", amount: 500 }],
+      mails: true,
+    },
+    { action: "verify_email", notice: ["emailVerified"], mails: false },
+    { action: "clear_avatar", notice: ["avatarCleared"], mails: false },
+    { action: "reset_daily_limit", notice: ["dailyLimitReset"], mails: false },
+    { action: "reset_ai_usage", notice: ["aiUsageReset"], mails: false },
+    {
+      action: "reset_github_review_usage",
+      notice: ["githubReviewReset"],
+      mails: false,
+    },
+    {
+      action: "reset_free_github_trial",
+      notice: ["githubTrialReset"],
+      mails: false,
+    },
+    {
+      action: "clear_rate_limits",
+      notice: ["rateLimitsCleared"],
+      mails: false,
+    },
+  ];
+
+  async function run(c: (typeof cases)[number], notifyUser?: boolean) {
+    queueRole("super_admin");
+    queueTarget({ ...USER_TARGET, name: "Sam", locale: "de" });
+    if (c.gated) queueAdminPassword(adminHash);
+    c.queue?.();
+    const { adminAccountNoticeEmail } = await import("@/lib/email/email");
+    vi.mocked(adminAccountNoticeEmail).mockClear();
+    const res = await PATCH(
+      patchRequest({
+        action: c.action,
+        userId: 5,
+        ...(c.gated ? { currentAdminPassword: ADMIN_PASSWORD } : {}),
+        ...(notifyUser === undefined ? {} : { notifyUser }),
+        ...c.body,
+      }),
+    );
+    expect(res.status).toBe(200);
+    return vi.mocked(adminAccountNoticeEmail);
+  }
+
+  it.each(cases)(
+    "$action leaves a bell notice, and mails only when it should",
+    async (c) => {
+      const noticeEmail = await run(c);
+
+      const [kind, values] = c.notice;
+      expect(mockNotice).toHaveBeenCalledWith(
+        5,
+        kind,
+        ...(values ? [expect.objectContaining(values)] : []),
+      );
+      const noticeMails = mockSendEmail.mock.calls.filter(
+        ([mail]) => mail.subject === "notice",
+      );
+      expect(noticeMails).toHaveLength(c.mails ? 1 : 0);
+      if (c.mails) {
+        expect(noticeMails[0][0].to).toBe("t@example.com");
+        // In the account's own language, as a sentence about the change.
+        expect(noticeEmail).toHaveBeenCalledWith(
+          "de",
+          expect.objectContaining({ userName: "Sam", change: kind }),
+        );
+      }
+    },
+    20000,
+  );
+
+  it.each(cases.filter((c) => c.mails))(
+    "$action still leaves the bell notice when staff untick the email",
+    async (c) => {
+      await run(c, false);
+      expect(mockNotice).toHaveBeenCalledTimes(1);
+      expect(
+        mockSendEmail.mock.calls.filter(([mail]) => mail.subject === "notice"),
+      ).toHaveLength(0);
+    },
+    20000,
+  );
+
+  it("never puts the staff member's name, address or reason in what the account is told", async () => {
+    const grant = cases.find((c) => c.action === "grant_credits")!;
+    const noticeEmail = await run(grant);
+    const told = JSON.stringify([
+      mockNotice.mock.calls,
+      noticeEmail.mock.calls,
+      mockSendEmail.mock.calls,
+    ]);
+    expect(told).not.toContain("caller@example.com");
+    expect(told).not.toContain("Caller");
+    expect(told).not.toContain("ticket #123 internal");
+  }, 20000);
+
+  it("gift_subscription tells the account the plan and the end date in its own language", async () => {
+    queueRole("admin");
+    queueTarget({ ...USER_TARGET, locale: "de" });
+    mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 1 }); // revoke old gift
+    mockQuery.mockResolvedValueOnce({ rows: [{ active: false }], rowCount: 1 });
+    const res = await PATCH(
+      patchRequest({
+        action: "gift_subscription",
+        userId: 5,
+        giftPlan: "pro_supporter",
+        giftEndDate: "2099-03-04T12:00:00.000Z",
+      }),
+    );
+    expect(res.status).toBe(200);
+    const [userId, kind, values] = mockNotice.mock.calls[0];
+    expect([userId, kind]).toEqual([5, "giftGranted"]);
+    expect(values.date).toBe("4. März 2099");
+    expect(values.value).not.toBe("");
+    expect(
+      mockSendEmail.mock.calls.filter(([mail]) => mail.subject === "notice"),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    ["set_role", { role: "moderator" }, true, ["role", { value: "Moderator" }]],
+    ["update_plan", { plan: "pro_supporter" }, false, ["plan", {}]],
+    [
+      "update_name",
+      { name: "New Name" },
+      false,
+      ["name", { value: "New Name" }],
+    ],
+    ["update_name", { name: "" }, false, ["nameCleared"]],
+    ["revoke_sessions", {}, true, ["sessionsRevoked"]],
+    ["revoke_api_keys", {}, true, ["apiKeysRevoked"]],
+    [
+      "update_password",
+      { newPassword: "a-much-longer-correct-horse-42" },
+      true,
+      ["passwordSet"],
+    ],
+  ] as const)(
+    "%s, which already mailed, now leaves a bell notice too",
+    async (action, body, gated, [kind, values]) => {
+      queueRole("super_admin");
+      queueTarget(USER_TARGET);
+      if (gated) queueAdminPassword(adminHash);
+      // update_password reads the length floor through the same resolver.
+      mockGetSetting.mockImplementation(async (key: string) =>
+        key === "PASSWORD_MIN_LENGTH" ? 12 : 1000,
+      );
+      const res = await PATCH(
+        patchRequest({
+          action,
+          userId: 5,
+          ...(gated ? { currentAdminPassword: ADMIN_PASSWORD } : {}),
+          ...body,
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect(mockNotice).toHaveBeenCalledWith(
+        5,
+        kind,
+        ...(values ? [expect.objectContaining(values)] : []),
+      );
+    },
+    20000,
+  );
 });

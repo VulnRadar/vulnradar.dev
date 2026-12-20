@@ -12,8 +12,9 @@ import { getSetting } from "@/lib/config/runtime-config";
  * an account (app/api/v3/teams/members/route.ts), a staff reply on a
  * support ticket (app/api/v3/support-tickets/[id]/route.ts), a verified
  * domain the re-verification worker could no longer verify
- * (lib/domains/reverify-worker.ts), and a TLS certificate on a watched site
- * close to its end date (lib/notifications/cert-expiry.ts).
+ * (lib/domains/reverify-worker.ts), a TLS certificate on a watched site
+ * close to its end date (lib/notifications/cert-expiry.ts), and a change staff
+ * made to the account (lib/admin/account-change-notice.ts).
  */
 
 export type UserNotificationType =
@@ -22,7 +23,8 @@ export type UserNotificationType =
   | "domain_reverify_failed"
   | "cert_expiry"
   | "referral_credit"
-  | "trial_ending";
+  | "trial_ending"
+  | "account_change";
 
 /**
  * The words of a notification as a catalog key and its values, so the bell

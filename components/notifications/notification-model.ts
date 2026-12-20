@@ -128,6 +128,11 @@ const KEYED_ENTRIES: Record<
     message: "trialEnding.message",
     action: "trialEnding.action",
   },
+  accountChange: {
+    title: "accountChange.title",
+    message: "accountChange.message",
+    action: "accountChange.action",
+  },
 };
 
 /**

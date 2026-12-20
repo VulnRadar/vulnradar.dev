@@ -75,7 +75,7 @@
     "subject": "Votre code de récupération à deux facteurs {app}",
     "preheader": "Utilisez-le une fois à l'étape à deux facteurs, puis générez un nouveau jeu de codes de secours.",
     "heading": "Votre code de récupération à deux facteurs",
-    "lead": "{issuer} a émis un code de récupération à usage unique pour votre compte {app}, car vous avez demandé de l'aide pour y accéder.",
+    "lead": "Notre équipe a émis un code de récupération à usage unique pour votre compte {app}, car vous avez demandé de l'aide pour y accéder.",
     "textCode": "Votre code de récupération est {code}",
     "caption": "Fonctionne une fois",
     "howTo": "Connectez-vous avec votre mot de passe comme d'habitude. À l'étape à deux facteurs, choisissez « Utiliser un code de secours » et saisissez celui-ci. Il fonctionne une fois, et les codes de secours que vous aviez avant ne fonctionnent plus.",
@@ -193,10 +193,11 @@
   },
   "adminChange": {
     "subject": "Un administrateur a mis à jour votre compte {app}",
-    "preheader": "{count, plural, one {# champ modifié} other {# champs modifiés}} par {admin}.",
+    "preheader": "{count, plural, one {# champ modifié} other {# champs modifiés}} par notre équipe.",
     "heading": "Votre compte a été mis à jour",
-    "lead": "Bonjour {name}, {admin} a modifié certaines informations de votre compte {app} le {date}.",
-    "footer": "Si quelque chose vous semble incorrect, contactez l'équipe à {support}."
+    "lead": "Bonjour {name}, notre équipe a modifié certaines informations de votre compte {app} le {date}.",
+    "footer": "Si quelque chose vous semble incorrect, contactez l'équipe à {support}.",
+    "noticeLead": "Bonjour {name}, notre équipe a apporté cette modification à votre compte {app} le {date} :"
   },
   "adminMessage": {
     "preheader": "De {admin}, de l'équipe {app}.",

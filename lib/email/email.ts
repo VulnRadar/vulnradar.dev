@@ -1895,11 +1895,7 @@ export async function backupCodesRegeneratedEmail(
  * ownership is the mailbox, exactly as it is for a password reset, with the
  * staff decision on top.
  */
-export async function twoFactorRecoveryCodeEmail(
-  locale: Locale,
-  code: string,
-  issuedBy: string,
-) {
+export async function twoFactorRecoveryCodeEmail(locale: Locale, code: string) {
   const t = await getTranslator(locale);
   const howTo = t("emailAccount.recoveryCode.howTo");
   const next = t("emailAccount.recoveryCode.next");
@@ -1908,15 +1904,10 @@ export async function twoFactorRecoveryCodeEmail(
     locale,
     preheader: t("emailAccount.recoveryCode.preheader"),
     subject: t("emailAccount.recoveryCode.subject", { app: APP_NAME }),
-    text: `${t("emailAccount.recoveryCode.lead", { issuer: issuedBy, app: APP_NAME })}\n\n${t("emailAccount.recoveryCode.textCode", { code })}\n\n${howTo}\n\n${next}\n\n${t("emailAccount.recoveryCode.warning", { support: SUPPORT_EMAIL })}`,
+    text: `${t("emailAccount.recoveryCode.lead", { app: APP_NAME })}\n\n${t("emailAccount.recoveryCode.textCode", { code })}\n\n${howTo}\n\n${next}\n\n${t("emailAccount.recoveryCode.warning", { support: SUPPORT_EMAIL })}`,
     html: `
       ${emailHeading(t("emailAccount.recoveryCode.heading"))}
-      ${emailLead(
-        t("emailAccount.recoveryCode.lead", {
-          issuer: emailStrong(escapeHtml(issuedBy)),
-          app: APP_NAME,
-        }),
-      )}
+      ${emailLead(t("emailAccount.recoveryCode.lead", { app: APP_NAME }))}
       ${emailCodeBlock(code, t("emailAccount.recoveryCode.caption"))}
       ${emailParagraph(escapeHtml(howTo))}
       ${emailParagraph(escapeHtml(next))}
@@ -3388,9 +3379,13 @@ export async function postureDigestEmail(
   };
 }
 
+/**
+ * A change staff made to someone's account, for the mail that tells them.
+ * There is no field for who made it: the notice says our staff did, and never
+ * names the staff member.
+ */
 export interface AdminChangeNotification {
   userName: string;
-  adminName: string;
   changes: { field: string; oldValue: string; newValue: string }[];
   timestamp: Date;
 }
@@ -3425,16 +3420,14 @@ export async function adminAccountChangeEmail(
     locale,
     preheader: t("emailAccount.adminChange.preheader", {
       count: input.changes.length,
-      admin: input.adminName,
     }),
     subject: t("emailAccount.adminChange.subject", { app: APP_NAME }),
-    text: `${t("emailAccount.adminChange.lead", { name: input.userName, admin: input.adminName, app: APP_NAME, date: timestamp })}\n\n${t("email.label.changes")}:\n${changesText}\n\n${t("emailAccount.adminChange.footer", { support: SUPPORT_EMAIL })}`,
+    text: `${t("emailAccount.adminChange.lead", { name: input.userName, app: APP_NAME, date: timestamp })}\n\n${t("email.label.changes")}:\n${changesText}\n\n${t("emailAccount.adminChange.footer", { support: SUPPORT_EMAIL })}`,
     html: `
       ${emailHeading(t("emailAccount.adminChange.heading"))}
       ${emailLead(
         t("emailAccount.adminChange.lead", {
           name: escapeHtml(input.userName),
-          admin: emailStrong(escapeHtml(input.adminName)),
           app: APP_NAME,
           date: escapeHtml(timestamp),
         }),
@@ -3443,6 +3436,49 @@ export async function adminAccountChangeEmail(
         t("email.label.changes"),
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${changesHtml}</table>`,
       )}
+      ${emailParagraph(
+        t("emailAccount.adminChange.footer", { support: supportLink() }),
+      )}
+    `,
+  };
+}
+
+/**
+ * The mail for one change staff made, written as a sentence in the reader's
+ * language. It is the same sentence the bell shows (the `accountChange` entry
+ * of the notifications catalog, see lib/admin/account-change-notice.ts), so
+ * the two never describe one change differently. adminAccountChangeEmail
+ * stays for the before-and-after rows the admin panel collects on a save.
+ */
+export async function adminAccountNoticeEmail(
+  locale: Locale,
+  input: {
+    userName: string;
+    change: string;
+    values?: Record<string, string | number>;
+    timestamp: Date;
+  },
+) {
+  const t = await getTranslator(locale);
+  const timestamp =
+    createFormatters(locale).dateTime(input.timestamp) ??
+    input.timestamp.toISOString();
+  const sentence = t("notifications.accountChange.message", {
+    ...input.values,
+    change: input.change,
+  });
+  const lead = (name: string, date: string) =>
+    t("emailAccount.adminChange.noticeLead", { name, app: APP_NAME, date });
+  return {
+    template: "adminAccountChange",
+    locale,
+    preheader: sentence,
+    subject: t("emailAccount.adminChange.subject", { app: APP_NAME }),
+    text: `${lead(input.userName, timestamp)}\n\n${sentence}\n\n${t("emailAccount.adminChange.footer", { support: SUPPORT_EMAIL })}`,
+    html: `
+      ${emailHeading(t("emailAccount.adminChange.heading"))}
+      ${emailLead(lead(escapeHtml(input.userName), escapeHtml(timestamp)))}
+      ${emailParagraph(emailStrong(escapeHtml(sentence)))}
       ${emailParagraph(
         t("emailAccount.adminChange.footer", { support: supportLink() }),
       )}

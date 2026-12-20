@@ -105,5 +105,10 @@
     "title": "{plan}のトライアルはまもなく終了します",
     "message": "キャンセルしない場合、{date}にカードへ{amount}が請求されます。",
     "action": "確認またはキャンセル"
+  },
+  "accountChange": {
+    "title": "スタッフがアカウントを更新しました",
+    "message": "{change, select, role {アカウントのロールが {value} になりました。} plan {プランが {value} になりました。} name {表示名が {value} になりました。} nameCleared {表示名が削除されました。} email {アカウントのメールアドレスが {value} になりました。そのアドレスに送ったメッセージから確認してください。} passwordSet {アカウントに新しいパスワードが設定され、すべてのセッションからサインアウトされました。} passwordReset {パスワード再設定リンクがメールアドレスに送信され、すべてのセッションからサインアウトされました。} sessionsRevoked {すべてのセッションからサインアウトされました。} apiKeyRevoked {API キー {value} が取り消されました。} apiKeysRevoked {すべての API キーが取り消されました。} enabled {アカウントが再び有効になりました。} badgeAwarded {{value} バッジが付与されました。} badgeRevoked {{value} バッジがアカウントから外されました。} recoveryCode {二要素認証の一回限りのリカバリーコードがメールアドレスに送信されました。} scansDeleted {アカウントから{count, plural, other {#件}}のスキャンが削除されました。} webhooksDeleted {アカウントから{count, plural, other {#件}}の Webhook が削除されました。} schedulesDeleted {アカウントから{count, plural, other {#件}}の定期スキャンが削除されました。} rateLimitsCleared {アカウントのレート制限がリセットされました。} dailyLimitReset {今日のスキャン回数がリセットされたので、すぐにまたスキャンできます。} aiUsageReset {現在の期間の AI 利用量がリセットされました。} githubReviewReset {現在の期間の GitHub レビュー利用量がリセットされました。} githubTrialReset {無料の GitHub レビューがリセットされたので、今日もう一度使えます。} aiBanned {アカウントで AI アシスタントが無効になりました。} aiUnbanned {アカウントで AI アシスタントが再び有効になりました。} emailVerified {メールアドレスが確認済みになりました。} emailUnverified {メールアドレスが未確認になりました。プロフィールからもう一度確認してください。} avatarCleared {プロフィール画像が削除されました。} giftGranted {{date} まで {value} プランが付与されました。} giftRevoked {付与されていたプランが終了しました。} creditsGranted {アカウントに {amount, number} の{kind, select, ai {AI 検証トークン} github {GitHub レビュートークン} other {ブラウザーセッション（分）}}が追加されました。} creditsRemoved {アカウントから {amount, number} の{kind, select, ai {AI 検証トークン} github {GitHub レビュートークン} other {ブラウザーセッション（分）}}が削除されました。} trialAllowed {無料トライアルをもう一度開始できます。} other {アカウントの内容が変更されました。}}",
+    "action": "プロフィールを開く"
   }
 }

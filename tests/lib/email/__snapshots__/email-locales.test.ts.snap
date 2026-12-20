@@ -231,7 +231,10 @@ adminNotification
   Von Priya aus dem VulnRadar-Team.
 adminAccountChange
   Ein Administrator hat dein VulnRadar-Konto aktualisiert
-  2 Felder geändert von Priya."
+  2 Felder von unserem Team geändert.
+adminAccountNotice
+  Ein Administrator hat dein VulnRadar-Konto aktualisiert
+  200.000 KI-Prüfungstokens wurden deinem Konto gutgeschrieben."
 `;
 
 exports[`every template in every language > en keeps its subjects and preheaders 1`] = `
@@ -465,7 +468,10 @@ adminNotification
   From Priya on the VulnRadar team.
 adminAccountChange
   An administrator updated your VulnRadar account
-  2 fields changed by Priya."
+  2 fields changed by our staff.
+adminAccountNotice
+  An administrator updated your VulnRadar account
+  200,000 AI verification tokens were added to your account."
 `;
 
 exports[`every template in every language > es keeps its subjects and preheaders 1`] = `
@@ -699,7 +705,10 @@ adminNotification
   De Priya, del equipo de VulnRadar.
 adminAccountChange
   Un administrador actualizó tu cuenta de VulnRadar
-  2 campos cambiados por Priya."
+  2 campos cambiados por nuestro equipo.
+adminAccountNotice
+  Un administrador actualizó tu cuenta de VulnRadar
+  Se añadieron 200.000 tokens de verificación con IA a tu cuenta."
 `;
 
 exports[`every template in every language > fr keeps its subjects and preheaders 1`] = `
@@ -933,7 +942,10 @@ adminNotification
   De Priya, de l'équipe VulnRadar.
 adminAccountChange
   Un administrateur a mis à jour votre compte VulnRadar
-  2 champs modifiés par Priya."
+  2 champs modifiés par notre équipe.
+adminAccountNotice
+  Un administrateur a mis à jour votre compte VulnRadar
+  200 000 jetons de vérification IA ont été ajoutés à votre compte."
 `;
 
 exports[`every template in every language > ja keeps its subjects and preheaders 1`] = `
@@ -1167,7 +1179,10 @@ adminNotification
   VulnRadar チームの Priya より。
 adminAccountChange
   管理者が VulnRadar アカウントを更新しました
-  Priya が2件の項目を変更しました。"
+  スタッフが2件の項目を変更しました。
+adminAccountNotice
+  管理者が VulnRadar アカウントを更新しました
+  アカウントに 200,000 のAI 検証トークンが追加されました。"
 `;
 
 exports[`every template in every language > pt-BR keeps its subjects and preheaders 1`] = `
@@ -1401,5 +1416,8 @@ adminNotification
   De Priya, da equipe do VulnRadar.
 adminAccountChange
   Um administrador atualizou sua conta do VulnRadar
-  2 campos alterados por Priya."
+  2 campos alterados pela nossa equipe.
+adminAccountNotice
+  Um administrador atualizou sua conta do VulnRadar
+  200.000 tokens de verificação com IA foram adicionados à sua conta."
 `;
