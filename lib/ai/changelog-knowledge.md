@@ -2511,6 +2511,87 @@ The largest release since 3.0, and a pass over the whole product rather than one
 
 ---
 
+## v3.9.6 - December 15, 2026
+**Next.js Security Release**
+
+Next.js published fixes for eight high, one medium and one low severity vulnerability on December 15, on the 16.5 line only. VulnRadar moves from Next.js 15.5.29 to 16.5.2 to take them. Nothing you use changes: the same pages, API and settings. If you self-host, pull v3.9.6, or rebuild from source after npm ci, since the installed packages change. No database migration is needed.
+
+### Changes
+- [ShieldCheck] **[SECURITY]** **Next.js 16.5.2**
+  Next.js 15.5 did not receive the December patches, so the app moves to 16.5.2, the release that carries them. Pages are now built with Turbopack, the bundler Next.js 16 uses by default. The security headers, the Content Security Policy and the rule that keeps runtime-rendered pages off the disk are unchanged.
+
+---
+
+## v3.9.5 - December 12, 2026
+**Dependency Advisories Cleared**
+
+Every dependency is now on its latest version within its current major, and npm audit reports no advisories, including the development tools. Before this, it reported sixteen: one critical, three high and twelve moderate. The app's behavior is unchanged. The legal pages also change: the Terms and the Acceptable Use Policy say plainly that permission to scan a target, and the liability for scanning one without it, are yours, and the privacy policy covers ModMail support tickets and the browser extension 0.3.0. The Terms page shows the new date and signed-in users see a one-time notice about it, but nobody is asked to accept again. If you self-host, pull v3.9.5 or rebuild from source. No database migration is needed.
+
+### Changes
+- [Package] **[SECURITY]** **Advisories in the Build and Test Tools Are Gone**
+  cross-spawn (critical), vite, brace-expansion and minimatch (high) and the ESLint, typescript-eslint and Vitest packages (moderate) all moved to versions that carry the fixes. The brace-expansion pins in package.json were the reason that one stayed vulnerable, so they now point at the patched releases. None of these run in production, but they run on every contributor's machine and in CI. The browser extension's packaging step had three more, all minimatch reached through archiver, and now resolves a patched minimatch.
+- [Package] **[CHANGED]** **jsPDF Removed**
+  jspdf and jspdf-autotable were declared but never imported anywhere, and they were the only thing pulling in dompurify and about 25 other packages. They are gone, along with the dompurify advisory. PDF reports are unaffected, since they never used them.
+- [Package] **[CHANGED]** **Everything Else Moved Up Within Its Major**
+  Radix UI, React 19.3, Stripe, the AI SDK, Tailwind, lucide-react, recharts and the rest took their latest minor and patch releases. No major versions changed.
+- [Puzzle] **[CHANGED]** **Extension Privacy Section Matches the Extension**
+  The privacy policy's browser extension section now says exactly what version 0.3.0 of the extension sends and keeps: Site Alerts drops the query string and the part after #, cuts a path that holds a secret (such as a password-reset link) down to the site's root, and never looks up local names like .local or .internal; a scan you start leaves out the part after # and any user name and password; and the list of what is stored on your device is now complete. It also says what older versions did differently.
+- [FileText] **[CHANGED]** **The Terms Say Plainly Who Answers for an Unauthorized Scan**
+  The Terms of Service and the Acceptable Use Policy now state that you alone are responsible for having permission from the owner or operator of every target you scan, whether you submit it on the website or through the API, the browser extension or the CLI, and that a scan being allowed to run is not that permission. If you scan something you were not allowed to, the liability is yours, and the indemnification clause now names claims from target owners and law enforcement. The Acceptable Use Policy opens with this as its first section, which the extension and the CLI can link to directly. You are not asked to accept the terms again for this change.
+- [FileText] **[CHANGED]** **A One-Time Notice About the New Terms**
+  The Terms of Service and the Acceptable Use Policy now show December 6, 2026 as their last-updated date. If you are signed in and accepted the terms before then, you see a short notice saying what changed, with links to the two sections. Dismiss it and it stays dismissed. You do not have to accept anything, and the browser extension and your API keys keep working. Self-hosters get two settings for this, Terms last revised and Terms revision summary, separate from Terms last updated, which is still the one that asks everyone to accept again.
+- [FileText] **[CHANGED]** **Privacy Policy Covers ModMail Support Tickets**
+  The privacy policy has a section on the Discord support bot: what a closed ticket's transcript keeps, what is not saved, who can read it, and how to ask for it to be deleted. Transcripts are kept until you ask for them to be deleted. The privacy page now shows its own last-updated date.
+
+---
+
+## v3.9.4 - November 29, 2026
+**Sign-In Lock Counts First**
+
+Sign-in attempts are now counted before the password is checked, so many attempts at once can't get past the lock. Each account allows a fixed number of attempts per hour across all addresses, but an attempt used to be counted only after its password had been checked, so a burst of attempts sent at the same moment all got checked before any of them counted. If you self-host, pull v3.9.4 or rebuild from source. No database migration is needed.
+
+### Changes
+- [Lock] **[SECURITY]** **Attempts Are Counted Before the Password Is Checked**
+  Every sign-in now uses up one of the account's attempts before its password is checked, so no more than the hourly limit are checked however many arrive at once. A correct password still clears the count. When someone uses up the limit with wrong passwords, you now get an email saying so, with the number of failed attempts and the address the last one came from. Before, it was only sent when many attempts arrived at the same moment, so a steady run of wrong passwords never set it off.
+
+---
+
+## v3.9.3 - November 28, 2026
+**Extension Scans Stay Private**
+
+Scans from the browser extension were public. The extension never says whether a scan should be public, so the server used your account default, and that default is public unless you changed it. Its findings then appeared on the public page at /host/<hostname>, readable without signing in, and that included the auto-scans it runs on sites you only visited. From this release the server keeps every scan from the extension private unless the request explicitly asks for a public one, and scheduled scans are private too. This protects copies of the extension that are already installed, so there is nothing to update in your browser. Scans you start from the web app, the CLI or your own scripts work as before. If you self-host, pull v3.9.3 or rebuild from source. No database migration is needed.
+
+### Changes
+- [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
+  The server now recognises a scan that comes from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch-Site header only a browser sends (the CLI and Node scripts do not). A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. Scans that were already public stay public: open one from History and switch it to private to take it off the public host page.
+- [Timer] **[SECURITY]** **Scheduled Scans Are Private**
+  A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.
+- [Lock] **[CHANGED]** **Plain Words Where a Scan Can Become Public**
+  The scan form's privacy switch and the account setting now say what public means: anyone can read the findings at /host/<hostname> without signing in. The scan form shows it on phones as well, where the hint used to be hidden.
+- [Database] **[ADDED]** **Two Privacy Controls for Self-Hosters**
+  NEW_ACCOUNT_SCANS_PRIVATE, under Scanning in the admin settings, starts every account created after you turn it on with private scans. It is off by default and existing accounts keep their setting. npm run db:privatize-extension-scans is an optional one-time cleanup that makes public scans started with an API key before a cutoff private and clears the host pages they fed. It is a dry run unless you pass --apply. The database does not record which client started a scan, so it also catches public scans from the CLI and your own scripts.
+
+---
+
+## v3.9.2 - November 21, 2026
+**Nothing You Use Changed**
+
+This release changes nothing you use. Every page, scan, check, setting and API response works exactly as it did in 3.9.1. What changed is underneath: the Node.js runtime and the libraries VulnRadar is built on, updated to close security issues published after 3.9.1 shipped. Two of them were critical: one in Node.js itself that is being exploited in the wild, and an unauthenticated remote code execution in the image handling of Next.js, the framework the app runs on. One setting changed as well: pages rendered on request are now kept in memory instead of written to disk, which closes a way to fill a server's disk with requests for pages that do not exist. If you self-host with Docker, pull v3.9.2. If you run from source, run npm ci, rebuild and restart. Nothing else is needed: nothing to configure, and no database migration.
+
+### Changes
+- [Package] **[SECURITY]** **Next.js and Six Libraries Moved to Fixed Releases**
+  Next.js 15.5.29 fixes an unauthenticated remote code execution through image optimization, a denial of service through Server Actions, cache poisoning on self-hosted servers, and HttpOnly cookies leaking through a response header on the Edge runtime. nodemailer 10.6.0 fixes how it reads email addresses, where a crafted address could tie up the mailer or deliver to a domain other than the one written. zod 4.6.7 stops an oversized input from exhausting memory while it is being validated. undici, sharp, source-map-js and DOMPurify each move to the first release that fixes their advisories, two of which were TLS certificate checks that could be skipped. None of these updates changes how VulnRadar behaves.
+- [Server] **[SECURITY]** **Made-Up Addresses Can No Longer Fill the Server's Disk**
+  The pages for a single check, a check category and a comparison with another scanner accept any name in the address and render a page for it on request, a not-found page included. Next.js, the framework underneath, keeps what it renders that way, and by default it writes each one to the server's disk and keeps it there through restarts. A pen test of another site built on Next.js filled its disk exactly like that, about 126 KB per made-up address and no account needed, and a hosting panel stops a server that runs out of space. VulnRadar now keeps those pages in memory only, up to a fixed size with the least recently used dropped first, so requests like that cannot grow the disk at all. Pages built ahead of time are served exactly as before.
+- [Container] **[SECURITY]** **The Docker Image Runs on a Patched Node.js and Alpine**
+  The published image moves from Node.js 22.23.2 to 22.23.5, which fixes CVE-2026-111497, a critical Node.js vulnerability that is being actively exploited, and three others. The image also takes Alpine's current OpenSSL, zlib, musl and PostgreSQL client libraries when it is built, rather than whichever versions the base image happened to include, which closes the OpenSSL and libpq advisories the weekly scan of the published image found. The base image is now pinned by digest as well as by version, so a rebuild cannot silently land on a different base image.
+- [ShieldCheck] **[SECURITY]** **The Release Verifier Itself Was Out of Date**
+  The image carries cosign, the tool the self-updater uses to check that a release really came from us. The copy it shipped was built with a Go release that has since had over a dozen security fixes. It is now the cosign 3.1.4 release build, compiled with Go 1.27.3, which has those fixes, and checked against the checksum Sigstore publishes before it goes into the image. Release verification works exactly as before.
+- [Wrench] **[SECURITY]** **The Test Runner No Longer Ships in the Image**
+  vitest and its coverage plugin were listed as things the app needs to run, so every published image carried the test runner and vite, the build tool under it, which had advisories of its own. They are listed as development tools now, so the image leaves them out. An install from source still downloads them to build and test with, and their advisories concern a development server that VulnRadar never starts.
+
+---
+
 ## v3.9.1 - September 8, 2026
 **Handed the Whole Book, Remembering None of It**
 
@@ -4815,7 +4896,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 73
-- **Total changes documented:** 2100
+- **Total releases:** 78
+- **Total changes documented:** 2118
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
