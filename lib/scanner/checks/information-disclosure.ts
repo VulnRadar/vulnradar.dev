@@ -475,11 +475,13 @@ export const detectors: Record<string, DetectFn> = {
     // shows up constantly in Spring Boot docs/tutorials (including ones
     // explaining how to lock actuator down) -- removed as a standalone
     // signal; the two patterns below already require the literal actuator
-    // response/link format.
+    // response/link format. Read from stripProse's view, the page's tags and
+    // authored script: "/actuator/env" in quotes in a paragraph is a sentence.
+    const code = stripProse(body);
     if (
-      /"\/_actuator\//i.test(body) ||
+      /"\/_actuator\//i.test(code) ||
       /"\/actuator\/(env|health|info|beans|mappings|heapdump|threaddump|metrics)"/i.test(
-        body,
+        code,
       )
     ) {
       return "Spring Boot Actuator endpoints referenced in page source. Disable or strongly authenticate them.";

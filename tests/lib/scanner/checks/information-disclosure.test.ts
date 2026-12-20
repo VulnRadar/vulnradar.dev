@@ -505,6 +505,16 @@ const fixtures: DetectorFixtures = {
       body: '<html><body><a href="/actuator/env">env</a></body></html>',
       expect: "fire",
     },
+    {
+      description: "a script fetching the endpoints",
+      body: '<html><body><script>fetch("/actuator/health").then((r) => r.json());</script></body></html>',
+      expect: "fire",
+    },
+    {
+      description: "regression: the endpoint in plain quotes in a paragraph",
+      body: '<html><body><p>On Spring Boot, "/actuator/health" is fine to expose; "/actuator/env" is not.</p></body></html>',
+      expect: "skip",
+    },
   ],
 
   "jenkins-version-exposure": [

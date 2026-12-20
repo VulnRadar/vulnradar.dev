@@ -18,10 +18,5 @@
     "checkId": "page-debug-mode-enabled",
     "case": "pages/blog-post-quotes-server-internals",
     "note": "The words Werkzeug Debugger in a paragraph are read as the debugger page; the page's own markup (its ?__debugger__=yes resource links, EVALEX and SECRET) is not there."
-  },
-  {
-    "checkId": "spring-boot-actuator-exposed",
-    "case": "pages/blog-post-quotes-server-internals",
-    "note": "\"/actuator/env\" in quotes in a paragraph is read as a reference in the page's code."
   }
 ]
