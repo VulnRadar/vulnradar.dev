@@ -4704,6 +4704,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Referrals | Billing | The referral program: sign-ups, conversions, credit pending, paid, clawed back and expired, for all time and the last 30 days, and every referral with its referrer, referee, reasons and history. Staff who can grant credits can hold, release, reject or reverse a referral and disable a code, each confirmed first and written to the audit log. |
 | Settings | Configuration | Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab. |
 | Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically. |
+| Check Research | Configuration | Drafts version checks from public advisories (OSV, NVD, CISA's known exploited list) for products a scan can read a version for. Each draft shows its source advisories and the gate result, and reaches scans only after an admin approves and enables it. Also lists proposals for built-in checks, the advisories behind them and a run log. Admin only. |
 
 **Table: The four kinds of actor an audit row can name**
 
