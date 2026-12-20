@@ -4486,11 +4486,20 @@ export async function checkCspNonceReuse(
   }
 }
 
+/** Kept back from the branch ceiling for what runs after the pack probes stop. */
+const LIVE_FETCH_DEADLINE_MARGIN_MS = 1000;
+
+/**
+ * `onDeadline` is called when the pack probes stopped at the branch's
+ * deadline, so the caller can report the area as not fully checked.
+ */
 export async function checkLiveFetch(
   url: string,
   scope: AsyncBranchScope = "all",
   signal?: AbortSignal,
+  onDeadline?: () => void,
 ): Promise<Vulnerability[]> {
+  const startedAt = Date.now();
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -4542,11 +4551,19 @@ export async function checkLiveFetch(
         };
         const table = await runExposedFileTable(origin, watched);
         if (stopped) return table;
+        // boundedBranch drops the whole branch at its ceiling, this table and
+        // robots.txt with it, so the packs stop short of it on their own.
+        const deadlineAt =
+          startedAt +
+          (await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS")) -
+          LIVE_FETCH_DEADLINE_MARGIN_MS;
         const packs = await runPackProbes(
           url,
           s,
           scope === "host" ? "deep" : "quick",
           signal,
+          deadlineAt,
+          onDeadline,
         ).catch(() => []);
         return [...table, ...packs];
       }),
@@ -4565,37 +4582,57 @@ export async function checkLiveFetch(
 }
 
 /**
- * The packs' path probes against the scanned origin, then their referenced
- * storage resources off the scanned page. Referenced resources run here, in
- * the host half, so a crawl fetches its five storage URLs once and not once
- * per page.
+ * The packs' path probes against the scanned origin, and beside them their
+ * referenced storage resources off the scanned page: those are on other
+ * hosts, so running them at once adds nothing to the origin's load and gives
+ * them the same time. Referenced resources run here, in the host half, so a
+ * crawl fetches its five storage URLs once and not once per page.
  */
 async function runPackProbes(
   url: string,
   site: ProbeSite,
   tier: "quick" | "deep",
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  deadlineAt: number,
+  onDeadline?: () => void,
 ): Promise<Vulnerability[]> {
-  const probes = await runPathProbes({
-    scannedUrl: url,
-    tier,
-    baseline: site.baseline,
-    signal,
-  });
-  if (packReferenced.length === 0 || probes.stoppedBy === "cancelled")
-    return probes.findings;
-  const page = await readPage(url);
-  if (!page?.ok) return probes.findings;
-  const referenced = await runReferencedChecks({
-    page: buildPageContext(url, page.headers, page.body),
-    signal,
-  });
-  return [...probes.findings, ...referenced.findings];
+  const [probes, referenced] = await Promise.all([
+    runPathProbes({
+      scannedUrl: url,
+      tier,
+      baseline: site.baseline,
+      signal,
+      deadlineAt,
+    }),
+    packReferenced.length === 0
+      ? null
+      : readPage(url).then((page) =>
+          page?.ok
+            ? runReferencedChecks({
+                page: buildPageContext(url, page.headers, page.body),
+                signal,
+                deadlineAt,
+              })
+            : null,
+        ),
+  ]);
+  if (probes.stoppedBy === "deadline" || referenced?.stoppedBy === "deadline")
+    onDeadline?.();
+  return [...probes.findings, ...(referenced?.findings ?? [])];
 }
 
 // ── Main runner ──────────────────────────────────────────────────────────────
 
 const NO_FINDINGS: Vulnerability[] = [];
+
+/**
+ * What a branch returns when it stopped short of its ceiling on purpose: the
+ * findings it has, reported as not complete like a branch that timed out.
+ */
+interface PartialBranch {
+  findings: Vulnerability[];
+  incomplete: true;
+}
 
 /**
  * Race a labeled branch against the admin-configurable async-branch timeout
@@ -4606,7 +4643,7 @@ const NO_FINDINGS: Vulnerability[] = [];
  */
 async function boundedBranch(
   label: string,
-  promise: Promise<Vulnerability[]>,
+  promise: Promise<Vulnerability[] | PartialBranch>,
 ): Promise<{ label: string; findings: Vulnerability[]; timedOut: boolean }> {
   // `promise` is already running -- the caller invoked the branch's `run`
   // thunk in the argument position, before boundedBranch was entered. Attach
@@ -4624,7 +4661,10 @@ async function boundedBranch(
   // rather than swallowed, so a permanently broken branch is visible instead
   // of silently degrading every scan.
   const settled = promise.then(
-    (findings) => ({ label, findings, timedOut: false }),
+    (out) =>
+      Array.isArray(out)
+        ? { label, findings: out, timedOut: false }
+        : { label, findings: out.findings, timedOut: true },
     (err) => {
       console.error(
         `[scanner] async check branch "${label}" failed, reporting it as not checked:`,
@@ -4713,7 +4753,10 @@ export type AsyncBranchScope = "all" | "host" | "page" | "network";
  * consumed the discarded copy, so it was pure duplicate load on somebody
  * else's site and on this process. ref: AUDIT-011#drift-06
  */
-type AsyncBranch = { label: string; run: () => Promise<Vulnerability[]> };
+type AsyncBranch = {
+  label: string;
+  run: () => Promise<Vulnerability[] | PartialBranch>;
+};
 
 /**
  * Ceiling for the DNSSEC-parameter / zone-hygiene / email-policy group that
@@ -4870,7 +4913,13 @@ function buildBranches(
     // runs per page. checkLiveFetch does the splitting.
     branches.push({
       label: "live-fetch",
-      run: () => checkLiveFetch(url, scope, signal),
+      run: async () => {
+        let cut = false;
+        const findings = await checkLiveFetch(url, scope, signal, () => {
+          cut = true;
+        });
+        return cut ? { findings, incomplete: true } : findings;
+      },
     });
   }
 

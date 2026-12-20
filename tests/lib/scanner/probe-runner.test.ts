@@ -85,7 +85,8 @@ const {
   safeProbeFetch,
 } = await import("@/lib/scanner/probe-runner");
 const { readSoft404Baseline } = await import("@/lib/scanner/soft-404");
-const { checkLiveFetch } = await import("@/lib/scanner/async-checks");
+const { checkLiveFetch, runAsyncChecksDetailed } =
+  await import("@/lib/scanner/async-checks");
 const { buildPageContext } = await import("@/lib/scanner/page-context");
 
 const ORIGIN = "https://app.example.test";
@@ -371,6 +372,7 @@ describe("runPathProbes: what stops a run", () => {
     expect(none.stoppedBy).toBe("cancelled");
 
     const during = new AbortController();
+    let inFlightTold = false;
     const some = await runPathProbes({
       scannedUrl: `${ORIGIN}/`,
       tier: "deep",
@@ -378,13 +380,17 @@ describe("runPathProbes: what stops a run", () => {
       checks: [probe("many", manyPaths(40))],
       signal: during.signal,
       fetch: async (spec, signal) => {
-        expect(signal).toBe(during.signal);
-        if (spec.url.endsWith("/p4")) during.abort();
+        if (spec.url.endsWith("/p4")) {
+          during.abort();
+          // What is in flight is told too, not only the next request.
+          inFlightTold = signal.aborted;
+        }
         return response(spec.url, 404);
       },
     });
     everyRequest.push(...some.requests);
     expect(some.stoppedBy).toBe("cancelled");
+    expect(inFlightTold).toBe(true);
     expect(some.requests.length).toBeLessThan(10);
   });
 });
@@ -1026,6 +1032,64 @@ describe("the live-fetch branch runs pack probes in the host half only", () => {
   it("runs none of them in a crawl's per-page half", async () => {
     await checkLiveFetch(`${ORIGIN}/a/page`, "page");
     expect(packUrls()).toEqual([]);
+  });
+
+  // A crawl plans 150 deep requests at three in flight. At 250 ms an answer
+  // that is about 50 rounds, past the branch's 12 s ceiling, which used to
+  // throw the whole branch away: the .git finding the table had already made,
+  // robots.txt, security.txt and every pack result with it.
+  it("keeps what it found and reports the branch incomplete when a slow site outlasts the pack probes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      const slowly = (answer: () => Response) =>
+        new Promise<Response>((resolve) =>
+          setTimeout(() => resolve(answer()), 250),
+        );
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((u: unknown) =>
+          slowly(() =>
+            new URL(String(u)).pathname === "/.git/config"
+              ? new Response("[core]\n\trepositoryformatversion = 0\n", {
+                  status: 200,
+                })
+              : new Response("", { status: 404 }),
+          ),
+        ),
+      );
+      hoisted.safeFetch.mockImplementation(() =>
+        slowly(() => new Response("", { status: 404 })),
+      );
+      hoisted.samplePaths.push(
+        probe("slow-sample", manyPaths(150, "/slow-probe"), {
+          scanTier: "deep",
+        }),
+      );
+
+      const started = Date.now();
+      let settledAt: number | undefined;
+      const run = runAsyncChecksDetailed(
+        `${ORIGIN}/`,
+        ["configuration"],
+        undefined,
+        undefined,
+        "host",
+      ).finally(() => {
+        settledAt = Date.now();
+      });
+      await vi.advanceTimersByTimeAsync(20_000);
+      const { findings, incomplete } = await run;
+
+      expect(settledAt! - started).toBeLessThan(12_000);
+      expect(findings.map((f) => f.title)).toContain(
+        "Git Repository Config Exposed",
+      );
+      expect(incomplete).toEqual(["live-fetch"]);
+      expect(packUrls().length).toBeGreaterThan(0);
+      expect(packUrls().length).toBeLessThan(150);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads the soft-404 baseline once, through the pinned fetch the exposed-file table uses", async () => {

@@ -17,6 +17,9 @@
  * - The run stops at the first 429, the first bot challenge or the scan's
  *   cancel signal. A rate limiter's answer to request 12 makes requests 13 to
  *   150 worthless and impolite, and a challenge answers every path the same.
+ * - It also stops at the deadline its caller gives, abandoning what is in
+ *   flight and keeping what it found, so a slow site costs the checks the
+ *   budget would have reached and not the results already in hand.
  * - An answer that matches the soft-404 baseline (soft-404.ts) is not
  *   evidence, whatever its status, and is never shown to a check.
  * - Referenced resources are fetched on the storage hosts a check names and
@@ -135,7 +138,8 @@ export type ProbeFetch = (
   signal: AbortSignal,
 ) => Promise<ProbeResponse>;
 
-export type ProbeStop = "rate-limited" | "challenge" | "cancelled" | "budget";
+export type ProbeStop =
+  "rate-limited" | "challenge" | "cancelled" | "budget" | "deadline";
 
 export interface ProbeRunResult {
   findings: Vulnerability[];
@@ -254,18 +258,28 @@ interface PlannedRequest<C> {
 
 /**
  * Send planned requests, three at a time, until the plan, the budget, the
- * cancel signal or a stopping answer ends it. `onAnswer` runs for every
- * answer that did not stop the run.
+ * cancel signal, the deadline or a stopping answer ends it. `onAnswer` runs
+ * for every answer that did not stop the run.
  */
 async function sendPlanned<C>(
   planned: PlannedRequest<C>[],
   budget: number,
   fetchProbe: ProbeFetch,
   signal: AbortSignal | undefined,
+  deadlineAt: number | undefined,
   onAnswer: (req: PlannedRequest<C>, response: ProbeResponse) => void,
 ): Promise<{ requests: ProbeRequest[]; stoppedBy?: ProbeStop }> {
   const requests: ProbeRequest[] = [];
-  const neverAborts = new AbortController().signal;
+  // Aborts what is in flight too: a request sent just before the deadline
+  // could otherwise hold the run for its whole timeout.
+  const late = new AbortController();
+  const timer =
+    deadlineAt === undefined
+      ? undefined
+      : setTimeout(() => late.abort(), Math.max(0, deadlineAt - Date.now()));
+  const fetchSignal = signal
+    ? AbortSignal.any([signal, late.signal])
+    : late.signal;
   let stoppedBy: ProbeStop | undefined;
   let next = 0;
   const worker = async (): Promise<void> => {
@@ -273,6 +287,10 @@ async function sendPlanned<C>(
       if (stoppedBy) return;
       if (signal?.aborted) {
         stoppedBy = "cancelled";
+        return;
+      }
+      if (late.signal.aborted) {
+        stoppedBy = "deadline";
         return;
       }
       if (next >= planned.length) return;
@@ -292,7 +310,7 @@ async function sendPlanned<C>(
       requests.push(entry);
       let response: ProbeResponse;
       try {
-        response = await fetchProbe(req.spec, signal ?? neverAborts);
+        response = await fetchProbe(req.spec, fetchSignal);
       } catch {
         // Refused, timed out or redirected off the host: not exposed here.
         continue;
@@ -306,7 +324,11 @@ async function sendPlanned<C>(
       onAnswer(req, response);
     }
   };
-  await Promise.all(Array.from({ length: PROBES_IN_FLIGHT }, worker));
+  try {
+    await Promise.all(Array.from({ length: PROBES_IN_FLIGHT }, worker));
+  } finally {
+    clearTimeout(timer);
+  }
   return { requests, ...(stoppedBy ? { stoppedBy } : {}) };
 }
 
@@ -342,6 +364,8 @@ export interface PathProbeRunOptions {
   fetch?: ProbeFetch;
   /** PROBE_BUDGET[tier] unless the false-positive corpus needs every probe sent. */
   budget?: number;
+  /** Epoch ms: nothing is sent after it, and what is in flight is abandoned. */
+  deadlineAt?: number;
 }
 
 /**
@@ -360,6 +384,7 @@ export async function runPathProbes(
     signal,
     fetch: fetchProbe = safeProbeFetch,
     budget = PROBE_BUDGET[tier],
+    deadlineAt,
   } = options;
   let origin: string;
   let hostnames: string[];
@@ -423,6 +448,7 @@ export async function runPathProbes(
     budget,
     fetchProbe,
     signal,
+    deadlineAt,
     (req, response) => {
       if (matchesBaseline(response, baseline)) return;
       const notFound = baselineAnswerFor(baseline, req.spec.url);
@@ -455,6 +481,8 @@ export interface ReferencedRunOptions {
   checks?: readonly ReferencedResourceCheck[];
   signal?: AbortSignal;
   fetch?: ProbeFetch;
+  /** As PathProbeRunOptions.deadlineAt. */
+  deadlineAt?: number;
 }
 
 /**
@@ -469,6 +497,7 @@ export async function runReferencedChecks(
     checks = packReferenced,
     signal,
     fetch: fetchProbe = safeProbeFetch,
+    deadlineAt,
   } = options;
   const plan = new Map<string, PlannedRequest<ReferencedResourceCheck>>();
   for (const check of checks) {
@@ -512,6 +541,7 @@ export async function runReferencedChecks(
     REFERENCED_URL_BUDGET,
     fetchProbe,
     signal,
+    deadlineAt,
     (req, response) => {
       for (const check of req.checks) {
         const hit = verifySafely(check.id, page.url, () =>
