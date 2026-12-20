@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { AdminLink, StatusPill } from "@/components/admin/shared";
+import { getPlanById } from "@/lib/billing/catalog";
 import { formatDateTime } from "@/lib/ui/format-date";
 import {
   REFERRAL_STAFF_ACTIONS,
@@ -128,7 +129,10 @@ function DrawerBody({
     [
       "Plan",
       row.plan
-        ? [row.plan, intervalWord(row.billingInterval)]
+        ? [
+            getPlanById(row.plan)?.name ?? row.plan,
+            intervalWord(row.billingInterval),
+          ]
             .filter(Boolean)
             .join(", ")
         : null,

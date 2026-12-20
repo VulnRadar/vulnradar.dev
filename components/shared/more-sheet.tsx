@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { clearAuthCache, useAuth } from "@/components/providers/auth-provider";
+import { getPlanById } from "@/lib/billing/catalog";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 import { openAiChat } from "@/components/ai-chat/open-chat";
 import { LanguageSelect } from "@/components/shared/language-select";
@@ -85,8 +86,8 @@ function AccountSummary() {
           </p>
         )}
         <p className="truncate text-xs text-muted-foreground">{me.email}</p>
-        <p className="truncate text-xs capitalize text-muted-foreground">
-          {me.plan}
+        <p className="truncate text-xs text-muted-foreground">
+          {getPlanById(me.plan)?.name ?? me.plan}
         </p>
       </div>
     </div>
