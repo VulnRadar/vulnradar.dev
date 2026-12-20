@@ -57,6 +57,10 @@ const DELIBERATELY_EXCLUDED = new Map<string, string>([
     "staff action, as above: created_by records which admin hid or downgraded a check for the whole instance",
   ],
   [
+    "instance_checks",
+    "staff action, as above: created_by, approved_by and enabled_by record which admin drafted, approved or turned on a version check for the whole instance",
+  ],
+  [
     "backup_targets",
     "staff action, as above: created_by records which admin added an off-site backup destination for the instance",
   ],

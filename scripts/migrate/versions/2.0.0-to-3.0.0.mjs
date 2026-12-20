@@ -258,6 +258,11 @@ import {
   REFERRALS_SQL,
 } from "../../../lib/database/schema/06-referrals.mjs";
 import { TRIAL_CLAIMS_SQL } from "../../../lib/database/schema/07-trials.mjs";
+import {
+  CHECK_RESEARCH_ADVISORIES_SQL,
+  CHECK_RESEARCH_RUNS_SQL,
+  INSTANCE_CHECKS_SQL,
+} from "../../../lib/database/schema/08-check-research.mjs";
 
 export const from = "2.0.0";
 export const to = "3.0.0";
@@ -992,7 +997,9 @@ export const upgrade = {
     "program: referral_codes, referral_click_days (a click count per code " +
     "and day, nothing about the visitor), referrals and referral_events, " +
     "plus the email_referrals preference. trial_claims, the free trial " +
-    "ledger that holds each person to one trial. Also CLEARS the " +
+    "ledger that holds each person to one trial. instance_checks, " +
+    "check_research_runs and check_research_advisories: the version checks " +
+    "an admin approved on this server and the research behind them. Also CLEARS the " +
     "stored Google sign-in data (google_id, google_email, google_name, " +
     "google_avatar_url) and marks every account whose only way in was " +
     "Google as google_removed; the clear is one-way, so a 3.9.1 binary on " +
@@ -1061,6 +1068,12 @@ export const upgrade = {
     { name: "referral_events", sql: REFERRAL_EVENTS_SQL },
     // The free trial ledger (lib/database/schema/07-trials.mjs).
     { name: "trial_claims", sql: TRIAL_CLAIMS_SQL },
+    // Instance checks and the research behind them
+    // (lib/database/schema/08-check-research.mjs). Runs first: an instance
+    // check references the run that drafted it.
+    { name: "check_research_runs", sql: CHECK_RESEARCH_RUNS_SQL },
+    { name: "instance_checks", sql: INSTANCE_CHECKS_SQL },
+    { name: "check_research_advisories", sql: CHECK_RESEARCH_ADVISORIES_SQL },
   ],
 
   addColumns: [
@@ -2760,7 +2773,10 @@ export const downgrade = {
     "referral_click_days, referrals, referral_events) with the email_referrals " +
     "preference, so unpaid referral rewards are lost, every free trial " +
     "claim (trial_claims), so anyone who had a trial could start another " +
-    "on a newer release, and each " +
+    "on a newer release, every instance check this server's admins " +
+    "approved with the research runs and advisories behind them " +
+    "(instance_checks, check_research_runs, check_research_advisories), " +
+    "and each " +
     "account's tour and getting-started state (users.ui_state). Also DELETES what kind of " +
     "actor wrote each audit row, its severity, non-user target, request " +
     "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
@@ -2808,6 +2824,10 @@ export const downgrade = {
     "referral_click_days",
     "referral_codes",
     "trial_claims",
+    // instance_checks references check_research_runs.
+    "instance_checks",
+    "check_research_runs",
+    "check_research_advisories",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url
     // columns and user_ai_configs' ai_disabled column are NOT listed
