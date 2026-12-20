@@ -369,6 +369,7 @@ describe("GET /api/v3/admin/health: background workers", () => {
       "scheduled_backup_worker_failing",
       "lifecycle_mail_worker_failing",
       "cert_expiry_worker_failing",
+      "check_research_worker_failing",
     ]);
     const scans = rows.find(
       (r: { event: string }) => r.event === "scheduled_scans_worker_failing",
@@ -405,7 +406,7 @@ describe("GET /api/v3/admin/health: background workers", () => {
       String(c[0]).includes("worker_failure_state"),
     );
     expect(call?.[1]?.[0]).toContain("cleanup_worker_failing");
-    expect(call?.[1]?.[0]).toHaveLength(8);
+    expect(call?.[1]?.[0]).toHaveLength(9);
   });
 
   it("reports overdue schedules with how late the oldest is", async () => {

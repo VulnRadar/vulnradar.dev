@@ -101,6 +101,7 @@ export const ADMIN_TABS = Object.freeze([
   "referrals",
   "settings",
   "engine-feedback",
+  "check-research",
 ]);
 
 export const ADMIN_ROUTES = Object.freeze(
