@@ -224,6 +224,45 @@ describe("tool runtime last step", () => {
     );
     expect(results).toMatch(/lookups for this reply are used up/);
   });
+
+  it("keeps a system message and a user message with parts as they are", () => {
+    const parts: ModelMessage = {
+      role: "user",
+      content: [{ type: "text", text: "with an attachment" }],
+    };
+    const system: ModelMessage = { role: "system", content: "Be brief." };
+    const out = answerOnlyMessages([system, parts]);
+    expect(out[0]).toBe(system);
+    expect(out[1]).toBe(parts);
+    // The closing note starts its own turn after a message it cannot join.
+    expect(out).toHaveLength(3);
+    expect(out[2]).toEqual({
+      role: "user",
+      content: expect.stringMatching(/lookups for this reply are used up/),
+    });
+  });
+
+  it("joins turns from the same side, keeps plain-string text, and drops empty ones", () => {
+    const out = answerOnlyMessages([
+      { role: "user", content: "first" },
+      { role: "user", content: "second" },
+      { role: "assistant", content: "plain reply" },
+      { role: "assistant", content: [{ type: "text", text: "  " }] },
+      { role: "user", content: "" },
+    ]);
+    expect(out.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(out[0].content).toBe("first\n\nsecond");
+    expect(out[1].content).toBe("plain reply");
+  });
+
+  it("builds the last step from an empty history when none is passed", () => {
+    const rt = createToolRuntime(2);
+    const step = rt.prepareStep({ stepNumber: 1 }) as {
+      messages: ModelMessage[];
+    };
+    expect(step.messages).toHaveLength(1);
+    expect(step.messages[0].role).toBe("user");
+  });
 });
 
 describe("describeCall", () => {
