@@ -205,6 +205,14 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // finding.
   "osv-vulnerable-library": "vulnerable-library",
 
+  // Subdomain takeover of the scanned host. The body fingerprint reads the
+  // service's unclaimed text alone and the two dangling-CNAME checks read DNS
+  // alone; the takeover-proof pack needs both, and its checks declare this
+  // group. The three weaker signals fold into the proven finding.
+  "subdomain-takeover-fingerprint": "subdomain-takeover",
+  "async-potential-subdomain-takeover-via-dangling-cname": "subdomain-takeover",
+  "async-dangling-cname-record": "subdomain-takeover",
+
   // A Supabase service_role key. The legacy check reads the label beside the
   // value; the client-secrets pack decodes the JWT and reads the role inside it.
   // A key labelled service_role satisfied both and read as two findings.

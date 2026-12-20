@@ -247,6 +247,8 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   "symfony-profiler": "the profiler probe is confirmed, the header infers",
   "trace-method":
     "the TRACE request echoed back is confirmed, the Allow header infers",
+  "subdomain-takeover":
+    "a bare dangling CNAME is a medium lead, a takeover the service confirms is high",
 
   // Legacy wording rated differently from its PageCheck twin. Each is a
   // severity to calibrate in the check that owns it, not a reason to split
