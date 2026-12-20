@@ -25,7 +25,7 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { API } from "@/lib/config/client-constants";
 import { formatDateTime } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
-import { researchRequest } from "./api";
+import { fetchAdvisories, researchRequest } from "./api";
 import { advisoryStateWords, canDraftNow, rangesInWords } from "./format";
 import { KevChip, SeverityChip } from "./parts";
 import type { AdvisoryPage, AdvisoryView } from "./types";
@@ -62,6 +62,8 @@ export function AdvisoriesSection({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<AdvisoryPage | null>(null);
+  // The route has no list of products, so the filter offers the ones seen so far.
+  const [products, setProducts] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirm();
@@ -82,15 +84,17 @@ export function AdvisoriesSection({
     try {
       const params = new URLSearchParams({ page: String(page) });
       if (state) params.set("state", state);
-      if (kev) params.set("kev", "1");
+      if (kev) params.set("kev", "true");
       if (product) params.set("product", product);
       if (query) params.set("q", query);
-      const next = await researchRequest<AdvisoryPage>(
-        `${API.ADMIN_CHECK_RESEARCH_ADVISORIES}?${params}`,
-        undefined,
-        "Couldn't load advisories",
-      );
-      if (request === latest.current) setData(next);
+      const next = await fetchAdvisories(params);
+      if (request === latest.current) {
+        setData(next);
+        const seen = next.advisories.flatMap((a) =>
+          a.product ? [a.product] : [],
+        );
+        setProducts((prev) => [...new Set([...prev, ...seen])].sort());
+      }
     } catch (e) {
       if (request === latest.current) {
         setError(e instanceof Error ? e.message : "Couldn't load advisories");
@@ -108,7 +112,7 @@ export function AdvisoriesSection({
   const draftNow = (advisory: AdvisoryView) =>
     confirm({
       title: "Draft this advisory now?",
-      description: `The AI provider writes a draft check for ${advisory.advisoryId}. It counts toward today's token cap, and the draft still waits for a person to approve it.`,
+      description: `The AI provider writes a draft check for ${advisory.id}. It counts toward today's token cap, and the draft still waits for a person to approve it.`,
       confirmLabel: "Draft now",
       onConfirm: async () => {
         await researchRequest(
@@ -176,11 +180,13 @@ export function AdvisoriesSection({
             className={SELECT}
           >
             <option value="">Any product</option>
-            {(data?.products ?? []).map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
+            {[...new Set([...products, ...(product ? [product] : [])])]
+              .sort()
+              .map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
           </select>
           <Button
             type="button"
@@ -254,10 +260,10 @@ export function AdvisoriesSection({
                 {rows.map((a) => {
                   const words = advisoryStateWords(a);
                   return (
-                    <TableRow key={`${a.source}:${a.advisoryId}`}>
+                    <TableRow key={a.advisoryId}>
                       <TableCell className="min-w-[16rem] max-w-md align-top">
                         <p className="break-words text-sm font-medium">
-                          {a.advisoryId}
+                          {a.id}
                         </p>
                         <p className="break-words text-xs text-muted-foreground">
                           {a.cveIds.join(", ")}

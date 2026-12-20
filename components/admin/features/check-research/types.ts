@@ -54,15 +54,6 @@ export interface GateResult {
   cases?: GateCase[];
 }
 
-export interface SourceAdvisory {
-  source: string;
-  advisoryId: string;
-  cveIds: string[];
-  title: string | null;
-  summary: string | null;
-  references: string[];
-}
-
 export interface CheckView {
   id: number;
   checkId: string;
@@ -75,7 +66,8 @@ export interface CheckView {
   gate: GateResult | null;
   /** False when the definition changed after the gate ran, so Enable would be refused. */
   gateCurrent: boolean;
-  sources: SourceAdvisory[];
+  /** "osv:GHSA-xxxx" keys; the advisory list answers to the same keys. */
+  sourceKeys: string[];
   /** For an update proposal: the definition it would replace. */
   before: CheckDefinition | null;
   model: string | null;
@@ -118,7 +110,10 @@ export interface ResearchStatus {
 
 export interface AdvisoryView {
   source: string;
+  /** "osv:GHSA-xxxx": what Draft now posts and what a check's sources are keyed by. */
   advisoryId: string;
+  /** The source's own id, which is what an admin reads. */
+  id: string;
   cveIds: string[];
   product: string | null;
   ranges: VersionRange[] | null;
@@ -129,12 +124,12 @@ export interface AdvisoryView {
   coveredBy: string | null;
   title: string | null;
   summary: string | null;
+  references: string[];
   fetchedAt: string;
 }
 
 export interface AdvisoryPage {
   advisories: AdvisoryView[];
-  products: string[];
   page: number;
   pageSize: number;
   total: number;

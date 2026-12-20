@@ -5,7 +5,7 @@ import { AdminPanelSkeleton } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { API } from "@/lib/config/client-constants";
-import { researchRequest } from "./api";
+import { fetchChecks, fetchStatus, researchRequest } from "./api";
 import { AdvisoriesSection } from "./advisories-section";
 import {
   DraftsSection,
@@ -17,6 +17,8 @@ import { StatusSection } from "./status-section";
 import type { CheckView, ResearchStatus } from "./types";
 
 const POLL_MS = 5000;
+/** A started run that has not shown up in the status after this many polls did not start. */
+const EXPECT_POLLS = 6;
 const LIVE: readonly CheckView["status"][] = [
   "approved",
   "enabled",
@@ -51,61 +53,81 @@ export function CheckResearchManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [expecting, setExpecting] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const wasRunning = useRef(false);
+  const expected = useRef({ after: 0, polls: 0 });
+
+  /** Takes a fresh status; true when a run has just ended. */
+  const take = useCallback((next: ResearchStatus) => {
+    setStatus(next);
+    const waiting = expected.current.polls > 0;
+    const seen = waiting && (next.lastRun?.id ?? 0) > expected.current.after;
+    if (waiting) {
+      expected.current.polls = seen ? 0 : expected.current.polls - 1;
+      if (expected.current.polls === 0) setExpecting(false);
+    }
+    const ended = (wasRunning.current || seen) && !next.running;
+    wasRunning.current = next.running;
+    return ended;
+  }, []);
 
   const reload = useCallback(async () => {
     try {
       const [nextStatus, nextChecks] = await Promise.all([
-        researchRequest<ResearchStatus>(
-          API.ADMIN_CHECK_RESEARCH,
-          undefined,
-          "Couldn't load check research",
-        ),
-        researchRequest<{ checks: CheckView[] }>(
-          API.ADMIN_CHECK_RESEARCH_CHECKS,
-          undefined,
-          "Couldn't load the checks",
-        ),
+        fetchStatus(),
+        fetchChecks(),
       ]);
-      setStatus(nextStatus);
-      setChecks(nextChecks.checks);
+      if (take(nextStatus)) setReloadToken((n) => n + 1);
+      setChecks(nextChecks);
       setError(null);
-      if (wasRunning.current && !nextStatus.running) {
-        setReloadToken((n) => n + 1);
-      }
-      wasRunning.current = nextStatus.running;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load check research");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [take]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: the request is the point of this effect
     void reload();
   }, [reload]);
 
-  const running = status?.running ?? false;
+  const watching = (status?.running ?? false) || expecting;
   useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => void reload(), POLL_MS);
+    if (!watching) return;
+    const timer = setInterval(() => {
+      void (async () => {
+        try {
+          if (take(await fetchStatus())) {
+            setReloadToken((n) => n + 1);
+            await reload();
+          }
+        } catch {
+          // The next poll tries again; a failed poll must not blank the panel.
+        }
+      })();
+    }, POLL_MS);
     return () => clearInterval(timer);
-  }, [running, reload]);
+  }, [watching, take, reload]);
 
   async function runNow() {
     setStarting(true);
     setRunError(null);
     try {
+      expected.current = {
+        after: status?.lastRun?.id ?? 0,
+        polls: EXPECT_POLLS,
+      };
       await researchRequest(
         API.ADMIN_CHECK_RESEARCH,
         { method: "POST", body: {} },
         "The run did not start.",
       );
-      wasRunning.current = true;
+      setExpecting(true);
     } catch (e) {
+      expected.current.polls = 0;
       setRunError(e instanceof Error ? e.message : "The run did not start.");
     } finally {
       setStarting(false);

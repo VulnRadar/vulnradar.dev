@@ -18,8 +18,7 @@ import {
   useCopyFeedback,
 } from "@/components/shared/copy-feedback";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { API } from "@/lib/config/client-constants";
-import { researchRequest } from "./api";
+import { fetchExport } from "./api";
 import type { CheckView, ExportView } from "./types";
 
 function Block({
@@ -85,11 +84,7 @@ export function ExportDialog({
     let live = true;
     void (async () => {
       try {
-        const next = await researchRequest<ExportView>(
-          API.ADMIN_CHECK_RESEARCH_CHECK_EXPORT(check.id),
-          undefined,
-          "The export could not be built.",
-        );
+        const next = await fetchExport(check.id);
         if (live) setData(next);
       } catch (err) {
         if (live) {

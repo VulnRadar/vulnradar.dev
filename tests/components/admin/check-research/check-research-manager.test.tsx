@@ -110,6 +110,69 @@ describe("the status line", () => {
     expect(statusCalls()).toBe(after);
   });
 
+  it("keeps watching after Run now until the run it started shows up and ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const world = makeWorld();
+    const { calls } = await mountWith(world);
+    fireEvent.click(screen.getByRole("button", { name: "Run now" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "POST")).toBe(true),
+    );
+
+    const statusCalls = () =>
+      calls.filter(
+        (c) => c.method === "GET" && c.url.endsWith("/check-research"),
+      ).length;
+    // The status does not show the run yet: the panel still polls for it.
+    const before = statusCalls();
+    world.status = status({ running: true });
+    await vi.advanceTimersByTimeAsync(5000);
+    await waitFor(() => expect(statusCalls()).toBeGreaterThan(before));
+    expect(
+      (await screen.findByRole("button", {
+        name: "Running",
+      })) as HTMLButtonElement,
+    ).toHaveProperty("disabled", true);
+
+    world.status = status({
+      running: false,
+      lastRun: {
+        id: 2,
+        trigger: "manual",
+        status: "ok",
+        startedAt: "2026-12-02T08:00:00Z",
+        finishedAt: "2026-12-02T08:05:00Z",
+        sources: {},
+        advisoriesSeen: 0,
+        draftsCreated: 0,
+        proposalsCreated: 0,
+        tokensUsed: 0,
+        error: null,
+      },
+    });
+    await vi.advanceTimersByTimeAsync(5000);
+    await screen.findByRole("button", { name: "Run now" });
+  });
+
+  it("does not hold Run now closed for a run that was killed with the server", async () => {
+    const stale = status({ running: true });
+    const world = makeWorld({ status: stale });
+    const stub = stubResearchFetch(world);
+    const original = stub.mock.getMockImplementation()!;
+    stub.mock.mockImplementation(async (input, init) => {
+      const res = await original(input, init);
+      if (String(input).endsWith("/check-research") && init?.method === "GET") {
+        const body = await res.json();
+        body.lastRun.startedAt = "2026-01-01T00:00:00Z";
+        return json(body);
+      }
+      return res;
+    });
+    render(<CheckResearchManager />);
+    const run = await screen.findByRole("button", { name: "Run now" });
+    expect((run as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("posts the run and shows a refusal beside the button", async () => {
     const world = makeWorld({
       replies: {
@@ -171,6 +234,27 @@ describe("drafts to review", () => {
     await waitFor(() => expect(patchCalls(calls)).toHaveLength(1));
     expect(patchCalls(calls)[0].body).toEqual({ action: "approve" });
     expect(patchCalls(calls)[0].url).toMatch(/\/checks\/1$/);
+  });
+
+  it("says an approved update replaces the check it names, not that nothing changes", async () => {
+    await mountWith(
+      makeWorld({
+        checks: [
+          check({
+            proposal: "update",
+            targetCheckId: "instance-nginx-cve-2021-23017",
+          }),
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByText(
+        "Approving replaces instance-nginx-cve-2021-23017 on this server with this version at once.",
+      ),
+    ).toBeTruthy();
+    expect(within(dialog).queryByText(/does not change any scan/)).toBeNull();
   });
 
   it("keeps the dialog open with the current status on a 409", async () => {
@@ -239,16 +323,19 @@ describe("drafts to review", () => {
     await mountWith(
       makeWorld({
         checks: [
+          check({ id: 2, status: "enabled", definition: definition() }),
           check({
+            id: 3,
+            checkId: "instance-nginx-cve-2021-23017-update",
             proposal: "update",
             targetCheckId: "instance-nginx-cve-2021-23017",
             definition: definition({ severity: "critical" }),
-            before: definition({ severity: "high" }),
           }),
         ],
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const drafts = screen.getByText("Drafts to review").closest("section")!;
+    fireEvent.click(within(drafts).getByRole("button", { name: "Review" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("What this update changes")).toBeTruthy();
     expect(within(dialog).getByText("Before")).toBeTruthy();
@@ -257,7 +344,7 @@ describe("drafts to review", () => {
     expect(within(dialog).getByText("critical")).toBeTruthy();
   });
 
-  it("shows the finding, the gate cases, the model and the prompt version", async () => {
+  it("shows the finding, the gate cases and the model", async () => {
     await mountWith(makeWorld({ checks: [check()] }));
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     const dialog = await screen.findByRole("dialog");
@@ -267,9 +354,7 @@ describe("drafts to review", () => {
       ),
     ).toBeTruthy();
     expect(within(dialog).getByText("1.19.0 fires")).toBeTruthy();
-    expect(
-      within(dialog).getByText(/Written by test-model, prompt version 1/),
-    ).toBeTruthy();
+    expect(within(dialog).getByText(/Written by test-model\./)).toBeTruthy();
     expect(
       within(dialog).getByRole("button", { name: "About the gate" }),
     ).toBeTruthy();
@@ -278,21 +363,20 @@ describe("drafts to review", () => {
   it("prints advisory text as characters and links only https references", async () => {
     await mountWith(
       makeWorld({
-        checks: [
-          check({
-            sources: [
-              {
-                source: "osv",
-                advisoryId: "GHSA-aaaa-bbbb-cccc",
-                cveIds: [],
-                title: "<img src=x onerror=alert(1)>",
-                summary: "<script>alert(2)</script> bold",
-                references: [
-                  "javascript:alert(3)",
-                  "http://plain.example.test/a",
-                  "https://safe.example.test/advisory",
-                ],
-              },
+        checks: [check({ sourceKeys: ["osv:GHSA-aaaa-bbbb-cccc"] })],
+        advisories: [
+          advisory({
+            source: "osv",
+            advisoryId: "osv:GHSA-aaaa-bbbb-cccc",
+            id: "GHSA-aaaa-bbbb-cccc",
+            cveIds: [],
+            state: "drafted",
+            title: "<img src=x onerror=alert(1)>",
+            summary: "<script>alert(2)</script> bold",
+            references: [
+              "javascript:alert(3)",
+              "http://plain.example.test/a",
+              "https://safe.example.test/advisory",
             ],
           }),
         ],
@@ -301,7 +385,7 @@ describe("drafts to review", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText("<img src=x onerror=alert(1)>"),
+      await within(dialog).findByText("<img src=x onerror=alert(1)>"),
     ).toBeTruthy();
     expect(
       within(dialog).getByText(/<script>alert\(2\)<\/script> bold/),
@@ -322,6 +406,29 @@ describe("drafts to review", () => {
     expect(
       within(dialog).getByText("javascript:alert(3)").closest("a"),
     ).toBeNull();
+  });
+
+  it("reads every page of checks, so an old draft is not hidden behind rejected ones", async () => {
+    const rejected = Array.from({ length: 100 }, (_, i) =>
+      check({ id: 100 + i, checkId: `instance-old-${i}`, status: "rejected" }),
+    );
+    const { calls } = await mountWith(
+      makeWorld({
+        checks: [
+          ...rejected,
+          check({
+            id: 7,
+            definition: definition({ title: "A draft that has waited" }),
+          }),
+        ],
+      }),
+    );
+    expect(await screen.findByText("A draft that has waited")).toBeTruthy();
+    const pages = calls.filter((c) => c.url.includes("/checks?"));
+    expect(pages.map((c) => c.url)).toEqual([
+      expect.stringContaining("limit=100&page=1"),
+      expect.stringContaining("limit=100&page=2"),
+    ]);
   });
 
   it("says when nothing is waiting", async () => {
@@ -375,6 +482,12 @@ describe("instance checks", () => {
       }),
     );
     expect(screen.getByText("Needs review", { selector: "p" })).toBeTruthy();
+    const section = screen.getByText("Instance checks").closest("section")!;
+    expect(
+      within(section)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Review", "Delete"]);
     expect(screen.getByText(/ranges\.0\.introduced/)).toBeTruthy();
   });
 
@@ -467,12 +580,15 @@ describe("proposals and Propose upstream", () => {
       replies: {
         "GET /export": () =>
           json({
-            packEntry: '{ "id": "nginx-resolver" }',
-            corpusFiles: [
-              { path: "detections.json", content: "[]" },
-              { path: "expect.json", content: "{}" },
-            ],
-            pullRequest: { title: "Add a check", body: "Why it matters." },
+            export: {
+              checkId: "nginx-resolver",
+              packEntry: '{ "id": "nginx-resolver" }',
+              corpusFiles: [
+                { path: "detections.json", content: "[]" },
+                { path: "expect.json", content: "{}" },
+              ],
+              pullRequest: { title: "Add a check", body: "Why it matters." },
+            },
           }),
       },
     });
@@ -521,18 +637,33 @@ describe("matching advisories and the run log", () => {
       makeWorld({
         advisories: [
           advisory({
-            advisoryId: "CVE-1",
+            advisoryId: "nvd:CVE-1",
+            id: "CVE-1",
             state: "covered",
             coveredBy: "nginx-builtin",
           }),
-          advisory({ advisoryId: "CVE-2", state: "unprovable" }),
-          advisory({ advisoryId: "CVE-3", state: "below-threshold" }),
           advisory({
-            advisoryId: "CVE-4",
+            advisoryId: "nvd:CVE-2",
+            id: "CVE-2",
+            state: "unprovable",
+          }),
+          advisory({
+            advisoryId: "nvd:CVE-3",
+            id: "CVE-3",
+            state: "below-threshold",
+          }),
+          advisory({
+            advisoryId: "nvd:CVE-4",
+            id: "CVE-4",
             state: "failed",
             stateNote: "model answer refused: markup",
           }),
-          advisory({ advisoryId: "CVE-5", state: "draft-ready", kev: true }),
+          advisory({
+            advisoryId: "nvd:CVE-5",
+            id: "CVE-5",
+            state: "draft-ready",
+            kev: true,
+          }),
         ],
       }),
     );
@@ -544,6 +675,21 @@ describe("matching advisories and the run log", () => {
       screen.getByText("Failed: model answer refused: markup"),
     ).toBeTruthy();
     expect(table.getAllByText("Known exploited").length).toBeGreaterThan(0);
+  });
+
+  it("names a source advisory that is no longer in the list instead of hiding it", async () => {
+    await mountWith(
+      makeWorld({
+        checks: [check({ sourceKeys: ["osv:GHSA-gone-gone-gone"] })],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(
+        /No longer in the advisory list: osv:GHSA-gone-gone-gone/,
+      ),
+    ).toBeTruthy();
   });
 
   it("prints a hostile advisory title as characters", async () => {
@@ -570,7 +716,7 @@ describe("matching advisories and the run log", () => {
             c.method === "POST" &&
             c.url.endsWith("/check-research/advisories") &&
             JSON.stringify(c.body) ===
-              JSON.stringify({ advisoryId: "CVE-2021-23017" }),
+              JSON.stringify({ advisoryId: "nvd:CVE-2021-23017" }),
         ),
       ).toBe(true),
     );
@@ -588,7 +734,7 @@ describe("matching advisories and the run log", () => {
     await waitFor(() =>
       expect(
         calls.some(
-          (c) => c.url.includes("state=covered") && c.url.includes("kev=1"),
+          (c) => c.url.includes("state=covered") && c.url.includes("kev=true"),
         ),
       ).toBe(true),
     );
@@ -605,9 +751,9 @@ describe("matching advisories and the run log", () => {
             startedAt: "2026-12-02T08:00:00Z",
             finishedAt: "2026-12-02T08:05:00Z",
             sources: {
-              osv: { status: "ok", count: 120 },
-              nvd: { status: "failed", count: 0, error: "rate limited" },
-              kev: { status: "ok", count: 3 },
+              "OSV (incl. GitHub advisories)": { status: "ok", count: 120 },
+              NVD: { status: "failed", count: 0, error: "rate limited" },
+              "CISA KEV": { status: "ok", count: 3 },
             },
             advisoriesSeen: 123,
             draftsCreated: 2,

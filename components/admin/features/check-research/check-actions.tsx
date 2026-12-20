@@ -68,10 +68,19 @@ export function CheckActions({
 
   const act = (action: CheckAction) => patch({ action });
 
+  // An update or retire proposal is applied to the check it names the moment
+  // it is approved, so what the dialog says it does must name that check.
+  const approvalEffect =
+    check.proposal === "update"
+      ? `Approving replaces ${check.targetCheckId} on this server with this version at once.`
+      : check.proposal === "retire"
+        ? `Approving turns ${check.targetCheckId} off at once.`
+        : `${title} can then be enabled. Approving does not change any scan yet.`;
+
   const approve = () =>
     confirm({
       title: "Approve this draft?",
-      description: `${title} can then be enabled. Approving does not change any scan yet.`,
+      description: approvalEffect,
       confirmLabel: "Approve",
       children: <GateLines check={check} />,
       onConfirm: () => act("approve"),
@@ -176,7 +185,7 @@ export function CheckActions({
     }
     btn("delete", "Delete", remove);
   } else if (status === "needs_review") {
-    btn("edit", "Edit", () => setEditing(true));
+    // Edit would need the definition to parse again, which is what failed.
     btn("delete", "Delete", remove);
   } else if (status === "superseded") {
     btn("delete", "Delete", remove);

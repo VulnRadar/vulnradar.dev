@@ -9,17 +9,16 @@ import {
 } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { API } from "@/lib/config/client-constants";
 import { formatDateTime } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
-import { researchRequest } from "./api";
+import { fetchRuns } from "./api";
 import {
   RUN_STATUS_WORD,
   runStatusTone,
   sourceLabel,
   sourceStatusTone,
 } from "./format";
-import type { RunPage, RunView } from "./types";
+import type { RunView } from "./types";
 
 function RunRow({ run }: { run: RunView }) {
   const sources = Object.entries(run.sources);
@@ -82,11 +81,7 @@ export function RunsSection({ reloadToken }: { reloadToken: number }) {
     setLoading(true);
     setError(null);
     try {
-      const next = await researchRequest<RunPage>(
-        `${API.ADMIN_CHECK_RESEARCH_RUNS}?page=${which}`,
-        undefined,
-        "Couldn't load the run log",
-      );
+      const next = await fetchRuns(which);
       if (request !== latest.current) return;
       setRuns((prev) =>
         which > 1 && prev ? [...prev, ...next.runs] : next.runs,

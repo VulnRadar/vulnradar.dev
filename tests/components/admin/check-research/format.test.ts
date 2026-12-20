@@ -60,6 +60,17 @@ describe("advisory states", () => {
     expect(canDraftNow(advisory({ state: "covered" }))).toBe(false);
     expect(canDraftNow(advisory({ state: "unprovable" }))).toBe(false);
     expect(canDraftNow(advisory({ state: "drafted" }))).toBe(false);
+    expect(
+      canDraftNow(
+        advisory({
+          state: "skipped",
+          stateNote: "The model skipped it: not a version check",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      canDraftNow(advisory({ state: "skipped", stateNote: "withdrawn" })),
+    ).toBe(false);
   });
 
   it("names the built-in check that covers one", () => {

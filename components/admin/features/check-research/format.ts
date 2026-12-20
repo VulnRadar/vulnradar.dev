@@ -161,12 +161,17 @@ export function advisoryStateWords(advisory: AdvisoryView): {
   }
 }
 
+const MODEL_SKIP_PREFIX = "The model skipped it: ";
+
 /** Draft now makes sense for the advisories that were not drafted yet. */
 export function canDraftNow(advisory: AdvisoryView): boolean {
   return (
     advisory.state === "draft-ready" ||
     advisory.state === "below-threshold" ||
-    advisory.state === "failed"
+    advisory.state === "failed" ||
+    // The route drafts a skip the model chose, and refuses one the code made.
+    (advisory.state === "skipped" &&
+      advisory.stateNote?.startsWith(MODEL_SKIP_PREFIX) === true)
   );
 }
 

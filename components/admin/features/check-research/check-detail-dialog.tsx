@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { DIALOG_FOOTER_BUTTON } from "@/components/shared/confirm-dialog";
 import { formatDateTime } from "@/lib/ui/format-date";
+import { fetchSourceAdvisories } from "./api";
 import { changedFields, gateSummary, rangesInWords } from "./format";
 import {
   GateCases,
@@ -23,7 +25,7 @@ import {
   SeverityHint,
   StatusChip,
 } from "./parts";
-import type { CheckView } from "./types";
+import type { AdvisoryView, CheckView } from "./types";
 
 function Heading({
   children,
@@ -48,6 +50,81 @@ function AdvisoryText({ children }: { children: string }) {
     <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
       {children}
     </p>
+  );
+}
+
+/** The advisories a check was drafted from, read when the dialog opens. */
+function SourceAdvisories({ keys }: { keys: string[] }) {
+  const [found, setFound] = useState<AdvisoryView[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  // The key list is the dependency, so a reload that rebuilds the array does not refetch.
+  const joined = keys.join(",");
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const next = await fetchSourceAdvisories(
+          joined ? joined.split(",") : [],
+        );
+        if (live) setFound(next);
+      } catch {
+        if (live) setFailed(true);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [joined]);
+
+  if (keys.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No advisory is recorded for this check.
+      </p>
+    );
+  }
+  if (failed) {
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        The advisories could not be loaded. They were: {keys.join(", ")}.
+      </p>
+    );
+  }
+  if (!found) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Loading the advisories
+      </p>
+    );
+  }
+  const missing = keys.filter((k) => !found.some((a) => a.advisoryId === k));
+  return (
+    <>
+      <ul className="space-y-3">
+        {found.map((a) => (
+          <li
+            key={a.advisoryId}
+            className="space-y-1.5 rounded-lg border border-border/50 bg-card/50 p-3"
+          >
+            <p className="text-sm font-medium break-words">
+              {a.id}
+              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                {a.source.toUpperCase()}
+              </span>
+            </p>
+            {a.title && <AdvisoryText>{a.title}</AdvisoryText>}
+            {a.summary && <AdvisoryText>{a.summary}</AdvisoryText>}
+            <ReferenceList urls={a.references} />
+          </li>
+        ))}
+      </ul>
+      {missing.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          No longer in the advisory list: {missing.join(", ")}.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -165,30 +242,7 @@ export function CheckDetailDialog({
 
           <section className="space-y-2">
             <Heading>Source advisories</Heading>
-            {check.sources.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No advisory is recorded for this check.
-              </p>
-            ) : (
-              <ul className="space-y-3">
-                {check.sources.map((s) => (
-                  <li
-                    key={`${s.source}:${s.advisoryId}`}
-                    className="space-y-1.5 rounded-lg border border-border/50 bg-card/50 p-3"
-                  >
-                    <p className="text-sm font-medium break-words">
-                      {s.advisoryId}
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        {s.source.toUpperCase()}
-                      </span>
-                    </p>
-                    {s.title && <AdvisoryText>{s.title}</AdvisoryText>}
-                    {s.summary && <AdvisoryText>{s.summary}</AdvisoryText>}
-                    <ReferenceList urls={s.references} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <SourceAdvisories keys={check.sourceKeys} />
           </section>
 
           <section className="space-y-2">
