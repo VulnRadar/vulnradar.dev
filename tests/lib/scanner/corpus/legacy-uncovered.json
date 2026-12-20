@@ -494,7 +494,6 @@
   "phishing-lookalike-domain",
   "phoenix-debug-error-exposed",
   "phone-number-leak",
-  "php-error-in-page",
   "php-version-exposed-in-cookie",
   "phpmyadmin-login-exposed",
   "postmessage-no-origin-check",

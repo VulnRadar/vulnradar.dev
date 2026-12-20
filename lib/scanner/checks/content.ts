@@ -46,6 +46,15 @@ import {
 } from "@/lib/net/discord-webhook";
 
 /**
+ * One error line as PHP's display_errors prints it: the level, the message,
+ * then the file and line, with or without html_errors' <b> tags. The message
+ * run is bounded, so each "Warning:" with no file after it costs at most one
+ * line of 500 characters.
+ */
+const PHP_ERROR_LINE =
+  /(?:\bPHP |<b>)?\b(?:Fatal error|Parse error|Warning|Notice|Deprecated|Recoverable fatal error|Strict Standards)(?:<\/b>)?:\s{1,4}[^\n]{1,500}?\bin\s{1,3}(?:<b>)?(?:\/|[A-Za-z]:\\)[^\s<>"']{1,300}\.(?:php\d?|phtml|inc)(?:<\/b>)?(?::\d{1,6}|\s{1,3}on line\s{1,3}(?:<b>)?\d{1,6})/;
+
+/**
  * A form control named for a payment card. Matched against the control's name
  * and id with a boundary of anything that is not a letter or a digit on both
  * sides, which is looser than `\b` on one point that matters: `\b` does not
@@ -1349,10 +1358,19 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "php-error-in-page": (_url, _headers, body) => {
-    if (
-      /PHP (Fatal|Parse|Warning|Notice) error/i.test(body) ||
-      /on line \d+ in \/[^\s]+\.php/i.test(body)
-    ) {
+    // The whole line PHP prints, level through file and line, as display_errors
+    // writes it in both its HTML and its text form. The level words alone
+    // ("lines that begin PHP Warning, PHP Notice or PHP Fatal error") are how
+    // any page about PHP's error log reads. Examples and scripts are left
+    // out; a bare <pre> stays, as in page-checks/disclosure.ts.
+    const page = stripTagElements(body, [
+      "script",
+      "style",
+      "code",
+      "kbd",
+      "samp",
+    ]);
+    if (PHP_ERROR_LINE.test(page)) {
       return "PHP error/warning message found in page output.";
     }
     return null;

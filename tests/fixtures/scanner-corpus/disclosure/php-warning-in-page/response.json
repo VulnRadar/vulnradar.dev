@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic. A PHP page with display_errors on, printing a warning above its own markup.",
+  "url": "https://www.example.test/profile.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8"
+  },
+  "bodyFile": "body.html"
+}

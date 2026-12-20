@@ -1172,6 +1172,27 @@ const fixtures: DetectorFixtures = {
       body: "<html><body>PHP Fatal error: Allowed memory size exhausted in /var/www/app.php on line 42</body></html>",
       expect: "fire",
     },
+    {
+      description: "html_errors output: the level and the file in <b>",
+      body: "<br />\n<b>Warning</b>:  Undefined variable $user in <b>/var/www/html/profile.php</b> on line <b>14</b><br />\n<html><body></body></html>",
+      expect: "fire",
+    },
+    {
+      description:
+        "PHP 8 uncaught exception: the file and line joined by a colon",
+      body: "<br />\n<b>Fatal error</b>:  Uncaught Error: Call to undefined function foo() in /var/www/html/index.php:3\nStack trace:\n#0 {main}",
+      expect: "fire",
+    },
+    {
+      description: "regression: a page describing PHP's log by its level words",
+      body: "<html><body><p>A debug log whose lines begin with a date and PHP Warning, PHP Notice or PHP Fatal error.</p></body></html>",
+      expect: "skip",
+    },
+    {
+      description: "a whole error line quoted as a code example",
+      body: "<html><body><pre><code>PHP Warning:  Undefined variable $x in /var/www/a.php on line 3</code></pre></body></html>",
+      expect: "skip",
+    },
   ],
   "asp-error-in-page": [
     {
