@@ -10,7 +10,8 @@ vi.mock("@/lib/database/db", () => ({
 
 const { fingerprintSoftware } =
   await import("@/lib/scanner/software-inventory");
-const { extractDetectedLibraries } = await import("@/lib/scanner/osv-check");
+const { extractDetectedLibraries } =
+  await import("@/lib/scanner/library-fingerprints");
 
 /**
  * Two modules that parse the response body and are not in `allChecks`.

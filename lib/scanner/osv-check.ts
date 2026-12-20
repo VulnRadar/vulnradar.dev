@@ -28,7 +28,6 @@
 
 import { isPrivateHostname } from "./safe-fetch";
 import { readPage } from "./page-fetch";
-import { openTags } from "./checks/_tag-scan";
 import { generateId } from "./_helpers";
 import { getCheckDef } from "./registry";
 import {
@@ -38,67 +37,18 @@ import {
 } from "./cvss";
 import { fixedVersionFor, queryOsv, type OsvVuln } from "./osv-lookup";
 import {
-  detectLibrary,
+  extractDetectedLibraries,
   libraryComponent,
+  MAX_LIBRARIES_TO_CHECK,
   versionBelow,
+  type DetectedScriptLibrary,
 } from "./library-fingerprints";
 import type { Vulnerability, Category, Severity } from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 
-/** Caps how many distinct libraries get an OSV.dev lookup per scan -- a page
- *  can reference far more script tags than any real site would load. */
-const MAX_LIBRARIES_TO_CHECK = 15;
 /** How many advisories the evidence text spells out, worst first. The rest
  *  are counted, and every one of them is still in cveIds and references. */
 const ADVISORIES_IN_EVIDENCE = 5;
-
-/**
- * The src of every script tag, in document order.
- *
- * Was `<script\b[^>]*\bsrc=...[^>]*>`, the same unbounded splice shape
- * checks/_tag-scan.ts replaced everywhere else: on a body of unterminated
- * <script src=" it took 88 seconds at 32KB. This module is not in allChecks
- * either, so nothing measured it.
- */
-const SCRIPT_SRC_ATTR = /\bsrc\s*=\s*["']([^"']+)["']/i;
-
-interface DetectedLibrary {
-  name: string;
-  npmPackage: string;
-  version: string;
-  scriptUrl: string;
-}
-
-// Exported so lib/scanner/software-inventory.ts can list the SAME client-side
-// libraries in its inventory panel without re-implementing this detection.
-export function extractDetectedLibraries(
-  html: string,
-  baseUrl: string,
-): DetectedLibrary[] {
-  const seen = new Set<string>();
-  const detected: DetectedLibrary[] = [];
-
-  for (const tag of openTags(html, "script")) {
-    if (detected.length >= MAX_LIBRARIES_TO_CHECK) break;
-    const srcAttr = SCRIPT_SRC_ATTR.exec(tag);
-    if (!srcAttr) continue;
-    let resolved: URL;
-    try {
-      resolved = new URL(srcAttr[1], baseUrl);
-    } catch {
-      continue;
-    }
-    const scriptUrl = resolved.toString();
-    const lib = detectLibrary(scriptUrl);
-    if (!lib) continue;
-    const key = libraryComponent(lib);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    detected.push({ ...lib, scriptUrl });
-  }
-
-  return detected;
-}
 
 interface ScoredVuln {
   vuln: OsvVuln;
@@ -145,7 +95,7 @@ function cveIdsOf(vuln: OsvVuln): string[] {
  */
 function buildOsvFinding(
   url: string,
-  lib: DetectedLibrary,
+  lib: DetectedScriptLibrary,
   vulns: OsvVuln[],
 ): Vulnerability | null {
   const def = getCheckDef("osv-vulnerable-library");

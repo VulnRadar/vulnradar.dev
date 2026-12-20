@@ -20,6 +20,7 @@
 import { supersedeDecision, type CveIndex } from "./builtin-cve-index";
 import { LOOKUP_MIN_CONFIDENCE } from "./inventory/engine";
 import type { Detection } from "./inventory/types";
+import { libraryForProductKey } from "./library-fingerprints";
 import type { VersionPackCheck } from "./packs/types";
 import { parseVersionCheck } from "./version-check-schema";
 import { runVersionChecks } from "./version-checks";
@@ -51,14 +52,16 @@ export interface GateResult {
   refusals: string[];
 }
 
+/** A library is read from a script src under its display name, as fingerprintSoftware adds it. */
 function proven(product: string, version: string): Detection {
+  const library = libraryForProductKey(product);
   return {
-    name: product,
-    category: "application",
+    name: library?.name ?? product,
+    category: library ? "library" : "application",
     confidence: PROVEN_CONFIDENCE,
     version,
     versionKind: "exact",
-    evidence: ["header server"],
+    evidence: [library ? "script src" : "header server"],
   };
 }
 

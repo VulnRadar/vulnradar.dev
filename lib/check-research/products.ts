@@ -5,7 +5,7 @@
  * drafting for a product the inventory reads a version of. Two kinds qualify:
  * a fingerprint with a version capture whose name has an identifier in
  * cve-map.ts, and a client-side library in library-fingerprints.ts, read from
- * its script URL and looked up by its npm package.
+ * its script URL and looked up by its npm package (libraryProductKey).
  *
  * A product whose version is read but that has no identifier is listed as
  * "no advisory identifier". Adding one goes through cve-map.ts with its
@@ -25,6 +25,7 @@ import { evidenceSource } from "@/lib/scanner/inventory/source-label";
 import type { Fingerprint, Rule } from "@/lib/scanner/inventory/types";
 import {
   LIBRARY_FINGERPRINTS,
+  libraryProductKey,
   type LibraryFingerprint,
 } from "@/lib/scanner/library-fingerprints";
 
@@ -101,7 +102,7 @@ export function listProducts(
   }
 
   for (const lib of libraries) {
-    const key = lib.npmPackage.toLowerCase();
+    const key = libraryProductKey(lib.name) ?? lib.npmPackage.toLowerCase();
     const taken = keys.get(key);
     if (taken !== undefined) {
       keyConflicts.push({

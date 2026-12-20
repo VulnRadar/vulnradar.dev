@@ -24,6 +24,7 @@ import { SOFTWARE_FINDING_CATEGORY } from "./inventory/finding-category";
 import { LOOKUP_MIN_CONFIDENCE } from "./inventory/engine";
 import { evidenceSource } from "./inventory/source-label";
 import type { Detection } from "./inventory/types";
+import { libraryProductKey } from "./library-fingerprints";
 import type { VersionPackCheck } from "./packs/types";
 import type { Vulnerability } from "./types";
 import {
@@ -37,10 +38,16 @@ import { describeRange, matchingRange } from "./version-range";
 export const VERSION_CHECK_DETECTION_METHOD =
   "Software inventory version matched to an advisory's affected range";
 
+/** What a check's `product` is matched against: a library's npm package, anything else's lowercased name. */
+function productKey(item: Detection): string {
+  const name = item.name.toLowerCase();
+  return item.category === "library" ? (libraryProductKey(name) ?? name) : name;
+}
+
 /** The entry the check fires on, or undefined when nothing proves an affected version. */
 function provenMatch(check: VersionPackCheck, items: readonly Detection[]) {
   for (const item of items) {
-    if (item.name.toLowerCase() !== check.product) continue;
+    if (productKey(item) !== check.product) continue;
     if (!item.version || item.versionKind !== "exact") continue;
     if (item.confidence < LOOKUP_MIN_CONFIDENCE) continue;
     if (item.patchedBy) continue;

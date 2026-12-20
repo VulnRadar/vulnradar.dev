@@ -13,6 +13,7 @@
  * executes the script. A version the URL does not carry is not guessed.
  */
 
+import { openTags } from "./checks/_tag-scan";
 import { compareSemver } from "@/lib/updater/semver";
 import { escapeRegExp } from "@/lib/utils/escape";
 
@@ -237,6 +238,41 @@ export const LIBRARY_FINGERPRINTS: readonly LibraryFingerprint[] = [
   },
 ];
 
+/**
+ * The npm packages that name an inventory entry as well (the Angular
+ * framework is looked up as @angular/core and keyed "angular"), so the
+ * AngularJS library cannot claim that key. check-research/products.ts holds
+ * the library out as a key conflict for the same reason.
+ */
+const INVENTORY_KEY_CLASHES: ReadonlySet<string> = new Set(["angular"]);
+
+const LIBRARY_KEY_BY_NAME: ReadonlyMap<string, string> = new Map(
+  LIBRARY_FINGERPRINTS.filter(
+    (lib) => !INVENTORY_KEY_CLASHES.has(lib.npmPackage.toLowerCase()),
+  ).map((lib) => [lib.name.toLowerCase(), lib.npmPackage.toLowerCase()]),
+);
+
+/**
+ * The product key a version check names a client-side library by: its npm
+ * package, as OSV and the built-in CVE index know it. The inventory row
+ * carries the display name ("Moment.js"), so the evaluator and the research
+ * product list both go through here. Undefined for a name that is not a
+ * library fingerprint or whose key an inventory entry owns.
+ */
+export function libraryProductKey(name: string): string | undefined {
+  return LIBRARY_KEY_BY_NAME.get(name.toLowerCase());
+}
+
+/** The fingerprint a product key names, for the display name its inventory row carries. */
+export function libraryForProductKey(
+  key: string,
+): LibraryFingerprint | undefined {
+  return LIBRARY_FINGERPRINTS.find(
+    (lib) =>
+      LIBRARY_KEY_BY_NAME.get(lib.name.toLowerCase()) === key.toLowerCase(),
+  );
+}
+
 export interface DetectedLibrary {
   name: string;
   npmPackage: string;
@@ -333,4 +369,52 @@ export function libraryComponent(lib: DetectedLibrary): string {
  */
 export function versionBelow(a: string, b: string): boolean {
   return compareSemver(a, b) < 0;
+}
+
+/** Caps how many distinct libraries a page lists, so one with hundreds of script tags stays cheap. */
+export const MAX_LIBRARIES_TO_CHECK = 15;
+
+/**
+ * The src of every script tag, in document order.
+ *
+ * Was `<script\b[^>]*\bsrc=...[^>]*>`, the same unbounded splice shape
+ * checks/_tag-scan.ts replaced everywhere else: on a body of unterminated
+ * <script src=" it took 88 seconds at 32KB. This module is not in allChecks
+ * either, so nothing measured it.
+ */
+const SCRIPT_SRC_ATTR = /\bsrc\s*=\s*["']([^"']+)["']/i;
+
+export interface DetectedScriptLibrary extends DetectedLibrary {
+  scriptUrl: string;
+}
+
+// Lives here, not in osv-check.ts, so the inventory, the OSV check and the
+// corpus all list the SAME libraries without the corpus reaching the database.
+export function extractDetectedLibraries(
+  html: string,
+  baseUrl: string,
+): DetectedScriptLibrary[] {
+  const seen = new Set<string>();
+  const detected: DetectedScriptLibrary[] = [];
+
+  for (const tag of openTags(html, "script")) {
+    if (detected.length >= MAX_LIBRARIES_TO_CHECK) break;
+    const srcAttr = SCRIPT_SRC_ATTR.exec(tag);
+    if (!srcAttr) continue;
+    let resolved: URL;
+    try {
+      resolved = new URL(srcAttr[1], baseUrl);
+    } catch {
+      continue;
+    }
+    const scriptUrl = resolved.toString();
+    const lib = detectLibrary(scriptUrl);
+    if (!lib) continue;
+    const key = libraryComponent(lib);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    detected.push({ ...lib, scriptUrl });
+  }
+
+  return detected;
 }

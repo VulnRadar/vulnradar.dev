@@ -29,7 +29,7 @@ import {
   type SoftwareCategory,
   type VersionKind,
 } from "./inventory";
-import { extractDetectedLibraries } from "./osv-check";
+import { extractDetectedLibraries } from "./library-fingerprints";
 import type { Severity, Vulnerability } from "./types";
 
 export type { SoftwareCategory };
