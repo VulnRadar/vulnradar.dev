@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic page that inlines the header of React's development build.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

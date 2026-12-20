@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic Nuxt state with a random-looking value under a secret-named key. The value is random characters and belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

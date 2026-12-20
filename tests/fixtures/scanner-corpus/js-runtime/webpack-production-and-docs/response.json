@@ -1,0 +1,9 @@
+{
+  "comment": "A production script with a plain map reference, and a docs block quoting the development form.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

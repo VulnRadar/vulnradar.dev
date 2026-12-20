@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic page with jQuery 2.2.4 inlined.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

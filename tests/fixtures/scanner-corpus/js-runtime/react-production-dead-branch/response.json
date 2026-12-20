@@ -1,0 +1,9 @@
+{
+  "comment": "A production bundle that kept the dead branch holding the development hint, and a docs block quoting the development header.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

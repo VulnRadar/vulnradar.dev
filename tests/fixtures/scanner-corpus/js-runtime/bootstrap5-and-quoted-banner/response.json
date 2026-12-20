@@ -1,0 +1,9 @@
+{
+  "comment": "A Bootstrap 5 banner in a style element, and a Bootstrap 3 banner quoted in a code block.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

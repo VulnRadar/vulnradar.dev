@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic script response with the jQuery 1.12.4 banner.",
+  "url": "https://www.example.test/assets/jquery1-banner.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

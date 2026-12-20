@@ -1,0 +1,9 @@
+{
+  "comment": "A production server render, and a guide showing the development attribute in a code block.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

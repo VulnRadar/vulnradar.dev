@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic script response with the AngularJS license banner.",
+  "url": "https://www.example.test/assets/angularjs-banner-served-script.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

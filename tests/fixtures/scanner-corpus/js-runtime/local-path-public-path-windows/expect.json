@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["js-runtime-local-path-in-source-url"],
+  "mustNotFire": []
+}

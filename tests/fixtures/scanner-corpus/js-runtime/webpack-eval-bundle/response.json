@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic webpack development bundle.",
+  "url": "https://www.example.test/assets/webpack-eval-bundle.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

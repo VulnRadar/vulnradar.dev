@@ -1,0 +1,9 @@
+{
+  "comment": "A script named angular.min.js is already reported by page-angularjs-legacy-detected, so this check stays quiet.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

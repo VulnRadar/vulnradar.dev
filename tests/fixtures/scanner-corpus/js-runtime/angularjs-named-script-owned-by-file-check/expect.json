@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A script named angular.min.js is reported by page-angularjs-legacy-detected, so the pack's own check stays quiet to avoid a second finding.",
+  "mustFire": [],
+  "mustNotFire": ["js-runtime-angularjs-eol"]
+}

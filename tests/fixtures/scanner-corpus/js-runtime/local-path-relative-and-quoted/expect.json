@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["js-runtime-local-path-in-source-url"]
+}

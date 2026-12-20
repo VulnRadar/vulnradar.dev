@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>App</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      Vue.config.devtools = false;
+      window.__VUE_PROD_DEVTOOLS__ = false;
+      if (location.hostname === "localhost") {
+        Vue.config.devtools = true;
+      }
+    </script>
+  </body>
+</html>

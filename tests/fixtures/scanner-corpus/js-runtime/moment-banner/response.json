@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic script response with Moment.js 2.29.1's banner.",
+  "url": "https://www.example.test/assets/moment-banner.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

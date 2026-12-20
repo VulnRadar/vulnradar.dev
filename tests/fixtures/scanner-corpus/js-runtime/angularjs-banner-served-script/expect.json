@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["js-runtime-angularjs-eol"],
+  "mustNotFire": [],
+  "linear": true
+}

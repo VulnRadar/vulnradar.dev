@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Build notes</title>
+  </head>
+  <body>
+    <p>Never ship <code>//# sourceURL=/Users/dana/app/main.js</code>.</p>
+    <pre>//# sourceMappingURL=/home/ci/build/app.js.map</pre>
+    <script>
+      console.log("boot");
+      //# sourceURL=webpack-internal:///./src/main.js
+      //# sourceMappingURL=https://www.example.test/assets/app.js.map
+      //# sourceMappingURL=app.js.map
+      __webpack_require__.p = "/assets/";
+    </script>
+  </body>
+</html>

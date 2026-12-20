@@ -1,0 +1,9 @@
+{
+  "comment": "A migration guide quoting ng-app in code blocks next to a modern Angular root.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

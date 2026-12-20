@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["js-runtime-react-dev-build"],
+  "linear": true
+}

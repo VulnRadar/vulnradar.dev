@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["js-runtime-moment-deprecated"],
+  "mustNotFire": [],
+  "linear": true
+}

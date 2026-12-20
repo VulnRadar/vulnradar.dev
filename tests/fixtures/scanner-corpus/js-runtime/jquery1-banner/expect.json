@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["js-runtime-jquery-eol-banner"],
+  "mustNotFire": [],
+  "linear": true
+}

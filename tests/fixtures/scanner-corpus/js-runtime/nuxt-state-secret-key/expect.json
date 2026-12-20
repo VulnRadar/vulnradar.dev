@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["js-runtime-nuxt-state-secret-key"],
+  "mustNotFire": []
+}

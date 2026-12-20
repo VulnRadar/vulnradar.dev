@@ -1,0 +1,9 @@
+{
+  "comment": "A false flag, a localhost-only flag, a comparison, a module constant and a quoted assignment.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic page with Bootstrap 3.3.7's stylesheet banner inlined.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

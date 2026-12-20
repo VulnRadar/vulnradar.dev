@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic script response holding React's development-only console hint, unguarded.",
+  "url": "https://www.example.test/assets/react-dev-console-hint.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["js-runtime-angular-dev-mode"],
+  "mustNotFire": []
+}

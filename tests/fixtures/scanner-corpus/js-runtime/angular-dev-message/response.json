@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic script response with Angular's development message.",
+  "url": "https://www.example.test/assets/angular-dev-message.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

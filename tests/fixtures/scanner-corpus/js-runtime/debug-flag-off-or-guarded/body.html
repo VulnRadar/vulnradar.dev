@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home</title>
+  </head>
+  <body>
+    <pre>window.DEBUG = true;</pre>
+    <div id="app"></div>
+    <script>
+      window.DEBUG = false;
+      if (location.hostname === "localhost") {
+        window.DEBUG = true;
+      }
+      if (window.DEBUG === true) {
+        console.log("on");
+      }
+      const DEBUG_MODE = true;
+    </script>
+  </body>
+</html>

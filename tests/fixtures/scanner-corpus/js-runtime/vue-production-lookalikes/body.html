@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vue tips</title>
+  </head>
+  <body>
+    <p>
+      Vue prints <code>You are running a development build of Vue.</code> in
+      development builds.
+    </p>
+    <pre>You are running Vue in development mode.</pre>
+    <div id="app"></div>
+    <script>
+      if ("production" !== "production") {
+        console.info("You are running a development build of Vue.");
+      }
+    </script>
+  </body>
+</html>

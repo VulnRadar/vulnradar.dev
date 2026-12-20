@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic script response with the Vue 3 development message.",
+  "url": "https://www.example.test/assets/vue3-dev-message.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

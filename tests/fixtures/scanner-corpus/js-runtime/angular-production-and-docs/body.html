@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Debugging bindings</title>
+  </head>
+  <body>
+    <app-root ng-version="17.3.0" ng-server-context="ssr"
+      ><h1>Orders</h1></app-root
+    >
+    <p>
+      In development mode Angular adds attributes such as
+      <code>ng-reflect-model</code>.
+    </p>
+    <pre><code><input ng-reflect-model="42"></code></pre>
+  </body>
+</html>

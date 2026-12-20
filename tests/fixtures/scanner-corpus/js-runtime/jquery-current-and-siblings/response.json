@@ -1,0 +1,9 @@
+{
+  "comment": "jQuery 3, jQuery UI 1.12 and Migrate 1.4 banners, and a quoted 1.x banner in a code block.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}

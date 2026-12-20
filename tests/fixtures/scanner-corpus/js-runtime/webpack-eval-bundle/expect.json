@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["js-runtime-webpack-eval-dev-bundle"],
+  "mustNotFire": [],
+  "linear": true
+}

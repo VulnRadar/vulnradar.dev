@@ -1,0 +1,9 @@
+{
+  "comment": "A synthetic stylesheet response with the Bootstrap 3.4.1 banner.",
+  "url": "https://www.example.test/assets/bootstrap3-banner-served-css.css",
+  "status": 200,
+  "headers": {
+    "content-type": "text/css; charset=utf-8"
+  },
+  "bodyFile": "body.css"
+}

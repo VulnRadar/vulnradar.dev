@@ -1,0 +1,9 @@
+{
+  "comment": "A locale file, moment-timezone and an unrelated library that share a name prefix.",
+  "url": "https://www.example.test/assets/moment-siblings-and-prose.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.js"
+}

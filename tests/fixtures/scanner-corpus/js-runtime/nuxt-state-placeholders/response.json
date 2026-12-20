@@ -1,0 +1,9 @@
+{
+  "comment": "A placeholder under a secret-named key, a number and a public key in Nuxt state, and a random value outside any Nuxt state.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyFile": "body.html"
+}
