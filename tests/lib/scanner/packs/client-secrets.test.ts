@@ -12,6 +12,7 @@ import { extractCheckId } from "@/lib/scanner/check-id";
 import { describeResponse } from "@/lib/scanner/response-scope";
 import { assertLinear } from "../inventory/_assert-linear";
 import { judgeCase, loadCorpus, runCase } from "../corpus/_harness";
+import { tagElements } from "@/lib/scanner/checks/_tag-scan";
 
 const DIR = path.resolve(
   __dirname,
@@ -106,7 +107,7 @@ describe("client-secrets pack", () => {
       expect(mine.length).toBeGreaterThan(0);
       const place = !c.body.trimStart().startsWith("<")
         ? "the response body"
-        : /<script>[\s\S]*<\/script>/.test(c.body)
+        : tagElements(c.body, "script").length > 0
           ? "an inline script"
           : "the page markup";
       for (const f of mine) {
