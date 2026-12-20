@@ -52,6 +52,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Requesting a password reset link was already limited to stop abuse, but actually using that link to set a new password was not limited at all. Each attempt to use a reset link ties up part of the database, so someone could send huge numbers of attempts and slow the service down for everyone, even though the reset codes themselves are far too long to guess. Completing a reset now shares the same limit as requesting one, closing that gap.
 - [Lock] **[SECURITY]** **Scan Reports No Longer Store Your Actual Cookie Values**
   When the scanner found a problem with a cookie (a small piece of data websites use to keep you signed in) or with a pre-filled form field, it used to save the exact value as proof. For a sign-in cookie, that value can be used to access the account itself. This proof is kept with the scan and shown in the report and any exports. Cookie values are now replaced with just their length, and form values are hidden, while the report still shows enough detail to explain the problem. This is now checked automatically so it cannot be reintroduced by accident.
+- [FileText] **[ADDED]** **Docs, Check Pages and Shared Reports as Markdown**
+  AI tools and LLM agents can now read the documentation, every check page and category, and shared scan reports directly, without anyone exporting them. Add .md to the address of any of those pages to get it as plain Markdown, or ask for the page itself with an Accept header that prefers text/markdown. Each page links its Markdown version, and /llms.txt and /llms-full.txt list them. A shared report's Markdown follows the share link's rules: a revoked, expired or unknown link answers not found, it is kept out of search engines like the page, and it shows nothing the shared page does not.
 - [ShieldCheck] **[ADDED]** **VulnRadar Scans Itself on Every Change**
   Every change to VulnRadar is now checked by scanning every page of our own public site with the same scanner customers use. If that scan finds a real problem, the change is stopped until it is fixed. Three known, harmless items are allowed through: two notes about a styling choice we made deliberately, and the description of our own API, which we publish on purpose. Everything else must come back clean, and the scanner is given no special treatment for being pointed at our own site.
 - [Mail] **[ADDED]** **Send Yourself a Test Broadcast First**
@@ -4987,6 +4989,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2163
+- **Total changes documented:** 2164
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

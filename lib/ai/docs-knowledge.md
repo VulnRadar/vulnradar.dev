@@ -945,6 +945,7 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 - **Token budgets and credits** (`#budgets`)
 - **Privacy** (`#privacy`)
 - **AI endpoints** (`#endpoints`)
+- **Pages AI tools can read** (`#markdown`)
 - **How Vera works** (`#how-vera-works`)
 - **Next** (`#next`)
 
@@ -1035,6 +1036,8 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 - What the model sees is scoped tightly to the feature, and no more than the feature needs.
 - Model output is a convenience, not the source of truth. On a URL scan the findings, IDs, and severities come from the deterministic scanner; verify anything critical against the finding itself rather than the summary or the verdict. A finding tagged AI code review is the model's own judgement, so check it against the code.
 - Verification and summaries are the two AI calls an API key can make, and the reference keeps them: AI-Verify a Scan's Findings and Generate an AI Scan Summary .
+- Every docs page, check page and check category, and every shared scan report, is also served as Markdown, so an AI tool or an LLM agent can read it without anyone exporting it first. Add .md to the URL: /docs/ai.md, /checks/clickjack-missing.md, /shared/<token>.md. A request for the page itself whose Accept header prefers text/markdown gets the same text, and each page names its Markdown version in a rel="alternate" link. /llms.txt lists them all.
+- A shared report's Markdown follows the link's rules: revoked, expired or unknown links answer 404, it carries the same noindex, and it shows no more than the shared page does.
 - Vera's system prompt is short and the same for everyone: who she is, how to answer, the limits she works within, and which lookup answers which kind of question. It carries none of the product itself. The scanner categories and check counts, how a scan's verdict is rated, the active probes and the plan limits this deployment enforces are computed from the code and the live settings when a question asks for them, and the docs, the feature inventory, the changelog and the legal pages are searched on demand.
 - A few small account facts go in with the prompt: your display name, plan, role, daily scan limit, and the month you joined.
 - Each lookup is a tool she calls for that one question, and nothing is loaded in advance. Its reasoning is never shown and never stored: the server removes it before the reply leaves. Some self-hosted models cannot call tools. When the endpoint refuses a request that carries them, Vera answers without tools for the next 30 minutes, and the server attaches the best matching knowledge excerpts to each question instead.

@@ -43,6 +43,11 @@ function abs(path: string): string {
   return `${APP_URL}${path}`;
 }
 
+/** The page's Markdown twin (lib/seo/markdown-twin.ts), as a link after the page's own. */
+function md(path: string): string {
+  return `([Markdown](${abs(`${path}.md`)}))`;
+}
+
 // Not exported: a Next.js route module may only export route handlers (GET,
 // etc.) and route config, so this stays a local helper the GET below calls.
 function buildLlmsTxt(): string {
@@ -67,12 +72,17 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
 
+  lines.push(
+    `Every documentation page, check page and check category below, and every shared scan report, is also served as Markdown: add .md to its URL, or request the page itself with an Accept header that prefers text/markdown.`,
+  );
+  lines.push("");
+
   // Documentation
   lines.push("## Documentation");
   lines.push("");
   for (const page of DOCS_PAGES) {
     lines.push(
-      `- [${page.label}](${abs(page.href)})${page.summary ? `: ${oneLine(page.summary)}` : ""}`,
+      `- [${page.label}](${abs(page.href)}) ${md(page.href)}${page.summary ? `: ${oneLine(page.summary)}` : ""}`,
     );
   }
   lines.push(
@@ -89,7 +99,7 @@ function buildLlmsTxt(): string {
   for (const cat of SEO_CATEGORIES) {
     const seo = getCategorySeo(cat);
     lines.push(
-      `- [${seo.heading}](${abs(`/checks/category/${cat}`)}): ${oneLine(seo.intro)} (${counts[cat]} with a fix guide)`,
+      `- [${seo.heading}](${abs(`/checks/category/${cat}`)}) ${md(`/checks/category/${cat}`)}: ${oneLine(seo.intro)} (${counts[cat]} with a fix guide)`,
     );
   }
   lines.push("");

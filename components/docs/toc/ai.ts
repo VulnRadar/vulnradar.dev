@@ -13,6 +13,7 @@ export const toc: TocItem[] = [
   { id: "credits", label: "AI credits", level: 2 },
   { id: "privacy", label: "Privacy" },
   { id: "endpoints", label: "AI endpoints" },
+  { id: "markdown", label: "Pages AI tools can read" },
   { id: "how-vera-works", label: "How Vera works" },
   { id: "next", label: "Next" },
 ];

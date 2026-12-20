@@ -314,6 +314,12 @@ const CHANGELOG: Release[] = [
         category: "security",
       },
       {
+        icon: FileText,
+        label: "Docs, Check Pages and Shared Reports as Markdown",
+        desc: "AI tools and LLM agents can now read the documentation, every check page and category, and shared scan reports directly, without anyone exporting them. Add .md to the address of any of those pages to get it as plain Markdown, or ask for the page itself with an Accept header that prefers text/markdown. Each page links its Markdown version, and /llms.txt and /llms-full.txt list them. A shared report's Markdown follows the share link's rules: a revoked, expired or unknown link answers not found, it is kept out of search engines like the page, and it shows nothing the shared page does not.",
+        category: "added",
+      },
+      {
         icon: ShieldCheck,
         label: "VulnRadar Scans Itself on Every Change",
         desc: "Every change to VulnRadar is now checked by scanning every page of our own public site with the same scanner customers use. If that scan finds a real problem, the change is stopped until it is fixed. Three known, harmless items are allowed through: two notes about a styling choice we made deliberately, and the description of our own API, which we publish on purpose. Everything else must come back clean, and the scanner is given no special treatment for being pointed at our own site.",

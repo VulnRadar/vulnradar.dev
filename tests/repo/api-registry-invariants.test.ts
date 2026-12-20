@@ -438,7 +438,7 @@ describe("S4: apiVersionOf selects a response shape and nothing else", () => {
   });
 });
 
-describe("S11: NextResponse.rewrite has exactly one call site", () => {
+describe("S11: NextResponse.rewrite is called only in lib/api/rewrite.ts", () => {
   function rewriteCalls(text: string): number {
     const file = parse(text);
     let count = 0;
@@ -467,12 +467,15 @@ describe("S11: NextResponse.rewrite has exactly one call site", () => {
     );
   });
 
-  it("is called only from lib/api/rewrite.ts, once", () => {
+  // Twice: aliasRewrite for the API and markdownTwinRewrite for the Markdown
+  // twins of public pages, each checking its own destination. A third call
+  // is a new rewrite path and gets reviewed as one.
+  it("is called only from lib/api/rewrite.ts, twice", () => {
     const calls: string[] = [];
     for (const [file, text] of sources()) {
       if (!text.includes("rewrite(")) continue;
       for (let i = 0; i < rewriteCalls(text); i++) calls.push(file);
     }
-    expect(calls).toEqual(["lib/api/rewrite.ts"]);
+    expect(calls).toEqual(["lib/api/rewrite.ts", "lib/api/rewrite.ts"]);
   });
 });

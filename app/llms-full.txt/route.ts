@@ -32,6 +32,11 @@ function abs(path: string): string {
   return `${APP_URL}${path}`;
 }
 
+/** The page's Markdown twin (lib/seo/markdown-twin.ts), as a link after the page's own. */
+function md(path: string): string {
+  return `([Markdown](${abs(`${path}.md`)}))`;
+}
+
 function clamp(text: string, max = 160): string {
   const clean = oneLine(text);
   if (clean.length <= max) return clean;
@@ -54,6 +59,10 @@ function buildLlmsFullTxt(): string {
     `This is the detailed companion to [/llms.txt](${abs("/llms.txt")}). Source: ${SEO_GITHUB_URL}`,
   );
   lines.push("");
+  lines.push(
+    `Each guide is also served as Markdown at its URL plus .md, linked after it below, or at the page URL to a request whose Accept header prefers text/markdown.`,
+  );
+  lines.push("");
 
   for (const cat of SEO_CATEGORIES) {
     const checks = getChecksInCategory(cat);
@@ -67,7 +76,7 @@ function buildLlmsFullTxt(): string {
     lines.push("");
     for (const check of checks) {
       lines.push(
-        `- [How to fix: ${check.title}](${abs(`/checks/${check.id}`)}): ${check.severity} severity. ${clamp(check.description)}`,
+        `- [How to fix: ${check.title}](${abs(`/checks/${check.id}`)}) ${md(`/checks/${check.id}`)}: ${check.severity} severity. ${clamp(check.description)}`,
       );
     }
     lines.push("");

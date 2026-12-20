@@ -333,6 +333,21 @@ export default defineConfig({
           functions: 100,
           branches: 80,
         },
+        "lib/seo/markdown-twin.ts": {
+          // 100% / 96% / 100% / 100% actual.
+          lines: 95,
+          statements: 95,
+          functions: 95,
+          branches: 90,
+        },
+        "lib/shared/load-shared-scan.ts": {
+          // 100% / 94.87% / 100% / 100% actual, from the share route's suite
+          // and the Markdown twin's.
+          lines: 95,
+          statements: 95,
+          functions: 95,
+          branches: 90,
+        },
         "lib/reports/markdown-report.ts": {
           // 89.28% / 88.52% / 100% / 58.33% actual. The uncovered branches
           // are the optional-field guards (code examples, AI verdict fields,

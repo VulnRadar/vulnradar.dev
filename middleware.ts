@@ -9,10 +9,11 @@ import {
 import { SOCIAL_REDIRECTS } from "./lib/config/client-constants";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "./lib/config/config-values";
 import { RETIRED_CHECK_REDIRECTS } from "./lib/seo/retired-checks";
+import { markdownAlternate, markdownRewrite } from "./lib/seo/markdown-twin";
 import { parseBearer } from "./lib/api/bearer";
 import { buildError, type ErrorSpace } from "./lib/api/error-envelope";
 import type { ErrorCode } from "./lib/api/error-codes";
-import { aliasRewrite } from "./lib/api/rewrite";
+import { aliasRewrite, markdownTwinRewrite } from "./lib/api/rewrite";
 import {
   currentSchedule,
   deprecationHeaders,
@@ -1106,7 +1107,20 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
         (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
         request.nextUrl.searchParams.has("redirect");
       if (isAuthRedirectVariant) requestHeaders.set(NOINDEX_HEADER, "1");
-      const publicResponse = passThrough();
+      // A docs, check or share page asked for as Markdown, by its ".md" URL
+      // or by an Accept header that prefers text/markdown (lib/seo/markdown-twin.ts).
+      // The page URL answers in two formats, so it says it varies by Accept.
+      const markdown = markdownRewrite(pathname, request.headers.get("accept"));
+      const publicResponse = markdown
+        ? finish(
+            markdownTwinRewrite(request, markdown, {
+              request: { headers: requestHeaders },
+            }),
+          )
+        : passThrough();
+      if (markdownAlternate(pathname)) {
+        publicResponse.headers.append("Vary", "Accept");
+      }
       // A protected page bounces an anonymous visitor (and a crawler following
       // a footer link) to /login?redirect=<path>. Each of those is the login
       // page again under another URL. The header keeps them out of the index

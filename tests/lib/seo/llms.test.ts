@@ -69,8 +69,16 @@ describe("the category set", () => {
 
 describe("/llms-full.txt", () => {
   it("states the fix guide count it actually lists", () => {
-    const links = full.match(/\/checks\/(?!category\/)[^)\s]+\)/g);
+    const links = full.match(/\/checks\/(?!category\/)[^)\s]+(?<!\.md)\)/g);
     expect(links?.length).toBe(guideCount);
+  });
+
+  it("links every guide's Markdown twin beside it", () => {
+    for (const check of getAllChecks()) {
+      expect(full).toContain(
+        `(${APP_URL}/checks/${check.id}) ([Markdown](${APP_URL}/checks/${check.id}.md))`,
+      );
+    }
   });
 });
 
@@ -85,6 +93,19 @@ describe("/llms.txt documentation list", () => {
         `- [${page.label}](${APP_URL}${page.href})`,
       );
       if (page.summary) expect(section).toContain(page.summary);
+    }
+  });
+
+  it("links every docs page's and category's Markdown twin beside it", () => {
+    for (const page of DOCS_PAGES) {
+      expect(llms, page.href).toContain(
+        `(${APP_URL}${page.href}) ([Markdown](${APP_URL}${page.href}.md))`,
+      );
+    }
+    for (const cat of SEO_CATEGORIES) {
+      expect(llms, cat).toContain(
+        `([Markdown](${APP_URL}/checks/category/${cat}.md))`,
+      );
     }
   });
 

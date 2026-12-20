@@ -625,6 +625,31 @@ export default function AiDocsPage() {
         </p>
       </DocsSection>
 
+      <DocsSection id="markdown" title="Pages AI tools can read">
+        <p>
+          Every docs page, check page and check category, and every shared scan
+          report, is also served as Markdown, so an AI tool or an LLM agent can
+          read it without anyone exporting it first. Add{" "}
+          <InlineCode>.md</InlineCode> to the URL:{" "}
+          <InlineCode>/docs/ai.md</InlineCode>,{" "}
+          <InlineCode>/checks/clickjack-missing.md</InlineCode>,{" "}
+          <InlineCode>/shared/&lt;token&gt;.md</InlineCode>. A request for the
+          page itself whose <InlineCode>Accept</InlineCode> header prefers{" "}
+          <InlineCode>text/markdown</InlineCode> gets the same text, and each
+          page names its Markdown version in a{" "}
+          <InlineCode>rel=&quot;alternate&quot;</InlineCode> link.{" "}
+          <a href="/llms.txt" className={LINK}>
+            /llms.txt
+          </a>{" "}
+          lists them all.
+        </p>
+        <p>
+          A shared report&rsquo;s Markdown follows the link&rsquo;s rules:
+          revoked, expired or unknown links answer 404, it carries the same
+          noindex, and it shows no more than the shared page does.
+        </p>
+      </DocsSection>
+
       <DocsSection id="how-vera-works" title="How Vera works">
         <DocsDetails summary="What goes into an answer, and how it is kept honest">
           <p>

@@ -11,6 +11,7 @@ import {
   SEO_LOCALE,
 } from "@/lib/config/constants";
 import { pageAlternates } from "@/lib/seo/alternates";
+import { markdownAlternate } from "@/lib/seo/markdown-twin";
 
 /**
  * Trim a string to `max` characters on a word boundary, adding an ellipsis when
@@ -86,6 +87,7 @@ export function pageMetadata({
   omitLanguages = false,
 }: PageSeoOptions): Metadata {
   const url = `${APP_URL}${path}`;
+  const markdown = markdownAlternate(path);
   // The root layout applies a "%s | <app>" template, so `title` here is the
   // page part only. Social cards do not inherit that template, so they get
   // the full string.
@@ -106,10 +108,14 @@ export function pageMetadata({
     description,
     ...(keywords?.length ? { keywords } : {}),
     // The hreflang set is the one the sitemap carries too (lib/seo/alternates.ts).
-    alternates:
-      noIndex || omitLanguages
-        ? { canonical: url }
-        : { canonical: url, languages: pageAlternates(path) },
+    alternates: {
+      canonical: url,
+      ...(noIndex || omitLanguages ? {} : { languages: pageAlternates(path) }),
+      // The same page as Markdown for AI tools (lib/seo/markdown-twin.ts).
+      ...(markdown
+        ? { types: { "text/markdown": `${APP_URL}${markdown}` } }
+        : {}),
+    },
     robots: noIndex
       ? { index: false, follow: false, nocache: true }
       : {

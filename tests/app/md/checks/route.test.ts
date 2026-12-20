@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { GET as getCheck } from "@/app/md/checks/[id]/route";
+import { GET as getCategory } from "@/app/md/checks/category/[category]/route";
+import { APP_URL } from "@/lib/config/constants";
+import {
+  SEO_CATEGORIES,
+  getAllChecks,
+  getChecksInCategory,
+} from "@/lib/seo/checks-content";
+
+const check = getAllChecks().find(
+  (c) => c.fixSteps.length > 0 && c.references.length > 0,
+)!;
+
+describe("GET /checks/<id>.md", () => {
+  it("renders the check page's sections from the same loader", async () => {
+    const res = await getCheck(new Request("http://localhost"), {
+      params: Promise.resolve({ id: check.id }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe(
+      "text/markdown; charset=utf-8",
+    );
+    const text = await res.text();
+    expect(text.startsWith(`# How to fix: ${check.title}\n`)).toBe(true);
+    expect(text).toContain(check.description);
+    expect(text).toContain(check.riskImpact);
+    expect(text).toContain(`1. ${check.fixSteps[0]}`);
+    expect(text).toContain(`- ${check.references[0]}`);
+  });
+
+  it("404s an id that has no page", async () => {
+    const res = await getCheck(new Request("http://localhost"), {
+      params: Promise.resolve({ id: "no-such-check" }),
+    });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("GET /checks/category/<category>.md", () => {
+  it("lists every check in the category with a link to its twin", async () => {
+    const cat = SEO_CATEGORIES[0];
+    const res = await getCategory(new Request("http://localhost"), {
+      params: Promise.resolve({ category: cat }),
+    });
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    for (const c of getChecksInCategory(cat)) {
+      expect(text).toContain(`(${APP_URL}/checks/${c.id}.md)`);
+    }
+  });
+
+  it("404s a category that does not exist", async () => {
+    const res = await getCategory(new Request("http://localhost"), {
+      params: Promise.resolve({ category: "constructor" }),
+    });
+    expect(res.status).toBe(404);
+  });
+});
