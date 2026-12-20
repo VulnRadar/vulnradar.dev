@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Every success reported, to the site's own domain.",
   "mustFire": [],
-  "mustNotFire": [
-    "nel-reports-successes-to-third-party"
-  ]
+  "mustNotFire": ["nel-reports-successes-to-third-party"]
 }

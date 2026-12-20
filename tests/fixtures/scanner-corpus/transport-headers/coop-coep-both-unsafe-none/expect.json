@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Both explicitly off: nobody tried to isolate.",
   "mustFire": [],
-  "mustNotFire": [
-    "coop-coep-cannot-isolate"
-  ]
+  "mustNotFire": ["coop-coep-cannot-isolate"]
 }

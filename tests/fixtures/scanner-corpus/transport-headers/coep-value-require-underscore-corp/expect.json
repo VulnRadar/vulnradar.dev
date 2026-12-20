@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "An underscore for a hyphen.",
-  "mustFire": [
-    "coep-invalid-value"
-  ],
+  "mustFire": ["coep-invalid-value"],
   "mustNotFire": []
 }

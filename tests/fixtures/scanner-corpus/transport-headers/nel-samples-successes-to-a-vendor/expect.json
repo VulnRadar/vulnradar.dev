@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A quarter of successful loads go to a vendor.",
-  "mustFire": [
-    "nel-reports-successes-to-third-party"
-  ],
+  "mustFire": ["nel-reports-successes-to-third-party"],
   "mustNotFire": []
 }

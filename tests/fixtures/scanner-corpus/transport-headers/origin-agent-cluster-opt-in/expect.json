@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Asks for isolation.",
   "mustFire": [],
-  "mustNotFire": [
-    "origin-agent-cluster-opted-out"
-  ]
+  "mustNotFire": ["origin-agent-cluster-opted-out"]
 }

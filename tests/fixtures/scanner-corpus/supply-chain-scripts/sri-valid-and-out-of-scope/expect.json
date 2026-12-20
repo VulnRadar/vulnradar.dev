@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A valid hash, one valid token beside a bad one, an unrecognised algorithm (another check), and a same-origin file.",
   "mustFire": [],
-  "mustNotFire": [
-    "supply-chain-sri-integrity-unparseable"
-  ]
+  "mustNotFire": ["supply-chain-sri-integrity-unparseable"]
 }

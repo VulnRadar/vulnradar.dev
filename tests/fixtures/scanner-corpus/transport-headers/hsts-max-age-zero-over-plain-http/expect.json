@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Over HTTP a browser ignores the header, so there is no entry to clear.",
   "mustFire": [],
-  "mustNotFire": [
-    "hsts-max-age-zero"
-  ]
+  "mustNotFire": ["hsts-max-age-zero"]
 }

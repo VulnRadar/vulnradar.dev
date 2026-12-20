@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A hardening-guide leftover.",
-  "mustFire": [
-    "expect-ct-header-present"
-  ],
+  "mustFire": ["expect-ct-header-present"],
   "mustNotFire": []
 }

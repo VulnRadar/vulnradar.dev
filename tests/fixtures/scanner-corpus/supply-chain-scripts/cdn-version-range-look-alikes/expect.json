@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "An exact version, a range with a hash, a versioned cdnjs path, and the unversioned forms another check reports.",
   "mustFire": [],
-  "mustNotFire": [
-    "supply-chain-cdn-script-floating-version-range"
-  ]
+  "mustNotFire": ["supply-chain-cdn-script-floating-version-range"]
 }

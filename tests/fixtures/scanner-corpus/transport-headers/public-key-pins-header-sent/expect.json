@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "HPKP left from 2016.",
-  "mustFire": [
-    "hpkp-header-present"
-  ],
+  "mustFire": ["hpkp-header-present"],
   "mustNotFire": []
 }

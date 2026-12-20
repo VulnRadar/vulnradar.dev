@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Correct syntax.",
   "mustFire": [],
-  "mustNotFire": [
-    "clear-site-data-ignored-values"
-  ]
+  "mustNotFire": ["clear-site-data-ignored-values"]
 }

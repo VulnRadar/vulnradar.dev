@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "COEP applied, COOP too weak to isolate.",
-  "mustFire": [
-    "coop-coep-cannot-isolate"
-  ],
+  "mustFire": ["coop-coep-cannot-isolate"],
   "mustNotFire": []
 }

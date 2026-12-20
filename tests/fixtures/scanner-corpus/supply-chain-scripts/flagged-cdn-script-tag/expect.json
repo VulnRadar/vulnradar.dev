@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A CDN named in the follow-up report.",
-  "mustFire": [
-    "supply-chain-script-from-cdn-flagged-in-polyfill-campaign"
-  ],
+  "mustFire": ["supply-chain-script-from-cdn-flagged-in-polyfill-campaign"],
   "mustNotFire": []
 }

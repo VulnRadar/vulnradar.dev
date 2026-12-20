@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Ordinary CDN metrics and a public address.",
   "mustFire": [],
-  "mustNotFire": [
-    "server-timing-internal-address"
-  ]
+  "mustNotFire": ["server-timing-internal-address"]
 }

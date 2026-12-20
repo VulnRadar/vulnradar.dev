@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A domain Sansec named as attack infrastructure, loaded by a script tag.",
-  "mustFire": [
-    "supply-chain-script-from-polyfill-campaign-host"
-  ],
+  "mustFire": ["supply-chain-script-from-polyfill-campaign-host"],
   "mustNotFire": []
 }

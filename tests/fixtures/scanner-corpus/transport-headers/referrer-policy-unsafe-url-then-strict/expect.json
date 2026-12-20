@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A naive substring search finds unsafe-url, and the last token is no-referrer.",
   "mustFire": [],
-  "mustNotFire": [
-    "referrer-policy-unsafe-in-token-list"
-  ]
+  "mustNotFire": ["referrer-policy-unsafe-in-token-list"]
 }
