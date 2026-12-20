@@ -17,6 +17,7 @@
  * function of its inputs.
  */
 
+import type { AdvisoryInput } from "./store";
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import type { Severity } from "@/lib/scanner/types";
 import { MAX_CHECK_CVES } from "@/lib/scanner/version-check-schema";
@@ -162,29 +163,8 @@ export function matchAdvisories(
   return advisories.map((a) => matchAdvisory(a, deps)).sort(byPriority);
 }
 
-/** A check_research_advisories row (check-research-storage). No raw upstream JSON. */
-export interface AdvisoryRow {
-  source: Advisory["source"];
-  advisoryId: string;
-  cveIds: string[];
-  ghsaIds: string[];
-  product: string;
-  ranges: AdvisoryRange[];
-  cvss: Advisory["cvss"];
-  dbSeverity: Severity | null;
-  kevDate: string | null;
-  cwe: string[];
-  published: string | null;
-  modified: string | null;
-  title: string;
-  summary: string;
-  references: string[];
-  state: MatchState;
-  stateNote: string | null;
-  coveredBy: string | null;
-}
-
-export function toAdvisoryRow(match: Match): AdvisoryRow {
+/** The check_research_advisories row for a match, as store.ts upserts it. */
+export function toAdvisoryRow(match: Match): AdvisoryInput {
   const a = match.advisory;
   return {
     source: a.source,

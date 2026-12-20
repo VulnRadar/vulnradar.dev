@@ -17,13 +17,12 @@
  * reason, and the caller carries on with the other sources.
  */
 
+import { KEV_FEED_URL } from "@/lib/scanner/cve-ids";
 import { readBoundedBody } from "@/lib/scanner/read-bounded-body";
 import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 
 const MB = 1024 * 1024;
 
-const KEV_URL =
-  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 const NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0";
 const OSV_URL = "https://api.osv.dev/v1";
 
@@ -93,7 +92,7 @@ export async function fetchSource(req: SourceRequest): Promise<FetchResult> {
 
   switch (req.source) {
     case "kev":
-      url = KEV_URL;
+      url = KEV_FEED_URL;
       limits = LIMITS.kev;
       break;
     case "nvd": {

@@ -22,6 +22,14 @@ const index = buildCveIndex({
   versionChecks: [],
 });
 
+/** What versionCheckFindings hands the evaluator for an inventory row. */
+const detections = (items: ReturnType<typeof fingerprintSoftware>) =>
+  items.map((i) => ({
+    ...i,
+    confidence: i.confidence ?? 0,
+    evidence: i.evidence ?? [],
+  }));
+
 const checkOn = (product: string) =>
   nginxCheck({
     id: "instance-product-key",
@@ -50,7 +58,13 @@ describe("a version check's product key", () => {
         scriptPage(osv!.package),
         URL_,
       );
-      const fired = runVersionChecks([checkOn(key)], items, [], URL_, index);
+      const fired = runVersionChecks(
+        [checkOn(key)],
+        detections(items),
+        [],
+        URL_,
+        index,
+      );
       expect(fired, key).toHaveLength(1);
     }
   });
@@ -63,7 +77,13 @@ describe("a version check's product key", () => {
     );
     expect(items.find((i) => i.name === "Moment.js")).toBeDefined();
     expect(
-      runVersionChecks([checkOn("moment.js")], items, [], URL_, index),
+      runVersionChecks(
+        [checkOn("moment.js")],
+        detections(items),
+        [],
+        URL_,
+        index,
+      ),
     ).toEqual([]);
   });
 });
