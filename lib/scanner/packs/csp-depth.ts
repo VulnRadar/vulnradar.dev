@@ -407,6 +407,7 @@ const BASE: Pick<
 const openRegistrationHost: PackPageCheck = {
   ...BASE,
   id: "csp-script-src-open-registration-host",
+  shortTitle: "CSP script-src allows a whole hosting platform",
   title: "CSP script-src allows every subdomain of a hosting platform",
   severity: "medium",
   confidence: 92,
@@ -469,6 +470,7 @@ const openRegistrationHost: PackPageCheck = {
 const jsonpOrAngularHost: PackPageCheck = {
   ...BASE,
   id: "csp-script-src-jsonp-or-angularjs-host",
+  shortTitle: "CSP script-src allows a JSONP or AngularJS host",
   title: "CSP script-src allows a host known to serve JSONP or AngularJS",
   severity: "medium",
   evidenceClass: "inferred",
@@ -541,6 +543,7 @@ const jsonpOrAngularHost: PackPageCheck = {
 const selfWithSameOriginJsonp: PackPageCheck = {
   ...BASE,
   id: "csp-self-script-src-with-same-origin-jsonp",
+  shortTitle: "CSP 'self' with a same-origin JSONP script",
   title: "CSP trusts 'self' and the page loads a same-origin JSONP script",
   severity: "medium",
   evidenceClass: "inferred",
@@ -617,6 +620,7 @@ const selfWithSameOriginJsonp: PackPageCheck = {
 const nonceWithoutBaseUri: PackPageCheck = {
   ...BASE,
   id: "csp-nonce-policy-without-base-uri",
+  shortTitle: "Nonce CSP with no base-uri and a relative nonced script",
   title:
     "Nonce-based CSP has no base-uri and a nonced script loads by relative address",
   severity: "medium",
@@ -789,6 +793,7 @@ const strictDynamicWithoutNonce: PackPageCheck = {
 const repeatedDirective: PackPageCheck = {
   ...BASE,
   id: "csp-directive-repeated-second-ignored",
+  shortTitle: "CSP repeats a directive and the second is ignored",
   title:
     "CSP repeats a directive with a different value and the second is ignored",
   severity: "low",
@@ -844,6 +849,7 @@ const repeatedDirective: PackPageCheck = {
 const keywordWithoutQuotes: PackPageCheck = {
   ...BASE,
   id: "csp-keyword-written-without-quotes",
+  shortTitle: "CSP keyword written without quotes",
   title: "CSP keyword is written without quotes and read as a host name",
   severity: "low",
   confidence: 95,
@@ -904,6 +910,7 @@ const keywordWithoutQuotes: PackPageCheck = {
 const unrecognizedDirective: PackPageCheck = {
   ...BASE,
   id: "csp-unrecognized-directive-name",
+  shortTitle: "CSP has a misspelled directive name",
   title: "CSP contains a directive name that is a misspelling of a real one",
   severity: "low",
   confidence: 95,
@@ -957,6 +964,7 @@ const IGNORED_IN_REPORT_ONLY = ["upgrade-insecure-requests", "sandbox"];
 const reportOnlyDirectiveIgnored: PackPageCheck = {
   ...BASE,
   id: "csp-report-only-directive-ignored",
+  shortTitle: "Report-only CSP carries a directive it ignores",
   title:
     "Report-only CSP carries a directive browsers ignore in report-only mode",
   severity: "low",
@@ -1010,6 +1018,7 @@ const reportOnlyDirectiveIgnored: PackPageCheck = {
 const reportOnlyInMeta: PackPageCheck = {
   ...BASE,
   id: "csp-report-only-in-meta-tag",
+  shortTitle: "Report-only CSP declared in a meta tag",
   title:
     "Report-only CSP is declared in a meta tag, which browsers do not read",
   severity: "low",
@@ -1114,6 +1123,7 @@ function weakScriptList(list: string[]): string | null {
 const scriptSrcElemWeaker: PackPageCheck = {
   ...BASE,
   id: "csp-script-src-elem-weaker-than-script-src",
+  shortTitle: "CSP script-src-elem looser than script-src",
   title:
     "CSP script-src-elem allows more than the stricter script-src beside it",
   severity: "medium",

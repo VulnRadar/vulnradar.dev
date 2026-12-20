@@ -277,6 +277,7 @@ function privateAddress(raw: string): boolean {
 const internalNames: TlsPackCheck = {
   ...BASE,
   id: "tls-cert-san-internal-names",
+  shortTitle: "Certificate lists internal names or private addresses",
   title: "The certificate lists internal host names or private addresses",
   severity: "low",
   cwe: "CWE-200",
@@ -472,6 +473,7 @@ const DAY_MS = 86_400_000;
 const caExpiresFirst: TlsPackCheck = {
   ...BASE,
   id: "tls-chain-ca-expires-before-leaf",
+  shortTitle: "A chain CA expires before the server certificate",
   title: "A CA certificate in the chain expires before the server's own",
   severity: "low",
   cwe: "CWE-298",

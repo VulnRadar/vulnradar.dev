@@ -395,6 +395,7 @@ const DAY = 86_400;
 const flask: PackPageCheck = {
   ...BASE,
   id: "session-cookie-flask-default-secret",
+  shortTitle: "Flask session cookie signed with a default secret",
   title: "Flask session cookie is signed with a published default secret",
   severity: "critical",
   evidenceClass: "proof",
@@ -453,6 +454,7 @@ app.config["SECRET_KEY"] = os.environ["FLASK_SECRET_KEY"]  # python -c "import s
 const django: PackPageCheck = {
   ...BASE,
   id: "session-cookie-django-default-secret",
+  shortTitle: "Django session cookie signed with a default SECRET_KEY",
   title: "Django signed session cookie uses a published default SECRET_KEY",
   severity: "critical",
   evidenceClass: "proof",
@@ -516,6 +518,7 @@ SESSION_ENGINE = "django.contrib.sessions.backends.db"`,
 const keygrip: PackPageCheck = {
   ...BASE,
   id: "session-cookie-express-cookie-session-default-secret",
+  shortTitle: "Express cookie-session signed with a default key",
   title: "Express cookie-session is signed with a published default key",
   severity: "critical",
   evidenceClass: "proof",
@@ -577,6 +580,7 @@ const keygrip: PackPageCheck = {
 const expressSession: PackPageCheck = {
   ...BASE,
   id: "session-cookie-express-session-default-secret",
+  shortTitle: "express-session signed with a default secret",
   title: "express-session id is signed with a published default secret",
   severity: "critical",
   evidenceClass: "proof",
@@ -651,6 +655,7 @@ function jwtParts(cookie: CookieInfo) {
 const jwtSecret: PackPageCheck = {
   ...BASE,
   id: "session-cookie-jwt-default-secret",
+  shortTitle: "JWT session cookie signed with a default secret",
   title: "JWT session cookie is signed with a published default secret",
   severity: "critical",
   evidenceClass: "proof",
@@ -814,6 +819,7 @@ function authorityClaims(
 const unsignedClaims: PackPageCheck = {
   ...BASE,
   id: "session-cookie-unsigned-json-privilege-claim",
+  shortTitle: "Plain JSON cookie says whether the user is an admin",
   title: "Cookie holds plain JSON that says whether the user is an admin",
   severity: "medium",
   confidence: 68,

@@ -730,6 +730,7 @@ const pageChecks: readonly PackPageCheck[] = [
   },
   {
     id: "auth-oauth-link-redirect-uri-cleartext",
+    shortTitle: "OAuth sign-in link returns over plain HTTP",
     title: "Page links to an OAuth sign-in that returns over plain HTTP",
     category: "api",
     severity: "medium",
@@ -832,6 +833,7 @@ const pageChecks: readonly PackPageCheck[] = [
   },
   {
     id: "auth-oauth-link-client-secret",
+    shortTitle: "OAuth sign-in link carries a client secret",
     title: "Page links to an OAuth sign-in that carries a client secret",
     category: "api",
     severity: "high",

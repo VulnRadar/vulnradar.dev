@@ -173,6 +173,7 @@ function githubRawIsMutable(url: URL): boolean {
 const pageChecks: PackPageCheck[] = [
   {
     id: "supply-chain-polyfill-io-script",
+    shortTitle: "Script loaded from polyfill.io",
     title: "Script loaded from polyfill.io, a domain taken over in 2024",
     category: "supply-chain",
     severity: "high",
@@ -218,6 +219,7 @@ const pageChecks: PackPageCheck[] = [
 
   {
     id: "supply-chain-script-from-polyfill-campaign-host",
+    shortTitle: "Script from a polyfill.io attacker domain",
     title: "Script loaded from a domain run by the polyfill.io attackers",
     category: "supply-chain",
     severity: "high",
@@ -256,6 +258,9 @@ const pageChecks: PackPageCheck[] = [
 
   {
     id: "supply-chain-script-from-cdn-flagged-in-polyfill-campaign",
+    shortTitle: "Script from a CDN named in the polyfill.io report",
+    seoDescription:
+      "A script loads from bootcdn.net, bootcss.com or staticfile.net, CDNs a 2024 report tied to the people behind the polyfill.io attack.",
     title: "Script loaded from a CDN named in the polyfill.io attack report",
     category: "supply-chain",
     severity: "medium",
@@ -290,6 +295,8 @@ const pageChecks: PackPageCheck[] = [
 
   {
     id: "supply-chain-sri-integrity-unparseable",
+    seoDescription:
+      "A script or stylesheet has an integrity attribute that names a hash algorithm but carries no digest a browser can read.",
     title: "Integrity attribute holds no hash the browser can read",
     category: "supply-chain",
     severity: "low",
@@ -423,6 +430,8 @@ const pageChecks: PackPageCheck[] = [
 
   {
     id: "supply-chain-importmap-github-raw-source",
+    seoDescription:
+      "An import map points a module at a raw GitHub or gist file on a branch, tag or latest revision, so the code can change under the page.",
     title: "Import map resolves a module to a moving GitHub file",
     category: "supply-chain",
     severity: "medium",
