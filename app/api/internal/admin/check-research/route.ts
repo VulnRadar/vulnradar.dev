@@ -144,7 +144,8 @@ export const POST = withErrorHandling(async () => {
       {
         error: `Check research has spent ${tokens} of its ${caps.dailyTokenCap} tokens in the last 24 hours. Raise the daily cap or wait.`,
       },
-      { status: 429 },
+      // shortcut: the cap is a rolling 24 hours, so an hour is a hint, not when room frees; compute it from the oldest run if a client ever retries on it.
+      { status: 429, headers: { "Retry-After": "3600" } },
     );
   }
 

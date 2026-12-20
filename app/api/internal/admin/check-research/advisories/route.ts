@@ -216,7 +216,8 @@ export const POST = withErrorHandling(async (request: Request) => {
   if (outcome.kind === "capped") {
     return NextResponse.json(
       { error: `${CAP_REACHED_NOTE}. Raise the cap or wait.` },
-      { status: 429 },
+      // shortcut: the cap is a rolling 24 hours, so an hour is a hint, not when room frees; compute it from the oldest run if a client ever retries on it.
+      { status: 429, headers: { "Retry-After": "3600" } },
     );
   }
   await logAction(
