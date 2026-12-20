@@ -48,6 +48,10 @@ const RULES: Record<string, RegExp> = {
   "shippo-token": /\bshippo_(?:live|test)_[a-f0-9]{40}/,
   "age-key": /\bAGE-SECRET-KEY-1[0-9A-Z]{58}/,
   "vault-token": /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
+  // Before Vault 1.10 a service token was s. and 24 characters, which secret
+  // scanning still reports; mixed case and a digit keep minified code out.
+  "vault-legacy-token":
+    /(?<![\w.$])s\.(?=[A-Za-z0-9]{0,23}\d)(?=[A-Za-z0-9]{0,23}[A-Z])(?=[A-Za-z0-9]{0,23}[a-z])[A-Za-z0-9]{24}(?![\w.-])/,
   "telegram-token": /(?<![0-9])\d{8,10}:AA[A-Za-z0-9_-]{33}/,
   "discord-token": /\b[MNO][A-Za-z\d]{23,25}\.[\w-]{6}\.[\w-]{27,38}/,
   jwt: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
@@ -129,5 +133,12 @@ describe("whole fake credentials", () => {
       rulesIn(JSON.stringify([token.slice(0, 8), token.slice(8)])),
     ).toEqual([]);
     expect(rulesIn("-----BEGIN RSA PRIVATE KEY-----\n...\n")).toEqual([]);
+    const legacyVault = "s." + "Ab1Cd2Ef3Gh4".repeat(2);
+    expect(rulesIn(`const legacy = "${legacyVault}";`)).toEqual([
+      "vault-legacy-token",
+    ]);
+    expect(rulesIn(JSON.stringify(["s.Ab1C", legacyVault.slice(6)]))).toEqual(
+      [],
+    );
   });
 });
