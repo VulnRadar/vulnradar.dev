@@ -3106,28 +3106,28 @@
           "rest-api",
           "An answer labelled as JSON whose body parses as JSON.",
           "Every category but Client-side, Supply chain and AI code",
-          "115 browser-only checks"
+          "133 browser-only checks"
         ],
         [
           "GraphQL endpoint",
           "graphql",
           "A /graphql address that answers with a GraphQL errors or data envelope.",
           "Every category but Client-side, Supply chain and AI code",
-          "115 browser-only checks"
+          "133 browser-only checks"
         ],
         [
           "OpenAPI-described API",
           "openapi-api",
           "An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby).",
           "Every category but Client-side, Supply chain and AI code",
-          "115 browser-only checks"
+          "133 browser-only checks"
         ],
         [
           "gRPC-web",
           "grpc-web",
           "An application/grpc-web content type, or a grpc-status header on an answer that is not a page.",
           "Every category but Client-side, Supply chain and AI code",
-          "115 browser-only checks"
+          "133 browser-only checks"
         ],
         [
           "Mail only",

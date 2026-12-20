@@ -7837,7 +7837,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Layers,
         label: "New Checks Fold Into Their Older Twins",
-        desc: "Where a new check reports the same problem as an older one in more detail, one problem now gives one finding with the other check listed under it: a missing base-uri or form-action, a CSP host on a bypass list or a hosting platform, a postMessage handler with no origin test, HSTS max-age=0, a Server-Timing leak and a CBC suite built on a broken cipher. On a JSON API, the new Referrer-Policy and cross-origin isolation checks are marked not applicable, like their older twins.",
+        desc: "Where a new check reports the same problem as an older one in more detail, one problem now gives one finding with the other check listed under it: a missing base-uri or form-action, a CSP host on a bypass list or a hosting platform, a postMessage handler with no origin test, HSTS max-age=0, a Server-Timing leak and a CBC suite built on a broken cipher. On a JSON API, the new Referrer-Policy, cross-origin isolation, Content-Security-Policy and Subresource Integrity checks are marked not applicable, like their older twins.",
         category: "engine",
       },
       {

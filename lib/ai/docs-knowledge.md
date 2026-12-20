@@ -192,10 +192,10 @@ Route: /docs/results
 | Website | website | An HTML page that is none of the kinds below. | Every category | None |
 | Single-page app | spa | An HTML page whose body is an empty mount node, or a notice asking for JavaScript, filled in by script bundles. | Every category | None |
 | Static site | static-site | An HTML page from a host that only serves files (GitHub Pages, Netlify, Cloudflare Pages and the like), with no cookie and no form posting back. | Every category | None |
-| REST API | rest-api | An answer labelled as JSON whose body parses as JSON. | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
-| GraphQL endpoint | graphql | A /graphql address that answers with a GraphQL errors or data envelope. | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
-| OpenAPI-described API | openapi-api | An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby). | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
-| gRPC-web | grpc-web | An application/grpc-web content type, or a grpc-status header on an answer that is not a page. | Every category but Client-side, Supply chain and AI code | 115 browser-only checks |
+| REST API | rest-api | An answer labelled as JSON whose body parses as JSON. | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
+| GraphQL endpoint | graphql | A /graphql address that answers with a GraphQL errors or data envelope. | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
+| OpenAPI-described API | openapi-api | An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby). | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
+| gRPC-web | grpc-web | An application/grpc-web content type, or a grpc-status header on an answer that is not a page. | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
 | Mail only | mail-only | Nothing serves HTTP (no A or AAAA record, or the connection is refused), and the name has MX records. | Only SSL, TLS, DNS, Email and Reputation | None |
 | DNS only | dns-only | Nothing serves HTTP and the name has no MX record either. | Only SSL, TLS, DNS, Email and Reputation | None |
 | Redirect only | redirect-only | The address sends every visitor to another site. | Every category but Content, Code, Secrets, Client-side, Supply chain and AI code | None |

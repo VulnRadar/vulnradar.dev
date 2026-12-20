@@ -3,6 +3,7 @@
  * categories run, which check ids are not applicable and why, and that the
  * table cannot rot.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ALWAYS_RUN_CATEGORIES,
@@ -59,6 +60,20 @@ describe("the not-applicable table", () => {
         ),
     );
     expect(kept).toEqual([]);
+  });
+
+  it("lists the csp-depth pack and the two newer SRI checks with their older twins", () => {
+    const newer = readFileSync("lib/scanner/packs/csp-depth.ts", "utf8")
+      .match(/^ {2}id: "(csp-[a-z0-9-]+)"/gm)!
+      .map((m) => m.replace(/^ {2}id: "|"$/g, ""))
+      // information-disclosure: it leaks a hostname on any response, so it runs
+      .filter((id) => id !== "csp-internal-host-in-sources")
+      .concat([
+        "supply-chain-sri-integrity-unparseable",
+        "supply-chain-modulepreload-third-party-no-integrity",
+      ]);
+    expect(newer.length).toBeGreaterThanOrEqual(18);
+    expect(newer.filter((id) => !LISTED.includes(id))).toEqual([]);
   });
 
   it("gives every group a one-line reason", () => {
