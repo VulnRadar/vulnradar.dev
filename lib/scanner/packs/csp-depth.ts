@@ -764,7 +764,10 @@ const strictDynamicWithoutNonce: PackPageCheck = {
   ],
   run(ctx) {
     for (const policy of policiesOf(ctx).enforced) {
-      for (const name of ["script-src", "script-src-elem", "default-src"]) {
+      // default-src only governs scripts when no script directive overrides it.
+      const names = ["script-src", "script-src-elem"];
+      if (!names.some((n) => policy.first.has(n))) names.push("default-src");
+      for (const name of names) {
         const list = policy.first.get(name);
         if (!list || !has(list, "'strict-dynamic'") || hasNonceOrHash(list)) {
           continue;
@@ -1326,7 +1329,12 @@ const reportUriOverHttp: PackPageCheck = {
       const target = policy.first
         .get("report-uri")
         ?.find((v) => /^http:\/\//i.test(v));
-      if (target) {
+      // Browsers treat loopback as a secure context, so that request is not blocked or exposed.
+      const host = target ? hostSource(target)?.host : undefined;
+      if (
+        target &&
+        !(host === "localhost" || host === "[::1]" || host?.startsWith("127."))
+      ) {
         return {
           evidence: `report-uri sends violation reports to ${target.slice(0, 120)} over plain HTTP from an HTTPS page.`,
           excerpts: [excerpt("CSP report-uri", target)],

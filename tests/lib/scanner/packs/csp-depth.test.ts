@@ -447,6 +447,18 @@ describe("'strict-dynamic' without its nonce", () => {
     ).toBeUndefined();
     expect(severityOf(`script-src 'strict-dynamic' '${HASH}'`)).toBeUndefined();
   });
+
+  it("reads default-src only when no script directive overrides it", () => {
+    expect(
+      fires(
+        id,
+        csp(
+          `default-src 'self' 'strict-dynamic'; script-src 'nonce-${NONCE}' 'strict-dynamic'`,
+        ),
+      ),
+    ).toBe(false);
+    expect(fires(id, csp("default-src 'self' 'strict-dynamic'"))).toBe(true);
+  });
 });
 
 describe("repeated directives", () => {
@@ -587,6 +599,9 @@ describe("internal hosts and report endpoints", () => {
       run(id, policy, "<html></html>", "http://www.example.test/"),
     ).toBeNull();
     expect(fires(id, csp("default-src 'self'; report-uri /x"))).toBe(false);
+    expect(
+      fires(id, csp("default-src 'self'; report-uri http://localhost:9000/x")),
+    ).toBe(false);
   });
 });
 
