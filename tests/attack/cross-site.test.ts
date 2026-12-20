@@ -163,10 +163,14 @@ describe("the walk", () => {
     // A change here is a change to who can be made to write cross-site, so
     // it is pinned rather than derived: the webhook is signed, the
     // unsubscribe link carries its own token, the demo scan is anonymous.
+    // The unversioned webhook and unsubscribe addresses are the same handlers
+    // as their /api/v3 spellings, which answer until API v3 retires.
     expect(exempt.map(label).sort()).toEqual([
+      "POST /api/account/unsubscribe",
       "POST /api/v3/account/unsubscribe",
       "POST /api/v3/webhooks/stripe",
       "POST /api/v4/demo-scan",
+      "POST /api/webhooks/stripe",
     ]);
   });
 });
