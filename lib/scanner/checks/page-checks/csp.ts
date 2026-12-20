@@ -147,6 +147,7 @@ export const cspChecks: PageCheck[] = [
     title: "CSP directive allows a wildcard host",
     category: "headers",
     severity: "medium",
+    dedupeGroup: "csp-wildcard-host",
     method: "csp-analysis",
     description:
       "A CSP directive that controls script or style loading allows any host, or any subdomain of a host, as a source.",
@@ -392,6 +393,7 @@ export const cspChecks: PageCheck[] = [
     title: "CSP script-src allows a known bypass host",
     category: "headers",
     severity: "medium",
+    dedupeGroup: "csp-script-src-bypass-host",
     method: "csp-analysis",
     description:
       "The policy allowlists a host that serves attacker-controllable JavaScript, so an injected script can load from an origin the policy already trusts.",
