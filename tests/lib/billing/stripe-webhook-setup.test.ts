@@ -7,7 +7,7 @@ import {
   afterAll,
   vi,
 } from "vitest";
-import { externalUrl } from "@/tests/_helpers/external-urls";
+import { externalUrl, v3ExternalUrl } from "@/tests/_helpers/external-urls";
 
 // "server-only" is a Next.js bundler marker package that unconditionally
 // throws when loaded outside the bundler's react-server condition. Under plain
@@ -129,6 +129,43 @@ describe("ensureStripeWebhook", () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         url: `https://runtime.example.com${externalUrl("STRIPE_WEBHOOK")}`,
+      }),
+    );
+  });
+
+  // An endpoint made before 4.0 points at the v3 address. A second endpoint
+  // beside it would deliver every event twice, half of them signed with a
+  // secret the app does not hold, so the old one is moved instead.
+  it("moves an endpoint at the v3 address to the current one, keeping its secret", async () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+    process.env.NEXT_PUBLIC_APP_URL = "https://app.example.com";
+    const list = vi.fn(async () => ({
+      data: [
+        {
+          id: "we_old",
+          url: `https://app.example.com${v3ExternalUrl("STRIPE_WEBHOOK")}`,
+          status: "enabled",
+          enabled_events: [...REQUIRED_EVENTS],
+        },
+      ],
+    }));
+    const create = vi.fn();
+    const update = vi.fn(async (id: string) => ({ id }));
+    mockGetStripe.mockReturnValue({
+      webhookEndpoints: { list, create, update },
+    });
+    const { ensureStripeWebhook } = await loadWithBillingEnabled(true);
+    const result = await ensureStripeWebhook();
+    expect(result).toEqual({
+      success: true,
+      webhookId: "we_old",
+      alreadyExists: true,
+    });
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(
+      "we_old",
+      expect.objectContaining({
+        url: `https://app.example.com${externalUrl("STRIPE_WEBHOOK")}`,
       }),
     );
   });

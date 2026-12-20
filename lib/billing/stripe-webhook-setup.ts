@@ -5,7 +5,7 @@ import { getStripe } from "./stripe";
 import { REQUIRED_EVENTS } from "./stripe-webhook-events";
 import { getSetting } from "@/lib/config/runtime-config";
 import { runtimeEnvAppUrl } from "@/lib/config/server-app-url";
-import { FROZEN } from "@/lib/api/frozen-paths";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { APP_NAME } from "@/lib/config/constants";
 
 type WebhookEvent = Parameters<
@@ -69,6 +69,23 @@ export async function ensureStripeWebhook(): Promise<{
     const existingWebhook = existingWebhooks.data.find(
       (wh) => wh.url === webhookUrl && wh.status === "enabled",
     );
+
+    // An endpoint made before 4.0 points at the v3 address. Moving it keeps
+    // its signing secret, where creating a second one would deliver every
+    // event twice and sign half of them with a secret this app does not hold.
+    const oldUrl = `${appUrl}${V3_ADDRESSES.STRIPE_WEBHOOK}`;
+    const oldWebhook = existingWebhook
+      ? undefined
+      : existingWebhooks.data.find(
+          (wh) => wh.url === oldUrl && wh.status === "enabled",
+        );
+    if (oldWebhook) {
+      const moved = await stripe.webhookEndpoints.update(oldWebhook.id, {
+        url: webhookUrl,
+        enabled_events: REQUIRED_EVENTS as unknown as WebhookEvent[],
+      });
+      return { success: true, webhookId: moved.id, alreadyExists: true };
+    }
 
     if (existingWebhook) {
       // Webhook already exists - check if it has all required events
