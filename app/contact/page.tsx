@@ -27,10 +27,12 @@ import {
 } from "@/lib/ui/url-state";
 
 const VALID_CATEGORIES = CATEGORIES.map((c) => c.id);
+// The page opens on a form rather than an empty box beside the list.
+const DEFAULT_CATEGORY = "bug";
 
 export default function ContactPage() {
   const t = useTranslations("support");
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategory] = useState<string>(DEFAULT_CATEGORY);
   const [submitted, setSubmitted] = useState(false);
   const [_error, setError] = useState<string | null>(null);
   const { contactMessageMaxLength } = useClientConfig();
@@ -62,14 +64,14 @@ export default function ContactPage() {
   }, [isLoading, me, router]);
 
   // Update URL query param when category changes
-  function handleCategoryChange(newCategory: string | null) {
+  function handleCategoryChange(newCategory: string) {
     setCategory(newCategory);
     setQueryParam("category", newCategory, { replace: true });
   }
 
   function handleReset() {
     setSubmitted(false);
-    setCategory(null);
+    setCategory(DEFAULT_CATEGORY);
     setError(null);
     setQueryParam("category", null, { replace: true });
   }
@@ -112,7 +114,7 @@ export default function ContactPage() {
                   Every other category is the fire-and-forget contact form. */}
               {category === "ticket" ? (
                 <ContactTicketEntry />
-              ) : category ? (
+              ) : (
                 <ContactForm
                   category={category}
                   limits={{
@@ -123,10 +125,6 @@ export default function ContactPage() {
                   onSuccess={() => setSubmitted(true)}
                   onError={setError}
                 />
-              ) : (
-                <p className="rounded-xl border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">
-                  {t("contact.pickCategory")}
-                </p>
               )}
             </div>
           </div>

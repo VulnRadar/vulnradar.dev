@@ -123,9 +123,12 @@ describe("the two-column contact page", () => {
         <ContactPage />
       </Intl>,
     );
+    // Opens on Bug Report, so the right column is a form, not an empty box.
     expect(
-      screen.getByText("Pick a category and the form opens here."),
-    ).toBeTruthy();
+      (screen.getByRole("radio", { name: /Bug Report/ }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    expect(screen.getByLabelText("Message")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: /Apply for Staff/ }));
     expect(screen.getByLabelText("Role")).toBeTruthy();
     expect(screen.getByLabelText("Discord Username")).toBeTruthy();

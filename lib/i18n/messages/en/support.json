@@ -2,7 +2,6 @@
   "contact": {
     "title": "Contact",
     "intro": "Bugs, false positives, feature ideas, security disclosures, or enterprise deployments: pick a category and it goes to the right place.",
-    "pickCategory": "Pick a category and the form opens here.",
     "errorTitle": "Couldn’t load this page",
     "errorDescription": "Something went wrong while loading the contact page. Your existing tickets are unaffected.",
     "categoryHeading": "What is this about?",

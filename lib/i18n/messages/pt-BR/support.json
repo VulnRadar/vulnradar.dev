@@ -2,7 +2,6 @@
   "contact": {
     "title": "Contato",
     "intro": "Bugs, falsos positivos, ideias de recursos, avisos de segurança ou implantações empresariais: escolha uma categoria e a mensagem vai para o lugar certo.",
-    "pickCategory": "Escolha uma categoria e o formulário abre aqui.",
     "errorTitle": "Não foi possível carregar esta página",
     "errorDescription": "Algo deu errado ao carregar a página de contato. Seus tickets existentes não foram afetados.",
     "categoryHeading": "Qual é o assunto?",

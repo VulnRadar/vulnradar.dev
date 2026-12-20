@@ -2,7 +2,6 @@
   "contact": {
     "title": "Kontakt",
     "intro": "Fehler, Fehlalarme, Funktionswünsche, Sicherheitsmeldungen oder Enterprise-Einsätze: Wähle eine Kategorie, dann landet die Nachricht an der richtigen Stelle.",
-    "pickCategory": "Wähle eine Kategorie, dann öffnet sich hier das Formular.",
     "errorTitle": "Diese Seite ließ sich nicht laden",
     "errorDescription": "Beim Laden der Kontaktseite ist etwas schiefgelaufen. Deine bestehenden Tickets sind nicht betroffen.",
     "categoryHeading": "Worum geht es?",
