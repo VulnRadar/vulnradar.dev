@@ -20,21 +20,11 @@ import { untrustedBlock } from "@/lib/ai/untrusted-block";
 import { describeRange } from "@/lib/scanner/version-range";
 import type { Severity } from "@/lib/scanner/types";
 import type { Advisory, AdvisoryRange } from "./advisory";
+import { FIELD_LIMITS, MAX_FIX_STEPS } from "./limits";
 
 export const PROMPT_VERSION = 1;
 
-/** The most each field of the model's answer may hold, in characters. */
-export const FIELD_LIMITS = {
-  title: 90,
-  description: 400,
-  riskImpact: 300,
-  explanation: 600,
-  fixStep: 200,
-  skipReason: 200,
-  reason: 400,
-} as const;
-
-export const MAX_FIX_STEPS = 5;
+export { FIELD_LIMITS, MAX_FIX_STEPS };
 
 /** The answer's token ceiling: the prose above fits well inside it. */
 export const DRAFT_MAX_TOKENS = 1500;

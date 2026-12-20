@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { FIELD_LIMITS, MAX_FIX_STEPS } from "@/lib/check-research/limits";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,12 +10,8 @@ import { rangesInWords, SEVERITIES, SEVERITY_WORD } from "./format";
 import type { CheckView, EditFields, Severity } from "./types";
 
 const LIMITS = {
-  title: 200,
-  description: 2000,
-  riskImpact: 2000,
-  explanation: 4000,
-  fixStep: 500,
-  fixSteps: 10,
+  ...FIELD_LIMITS,
+  fixSteps: MAX_FIX_STEPS,
   references: 8,
   reference: 500,
 } as const;
