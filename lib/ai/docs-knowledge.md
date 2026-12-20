@@ -2960,7 +2960,7 @@ Whether this deployment can serve traffic: the database answers and its schema i
 ```
 
 - **Notes:**
-  - 200 when the database answers and its schema is ready, 503 when it is not, so an orchestrator can act on the status alone. This address is permanent: it keeps answering whatever API version is current. Before 4.0.0 it was /api/v3/health, which retires with v3.
+  - 200 when the database answers and its schema is ready, 503 when it is not, so an orchestrator can act on the status alone. This address is permanent: it keeps answering whatever API version is current.
 
 - **Errors:**
   - `503`: Not ready (status: degraded or unhealthy)

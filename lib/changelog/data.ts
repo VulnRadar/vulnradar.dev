@@ -1507,7 +1507,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Link2,
         label: "One Route Registry and Permanent URLs",
-        desc: "The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged.",
+        desc: "The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges, now at addresses with no version in them) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged.",
         category: "api",
       },
       {
@@ -1622,7 +1622,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "Key Rotation, Health Check and Updater Documented",
-        desc: "Added a step-by-step encryption key rotation runbook, a health check reference, an explanation of the in-app updater, the automatic pre-migration backup, and a note that a restart re-promotes the lowest-id verified, non-disabled account when no super admin exists. The configuration page now covers the OAuth redirect URIs to register (they never move), how the app URL is resolved behind a proxy, and the maintenance and debug environment variables.",
+        desc: "Added a step-by-step encryption key rotation runbook, a health check reference, an explanation of the in-app updater, the automatic pre-migration backup, and a note that a restart re-promotes the lowest-id verified, non-disabled account when no super admin exists. The configuration page now covers the OAuth redirect URIs to register, how the app URL is resolved behind a proxy, and the maintenance and debug environment variables.",
         category: "selfhost",
       },
       {
@@ -7707,6 +7707,36 @@ const CHANGELOG: Release[] = [
         label: "One finding per problem across old and new checks",
         desc: "When a new check and an older one see the same problem, the report now keeps one finding: a Supabase service_role key, a subdomain takeover and the dangling CNAME behind it, an exposed .git directory found through HEAD and through the index, a Vite dev server, and a WSDL, WADL, OData, GraphQL schema, GraphQL IDE or Swagger UI found both on the page and at its default path.",
         category: "engine",
+      },
+      {
+        icon: Link2,
+        label: "Webhook, Sign-In and Health Addresses Moved Out of /api/v3",
+        desc: "The Stripe webhook, the GitHub, Discord and staff sign-in callbacks, the health check, unsubscribe links, avatars, badges and the IPv4 echo moved from /api/v3 to addresses with no API version in them, such as /api/webhooks/stripe and /api/auth/oauth/github/callback, so retiring a version never has to keep part of it alive. Everything the app writes uses the new address from now on. The old addresses are served by the same code until API v3 retires, then stop like the rest of v3. If you self-host, change the Stripe endpoint and add the new redirect addresses in each sign-in console before you upgrade: the upgrade guide has the steps.",
+        category: "breaking",
+      },
+      {
+        icon: Activity,
+        label: "Readiness Check at /api/health/ready",
+        desc: "The health check for load balancers and containers is now GET /api/health/ready. It answers exactly as /api/v3/health did, 200 when the database and its schema are ready and 503 when not, and the image, the compose file and CI use it. GET /api/health stays the version check for installed clients.",
+        category: "selfhost",
+      },
+      {
+        icon: Bell,
+        label: "Told When Something Still Calls an Old Address",
+        desc: "When Stripe, a sign-in provider or the IPv4 echo still reaches one of the moved /api/v3 addresses, the server log says which one and what to change it to, once an hour per address, and the admin Overview shows an Old v3 addresses row for 30 days after the last such call. Running the Stripe webhook setup moves an endpoint at the old address instead of creating a second one.",
+        category: "admin",
+      },
+      {
+        icon: Database,
+        label: "Stored Avatar Addresses Moved With the Route",
+        desc: "Avatar addresses saved in profiles are rewritten from /api/v3/avatar to /api/avatar when the new release first boots, keeping the part that makes browsers fetch a fresh copy. Pictures from GitHub or Discord are not touched.",
+        category: "changed",
+      },
+      {
+        icon: BookOpen,
+        label: "Docs Say Which Addresses Are Being Removed",
+        desc: "The API versioning and migration pages and the self-hosting upgrade guide open with a notice that the old /api/v3 webhook, sign-in and health addresses are being removed, list each old address beside its new one with the retirement date, and walk through what to change in Stripe and each sign-in console. The finding types catalogue is now shown at its v4 address.",
+        category: "changed",
       },
     ],
   },

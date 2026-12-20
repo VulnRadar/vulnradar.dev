@@ -449,7 +449,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [CalendarClock] **[API]** **API v3 Retirement Headers Prepared**
   v3 calls to public operations, and to the session-only routes the old docs listed, can now carry the headers that announce API v3's retirement (Deprecation, Sunset and a link to the successor). An instance that opts in can answer a retired v3 call with 410. All of it stays off until the release sets the dates, and the 410 is never forced on self-hosted instances. v3 deprecation groundwork.
 - [Link2] **[API]** **One Route Registry and Permanent URLs**
-  The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged.
+  The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges, now at addresses with no version in them) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged.
 - [KeyRound] **[FIXED]** **API Keys Accept Any Capitalisation of the Bearer Scheme**
   An Authorization header written as bearer, BEARER or with more than one space after the scheme now works on every endpoint that takes an API key. The HTTP standard says the scheme is case-insensitive, but the API used to treat a lowercase one as if no key had been sent and answer 401 for a valid key. All endpoints, and the request filter in front of them, now read the header through one shared parser, so a lowercase scheme is no longer refused as cross-site or redirected to the sign-in page either.
 - [ShieldCheck] **[SECURITY]** **API Paths Ending in an Image Extension Get Every Request Check**
@@ -487,7 +487,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Network] **[SELFHOST]** **Self-Hosting Guide Lists Every Outbound Call**
   The self-hosting guide has a Network egress section naming each host the server contacts, what is sent to it, whether it needs a key, and what you see when a firewall blocks it. Blocked lookups show as unavailable, never as clean.
 - [BookOpen] **[SELFHOST]** **Key Rotation, Health Check and Updater Documented**
-  Added a step-by-step encryption key rotation runbook, a health check reference, an explanation of the in-app updater, the automatic pre-migration backup, and a note that a restart re-promotes the lowest-id verified, non-disabled account when no super admin exists. The configuration page now covers the OAuth redirect URIs to register (they never move), how the app URL is resolved behind a proxy, and the maintenance and debug environment variables.
+  Added a step-by-step encryption key rotation runbook, a health check reference, an explanation of the in-app updater, the automatic pre-migration backup, and a note that a restart re-promotes the lowest-id verified, non-disabled account when no super admin exists. The configuration page now covers the OAuth redirect URIs to register, how the app URL is resolved behind a proxy, and the maintenance and debug environment variables.
 - [Settings] **[ADMIN]** **Administration Guide Covers Incident Switches and Staff SSO**
   The administration docs now explain the four incident switches and who each one exempts, how to use maintenance mode when the database is down, how to set up staff SSO, and what every admin tab is for.
 - [Wrench] **[FIXED]** **Stripe Event List and Updater Message Corrected**
@@ -2508,6 +2508,16 @@ The largest release since 3.0, and a pass over the whole product rather than one
   A JSON response that lists the API's routes with their HTTP methods, and the Django REST framework browsable API left on in production, are now reported.
 - [Layers] **[ENGINE]** **One finding per problem across old and new checks**
   When a new check and an older one see the same problem, the report now keeps one finding: a Supabase service_role key, a subdomain takeover and the dangling CNAME behind it, an exposed .git directory found through HEAD and through the index, a Vite dev server, and a WSDL, WADL, OData, GraphQL schema, GraphQL IDE or Swagger UI found both on the page and at its default path.
+- [Link2] **[BREAKING]** **Webhook, Sign-In and Health Addresses Moved Out of /api/v3**
+  The Stripe webhook, the GitHub, Discord and staff sign-in callbacks, the health check, unsubscribe links, avatars, badges and the IPv4 echo moved from /api/v3 to addresses with no API version in them, such as /api/webhooks/stripe and /api/auth/oauth/github/callback, so retiring a version never has to keep part of it alive. Everything the app writes uses the new address from now on. The old addresses are served by the same code until API v3 retires, then stop like the rest of v3. If you self-host, change the Stripe endpoint and add the new redirect addresses in each sign-in console before you upgrade: the upgrade guide has the steps.
+- [Activity] **[SELFHOST]** **Readiness Check at /api/health/ready**
+  The health check for load balancers and containers is now GET /api/health/ready. It answers exactly as /api/v3/health did, 200 when the database and its schema are ready and 503 when not, and the image, the compose file and CI use it. GET /api/health stays the version check for installed clients.
+- [Bell] **[ADMIN]** **Told When Something Still Calls an Old Address**
+  When Stripe, a sign-in provider or the IPv4 echo still reaches one of the moved /api/v3 addresses, the server log says which one and what to change it to, once an hour per address, and the admin Overview shows an Old v3 addresses row for 30 days after the last such call. Running the Stripe webhook setup moves an endpoint at the old address instead of creating a second one.
+- [Database] **[CHANGED]** **Stored Avatar Addresses Moved With the Route**
+  Avatar addresses saved in profiles are rewritten from /api/v3/avatar to /api/avatar when the new release first boots, keeping the part that makes browsers fetch a fresh copy. Pictures from GitHub or Discord are not touched.
+- [BookOpen] **[CHANGED]** **Docs Say Which Addresses Are Being Removed**
+  The API versioning and migration pages and the self-hosting upgrade guide open with a notice that the old /api/v3 webhook, sign-in and health addresses are being removed, list each old address beside its new one with the retirement date, and walk through what to change in Stripe and each sign-in console. The finding types catalogue is now shown at its v4 address.
 
 ---
 
@@ -4897,6 +4907,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2118
+- **Total changes documented:** 2123
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
