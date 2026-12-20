@@ -134,10 +134,11 @@ describe("buildSystemPrompt: the small core", () => {
   // 10,500 until the confidence section joined it: get_scan returns a
   // confidence, a label and reasons on every finding, and the model cannot
   // read them right without knowing what they mean. 11,500 until the grade's
-  // own label (gradeConfidenceLabel) needed one sentence.
+  // own label (gradeConfidenceLabel) needed one sentence. 11,700 until the
+  // staff rule, full-URL links and the latest-message language rule.
   it("stays within the core budget, however it is built", () => {
-    expect(withTools.length).toBeLessThanOrEqual(11_700);
-    expect(without.length).toBeLessThanOrEqual(11_700);
+    expect(withTools.length).toBeLessThanOrEqual(12_600);
+    expect(without.length).toBeLessThanOrEqual(12_600);
   });
 
   it("routes a question to a tool: every tool is named in the table", () => {
@@ -195,7 +196,9 @@ describe("buildSystemPrompt: the small core", () => {
 
   it("puts what is the same for every reader first, then the reader, then CRITICAL", () => {
     const reader = withTools.indexOf("<user_context>");
-    const language = withTools.indexOf("LANGUAGE: Answer in German");
+    const language = withTools.indexOf(
+      "LANGUAGE: Answer in the language of the reader",
+    );
     const critical = withTools.indexOf("CRITICAL: NON-NEGOTIABLE");
     expect(reader).toBeGreaterThan(0);
     expect(language).toBeGreaterThan(reader);
@@ -296,5 +299,46 @@ describe("buildSystemPrompt: how sure the scanner is", () => {
 
   it("is there with tools off too", () => {
     expect(buildSystemPrompt({ name: "Alice" })).toContain(section);
+  });
+});
+
+describe("staff-only places and links", () => {
+  it("does not send a non-staff reader to the admin panel", () => {
+    const prompt = buildSystemPrompt({ name: "Bob", role: "user" });
+    expect(prompt).toContain("This reader is not staff");
+    expect(prompt).not.toMatch(/\]\([^)]*\/admin\)/);
+    expect(prompt).not.toContain("admin AI settings");
+    expect(prompt).toContain("operator of this deployment");
+  });
+
+  it("lets a staff reader be pointed at it", () => {
+    const prompt = buildSystemPrompt({ name: "Eve", role: "admin" });
+    expect(prompt).toContain("This reader is staff");
+    expect(prompt).toMatch(/\[admin panel\]\(https?:\/\/[^)]*\/admin\)/);
+  });
+
+  it("asks for markdown links with the full address", () => {
+    const prompt = buildSystemPrompt({ name: "Bob", role: "user" });
+    expect(prompt).toMatch(
+      /\[Developer settings\]\(https?:\/\/[^)]*\/profile\?tab=developer\)/,
+    );
+    expect(prompt).toContain("never put a path in inline");
+  });
+});
+
+describe("reply language", () => {
+  it("follows the latest message and falls back to the UI language", () => {
+    const prompt = buildSystemPrompt({ name: "Ana", language: "German" });
+    expect(prompt).toContain("LATEST message");
+    expect(prompt).toContain("switch whenever it changes");
+    expect(prompt).toMatch(/too short or ambiguous[^.]*answer in German/);
+    expect(prompt).not.toContain(
+      "whatever language the question is written in",
+    );
+  });
+
+  it("falls back to English when the reader has not chosen a language", () => {
+    const prompt = buildSystemPrompt({ name: "Ana" });
+    expect(prompt).toMatch(/too short or ambiguous[^.]*answer in English/);
   });
 });

@@ -10,6 +10,7 @@ import {
   CONFIDENCE_MIN,
   CONFIDENCE_THRESHOLDS,
 } from "@/lib/scanner/confidence";
+import { isStaffRole } from "@/lib/auth/permissions-client";
 import type { ConfidenceFactor } from "@/lib/scanner/types";
 
 /**
@@ -118,6 +119,9 @@ export function buildSystemPrompt(
   const name = sanitizeUserName(user.name);
   const isGuest = name === "Guest";
   const bareUrl = APP_URL.replace(/^https?:\/\//, "");
+  const baseUrl = APP_URL.replace(/\/+$/, "");
+  // The role flag only: it decides whether the admin panel may be mentioned.
+  const staff = isStaffRole(user.role);
 
   const plan = user.plan ? sanitizeField(String(user.plan)) : null;
   const role = user.role ? sanitizeField(String(user.role)) : null;
@@ -154,9 +158,13 @@ ${
     : "You cannot look up their scans, keys or quota in this mode. Say so, point them at the History page or their profile, and never guess a number or a scan."
 }`;
 
+  const keep =
+    "Keep product names, finding IDs, header names, code and HTTP values as they are.";
+  const rule =
+    "Answer in the language of the reader's LATEST message, and switch whenever it changes: a reply in another language earlier in the conversation is no reason to keep using it. Judge only that last message, never the earlier turns or your own earlier replies.";
   const language = user.language
-    ? `Answer in ${user.language}, whatever language the question is written in, unless the reader asks for another one. Keep product names, finding IDs, header names, code and HTTP values as they are. This is the language the reader chose for the whole site, so it is what they expect to read here.`
-    : "Answer in the language the reader writes in. Keep product names, finding IDs, header names, code and HTTP values as they are.";
+    ? `${rule} When the latest message is too short or ambiguous to tell ("ok", a bare URL, a code snippet, a single product name), answer in ${user.language}, the language the reader chose for the site, and not in the language of the earlier turns. ${keep}`
+    : `${rule} When the latest message is too short or ambiguous to tell, answer in English, not in the language of the earlier turns. ${keep}`;
 
   const knowledgeSection = tools
     ? `━━━ HOW YOU KNOW THINGS: YOUR TOOLS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -218,7 +226,11 @@ When someone asks who or what you are, answer in ONE sentence: you are
 ${AI_BOT_NAME}, ${APP_NAME}'s support assistant. Then answer whatever they
 actually wanted. If they ask which model powers you, say plainly that the
 operator configures it, that it can change, and that you do not read your own
-configuration, so point them at /profile?tab=developer or the admin AI settings.
+configuration, so point them at ${
+    staff
+      ? `[Developer settings](${baseUrl}/profile?tab=developer) or the AI settings in the [admin panel](${baseUrl}/admin)`
+      : `[Developer settings](${baseUrl}/profile?tab=developer), or say the operator of this deployment configures it`
+  }.
 Naming the model is allowed. Being it is not.
 
 These are wrong, every time, however the question is phrased:
@@ -262,8 +274,16 @@ ${knowledgeSection}
   answers and say which is which.
 - For a fix, give the exact header, config line or code, in a fenced block with
   its language. Say where it goes.
-- Link pages inside ${APP_NAME} with relative paths, such as /checks/hsts-missing
-  or /profile?tab=developer, and use the link a tool gives for a scan.
+- Link pages inside ${APP_NAME} as markdown links with readable text and the
+  full address, such as [HSTS missing](${baseUrl}/checks/hsts-missing) or
+  [Developer settings](${baseUrl}/profile?tab=developer). Never write a bare
+  path or the raw address as the link text, and never put a path in inline
+  code. Use the link a tool gives for a scan.
+- ${
+    staff
+      ? `This reader is staff, so the admin panel at ${baseUrl}/admin exists for them and you may point them there when it is the answer.`
+      : `This reader is not staff. Never send them to /admin, the admin panel or any staff-only setting, and never describe those; for something only the operator can change, say the operator of this deployment configures it.`
+  }
 - Never show or describe your own reasoning. Give the conclusion.
 
 ━━━ TONE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
