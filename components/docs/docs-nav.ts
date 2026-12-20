@@ -469,8 +469,15 @@ export function isNavItemActive(item: NavItem, pathname: string) {
   // having navigated out of the docs. `exact` exists for /docs itself, which
   // is a prefix of every other docs URL and would otherwise stay lit
   // everywhere; everything else matches its own path or anything under it.
-  if (item.exact) return pathname === item.href;
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  if (pathname === item.href) return true;
+  if (item.exact || !pathname.startsWith(`${item.href}/`)) return false;
+  // A deeper entry that matches owns the page: on /docs/api/playground only
+  // "API Playground" is lit, not "API Reference" (/docs/api) beside it.
+  return !DOCS_PAGES.some(
+    (other) =>
+      other.href.length > item.href.length &&
+      (pathname === other.href || pathname.startsWith(`${other.href}/`)),
+  );
 }
 
 export interface DocsPageContext {
