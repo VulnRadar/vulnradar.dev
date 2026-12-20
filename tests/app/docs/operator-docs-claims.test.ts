@@ -426,9 +426,9 @@ describe("the self-hosting page names every host the server fetches", () => {
     "lib/auth",
     "app/api",
   ];
-  /** Page-check detectors hold sample strings for what the scanner looks for in
-   *  a target, not calls this server makes. */
-  const SKIP = ["page-checks", "node_modules"];
+  /** Page-check detectors and check packs hold sample strings and fix examples
+   *  for what the scanner looks for in a target, not calls this server makes. */
+  const SKIP = ["page-checks", "packs", "node_modules"];
   const EXTRA_FILES = ["lib/config/constants.ts"];
 
   function sources(dir: string): string[] {

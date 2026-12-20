@@ -90,6 +90,10 @@ describe("the build-time variables table", () => {
       .flatMap(sourceFiles)
       .concat("middleware.ts")
       .filter((path) => !path.replace(/\\/g, "/").startsWith("app/docs/"))
+      // A pack's code examples show the scanned site's own config, not ours.
+      .filter(
+        (path) => !path.replace(/\\/g, "/").startsWith("lib/scanner/packs/"),
+      )
       .flatMap((path) =>
         [
           ...readFileSync(path, "utf8").matchAll(

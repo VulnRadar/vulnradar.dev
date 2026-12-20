@@ -36,10 +36,11 @@ describe("buildCheckTitle", () => {
     expect(truncated).toEqual([]);
   });
 
-  it("keeps the whole check name in the title", () => {
+  it("keeps the whole check name, or the short name it declares, in the title", () => {
+    // shortTitle is a name for the <title> alone; the H1 keeps the full one.
     for (const check of CHECKS) {
       expect(buildCheckTitle(check)).toContain(
-        check.title.replace(/\s+/g, " ").trim(),
+        (check.shortTitle ?? check.title).replace(/\s+/g, " ").trim(),
       );
     }
   });
