@@ -1312,7 +1312,7 @@ export function IssueDetail({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-6 lg:[grid-template-areas:'ev_side'_'rest_side']">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:[grid-template-areas:'ev_side'_'rest_side']">
         <div className="min-w-0 lg:[grid-area:ev]">
           {/* Keyed on the finding, like RemediationControl below: without it the
           panel's expand state (which lines are shown, which excerpt values
