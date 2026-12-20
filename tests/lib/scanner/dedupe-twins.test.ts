@@ -5,6 +5,8 @@ import {
   LEGACY_DEDUPE_GROUPS,
 } from "@/lib/scanner/dedupe";
 import type { Vulnerability } from "@/lib/scanner/types";
+import { pack } from "@/lib/scanner/packs/csp-depth";
+import { METHOD_CONFIDENCE } from "@/lib/scanner/check-types";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import { pageCheckGroups } from "@/lib/scanner/checks/page-checks";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
@@ -215,6 +217,31 @@ describe("twin checks that report one fact are collapsed", () => {
     ]);
     expect(merged).toBe(1);
     expect(findings).toHaveLength(1);
+  });
+});
+
+describe("a wildcard on a hosting platform", () => {
+  it("is shown as the open-registration finding, not the generic wildcard one", () => {
+    const open = pack.pageChecks.find(
+      (c) => c.id === "csp-script-src-open-registration-host",
+    )!;
+    const { findings } = dedupeFindings(
+      [
+        finding("page-csp-wildcard-host-source", {
+          severity: "medium",
+          confidence: METHOD_CONFIDENCE["csp-analysis"],
+        }),
+        finding(open.id, {
+          severity: open.severity,
+          confidence: open.confidence,
+        }),
+      ],
+      { ...pageCheckGroups, [open.id]: open.dedupeGroup! },
+    );
+    expect(findings.map((f) => checkIdOf(f))).toEqual([open.id]);
+    expect(findings[0].alsoReportedBy).toEqual([
+      "page-csp-wildcard-host-source",
+    ]);
   });
 });
 

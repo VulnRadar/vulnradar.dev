@@ -410,7 +410,7 @@ const openRegistrationHost: PackPageCheck = {
   shortTitle: "CSP script-src allows a whole hosting platform",
   title: "CSP script-src allows every subdomain of a hosting platform",
   severity: "medium",
-  confidence: 92,
+  confidence: 96,
   dedupeGroup: "csp-wildcard-host",
   evidenceNote:
     "The wildcard in script-src is on a domain where any customer of the platform gets a subdomain.",
