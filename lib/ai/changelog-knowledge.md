@@ -2565,9 +2565,27 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [ScanSearch] **[ENGINE]** **Version Checks Run in Every Scan**
   Single-page scans and crawls now run every built-in and server-added version check over the exact software versions they detect. These findings get the same known-exploited and exploit-likelihood labels as any other finding, and a CVE already reported is not reported twice.
 - [Globe] **[ADDED]** **Advisory Readers for Check Research**
-  Check research can read advisories from CISA KEV, NVD (faster with the optional NVD_API_KEY) and OSV, which includes the GitHub advisory database. It asks only about products, never about a scanned site or a user, follows no redirects, and keeps going when one source is down or unreachable. Nothing starts a research run on its own yet.
+  Check research can read advisories from CISA KEV, NVD (faster with the optional NVD_API_KEY) and OSV, which includes the GitHub advisory database. It asks only about products, never about a scanned site or a user, follows no redirects, and keeps going when one source is down or unreachable. A run starts when an admin asks for one, or on a schedule that stays off until an admin sets it.
 - [Search] **[ENGINE]** **Advisory Matching for Version Checks**
   Each advisory is sorted by code into draft-ready, covered by a built-in check, below the threshold, unprovable or skipped. Severity comes from the CVSS score or the database rating, and a listing in CISA KEV raises it to at least high and puts it first. Ranges that cannot be compared exactly are never guessed.
+- [Sparkles] **[ADDED]** **Check Research Drafts Version Checks**
+  Check research now turns matching advisories into draft version checks for an admin to review. The server's own AI provider writes only the wording. The affected versions, CVEs, severity, KEV listing and references always come from the advisory data, and every draft goes through the false-positive gate before it is saved.
+- [RefreshCw] **[ADMIN]** **Existing Checks Follow Their Advisories**
+  Each research run compares this server's checks with their advisories and proposes an update when the affected range, the CVSS score or the KEV listing changes, or proposes retiring a check whose advisory was withdrawn. The same changes for built-in checks become proposals to send upstream.
+- [Copy] **[ADMIN]** **Propose Upstream**
+  An approved check, or an upstream proposal, can be exported as text to copy: the advisories pack entry, its test cases and a pull request description. The app does not open the pull request itself.
+- [Gauge] **[SELFHOST]** **Daily Cap on Research AI Tokens**
+  Check research counts every AI call against a daily token cap shared by all runs in the last 24 hours. The tokens are charged to the server, never to an account. Without an AI provider, matching advisories are still listed and nothing is drafted.
+- [Wrench] **[ADMIN]** **Check Research in the Admin API**
+  Admins can list advisories, research runs, drafts and proposals, start a run, draft one advisory on demand, and approve, enable, disable, reject, edit, delete or export an instance check. Enabling is refused until the false-positive gate has passed for the check as it is now. Internal API, new in 4.0.
+- [ShieldCheck] **[SECURITY]** **Check Research Permission and Audit Trail**
+  A new Manage check research permission that only admins and the super admin hold. Every approve, edit, enable, disable, reject, delete, export, run start and draft request is one audit log row naming the check, its CVEs and its product, and each finished run is recorded too.
+- [Timer] **[SELFHOST]** **Scheduled Check Research**
+  Four settings in the AI group: how often research runs on its own (off by default, at least every 6 hours when on), a daily AI token cap, and how many advisories and drafts one run may handle. The schedule worker shows on the admin Overview.
+- [Layout] **[ADMIN]** **Check Research Admin Tab**
+  A new Check Research tab in the admin panel lists the version checks drafted from public advisories. Each draft shows the advisories it came from and the result of its false-positive gate, and can be approved, edited, enabled, rejected or deleted by an admin. The tab also lists proposals to send upstream, the advisories behind them and a log of each run.
+- [Tag] **[ADDED]** **Findings From Instance Checks Are Labelled**
+  A finding that comes from a check added by this server's admins now says "Added by this server" in the findings list and on the finding page, so it is not mistaken for one of VulnRadar's built-in checks. The label is available in all six languages.
 
 ---
 
@@ -4957,6 +4975,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2148
+- **Total changes documented:** 2157
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
