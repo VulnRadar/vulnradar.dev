@@ -120,9 +120,12 @@ function pullRequest(
   const origin = row.model
     ? `Drafted by this server's AI (${row.model}, prompt version ${row.prompt_version ?? "unknown"}) from the advisories above`
     : "Prepared by this server's check research from the advisories above";
+  // An upstream proposal is not approved in the panel: an admin reviewed it by exporting it.
   const approval = row.approved_by
     ? ", and approved by an admin of the server."
-    : "; no admin has approved it yet.";
+    : row.proposal === "upstream"
+      ? ", and exported by an admin of the server."
+      : "; no admin has approved it yet.";
   const lines = [
     `## What it reports`,
     "",

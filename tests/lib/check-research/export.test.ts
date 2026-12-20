@@ -173,7 +173,11 @@ describe("exportUpstream", () => {
     expect(result.export.pullRequest.body).toContain(
       "## Why\n\nThe affected range changed.",
     );
+    // Nothing in the panel approves an upstream proposal: exporting it is the review.
     expect(result.export.pullRequest.body).toContain(
+      ", and exported by an admin of the server.",
+    );
+    expect(result.export.pullRequest.body).not.toContain(
       "no admin has approved it yet",
     );
   });
