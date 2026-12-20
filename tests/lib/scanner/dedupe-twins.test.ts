@@ -282,6 +282,10 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   "csp-http-sources": "legacy medium, the parsed check high",
   "script-readable-session-cookie":
     "the cookie write is rated medium, the access check low",
+  "csp-base-uri":
+    "the generic missing directive is low, the nonce-and-relative-script case medium",
+  "csp-form-action":
+    "the generic missing directive is low, the password-form case medium",
   "oidc-discovery-implicit-grant":
     "the scanned-URL check is low, the discovery document read is info because OIDC still allows the grant",
 };

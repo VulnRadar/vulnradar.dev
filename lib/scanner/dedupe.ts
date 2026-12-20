@@ -160,6 +160,11 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "csp-allows-http-sources": "csp-http-sources",
   "csp-object-src-unsafe": "csp-object-src-unrestricted",
   "csp-object-src-missing": "csp-object-src-unrestricted",
+  // A missing base-uri or form-action. The csp-depth pack reports the same
+  // gap only where it is exploitable (a nonced relative script, a password
+  // form) and rates it higher, so it survives the generic one.
+  "csp-base-uri-missing": "csp-base-uri",
+  "csp-form-action-missing": "csp-form-action",
   // A Report-Only policy and no enforcing one is a single fact, and it read as
   // a high and a medium side by side.
   "csp-missing": "csp-not-enforced",
