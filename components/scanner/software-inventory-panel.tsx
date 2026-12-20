@@ -9,6 +9,7 @@ import type {
   SoftwareInventorySummary,
 } from "@/lib/scanner/software-inventory";
 import type { SoftwareCategory } from "@/lib/scanner/inventory/types";
+import type { TargetType } from "@/lib/scanner/types";
 import { InfoHint } from "@/components/shared/info-hint";
 import { cn } from "@/lib/ui/utils";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
@@ -16,7 +17,16 @@ import { TechIcon } from "./tech-icon";
 
 interface SoftwareInventoryPanelProps {
   softwareInventory?: SoftwareInventorySummary | null;
+  /** The scan's target type: an API answer has no page to fingerprint. */
+  targetType?: TargetType;
 }
+
+const API_TYPES: ReadonlySet<TargetType> = new Set([
+  "rest-api",
+  "graphql",
+  "openapi-api",
+  "grpc-web",
+]);
 
 /**
  * "Software inventory" panel: the components the scan fingerprinted for this
@@ -32,6 +42,7 @@ interface SoftwareInventoryPanelProps {
  */
 export function SoftwareInventoryPanel({
   softwareInventory,
+  targetType,
 }: SoftwareInventoryPanelProps) {
   const t = useTranslations("result");
   const panelId = useId();
@@ -127,6 +138,13 @@ export function SoftwareInventoryPanel({
               />
             ))}
           </div>
+          {/* A scan of /api/v3/openapi.json listed only Cloudflare and read as
+              missing detection: an API answer has headers and no page. */}
+          {targetType && API_TYPES.has(targetType) && (
+            <p className="border-t border-border/50 px-4 py-2 text-[11px] text-muted-foreground">
+              {t("swApiNote")}
+            </p>
+          )}
         </div>
       )}
     </div>

@@ -470,6 +470,7 @@ export function ScanResultDetail({
             />
             <SoftwareInventoryPanel
               softwareInventory={result.softwareInventory}
+              targetType={result.target?.type}
             />
           </HostGroup>
 

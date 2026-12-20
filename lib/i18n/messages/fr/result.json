@@ -250,6 +250,7 @@
   "swAbout": "À propos de cet inventaire",
   "swAboutBody1": "Identifié à partir des en-têtes de réponse et du balisage de la page que cette analyse avait déjà. Seuls les composants avec version d'un catalogue connu sont rapprochés des CVE ; un composant affiché sans verdict CVE a été listé mais pas recherché.",
   "swAboutBody2": "Vérifiez que chaque CVE s'applique à votre build : certains éditeurs rétroportent des correctifs sans changer la chaîne de version.",
+  "swApiNote": "Cette analyse a lu une réponse d'API, qui a des en-têtes mais pas de page, donc peu de logiciels apparaissent ici. Analysez la page d'accueil du site pour voir sur quoi il tourne.",
   "swLikely": "probable",
   "swCveBadge": "{count, plural, one {# CVE} other {# CVE}}, {severity}",
   "swNoKnownCves": "aucun CVE connu",

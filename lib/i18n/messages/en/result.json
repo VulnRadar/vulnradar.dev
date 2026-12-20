@@ -250,6 +250,7 @@
   "swAbout": "About this inventory",
   "swAboutBody1": "Fingerprinted from the response headers and page markup this scan already had. Only version-bearing components in a known catalog are correlated to CVEs; a component shown without a CVE verdict was listed but not looked up.",
   "swAboutBody2": "Confirm each CVE applies to your build: some vendors backport fixes without changing the version string.",
+  "swApiNote": "This scan read an API answer, which has headers but no page, so little software shows here. Scan the site's home page to see what it runs on.",
   "swLikely": "likely",
   "swCveBadge": "{count, plural, one {# CVE} other {# CVEs}}, {severity}",
   "swNoKnownCves": "no known CVEs",

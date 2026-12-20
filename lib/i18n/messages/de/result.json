@@ -250,6 +250,7 @@
   "swAbout": "Über dieses Inventar",
   "swAboutBody1": "Erkannt anhand der Antwort-Header und des Seiten-Markups, die dieser Scan ohnehin hatte. Nur Komponenten mit Versionsangabe aus einem bekannten Katalog werden mit CVEs abgeglichen. Eine Komponente ohne CVE-Befund wurde aufgelistet, aber nicht nachgeschlagen.",
   "swAboutBody2": "Prüfe, ob jede CVE auf deinen Build zutrifft: Manche Hersteller portieren Korrekturen zurück, ohne die Versionsangabe zu ändern.",
+  "swApiNote": "Dieser Scan hat eine API-Antwort gelesen, die Header, aber keine Seite hat, daher erscheint hier wenig Software. Scanne die Startseite der Website, um zu sehen, worauf sie läuft.",
   "swLikely": "wahrscheinlich",
   "swCveBadge": "{severity}: {count, plural, one {# CVE} other {# CVEs}}",
   "swNoKnownCves": "keine bekannten CVEs",

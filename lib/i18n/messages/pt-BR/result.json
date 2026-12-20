@@ -250,6 +250,7 @@
   "swAbout": "Sobre este inventário",
   "swAboutBody1": "Identificado a partir dos cabeçalhos de resposta e da marcação da página que este escaneamento já tinha. Só componentes com versão de um catálogo conhecido são cruzados com CVEs; um componente sem veredito de CVE foi listado, mas não consultado.",
   "swAboutBody2": "Confirme se cada CVE se aplica à sua build: alguns fornecedores fazem backport de correções sem mudar a string de versão.",
+  "swApiNote": "Esta verificação leu uma resposta de API, que tem cabeçalhos mas nenhuma página, então pouco software aparece aqui. Verifique a página inicial do site para ver em que ele roda.",
   "swLikely": "provável",
   "swCveBadge": "{severity}, {count, plural, one {# CVE} other {# CVEs}}",
   "swNoKnownCves": "sem CVEs conhecidos",
