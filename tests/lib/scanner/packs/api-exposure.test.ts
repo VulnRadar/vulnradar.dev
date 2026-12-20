@@ -64,6 +64,17 @@ describe("api-exposure evidence", () => {
     expect(f?.excerpt ?? "").not.toMatch(/vr_test_/);
   });
 
+  it("reads the schema as Postman's only when the URL starts with Postman's host", () => {
+    const c = byName("postman-collection-typed-token");
+    const elsewhere = c.body.replace(
+      /https:\/\/schema\.getpostman\.com/,
+      "https://evil.example.test/?u=schema.getpostman.com",
+    );
+    expect(elsewhere).not.toBe(c.body);
+    const ids = runCase({ ...c, body: elsewhere }).fired.map((f) => f.checkId);
+    expect(ids).not.toContain("api-postman-collection-literal-credential");
+  });
+
   it("lists the routes it read", () => {
     const f = fired(
       "route-table-in-not-found",
