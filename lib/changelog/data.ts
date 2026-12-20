@@ -7566,7 +7566,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Timer,
         label: "Politer file probes",
-        desc: "File and path checks added through check packs send at most 25 requests on a quick scan and 200 on a deep scan, three at a time, and stop as soon as the site rate-limits the scan or shows a bot challenge, or the scan is cancelled. They only ever read, never send data or a write request.",
+        desc: "File and path checks added through check packs send at most 25 requests on a quick scan and 150 on a deep scan, three at a time and most severe first, so a scan that reaches the limit leaves out the info and low checks. They stop as soon as the site rate-limits the scan or shows a bot challenge, or the scan is cancelled, and they only ever read, never send data or a write request.",
         category: "engine",
       },
       {

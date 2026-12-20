@@ -11,8 +11,9 @@
  *   header, so a magic-number check reads the start of a file and not all of
  *   it.
  * - A request budget per scan: a quick scan sends at most 25 pack path
- *   requests and a deep scan (a crawl) at most 200, three in flight. Quick
- *   probes go first, so a deep scan always covers what a quick one would.
+ *   requests and a deep scan (a crawl) at most 150, three in flight. Quick
+ *   probes go first, so a deep scan always covers what a quick one would, and
+ *   the rest go most severe first, so the cut falls on info and low checks.
  * - The run stops at the first 429, the first bot challenge or the scan's
  *   cancel signal. A rate limiter's answer to request 12 makes requests 13 to
  *   150 worthless and impolite, and a challenge answers every path the same.
@@ -35,6 +36,7 @@ import { SCANNER_UA } from "./user-agent";
 import { extractRootDomain } from "./root-domain";
 import { withDeadline } from "./_helpers";
 import { logError } from "@/lib/logging/log";
+import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
 import { currentScanId } from "@/lib/database/request-context";
 import {
   resolve4Once,
@@ -80,13 +82,13 @@ import type {
 export type ScanTier = "quick" | "deep";
 
 /**
- * Owner decision C6: pack path requests per scan. Deep went from 150 to 200
- * when the wave 8i packs filled in, because every pack path has to fit or the
- * checks planned after the cut never run (probe-runner.test.ts holds this).
+ * Owner decision C6: pack path requests per scan. The packs may plan more;
+ * the budget then leaves out the least severe (packs/probe-budget.test.ts
+ * holds every quick, critical and high path inside it).
  */
 export const PROBE_BUDGET: Readonly<Record<ScanTier, number>> = {
   quick: 25,
-  deep: 200,
+  deep: 150,
 };
 
 /** Requests in flight to the scanned origin at once. */
@@ -338,6 +340,8 @@ export interface PathProbeRunOptions {
   checks?: readonly PathProbeCheck[];
   signal?: AbortSignal;
   fetch?: ProbeFetch;
+  /** PROBE_BUDGET[tier] unless the false-positive corpus needs every probe sent. */
+  budget?: number;
 }
 
 /**
@@ -355,6 +359,7 @@ export async function runPathProbes(
     checks = packPathProbes,
     signal,
     fetch: fetchProbe = safeProbeFetch,
+    budget = PROBE_BUDGET[tier],
   } = options;
   let origin: string;
   let hostnames: string[];
@@ -376,13 +381,15 @@ export async function runPathProbes(
     .find(Boolean);
   if (blocked) return { findings: [], requests: [], stoppedBy: blocked };
 
-  const eligible = checks.filter(
-    (c) => tier === "deep" || c.scanTier === "quick",
-  );
-  const ordered = [
-    ...eligible.filter((c) => c.scanTier === "quick"),
-    ...eligible.filter((c) => c.scanTier !== "quick"),
-  ];
+  // Quick first, then most severe first; a request two checks share takes
+  // the place of the first one that asked for it.
+  const ordered = checks
+    .filter((c) => tier === "deep" || c.scanTier === "quick")
+    .sort(
+      (a, b) =>
+        Number(a.scanTier !== "quick") - Number(b.scanTier !== "quick") ||
+        SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
+    );
   const plan = new Map<string, PlannedRequest<PathProbeCheck>>();
   for (const check of ordered) {
     for (const path of check.paths) {
@@ -413,7 +420,7 @@ export async function runPathProbes(
   const findings: Vulnerability[] = [];
   const sent = await sendPlanned(
     [...plan.values()],
-    PROBE_BUDGET[tier],
+    budget,
     fetchProbe,
     signal,
     (req, response) => {

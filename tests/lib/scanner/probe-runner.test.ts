@@ -136,8 +136,8 @@ afterEach(() => {
 });
 
 describe("runPathProbes: the request budget", () => {
-  it("sends at most 25 pack requests on a quick scan and 200 on a deep one", async () => {
-    const checks = [probe("many", manyPaths(250))];
+  it("sends at most 25 pack requests on a quick scan and 150 on a deep one", async () => {
+    const checks = [probe("many", manyPaths(200))];
     const fake = async (spec: { url: string }) => response(spec.url, 404);
     const quick = await runPathProbes({
       scannedUrl: `${ORIGIN}/`,
@@ -154,10 +154,10 @@ describe("runPathProbes: the request budget", () => {
       fetch: fake,
     });
     everyRequest.push(...quick.requests, ...deep.requests);
-    expect(PROBE_BUDGET).toEqual({ quick: 25, deep: 200 });
+    expect(PROBE_BUDGET).toEqual({ quick: 25, deep: 150 });
     expect(quick.requests).toHaveLength(25);
     expect(quick.stoppedBy).toBe("budget");
-    expect(deep.requests).toHaveLength(200);
+    expect(deep.requests).toHaveLength(150);
     expect(deep.stoppedBy).toBe("budget");
   });
 
@@ -187,6 +187,43 @@ describe("runPathProbes: the request budget", () => {
       `${ORIGIN}/quick`,
       `${ORIGIN}/deep`,
     ]);
+  });
+
+  it("sends the deep probes most severe first, so the budget cuts info and low", async () => {
+    const checks = [
+      probe("info-one", manyPaths(100, "/info"), {
+        scanTier: "deep",
+        severity: "info",
+      }),
+      probe("low-one", ["/low"], { scanTier: "deep", severity: "low" }),
+      probe("critical-one", manyPaths(140, "/critical"), {
+        scanTier: "deep",
+        severity: "critical",
+      }),
+      probe("quick-one", ["/quick"], { severity: "medium" }),
+      probe("high-one", ["/high", "/info0"], {
+        scanTier: "deep",
+        severity: "high",
+      }),
+    ];
+    const deep = await runPathProbes({
+      scannedUrl: `${ORIGIN}/`,
+      tier: "deep",
+      baseline: null,
+      checks,
+      fetch: async (spec) => response(spec.url, 404),
+    });
+    everyRequest.push(...deep.requests);
+    const paths = deep.requests.map((r) => new URL(r.url).pathname);
+    expect(paths).toHaveLength(PROBE_BUDGET.deep);
+    expect(deep.stoppedBy).toBe("budget");
+    // Three in flight, so the order is the plan's: quick, critical, high
+    // (with the info path it shares), and the last free places for low.
+    expect(paths[0]).toBe("/quick");
+    expect(paths.slice(1, 141)).toEqual(manyPaths(140, "/critical"));
+    expect(paths.slice(141, 143)).toEqual(["/high", "/info0"]);
+    expect(paths[143]).toBe("/low");
+    expect(paths.slice(144)).toEqual(manyPaths(7, "/info").slice(1));
   });
 
   it("keeps three requests in flight and no more", async () => {

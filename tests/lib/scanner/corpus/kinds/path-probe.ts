@@ -18,8 +18,9 @@ import {
 /**
  * Path probes over a case's probes.json: today's exposed-file table and every
  * pack's path probes, each judged against the soft-404 baseline the stored
- * answers give, exactly as a crawl's host half runs them (the deep tier, so
- * every probe runs).
+ * answers give, exactly as a crawl's host half runs them: the deep tier, with
+ * no request budget, because the corpus judges what each check concludes and
+ * a real crawl leaves the least severe out when the packs plan more than 150.
  */
 async function runCaseProbes(
   c: ReturnType<typeof casesWith>[number],
@@ -33,6 +34,7 @@ async function runCaseProbes(
     tier: "deep",
     baseline,
     fetch: storedProbeFetch(c),
+    budget: Infinity,
   });
   return {
     fired: recordFirings(c.id, firingsOf([...table, ...packs.findings])),
