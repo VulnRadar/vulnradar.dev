@@ -1,0 +1,217 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-29vq-49wr-vm6x",
+      "modified": "2026-09-10T03:50:33.709103081Z",
+      "published": "2026-02-19T20:32:45Z",
+      "aliases": ["CVE-2026-27199", "PYSEC-2026-2320"],
+      "summary": " Werkzeug safe_join() allows Windows special device names",
+      "details": "Werkzeug's `safe_join` function allows Windows device names as filenames if when preceded by other path segments.\n\nThis was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that `safe_join` accepts paths with multiple segments, such as `example/NUL`.\n\n`send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, bu",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "werkzeug",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/werkzeug"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "3.1.6"
+                }
+              ]
+            }
+          ],
+          "versions": ["0.1", "0.10", "0.10.1", "0.10.2", "0.10.3"]
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/pallets/werkzeug/security/advisories/GHSA-29vq-49wr-vm6x"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27199"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/pallets/werkzeug/commit/f407712fdc60a09c2b3f4fe7db557703e5d9338d"
+        }
+      ],
+      "database_specific": {
+        "severity": "MODERATE",
+        "cwe_ids": ["CWE-67"]
+      }
+    },
+    {
+      "id": "GHSA-2g68-c3qc-8985",
+      "modified": "2026-11-18T00:45:13.752437127Z",
+      "published": "2024-05-06T14:21:27Z",
+      "aliases": ["CVE-2024-34069", "PYSEC-2026-2043"],
+      "summary": "Werkzeug debugger vulnerable to remote execution when interacting with attacker controlled domain",
+      "details": "The debugger in affected versions of Werkzeug can allow an attacker to execute code on a developer's machine under some circumstances. This requires the attacker to get the developer to interact with a domain and subdomain they control, and enter the debugger PIN, but if they are successful it allows access to the debugger even if it is only running on localhost. This also requires the attacker to guess a URL in the developer's application that will trigger the debugger.",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "werkzeug",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/werkzeug"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "3.0.3"
+                }
+              ]
+            }
+          ],
+          "versions": ["0.1", "0.10", "0.10.1", "0.10.2", "0.10.3"]
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/pallets/werkzeug/security/advisories/GHSA-2g68-c3qc-8985"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-34069"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/pallets/werkzeug/commit/3386395b24c7371db11a5b8eaac0c91da5362692"
+        }
+      ],
+      "database_specific": {
+        "severity": "HIGH",
+        "cwe_ids": ["CWE-352"]
+      }
+    },
+    {
+      "id": "PYSEC-2026-2043",
+      "modified": "2026-07-07T17:47:56.449875668Z",
+      "published": "2026-07-07T11:45:41.944642Z",
+      "aliases": ["CVE-2024-34069", "GHSA-2g68-c3qc-8985"],
+      "summary": "Werkzeug debugger vulnerable to remote execution when interacting with attacker controlled domain",
+      "details": "The debugger in affected versions of Werkzeug can allow an attacker to execute code on a developer's machine under some circumstances. This requires the attacker to get the developer to interact with a domain and subdomain they control, and enter the debugger PIN, but if they are successful it allows access to the debugger even if it is only running on localhost. This also requires the attacker to guess a URL in the developer's application that will trigger the debugger.",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+        }
+      ],
+      "affected": [
+        {
+          "package": {
+            "name": "werkzeug",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/werkzeug"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "3.0.3"
+                }
+              ]
+            }
+          ],
+          "versions": ["0.1", "0.10", "0.10.1", "0.10.2", "0.10.3"]
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/pallets/werkzeug/security/advisories/GHSA-2g68-c3qc-8985"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-34069"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/pallets/werkzeug/commit/3386395b24c7371db11a5b8eaac0c91da5362692"
+        }
+      ]
+    },
+    {
+      "id": "PYSEC-2022-203",
+      "modified": "2023-11-08T04:09:13.275498Z",
+      "published": "2022-05-25T01:15:00Z",
+      "aliases": ["CVE-2022-29361"],
+      "details": "** DISPUTED ** Improper parsing of HTTP requests in Pallets Werkzeug v2.1.0 and below allows attackers to perform HTTP Request Smuggling using a crafted HTTP request with multiple requests included inside the body. NOTE: the vendor's position is that this behavior can only occur in unsupported configurations involving development mode and an HTTP server from outside the Werkzeug project.",
+      "affected": [
+        {
+          "package": {
+            "name": "werkzeug",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/werkzeug"
+          },
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/pallets/werkzeug",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "9a3a981d70d2e9ec3344b5192f86fcaf3210cd85"
+                }
+              ]
+            },
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "2.1.1"
+                }
+              ]
+            }
+          ],
+          "versions": ["0.1", "0.10", "0.10.1", "0.10.2", "0.10.3"]
+        }
+      ],
+      "references": [
+        {
+          "type": "FIX",
+          "url": "https://github.com/pallets/werkzeug/commit/9a3a981d70d2e9ec3344b5192f86fcaf3210cd85"
+        },
+        {
+          "type": "REPORT",
+          "url": "https://github.com/pallets/werkzeug/issues/2420"
+        }
+      ]
+    }
+  ]
+}
