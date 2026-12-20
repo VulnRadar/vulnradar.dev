@@ -10,6 +10,7 @@ import { PACKS } from "@/lib/scanner/packs";
 import { buildPageContext } from "@/lib/scanner/page-context";
 import { assertLinear } from "../inventory/_assert-linear";
 import type { ProbeResponse } from "@/lib/scanner/packs/types";
+import type { CheckHit } from "@/lib/scanner/check-types";
 
 /**
  * The auth-surface pack over its own corpus cases, with no network: each check
@@ -428,6 +429,10 @@ describe("auth-surface link edge cases", () => {
         implicit.run(pageOf([`${base}&response_type=${type}`])),
         type,
       ).not.toBeNull();
+    expect(
+      (implicit.run(pageOf([`${base}&response_type=token`])) as CheckHit | null)
+        ?.evidence,
+    ).toContain("1 link on the page starts a sign-in");
     expect(
       implicit.run(pageOf([`${base}&response_type=code%20token`])),
     ).toBeNull();

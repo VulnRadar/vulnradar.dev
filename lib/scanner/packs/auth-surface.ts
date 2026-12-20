@@ -235,6 +235,10 @@ function linkShown(url: URL): string {
   return shortText(`${url.origin}${url.pathname}?${query}`, 200);
 }
 
+/** The verb agreeing with a count that pluralize() wrote. */
+const verb = (n: number, many: string, one = `${many}s`): string =>
+  n === 1 ? one : many;
+
 const where = (l: SignInLink): string => `${l.url.origin}${l.url.pathname}`;
 
 const LINK_NOTE =
@@ -303,7 +307,7 @@ const pathProbes: readonly PathProbeCheck[] = [
       }
       if (found.length === 0) return null;
       return {
-        evidence: `${response.url} is a JWK Set and ${found.length} of its ${pluralize(keys.length, "key")} carry private or secret members: ${found.slice(0, 3).join("; ")}${found.length > 3 ? "; and more" : ""}. The values are not shown.`,
+        evidence: `${response.url} is a JWK Set and ${found.length} of its ${pluralize(keys.length, "key")} ${verb(found.length, "carry", "carries")} private or secret members: ${found.slice(0, 3).join("; ")}${found.length > 3 ? "; and more" : ""}. The values are not shown.`,
         excerpts: found
           .slice(0, 3)
           .map((f) => excerpt("key and members present", f)),
@@ -717,7 +721,7 @@ const pageChecks: readonly PackPageCheck[] = [
       if (hits.length === 0) return null;
       const first = hits[0]!;
       return {
-        evidence: `${pluralize(hits.length, "link")} on the page start a sign-in with response_type=${first.responseTypes.join(" ")} at ${where(first)}.`,
+        evidence: `${pluralize(hits.length, "link")} on the page ${verb(hits.length, "start")} a sign-in with response_type=${first.responseTypes.join(" ")} at ${where(first)}.`,
         excerpts: hits
           .slice(0, 3)
           .map((l) => excerpt("link", linkShown(l.url))),
@@ -768,7 +772,7 @@ const pageChecks: readonly PackPageCheck[] = [
       });
       if (hits.length === 0) return null;
       return {
-        evidence: `${pluralize(hits.length, "link")} on the page start a sign-in with a plain http redirect_uri, for example ${shortText(hits[0]!.target.href, 120)}.`,
+        evidence: `${pluralize(hits.length, "link")} on the page ${verb(hits.length, "start")} a sign-in with a plain http redirect_uri, for example ${shortText(hits[0]!.target.href, 120)}.`,
         excerpts: hits
           .slice(0, 3)
           .map((h) => excerpt("link", linkShown(h.link.url))),
@@ -819,7 +823,7 @@ const pageChecks: readonly PackPageCheck[] = [
       );
       if (hits.length === 0) return null;
       return {
-        evidence: `${pluralize(hits.length, "link")} on the page start a sign-in with code_challenge_method=plain at ${where(hits[0]!)}.`,
+        evidence: `${pluralize(hits.length, "link")} on the page ${verb(hits.length, "start")} a sign-in with code_challenge_method=plain at ${where(hits[0]!)}.`,
         excerpts: hits
           .slice(0, 3)
           .map((l) => excerpt("link", linkShown(l.url))),
@@ -872,7 +876,7 @@ const pageChecks: readonly PackPageCheck[] = [
       });
       if (hits.length === 0) return null;
       return {
-        evidence: `${pluralize(hits.length, "sign-in link")} on the page carry a client_secret parameter, for example to ${where(hits[0]!)}. The value is not shown.`,
+        evidence: `${pluralize(hits.length, "sign-in link")} on the page ${verb(hits.length, "carry", "carries")} a client_secret parameter, for example to ${where(hits[0]!)}. The value is not shown.`,
         excerpts: hits
           .slice(0, 3)
           .map((l) => excerpt("link", linkShown(l.url))),
