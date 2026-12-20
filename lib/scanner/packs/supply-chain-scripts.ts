@@ -183,7 +183,7 @@ const pageChecks: PackPageCheck[] = [
     description:
       "A script tag loads JavaScript from polyfill.io or one of its subdomains. In 2024 the domain changed hands and its scripts began redirecting visitors to malicious sites.",
     riskImpact:
-      "The script runs with the full trust of the page, so whoever answers for polyfill.io can read what visitors type, steal session data that script can reach, or send visitors elsewhere. Sansec found it redirecting mobile visitors to a betting site, and the code was written to avoid showing itself to admins and to scanners.",
+      "The script runs with the full trust of the page, so whoever answers for polyfill.io can read what visitors type, steal session data that script can reach, or send visitors elsewhere. Sansec found it redirecting mobile visitors to a betting site, and the code was written not to run for admin users.",
     explanation:
       "The scanner read the script tag's host and it is polyfill.io. The finding rests on that host alone: it does not fetch the script, because the service answers differently by browser and by visitor, and a clean answer to a scanner proves nothing. The domain is publicly documented as taken over, so the severity is high wherever it appears. The bundle's replacement, served by Cloudflare and Fastly under their own names, is a different host and does not fire this check.",
     fixSteps: [
@@ -433,7 +433,7 @@ const pageChecks: PackPageCheck[] = [
     description:
       "An import map sends a module specifier to raw.githubusercontent.com or gist.githubusercontent.com at a branch, tag or the latest revision instead of a commit.",
     riskImpact:
-      "Whatever the branch points at when the visitor loads the page is what runs. Anyone who can push to that repository, or who takes over the account after a rename, changes the code of every page that maps to it, and GitHub's raw host is served as plain text with no integrity of its own.",
+      "Whatever the branch points at when the visitor loads the page is what runs. Anyone who can push to that repository, or who takes over the account after a rename, changes the code of every page that maps to it, and GitHub makes no promise that a branch keeps its contents.",
     explanation:
       "The older GitHub raw check reads script tags only. A module named in an import map is fetched without any script tag, so it was never covered. The scanner parses the map as JSON and reads its mapped values, so a string that only mentions the URL in a comment or in a key does not match. A URL with a 40 or 64 character commit id in the right place, or one listed in the map's integrity table, is pinned and ignored.",
     fixSteps: [
