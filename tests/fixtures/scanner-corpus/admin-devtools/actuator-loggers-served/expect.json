@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Spring Boot's logger report with one logger at DEBUG.",
-  "mustFire": [
-    "actuator-loggers-readable"
-  ],
+  "mustFire": ["actuator-loggers-readable"],
   "mustNotFire": []
 }

@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A tutorial page at the same path quotes the env JSON in a code block. It is HTML, so nothing is served from the actuator.",
   "mustFire": [],
-  "mustNotFire": [
-    "actuator-env-readable"
-  ]
+  "mustNotFire": ["actuator-env-readable"]
 }

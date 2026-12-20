@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A trace from a build with no symbols: frames end at the closing bracket, no file or line.",
   "mustFire": [],
-  "mustNotFire": [
-    "dotnet-stack-trace-source-lines"
-  ]
+  "mustNotFire": ["dotnet-stack-trace-source-lines"]
 }

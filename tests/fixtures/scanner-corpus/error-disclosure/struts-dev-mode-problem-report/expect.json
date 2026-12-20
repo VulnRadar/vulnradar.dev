@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Struts 2 with struts.devMode=true and a URL no action maps.",
-  "mustFire": [
-    "struts-problem-report"
-  ],
+  "mustFire": ["struts-problem-report"],
   "mustNotFire": []
 }

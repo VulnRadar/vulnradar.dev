@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A wildcard Silverlight policy granting the whole site.",
-  "mustFire": [
-    "permissive-clientaccesspolicy"
-  ],
+  "mustFire": ["permissive-clientaccesspolicy"],
   "mustNotFire": []
 }

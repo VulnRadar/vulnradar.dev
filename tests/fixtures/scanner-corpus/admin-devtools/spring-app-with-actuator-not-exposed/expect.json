@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A Spring Boot app whose actuator is not on the web port: the path answers its standard 404 JSON.",
   "mustFire": [],
-  "mustNotFire": [
-    "actuator-mappings-readable"
-  ]
+  "mustNotFire": ["actuator-mappings-readable"]
 }

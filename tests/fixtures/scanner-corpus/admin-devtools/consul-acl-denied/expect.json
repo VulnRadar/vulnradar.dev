@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A Consul agent with ACLs in default-deny answers 403 permission denied.",
   "mustFire": [],
-  "mustNotFire": [
-    "consul-agent-self-open"
-  ]
+  "mustNotFire": ["consul-agent-self-open"]
 }

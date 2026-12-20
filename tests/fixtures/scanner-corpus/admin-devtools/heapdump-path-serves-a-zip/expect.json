@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A site that serves a downloadable archive at /heapdump, and a docs page about the HPROF header at the other path. Neither starts with the header.",
   "mustFire": [],
-  "mustNotFire": [
-    "actuator-heapdump-readable"
-  ]
+  "mustNotFire": ["actuator-heapdump-readable"]
 }

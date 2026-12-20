@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "The Jenkins root API document with a job list and useSecurity false.",
-  "mustFire": [
-    "jenkins-api-anonymous-read"
-  ],
+  "mustFire": ["jenkins-api-anonymous-read"],
   "mustNotFire": []
 }

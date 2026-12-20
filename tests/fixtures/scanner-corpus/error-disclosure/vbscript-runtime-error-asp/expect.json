@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "IIS sending a script error to the browser.",
-  "mustFire": [
-    "classic-asp-script-error"
-  ],
+  "mustFire": ["classic-asp-script-error"],
   "mustNotFire": []
 }

@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Airflow with its session auth backend answers 401 with its problem document.",
   "mustFire": [],
-  "mustNotFire": [
-    "airflow-api-unauthenticated"
-  ]
+  "mustNotFire": ["airflow-api-unauthenticated"]
 }

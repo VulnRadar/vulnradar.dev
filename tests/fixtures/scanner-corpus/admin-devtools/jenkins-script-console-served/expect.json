@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "The Groovy script console page served to an anonymous visitor.",
-  "mustFire": [
-    "jenkins-script-console-open"
-  ],
+  "mustFire": ["jenkins-script-console-open"],
   "mustNotFire": []
 }

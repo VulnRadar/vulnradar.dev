@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "CodeIgniter 3 in the development environment.",
-  "mustFire": [
-    "codeigniter-php-error-block"
-  ],
+  "mustFire": ["codeigniter-php-error-block"],
   "mustNotFire": []
 }

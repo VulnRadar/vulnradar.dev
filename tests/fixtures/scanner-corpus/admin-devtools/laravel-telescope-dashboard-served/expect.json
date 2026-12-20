@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Telescope's dashboard page with its script configuration and root element.",
-  "mustFire": [
-    "laravel-telescope-dashboard-open"
-  ],
+  "mustFire": ["laravel-telescope-dashboard-open"],
   "mustNotFire": []
 }

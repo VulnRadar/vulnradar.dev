@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A site's own health check at the same path answers a different JSON document.",
   "mustFire": [],
-  "mustNotFire": [
-    "laravel-ignition-health-check-open"
-  ]
+  "mustNotFire": ["laravel-ignition-health-check-open"]
 }

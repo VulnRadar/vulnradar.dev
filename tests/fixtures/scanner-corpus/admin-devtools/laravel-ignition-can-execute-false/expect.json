@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Debug mode is on but the report says commands cannot be executed (medium).",
-  "mustFire": [
-    "laravel-ignition-health-check-open"
-  ],
+  "mustFire": ["laravel-ignition-health-check-open"],
   "mustNotFire": []
 }

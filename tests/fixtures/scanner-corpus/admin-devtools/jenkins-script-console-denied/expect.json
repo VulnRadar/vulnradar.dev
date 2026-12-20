@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A hardened Jenkins answers 403 with its access denied page, and the context path variant is not there.",
   "mustFire": [],
-  "mustNotFire": [
-    "jenkins-script-console-open"
-  ]
+  "mustNotFire": ["jenkins-script-console-open"]
 }

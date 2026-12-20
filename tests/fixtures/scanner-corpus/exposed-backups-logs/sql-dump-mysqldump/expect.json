@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A mysqldump file at /dump.sql with a header, a table and rows (fake addresses).",
-  "mustFire": [
-    "exposed-sql-dump"
-  ],
+  "mustFire": ["exposed-sql-dump"],
   "mustNotFire": []
 }

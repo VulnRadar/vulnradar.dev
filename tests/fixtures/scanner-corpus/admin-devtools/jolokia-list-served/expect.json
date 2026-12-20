@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Jolokia's list operation answered over HTTP with the MBean registry.",
-  "mustFire": [
-    "jolokia-list-readable"
-  ],
+  "mustFire": ["jolokia-list-readable"],
   "mustNotFire": []
 }

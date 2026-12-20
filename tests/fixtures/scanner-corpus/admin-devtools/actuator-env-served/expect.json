@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Spring Boot 3 answers /actuator/env with its environment and no login.",
-  "mustFire": [
-    "actuator-env-readable"
-  ],
+  "mustFire": ["actuator-env-readable"],
   "mustNotFire": []
 }

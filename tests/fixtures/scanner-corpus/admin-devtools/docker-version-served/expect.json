@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "The Docker Engine version document on the site's origin.",
-  "mustFire": [
-    "docker-engine-api-exposed"
-  ],
+  "mustFire": ["docker-engine-api-exposed"],
   "mustNotFire": []
 }

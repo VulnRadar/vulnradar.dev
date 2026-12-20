@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A documentation page that prints the stub_status output in a pre block, and a second path that holds only the first two lines as text.",
   "mustFire": [],
-  "mustNotFire": [
-    "nginx-stub-status-exposed"
-  ]
+  "mustNotFire": ["nginx-stub-status-exposed"]
 }

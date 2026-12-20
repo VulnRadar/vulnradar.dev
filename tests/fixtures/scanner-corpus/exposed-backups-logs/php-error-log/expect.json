@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "PHP's own log format at /error_log, with server paths.",
-  "mustFire": [
-    "exposed-php-error-log"
-  ],
+  "mustFire": ["exposed-php-error-log"],
   "mustNotFire": []
 }

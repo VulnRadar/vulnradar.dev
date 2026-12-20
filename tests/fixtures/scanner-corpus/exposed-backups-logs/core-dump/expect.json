@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "An ELF header of type ET_CORE at /core.",
-  "mustFire": [
-    "exposed-core-dump"
-  ],
+  "mustFire": ["exposed-core-dump"],
   "mustNotFire": []
 }

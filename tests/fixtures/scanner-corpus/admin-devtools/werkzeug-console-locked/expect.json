@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "The Werkzeug debugger console, locked behind its PIN. The secret in the script is a made-up value.",
-  "mustFire": [
-    "werkzeug-console-reachable"
-  ],
+  "mustFire": ["werkzeug-console-reachable"],
   "mustNotFire": []
 }

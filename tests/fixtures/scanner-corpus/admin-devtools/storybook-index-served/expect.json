@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A Storybook 7 index with two entries.",
-  "mustFire": [
-    "storybook-index-public"
-  ],
+  "mustFire": ["storybook-index-public"],
   "mustNotFire": []
 }

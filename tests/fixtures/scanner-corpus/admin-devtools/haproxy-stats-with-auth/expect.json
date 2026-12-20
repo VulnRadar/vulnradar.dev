@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A HAProxy stats listener with stats auth answers 401.",
   "mustFire": [],
-  "mustNotFire": [
-    "haproxy-stats-page-exposed"
-  ]
+  "mustNotFire": ["haproxy-stats-page-exposed"]
 }

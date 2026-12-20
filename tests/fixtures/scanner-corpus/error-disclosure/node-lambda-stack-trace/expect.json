@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "A Lambda function that returns its error's stack.",
-  "mustFire": [
-    "stack-frame-container-path"
-  ],
+  "mustFire": ["stack-frame-container-path"],
   "mustNotFire": []
 }

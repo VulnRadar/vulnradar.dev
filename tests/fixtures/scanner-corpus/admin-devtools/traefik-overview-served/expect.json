@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Traefik's overview document with its providers list.",
-  "mustFire": [
-    "traefik-api-open"
-  ],
+  "mustFire": ["traefik-api-open"],
   "mustNotFire": []
 }

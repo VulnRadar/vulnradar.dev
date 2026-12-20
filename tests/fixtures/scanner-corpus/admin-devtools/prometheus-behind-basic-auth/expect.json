@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Prometheus behind a proxy with basic auth answers 401.",
   "mustFire": [],
-  "mustNotFire": [
-    "prometheus-targets-api-open"
-  ]
+  "mustNotFire": ["prometheus-targets-api-open"]
 }

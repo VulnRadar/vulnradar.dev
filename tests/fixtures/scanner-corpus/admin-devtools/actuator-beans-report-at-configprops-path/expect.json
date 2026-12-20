@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "The /actuator/beans document has the same contexts and beans nesting but lists beans, not prefixes with properties.",
   "mustFire": [],
-  "mustNotFire": [
-    "actuator-configprops-readable"
-  ]
+  "mustNotFire": ["actuator-configprops-readable"]
 }

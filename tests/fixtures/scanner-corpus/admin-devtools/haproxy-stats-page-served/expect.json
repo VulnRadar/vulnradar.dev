@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "HAProxy's statistics report.",
-  "mustFire": [
-    "haproxy-stats-page-exposed"
-  ],
+  "mustFire": ["haproxy-stats-page-exposed"],
   "mustNotFire": []
 }

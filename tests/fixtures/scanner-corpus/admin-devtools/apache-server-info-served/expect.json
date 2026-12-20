@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Apache's mod_info page with its version and module rows.",
-  "mustFire": [
-    "apache-server-info-exposed"
-  ],
+  "mustFire": ["apache-server-info-exposed"],
   "mustNotFire": []
 }

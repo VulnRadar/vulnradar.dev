@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Solr's core admin status with one core and its instance directory.",
-  "mustFire": [
-    "solr-admin-api-open"
-  ],
+  "mustFire": ["solr-admin-api-open"],
   "mustNotFire": []
 }

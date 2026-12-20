@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "Ignition's health check reports that commands can be executed (the severity is raised to critical).",
-  "mustFire": [
-    "laravel-ignition-health-check-open"
-  ],
+  "mustFire": ["laravel-ignition-health-check-open"],
   "mustNotFire": []
 }

@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "A trace with no call frames, only {main}: nothing for this check to read.",
   "mustFire": [],
-  "mustNotFire": [
-    "php-exception-trace-with-frames"
-  ]
+  "mustNotFire": ["php-exception-trace-with-frames"]
 }

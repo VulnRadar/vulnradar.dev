@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "The development properties page with the Rails and Ruby versions.",
-  "mustFire": [
-    "rails-info-pages-exposed"
-  ],
+  "mustFire": ["rails-info-pages-exposed"],
   "mustNotFire": []
 }

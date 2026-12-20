@@ -1,8 +1,6 @@
 {
   "kind": "true-positive",
   "note": "The header of a pg_dump -Fc archive at /backup.dump.",
-  "mustFire": [
-    "exposed-postgres-custom-dump"
-  ],
+  "mustFire": ["exposed-postgres-custom-dump"],
   "mustNotFire": []
 }

@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Jolokia protected by basic auth answers 401 with a challenge on both paths.",
   "mustFire": [],
-  "mustNotFire": [
-    "jolokia-list-readable"
-  ]
+  "mustNotFire": ["jolokia-list-readable"]
 }

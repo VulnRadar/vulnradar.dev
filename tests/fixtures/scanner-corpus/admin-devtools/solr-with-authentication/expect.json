@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "Solr with its authentication plugin answers 401.",
   "mustFire": [],
-  "mustNotFire": [
-    "solr-admin-api-open"
-  ]
+  "mustNotFire": ["solr-admin-api-open"]
 }
