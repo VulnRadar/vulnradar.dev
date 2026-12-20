@@ -505,7 +505,7 @@ async function probeRouteTypes(base, report) {
   // on the path alone, so made-up tokens still get them.
   {
     const badge = await request(base, {
-      path: "/api/v3/badge/not-a-real-token",
+      path: "/api/badge/not-a-real-token",
     });
     const corp = headerValues(badge, "cross-origin-resource-policy");
     report(

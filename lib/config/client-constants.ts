@@ -109,7 +109,7 @@ import {
   CONFIG_FEATURE_PDF_REPORTS,
   CONFIG_FEATURE_EMAIL_NOTIFICATIONS,
 } from "./config-values";
-import { FROZEN } from "../api/frozen-paths";
+import { FROZEN, V3_ADDRESSES } from "../api/frozen-paths";
 
 // STAFF / ADMIN ROLES
 
@@ -213,7 +213,8 @@ export const ROLE_BADGE_STYLES: Record<string, string> = {
 //   pub()      a public operation at the advertised version, /api/v4 once
 //              v4 is live;
 //   int()      the web app's own routes under /api/internal, no contract;
-//   FROZEN     URLs held outside this repository, which never move.
+//   FROZEN     URLs held outside this repository, which never move and
+//              carry no API version.
 
 export const API_VERSION = CONFIG_API_VERSION;
 
@@ -461,8 +462,8 @@ export const API = {
   ADMIN_NOTIFICATION: (id: number | string) =>
     int(`/admin/notifications/${segment(id)}`),
   /** The embed base: badge URLs are pasted into READMEs and sites we cannot
-   *  edit, so it is FROZEN. BADGE_SCANS and BADGE_SITE are session routes and
-   *  follow API_VERSION. */
+   *  edit, so it is FROZEN. BADGE_SCANS and BADGE_SITE are session routes
+   *  under /api/internal. */
   BADGE: FROZEN.BADGE,
   /** The embeddable image of one badge token. */
   BADGE_IMAGE: (token: string) => `${FROZEN.BADGE}/${segment(token)}`,
@@ -568,8 +569,8 @@ export const API = {
    *  clients and the docs explorer). */
   OPENAPI: pub("/openapi.json"),
   /** The v3 document, frozen at 4.0.0 and kept at its URL for bookmarks and
-   *  generated clients. */
-  OPENAPI_V3: FROZEN.OPENAPI_V3,
+   *  generated clients until API v3 retires. */
+  OPENAPI_V3: V3_ADDRESSES.OPENAPI,
   /** Public, unauthenticated: the latest public scan of a host, if any (app/host/[hostname]/page.tsx). */
   HOST: (hostname: string) => int(`/host/${segment(hostname)}`),
   /** Up to the last 30 completed scans' risk scores for a host, oldest first (components/host/danger-score-trend.tsx). Public and unauthenticated by default, where only public scans count; `"mine"` is the signed-in owner's own scans of the host, private ones included. */

@@ -570,7 +570,7 @@ describe("createUser", () => {
 describe("createOAuthUser", () => {
   /**
    * A social sign-up (Google/GitHub/Discord via
-   * app/api/v3/auth/oauth/[provider]/callback) must mark the account's
+   * app/api/auth/oauth/[provider]/callback) must mark the account's
    * email verified at creation -- the provider already proved control of
    * the address, so the user should never be asked to verify it again.
    * These tests pin that invariant onto the actual INSERT SQL (not a

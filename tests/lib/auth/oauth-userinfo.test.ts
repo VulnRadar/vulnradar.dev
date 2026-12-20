@@ -14,7 +14,7 @@ import {
 
 /**
  * Unit tests for the OAuth token exchange + userinfo normalization used by
- * app/api/v3/auth/oauth/[provider]/callback/route.ts. Mocked at the network
+ * app/api/auth/oauth/[provider]/callback/route.ts. Mocked at the network
  * boundary only (global fetch) -- every provider's quirks (GitHub's
  * 200-with-error-field token response, GitHub's separate /user/emails call,
  * Discord's verified flag) are exercised for real.

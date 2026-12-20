@@ -105,7 +105,7 @@ describe("the billing code does not assert shapes over Stripe's types", () => {
   const FILES = [
     "app/api/internal/billing/route.ts",
     "app/api/internal/billing/verify/route.ts",
-    "app/api/v3/webhooks/stripe/route.ts",
+    "app/api/webhooks/stripe/route.ts",
   ];
 
   it("no `as unknown as` reaches into a Stripe object", () => {

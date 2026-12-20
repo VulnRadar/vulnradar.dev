@@ -1,6 +1,6 @@
 /**
  * Tables the app's core request paths (auth, scanning, API keys, billing)
- * cannot function without. Used by /api/v3/health to catch the case the
+ * cannot function without. Used by /api/health/ready to catch the case the
  * boot-time schema (lib/database/schema) is built to survive: a step whose
  * onError is "warn" (a transient DB hiccup mid-sequence, a permissions issue)
  * only ever console.errors and continues, so schema_version can say "ready"
@@ -14,7 +14,7 @@
  *
  * That "representative" argument was doing too much work: the list omitted
  * `sessions`, which lib/auth/auth.ts reads on every authenticated request, so
- * /api/v3/health could report schema_ok with no missing tables while login,
+ * /api/health/ready could report schema_ok with no missing tables while login,
  * logout and every dashboard route 500ed. The seven names added below are the
  * rest of that class: without them auth, rate limiting, signup or billing
  * idempotency is broken, and each is created inside a `.catch()` that only

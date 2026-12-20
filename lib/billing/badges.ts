@@ -2,7 +2,7 @@ import pool from "@/lib/database/db";
 
 /**
  * Grants/revokes the "premium" badge. Shared by the Stripe webhook
- * (app/api/v3/webhooks/stripe/route.ts) and the direct post-payment
+ * (app/api/webhooks/stripe/route.ts) and the direct post-payment
  * confirmation action (app/actions/stripe.ts) so both paths that can
  * legitimately change a user's paid status use the exact same badge logic.
  */

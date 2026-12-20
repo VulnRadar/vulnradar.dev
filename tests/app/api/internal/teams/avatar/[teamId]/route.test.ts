@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 /**
  * Route-level tests for GET /api/v3/teams/avatar/[teamId].
  *
- * Shaped after tests/app/api/v3/avatar/[userId]/route.test.ts, because the
+ * Shaped after tests/app/api/avatar/[userId]/route.test.ts, because the
  * storage mechanism is deliberately the same one: bytes in Postgres, read back
  * through lib/uploads/team-avatar-storage.ts. The pool is mocked at the
  * database boundary with a small in-memory store, which also covers the

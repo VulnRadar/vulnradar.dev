@@ -264,7 +264,7 @@ Tests: `tests/lib/auth/password-reset-token.test.ts`,
 `tests/app/api/internal/auth/reset-password/route.test.ts`,
 `tests/lib/auth/oauth-state.test.ts`, `tests/lib/auth/discord-state.test.ts`,
 `tests/lib/auth/staff-oidc.test.ts`,
-`tests/app/api/v3/auth/oauth/[provider]/callback/route.test.ts`,
+`tests/app/api/auth/oauth/[provider]/callback/route.test.ts`,
 `tests/integration/staff-sso-verified.test.ts`,
 `tests/integration/staff-invite-verified.test.ts`,
 `tests/integration/email-verification-binding.test.ts`.
@@ -314,11 +314,11 @@ routes against a real PostgreSQL as a stranger and as a teammate;
 Who: an anonymous visitor holding or guessing a token.
 Mitigation: 256-bit random tokens
 (`app/api/internal/history/[id]/share/route.ts`), lookups by hash
-(`app/api/internal/shared/[token]/route.ts`, `app/api/v3/badge/[token]/route.ts`),
+(`app/api/internal/shared/[token]/route.ts`, `app/api/badge/[token]/route.ts`),
 expiry and revoke, noindex on shared pages, and a site badge that follows the
 owner's newest publishable scan, never a later private or authenticated one.
 Tests: `tests/app/api/internal/shared/[token]/route.test.ts`,
-`tests/app/api/v3/badge/[token]/route.test.ts`,
+`tests/app/api/badge/[token]/route.test.ts`,
 `tests/integration/share-expiry.test.ts`,
 `tests/integration/badge-fallback.test.ts`.
 
@@ -365,11 +365,11 @@ has a second factor.
 
 Who: an anonymous caller of the webhook; a user racing two requests.
 Mitigation: the Stripe signature check and an event-id idempotency table
-(`app/api/v3/webhooks/stripe/route.ts`, `lib/billing/stripe-webhook-events.ts`),
+(`app/api/webhooks/stripe/route.ts`, `lib/billing/stripe-webhook-events.ts`),
 the plan taken from the billed price, and credits reserved and ledgered in one
 statement (`lib/billing/token-reservation.ts`,
 `lib/billing/subscription-writes.ts`).
-Tests: `tests/app/api/v3/webhooks/stripe/route.test.ts`,
+Tests: `tests/app/api/webhooks/stripe/route.test.ts`,
 `tests/lib/billing/stripe-webhook-events.test.ts`,
 `tests/integration/stripe-events.test.ts`,
 `tests/integration/credit-ledger.test.ts`,
@@ -465,7 +465,7 @@ tickets (`lib/auth/turnstile.ts`); a body cap counted as the bytes arrive,
 chunked uploads included (`lib/server/http-front.mjs`), and a declared
 Content-Length checked before routing (`middleware.ts`); unsubscribe tokens
 shape-checked and unable to switch off security mail
-(`app/api/v3/account/unsubscribe/route.ts`).
+(`app/api/account/unsubscribe/route.ts`).
 Tests: `tests/lib/rate-limiting/rate-limit.test.ts`,
 `tests/lib/api/request-utils.test.ts`,
 `tests/lib/server/http-front-body-cap.test.ts`,
@@ -473,7 +473,7 @@ Tests: `tests/lib/rate-limiting/rate-limit.test.ts`,
 `tests/app/api/v4/demo-scan/route.test.ts`,
 `tests/app/api/internal/auth/signup/route.test.ts`,
 `tests/app/api/internal/contact/route.test.ts`,
-`tests/app/api/v3/account/unsubscribe/route.test.ts`,
+`tests/app/api/account/unsubscribe/route.test.ts`,
 `tests/integration/rate-limit-buckets.test.ts`.
 
 #### T20. A self-hosted deployment is misconfigured
@@ -503,7 +503,7 @@ name or a subject.
 Mitigation: every query passes request values as `$n` parameters through the
 one pool (`lib/database/db.ts`). Where SQL text is built at all, it is built
 from fixed sets: a column named by a request is checked against a whitelist
-first (`app/api/v3/account/unsubscribe/route.ts`, `lib/admin/users-query.ts`).
+first (`app/api/account/unsubscribe/route.ts`, `lib/admin/users-query.ts`).
 Mail subjects and reply-to addresses are handed to the mail library as
 fields, which folds a line break into the value (`lib/email/email.ts`), and a
 name with control characters, a link or an address is never printed in mail
@@ -513,7 +513,7 @@ dots and hyphens of the scanned host
 (`app/api/v4/history/[id]/report/route.ts`).
 Tests: `tests/security/threat-model/sql-interpolation.test.ts`, which fails
 when SQL text splices in a value outside the reviewed list of builders;
-`tests/app/api/v3/account/unsubscribe/route.test.ts`,
+`tests/app/api/account/unsubscribe/route.test.ts`,
 `tests/lib/admin/users-query.test.ts`,
 `tests/security/threat-model/mail-header-injection.test.ts`,
 `tests/lib/email/safe-name.test.ts`, `tests/middleware.test.ts`,
@@ -529,12 +529,12 @@ post-verification cookie goes back through it on the way out
 (`components/auth/redirect-target.ts`); OAuth sign-in signs only a checked
 path into its state and the callback checks it again
 (`app/api/internal/auth/oauth/[provider]/route.ts`,
-`app/api/v3/auth/oauth/[provider]/callback/route.ts`).
+`app/api/auth/oauth/[provider]/callback/route.ts`).
 Tests: `tests/lib/auth/safe-redirect.test.ts`,
 `tests/security/threat-model/open-redirect.test.ts`, which also fails when a
 redirect source skips the gate;
 `tests/app/api/internal/auth/oauth/[provider]/route.test.ts`,
-`tests/app/api/v3/auth/oauth/[provider]/callback/route.test.ts`.
+`tests/app/api/auth/oauth/[provider]/callback/route.test.ts`.
 
 ### Accepted risks
 

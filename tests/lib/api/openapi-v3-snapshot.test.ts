@@ -49,9 +49,12 @@ describe("servedOpenApiV3", () => {
     ]);
   });
 
-  it("marks every operation deprecated except the two permanent URLs", () => {
+  it("marks every operation deprecated except finding-types, and says where health moved", () => {
     for (const [path, method, op] of operations(served)) {
-      if (path === "/finding-types" || path === "/health") {
+      if (path === "/health") {
+        expect(op.description).toMatch(/^Moved to \/api\/health\/ready, /);
+      }
+      if (path === "/finding-types") {
         expect(op.deprecated, `${method} ${path}`).toBeUndefined();
         expect(op.description).toMatch(new RegExp(`^${PERMANENT_URL_NOTICE}`));
       } else {
@@ -70,7 +73,7 @@ describe("servedOpenApiV3", () => {
       "2027-07-04T00:00:00Z",
     ) as any;
     for (const [path, , op] of operations(dated)) {
-      if (path === "/finding-types" || path === "/health") {
+      if (path === "/finding-types") {
         expect(op["x-sunset"]).toBeUndefined();
       } else {
         expect(op["x-sunset"]).toBe("2027-07-04T00:00:00.000Z");

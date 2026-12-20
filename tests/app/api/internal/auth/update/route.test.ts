@@ -1130,7 +1130,7 @@ describe("PATCH /api/v3/auth/update", () => {
       // ...and avatar_url is set to the same-origin serving path.
       expect(avatarUpdateCalls).toHaveLength(1);
       const [storedValue, userId] = avatarUpdateCalls[0];
-      expect(storedValue).toMatch(/^\/api\/v3\/avatar\/7\?v=\d+$/);
+      expect(storedValue).toMatch(/^\/api\/avatar\/7\?v=\d+$/);
       expect(userId).toBe(7);
     });
 
@@ -1149,7 +1149,7 @@ describe("PATCH /api/v3/auth/update", () => {
         expect(res.status).toBe(200);
         expect(avatarStoreCalls).toHaveLength(1);
         const [storedValue] = avatarUpdateCalls[0];
-        expect(storedValue).toMatch(/^\/api\/v3\/avatar\/7\?v=\d+$/);
+        expect(storedValue).toMatch(/^\/api\/avatar\/7\?v=\d+$/);
         // The raw data URL is never what gets stored in the column now.
         expect(storedValue).not.toBe(pngDataUrl);
       } finally {

@@ -124,7 +124,9 @@ function loadRegistry() {
 
 /** Each pre-4.0 v3 route file with the space it belongs in. */
 export function classify(registry, rows) {
-  const permalinks = new Set(registry.PERMALINKS.map((l) => l.template));
+  // The v3 spellings of the permalinks: the first move left them in place,
+  // and the permalinks themselves have no version in their path since.
+  const permalinks = new Set(registry.V3_PERMALINKS.map((l) => l.template));
   const v4 = new Set(registry.V4_ROUTES.map((r) => r.template));
   return rows
     .filter((row) => row.template.startsWith("/api/v3/"))

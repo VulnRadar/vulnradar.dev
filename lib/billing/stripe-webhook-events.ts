@@ -10,7 +10,7 @@
  * `charge.dispute.created`, and one-time credits were neither backfilled nor
  * clawed back on a refund.
  *
- * Keep it in sync with the switch in app/api/v3/webhooks/stripe/route.ts: an
+ * Keep it in sync with the switch in app/api/webhooks/stripe/route.ts: an
  * event the handler reads but that is not registered here never arrives.
  *
  * `ensureStripeWebhook` compares this list with an existing endpoint and

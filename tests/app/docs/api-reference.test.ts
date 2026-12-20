@@ -81,7 +81,7 @@ describe("the cards are the v4 document", () => {
 
   it("shows the permanent URLs at their own address, not under /api/v4", () => {
     const paths = Object.fromEntries(CARDS.map((c) => [c.operationId, c.path]));
-    expect(paths["health.ready"]).toBe("/api/v3/health");
+    expect(paths["health.ready"]).toBe("/api/health/ready");
     expect(paths["apiHealth.get"]).toBe("/api/health");
     expect(paths["scan.create"]).toBe("/scan");
   });

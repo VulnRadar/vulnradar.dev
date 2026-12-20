@@ -130,9 +130,9 @@ const { signOAuthState, OAUTH_NONCE_COOKIE } =
 const { POST: forgotPassword } =
   await import("@/app/api/internal/auth/forgot-password/route");
 const { GET: oauthCallback } =
-  await import("@/app/api/v3/auth/oauth/[provider]/callback/route");
+  await import("@/app/api/auth/oauth/[provider]/callback/route");
 const { GET: staffOidcCallback } =
-  await import("@/app/api/v3/auth/staff-oidc/callback/route");
+  await import("@/app/api/auth/staff-oidc/callback/route");
 const { POST: acceptStaffInvite } =
   await import("@/app/api/internal/auth/staff-invite/[token]/route");
 const { POST: sendTeamInvite } =

@@ -3,7 +3,7 @@
  * feature limits and premium badge -- the single canonical answer to "is
  * this subscription currently paying," used identically by the checkout
  * action (app/actions/stripe.ts) and the webhook handler
- * (app/api/v3/webhooks/stripe/route.ts) so the two can never drift into
+ * (app/api/webhooks/stripe/route.ts) so the two can never drift into
  * disagreeing about it again.
  *
  * "past_due" is included deliberately: it means a renewal payment failed

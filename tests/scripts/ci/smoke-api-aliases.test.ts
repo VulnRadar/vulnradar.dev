@@ -51,7 +51,7 @@ const V3_DOC = {
     "/scan": { post: { deprecated: true } },
     "/history": { get: { deprecated: true }, parameters: [] },
     "/finding-types": { get: {} },
-    "/health": { get: {} },
+    "/health": { get: { deprecated: true } },
   },
 };
 
@@ -59,7 +59,12 @@ const CHALLENGE = { "www-authenticate": 'Bearer realm="VulnRadar"' };
 
 /** How 4.0.0 answers each probe. */
 function good(spec: Spec): Res {
-  const key = `${spec.method ?? "GET"} ${spec.path}`;
+  // The moved permalinks answer the same at the new address as at the v3 one.
+  const path = spec.path.replace(
+    /^\/api\/(webhooks|account\/unsubscribe|auth\/oauth)\//,
+    "/api/v3/$1/",
+  );
+  const key = `${spec.method ?? "GET"} ${path}`;
   switch (key) {
     case "GET /api/v3/openapi.json":
       return res(200, V3_DOC);
@@ -117,9 +122,14 @@ describe("the alias smoke test", () => {
 
   it("sends the health probe over plain HTTP and everything else as TLS", () => {
     const cases = smokeCases(BASE);
-    const health = cases.find((c) => c.spec.path === "/api/v3/health")!;
-    expect(health.spec.headers).toEqual({ "X-Forwarded-Proto": undefined });
-    for (const c of cases.filter((x) => x !== health)) {
+    const health = cases.filter((c) =>
+      ["/api/health/ready", "/api/v3/health"].includes(c.spec.path),
+    );
+    expect(health).toHaveLength(2);
+    for (const c of health) {
+      expect(c.spec.headers).toEqual({ "X-Forwarded-Proto": undefined });
+    }
+    for (const c of cases.filter((x) => !health.includes(x))) {
       expect(Object.hasOwn(c.spec.headers ?? {}, "X-Forwarded-Proto")).toBe(
         false,
       );
@@ -262,12 +272,16 @@ describe("the alias smoke test", () => {
 });
 
 describe("the checks on their own", () => {
-  it("wants the two permanent v3 operations left undeprecated", () => {
+  it("wants finding-types left undeprecated and health deprecated with the rest", () => {
     const doc = {
-      paths: { "/health": { get: { deprecated: true } } },
+      paths: {
+        "/finding-types": { get: { deprecated: true } },
+        "/health": { get: {} },
+      },
     };
     expect(v3DocumentProblems(res(200, doc))).toEqual([
-      "GET /health is marked deprecated",
+      "GET /finding-types is marked deprecated",
+      "GET /health is not deprecated",
     ]);
     expect(v3DocumentProblems(res(200, { paths: {} }))).toEqual([
       "the v3 document has no operations",

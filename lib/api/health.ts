@@ -12,7 +12,7 @@
 // only help someone pick the advisories that apply to this server, and
 // signed-in staff read them from GET /api/version. The release number itself
 // is not hidden anywhere else (page footers print it, and so does
-// GET /api/v3/health), so this answer leaving it out is about not growing the
+// GET /api/health/ready), so this answer leaving it out is about not growing the
 // list, not about secrecy.
 
 import {
@@ -46,7 +46,7 @@ export interface HealthBody {
 /**
  * `databaseOk` is whether the route's one database round trip answered.
  * `degraded` is all a caller learns about a failure, and readiness is
- * GET /api/v3/health's job, not this one's.
+ * GET /api/health/ready's job, not this one's.
  */
 export function healthBody(databaseOk: boolean): HealthBody {
   const { deprecatedAt, sunset } = currentSchedule();

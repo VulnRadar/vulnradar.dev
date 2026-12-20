@@ -4,7 +4,7 @@
  * There is one image-storage mechanism in this app: Postgres. Scan
  * screenshots already live in scan_screenshots (image_data BYTEA); an
  * uploaded profile avatar lives the same way in user_avatars, one row per
- * user, and is served back through GET /api/v3/avatar/[userId]. Nothing is
+ * user, and is served back through GET /api/avatar/[userId]. Nothing is
  * written to the local filesystem, so this behaves identically on every
  * deployment target (self-hosted Docker and serverless alike) with no
  * fallback path to reason about.
@@ -36,7 +36,7 @@ export function isLocalAvatarStorageAvailable(): boolean {
  * place and never orphans anything).
  *
  * Returns the URL to store in users.avatar_url: a same-origin path the
- * GET /api/v3/avatar/[userId] route resolves back to these bytes, with a
+ * GET /api/avatar/[userId] route resolves back to these bytes, with a
  * cache-busting `v` query param (the write timestamp) so a re-upload at
  * the same path doesn't keep showing a browser-cached old image.
  */

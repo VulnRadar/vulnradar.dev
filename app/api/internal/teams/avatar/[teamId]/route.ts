@@ -8,7 +8,7 @@ import { readTeamAvatarFile } from "@/lib/uploads/team-avatar-storage";
 /**
  * GET /api/v3/teams/avatar/[teamId] - serve a team's stored avatar.
  *
- * The team counterpart of GET /api/v3/avatar/[userId], with one deliberate
+ * The team counterpart of GET /api/avatar/[userId], with one deliberate
  * difference: that route is public because user avatars already render on
  * logged-out surfaces (a shared scan report names who ran it). Nothing about a
  * team is ever shown to a logged-out visitor, so this one requires a session

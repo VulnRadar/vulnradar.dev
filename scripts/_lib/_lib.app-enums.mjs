@@ -59,7 +59,7 @@ export const APP_ENUM_COLUMNS = [
       "unpaid",
     ],
     // Written verbatim from Stripe's own `subscription.status` field (see
-    // app/api/v3/webhooks/stripe/route.ts) plus the app's own literal
+    // app/api/webhooks/stripe/route.ts) plus the app's own literal
     // 'active'/'canceled'/'past_due' assignments. Sourced from the
     // installed `stripe` package's Subscription.Status union
     // (node_modules/stripe/cjs/resources/Subscriptions.d.ts) at the time
@@ -70,7 +70,7 @@ export const APP_ENUM_COLUMNS = [
     // on a legitimate new Stripe status, never a silent miss of real
     // corruption in the other direction.
     source:
-      "Stripe.Subscription.Status (node_modules/stripe types) + app/api/v3/webhooks/stripe/route.ts",
+      "Stripe.Subscription.Status (node_modules/stripe types) + app/api/webhooks/stripe/route.ts",
   },
   {
     table: "users",

@@ -12,7 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-import { PERMALINKS, resolveApiPath } from "@/lib/api/route-registry";
+import { V3_PERMALINKS, resolveApiPath } from "@/lib/api/route-registry";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 import { readPre40Routes } from "../_helpers/api-routes";
 
@@ -504,7 +504,7 @@ describe("S2: Authorization reaches only v4 and its aliases", () => {
 describe("S5, S6, S11: aliases are same-origin rewrites decided on their target", () => {
   const sample = (template: string) =>
     template.replace(/:(\w+)/g, (_, name: string) => `${name}-1`);
-  const permalinks = new Set(PERMALINKS.map((link) => link.template));
+  const permalinks = new Set(V3_PERMALINKS.map((link) => link.template));
   const v3Rows = readPre40Routes().filter(
     (row) =>
       row.template.startsWith("/api/v3/") && !permalinks.has(row.template),

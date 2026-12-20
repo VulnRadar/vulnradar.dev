@@ -4,8 +4,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { PERMALINKS, V4_ROUTES } from "@/lib/api/route-registry";
+import { PERMALINKS, V3_PERMALINKS, V4_ROUTES } from "@/lib/api/route-registry";
 import {
+  PERMALINK_MOVES,
   REPO_ROOT,
   listApiRouteFiles,
   readPre40Routes,
@@ -93,11 +94,17 @@ describe("the pre-4.0 fixture", () => {
 describe("the fixture against the registry", () => {
   const v3 = rows.filter((r) => r.template.startsWith("/api/v3/"));
   const permalinkTemplates = new Set(PERMALINKS.map((link) => link.template));
+  const v3PermalinkTemplates = new Set(
+    V3_PERMALINKS.map((link) => link.template),
+  );
   const tailOf = (template: string) => template.slice("/api/v3".length);
 
   it("has a route file for every permalink, or lists it as new in 4.0.0", () => {
     const templates = new Set([
       ...rows.map((r) => r.template),
+      ...Object.values(moves.moves).map((file) =>
+        templateOfRouteFile(join(REPO_ROOT, ...file.split("/"))),
+      ),
       ...moves.newRoutes.map((file) =>
         templateOfRouteFile(join(REPO_ROOT, ...file.split("/"))),
       ),
@@ -112,17 +119,20 @@ describe("the fixture against the registry", () => {
     return to !== undefined && to !== file;
   };
 
-  it("splits the 168 v3 files into 10 permalinks that stayed and 158 that moved", () => {
-    const permalinks = v3.filter((r) => permalinkTemplates.has(r.template));
-    const rest = v3.filter((r) => !permalinkTemplates.has(r.template));
+  it("splits the 168 v3 files into 10 permalinks and 158 that moved to a space", () => {
+    const permalinks = v3.filter((r) => v3PermalinkTemplates.has(r.template));
+    const rest = v3.filter((r) => !v3PermalinkTemplates.has(r.template));
     expect(permalinks).toHaveLength(10);
     expect(rest).toHaveLength(158);
-    for (const link of permalinks) expect(isMoved(link.file)).toBe(false);
+    // Nine moved to an unversioned address and left a re-export behind; the
+    // v3 document stays where it is and retires with v3.
+    expect(permalinks.filter((r) => isMoved(r.file))).toHaveLength(9);
+    for (const link of permalinks) expect(onDisk(link.file)).toBe(true);
     expect(rest.filter((r) => !isMoved(r.file)).map((r) => r.file)).toEqual([]);
   });
 
   it("finds 18 existing routes behind the v4 rows (the 19th, openapi.json, is new) and 140 internal ones", () => {
-    const rest = v3.filter((r) => !permalinkTemplates.has(r.template));
+    const rest = v3.filter((r) => !v3PermalinkTemplates.has(r.template));
     const tails = new Set(rest.map((r) => tailOf(r.template)));
     const existing = V4_ROUTES.filter((r) => r.template !== "/openapi.json");
     expect(existing).toHaveLength(18);
@@ -180,7 +190,7 @@ describe("the tree against the fixture and the moves map", () => {
         true,
       );
       expect(onDisk(to), `${to} should exist`).toBe(true);
-      if (from !== to)
+      if (from !== to && !(from in PERMALINK_MOVES))
         expect(onDisk(from), `${from} should be gone`).toBe(false);
     }
   });

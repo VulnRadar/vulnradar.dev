@@ -27,7 +27,7 @@ const HELPER = "lib/billing/cancel-subscription.ts";
  * deleting its entry here.
  */
 const LISTED: Record<string, { calls: number; why: string }> = {
-  "app/api/v3/webhooks/stripe/route.ts": {
+  "app/api/webhooks/stripe/route.ts": {
     calls: 1,
     why:
       "The two-strike dunning cancel on invoice.payment_failed. It runs in a " +

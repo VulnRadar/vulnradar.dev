@@ -55,8 +55,8 @@ import {
 } from "@/lib/auth/login-lock";
 
 // The pending sign-ins the OAuth and Discord callbacks park while they wait
-// for a second factor (app/api/v3/auth/oauth/[provider]/callback and
-// app/api/v3/auth/discord/callback). Only one sign-in can be pending per
+// for a second factor (app/api/auth/oauth/[provider]/callback and
+// app/api/auth/discord/callback). Only one sign-in can be pending per
 // browser: with two cookies, 2FA verify and email-send resolved different
 // accounts, so the code went to one inbox and was checked against the other.
 const OTHER_PENDING_LOGIN_COOKIES = [

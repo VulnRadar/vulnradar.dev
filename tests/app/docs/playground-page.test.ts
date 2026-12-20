@@ -110,7 +110,9 @@ describe("auth badges", () => {
     expect(card(container, "get-session-only").textContent).toContain(
       "Session only",
     );
-    expect(card(container, "get-health").textContent).toContain("Public");
+    expect(card(container, "get-api-health-ready").textContent).toContain(
+      "Public",
+    );
   });
 });
 
@@ -150,7 +152,7 @@ describe("sending", () => {
 
   it("a public operation can be sent with no key", async () => {
     const { container } = await loaded();
-    const el = open(container, "get-health");
+    const el = open(container, "get-api-health-ready");
     expect(sendButton(el).disabled).toBe(false);
   });
 
@@ -188,10 +190,10 @@ describe("sending", () => {
 
   it("a permanent URL is sent to its own server, not under /api/v4", async () => {
     const { container } = await loaded();
-    open(container, "get-health");
-    fireEvent.click(sendButton(card(container, "get-health")));
+    open(container, "get-api-health-ready");
+    fireEvent.click(sendButton(card(container, "get-api-health-ready")));
     await waitFor(() => expect(sendCalls).toHaveLength(1));
-    expect(sendCalls[0].url).toBe("http://localhost:3000/api/v3/health");
+    expect(sendCalls[0].url).toBe("http://localhost:3000/api/health/ready");
 
     sendCalls.length = 0;
     open(container, "get-api-health");

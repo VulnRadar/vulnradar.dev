@@ -31,7 +31,7 @@ import { requireStaff } from "@/lib/auth/authorization";
  * else could use the verdict to see which published advisories this server
  * has not picked up, and the update check staff need lives in the admin
  * Updater, which reads its own route. This route is not what keeps the release
- * number private: it is printed in every page footer and by GET /api/v3/health.
+ * number private: it is printed in every page footer and by GET /api/health/ready.
  * Clients that want to know which API versions to call use GET /api/health
  * instead.
  */

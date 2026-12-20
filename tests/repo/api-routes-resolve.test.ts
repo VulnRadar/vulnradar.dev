@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { PERMALINKS, resolveApiPath } from "@/lib/api/route-registry";
+import {
+  PERMALINKS,
+  V3_PERMALINKS,
+  resolveApiPath,
+  successorOf,
+} from "@/lib/api/route-registry";
 import {
   exportedHttpMethods,
   listApiRouteFiles,
@@ -30,7 +35,9 @@ const sample = (template: string) =>
 const routes = listApiRouteFiles();
 const moves = readRouteMoves().moves;
 const rows = readPre40Routes();
-const permalinkTemplates = new Set(PERMALINKS.map((link) => link.template));
+const permalinkTemplates = new Set(
+  [...PERMALINKS, ...V3_PERMALINKS].map((link) => link.template),
+);
 
 /**
  * Methods the inventory recorded that a reviewed change deleted before the
@@ -95,8 +102,20 @@ describe("every pre-4.0 URL still reaches its route", () => {
 
   it.each(cases.map((c) => [c.label, c] as const))("%s", (_label, c) => {
     const r = resolveApiPath(c.path, c.bearer, []);
+    // A v3 permalink that moved is a one-line re-export of its new address,
+    // so the route that answers is the one there. The v3 document is not:
+    // it answers from its own file until it retires.
+    const moved =
+      r.kind === "permalink" &&
+      PERMALINKS.some((link) => link.template === r.link.successor);
     const canonical =
-      r.kind === "alias" ? r.to : r.kind === "permalink" ? r.path : null;
+      r.kind === "alias"
+        ? r.to
+        : r.kind === "permalink"
+          ? moved
+            ? successorOf(r.link, r.path)
+            : r.path
+          : null;
     expect(canonical, `${c.label} resolved to ${r.kind}`).not.toBeNull();
     const served = servingRouteFile(canonical ?? "", routes);
     expect(served?.file, `${c.label} -> ${canonical}`).toBe(c.expected);
@@ -109,8 +128,11 @@ describe("every pre-4.0 URL still reaches its route", () => {
       const path = sample(row.template);
       const r = resolveApiPath(path, true, ["v3", "v4"]);
       expect(r.kind, path).toBe("permalink");
-      expect(servingRouteFile(path, routes)?.file, path).toBe(row.file);
-      expect(moves[row.file] ?? row.file).toBe(row.file);
+      const served = servingRouteFile(path, routes);
+      expect(served?.file, path).toBe(row.file);
+      expect(exportedHttpMethods(served!.abs).sort(), path).toEqual(
+        [...row.methods].sort(),
+      );
     }
   });
 });

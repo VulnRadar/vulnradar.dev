@@ -475,7 +475,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_MAINTENANCE_MODE,
     group: "Operations",
     label: "Maintenance mode",
-    help: "Serves a maintenance page instead of the app to everyone except staff. Staff keep full access, including the login page and the admin panel, so this cannot lock you out. Scans, signups and new logins are refused for the duration. /api/v3/health keeps answering so your orchestrator does not restart the container in a loop. Also settable as the environment variable MAINTENANCE_MODE=true, which is the form to use when the database is down and this panel is unreachable.",
+    help: "Serves a maintenance page instead of the app to everyone except staff. Staff keep full access, including the login page and the admin panel, so this cannot lock you out. Scans, signups and new logins are refused for the duration. /api/health/ready keeps answering so your orchestrator does not restart the container in a loop. Also settable as the environment variable MAINTENANCE_MODE=true, which is the form to use when the database is down and this panel is unreachable.",
   },
   MAINTENANCE_MESSAGE: {
     tier: "runtime",
@@ -3531,7 +3531,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_STAFF_OIDC_CLIENT_SECRET,
     group: "Advanced",
     label: "Staff SSO: OIDC client secret",
-    help: "The client secret your IdP issued alongside the client ID. Register this app's redirect URI with your IdP as: <your app URL>/api/v3/auth/staff-oidc/callback. Only the super admin can change this.",
+    help: "The client secret your IdP issued alongside the client ID. Register this app's redirect URI with your IdP as: <your app URL>/api/auth/staff-oidc/callback (before 4.0 it was under /api/v3, which retires with API v3). Only the super admin can change this.",
     max: 512,
     secret: true,
     superAdminOnly: true,

@@ -9,10 +9,12 @@ import {
   INTERNAL_MAINTENANCE,
   PERMALINKS,
   PREFIX,
+  V3_PERMALINKS,
   V4_ROUTES,
   matchTemplate,
   matchV4,
   resolveApiPath,
+  successorOf,
   type V4Route,
 } from "@/lib/api/route-registry";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
@@ -26,15 +28,17 @@ const sample = (template: string) =>
 describe("registry data", () => {
   it("has the counts the design fixes", () => {
     expect(V4_ROUTES).toHaveLength(19);
-    expect(PERMALINKS).toHaveLength(13);
+    expect(PERMALINKS).toHaveLength(12);
+    expect(V3_PERMALINKS).toHaveLength(10);
     expect(INTERNAL_ANONYMOUS).toHaveLength(25);
     expect(DOCUMENTED_SESSION_ONLY).toHaveLength(18);
-    // Every non-permalink v3 file has moved, so no path is left to the
-    // 3.9.1 rules and the migration lists are gone.
+    // Every v3 file has moved but the v3 document, so no path is left to the
+    // 3.9.1 rules and the migration lists are gone. 158 moved in the first
+    // pass and the nine permalinks after it.
     const moved = Object.entries(readRouteMoves().moves).filter(
       ([from, to]) => from !== to && from.startsWith("app/api/v3/"),
     );
-    expect(moved).toHaveLength(158);
+    expect(moved).toHaveLength(167);
     expect(Object.keys(registry)).not.toContain("LEGACY_V3_TAILS");
     expect(Object.keys(registry)).not.toContain("LEGACY_PUBLIC_API");
   });
@@ -88,39 +92,91 @@ describe("registry data", () => {
     ) => PERMALINKS.filter((link) => link[flag]).map((link) => link.template);
 
     expect(flagged("csrfExempt")).toEqual([
-      "/api/v3/webhooks/stripe",
-      "/api/v3/account/unsubscribe",
-      "/api/v3/auth/discord/callback",
+      "/api/webhooks/stripe",
+      "/api/account/unsubscribe",
+      "/api/auth/discord/callback",
       "/api/version",
       "/api/security-txt",
     ]);
     expect(flagged("maintenance")).toEqual([
-      "/api/v3/health",
-      "/api/v3/auth/discord/callback",
-      "/api/v3/auth/oauth/:provider/callback",
-      "/api/v3/auth/staff-oidc/callback",
+      "/api/health/ready",
+      "/api/auth/discord/callback",
+      "/api/auth/oauth/:provider/callback",
+      "/api/auth/staff-oidc/callback",
       "/api/version",
       "/api/security-txt",
     ]);
-    expect(flagged("plainHttpExempt")).toEqual(["/api/v3/health"]);
-    expect(flagged("corpCrossOrigin")).toEqual(["/api/v3/badge/:token"]);
+    expect(flagged("plainHttpExempt")).toEqual(["/api/health/ready"]);
+    expect(flagged("corpCrossOrigin")).toEqual(["/api/badge/:token"]);
+  });
+
+  it("gives every v3 spelling the flags of the address it moved to, and a successor", () => {
+    const FLAGS = [
+      "csrfExempt",
+      "maintenance",
+      "plainHttpExempt",
+      "corpCrossOrigin",
+    ] as const;
+    for (const old of V3_PERMALINKS) {
+      expect(old.template.startsWith("/api/v3/"), old.template).toBe(true);
+      expect(old.successor, old.template).toBeDefined();
+      const now = PERMALINKS.find((l) => l.template === old.successor);
+      if (old.template === "/api/v3/openapi.json") {
+        expect(now).toBeUndefined();
+        expect(old.successor).toBe("/api/v4/openapi.json");
+        continue;
+      }
+      expect(now, old.template).toBeDefined();
+      for (const flag of FLAGS) {
+        expect(old[flag], `${old.template} ${flag}`).toBe(now?.[flag]);
+      }
+      // Only the version is dropped: the rest of the path is the same.
+      expect(old.template.replace("/api/v3/", "/api/")).toBe(
+        old.successor === "/api/health/ready" ? "/api/health" : old.successor,
+      );
+    }
+    for (const link of PERMALINKS) expect(link.successor).toBeUndefined();
+  });
+
+  it("fills a successor with the parameters the request carried", () => {
+    const at = (path: string) => {
+      const r = resolveApiPath(path, false, [...ALL_SUPPORTED]);
+      return r.kind === "permalink" ? successorOf(r.link, r.path) : r.kind;
+    };
+    expect(at("/api/v3/avatar/42")).toBe("/api/avatar/42");
+    expect(at("/api/v3/auth/oauth/github/callback")).toBe(
+      "/api/auth/oauth/github/callback",
+    );
+    expect(at("/api/v3/badge/abc")).toBe("/api/badge/abc");
+    expect(at("/api/v3/health")).toBe("/api/health/ready");
+    expect(at("/api/v3/openapi.json")).toBe("/api/v4/openapi.json");
+    expect(at("/api/avatar/42")).toBeNull();
+    expect(at("/api/health")).toBeNull();
   });
 
   it("keeps the Stripe webhook and unsubscribe out of maintenance mode", () => {
     for (const template of [
+      "/api/webhooks/stripe",
+      "/api/account/unsubscribe",
       "/api/v3/webhooks/stripe",
       "/api/v3/account/unsubscribe",
     ]) {
-      expect(PERMALINKS.find((l) => l.template === template)?.maintenance).toBe(
-        undefined,
+      const link = [...PERMALINKS, ...V3_PERMALINKS].find(
+        (l) => l.template === template,
       );
+      expect(link, template).toBeDefined();
+      expect(link?.maintenance).toBe(undefined);
     }
   });
 
   it("lets the badge token exclude its two session siblings", () => {
     expect(
-      PERMALINKS.find((l) => l.template === "/api/v3/badge/:token")?.except,
+      V3_PERMALINKS.find((l) => l.template === "/api/v3/badge/:token")?.except,
     ).toEqual(["scans", "site"]);
+    // The new address has no static sibling to exclude.
+    expect(
+      PERMALINKS.find((l) => l.template === "/api/badge/:token")?.except,
+    ).toBeUndefined();
   });
 
   it("holds the staff way back in as the only maintenance prefixes under internal", () => {

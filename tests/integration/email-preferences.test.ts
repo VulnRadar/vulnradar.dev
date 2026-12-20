@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
-import { POST } from "@/app/api/v3/account/unsubscribe/route";
+import { POST } from "@/app/api/account/unsubscribe/route";
 import {
   ALL_COLUMNS,
   DEFAULT_PREFERENCES,

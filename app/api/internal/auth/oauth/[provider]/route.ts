@@ -1,5 +1,5 @@
 // OAuth sign-up/sign-in -- start the flow for a given provider
-// (github | discord). See app/api/v3/auth/oauth/[provider]/callback/
+// (github | discord). See app/api/auth/oauth/[provider]/callback/
 // for the other half. This is intentionally separate from
 // app/api/v3/auth/discord/ (the existing account-linking flow): there is no
 // "connect to an existing account" mode here, only "sign in, creating an

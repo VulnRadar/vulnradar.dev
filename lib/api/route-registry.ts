@@ -39,12 +39,18 @@ export interface V4Route {
 }
 
 export interface Permalink {
-  /** The full path, for example "/api/v3/auth/oauth/:provider/callback". */
+  /** The full path, for example "/api/auth/oauth/:provider/callback". */
   template: string;
   /**
+   * Set on a v3 spelling (V3_PERMALINKS): the template it moved to. Such a
+   * row retires with v3; a row without it never does.
+   */
+  successor?: string;
+  /**
    * Static segments that must NOT match a ":param" of this template. A static
-   * route beats a dynamic one, and this is the one permalink with static
-   * siblings (badge/scans, badge/site are session routes beside the token).
+   * route beats a dynamic one, and the v3 badge is the one permalink with
+   * static siblings (badge/scans, badge/site are session routes beside the
+   * token).
    */
   except?: readonly string[];
   csrfExempt?: true;
@@ -178,37 +184,100 @@ export const V4_ROUTES: readonly V4Route[] = [
 ];
 
 /**
- * The 13 URLs that never move: each is registered or stored outside this
+ * The URLs that never move: each is registered or stored outside this
  * codebase (OAuth consoles, Stripe, mail already sent, load balancers, nginx on
  * the IPv4-only host, image URLs in the database and on other people's pages,
- * clients already installed).
- * Each stays a file at its own URL; none gets an alias row.
+ * clients already installed). None of them carries an API version, so no
+ * version's retirement can take one away. Each is a file at its own URL.
  */
 export const PERMALINKS: readonly Permalink[] = [
-  { template: "/api/v3/health", maintenance: true, plainHttpExempt: true },
-  { template: "/api/v3/webhooks/stripe", csrfExempt: true },
-  { template: "/api/v3/account/unsubscribe", csrfExempt: true },
+  { template: "/api/health/ready", maintenance: true, plainHttpExempt: true },
+  { template: "/api/webhooks/stripe", csrfExempt: true },
+  { template: "/api/account/unsubscribe", csrfExempt: true },
   {
-    template: "/api/v3/auth/discord/callback",
+    template: "/api/auth/discord/callback",
     csrfExempt: true,
     maintenance: true,
   },
-  { template: "/api/v3/auth/oauth/:provider/callback", maintenance: true },
-  { template: "/api/v3/auth/staff-oidc/callback", maintenance: true },
-  { template: "/api/v3/whoami-ip" },
-  { template: "/api/v3/avatar/:userId" },
-  {
-    template: "/api/v3/badge/:token",
-    except: ["scans", "site"],
-    corpCrossOrigin: true,
-  },
-  { template: "/api/v3/openapi.json" },
+  { template: "/api/auth/oauth/:provider/callback", maintenance: true },
+  { template: "/api/auth/staff-oidc/callback", maintenance: true },
+  { template: "/api/whoami-ip" },
+  { template: "/api/avatar/:userId" },
+  { template: "/api/badge/:token", corpCrossOrigin: true },
   { template: "/api/version", csrfExempt: true, maintenance: true },
   { template: "/api/security-txt", csrfExempt: true, maintenance: true },
   // New in 4.0.0 and fixed from the start: installed clients call it before
   // they know which API version to use.
   { template: "/api/health" },
 ];
+
+function permalinkAt(template: string): Permalink {
+  const link = PERMALINKS.find((row) => row.template === template);
+  if (!link) throw new Error(`No permalink at ${template}`);
+  return link;
+}
+
+/** A v3 spelling of a permalink, with the same flags as the address it moved to. */
+function movedFrom(
+  template: string,
+  successor: string,
+  except?: readonly string[],
+): Permalink {
+  return {
+    ...permalinkAt(successor),
+    template,
+    successor,
+    ...(except ? { except } : {}),
+  };
+}
+
+/**
+ * Where the permalinks lived until 4.0. Outside systems still hold these
+ * (an old Stripe endpoint, a provider console, mail in inboxes, a README), so
+ * each is still served directly by its own file, never redirected: Stripe and
+ * the OAuth providers expect the answer itself. They carry the flags of the
+ * address they moved to, so CSRF, maintenance and CORP rules are the same at
+ * both, and unlike PERMALINKS they retire with v3: Deprecation and Sunset for
+ * the window, a 410 once an instance enforces the sunset.
+ *
+ * /api/v3/openapi.json is not a moved permalink but the v3 document itself;
+ * its successor is the v4 one.
+ */
+export const V3_PERMALINKS: readonly Permalink[] = [
+  movedFrom("/api/v3/health", "/api/health/ready"),
+  movedFrom("/api/v3/webhooks/stripe", "/api/webhooks/stripe"),
+  movedFrom("/api/v3/account/unsubscribe", "/api/account/unsubscribe"),
+  movedFrom("/api/v3/auth/discord/callback", "/api/auth/discord/callback"),
+  movedFrom(
+    "/api/v3/auth/oauth/:provider/callback",
+    "/api/auth/oauth/:provider/callback",
+  ),
+  movedFrom(
+    "/api/v3/auth/staff-oidc/callback",
+    "/api/auth/staff-oidc/callback",
+  ),
+  movedFrom("/api/v3/whoami-ip", "/api/whoami-ip"),
+  movedFrom("/api/v3/avatar/:userId", "/api/avatar/:userId"),
+  // badge/scans and badge/site are session routes beside the token under v3.
+  movedFrom("/api/v3/badge/:token", "/api/badge/:token", ["scans", "site"]),
+  { template: "/api/v3/openapi.json", successor: "/api/v4/openapi.json" },
+];
+
+/**
+ * The address a request to a v3 permalink should move to, with the received
+ * path parameters kept (/api/v3/avatar/42 gives /api/avatar/42). Null for a
+ * permalink that never moves.
+ */
+export function successorOf(link: Permalink, path: string): string | null {
+  if (!link.successor) return null;
+  const params = new Map<string, string>();
+  const have = segmentsOf(path);
+  segmentsOf(link.template).forEach((segment, i) => {
+    if (isParam(segment)) params.set(segment, have[i]);
+  });
+  const segments = segmentsOf(link.successor);
+  return `/${segments.map((segment) => params.get(segment) ?? segment).join("/")}`;
+}
 
 /**
  * Internal routes the middleware lets through without a credential. "Anonymous"
@@ -425,7 +494,7 @@ function decodedSegment(segment: string): string {
 }
 
 function matchPermalink(path: string): Permalink | null {
-  const candidates = PERMALINKS.filter((link) => {
+  const candidates = [...PERMALINKS, ...V3_PERMALINKS].filter((link) => {
     if (!matchTemplate(link.template, path)) return false;
     if (!link.except) return true;
     const have = segmentsOf(path);
@@ -444,9 +513,10 @@ function matchPermalink(path: string): Permalink | null {
  * contract and tests/lib/api/route-registry.test.ts pins it:
  *
  *   1. not /api: a page
- *   2. a permalink, before anything else, so /api/v3/webhooks/stripe can never
- *      fall into the webhooks/:id alias; a ":param" never matches one of the
- *      row's `except` segments, so /api/v3/badge/scans is not the badge token
+ *   2. a permalink or its v3 spelling, before anything else, so
+ *      /api/v3/webhooks/stripe can never fall into the webhooks/:id alias; a
+ *      ":param" never matches one of the row's `except` segments, so
+ *      /api/v3/badge/scans is not the badge token
  *   3. /api/v4: unsupported while "v4" is not in `supportedVersions`
  *   4. /api/internal
  *   5. /api/v3: an alias, to /api/v4 for a public operation (auth/me only

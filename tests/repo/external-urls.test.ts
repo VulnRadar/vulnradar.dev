@@ -1,17 +1,20 @@
 /**
- * The thirteen URLs other people hold stay exactly where they are (spec 3.2,
- * 4.9, 12.3, and /api/health, new in 4.0.0).
+ * The URLs other people hold. Two hand-typed lists, never derived from the
+ * code under test:
  *
- * tests/fixtures/external-urls.json is typed by hand and never derived from
- * the code under test, so moving a route, renaming a FROZEN entry or editing
- * a PERMALINKS row fails here against a string somebody else has registered.
- * This file ties the fixture to FROZEN, PERMALINKS and the file tree, then to
- * the code that emits each URL: the redirect URI builders (source scan), the
- * unsubscribe link, the client map, .env.example and the settings help text,
- * and finally to the middleware, which has to let every one of them through
- * untouched. The emitters that need a database or Stripe mock (the avatar
- * helpers, the webhook registration, the OAuth routes) assert the same
- * fixture next to their own tests.
+ * - tests/fixtures/external-urls.json, the thirteen addresses outside systems
+ *   were given before 4.0.0. Ten of them sat under /api/v3; each still has to
+ *   answer, untouched, until API v3 retires.
+ * - externalUrl() in tests/_helpers/external-urls.ts, the twelve addresses
+ *   this server writes from 4.0.0 on, none of them versioned.
+ *
+ * This file ties both to FROZEN, V3_ADDRESSES, the registry and the file
+ * tree, then to the code that emits each URL: the redirect URI builders
+ * (source scan), the unsubscribe link, the client map, .env.example and the
+ * settings help text, and finally to the middleware, which has to let every
+ * one of them through untouched. The emitters that need a database or Stripe
+ * mock (the avatar helpers, the webhook registration, the OAuth routes)
+ * assert the same strings next to their own tests.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,8 +22,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import ts from "typescript";
 
-import { FROZEN } from "@/lib/api/frozen-paths";
-import { PERMALINKS } from "@/lib/api/route-registry";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
+import { PERMALINKS, V3_PERMALINKS } from "@/lib/api/route-registry";
+import { externalUrl } from "@/tests/_helpers/external-urls";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 import { API } from "@/lib/config/client-constants";
 
@@ -34,7 +38,7 @@ const SLOW = { timeout: 60_000 };
 const ROOT = path.resolve(__dirname, "../..");
 
 interface Row {
-  key: keyof typeof FROZEN;
+  key: keyof typeof FROZEN | "OPENAPI_V3";
   template: string;
   sample: string;
   methods: string[];
@@ -49,7 +53,7 @@ const rows = (
   ) as { permalinks: Row[] }
 ).permalinks;
 
-const sampleOf = (key: keyof typeof FROZEN): string => {
+const sampleOf = (key: Row["key"]): string => {
   const row = rows.find((r) => r.key === key);
   if (!row) throw new Error(`fixture has no row for ${key}`);
   return row.sample;
@@ -57,30 +61,41 @@ const sampleOf = (key: keyof typeof FROZEN): string => {
 
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 
-describe("the fixture", () => {
-  it("lists thirteen URLs, one per FROZEN entry and one per PERMALINKS row", () => {
+/** What an address map produces for a fixture key and sample. */
+function produce(
+  map: typeof FROZEN | typeof V3_ADDRESSES,
+  key: string,
+  sample: string,
+): string {
+  const tail = sample.split("/").pop() ?? "";
+  if (key === "OAUTH_CALLBACK") {
+    return map.OAUTH_CALLBACK(sample.split("/").at(-2) ?? "");
+  }
+  if (key === "AVATAR") return map.AVATAR(tail);
+  if (key === "BADGE") return `${map.BADGE}/${tail}`;
+  if (key === "OPENAPI_V3") return V3_ADDRESSES.OPENAPI;
+  return (map as Record<string, unknown>)[key] as string;
+}
+
+const UNVERSIONED = new Set(["VERSION", "SECURITY_TXT", "API_HEALTH"]);
+
+describe("the fixture: what outside systems were given before 4.0.0", () => {
+  it("lists thirteen URLs: the ten v3 spellings and the three that never had a version", () => {
     expect(rows).toHaveLength(13);
-    expect(rows.map((r) => r.key).sort()).toEqual(Object.keys(FROZEN).sort());
     expect(rows.map((r) => r.template).sort()).toEqual(
-      PERMALINKS.map((link) => link.template).sort(),
+      [
+        ...V3_PERMALINKS.map((link) => link.template),
+        FROZEN.VERSION,
+        FROZEN.SECURITY_TXT,
+        FROZEN.API_HEALTH,
+      ].sort(),
     );
   });
 
-  it("is what FROZEN produces, string for string", () => {
+  it("is what V3_ADDRESSES produces, string for string, and FROZEN for the three unversioned ones", () => {
     for (const row of rows) {
-      const entry = FROZEN[row.key];
-      const tail = row.sample.split("/").pop() ?? "";
-      let produced: string;
-      if (row.key === "OAUTH_CALLBACK") {
-        produced = FROZEN.OAUTH_CALLBACK(row.sample.split("/")[5]);
-      } else if (row.key === "AVATAR") {
-        produced = FROZEN.AVATAR(tail);
-      } else if (row.key === "BADGE") {
-        produced = `${FROZEN.BADGE}/${tail}`;
-      } else {
-        produced = entry as string;
-      }
-      expect(produced, row.key).toBe(row.sample);
+      const map = UNVERSIONED.has(row.key) ? FROZEN : V3_ADDRESSES;
+      expect(produce(map, row.key, row.sample), row.key).toBe(row.sample);
     }
   });
 
@@ -95,6 +110,29 @@ describe("the fixture", () => {
       expect(
         fs.existsSync(path.join(ROOT, "app", dir, "route.ts")),
         `${row.template} has no file at app${dir}/route.ts`,
+      ).toBe(true);
+    }
+  });
+});
+
+describe("the addresses this server writes from 4.0.0 on", () => {
+  const KEYS = Object.keys(FROZEN) as (keyof typeof FROZEN)[];
+
+  it("are what FROZEN produces, string for string, none of them versioned", () => {
+    for (const key of KEYS) {
+      const want = externalUrl(key);
+      expect(produce(FROZEN, key, want), key).toBe(want);
+      expect(want, key).not.toMatch(/^\/api\/v\d+\//);
+    }
+  });
+
+  it("are one per PERMALINKS row, each with a route file", () => {
+    expect(KEYS).toHaveLength(PERMALINKS.length);
+    for (const link of PERMALINKS) {
+      const dir = link.template.replace(/:(\w+)/g, "[$1]");
+      expect(
+        fs.existsSync(path.join(ROOT, "app", dir, "route.ts")),
+        link.template,
       ).toBe(true);
     }
   });
@@ -209,11 +247,11 @@ describe("every redirect URI is built from FROZEN", () => {
       redirectAssignments(read(file), file).filter((a) => a.ok).length;
     for (const file of [
       "app/api/internal/auth/oauth/[provider]/route.ts",
-      "app/api/v3/auth/oauth/[provider]/callback/route.ts",
+      "app/api/auth/oauth/[provider]/callback/route.ts",
       "app/api/internal/auth/discord/route.ts",
-      "app/api/v3/auth/discord/callback/route.ts",
+      "app/api/auth/discord/callback/route.ts",
       "app/api/internal/auth/staff-oidc/route.ts",
-      "app/api/v3/auth/staff-oidc/callback/route.ts",
+      "app/api/auth/staff-oidc/callback/route.ts",
       `app/api/internal/account/${"git" + "hub"}/connect/route.ts`,
     ]) {
       expect(withFrozen(file), file).toBeGreaterThan(0);
@@ -221,23 +259,23 @@ describe("every redirect URI is built from FROZEN", () => {
   });
 });
 
-describe("the code that emits a permalink emits the fixture string", () => {
+describe("the code that emits a permalink emits the current address", () => {
   it("builds the unsubscribe link", SLOW, async () => {
     const { unsubscribeApiUrl } = await import("@/lib/email/email");
     expect(
       unsubscribeApiUrl("https://x.test", "tok", "email_scan_complete"),
     ).toBe(
-      `https://x.test${sampleOf("UNSUBSCRIBE")}?token=tok&type=email_scan_complete`,
+      `https://x.test${externalUrl("UNSUBSCRIBE")}?token=tok&type=email_scan_complete`,
     );
   });
 
   it("builds the client map entries", () => {
-    expect(API.ACCOUNT_UNSUBSCRIBE).toBe(sampleOf("UNSUBSCRIBE"));
-    expect(API.AVATAR(42)).toBe(sampleOf("AVATAR"));
-    expect(`${API.BADGE}/${sampleOf("BADGE").split("/").pop()}`).toBe(
-      sampleOf("BADGE"),
+    expect(API.ACCOUNT_UNSUBSCRIBE).toBe(externalUrl("UNSUBSCRIBE"));
+    expect(API.AVATAR(42)).toBe(externalUrl("AVATAR"));
+    expect(API.BADGE_IMAGE(externalUrl("BADGE").split("/").pop() ?? "")).toBe(
+      externalUrl("BADGE"),
     );
-    expect(API.VERSION).toBe(sampleOf("VERSION"));
+    expect(API.VERSION).toBe(externalUrl("VERSION"));
   });
 
   // The URL an operator pastes into a console is typed from .env.example and
@@ -246,11 +284,17 @@ describe("the code that emits a permalink emits the fixture string", () => {
     /\/api\/[\w.]+\/\S*?(?:callback|webhooks\/stripe|whoami-ip)(?![\w/-])/g;
   const allowed = new Set([
     ...rows.map((r) => r.sample),
-    ...["google", "github", "discord"].map((p) => FROZEN.OAUTH_CALLBACK(p)),
+    ...(Object.keys(FROZEN) as (keyof typeof FROZEN)[]).map(externalUrl),
+    ...["github", "discord"].map((p) =>
+      externalUrl("OAUTH_CALLBACK").replace("/google/", `/${p}/`),
+    ),
+    ...["github", "discord"].map((p) =>
+      sampleOf("OAUTH_CALLBACK").replace("/google/", `/${p}/`),
+    ),
   ]);
 
   it.each([".env.example", "lib/config/registry.ts"])(
-    "names no callback, webhook or echo URL except the fixture's, in %s",
+    "names no callback, webhook or echo URL but the current and pre-4.0 ones, in %s",
     (file) => {
       const named = [...read(file).matchAll(NAMED)].map((m) => m[0]);
       expect(named.length).toBeGreaterThan(0);
@@ -258,21 +302,25 @@ describe("the code that emits a permalink emits the fixture string", () => {
     },
   );
 
-  it("tells operators to register the exact URLs", () => {
+  it("tells operators to register the current URLs", () => {
     const env = read(".env.example");
     for (const key of [
       "STRIPE_WEBHOOK",
       "DISCORD_CALLBACK",
       "WHOAMI_IP",
     ] as const) {
-      expect(env, key).toContain(sampleOf(key));
+      expect(env, key).toContain(`yourdomain.com${externalUrl(key)}`);
     }
-    expect(env).toContain(FROZEN.OAUTH_CALLBACK("github"));
-    // Google sign-in was removed in 4.0; its callback stays a permalink that
-    // only redirects, so nobody is told to register it any more.
+    for (const provider of ["github", "discord"]) {
+      expect(env).toContain(
+        `yourdomain.com${externalUrl("OAUTH_CALLBACK").replace("/google/", `/${provider}/`)}`,
+      );
+    }
+    // Google sign-in was removed in 4.0; its callback only redirects, so
+    // nobody is told to register it any more.
     expect(env).not.toContain(FROZEN.OAUTH_CALLBACK("google"));
     expect(read("lib/config/registry.ts")).toContain(
-      sampleOf("STAFF_OIDC_CALLBACK"),
+      `<your app URL>${externalUrl("STAFF_OIDC_CALLBACK")}`,
     );
   });
 });
@@ -300,7 +348,18 @@ describe("the middleware lets every permalink through untouched", () => {
   });
 
   // Run with v4 dark, as it ships until the release, and with v4 on; either
-  // way no v3 route file is left but these.
+  // way no v3 route file is left but these. The current addresses and the
+  // pre-4.0 ones alike: the old one is answered directly, never redirected or
+  // rewritten, because Stripe and the sign-in providers want the answer.
+  const current: Row[] = rows.map((row) => ({
+    ...row,
+    sample:
+      row.key === "OPENAPI_V3"
+        ? row.sample
+        : row.key === "OAUTH_CALLBACK"
+          ? externalUrl("OAUTH_CALLBACK")
+          : externalUrl(row.key),
+  }));
   it.each([
     ["with v4 dark", false],
     ["with v4 on", true],
@@ -309,7 +368,7 @@ describe("the middleware lets every permalink through untouched", () => {
       if (!versions.includes("v4")) versions.push("v4");
     }
     const { middleware } = await import("@/middleware");
-    for (const row of rows) {
+    for (const row of [...rows, ...current]) {
       for (const method of row.methods) {
         const res = middleware(
           new NextRequest(`${APP}${row.sample}`, { method }),
@@ -324,14 +383,16 @@ describe("the middleware lets every permalink through untouched", () => {
 
   it("keeps cross-origin resource policy on the badge image and off the session routes beside it", async () => {
     const { middleware } = await import("@/middleware");
-    const badge = middleware(
-      new NextRequest(`${APP}${sampleOf("BADGE")}`, { method: "GET" }),
-    );
-    expect(badge.headers.get("cross-origin-resource-policy")).toBe(
-      "cross-origin",
-    );
+    for (const image of [sampleOf("BADGE"), externalUrl("BADGE")]) {
+      const badge = middleware(
+        new NextRequest(`${APP}${image}`, { method: "GET" }),
+      );
+      expect(badge.headers.get("cross-origin-resource-policy"), image).toBe(
+        "cross-origin",
+      );
+    }
     const beside = middleware(
-      new NextRequest(`${APP}${FROZEN.BADGE}/scans`, {
+      new NextRequest(`${APP}${V3_ADDRESSES.BADGE}/scans`, {
         method: "GET",
         headers: { cookie: "vulnradar_session=abc123" },
       }),

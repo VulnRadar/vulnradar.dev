@@ -674,7 +674,7 @@ export function ProfileSocialTab({
   }, [user?.discordId]);
 
   // A failed link lands back here as a full page redirect
-  // (app/api/v3/auth/oauth/[provider]/callback/route.ts's handleOAuthLink)
+  // (app/api/auth/oauth/[provider]/callback/route.ts's handleOAuthLink)
   // with an `error` code in the URL.
   // Surface it as the same toast every other profile action uses (see the
   // "Toast messages" block in app/profile/page.tsx), then strip the params

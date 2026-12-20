@@ -117,7 +117,7 @@ export async function DELETE(
     // Never let a user disconnect their only way in. A password counts,
     // and so does Discord -- Discord's own login path signs a
     // user in purely by discord_id, no password required, see
-    // app/api/v3/auth/discord/callback/route.ts's "login" branch). Mirrors
+    // app/api/auth/discord/callback/route.ts's "login" branch). Mirrors
     // the reasoning already established for password_hash being nullable
     // (lib/auth/oauth-providers.ts, app/api/v3/auth/update/route.ts's
     // re-auth gate): never leave an account with zero ways to sign back in.

@@ -320,7 +320,7 @@ version). Currently three schema versions are known:
 | -------------- | -----: | ----------------------------------------------------------------- |
 | **1.0.0**      |     19 | Pre-MVP baseline.                                                 |
 | **2.0.0**      |     34 | v2 production schema.                                             |
-| **3.0.0**      |     82 | Current production schema (`CONFIG_MIN_SCHEMA_VERSION` is 3.0.0). |
+| **3.0.0**      |     83 | Current production schema (`CONFIG_MIN_SCHEMA_VERSION` is 3.0.0). |
 
 The app's own version is well past the schema's 3.0.0 baseline: releases after
 a schema version only differ by columns the boot schema auto-adds, so they are

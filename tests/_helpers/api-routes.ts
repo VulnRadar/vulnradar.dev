@@ -96,8 +96,34 @@ export function listApiRouteFiles(
     .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 }
 
+/**
+ * The permalinks that moved out of /api/v3 in 4.0, decided after the moves
+ * fixture was frozen. The handler lives at the new file; the v3 file stays on
+ * disk as a one-line re-export of it until v3 retires, which is the one way a
+ * moved source may still exist.
+ */
+export const PERMALINK_MOVES: Readonly<Record<string, string>> = {
+  "app/api/v3/health/route.ts": "app/api/health/ready/route.ts",
+  "app/api/v3/webhooks/stripe/route.ts": "app/api/webhooks/stripe/route.ts",
+  "app/api/v3/account/unsubscribe/route.ts":
+    "app/api/account/unsubscribe/route.ts",
+  "app/api/v3/auth/discord/callback/route.ts":
+    "app/api/auth/discord/callback/route.ts",
+  "app/api/v3/auth/oauth/[provider]/callback/route.ts":
+    "app/api/auth/oauth/[provider]/callback/route.ts",
+  "app/api/v3/auth/staff-oidc/callback/route.ts":
+    "app/api/auth/staff-oidc/callback/route.ts",
+  "app/api/v3/whoami-ip/route.ts": "app/api/whoami-ip/route.ts",
+  "app/api/v3/avatar/[userId]/route.ts": "app/api/avatar/[userId]/route.ts",
+  "app/api/v3/badge/[token]/route.ts": "app/api/badge/[token]/route.ts",
+};
+
 export function readRouteMoves(): RouteMoves {
-  return JSON.parse(readFileSync(MOVES_FILE, "utf8")) as RouteMoves;
+  const fixture = JSON.parse(readFileSync(MOVES_FILE, "utf8")) as RouteMoves;
+  return {
+    moves: { ...fixture.moves, ...PERMALINK_MOVES },
+    newRoutes: fixture.newRoutes,
+  };
 }
 
 /** The 170 route files that existed before the move, sorted by file. */

@@ -7,7 +7,7 @@ import { API } from "@/lib/config/client-constants";
 /**
  * Opt-in IPv4 capture. Does nothing unless NEXT_PUBLIC_IPV4_ECHO_URL points at
  * an IPv4-only echo host (a DNS A record with no AAAA, serving GET
- * /api/v3/whoami-ip). When it does, a signed-in browser pings that host once
+ * /api/whoami-ip). When it does, a signed-in browser pings that host once
  * per session: because the hostname resolves only to IPv4, a dual-stack
  * browser is forced onto its IPv4 path, so the echo host observes the real
  * IPv4 and returns a signed token. We relay the token to the same-origin

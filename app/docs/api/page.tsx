@@ -71,7 +71,7 @@ const CARD_LAYOUT = [
   { id: "get-finding-types", operationId: "findingTypes.list" },
   { id: "post-demo-scan", operationId: "demoScan.create" },
   { id: "get-openapi.json", operationId: "openapi.get" },
-  { id: "get-health", operationId: "health.ready" },
+  { id: "get-api-health-ready", operationId: "health.ready" },
   { id: "get-api-health", operationId: "apiHealth.get" },
 ];
 
@@ -86,7 +86,11 @@ function SunsetBanner() {
       <p>
         API v3 still answers, with Deprecation and Sunset headers on the routes
         that moved, and stops on {schedule.sunsetOn}. The permanent URLs are not
-        part of that. Move to v4 before then:{" "}
+        part of that, but their old v3 addresses are:{" "}
+        <Link href="/docs/api/versioning#moved" className={LINK}>
+          what moved
+        </Link>
+        . Move to v4 before then:{" "}
         <Link href="/docs/api/migrate-v4" className={LINK}>
           the migration guide
         </Link>{" "}

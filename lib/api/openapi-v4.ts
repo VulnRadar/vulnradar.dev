@@ -1,7 +1,7 @@
 import { APP_NAME, APP_VERSION } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { WWW_AUTHENTICATE_BEARER } from "@/lib/api/error-envelope";
-import { FROZEN } from "@/lib/api/frozen-paths";
+import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { PREFIX, V4_ROUTES } from "@/lib/api/route-registry";
 import { OPERATIONS } from "@/lib/api/v4/operations";
 import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
@@ -20,8 +20,9 @@ import { TARGET_TYPES } from "@/lib/scanner/target-type";
  * prose, the query parameters, and the request and response bodies of the
  * operations v4 passes through unchanged.
  *
- * Two operations are not under /api/v4: GET /api/v3/health and GET /api/health
- * keep their addresses for good, so each carries a path-level `servers`.
+ * Two operations are not under /api/v4: GET /api/health/ready and
+ * GET /api/health keep their addresses for good, so each carries a path-level
+ * `servers`.
  */
 
 /**
@@ -212,7 +213,7 @@ function paths(): Record<string, Json> {
       get: operation("openapi.get", {
         tags: ["System"],
         summary: "Get this document",
-        description: `The OpenAPI 3.1 description of API v4, this document. The v3 one stays at ${FROZEN.OPENAPI_V3}.`,
+        description: `The OpenAPI 3.1 description of API v4, this document. The v3 one, at ${V3_ADDRESSES.OPENAPI}, retires with API v3.`,
         success: ok("This document", { type: "object" }),
         errors: [],
       }),
@@ -628,11 +629,11 @@ function paths(): Record<string, Json> {
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
       }),
     },
-    "/health": {
+    [FROZEN.HEALTH]: {
       servers: [
         {
-          url: FROZEN.HEALTH.slice(0, -"/health".length),
-          description: "A permanent URL, not versioned",
+          url: "/",
+          description: "The origin: this URL is not under any API version",
         },
       ],
       get: {

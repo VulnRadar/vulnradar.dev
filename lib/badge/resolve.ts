@@ -1,7 +1,7 @@
 /**
  * What a badge token shows: the scan it resolves to, the values the badge can
  * print from it, and the options saved with the badge. The public image
- * (app/api/v3/badge/[token]) and the builder's preview
+ * (app/api/badge/[token]) and the builder's preview
  * (app/api/internal/badge/site) both call this, so the preview and the embed
  * can never describe different scans.
  */

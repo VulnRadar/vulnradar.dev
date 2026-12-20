@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   INTERNAL_ANONYMOUS,
   PERMALINKS,
+  V3_PERMALINKS,
   V4_ROUTES,
   matchTemplate,
   resolveApiPath,
@@ -35,7 +36,9 @@ const v3Tails = fixture
   .map((row) => row.template.slice("/api/v3".length));
 
 describe("S12: static beats dynamic, derived from the pre-4.0 inventory", () => {
-  const paramPermalinks = PERMALINKS.filter((link) =>
+  // The v3 spellings sit among the pre-4.0 routes, so they are the ones
+  // with static siblings to exclude; the new addresses have none.
+  const paramPermalinks = [...PERMALINKS, ...V3_PERMALINKS].filter((link) =>
     segments(link.template).some(isParam),
   );
 
@@ -54,6 +57,9 @@ describe("S12: static beats dynamic, derived from the pre-4.0 inventory", () => 
 
   it("covers the permalinks that have a parameter", () => {
     expect(paramPermalinks.map((link) => link.template)).toEqual([
+      "/api/auth/oauth/:provider/callback",
+      "/api/avatar/:userId",
+      "/api/badge/:token",
       "/api/v3/auth/oauth/:provider/callback",
       "/api/v3/avatar/:userId",
       "/api/v3/badge/:token",

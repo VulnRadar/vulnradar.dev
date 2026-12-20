@@ -1,4 +1,4 @@
-// Staff SSO -- start the OIDC flow. See app/api/v3/auth/staff-oidc/callback/
+// Staff SSO -- start the OIDC flow. See app/api/auth/staff-oidc/callback/
 // for the other half, and lib/auth/staff-oidc.ts for the security posture
 // (never creates or promotes an account; only signs into an existing
 // staff-or-above account whose email matches the IdP's).

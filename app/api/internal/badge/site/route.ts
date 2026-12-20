@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
  * this twice for the same URL returns the SAME token, so the embed code a
  * user pastes into their README/site never needs to change again -- the
  * image route always resolves it against whichever scan of that URL ran
- * most recently, by date (see app/api/v3/badge/[token]/route.ts).
+ * most recently, by date (see app/api/badge/[token]/route.ts).
  *
  * The scan is named by `scanId`, either spelling: the 32 character public id
  * History lists, or the legacy numeric id. A page that only holds the public id

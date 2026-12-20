@@ -5,7 +5,7 @@ import { APP_URL } from "@/lib/config/constants";
  * The two dunning emails behind the two-strike rule: a renewal that fails once
  * is retried, and one that fails twice cancels the subscription.
  *
- * They are built by the Stripe webhook (app/api/v3/webhooks/stripe/route.ts)
+ * They are built by the Stripe webhook (app/api/webhooks/stripe/route.ts)
  * and sent through sendEmail directly, so only the builders are exercised
  * here. The transport and the database pool load with lib/email/email.ts and
  * are mocked so nothing reaches either.

@@ -158,7 +158,7 @@ export function deprecationHeaders(options: {
   return headers;
 }
 
-function sunsetDay(sunset: string): string {
+export function sunsetDay(sunset: string): string {
   const time = Date.parse(sunset);
   return Number.isNaN(time)
     ? sunset

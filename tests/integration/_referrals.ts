@@ -163,7 +163,7 @@ export async function deliver(
   type: string,
   object: Record<string, unknown>,
 ) {
-  const { POST } = await import("@/app/api/v3/webhooks/stripe/route");
+  const { POST } = await import("@/app/api/webhooks/stripe/route");
   const payload = JSON.stringify({
     id,
     type,

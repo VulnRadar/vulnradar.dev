@@ -90,15 +90,15 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "SET list of fixed `column = $n` strings pushed by the handler",
   },
-  "app/api/v3/account/unsubscribe/route.ts": {
+  "app/api/account/unsubscribe/route.ts": {
     sites: 3,
     why: "the ?type= column is checked by isNotificationColumn before it is named; the rest come from UNSUBSCRIBABLE_COLUMNS",
   },
-  "app/api/v3/auth/oauth/[provider]/callback/route.ts": {
+  "app/api/auth/oauth/[provider]/callback/route.ts": {
     sites: 3,
     why: "identity column from OAUTH_IDENTITY_COLUMNS, never the path segment itself",
   },
-  "app/api/v3/webhooks/stripe/route.ts": {
+  "app/api/webhooks/stripe/route.ts": {
     sites: 2,
     why: "ownership guard is empty or subscriptionOwnershipSql over literal placeholders",
   },

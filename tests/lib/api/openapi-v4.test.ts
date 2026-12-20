@@ -20,7 +20,7 @@ import { v3Cases } from "./v4/adapters/_schema";
 
 const doc = buildOpenApiSpec("https://example.com", "v4") as any;
 const METHODS = ["get", "post", "put", "patch", "delete"] as const;
-const PERMANENT = ["/health", "/api/health"];
+const PERMANENT = ["/api/health/ready", "/api/health"];
 
 function operations(): Array<{ path: string; method: string; op: any }> {
   return Object.entries(doc.paths as Record<string, any>).flatMap(
@@ -143,7 +143,7 @@ describe("the v4 document: operations", () => {
   });
 
   it("serves the two health URLs from outside /api/v4", () => {
-    expect(doc.paths["/health"].servers[0].url).toBe("/api/v3");
+    expect(doc.paths["/api/health/ready"].servers[0].url).toBe("/");
     expect(doc.paths["/api/health"].servers[0].url).toBe("/");
     for (const path of PERMANENT) {
       expect(doc.paths[path].get.tags).toEqual(["Permanent URLs"]);

@@ -104,7 +104,9 @@ describe("routeFile", () => {
       expect(routeFile("scan/status/[id]")).toBe(
         "app/api/v3/scan/status/[id]/route.ts",
       );
-      expect(routeFile("health")).toBe("app/api/v3/health/route.ts");
+      expect(routeFile("openapi.json")).toBe(
+        "app/api/v3/openapi.json/route.ts",
+      );
       expect(routeFile("")).toBe("app/api/v3/route.ts");
     } finally {
       moves.override = null;
@@ -135,7 +137,9 @@ describe("routeFile", () => {
       expect(routeFile("scan/status/[id]")).toBe(
         "app/api/v4/scan/status/[id]/route.ts",
       );
-      expect(routeFile("health")).toBe("app/api/v3/health/route.ts");
+      expect(routeFile("openapi.json")).toBe(
+        "app/api/v3/openapi.json/route.ts",
+      );
     } finally {
       moves.override = null;
     }
@@ -174,7 +178,9 @@ describe("pre40FileOf and spaceFloors", () => {
   it("counts each pre-4.0 route in the space the moves map puts it", () => {
     moves.override = JSON.stringify(override);
     try {
-      expect(spaceFloors()).toEqual({ v3: 166, v4: 1, internal: 1, root: 2 });
+      // The nine permalinks that left /api/v3 in 4.0 (PERMALINK_MOVES) count
+      // under the root whatever the override says.
+      expect(spaceFloors()).toEqual({ v3: 157, v4: 1, internal: 1, root: 11 });
     } finally {
       moves.override = null;
     }

@@ -65,7 +65,7 @@ vi.mock("@/lib/admin/alert-webhook", () => ({
   },
 }));
 
-const { POST } = await import("@/app/api/v3/webhooks/stripe/route");
+const { POST } = await import("@/app/api/webhooks/stripe/route");
 
 const SECRET = "whsec_integration_ledger";
 const originalSecret = process.env.STRIPE_WEBHOOK_SECRET;

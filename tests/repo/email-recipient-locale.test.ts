@@ -42,7 +42,7 @@ const READS_REQUEST_LOCALE =
 const READS_REQUEST_LOCALE_ON_PURPOSE: Record<string, string> = {
   "app/api/internal/auth/signup/route.ts":
     "the person signing up is the recipient: their browser's language is saved as the new account's own setting, and the verification mail uses that saved value",
-  "app/api/v3/auth/oauth/[provider]/callback/route.ts":
+  "app/api/auth/oauth/[provider]/callback/route.ts":
     "saves the browser's language as a new account's own setting; every mail sent here is to that same person, and is resolved by sendEmail from the account",
 };
 

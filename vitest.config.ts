@@ -822,7 +822,7 @@ export default defineConfig({
           branches: 64,
         },
         // Follows the route when the Move relocates it.
-        "app/api/v3/webhooks/stripe/route.ts": {
+        "app/api/webhooks/stripe/route.ts": {
           lines: 78,
           statements: 77,
           functions: 67,

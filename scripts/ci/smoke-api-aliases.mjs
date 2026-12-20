@@ -22,8 +22,11 @@ const JSON_TYPE = { "Content-Type": "application/json" };
 const BAD_KEY = "vr_live_x";
 const FOREIGN = "https://evil.example";
 
-/** Operations of the served v3 document that keep working after the Sunset. */
-const PERMANENT_V3_PATHS = new Set(["/finding-types", "/health"]);
+/**
+ * Operations of the served v3 document that keep working after the Sunset.
+ * /health is not one: it moved to /api/health/ready and retires with v3.
+ */
+const PERMANENT_V3_PATHS = new Set(["/finding-types"]);
 const OPERATIONS = new Set([
   "get",
   "put",
@@ -127,15 +130,23 @@ export function oauthRedirectProblems(
 /** Every probe: what it sends, and why its answer is wrong ([] when right). */
 export function smokeCases(base) {
   const self = `https://${new URL(base).host}`;
+  // The permalinks that moved out of /api/v3 in 4.0 answer the same at both
+  // addresses until v3 retires, so every probe of one runs at each.
+  const both = (path) => [path, path.replace(/^\/api\/v3\//, "/api/")];
+  const atBoth = (probe) =>
+    both(probe.spec.path).map((path) => ({
+      ...probe,
+      spec: { ...probe.spec, path },
+    }));
   return [
-    {
+    ...["/api/health/ready", "/api/v3/health"].map((path) => ({
       spec: {
-        path: "/api/v3/health",
+        path,
         // A health probe connects directly, over plain HTTP.
         headers: { "X-Forwarded-Proto": undefined },
       },
       check: (res) => statusIn(res, [200]),
-    },
+    })),
     {
       spec: { path: "/api/v3/openapi.json" },
       check: (res) => [...statusIn(res, [200]), ...v3DocumentProblems(res)],
@@ -147,7 +158,7 @@ export function smokeCases(base) {
         ...(parseJson(res)?.openapi ? [] : ["no openapi version"]),
       ],
     },
-    {
+    ...atBoth({
       // RFC 8058 One-Click: the mailbox provider's server posts with no Origin
       // and no cookie, so the CSRF check must not stand in the way.
       spec: {
@@ -160,8 +171,8 @@ export function smokeCases(base) {
         res.status === 403 || (res.status >= 300 && res.status < 400)
           ? [`status ${res.status}, expected the handler's answer`]
           : [],
-    },
-    {
+    }),
+    ...atBoth({
       // No Stripe configuration in the container: the handler answers 503
       // before it reads the signature, or 400 once it does.
       spec: {
@@ -174,18 +185,21 @@ export function smokeCases(base) {
         ...statusIn(res, [400, 503]),
         ...(isJson(res) ? [] : ["not JSON"]),
       ],
-    },
-    {
+    }),
+    ...atBoth({
       spec: { path: "/api/v3/auth/oauth/github/callback" },
       check: oauthRedirectProblems,
-    },
-    {
-      // Registered in Google consoles, so it never moves: it answers from the
-      // handler with the set-a-password notice, not with an error.
+    }),
+    ...atBoth({
+      // Registered in Google consoles: it answers from the handler with the
+      // set-a-password notice, not with an error.
       spec: { path: "/api/v3/auth/oauth/google/callback" },
       check: (res) => oauthRedirectProblems(res, ["notice", "google_removed"]),
-    },
-    { spec: { path: "/api/v3/whoami-ip" }, check: (r) => statusIn(r, [200]) },
+    }),
+    ...atBoth({
+      spec: { path: "/api/v3/whoami-ip" },
+      check: (r) => statusIn(r, [200]),
+    }),
     ...[
       "/api/v3/billing/plan-limits",
       "/api/v3/config/client",

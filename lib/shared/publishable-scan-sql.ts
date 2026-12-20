@@ -2,7 +2,7 @@
  * SQL fragments for the four readers of a share or badge token: the shared
  * report (app/api/v3/shared/[token]/route.ts), its screenshot, its head and
  * social card (app/shared/[token]/share-summary.ts) and the badge image
- * (app/api/v3/badge/[token]/route.ts). They resolve a token to a scan the
+ * (app/api/badge/[token]/route.ts). They resolve a token to a scan the
  * same way, so a badge, the report behind it and its preview card can never
  * describe different scans. Each expects scan_history aliased `sh`, host_badges
  * aliased `hb`, and the token's SHA-256 as $1.

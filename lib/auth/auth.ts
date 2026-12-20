@@ -537,7 +537,7 @@ export async function createUser(
 
 /**
  * Create an account from a successful OAuth sign-up (GitHub/Discord
- * -- see app/api/v3/auth/oauth/[provider]/callback/route.ts). Two
+ * -- see app/api/auth/oauth/[provider]/callback/route.ts). Two
  * differences from createUser() above:
  *
  *   - password_hash is NULL. There is no password to hash; the account may
@@ -557,7 +557,7 @@ export async function createUser(
 // Column names for storing the provider's own identity alongside a
 // freshly-created account, keyed by provider id. Not user input -- always
 // looked up from this fixed map, never interpolated from a request.
-// Exported so app/api/v3/auth/oauth/[provider]/callback/route.ts's
+// Exported so app/api/auth/oauth/[provider]/callback/route.ts's
 // provider-id-first account lookup uses this exact same mapping, rather
 // than a second, independently-maintained copy that could drift.
 export const OAUTH_IDENTITY_COLUMNS: Record<
@@ -584,7 +584,7 @@ export async function createOAuthUser(
   provider: string,
   // Sign-up-time identity to store alongside the new account, same shape
   // handleOAuthLink() writes for an existing account
-  // (app/api/v3/auth/oauth/[provider]/callback/route.ts). Without this, an
+  // (app/api/auth/oauth/[provider]/callback/route.ts). Without this, an
   // account created by signing up with a provider had no record of that
   // provider's id at all -- the NEXT "sign in with X" had nothing to match
   // against except email, and the Connections tab showed it as never

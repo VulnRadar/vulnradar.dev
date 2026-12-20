@@ -8,7 +8,7 @@ import { verifyIpv4Token } from "@/lib/auth/ipv4-echo-token";
 import pool from "@/lib/database/db";
 
 /**
- * Record the IPv4 the echo endpoint (GET /api/v3/whoami-ip) observed onto the
+ * Record the IPv4 the echo endpoint (GET /api/whoami-ip) observed onto the
  * caller's current session, so the security page can show a usable IPv4 next
  * to (or instead of) the IPv6 the app connection came in on.
  *

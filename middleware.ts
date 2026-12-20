@@ -12,7 +12,6 @@ import { RETIRED_CHECK_REDIRECTS } from "./lib/seo/retired-checks";
 import { parseBearer } from "./lib/api/bearer";
 import { buildError, type ErrorSpace } from "./lib/api/error-envelope";
 import type { ErrorCode } from "./lib/api/error-codes";
-import { FROZEN } from "./lib/api/frozen-paths";
 import { aliasRewrite } from "./lib/api/rewrite";
 import {
   currentSchedule,
@@ -27,6 +26,7 @@ import {
   PREFIX,
   matchTemplate,
   resolveApiPath,
+  successorOf,
   type Resolved,
 } from "./lib/api/route-registry";
 import { API_VERSION_HEADER, type ApiMarker } from "./lib/api/versions";
@@ -460,7 +460,7 @@ function servesScreenshot(r: Resolved, decisionPath: string): boolean {
 
 /**
  * The one response in this app whose entire job is to be loaded by a browser
- * on somebody else's origin: GET /api/v3/badge/[token], the "Secured by
+ * on somebody else's origin: GET /api/badge/[token], the "Secured by
  * VulnRadar" SVG that app/docs/sharing hands people an `<img src>` for.
  *
  * applySecurityHeaders sends Cross-Origin-Resource-Policy: same-origin on
@@ -471,20 +471,14 @@ function servesScreenshot(r: Resolved, decisionPath: string): boolean {
  * origin to compare against and never applies CORP, so the surface everyone
  * checks kept working while the one the docs show HTML for did not.
  *
- * Narrow on purpose: the request has to have resolved to the badge
- * permalink, whose row carries `corpCrossOrigin`. That row is a single
- * segment under FROZEN.BADGE with `except: ["scans", "site"]`, so
- * /badge/scans and /badge/site, both session-authenticated JSON that has no
- * business being embeddable, never resolve to it. The prefix is the frozen
- * one, not the API map's: the image URL lives in other people's pages and
- * does not move with the API version.
+ * Narrow on purpose: the request has to have resolved to a badge permalink,
+ * the only rows that carry `corpCrossOrigin`. Each is a single token segment,
+ * and the v3 one has `except: ["scans", "site"]`, so /api/v3/badge/scans and
+ * /api/v3/badge/site, both session-authenticated JSON that has no business
+ * being embeddable, never resolve to it.
  */
 function isEmbeddableBadgeImage(r: Resolved): boolean {
-  return (
-    r.kind === "permalink" &&
-    r.link.corpCrossOrigin === true &&
-    r.path.startsWith(`${FROZEN.BADGE}/`)
-  );
+  return r.kind === "permalink" && r.link.corpCrossOrigin === true;
 }
 
 function applySecurityHeaders(
@@ -579,9 +573,14 @@ function reachesV4(r: Resolved): boolean {
  * v4 operation points at its successor with the received path kept; one of
  * the 18 session-only routes the 3.9.1 docs advertised has no successor to
  * point at; finding-types never retires, and the internal routes nobody was
- * told about say nothing. Null means no headers.
+ * told about say nothing. A v3 spelling of a permalink points at the
+ * unversioned address it moved to. Null means no headers.
  */
 function deprecationOf(r: Resolved): { successorPath?: string } | null {
+  if (r.kind === "permalink") {
+    const successorPath = successorOf(r.link, r.path);
+    return successorPath === null ? null : { successorPath };
+  }
   if (r.kind !== "alias") return null;
   if (r.target === "v4") {
     return r.route?.sunsetExempt ? null : { successorPath: r.to };
@@ -1009,9 +1008,16 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // an old client should read that v3 is gone, not a 403. Only on an
   // instance that set API_V3_SUNSET_ENFORCE, exactly "true" like
   // MAINTENANCE_MODE, and never for finding-types, the internal aliases or a
-  // permalink. Until the release fills in the dates retired() answers false
-  // whatever the switch says.
-  if (r.kind === "alias" && r.target === "v4" && !r.route?.sunsetExempt) {
+  // permalink that never moves. The v3 spellings of the moved permalinks
+  // retire here too, pointing at their new address. Until the release fills
+  // in the dates retired() answers false whatever the switch says.
+  const retiringTo =
+    r.kind === "alias" && r.target === "v4" && !r.route?.sunsetExempt
+      ? r.to
+      : r.kind === "permalink"
+        ? successorOf(r.link, r.path)
+        : null;
+  if (retiringTo !== null) {
     const gone = retired(
       Date.now(),
       process.env.API_V3_SUNSET_ENFORCE === "true",
@@ -1027,11 +1033,11 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
           requestId,
           details: retirementDetails({
             sunset,
-            successorPath: r.to,
+            successorPath: retiringTo,
             brownout: gone.brownout,
           }),
           retryAfter: gone.retryAfter,
-          headers: { Link: successorLink(r.to) },
+          headers: { Link: successorLink(retiringTo) },
         }),
       );
     }

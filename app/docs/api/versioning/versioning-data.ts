@@ -65,23 +65,48 @@ const V3 = PREFIX.V3;
  * list on the page is the registry's list.
  */
 export const PERMALINK_NOTES: Readonly<Record<string, string>> = {
-  [`${V3}/health`]: "Liveness and readiness for load balancers and containers.",
-  [`${V3}/webhooks/stripe`]: "The endpoint registered with Stripe.",
-  [`${V3}/account/unsubscribe`]:
-    "The unsubscribe link in mail that has already been delivered.",
-  [`${V3}/auth/discord/callback`]:
-    "The redirect address registered with Discord.",
-  [`${V3}/auth/oauth/:provider/callback`]:
-    "The redirect address registered with each sign-in provider.",
-  [`${V3}/auth/staff-oidc/callback`]:
+  "/api/health/ready":
+    "Readiness for load balancers and containers: 200 or 503.",
+  "/api/webhooks/stripe": "The endpoint registered with Stripe.",
+  "/api/account/unsubscribe": "The unsubscribe link in the mail we send.",
+  "/api/auth/discord/callback":
+    "The Discord connect redirect address, registered with Discord.",
+  "/api/auth/oauth/:provider/callback":
+    "The sign-in redirect address registered with each sign-in provider.",
+  "/api/auth/staff-oidc/callback":
     "The redirect address registered with a staff single sign-on provider.",
-  [`${V3}/whoami-ip`]: "The address the server sees you coming from.",
-  [`${V3}/avatar/:userId`]: "Avatar image addresses saved in profiles.",
-  [`${V3}/badge/:token`]: "Badge images embedded in READMEs and pages.",
-  [`${V3}/openapi.json`]:
-    "The description of API v3, kept as a snapshot. The v4 document is a separate address.",
+  "/api/whoami-ip": "The address the server sees you coming from.",
+  "/api/avatar/:userId": "Avatar image addresses saved in profiles.",
+  "/api/badge/:token": "Badge images embedded in READMEs and pages.",
   "/api/version": "The API versions this server answers.",
   "/api/security-txt": "Served at the well-known security.txt address.",
   "/api/health":
     "The API versions in service, the retirement date of v3 and the current client releases.",
+};
+
+/**
+ * What a self-hoster or integrator changes for each v3 address that moved in
+ * 4.0. Keyed by the V3_PERMALINKS template, held to that list by a test.
+ */
+export const MOVED_NOTES: Readonly<Record<string, string>> = {
+  [`${V3}/health`]:
+    "Your own health check, if you wrote one. The image and compose file already use the new one.",
+  [`${V3}/webhooks/stripe`]:
+    "The endpoint URL in the Stripe dashboard. The signing secret stays the same.",
+  [`${V3}/account/unsubscribe`]:
+    "Nothing. Mail sent from 4.0.0 on carries the new link, and older mail keeps working until v3 retires.",
+  [`${V3}/auth/discord/callback`]:
+    "The redirect URI in the Discord developer portal.",
+  [`${V3}/auth/oauth/:provider/callback`]:
+    "The redirect URI in the GitHub OAuth app and the Discord developer portal.",
+  [`${V3}/auth/staff-oidc/callback`]:
+    "The redirect URI registered with your staff identity provider.",
+  [`${V3}/whoami-ip`]:
+    "NEXT_PUBLIC_IPV4_ECHO_URL, and the proxy on the IPv4-only host if it names the path.",
+  [`${V3}/avatar/:userId`]:
+    "Nothing. Stored avatar addresses are rewritten when 4.0.0 first boots.",
+  [`${V3}/badge/:token`]:
+    "The badge snippet in your README or page: copy it again from the badge builder.",
+  [`${V3}/openapi.json`]:
+    "A tool that imported the v3 document by URL: import the v4 document instead.",
 };

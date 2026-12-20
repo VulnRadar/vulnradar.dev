@@ -411,7 +411,7 @@ describe("API entries for routes that were spelled out at the call site", () => 
     [
       "ACCOUNT_UNSUBSCRIBE",
       API.ACCOUNT_UNSUBSCRIBE,
-      "/api/v3/account/unsubscribe",
+      "/api/account/unsubscribe",
       ["GET", "POST"],
     ],
   ];
@@ -445,9 +445,9 @@ describe("API entries for routes that were spelled out at the call site", () => 
 
   // Typed by hand: the map has to hand out the strings other people hold.
   it("takes the unsubscribe link, avatar and badge base from the permalinks, never from API_VERSION", () => {
-    expect(API.ACCOUNT_UNSUBSCRIBE).toBe("/api/v3/account/unsubscribe");
-    expect(API.AVATAR(42)).toBe("/api/v3/avatar/42");
-    expect(API.BADGE).toBe("/api/v3/badge");
+    expect(API.ACCOUNT_UNSUBSCRIBE).toBe("/api/account/unsubscribe");
+    expect(API.AVATAR(42)).toBe("/api/avatar/42");
+    expect(API.BADGE).toBe("/api/badge");
     expect(API.BADGE).toBe(FROZEN.BADGE);
   });
 });

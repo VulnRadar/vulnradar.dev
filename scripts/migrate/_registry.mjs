@@ -196,7 +196,7 @@ export const VERSIONS = [
   },
   {
     name: "3.0.0",
-    label: "v3.0 / production schema (82 tables)",
+    label: "v3.0 / production schema (83 tables)",
     // Squashed target: this used to be reached via nine intermediate
     // schema versions (3.0.0 through 5.9.0 under the old numbering), none
     // of which ever ran in production. This fingerprint is the exact NET
@@ -230,6 +230,7 @@ export const VERSIONS = [
         "finding_translations",
         "lifecycle_emails",
         "mrr_snapshots",
+        "old_address_use",
         "referral_click_days",
         "referral_codes",
         "referral_events",
@@ -289,6 +290,7 @@ export const VERSIONS = [
         "lifecycle_emails",
         "mrr_snapshots",
         "notification_preferences",
+        "old_address_use",
         "password_reset_tokens",
         "processed_stripe_events",
         "promoted_auto_tag_rules",

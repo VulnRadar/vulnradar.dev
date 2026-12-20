@@ -3,11 +3,14 @@
 // GET requests only, none of them signed in, so it is safe to run against
 // production at any time (scripts/release/README.md, T0 step 4).
 //
-// - health, on the permalink and on /api/health, and both OpenAPI documents;
+// - health, on the permalink, its v3 spelling and /api/health, and both
+//   OpenAPI documents;
 // - /api/version names v4 as current, still lists v3, and carries the v3
 //   retirement dates;
 // - a v3 alias of a v4 operation, and one of the documented session-only
 //   routes, carry Deprecation, Sunset and Link, with the same dates;
+// - the v3 spellings of the permalinks that moved in 4.0 point at the new
+//   address with the same headers;
 // - the permalinks, finding-types, v4 itself and an undocumented internal
 //   alias carry none of them;
 // - the internal aliases answer like their internal targets;
@@ -27,12 +30,13 @@ const BAD_KEY = { Authorization: "Bearer vr_live_x" };
  * successor's path for an alias of a v4 operation.
  */
 export const PROBES = [
-  { path: "/api/v3/health", status: 200, deprecated: false },
+  { path: "/api/health/ready", status: 200, deprecated: false },
+  { path: "/api/v3/health", status: 200, deprecated: "/api/health/ready" },
   { path: "/api/health", status: 200, deprecated: false },
   {
     path: "/api/v3/openapi.json",
     status: 200,
-    deprecated: false,
+    deprecated: "/api/v4/openapi.json",
     body: (b) => (b?.paths ? [] : ["no paths in the v3 document"]),
   },
   {
@@ -41,7 +45,8 @@ export const PROBES = [
     deprecated: false,
     body: (b) => (b?.openapi ? [] : ["no openapi version in the v4 document"]),
   },
-  { path: "/api/v3/whoami-ip", status: 200, deprecated: false },
+  { path: "/api/whoami-ip", status: 200, deprecated: false },
+  { path: "/api/v3/whoami-ip", status: 200, deprecated: "/api/whoami-ip" },
   { path: "/api/v3/finding-types", status: 200, deprecated: false },
   { path: "/api/v4/finding-types", status: 200, deprecated: false },
   { path: "/api/v3/config/client", status: 200, deprecated: false },

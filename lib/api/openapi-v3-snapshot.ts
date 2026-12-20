@@ -1,6 +1,7 @@
 import { CONFIG_API_V3_SUNSET } from "@/lib/config/config-values";
 import { MIGRATION_GUIDE_PATH } from "@/lib/api/deprecation";
 import { PREFIX } from "@/lib/api/route-registry";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import snapshot from "./openapi-v3.snapshot.json";
 
 /**
@@ -13,17 +14,18 @@ import snapshot from "./openapi-v3.snapshot.json";
  * generators and bookmarks. The corrections live in the v4 document.
  *
  * Three things are added when it is served. Every operation is marked
- * deprecated, with x-sunset once the release sets the date, except the two
- * that keep working for good: /finding-types (a permanent alias) and /health
- * (a permalink), so a generator that acts on `deprecated` is never told to
- * stop calling them. The description opens with the notice. And `servers` is
+ * deprecated, with x-sunset once the release sets the date, except
+ * /finding-types, which keeps working for good (a permanent alias), so a
+ * generator that acts on `deprecated` is never told to stop calling it.
+ * /health retires with the rest and says where it moved. The description opens with the notice. And `servers` is
  * rebuilt the way the live builder writes it (AUDIT-014#apidoc-03): the first
  * entry relative, so a self-hosted instance points clients at itself, and
  * the second the origin this build was compiled with, not the one the
  * snapshot happened to be taken on.
  */
 
-const PERMANENT_PATHS = new Set(["/finding-types", "/health"]);
+const PERMANENT_PATHS = new Set(["/finding-types"]);
+const MOVED_PATHS: Record<string, string> = { "/health": FROZEN.HEALTH };
 const OPERATION_KEYS = new Set([
   "get",
   "put",
@@ -74,6 +76,10 @@ export function servedOpenApiV3(
         operation.description =
           `${PERMANENT_URL_NOTICE} ${operation.description ?? ""}`.trim();
         continue;
+      }
+      if (path in MOVED_PATHS) {
+        operation.description =
+          `Moved to ${MOVED_PATHS[path]}, which carries no API version. ${operation.description ?? ""}`.trim();
       }
       operation.deprecated = true;
       if (!Number.isNaN(sunsetTime)) {

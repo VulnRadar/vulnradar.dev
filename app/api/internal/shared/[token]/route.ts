@@ -131,7 +131,7 @@ export const GET = withErrorHandling(
     // Not a per-scan snapshot token -- try the auto-updating host_badges
     // token (app/api/v3/badge/site/route.ts), so clicking through the
     // badge image always lands on the SAME latest-by-date scan the image
-    // itself rendered, same fallback app/api/v3/badge/[token]/route.ts uses.
+    // itself rendered, same fallback app/api/badge/[token]/route.ts uses.
     // Scoped to the badge owner's own scans unless they've opted into
     // hb.scope = 'global' (PATCH on that same route), in which case this
     // can resolve to a scan someone else ran. Either way it only lands on a

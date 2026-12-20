@@ -62,7 +62,7 @@ export const toc: TocItem[] = [
   { id: "get-finding-types", label: "List finding types", level: 2 },
   { id: "post-demo-scan", label: "Run a demo scan", level: 2 },
   { id: "get-openapi.json", label: "Get this document", level: 2 },
-  { id: "get-health", label: "Readiness check", level: 2 },
+  { id: "get-api-health-ready", label: "Readiness check", level: 2 },
   { id: "get-api-health", label: "API versions and client releases", level: 2 },
   { id: "status-codes", label: "Status codes" },
   { id: "moved-to-internal", label: "Moved to internal" },

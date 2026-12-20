@@ -459,7 +459,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
           return NextResponse.json({ error: result.reason }, { status: 400 });
         }
         // The validated bytes go into the user_avatars table (Postgres);
-        // avatar_url holds the same-origin path the GET /api/v3/avatar
+        // avatar_url holds the same-origin path the GET /api/avatar
         // route resolves back to them.
         storedValue = await saveAvatarFile(
           session.userId,

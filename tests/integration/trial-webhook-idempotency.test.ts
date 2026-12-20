@@ -62,7 +62,7 @@ vi.mock("@/lib/admin/alert-webhook", () => ({
   sendAdminAlert: async () => ({ delivered: false, reason: "test" }),
 }));
 
-const { POST } = await import("@/app/api/v3/webhooks/stripe/route");
+const { POST } = await import("@/app/api/webhooks/stripe/route");
 
 const realWebhooks = new Stripe("sk_test_fake_key_for_signature_tests_only")
   .webhooks;

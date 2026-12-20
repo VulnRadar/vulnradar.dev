@@ -169,7 +169,7 @@ async function sweepStaleScansOnce(appName: string): Promise<void> {
  * Every schema step marked "warn" only logs and continues on failure (so one
  * transient hiccup does not take the whole boot down), which means
  * schema_version can say "ready" while a table that step was supposed to
- * create does not actually exist. /api/v3/health checks this same list on
+ * create does not actually exist. /api/health/ready checks this same list on
  * every poll; this fires a one-time alert at boot instead of paging on every
  * single health-check poll thereafter (AUDIT-010, production-readiness #3).
  */

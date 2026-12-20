@@ -5,7 +5,7 @@ import { REQUIRED_EVENTS } from "@/lib/billing/stripe-webhook-events";
 
 /**
  * The guard `stripe-webhook-events.ts` asks for in its own docblock: "Keep it
- * in sync with the switch in app/api/v3/webhooks/stripe/route.ts: an event the
+ * in sync with the switch in app/api/webhooks/stripe/route.ts: an event the
  * handler reads but that is not registered here never arrives."
  *
  * Nothing enforced that, and both directions of the mismatch are silent and
@@ -37,7 +37,6 @@ const ROUTE = path.resolve(
   "..",
   "app",
   "api",
-  "v3",
   "webhooks",
   "stripe",
   "route.ts",
@@ -67,7 +66,7 @@ describe("REQUIRED_EVENTS matches the webhook handler", () => {
     );
     expect(
       unregistered,
-      "these events are handled in app/api/v3/webhooks/stripe/route.ts but " +
+      "these events are handled in app/api/webhooks/stripe/route.ts but " +
         "are not in REQUIRED_EVENTS, so Stripe is never subscribed to them " +
         "and the branch never runs",
     ).toEqual([]);

@@ -268,8 +268,10 @@ describe("scan entry-point metering table", () => {
       ).toBe(scanFloors[space]);
     }
     expect(routes.length).toBeGreaterThan(15);
+    // The 168 pre-4.0 v3 files, less the nine permalinks that moved to an
+    // unversioned address at the root.
     expect(spaceFloors().v3 + spaceFloors().v4 + spaceFloors().internal).toBe(
-      168,
+      159,
     );
   });
 

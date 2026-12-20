@@ -156,7 +156,7 @@ export async function addAiCreditBalance(
  * successful payment: confirmAiCreditPurchase (app/actions/stripe.ts, the
  * fast path called the instant the client confirms payment on
  * app/checkout/credits/page.tsx) and the Stripe webhook's
- * payment_intent.succeeded handler (app/api/v3/webhooks/stripe/route.ts,
+ * payment_intent.succeeded handler (app/api/webhooks/stripe/route.ts,
  * the backup path for a closed tab / lost connection -- the same redundancy
  * reasoning customer.subscription.created gives the subscription flow).
  *

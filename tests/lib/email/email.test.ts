@@ -364,7 +364,7 @@ describe("sendEmail with SMTP configured", () => {
       // the https URI in the header to accept the POST, and a Next page route
       // answers 405.
       expect(headers["List-Unsubscribe"]).toBe(
-        `<${APP_URL}/api/v3/account/unsubscribe?token=abc123&type=email_posture_digest>`,
+        `<${APP_URL}/api/account/unsubscribe?token=abc123&type=email_posture_digest>`,
       );
       expect(headers["List-Unsubscribe-Post"]).toBe(
         "List-Unsubscribe=One-Click",
@@ -1207,11 +1207,11 @@ describe("the staff alerts' links into the admin panel", () => {
 });
 
 describe("the one-click unsubscribe URL", () => {
-  it("is the permalink every sent message already carries, byte for byte", async () => {
+  it("is the unversioned address every message carries from 4.0.0 on, byte for byte", async () => {
     const { unsubscribeApiUrl } = await loadEmail();
 
     expect(unsubscribeApiUrl(APP_URL, "abc123", "email_scan_complete")).toBe(
-      `${APP_URL}/api/v3/account/unsubscribe?token=abc123&type=email_scan_complete`,
+      `${APP_URL}/api/account/unsubscribe?token=abc123&type=email_scan_complete`,
     );
   });
 
@@ -1293,7 +1293,7 @@ describe("the one-click unsubscribe URL", () => {
       headers: Record<string, string>;
     };
     expect(mail.headers["List-Unsubscribe"]).toBe(
-      "<https://scanner.example.org/api/v3/account/unsubscribe?token=abc123&type=email_posture_digest>",
+      "<https://scanner.example.org/api/account/unsubscribe?token=abc123&type=email_posture_digest>",
     );
     expect(mail.html).toContain(
       "https://scanner.example.org/unsubscribe?token=abc123",

@@ -381,7 +381,7 @@ function ProfileContent() {
     null,
   );
 
-  // app/api/v3/auth/oauth/[provider]/callback/route.ts's handleGithubConnect
+  // app/api/auth/oauth/[provider]/callback/route.ts's handleGithubConnect
   // (the "grant repo access" flow, kicked off from the Social tab's GitHub
   // card) redirects to /profile?tab=developer&dtab=github with either
   // github_connected=true or github_error=<reason> -- a fixed target this

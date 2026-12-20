@@ -24,7 +24,7 @@
  *      the disable action itself already does).
  *
  *   2. stripe_subscription_id IS NOT NULL but stripe_customer_id IS
- *      NULL. Every write in app/api/v3/webhooks/stripe/route.ts that
+ *      NULL. Every write in app/api/webhooks/stripe/route.ts that
  *      sets stripe_subscription_id sets stripe_customer_id in the same
  *      statement -- you cannot have a Stripe subscription without a
  *      Stripe customer. needs-human: recovering the correct customer id
@@ -107,7 +107,7 @@ export async function diagnose(pool, ctx) {
         severity: "needs-human",
         table: "users",
         column: "stripe_customer_id",
-        description: `${count} user(s) have a stripe_subscription_id but no stripe_customer_id, which the webhook handler never writes independently (app/api/v3/webhooks/stripe/route.ts always sets both together). Recovering the correct customer id requires a Stripe lookup, not a guess.`,
+        description: `${count} user(s) have a stripe_subscription_id but no stripe_customer_id, which the webhook handler never writes independently (app/api/webhooks/stripe/route.ts always sets both together). Recovering the correct customer id requires a Stripe lookup, not a guess.`,
         count,
         examples: sampleRes.rows.map((r) => ({ pk: r.pk })),
       });

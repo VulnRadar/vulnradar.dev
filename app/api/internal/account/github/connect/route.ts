@@ -16,7 +16,7 @@ const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
 // the same GITHUB_CLIENT_ID/SECRET. So this redirects through the SAME
 // callback endpoint sign-in already uses (already registered on GitHub),
 // disambiguated by the signed state's `purpose: "github-connect"` --
-// see the dispatch in app/api/v3/auth/oauth/[provider]/callback/route.ts.
+// see the dispatch in app/api/auth/oauth/[provider]/callback/route.ts.
 //
 // Resolved via the same resolveAppUrl() every other OAuth-family route
 // uses (DB admin override, then APP_URL, then NEXT_PUBLIC_APP_URL as read

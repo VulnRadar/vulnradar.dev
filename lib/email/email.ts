@@ -3488,7 +3488,7 @@ export async function adminAccountNoticeEmail(
 
 // Billing / receipt emails. These are transactional: they're the record of a
 // real charge, refund, or plan change on the account, so they send through
-// sendEmail directly (see app/api/v3/webhooks/stripe/route.ts) rather than the
+// sendEmail directly (see app/api/webhooks/stripe/route.ts) rather than the
 // preference-gated sendNotificationEmail path -- a paying customer can't opt
 // out of a receipt.
 

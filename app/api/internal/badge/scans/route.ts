@@ -27,7 +27,7 @@ export const GET = withErrorHandling(async () => {
   // pending, or that failed, has empty findings, and the builder rates each
   // row from them, so it labelled the URL "Clean" while its real latest result
   // had criticals. This matches what the badge image itself resolves to
-  // (app/api/v3/badge/[token] reads the latest completed scan of the URL).
+  // (app/api/badge/[token] reads the latest completed scan of the URL).
   const result = await pool.query(
     `SELECT * FROM (
        SELECT DISTINCT ON (sh.url)

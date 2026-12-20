@@ -2,7 +2,7 @@ import { domainToken } from "@/lib/auth/domain-token";
 
 /**
  * Short-lived, signed proof that the server OBSERVED a given IPv4 on the
- * connection that hit the IPv4-only echo endpoint (GET /api/v3/whoami-ip).
+ * connection that hit the IPv4-only echo endpoint (GET /api/whoami-ip).
  *
  * That endpoint lives on a hostname whose DNS has only an A record, so a
  * dual-stack browser is forced onto IPv4 to reach it and the endpoint sees the

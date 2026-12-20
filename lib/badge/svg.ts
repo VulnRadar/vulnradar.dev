@@ -1,5 +1,5 @@
 /**
- * The one badge renderer: the public image route (app/api/v3/badge/[token])
+ * The one badge renderer: the public image route (app/api/badge/[token])
  * and the /badge builder's live preview both draw with it, so the preview is
  * the embed. Pure and client-safe.
  *

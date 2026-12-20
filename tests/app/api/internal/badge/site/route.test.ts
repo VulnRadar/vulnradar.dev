@@ -22,7 +22,7 @@ vi.mock("@/lib/audit/record", () => ({
 }));
 
 // The preview is the public image's own resolver; what it resolves is
-// pinned in tests/app/api/v3/badge/[token]/route.test.ts.
+// pinned in tests/app/api/badge/[token]/route.test.ts.
 const mockResolveBadge = vi.fn();
 vi.mock("@/lib/badge/resolve", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/badge/resolve")>()),

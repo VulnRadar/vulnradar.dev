@@ -61,7 +61,7 @@ const DEBT: Record<string, number> = {
   // read as the v3 one above, split off it by the 4.0.0 route move.
   "app/api/v4/openapi.json/route.ts": 1,
   "app/api/internal/scan/github-issue/route.ts": 1,
-  "app/api/v3/whoami-ip/route.ts": 1,
+  "app/api/whoami-ip/route.ts": 1,
   "lib/ai/system-prompt.ts": 1,
   "lib/ai/transport.ts": 1,
   // The import, and the re-export that hands it to every server module.

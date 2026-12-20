@@ -242,6 +242,7 @@ import {
   BACKUP_TARGETS_SQL,
   CHECK_OVERRIDES_SQL,
   LIFECYCLE_EMAILS_SQL,
+  OLD_ADDRESS_USE_SQL,
 } from "../../../lib/database/schema/02-features.mjs";
 import { GOOGLE_REMOVAL_SQL } from "../../../lib/database/schema/google-removal.mjs";
 import { FINDING_TRANSLATIONS_SQL } from "../../../lib/database/schema/03-integrations.mjs";
@@ -1039,6 +1040,7 @@ export const upgrade = {
     { name: "mrr_snapshots", sql: MRR_SNAPSHOTS_SQL },
     { name: "check_overrides", sql: CHECK_OVERRIDES_SQL },
     { name: "lifecycle_emails", sql: LIFECYCLE_EMAILS_SQL },
+    { name: "old_address_use", sql: OLD_ADDRESS_USE_SQL },
     { name: "backup_targets", sql: BACKUP_TARGETS_SQL },
     { name: "finding_translations", sql: FINDING_TRANSLATIONS_SQL },
     // The referral program (lib/database/schema/06-referrals.mjs). referrals
@@ -2788,6 +2790,7 @@ export const downgrade = {
     "mrr_snapshots",
     "check_overrides",
     "lifecycle_emails",
+    "old_address_use",
     "backup_targets",
     // Children before parents: referral_events references referrals.
     "referral_events",

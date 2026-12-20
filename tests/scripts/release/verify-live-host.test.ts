@@ -5,7 +5,11 @@ import {
   verifyLiveHost,
   versionProblems,
 } from "../../../scripts/release/verify-live-host.mjs";
-import { DOCUMENTED_SESSION_ONLY, PERMALINKS } from "@/lib/api/route-registry";
+import {
+  DOCUMENTED_SESSION_ONLY,
+  PERMALINKS,
+  V3_PERMALINKS,
+} from "@/lib/api/route-registry";
 import { addCalendarMonths } from "@/lib/api/deprecation";
 
 /**
@@ -29,8 +33,24 @@ type Answer = {
   headers?: Record<string, string>;
 };
 
+/** A v3 permalink: the same answer, with the headers naming where it moved. */
+function movedV3(successor: string, body: unknown = {}): Answer {
+  return {
+    status: 200,
+    body,
+    headers: {
+      ...DEPRECATION,
+      link: `</docs/api/migrate-v4>; rel="deprecation"; type="text/html", <${successor}>; rel="successor-version"`,
+    },
+  };
+}
+
 function good(path: string): Answer {
   switch (path) {
+    case "/api/v3/health":
+      return movedV3("/api/health/ready");
+    case "/api/v3/whoami-ip":
+      return movedV3("/api/whoami-ip");
     case "/api/version":
       return {
         status: 200,
@@ -46,7 +66,7 @@ function good(path: string): Answer {
         },
       };
     case "/api/v3/openapi.json":
-      return { status: 200, body: { paths: { "/scan": {} } } };
+      return movedV3("/api/v4/openapi.json", { paths: { "/scan": {} } });
     case "/api/v4/openapi.json":
       return { status: 200, body: { openapi: "3.1.0" } };
     case "/api/v3/public-scans":
@@ -105,13 +125,22 @@ describe("the live host check", () => {
     const permalinks = PROBES.filter((p) =>
       PERMALINKS.some((l) => l.template === p.path),
     );
-    expect(permalinks.length).toBeGreaterThanOrEqual(4);
+    expect(permalinks.length).toBeGreaterThanOrEqual(3);
     for (const p of permalinks) expect(p.deprecated, p.path).toBe(false);
+    // Their v3 spellings retire with v3 and name the new address.
+    const old = PROBES.filter((p) =>
+      V3_PERMALINKS.some((l) => l.template === p.path),
+    );
+    expect(old.length).toBeGreaterThanOrEqual(3);
+    for (const p of old) {
+      const link = V3_PERMALINKS.find((l) => l.template === p.path);
+      expect(p.deprecated, p.path).toBe(link?.successor);
+    }
     expect(DOCUMENTED_SESSION_ONLY.map((t) => `/api/v3${t}`)).toContain(
       PROBES.find((p) => p.deprecated === true)!.path,
     );
     expect(PROBES.some((p) => p.path.startsWith("/api/internal/"))).toBe(true);
-    expect(PROBES.find((p) => typeof p.deprecated === "string")).toMatchObject({
+    expect(PROBES.find((p) => p.path === "/api/v3/history")).toMatchObject({
       path: "/api/v3/history",
       deprecated: "/api/v4/history",
     });
@@ -174,7 +203,7 @@ describe("the live host check", () => {
     [
       "a permalink that says it is deprecated",
       (p) =>
-        p === "/api/v3/health"
+        p === "/api/health/ready"
           ? { status: 200, headers: DEPRECATION }
           : undefined,
       "on a URL that is not deprecated",
@@ -221,6 +250,9 @@ describe("the live host check", () => {
     );
     expect(failures.map((f) => f.split(":")[0])).toEqual([
       "GET /api/version",
+      "GET /api/v3/health",
+      "GET /api/v3/openapi.json",
+      "GET /api/v3/whoami-ip",
       "GET /api/v3/public-scans",
       "GET /api/v3/history (bad key)",
     ]);
@@ -230,11 +262,11 @@ describe("the live host check", () => {
   it("fails an answer something in front of the app gave", async () => {
     const fetchImpl: typeof fetch = async (input) => {
       const res = await host()(input);
-      if (new URL(String(input)).pathname !== "/api/v3/whoami-ip") return res;
+      if (new URL(String(input)).pathname !== "/api/whoami-ip") return res;
       return new Response(await res.text(), { status: 200 });
     };
     const { failures } = await verifyLiveHost(ORIGIN, fetchImpl);
-    expect(failures).toEqual(["GET /api/v3/whoami-ip: no x-request-id"]);
+    expect(failures).toEqual(["GET /api/whoami-ip: no x-request-id"]);
   });
 });
 

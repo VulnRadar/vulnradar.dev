@@ -28,7 +28,7 @@ vi.mock("@/lib/audit/record", async (importOriginal) => ({
   emitAuditEvent: (...args: unknown[]) => mockEmitAudit(...args),
 }));
 
-const { GET: getBadge } = await import("@/app/api/v3/badge/[token]/route");
+const { GET: getBadge } = await import("@/app/api/badge/[token]/route");
 const site = await import("@/app/api/internal/badge/site/route");
 const { upgrade } =
   await import("@/scripts/migrate/versions/2.0.0-to-3.0.0.mjs");

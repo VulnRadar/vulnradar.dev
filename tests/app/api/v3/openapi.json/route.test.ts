@@ -17,12 +17,13 @@ describe("GET /api/v3/openapi.json", () => {
     expect(json.openapi).toMatch(/^3\.1/);
   });
 
-  it("serves the frozen v3 document, deprecated except its two permanent URLs", async () => {
+  it("serves the frozen v3 document, deprecated except finding-types", async () => {
     const json = await route.GET().json();
     expect(json.servers[0].url).toBe("/api/v3");
     expect(json.paths["/scan"].post.deprecated).toBe(true);
     expect(json.paths["/keys"].get.deprecated).toBe(true);
     expect(json.paths["/finding-types"].get.deprecated).toBeUndefined();
-    expect(json.paths["/health"].get.deprecated).toBeUndefined();
+    // Moved to /api/health/ready and retires with v3 like the rest.
+    expect(json.paths["/health"].get.deprecated).toBe(true);
   });
 });

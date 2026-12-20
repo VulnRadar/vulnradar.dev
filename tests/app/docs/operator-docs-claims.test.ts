@@ -495,7 +495,7 @@ describe("the self-hosting page names every host the server fetches", () => {
  * The health endpoint's statuses, as documented.
  */
 describe("the health check the operator pages describe", () => {
-  const route = read("app/api/v3/health/route.ts");
+  const route = read("app/api/health/ready/route.ts");
   const selfHosting = read("app/docs/self-hosting/page.tsx");
 
   it("documents every status the route can return", () => {
@@ -602,10 +602,10 @@ describe("the OAuth redirect URIs the config page lists are served", () => {
 
   it("lists the four flows", () => {
     expect(uris.sort()).toEqual([
-      "/api/v3/auth/discord/callback",
-      "/api/v3/auth/oauth/discord/callback",
-      "/api/v3/auth/oauth/github/callback",
-      "/api/v3/auth/staff-oidc/callback",
+      "/api/auth/discord/callback",
+      "/api/auth/oauth/discord/callback",
+      "/api/auth/oauth/github/callback",
+      "/api/auth/staff-oidc/callback",
     ]);
   });
 

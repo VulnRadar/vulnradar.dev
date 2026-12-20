@@ -295,7 +295,7 @@ export async function meForSession() {
     discordAvatar: discordConnection?.discord_avatar || null,
     discordAvatarUrl: user?.discord_avatar_url || null,
     // GitHub account links (see instrumentation.ts's users columns
-    // and app/api/v3/auth/oauth/[provider]/callback/route.ts's
+    // and app/api/auth/oauth/[provider]/callback/route.ts's
     // handleOAuthLink()). Unlike Discord, no separate `_connections` table
     // -- everything shown for a linked identity lives on this same row.
     githubId: user?.github_id || null,

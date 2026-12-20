@@ -56,7 +56,7 @@ vi.mock("@/lib/auth/staff-oidc", () => ({
   }),
 }));
 
-const { GET } = await import("@/app/api/v3/auth/staff-oidc/callback/route");
+const { GET } = await import("@/app/api/auth/staff-oidc/callback/route");
 const { signOAuthState } = await import("@/lib/auth/oauth-state");
 
 beforeEach(() => {

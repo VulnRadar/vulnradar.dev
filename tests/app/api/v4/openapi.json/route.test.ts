@@ -39,10 +39,10 @@ describe("GET /api/v4/openapi.json", () => {
     // segment is a progressToken there and :requestId in the route file.
     const shape = (template: string) => template.replace(/:\w+|\{\w+\}/g, "*");
     const templates = new Set(V4_ROUTES.map((r) => shape(r.template)));
-    expect(doc.paths["/health"].servers[0].url).toBe("/api/v3");
+    expect(doc.paths["/api/health/ready"].servers[0].url).toBe("/");
     expect(doc.paths["/api/health"].servers[0].url).toBe("/");
     for (const path of Object.keys(doc.paths)) {
-      if (path === "/health" || path === "/api/health") continue;
+      if (path === "/api/health/ready" || path === "/api/health") continue;
       expect(templates.has(shape(path)), path).toBe(true);
     }
     expect(doc.paths["/scan"]?.post).toBeTruthy();

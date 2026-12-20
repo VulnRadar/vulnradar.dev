@@ -6,7 +6,7 @@
  *
  * Found by grepping the codebase for every `encryptApiKey(`/
  * `decryptApiKey(` call site (not by guessing): lib/discord/discord-utils.ts,
- * app/api/v3/auth/discord/callback/route.ts,
+ * app/api/auth/discord/callback/route.ts,
  * app/api/v3/account/ai-config/route.ts, lib/github/github-connections.ts,
  * lib/webhooks/secret.ts, lib/config/secret-settings.ts, the stored data
  * export, plus lib/auth/security-migration.ts and the 2FA routes

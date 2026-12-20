@@ -3,7 +3,7 @@
  *
  * This is the fuller data endpoint behind the public /shared/[token] page:
  * it returns findings, notes, and the scanning user's badges. Same token
- * validation and hashed-lookup rules as app/api/v3/badge/[token]/route.ts
+ * validation and hashed-lookup rules as app/api/badge/[token]/route.ts
  * apply here, so a not-found token must fail cleanly with no partial data.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
