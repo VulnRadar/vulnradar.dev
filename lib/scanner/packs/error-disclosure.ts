@@ -1,4 +1,5 @@
 import { excerpt } from "../check-types";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { stripTagElements } from "../checks/_tag-scan";
 import type { CheckPack, PackPageCheck, PathProbeCheck } from "./types";
 
@@ -23,17 +24,19 @@ import type { CheckPack, PackPageCheck, PathProbeCheck } from "./types";
  * generator (<pre><code>), so that one nesting is opened up first and its
  * trace is kept. Memoised on the body: every check below reads it.
  */
-let lastBody: string | null = null;
-let lastClean = "";
+const lastClean = globalSingleton(
+  "vulnradar.scanner.packs.error-disclosure.clean",
+  () => ({ body: null as string | null, text: "" }),
+);
 function clean(body: string): string {
-  if (body !== lastBody) {
-    lastClean = stripTagElements(
+  if (body !== lastClean.body) {
+    lastClean.text = stripTagElements(
       body.replace(/<code>\s{0,20}<pre\b/gi, "<pre"),
       ["script", "style", "code", "kbd", "samp"],
     );
-    lastBody = body;
+    lastClean.body = body;
   }
-  return lastClean;
+  return lastClean.text;
 }
 
 /** A path start that cannot begin again inside a path an earlier start already read. */

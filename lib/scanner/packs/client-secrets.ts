@@ -6,6 +6,7 @@ import {
   shannonEntropy,
   stripExampleContent,
 } from "../_helpers";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import type { PageContext } from "../page-context";
 import type { CheckPack, PackPageCheck } from "./types";
 
@@ -31,16 +32,19 @@ import type { CheckPack, PackPageCheck } from "./types";
  * scripts, where a leaked key usually sits. The same view the older provider
  * detectors read, built once per body for the whole pack.
  */
-let lastBody: string | null = null;
-let lastText = "";
+const lastSearch = globalSingleton(
+  "vulnradar.scanner.packs.client-secrets.searchText",
+  () => ({ body: null as string | null, text: "" }),
+);
 function searchText(body: string): string {
-  if (body !== lastBody) {
-    lastText = [stripExampleContent(body), ...extractScriptContents(body)].join(
-      "\n",
-    );
-    lastBody = body;
+  if (body !== lastSearch.body) {
+    lastSearch.text = [
+      stripExampleContent(body),
+      ...extractScriptContents(body),
+    ].join("\n");
+    lastSearch.body = body;
   }
-  return lastText;
+  return lastSearch.text;
 }
 
 // The words and shapes a documentation value is built from. Real tokens are
