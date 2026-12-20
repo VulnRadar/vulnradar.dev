@@ -1433,6 +1433,7 @@ network.host: 10.0.0.5`,
     },
     {
       id: "vite-dev-server-exposed",
+      dedupeGroup: "vite-dev-server",
       title: "Vite dev server running on a live site",
       category: "configuration",
       severity: "medium",

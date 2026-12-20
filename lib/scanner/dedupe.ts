@@ -205,6 +205,10 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // finding.
   "osv-vulnerable-library": "vulnerable-library",
 
+  // A Vite dev server on a live site: the page references /@vite/client, or
+  // the admin-devtools probe fetched /@vite/client and got the client itself.
+  "vite-client-exposed": "vite-dev-server",
+
   // A Git repository served from the web root, proven by /.git/HEAD answering
   // with a ref or by /.git/index answering with the DIRC index.
   "async-git-head-file-exposed": "git-metadata-exposed",
