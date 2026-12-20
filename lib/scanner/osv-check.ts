@@ -39,7 +39,6 @@ import { fixedVersionFor, queryOsv, type OsvVuln } from "./osv-lookup";
 import {
   extractDetectedLibraries,
   libraryComponent,
-  MAX_LIBRARIES_TO_CHECK,
   versionBelow,
   type DetectedScriptLibrary,
 } from "./library-fingerprints";
