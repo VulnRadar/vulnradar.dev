@@ -97,6 +97,17 @@ describe("instance checks", () => {
     expect(review({ checks: [live()], advisories: [same] })).toEqual([]);
   });
 
+  it("treats a first CVSS score on a check drafted without one as new", () => {
+    const check = instance({ severity: "medium", cvss: undefined });
+    const scored = baseAdvisory({
+      cvss: { version: "3.1", vector: "CVSS:3.1/AV:N", score: 9.8 },
+    });
+    const [plan] = review({ checks: [live(check)], advisories: [scored] });
+    expect(plan).toMatchObject({ proposal: "update" });
+    expect(plan.definition.severity).toBe("critical");
+    expect(plan.definition.cvss?.score).toBe(9.8);
+  });
+
   it("gives a retire proposal for a withdrawn advisory", () => {
     const [plan] = review({
       checks: [live()],

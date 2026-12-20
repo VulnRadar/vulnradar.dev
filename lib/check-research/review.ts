@@ -157,7 +157,8 @@ function compare(
   current: {
     ranges?: readonly VersionRange[];
     severity?: Severity;
-    cvssScore?: number;
+    /** null: the check has no score, so any score is new; undefined: cannot say. */
+    cvssScore?: number | null;
     kev?: boolean;
     cvss?: VersionPackCheck["cvss"];
     kevEntry?: VersionPackCheck["kev"];
@@ -272,7 +273,7 @@ export function reviewChecks(input: ReviewInput): ProposalPlan[] {
       {
         ranges: d.ranges,
         severity: d.severity,
-        cvssScore: d.cvss?.score,
+        cvssScore: d.cvss?.score ?? null,
         kev: !!d.kev,
         cvss: d.cvss,
         kevEntry: d.kev,

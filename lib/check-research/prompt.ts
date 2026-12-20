@@ -44,7 +44,7 @@ export const REASON_MAX_TOKENS = 400;
 export const NO_PRODUCT = "none";
 
 const OUTPUT_RULES = `Output rules, for every text field:
-- Plain sentences only. No markup, no HTML, no Markdown, no code, no backticks, no URLs or domain names, no regular expressions, no angle brackets.
+- Plain sentences only. No markup, no HTML, no Markdown, no code, no backticks, no URLs or domain names, no regular expressions, no angle brackets. No em dashes or en dashes: use a comma, a colon or a separate sentence.
 - Never longer than the field's limit. Never invent a version number: a fix step that names a version names one of the fixed versions given.
 - Answer with exactly one JSON object and nothing before or after it. No other keys than the ones listed.`;
 

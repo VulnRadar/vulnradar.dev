@@ -314,7 +314,9 @@ export async function runResearch(
     meter = meterFor(runId, opts.caps.dailyTokenCap);
 
     const { rows: last } = await pool.query<{ since: Date | string | null }>(
-      "SELECT max(started_at) AS since FROM check_research_runs WHERE status = 'ok'",
+      // A "Draft now" run reads no sources, so it is not a point to read from.
+      `SELECT max(started_at) AS since FROM check_research_runs
+        WHERE status = 'ok' AND sources <> '{}'::jsonb`,
     );
     const since = last[0]?.since ? new Date(last[0].since) : null;
     const products = (deps.products ?? (() => listProducts().researchable))();
@@ -327,7 +329,7 @@ export async function runResearch(
     advisoriesSeen = collected.advisories.length;
 
     const index = (deps.index ?? builtinCveIndex)();
-    const matches = matchAdvisories(collected.advisories, {
+    const matched = matchAdvisories(collected.advisories, {
       researchable: new Set(products.map((p) => p.key)),
       rangesParse: (ranges: readonly AdvisoryRange[]) =>
         ranges.every(rangeParses),
@@ -339,7 +341,14 @@ export async function runResearch(
         );
         return d.kind === "superseded" ? d.checkId : null;
       },
-    }).slice(0, Math.max(0, opts.caps.maxAdvisories));
+    });
+    const matches = matched.slice(0, Math.max(0, opts.caps.maxAdvisories));
+    // An error makes the run partial, so the next one reads from the same point.
+    if (matched.length > matches.length) {
+      errors.push(
+        `${matched.length - matches.length} advisories over the per-run limit of ${opts.caps.maxAdvisories} were not stored`,
+      );
+    }
 
     const rows = await instanceRows();
     const takenIds = new Set(rows.map((r) => r.check_id));

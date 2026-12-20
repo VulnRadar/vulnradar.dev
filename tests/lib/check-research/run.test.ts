@@ -237,6 +237,17 @@ describe("runResearch", () => {
     expect(result).toMatchObject({ draftsCreated: 1 });
   });
 
+  it("marks the run partial when advisories go past maxAdvisories, so the next one reads them again", async () => {
+    const result = await run(deps(), { ...caps, maxAdvisories: 1 });
+    expect(upsertAdvisory.mock.calls.map((c) => c[0].advisoryId)).not.toContain(
+      "GHSA-2222-3333-4444",
+    );
+    expect(result).toMatchObject({ ok: true, status: "partial" });
+    expect(result.ok && result.errors).toContain(
+      "1 advisories over the per-run limit of 1 were not stored",
+    );
+  });
+
   it("does not draft a CVE a check already exists for", async () => {
     db.instanceRows = [
       {
