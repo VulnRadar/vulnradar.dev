@@ -41,6 +41,6 @@ export async function GET(
     ? docsMarkdown(href)
     : null;
   return body
-    ? markdownResponse(body, undefined, canonicalLink(href))
+    ? markdownResponse(body, undefined, canonicalLink(`${APP_URL}${href}`))
     : markdownNotFound();
 }

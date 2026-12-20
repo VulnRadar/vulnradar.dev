@@ -85,6 +85,6 @@ export async function GET(
   return markdownResponse(
     lines.join("\n"),
     undefined,
-    canonicalLink(`/checks/${id}`),
+    canonicalLink(`${APP_URL}/checks/${id}`),
   );
 }

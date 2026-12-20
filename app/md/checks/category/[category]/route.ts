@@ -50,6 +50,6 @@ export async function GET(
   return markdownResponse(
     lines.join("\n"),
     undefined,
-    canonicalLink(`/checks/category/${category}`),
+    canonicalLink(`${APP_URL}/checks/category/${category}`),
   );
 }
