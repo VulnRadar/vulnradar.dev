@@ -276,6 +276,8 @@
   "tiVerdictFlagged": "検出",
   "tiVerdictClean": "問題なし",
   "tiVerdictUnavailable": "利用不可",
+  "tiVerdictNeedsKey": "APIキーが必要",
+  "tiVerdictKeyRejected": "APIキーが拒否されました",
   "lookTitle": "他のサービスで調べる",
   "lookSub": "{count, plural, other {# 件の外部サービスをブラウザーで開きます。こちらからは何も送信せず、何も保存しません。}}",
   "lookVisitsNote": "印の付いたサービスは、開いたときにサービス自身が対象を取得します。そのため、対象サイトのログにはあなたが発生させたアクセスとして記録されます。ご自身のサイトなら問題ありませんが、他人のサイトでは慎重に判断してください。",

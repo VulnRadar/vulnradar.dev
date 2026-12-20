@@ -102,6 +102,8 @@ function stubFetch(opts: {
 
 beforeEach(() => {
   __resetReputationCachesForTests();
+  // abuse.ch refuses unkeyed requests, so URLhaus is only queried with a key.
+  process.env.URLHAUS_AUTH_KEY = "test-urlhaus-key";
   dnsMock.resolve4.mockReset();
   dnsMock.resolve4.mockRejectedValue(
     Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" }),
@@ -277,10 +279,30 @@ describe("queryUrlhaus", () => {
     expect(res.categories).toContain("malware");
   });
 
-  it("reports unavailable (never clean) on a non-2xx response", async () => {
+  it("sends nothing without a key and says the source needs one", async () => {
+    delete process.env.URLHAUS_AUTH_KEY;
+    const fetchMock = stubFetch({
+      urlhaus: () => json({ query_status: "no_results" }),
+    });
+    const res = await queryUrlhaus("example.com", 5000);
+    expect(res).toMatchObject({ verdict: "unavailable", reason: "needs-key" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("says the key was refused on a 401, and never clean", async () => {
     stubFetch({ urlhaus: () => new Response("nope", { status: 401 }) });
     const res = await queryUrlhaus("example.com", 5000);
+    expect(res).toMatchObject({
+      verdict: "unavailable",
+      reason: "key-rejected",
+    });
+  });
+
+  it("reports unavailable (never clean) on any other non-2xx response", async () => {
+    stubFetch({ urlhaus: () => new Response("busy", { status: 503 }) });
+    const res = await queryUrlhaus("example.com", 5000);
     expect(res.verdict).toBe("unavailable");
+    expect(res.reason).toBeUndefined();
   });
 
   it("reports unavailable on an unexpected query_status like invalid_host", async () => {

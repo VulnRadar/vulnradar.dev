@@ -21,10 +21,11 @@
  *                            set, so a keyless deployment never shows it.
  *   2. URLhaus (abuse.ch) -- free host lookup (POST the host to a fixed API
  *                            URL), flags known malware/phishing distribution.
- *                            No key required; an optional URLHAUS_AUTH_KEY is
- *                            sent when set (abuse.ch has been tightening to
- *                            per-key auth), and an unauthorized/error response
- *                            degrades to "unavailable", never a false "clean".
+ *                            abuse.ch answers 401 to every request without a
+ *                            free Auth-Key (URLHAUS_AUTH_KEY), so with none set
+ *                            no request is sent and the source says it needs a
+ *                            key. A refused key or any error is "unavailable",
+ *                            never a false "clean".
  *   3. Quad9              -- free security DNS resolver (9.9.9.9), no key. We
  *                            resolve the host through Quad9 and a neutral
  *                            resolver; if the neutral one returns addresses but
@@ -90,6 +91,9 @@ export interface ThreatIntelSource {
   categories?: string[];
   /** Short human-readable note: why it was unavailable, or listing detail. */
   detail?: string;
+  /** Why an "unavailable" source had no verdict, when it is a setting the
+   *  operator can fix rather than an error or a timeout. */
+  reason?: "needs-key" | "key-rejected";
 }
 
 export interface ThreatIntelSummary {
@@ -296,12 +300,20 @@ async function queryUrlhausUncached(
   timeoutMs: number,
 ): Promise<ThreatIntelSource> {
   const name = "URLhaus (abuse.ch)";
+  const authKey = process.env.URLHAUS_AUTH_KEY;
+  if (!authKey) {
+    return {
+      source: name,
+      verdict: "unavailable",
+      reason: "needs-key",
+      detail: "Set URLHAUS_AUTH_KEY to a free abuse.ch Auth-Key",
+    };
+  }
   try {
     const headers: Record<string, string> = {
       "Content-Type": "application/x-www-form-urlencoded",
+      "Auth-Key": authKey,
     };
-    const authKey = process.env.URLHAUS_AUTH_KEY;
-    if (authKey) headers["Auth-Key"] = authKey;
 
     const res = await fetch(URLHAUS_HOST_ENDPOINT, {
       method: "POST",
@@ -309,6 +321,14 @@ async function queryUrlhausUncached(
       body: new URLSearchParams({ host }).toString(),
       signal: AbortSignal.timeout(timeoutMs),
     });
+    if (res.status === 401 || res.status === 403) {
+      return {
+        source: name,
+        verdict: "unavailable",
+        reason: "key-rejected",
+        detail: `abuse.ch refused URLHAUS_AUTH_KEY (HTTP ${res.status})`,
+      };
+    }
     if (!res.ok) {
       return {
         source: name,

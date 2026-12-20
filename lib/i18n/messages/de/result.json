@@ -276,6 +276,8 @@
   "tiVerdictFlagged": "markiert",
   "tiVerdictClean": "sauber",
   "tiVerdictUnavailable": "nicht verfügbar",
+  "tiVerdictNeedsKey": "braucht einen API-Schlüssel",
+  "tiVerdictKeyRejected": "API-Schlüssel abgelehnt",
   "lookTitle": "Anderswo nachschlagen",
   "lookSub": "{count, plural, one {# Drittanbieter-Dienst, in deinem Browser geöffnet. Wir senden ihm nichts und speichern nichts.} other {# Drittanbieter-Dienste, in deinem Browser geöffnet. Wir senden ihnen nichts und speichern nichts.}}",
   "lookVisitsNote": "Markierte Dienste rufen das Ziel selbst ab, wenn du sie öffnest, sodass der Besuch in den Logs dieser Website als von dir verursachter Verkehr erscheint. Bei deinem eigenen Eigentum unproblematisch, bei fremdem eine Überlegung wert.",

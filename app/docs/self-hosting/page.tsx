@@ -86,9 +86,9 @@ const EGRESS_EVERY_SCAN: EgressRow[] = [
   },
   {
     host: "urlhaus-api.abuse.ch",
-    sent: "The scanned hostname, in a POST. URLHAUS_AUTH_KEY goes along when set. abuse.ch has been moving to per-key authentication with a free Auth-Key, so without one a request may be refused.",
+    sent: "The scanned hostname and URLHAUS_AUTH_KEY, in a POST. abuse.ch refuses every request without a free Auth-Key, so with no key set nothing is sent and the panel shows URLhaus as needing a key.",
     blocked:
-      "URLhaus shows as unavailable in the threat intelligence panel, never clean. That is also what an unkeyed request ends up as.",
+      "URLhaus shows as unavailable in the threat intelligence panel, never clean.",
   },
   {
     host: "*.s3.amazonaws.com and the regional S3 hosts, storage.googleapis.com, *.blob.core.windows.net",

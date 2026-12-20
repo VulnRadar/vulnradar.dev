@@ -276,6 +276,8 @@
   "tiVerdictFlagged": "signalé",
   "tiVerdictClean": "sain",
   "tiVerdictUnavailable": "indisponible",
+  "tiVerdictNeedsKey": "clé d'API requise",
+  "tiVerdictKeyRejected": "clé d'API refusée",
   "lookTitle": "Vérifier ailleurs",
   "lookSub": "{count, plural, one {# service tiers, ouvert dans votre navigateur. Nous ne lui envoyons rien et ne stockons rien.} other {# services tiers, ouverts dans votre navigateur. Nous ne leur envoyons rien et ne stockons rien.}}",
   "lookVisitsNote": "Les services signalés interrogent eux-mêmes la cible quand vous les ouvrez : la visite apparaît dans les journaux de ce site comme du trafic que vous avez provoqué. Sans problème sur votre propre site, à réfléchir sur celui d'un autre.",

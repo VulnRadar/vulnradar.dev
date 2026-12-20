@@ -276,6 +276,8 @@
   "tiVerdictFlagged": "flagged",
   "tiVerdictClean": "clean",
   "tiVerdictUnavailable": "unavailable",
+  "tiVerdictNeedsKey": "needs an API key",
+  "tiVerdictKeyRejected": "API key refused",
   "lookTitle": "Look this up elsewhere",
   "lookSub": "{count, plural, one {# third-party service, opened in your browser. We send it nothing and store nothing.} other {# third-party services, opened in your browser. We send them nothing and store nothing.}}",
   "lookVisitsNote": "Marked services fetch the target themselves when you open them, so the visit appears in that site's logs as traffic you caused. Fine on your own property, worth thinking about on somebody else's.",

@@ -134,7 +134,10 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
 
 function SourceRow({ source }: { source: ThreatIntelSource }) {
   const t = useTranslations("result");
-  const { Icon, tone, label } = VERDICT_META[source.verdict];
+  const { Icon, tone, label: verdictLabel } = VERDICT_META[source.verdict];
+  // A missing or refused key is the operator's to fix, so it says so rather
+  // than reading like an outage.
+  const label = source.reason ? REASON_LABEL[source.reason] : verdictLabel;
   const isFlagged = source.verdict === "flagged";
   return (
     <div className="flex items-start gap-2.5 px-4 py-2">
@@ -172,6 +175,11 @@ function SourceRow({ source }: { source: ThreatIntelSource }) {
     </div>
   );
 }
+
+const REASON_LABEL = {
+  "needs-key": "tiVerdictNeedsKey",
+  "key-rejected": "tiVerdictKeyRejected",
+} as const;
 
 const VERDICT_META = {
   flagged: {

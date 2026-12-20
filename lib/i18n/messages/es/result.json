@@ -276,6 +276,8 @@
   "tiVerdictFlagged": "marcado",
   "tiVerdictClean": "limpio",
   "tiVerdictUnavailable": "no disponible",
+  "tiVerdictNeedsKey": "necesita una clave de API",
+  "tiVerdictKeyRejected": "clave de API rechazada",
   "lookTitle": "Consultarlo en otro sitio",
   "lookSub": "{count, plural, one {# servicio de terceros, abierto en tu navegador. No le enviamos nada ni guardamos nada.} other {# servicios de terceros, abiertos en tu navegador. No les enviamos nada ni guardamos nada.}}",
   "lookVisitsNote": "Los servicios marcados consultan el destino por sí mismos al abrirlos, así que la visita aparece en los registros de ese sitio como tráfico causado por ti. No hay problema en tu propio sitio, pero conviene pensarlo en el de otra persona.",
