@@ -322,9 +322,11 @@ const pageChecks: PackPageCheck[] = [
       "ng-reflect attributes or Angular's development message are in the page; Angular writes them only in development mode, but a hand-written copy would match.",
     run(ctx) {
       const reflected = ctx.elements.filter(
+        // The attribute test first: ancestors is as long as the nesting, so
+        // walking it for every element is quadratic on a deeply nested page.
         (e) =>
-          !e.ancestors.some((a) => DOC_TAGS.has(a)) &&
-          Object.keys(e.attrs).some((k) => k.startsWith("ng-reflect-")),
+          Object.keys(e.attrs).some((k) => k.startsWith("ng-reflect-")) &&
+          !e.ancestors.some((a) => DOC_TAGS.has(a)),
       );
       if (reflected.length > 0) {
         const first = reflected[0]!;
@@ -396,8 +398,8 @@ const pageChecks: PackPageCheck[] = [
       }
       const app = ctx.elements.find(
         (e) =>
-          !e.ancestors.some((a) => DOC_TAGS.has(a)) &&
-          ("ng-app" in e.attrs || "data-ng-app" in e.attrs),
+          ("ng-app" in e.attrs || "data-ng-app" in e.attrs) &&
+          !e.ancestors.some((a) => DOC_TAGS.has(a)),
       );
       if (!app) return null;
       return {
