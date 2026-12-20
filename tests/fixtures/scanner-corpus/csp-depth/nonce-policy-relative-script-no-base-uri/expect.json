@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A nonce policy with no base-uri and a nonced script loaded by a root-relative address.",
+  "mustFire": ["csp-nonce-policy-without-base-uri"],
+  "mustNotFire": []
+}

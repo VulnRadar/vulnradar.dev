@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A directive repeated with the same list, and a second policy that has its own script-src: both are fine.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-directive-repeated-second-ignored",
+    "csp-unrecognized-directive-name",
+    "csp-keyword-written-without-quotes"
+  ]
+}

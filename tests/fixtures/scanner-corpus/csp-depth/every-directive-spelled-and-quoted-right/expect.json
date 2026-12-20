@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "The newer directives (-elem, -attr, fenced-frame-src, webrtc, trusted-types) are real, and every keyword is quoted.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-keyword-written-without-quotes",
+    "csp-unrecognized-directive-name",
+    "csp-script-src-elem-weaker-than-script-src",
+    "csp-script-src-attr-unsafe-inline",
+    "csp-trusted-types-allow-duplicates"
+  ]
+}

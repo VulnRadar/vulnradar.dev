@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Inline event handlers kept working with 'unsafe-inline' in script-src-attr.",
+  "mustFire": ["csp-script-src-attr-unsafe-inline"],
+  "mustNotFire": []
+}

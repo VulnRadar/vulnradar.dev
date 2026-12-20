@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "upgrade-insecure-requests is enforced, and the report-only policy repeats it as a rollout copy would.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-report-only-directive-ignored",
+    "csp-report-uri-over-http",
+    "csp-strict-dynamic-without-nonce-or-hash",
+    "csp-unrecognized-directive-name"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "One named subdomain of a platform, a bucket pinned by its path, and a wildcard on a domain of the site's own.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-script-src-open-registration-host",
+    "csp-script-src-jsonp-or-angularjs-host"
+  ]
+}

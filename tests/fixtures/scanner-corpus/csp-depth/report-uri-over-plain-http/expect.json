@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Violation reports go to an http:// collector from an https page.",
+  "mustFire": ["csp-report-uri-over-http"],
+  "mustNotFire": []
+}

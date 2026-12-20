@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "No base-uri, but the page sets its own <base href> first, and the first base element is the one that counts.",
+  "mustFire": [],
+  "mustNotFire": ["csp-nonce-policy-without-base-uri"]
+}

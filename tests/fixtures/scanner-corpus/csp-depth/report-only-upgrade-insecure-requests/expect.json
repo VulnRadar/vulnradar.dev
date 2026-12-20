@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "upgrade-insecure-requests only in the report-only header does nothing.",
+  "mustFire": ["csp-report-only-directive-ignored"],
+  "mustNotFire": []
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "A hash-based policy: no nonce to steal, and the one external script is pinned by integrity.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-nonce-policy-without-base-uri",
+    "csp-strict-dynamic-without-nonce-or-hash",
+    "csp-script-src-open-registration-host",
+    "csp-script-src-jsonp-or-angularjs-host",
+    "csp-self-script-src-with-same-origin-jsonp",
+    "csp-script-src-elem-weaker-than-script-src",
+    "csp-script-src-attr-unsafe-inline"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "look-alike",
+  "note": "The shape the pack's checks are meant to leave alone: nonce plus strict-dynamic with the https: and 'unsafe-inline' fallbacks, every closing directive, Trusted Types by name, a nonced script by relative address with a base-uri, and a login form with a form-action.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-script-src-open-registration-host",
+    "csp-script-src-jsonp-or-angularjs-host",
+    "csp-self-script-src-with-same-origin-jsonp",
+    "csp-nonce-policy-without-base-uri",
+    "csp-form-action-missing-on-password-form",
+    "csp-strict-dynamic-without-nonce-or-hash",
+    "csp-directive-repeated-second-ignored",
+    "csp-keyword-written-without-quotes",
+    "csp-unrecognized-directive-name",
+    "csp-report-only-directive-ignored",
+    "csp-report-only-in-meta-tag",
+    "csp-trusted-types-allow-duplicates",
+    "csp-script-src-elem-weaker-than-script-src",
+    "csp-script-src-attr-unsafe-inline",
+    "csp-internal-host-in-sources",
+    "csp-report-uri-over-http",
+    "csp-meta-policy-after-script"
+  ]
+}

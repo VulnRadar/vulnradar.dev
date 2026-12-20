@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The policy is in a meta tag, below a script that therefore runs without it.",
+  "mustFire": ["csp-meta-policy-after-script"],
+  "mustNotFire": []
+}

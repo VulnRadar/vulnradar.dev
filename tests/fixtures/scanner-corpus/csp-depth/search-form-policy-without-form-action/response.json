@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\n<title>Orders</title>\n</head>\n<body>\n<h1>Search</h1>\n<form method=\"get\" action=\"/search\">\n<input type=\"search\" name=\"q\">\n<button type=\"submit\">Search</button>\n</form>\n</body>\n</html>\n"
+}

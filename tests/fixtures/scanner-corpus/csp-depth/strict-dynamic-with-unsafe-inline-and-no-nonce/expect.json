@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "'strict-dynamic' beside 'unsafe-inline' with nothing to pass trust from: every inline script runs.",
+  "mustFire": ["csp-strict-dynamic-without-nonce-or-hash"],
+  "mustNotFire": []
+}

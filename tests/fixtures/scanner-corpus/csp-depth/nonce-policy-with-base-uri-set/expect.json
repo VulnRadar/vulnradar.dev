@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A nonced relative script, closed by base-uri 'none'.",
+  "mustFire": [],
+  "mustNotFire": ["csp-nonce-policy-without-base-uri"]
+}

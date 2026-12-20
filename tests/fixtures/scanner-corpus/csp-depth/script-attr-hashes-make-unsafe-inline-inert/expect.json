@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "'unsafe-inline' beside a hash in script-src-attr is ignored, and the strict -elem list passes.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-script-src-elem-weaker-than-script-src",
+    "csp-script-src-attr-unsafe-inline"
+  ]
+}

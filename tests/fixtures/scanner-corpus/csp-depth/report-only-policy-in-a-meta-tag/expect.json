@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "http-equiv Content-Security-Policy-Report-Only is not a form browsers read.",
+  "mustFire": ["csp-report-only-in-meta-tag"],
+  "mustNotFire": []
+}

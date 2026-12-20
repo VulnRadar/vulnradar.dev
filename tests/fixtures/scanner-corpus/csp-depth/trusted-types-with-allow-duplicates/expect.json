@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A Trusted Types allowlist that lets a policy name be created twice.",
+  "mustFire": ["csp-trusted-types-allow-duplicates"],
+  "mustNotFire": []
+}

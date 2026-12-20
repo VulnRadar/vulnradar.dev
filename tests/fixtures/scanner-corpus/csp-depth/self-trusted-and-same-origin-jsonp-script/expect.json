@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The page loads its own widget script with a callback parameter while script-src trusts the origin.",
+  "mustFire": ["csp-self-script-src-with-same-origin-jsonp"],
+  "mustNotFire": []
+}

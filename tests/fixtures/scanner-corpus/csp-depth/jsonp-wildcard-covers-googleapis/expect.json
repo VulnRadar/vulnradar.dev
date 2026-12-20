@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "*.googleapis.com contains ajax.googleapis.com and storage.googleapis.com without naming either.",
+  "mustFire": ["csp-script-src-jsonp-or-angularjs-host"],
+  "mustNotFire": []
+}

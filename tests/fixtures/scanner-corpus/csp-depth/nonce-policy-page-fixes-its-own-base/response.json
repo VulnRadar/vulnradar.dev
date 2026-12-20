@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "script-src 'nonce-q8TxK2mVn4Zp1WbL9sYd7A==' 'strict-dynamic'; object-src 'none'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<base href=\"https://www.example.test/\">\n<title>Orders</title>\n</head>\n<body>\n<script nonce=\"q8TxK2mVn4Zp1WbL9sYd7A==\" src=\"/assets/app.4f2c.js\"></script>\n</body>\n</html>\n"
+}

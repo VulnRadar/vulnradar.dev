@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "accounts.google.com is on the script-src list: a documented JSONP host that the older bypass-host check does not name.",
+  "mustFire": ["csp-script-src-jsonp-or-angularjs-host"],
+  "mustNotFire": []
+}

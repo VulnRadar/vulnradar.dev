@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "No form-action, but the only form is a search box with no password field.",
+  "mustFire": [],
+  "mustNotFire": ["csp-form-action-missing-on-password-form"]
+}

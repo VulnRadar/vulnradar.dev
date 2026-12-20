@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "script-src allows every subdomain of github.io, where anyone with an account publishes a site.",
+  "mustFire": ["csp-script-src-open-registration-host"],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "script-src 'nonce-q8TxK2mVn4Zp1WbL9sYd7A==' 'strict-dynamic' https: 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types app-html; upgrade-insecure-requests; report-uri https://reports.example.test/csp"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\n<title>Orders</title>\n</head>\n<body>\n<script nonce=\"q8TxK2mVn4Zp1WbL9sYd7A==\" src=\"/assets/app.4f2c.js\"></script>\n<form method=\"post\" action=\"/login\">\n<label>Email <input type=\"email\" name=\"email\"></label>\n<label>Password <input type=\"password\" name=\"password\"></label>\n<button type=\"submit\">Sign in</button>\n</form>\n</body>\n</html>\n"
+}

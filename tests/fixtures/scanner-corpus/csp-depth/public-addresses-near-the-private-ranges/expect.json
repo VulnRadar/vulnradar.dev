@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "172.217.x, 172.32.x, 192.169.x and 11.x are public, and local-example.test is not .local.",
+  "mustFire": [],
+  "mustNotFire": ["csp-internal-host-in-sources"]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "script-scr is one letter off script-src and is dropped.",
+  "mustFire": ["csp-unrecognized-directive-name"],
+  "mustNotFire": []
+}

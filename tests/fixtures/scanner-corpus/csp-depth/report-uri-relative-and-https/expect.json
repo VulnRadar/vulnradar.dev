@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A relative report-uri resolves to the page's own scheme.",
+  "mustFire": [],
+  "mustNotFire": ["csp-report-uri-over-http"]
+}

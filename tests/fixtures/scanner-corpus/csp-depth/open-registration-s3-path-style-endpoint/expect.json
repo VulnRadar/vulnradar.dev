@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A regional S3 endpoint with no bucket in the path serves any bucket, and *.cloudfront.net any distribution.",
+  "mustFire": ["csp-script-src-open-registration-host"],
+  "mustNotFire": []
+}

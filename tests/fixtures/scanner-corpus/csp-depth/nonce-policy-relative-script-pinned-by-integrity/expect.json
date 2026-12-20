@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "No base-uri, but the relative script carries an integrity hash an attacker's file would not match.",
+  "mustFire": [],
+  "mustNotFire": ["csp-nonce-policy-without-base-uri"]
+}

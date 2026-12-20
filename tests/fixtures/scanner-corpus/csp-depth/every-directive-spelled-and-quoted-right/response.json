@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; script-src-elem 'self'; script-src-attr 'none'; style-src-elem 'self'; frame-src 'self'; fenced-frame-src 'self'; worker-src 'self'; webrtc 'block'; sandbox allow-forms allow-scripts; report-to csp; require-trusted-types-for 'script'; trusted-types default; object-src 'none'; base-uri 'none'; form-action 'self'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\n<title>Orders</title>\n</head>\n<body>\n<h1>Orders</h1>\n<p>Three open orders.</p>\n</body>\n</html>\n"
+}

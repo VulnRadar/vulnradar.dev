@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "localhost, an .internal name and a private address left in connect-src.",
+  "mustFire": ["csp-internal-host-in-sources"],
+  "mustNotFire": []
+}

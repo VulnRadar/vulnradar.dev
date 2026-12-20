@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy-report-only": "default-src 'self'; upgrade-insecure-requests; report-uri /csp-reports"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\n<title>Orders</title>\n</head>\n<body>\n<h1>Orders</h1>\n<p>Three open orders.</p>\n</body>\n</html>\n"
+}

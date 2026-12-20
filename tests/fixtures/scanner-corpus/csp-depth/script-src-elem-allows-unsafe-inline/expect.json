@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A strict script-src and a script-src-elem that allows inline script, which governs script tags.",
+  "mustFire": ["csp-script-src-elem-weaker-than-script-src"],
+  "mustNotFire": []
+}

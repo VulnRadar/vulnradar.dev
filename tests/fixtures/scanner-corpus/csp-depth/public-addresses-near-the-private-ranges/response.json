@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; connect-src 'self' https://172.217.14.206 https://172.32.0.1 https://192.169.1.1 https://11.0.0.1 https://cdn.local-example.test https://localhost.example.test; object-src 'none'; base-uri 'none'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\n<title>Orders</title>\n</head>\n<body>\n<h1>Orders</h1>\n<p>Three open orders.</p>\n</body>\n</html>\n"
+}

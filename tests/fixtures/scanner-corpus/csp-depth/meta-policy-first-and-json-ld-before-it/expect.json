@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "JSON-LD is data, not script, so it does not sit ahead of the policy; the real script follows the meta tag.",
+  "mustFire": [],
+  "mustNotFire": ["csp-meta-policy-after-script", "csp-report-only-in-meta-tag"]
+}

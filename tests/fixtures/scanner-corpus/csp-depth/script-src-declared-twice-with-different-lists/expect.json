@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The second script-src, the one that adds the CDN, is ignored.",
+  "mustFire": ["csp-directive-repeated-second-ignored"],
+  "mustNotFire": []
+}

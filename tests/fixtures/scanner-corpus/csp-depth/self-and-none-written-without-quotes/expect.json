@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "default-src self and frame-ancestors none are read as host names.",
+  "mustFire": ["csp-keyword-written-without-quotes"],
+  "mustNotFire": []
+}

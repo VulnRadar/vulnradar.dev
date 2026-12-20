@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The Maps loader takes a callback parameter but lives on another origin; the page's own script has a version parameter only.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-self-script-src-with-same-origin-jsonp",
+    "csp-script-src-jsonp-or-angularjs-host",
+    "csp-script-src-open-registration-host"
+  ]
+}
