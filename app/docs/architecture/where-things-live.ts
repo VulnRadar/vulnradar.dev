@@ -101,6 +101,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "The release notes /changelog renders.",
     doc: "/docs/architecture",
   },
+  "lib/check-research": {
+    what: "Server-added version checks: their storage, the boot pass, the scan-time pass, and the advisory readers and matcher.",
+    doc: "/docs/scanning",
+  },
   "lib/config": {
     what: "Every tunable: config-values.ts, the settings registry, env validation.",
     doc: "/docs/architecture#config",
