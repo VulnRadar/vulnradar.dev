@@ -59,7 +59,7 @@ describe("advisory states", () => {
     expect(canDraftNow(advisory({ state: "failed" }))).toBe(true);
     expect(canDraftNow(advisory({ state: "covered" }))).toBe(false);
     expect(canDraftNow(advisory({ state: "unprovable" }))).toBe(false);
-    expect(canDraftNow(advisory({ state: "drafted" }))).toBe(false);
+    expect(canDraftNow(advisory({ state: "drafted" }))).toBe(true);
     expect(
       canDraftNow(
         advisory({

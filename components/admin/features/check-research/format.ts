@@ -163,12 +163,17 @@ export function advisoryStateWords(advisory: AdvisoryView): {
 
 const MODEL_SKIP_PREFIX = "The model skipped it: ";
 
-/** Draft now makes sense for the advisories that were not drafted yet. */
+/**
+ * Draft now makes sense where the route accepts it. "drafted" is included: a
+ * rejected or deleted draft leaves its advisory in that state, and drafting
+ * again is the only way back.
+ */
 export function canDraftNow(advisory: AdvisoryView): boolean {
   return (
     advisory.state === "draft-ready" ||
     advisory.state === "below-threshold" ||
     advisory.state === "failed" ||
+    advisory.state === "drafted" ||
     // The route drafts a skip the model chose, and refuses one the code made.
     (advisory.state === "skipped" &&
       advisory.stateNote?.startsWith(MODEL_SKIP_PREFIX) === true)
