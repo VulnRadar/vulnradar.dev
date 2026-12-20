@@ -310,6 +310,27 @@ describe("the verdict strip", () => {
       expect(out).not.toContain("rounded-xl border border-border bg-card px-3");
     });
 
+    it("adds the scope as a seventh column only for a narrowed scan", async () => {
+      const narrowed = await html("en", {
+        result: { ...full(), scanners: ["ssl", "headers"] },
+      });
+      expect(labels(narrowed)).toEqual([
+        "Risk score",
+        "SSL grade",
+        "Confidence",
+        "Checks run",
+        "Duration",
+        "Scope",
+        "Scanned",
+      ]);
+      expect(narrowed).toContain("--cols:7");
+      expect(narrowed).toContain("col-span-3");
+      expect(narrowed).toContain("2 categories");
+      const plain = await html("en", { result: full() });
+      expect(labels(plain)).not.toContain("Scope");
+      expect(plain).not.toContain("--cols:7");
+    });
+
     it("drops a reading the scan has no number for, and the duration on the host report", async () => {
       const out = await html("en", {
         result: result({ checksRun: 120 }),

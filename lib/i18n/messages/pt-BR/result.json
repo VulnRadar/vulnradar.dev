@@ -7,6 +7,8 @@
   "checksRun": "Verificações feitas",
   "duration": "Duração",
   "scanned": "Escaneado",
+  "scope": "Escopo",
+  "scopeCount": "{count, plural, one {# categoria} other {# categorias}}",
   "clean": "Limpo",
   "cancelled": "Cancelado",
   "didNotFinish": "Não terminou",

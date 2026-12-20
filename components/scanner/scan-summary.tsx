@@ -5,6 +5,7 @@ import {
   Check,
   Clock,
   Copy,
+  Filter,
   Gauge,
   ListChecks,
   Lock,
@@ -563,6 +564,17 @@ export function ScanSummary({
       />,
     );
   }
+  if (result.scanners) {
+    readings.push(
+      <Reading
+        key="scope"
+        label={t("scope")}
+        icon={Filter}
+        iconClass="text-muted-foreground"
+        value={t("scopeCount", { count: result.scanners.length })}
+      />,
+    );
+  }
   if (scannedAgo) {
     readings.push(
       <Reading
@@ -711,7 +723,12 @@ export function ScanSummary({
           >
             <div
               style={readingColumns(readings.length)}
-              className="-ml-px -mt-px grid grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(var(--sm-cols),minmax(0,1fr))] lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
+              className={cn(
+                "-ml-px -mt-px grid grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(var(--sm-cols),minmax(0,1fr))] lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]",
+                // Seven readings are 3+3+1 at the middle width: the odd one spans.
+                readings.length > 6 &&
+                  "sm:max-lg:[&>:last-child:nth-child(3n+1)]:col-span-3",
+              )}
             >
               {readings}
             </div>
