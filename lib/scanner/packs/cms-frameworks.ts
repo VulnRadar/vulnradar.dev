@@ -154,7 +154,7 @@ const pathProbes: PathProbeCheck[] = [
     tier: "hardening",
     paths: ["/xmlrpc.php"],
     method: "GET",
-    scanTier: "quick",
+    scanTier: "deep",
     verify(r) {
       if (r.status !== 200 && r.status !== 405) return null;
       if (r.body.trim() !== XMLRPC_SENTENCE) return null;

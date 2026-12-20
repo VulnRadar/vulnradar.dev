@@ -204,7 +204,7 @@ export const pack: CheckPack = {
       paths: ["/backup.zip", "/www.zip", "/site.zip", "/backup.tar.gz"],
       method: "GET",
       range: { start: 0, end: 511 },
-      scanTier: "quick",
+      scanTier: "deep",
       verify(r) {
         if (!served(r) || looksLikeHtml(r)) return null;
         if (startsWith(r.bytes, ZIP_LOCAL_HEADER)) {
@@ -429,7 +429,7 @@ export const pack: CheckPack = {
       paths: ["/error_log", "/php_errors.log"],
       method: "GET",
       range: TEXT_RANGE,
-      scanTier: "quick",
+      scanTier: "deep",
       verify(r) {
         if (!isTextFile(r)) return null;
         const evidence = phpLogEvidence(r);

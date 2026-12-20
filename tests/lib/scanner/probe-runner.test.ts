@@ -136,8 +136,8 @@ afterEach(() => {
 });
 
 describe("runPathProbes: the request budget", () => {
-  it("sends at most 25 pack requests on a quick scan and 150 on a deep one", async () => {
-    const checks = [probe("many", manyPaths(200))];
+  it("sends at most 25 pack requests on a quick scan and 200 on a deep one", async () => {
+    const checks = [probe("many", manyPaths(250))];
     const fake = async (spec: { url: string }) => response(spec.url, 404);
     const quick = await runPathProbes({
       scannedUrl: `${ORIGIN}/`,
@@ -154,10 +154,10 @@ describe("runPathProbes: the request budget", () => {
       fetch: fake,
     });
     everyRequest.push(...quick.requests, ...deep.requests);
-    expect(PROBE_BUDGET).toEqual({ quick: 25, deep: 150 });
+    expect(PROBE_BUDGET).toEqual({ quick: 25, deep: 200 });
     expect(quick.requests).toHaveLength(25);
     expect(quick.stoppedBy).toBe("budget");
-    expect(deep.requests).toHaveLength(150);
+    expect(deep.requests).toHaveLength(200);
     expect(deep.stoppedBy).toBe("budget");
   });
 

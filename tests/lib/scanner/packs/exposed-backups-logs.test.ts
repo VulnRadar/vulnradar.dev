@@ -42,7 +42,7 @@ describe("the pack's declarations", () => {
     expect(pack.referenced).toHaveLength(0);
   });
 
-  it("sends only GET, from the origin root, and keeps quick scans to four checks", () => {
+  it("sends only GET, from the origin root, and keeps quick scans to the two dump and log checks", () => {
     for (const c of probes) {
       expect(c.method, c.id).toBe("GET");
       for (const p of c.paths)
@@ -50,13 +50,11 @@ describe("the pack's declarations", () => {
     }
     const quick = probes.filter((c) => c.scanTier === "quick");
     expect(quick.map((c) => c.id)).toEqual([
-      "exposed-site-archive",
       "exposed-sql-dump",
-      "exposed-php-error-log",
       "exposed-laravel-log",
     ]);
     expect(quick.reduce((n, c) => n + c.paths.length, 0)).toBeLessThanOrEqual(
-      12,
+      5,
     );
   });
 

@@ -627,7 +627,7 @@ const pathProbes: readonly PathProbeCheck[] = [
       "/api-docs",
     ],
     method: "GET",
-    scanTier: "quick",
+    scanTier: "deep",
     verify(response) {
       if (response.status !== 200 || mediaType(response) === "text/html")
         return null;
@@ -687,7 +687,7 @@ const pathProbes: readonly PathProbeCheck[] = [
       "/voyager",
     ],
     method: "GET",
-    scanTier: "quick",
+    scanTier: "deep",
     verify(response) {
       if (response.status !== 200) return null;
       const tool = toolServed(response, GRAPHQL_IDE_MARKERS);
@@ -732,7 +732,7 @@ const pathProbes: readonly PathProbeCheck[] = [
       "Finds the Spring Data REST /profile document, which lists a description for every exported repository and its fields.",
     paths: ["/profile"],
     method: "GET",
-    scanTier: "quick",
+    scanTier: "deep",
     verify(response) {
       if (response.status !== 200 || !/json/.test(mediaType(response)))
         return null;

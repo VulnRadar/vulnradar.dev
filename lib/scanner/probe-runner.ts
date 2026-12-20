@@ -11,7 +11,7 @@
  *   header, so a magic-number check reads the start of a file and not all of
  *   it.
  * - A request budget per scan: a quick scan sends at most 25 pack path
- *   requests and a deep scan (a crawl) at most 150, three in flight. Quick
+ *   requests and a deep scan (a crawl) at most 200, three in flight. Quick
  *   probes go first, so a deep scan always covers what a quick one would.
  * - The run stops at the first 429, the first bot challenge or the scan's
  *   cancel signal. A rate limiter's answer to request 12 makes requests 13 to
@@ -79,10 +79,14 @@ import type {
 /** A single-URL scan is quick; a crawl is deep. */
 export type ScanTier = "quick" | "deep";
 
-/** Owner decision C6: pack path requests per scan. */
+/**
+ * Owner decision C6: pack path requests per scan. Deep went from 150 to 200
+ * when the wave 8i packs filled in, because every pack path has to fit or the
+ * checks planned after the cut never run (probe-runner.test.ts holds this).
+ */
 export const PROBE_BUDGET: Readonly<Record<ScanTier, number>> = {
   quick: 25,
-  deep: 150,
+  deep: 200,
 };
 
 /** Requests in flight to the scanned origin at once. */

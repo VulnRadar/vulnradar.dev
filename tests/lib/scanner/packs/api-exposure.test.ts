@@ -125,9 +125,9 @@ describe("api-exposure pack declarations", () => {
     expect(new Set(checks.map((c) => c.id)).size).toBe(14);
   });
 
-  it("keeps quick scans to four probes and sends only GET", () => {
+  it("leaves quick scans to the critical packs and sends only GET", () => {
     expect(pack.pathProbes.filter((p) => p.scanTier === "quick")).toHaveLength(
-      3,
+      0,
     );
     for (const p of pack.pathProbes) expect(p.method).toBe("GET");
   });
