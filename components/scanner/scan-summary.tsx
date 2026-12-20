@@ -693,6 +693,7 @@ export function ScanSummary({
             <SeverityStrip
               {...tourAnchor("scanSeverity")}
               counts={counts}
+              infoInBar
               hint={<ScoreHint hint="severityStrip" align="end" />}
               filter={
                 filterFindings

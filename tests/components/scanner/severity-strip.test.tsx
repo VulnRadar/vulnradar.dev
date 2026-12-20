@@ -72,6 +72,17 @@ describe("SeverityStrip", () => {
     expect(html).toContain("bg-[hsl(var(--severity-medium))]");
   });
 
+  it("draws info as a segment too when infoInBar is set, so 1 medium and 5 info is not a yellow bar", () => {
+    const html = renderToStaticMarkup(
+      <SeverityStrip counts={counts({ medium: 1, info: 5 })} infoInBar />,
+    );
+    expect(html.match(/flex:\d+ 1 0%/g)).toEqual([
+      "flex:1 1 0%",
+      "flex:5 1 0%",
+    ]);
+    expect(html).toContain("bg-[hsl(var(--severity-info))]");
+  });
+
   it("says nothing above info, on a green bar, when there is nothing else", () => {
     for (const c of [counts(), counts({ info: 3 })]) {
       const html = renderToStaticMarkup(<SeverityStrip counts={c} />);

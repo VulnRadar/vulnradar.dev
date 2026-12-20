@@ -24,6 +24,7 @@ export function SeverityStrip({
   counts,
   filter,
   hint,
+  infoInBar = false,
   className,
   "data-tour": dataTour,
 }: {
@@ -35,6 +36,10 @@ export function SeverityStrip({
   };
   /** The (i) explainer, drawn at the end of the bar. */
   hint?: ReactNode;
+  /** Draw info as a segment too. Beside a total findings count, a bar
+   *  without it read as if every finding were medium (1 medium, 5 info
+   *  filled the bar yellow). */
+  infoInBar?: boolean;
   className?: string;
 }) {
   const t = useTranslations("result");
@@ -54,7 +59,7 @@ export function SeverityStrip({
         label: severityLabel(severity),
         count: counts[severity] || 0,
         tone: `severity-${severity}` as const,
-        inBar: severity !== "info",
+        inBar: infoInBar || severity !== "info",
         onClick: filter ? () => filter.onPress(severity) : undefined,
         active: filter ? narrowed && filter.active.has(severity) : undefined,
       }))}
