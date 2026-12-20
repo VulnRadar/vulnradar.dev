@@ -65,28 +65,32 @@ function proven(product: string, version: string): Detection {
   };
 }
 
-/** Every case for the check, from its ranges alone. Empty when nothing can fire. */
-export function gateCases(def: VersionPackCheck): GateCase[] {
+/** The boundary cases the ranges and listed versions alone give, before any look-alike. */
+function boundaryCases(
+  product: string,
+  ranges: VersionPackCheck["ranges"],
+  versions: readonly string[],
+): Map<string, GateCase> {
   const cases = new Map<string, GateCase>();
   const fire = (name: string, version: string) => {
     if (!cases.has(name))
       cases.set(name, {
         name,
-        detection: proven(def.product, version),
+        detection: proven(product, version),
         expected: true,
       });
   };
   const quiet = (name: string, version: string) => {
-    if (inRange(version, def.ranges)) return;
+    if (inRange(version, ranges)) return;
     if (!cases.has(name))
       cases.set(name, {
         name,
-        detection: proven(def.product, version),
+        detection: proven(product, version),
         expected: false,
       });
   };
 
-  for (const range of def.ranges) {
+  for (const range of ranges) {
     if (!rangeParses(range)) continue;
     const introduced =
       range.introduced === "0" ? null : parseVersion(range.introduced);
@@ -105,7 +109,27 @@ export function gateCases(def: VersionPackCheck): GateCase[] {
         fire(`below fixed ${formatVersion(below)}`, formatVersion(below));
     }
   }
-  for (const version of def.versions ?? []) fire(`listed ${version}`, version);
+  for (const version of versions) fire(`listed ${version}`, version);
+  return cases;
+}
+
+/**
+ * Whether any version the ranges and listed versions name can make a check
+ * fire. A lone `{introduced: "0"}` cannot: nothing names a version inside it.
+ * Research asks this before drafting, so it never drafts what the gate refuses.
+ */
+export function canFire(
+  ranges: VersionPackCheck["ranges"],
+  versions: readonly string[] = [],
+): boolean {
+  return [...boundaryCases("", ranges, versions).values()].some(
+    (c) => c.expected,
+  );
+}
+
+/** Every case for the check, from its ranges alone. Empty when nothing can fire. */
+export function gateCases(def: VersionPackCheck): GateCase[] {
+  const cases = boundaryCases(def.product, def.ranges, def.versions ?? []);
 
   const first = [...cases.values()].find((c) => c.expected);
   if (!first) return [];

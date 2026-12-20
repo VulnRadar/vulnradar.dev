@@ -3,6 +3,7 @@ import { buildCveIndex } from "@/lib/scanner/builtin-cve-index";
 import { LOOKUP_MIN_CONFIDENCE } from "@/lib/scanner/inventory/engine";
 import type { VersionPackCheck } from "@/lib/scanner/packs/types";
 import {
+  canFire,
   gateCases,
   gateCorpusFiles,
   runGate,
@@ -21,6 +22,20 @@ const instance = (change: Partial<VersionPackCheck> = {}) =>
 
 const summary = (def: VersionPackCheck) =>
   Object.fromEntries(gateCases(def).map((c) => [c.name, c.expected]));
+
+describe("canFire", () => {
+  it("agrees with gateCases about which ranges can fire", () => {
+    const every = [{ introduced: "0" }];
+    expect(canFire(every)).toBe(false);
+    expect(gateCases(instance({ ranges: every }))).toEqual([]);
+    expect(canFire(every, ["1.2.3"])).toBe(true);
+    expect(canFire([{ introduced: "1.0.0" }])).toBe(true);
+    expect(canFire([{ introduced: "0", lastAffected: "2.1.0" }])).toBe(true);
+    expect(canFire([{ introduced: "0", fixed: "2.0.0" }])).toBe(false);
+    expect(canFire([{ introduced: "0", fixed: "2.0.1" }])).toBe(true);
+    expect(canFire([{ introduced: "1.*" }])).toBe(false);
+  });
+});
 
 describe("gateCases", () => {
   it("writes every boundary and look-alike from the ranges", () => {

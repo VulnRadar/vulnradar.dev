@@ -47,6 +47,7 @@ function deps(overrides: Partial<MatchDeps> = {}): MatchDeps {
           (r.fixed === undefined || readable(r.fixed)) &&
           (r.lastAffected === undefined || readable(r.lastAffected)),
       ),
+    canFire: (ranges) => ranges.some((r) => r.introduced !== "0" || r.fixed),
     coveredBy: () => null,
     ...overrides,
   };
@@ -60,6 +61,34 @@ describe("matchAdvisory", () => {
       note: null,
       coveredBy: null,
     });
+  });
+
+  it("is unprovable with no CVE alias, which the schema requires", () => {
+    const m = matchAdvisory(
+      advisory({ id: "GHSA-aaaa-bbbb-cccc", cveIds: [] }),
+      deps(),
+    );
+    expect(m.state).toBe("unprovable");
+    expect(m.note).toMatch(/No CVE alias/);
+  });
+
+  it("is unprovable when it names more CVEs than a check may", () => {
+    const cveIds = Array.from({ length: 11 }, (_, i) => `CVE-2021-${1000 + i}`);
+    const m = matchAdvisory(advisory({ cveIds }), deps());
+    expect(m.state).toBe("unprovable");
+    expect(m.note).toMatch(/more than 10 CVEs/);
+    expect(
+      matchAdvisory(advisory({ cveIds: cveIds.slice(0, 10) }), deps()).state,
+    ).toBe("draft-ready");
+  });
+
+  it("is unprovable when no version the ranges name can fire a check", () => {
+    const m = matchAdvisory(
+      advisory({ ranges: [{ introduced: "0" }] }),
+      deps(),
+    );
+    expect(m.state).toBe("unprovable");
+    expect(m.note).toMatch(/No version the ranges name/);
   });
 
   it("skips a product the inventory cannot read a version of", () => {

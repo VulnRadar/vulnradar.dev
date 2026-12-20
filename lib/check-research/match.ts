@@ -5,7 +5,9 @@
  * is skipped, and so is one its database withdrew; one whose ranges the
  * version comparator cannot read exactly is unprovable, because a check that
  * guesses a version is a false finding; one a built-in check already reports
- * is covered, with that check's id; one that is neither in CISA KEV nor high
+ * is covered, with that check's id; one with no CVE alias, more CVEs than a
+ * check may name, or no version that can make a check fire is unprovable too
+ * (the schema and the gate would refuse it); one that is neither in CISA KEV nor high
  * or above is below the threshold (listed, drafted only when an admin asks);
  * the rest are ready for a draft. The list comes out KEV-listed first, then by
  * CVSS score, then newest.
@@ -17,6 +19,7 @@
 
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import type { Severity } from "@/lib/scanner/types";
+import { MAX_CHECK_CVES } from "@/lib/scanner/version-check-schema";
 import {
   type Advisory,
   type AdvisoryRange,
@@ -31,6 +34,11 @@ export interface MatchDeps {
   researchable: ReadonlySet<string>;
   /** Whether the version comparator reads every bound of these ranges. */
   rangesParse: (ranges: readonly AdvisoryRange[]) => boolean;
+  /** Whether some version these ranges and listed versions name can make a check fire. */
+  canFire: (
+    ranges: readonly AdvisoryRange[],
+    versions?: readonly string[],
+  ) => boolean;
   /** The built-in check that already reports this advisory, or null. */
   coveredBy: (advisory: Advisory) => string | null;
 }
@@ -94,6 +102,22 @@ export function matchAdvisory(advisory: Advisory, deps: MatchDeps): Match {
       "covered",
       `The built-in check ${covered} already reports it.`,
       covered,
+    );
+  }
+  if (advisory.cveIds.length === 0 || advisory.cveIds.length > MAX_CHECK_CVES) {
+    return result(
+      advisory,
+      "unprovable",
+      advisory.cveIds.length === 0
+        ? "No CVE alias: a version check names one to ten CVEs."
+        : `Names more than ${MAX_CHECK_CVES} CVEs: a version check names one to ${MAX_CHECK_CVES}.`,
+    );
+  }
+  if (!deps.canFire(advisory.ranges)) {
+    return result(
+      advisory,
+      "unprovable",
+      "No version the ranges name can make a check fire, such as every version with no fix.",
     );
   }
   const severity = advisorySeverity(advisory);

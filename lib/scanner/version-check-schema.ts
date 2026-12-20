@@ -35,6 +35,9 @@ const httpsUrl = z
     }
   }, "references must be https URLs");
 
+/** How many CVEs one check names. */
+export const MAX_CHECK_CVES = 10;
+
 const prose = (max: number) => z.string().trim().min(1).max(max);
 
 const range = z
@@ -58,7 +61,7 @@ export const versionPackCheckSchema = z.strictObject({
   cves: z
     .array(z.string().regex(/^CVE-\d{4}-\d{4,}$/))
     .min(1)
-    .max(10)
+    .max(MAX_CHECK_CVES)
     .refine((ids) => new Set(ids).size === ids.length, "a CVE listed twice"),
   ghsa: z
     .string()
