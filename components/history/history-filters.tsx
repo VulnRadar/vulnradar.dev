@@ -7,14 +7,8 @@ import { LevelBarsIcon } from "@/components/history/level-bars-icon";
 import { Button } from "@/components/ui/button";
 import { tourAnchor } from "@/lib/tour/anchors";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   FilterDropdown,
+  FilterSelect,
   filterTriggerClass,
   ListFilterBar,
   ListSearchInput,
@@ -144,39 +138,22 @@ export function HistoryFilters({
         {showDropdowns && (
           <div className="flex flex-wrap items-center gap-2">
             {allTags.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  {/* Same recipe as FilterDropdown: the name is the hidden
-                    "what" plus the visible value, never an aria-label that
-                    replaces the value. */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={filterTriggerClass(!!query.tag)}
-                  >
-                    <Filter aria-hidden className="h-4 w-4" />
-                    <span className="sr-only">{th("tagFilterLabel")} </span>
-                    <span>{query.tag || allTagsLabel}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {/* "" stands for no tag: a real tag is never empty, so it
-                    cannot collide with one. */}
-                  <DropdownMenuRadioGroup
-                    value={query.tag ?? ""}
-                    onValueChange={(tag) => onChange({ tag: tag || null })}
-                  >
-                    <DropdownMenuRadioItem value="">
-                      {allTagsLabel}
-                    </DropdownMenuRadioItem>
-                    {allTags.map((tag) => (
-                      <DropdownMenuRadioItem key={tag} value={tag}>
-                        {tag}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <FilterSelect
+                icon={Filter}
+                label={th("tagFilterLabel")}
+                // "" stands for no tag: a real tag is never empty, so it
+                // cannot collide with one.
+                value={query.tag ?? ""}
+                active={!!query.tag}
+                onChange={(tag) => onChange({ tag: tag || null })}
+              >
+                <option value="">{allTagsLabel}</option>
+                {allTags.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </FilterSelect>
             )}
 
             <FilterDropdown

@@ -419,10 +419,4 @@ describe("the three wrappers are wired to it", () => {
       expect(src).toContain("composeAutoFocus(onOpenAutoFocus");
     },
   );
-
-  it("Select no longer cancels Radix's own focus return", () => {
-    const src = read("components/ui/select.tsx");
-    // A comment may mention it; an attribute on the Content may not.
-    expect(src).not.toMatch(/^\s*onCloseAutoFocus=/m);
-  });
 });

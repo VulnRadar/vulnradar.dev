@@ -142,9 +142,9 @@ describe("the type filter", () => {
         <HistoryFilters query={q("rest-api")} onChange={vi.fn()} allTags={[]} />
       </Intl>,
     );
-    const trigger = screen.getByRole("button", {
+    const trigger = screen.getByRole("combobox", {
       name: /Filter scan history by type/,
-    });
-    expect(trigger.textContent).toContain("REST API");
+    }) as HTMLSelectElement;
+    expect(trigger.selectedOptions[0]?.textContent).toContain("REST API");
   });
 });

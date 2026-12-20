@@ -285,38 +285,25 @@ describe("SeverityPill (components/history/severity-pill.tsx)", () => {
 });
 
 describe("filter triggers", () => {
-  it("FilterDropdown's name is the hidden label plus the visible value", () => {
+  it("FilterDropdown is a native select named by what it filters", () => {
     const file = parse("components/shared/list-filter-bar.tsx");
-    const trigger = elements(file).find(
-      (el) => tagOf(el) === "Button" && stringAttr(el, "variant") === "outline",
-    );
-    expect(trigger, "the filter trigger button").toBeDefined();
-    // An aria-label here replaced the content, hiding the selected value.
-    expect(attr(trigger!, "aria-label")).toBeUndefined();
-    expect(trigger!.getText()).toContain("sr-only");
-    expect(trigger!.getText()).toContain("{label}");
-    expect(trigger!.getText()).toContain("{labels[value]}");
-  });
-
-  it("FilterDropdown marks the current option with a radio group", () => {
-    const file = parse("components/shared/list-filter-bar.tsx");
+    const select = elements(file).find((el) => tagOf(el) === "select");
+    expect(select, "the native select").toBeDefined();
+    expect(attr(select!, "aria-label")).toBeDefined();
     const tags = elements(file).map(tagOf);
-    expect(tags).toContain("DropdownMenuRadioGroup");
-    expect(tags).toContain("DropdownMenuRadioItem");
-    expect(tags).not.toContain("DropdownMenuItem");
+    expect(tags).toContain("option");
+    expect(tags).not.toContain("DropdownMenuRadioGroup");
   });
 
-  it("the history tag filter follows the same recipe", () => {
+  it("the history tag filter uses the same native select", () => {
     const file = parse("components/history/history-filters.tsx");
-    const tagTrigger = elements(file).find(
-      (el) => tagOf(el) === "Button" && el.getText().includes("tagFilterLabel"),
+    const tagSelect = elements(file).find(
+      (el) =>
+        tagOf(el) === "FilterSelect" && el.getText().includes("tagFilterLabel"),
     );
-    expect(tagTrigger, "the tag filter trigger").toBeDefined();
-    expect(attr(tagTrigger!, "aria-label")).toBeUndefined();
-    expect(tagTrigger!.getText()).toContain("query.tag ||");
+    expect(tagSelect, "the tag filter").toBeDefined();
     const tags = elements(file).map(tagOf);
-    expect(tags).toContain("DropdownMenuRadioGroup");
-    expect(tags).not.toContain("DropdownMenuItem");
+    expect(tags).not.toContain("DropdownMenuRadioGroup");
   });
 });
 

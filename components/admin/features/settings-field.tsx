@@ -8,13 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { NATIVE_SELECT_CLASS } from "@/lib/ui/native-select";
 import { cn } from "@/lib/ui/utils";
 import {
   SETTINGS_REGISTRY,
@@ -330,18 +324,18 @@ export function SettingField({
     );
   } else if (def.type === "enum") {
     control = (
-      <Select value={stringValue} onValueChange={(v) => onChange(fieldKey, v)}>
-        <SelectTrigger id={id} className={cn(SETTING_INPUT_CLASS, "w-full")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {(def.options ?? []).map((option) => (
-            <SelectItem key={option} value={option}>
-              {option}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <select
+        id={id}
+        value={stringValue}
+        onChange={(e) => onChange(fieldKey, e.target.value)}
+        className={cn(NATIVE_SELECT_CLASS, "w-full text-base sm:text-sm")}
+      >
+        {(def.options ?? []).map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
     );
   } else if (isListSetting(fieldKey)) {
     control = (

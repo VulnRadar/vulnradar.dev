@@ -87,10 +87,10 @@ describe("the history filter row", () => {
 
   it("draws the severity filter with level bars, never a shield", () => {
     mount();
-    const trigger = screen.getByRole("button", {
+    const trigger = screen.getByRole("combobox", {
       name: /Filter scan history by severity/,
     });
-    const svg = trigger.querySelector("svg");
+    const svg = trigger.parentElement?.querySelector("svg");
     expect(svg?.getAttribute("class")).toContain("lucide-level-bars");
     expect(svg?.querySelectorAll("path")).toHaveLength(3);
     expect(document.body.innerHTML).not.toContain("lucide-shield");

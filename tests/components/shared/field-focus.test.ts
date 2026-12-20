@@ -30,7 +30,7 @@ describe("text fields draw no focus ring", () => {
     );
   });
 
-  it.each(["input", "textarea", "select", "command"])(
+  it.each(["input", "textarea", "command"])(
     "the %s primitive has no ring class",
     (name) => {
       const src = read(`components/ui/${name}.tsx`);
@@ -39,7 +39,7 @@ describe("text fields draw no focus ring", () => {
   );
 
   it("the field primitives brighten their border instead", () => {
-    for (const name of ["input", "textarea", "select"]) {
+    for (const name of ["input", "textarea"]) {
       expect(read(`components/ui/${name}.tsx`)).toContain(
         "focus-visible:border-foreground/35",
       );

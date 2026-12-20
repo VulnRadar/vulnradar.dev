@@ -6,13 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { cn } from "@/lib/ui/utils";
+import { NATIVE_SELECT_CLASS } from "@/lib/ui/native-select";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
@@ -541,18 +536,19 @@ function FieldControl({
     );
   } else if (field.kind === "select") {
     control = (
-      <Select value={fieldText(value)} onValueChange={onValue}>
-        <SelectTrigger id={id} aria-describedby={helpId}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {(field.options ?? []).map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <select
+        id={id}
+        value={fieldText(value)}
+        onChange={(e) => onValue(e.target.value)}
+        aria-describedby={helpId}
+        className={cn(NATIVE_SELECT_CLASS, "w-full text-base sm:text-sm")}
+      >
+        {(field.options ?? []).map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
     );
   } else if (field.kind === "secret") {
     // Write-only. The value shown is only what was typed in this dialog: a

@@ -140,9 +140,18 @@ describe("AuditFilterControls", () => {
         />,
       ),
     );
+    const html = renderToStaticMarkup(
+      <AuditFilterControls
+        value={withFilters({
+          category: "subscriptions",
+          event: "worker.failing",
+        })}
+        onChange={noop}
+      />,
+    );
     expect(text).toContain("Billing");
-    expect(text).not.toContain("Any area");
-    expect(text).not.toContain("Any event");
+    expect(html).toContain('<option value="subscriptions" selected="">');
+    expect(html).toContain('<option value="worker.failing" selected="">');
   });
 });
 

@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   CalendarDays,
-  Check,
   ChevronDown,
   Layers,
   ListFilter,
@@ -15,29 +14,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Sheet,
   SheetBody,
@@ -50,6 +33,7 @@ import {
 import { cn } from "@/lib/ui/utils";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
+  FilterSelect,
   filterTriggerClass,
   ListSearchInput,
 } from "@/components/shared/list-filter-bar";
@@ -122,55 +106,33 @@ function Field({
 }
 
 function AreaPicker({ value, onChange, stacked }: ControlsProps) {
-  const active = value.category !== "all";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn(
-            filterTriggerClass(active),
-            stacked && "w-full justify-between",
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <Layers aria-hidden className="h-4 w-4" />
-            <span className="sr-only">Filter by area: </span>
-            <span>{active ? areaLabel(value.category) : "Any area"}</span>
-          </span>
-          <ChevronDown aria-hidden className="h-4 w-4 opacity-60" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-80 w-56">
-        <DropdownMenuRadioGroup
-          value={value.category}
-          onValueChange={(category) => {
-            // An exact event wins over an area on the server, so an event
-            // from another area has to go or the area would do nothing.
-            const keep =
-              category === "all" ||
-              getAuditEventDef(value.event)?.subsystem === category;
-            onChange({ category, ...(keep ? {} : { event: "" }) });
-          }}
-        >
-          <DropdownMenuRadioItem value="all">Any area</DropdownMenuRadioItem>
-          {AUDIT_AREA_GROUPS.map((group) => (
-            <div key={group.label}>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                {group.label}
-              </DropdownMenuLabel>
-              {group.areas.map((id) => (
-                <DropdownMenuRadioItem key={id} value={id}>
-                  {areaLabel(id)}
-                </DropdownMenuRadioItem>
-              ))}
-            </div>
+    <FilterSelect
+      icon={Layers}
+      label="Filter by area"
+      value={value.category}
+      active={value.category !== "all"}
+      className={stacked ? "w-full" : undefined}
+      onChange={(category) => {
+        // An exact event wins over an area on the server, so an event
+        // from another area has to go or the area would do nothing.
+        const keep =
+          category === "all" ||
+          getAuditEventDef(value.event)?.subsystem === category;
+        onChange({ category, ...(keep ? {} : { event: "" }) });
+      }}
+    >
+      <option value="all">Any area</option>
+      {AUDIT_AREA_GROUPS.map((group) => (
+        <optgroup key={group.label} label={group.label}>
+          {group.areas.map((id) => (
+            <option key={id} value={id}>
+              {areaLabel(id)}
+            </option>
           ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </optgroup>
+      ))}
+    </FilterSelect>
   );
 }
 
@@ -229,118 +191,57 @@ function SeverityPicker({ value, onChange, stacked }: ControlsProps) {
 }
 
 function EventPicker({ value, onChange, stacked }: ControlsProps) {
-  const [open, setOpen] = useState(false);
   const options = auditEventOptions(value.category);
-  const active = value.event !== "";
+  // An event outside the current area still has to show, or the select would
+  // read as "Any event" while filtering on it.
+  const known = options.some((o) => o.name === value.event);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn(
-            filterTriggerClass(active),
-            "max-w-full",
-            stacked && "w-full justify-between",
-          )}
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <Tag aria-hidden className="h-4 w-4 shrink-0" />
-            <span className="sr-only">Filter by event: </span>
-            <span className="truncate">
-              {active
-                ? (getAuditEventDef(value.event)?.label ?? value.event)
-                : "Any event"}
-            </span>
-          </span>
-          <ChevronDown aria-hidden className="h-4 w-4 shrink-0 opacity-60" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 max-w-[90vw] p-0">
-        <Command>
-          <CommandInput
-            placeholder="Search events"
-            aria-label="Search events"
-          />
-          <CommandList className="max-h-64">
-            <CommandEmpty>No event matches.</CommandEmpty>
-            <CommandGroup>
-              <CommandItem
-                value="any event"
-                onSelect={() => {
-                  onChange({ event: "" });
-                  setOpen(false);
-                }}
-              >
-                Any event
-                {!active && <Check aria-hidden className="ml-auto h-4 w-4" />}
-              </CommandItem>
-              {options.map((option) => (
-                <CommandItem
-                  key={option.name}
-                  value={`${option.label} ${option.name}`}
-                  onSelect={() => {
-                    onChange({ event: option.name });
-                    setOpen(false);
-                  }}
-                >
-                  <span className="min-w-0 flex-1 break-words">
-                    {option.label}
-                  </span>
-                  {value.event === option.name && (
-                    <Check aria-hidden className="h-4 w-4 shrink-0" />
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <FilterSelect
+      icon={Tag}
+      label="Filter by event"
+      value={value.event}
+      active={value.event !== ""}
+      className={cn("max-w-full", stacked && "w-full")}
+      onChange={(event) => onChange({ event })}
+    >
+      <option value="">Any event</option>
+      {value.event !== "" && !known && (
+        <option value={value.event}>
+          {getAuditEventDef(value.event)?.label ?? value.event}
+        </option>
+      )}
+      {options.map((option) => (
+        <option key={option.name} value={option.name}>
+          {option.label}
+        </option>
+      ))}
+    </FilterSelect>
   );
 }
 
 function RangePicker({ value, onChange, stacked }: ControlsProps) {
-  const active = value.range !== "all";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn(
-            filterTriggerClass(active),
-            stacked && "w-full justify-between",
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <CalendarDays aria-hidden className="h-4 w-4" />
-            <span className="sr-only">Filter by date: </span>
-            <span>{AUDIT_RANGE_LABELS[value.range]}</span>
-          </span>
-          <ChevronDown aria-hidden className="h-4 w-4 opacity-60" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuRadioGroup
-          value={value.range}
-          onValueChange={(range) => {
-            const next = range as AuditRange;
-            onChange(
-              next === "custom"
-                ? { range: next }
-                : { range: next, from: "", to: "" },
-            );
-          }}
-        >
-          {RANGES.map((range) => (
-            <DropdownMenuRadioItem key={range} value={range}>
-              {AUDIT_RANGE_LABELS[range]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <FilterSelect
+      icon={CalendarDays}
+      label="Filter by date"
+      value={value.range}
+      active={value.range !== "all"}
+      className={stacked ? "w-full" : undefined}
+      onChange={(range) => {
+        const next = range as AuditRange;
+        onChange(
+          next === "custom"
+            ? { range: next }
+            : { range: next, from: "", to: "" },
+        );
+      }}
+    >
+      {RANGES.map((range) => (
+        <option key={range} value={range}>
+          {AUDIT_RANGE_LABELS[range]}
+        </option>
+      ))}
+    </FilterSelect>
   );
 }
 

@@ -1,16 +1,8 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -127,12 +119,64 @@ export function filterTriggerClass(active: boolean): string {
 }
 
 /**
+ * A filter dropdown. Native <select> on purpose, so each device shows its own
+ * picker (the iOS wheel, the Android sheet). The select is named by its
+ * `label` and announces the chosen option itself, so nothing is hidden from
+ * the name. `children` are the <option>/<optgroup> elements.
+ */
+export function FilterSelect({
+  icon: Icon,
+  label,
+  value,
+  active,
+  onChange,
+  className,
+  children,
+}: {
+  icon: LucideIcon;
+  /** What it filters, e.g. "Filter repositories by scan status". */
+  label: string;
+  value: string;
+  /** Whether this filter is narrowing anything, i.e. not on its default. */
+  active: boolean;
+  onChange: (next: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("relative inline-flex shrink-0", className)}>
+      <Icon
+        aria-hidden
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+      />
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          "h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border border-input bg-transparent pl-9 pr-8 text-base font-medium sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35 sm:h-10",
+          active
+            ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+            : "text-foreground hover:bg-accent",
+        )}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60"
+      />
+    </div>
+  );
+}
+
+/**
  * One dropdown in the cluster. The options are the keys of `labels`, in
- * declaration order, which keeps the menu and the trigger's own text reading
- * off a single table.
+ * declaration order, which keeps the list and the shown text reading off a
+ * single table.
  */
 export function FilterDropdown<T extends string>({
-  icon: Icon,
+  icon,
   label,
   value,
   labels,
@@ -140,52 +184,25 @@ export function FilterDropdown<T extends string>({
   onChange,
 }: {
   icon: LucideIcon;
-  /** What it filters, e.g. "Filter repositories by scan status". The trigger
-   *  shows only the selected option, which does not say what it selects, so
-   *  this is rendered visually hidden ahead of that option and the pair is the
-   *  accessible name. */
   label: string;
   value: T;
   labels: Record<T, string>;
-  /** Whether this filter is narrowing anything, i.e. not on its default. */
   active: boolean;
   onChange: (next: T) => void;
 }) {
-  const keys = Object.keys(labels) as T[];
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        {/* No aria-label: it REPLACED the content, so the button was named
-            "Filter scan history by severity" and the selected option, the one
-            thing a screen-reader user needs, was nowhere in the name (SC 4.1.2),
-            and a voice user saying the visible text ("click Last 7 days")
-            matched nothing (SC 2.5.3). The visually hidden prefix keeps the
-            what-it-filters half in the name and the visible value is part of
-            it: "Filter scan history by date: Last 7 days". */}
-        <Button
-          variant="outline"
-          size="sm"
-          className={filterTriggerClass(active)}
-        >
-          <Icon aria-hidden className="h-4 w-4" />
-          <span className="sr-only">{label}: </span>
-          <span>{labels[value]}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {/* A radio group, so the open menu marks the current option too
-            instead of listing it like every other. */}
-        <DropdownMenuRadioGroup
-          value={value}
-          onValueChange={(next) => onChange(next as T)}
-        >
-          {keys.map((key) => (
-            <DropdownMenuRadioItem key={key} value={key}>
-              {labels[key]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <FilterSelect
+      icon={icon}
+      label={label}
+      value={value}
+      active={active}
+      onChange={(next) => onChange(next as T)}
+    >
+      {(Object.keys(labels) as T[]).map((key) => (
+        <option key={key} value={key}>
+          {labels[key]}
+        </option>
+      ))}
+    </FilterSelect>
   );
 }

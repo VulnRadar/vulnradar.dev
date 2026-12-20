@@ -16,14 +16,14 @@ import { hasGodMode } from "@/lib/auth/permissions-client";
 import { isLiveSubscriptionStatus } from "@/lib/billing/subscription-status";
 import { formatDate } from "@/lib/ui/format-date";
 import { cn } from "@/lib/ui/utils";
+import { NATIVE_SELECT_CLASS } from "@/lib/ui/native-select";
 
 /**
  * The panel had three native selects styled three ways (h-8 text-xs, h-9
  * text-xs, h-10 rounded-lg), so Plan, Staff Role and credit Type looked like
  * three kinds of control. One recipe, sized like the inputs beside them.
  */
-export const NATIVE_SELECT_CLASS =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+export { NATIVE_SELECT_CLASS };
 
 export type SaveResult = {
   ok: boolean;

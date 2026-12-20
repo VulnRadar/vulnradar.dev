@@ -79,13 +79,10 @@ describe("menu and select highlight", () => {
     );
   });
 
-  it("dropdown and select items paint the highlight from the same global rule", () => {
-    for (const rel of [
-      "components/ui/dropdown-menu.tsx",
-      "components/ui/select.tsx",
-    ]) {
-      // Both primitives rely on [data-radix-collection-item][data-highlighted];
-      // neither may opt out of it with its own outline reset on the item.
+  it("dropdown items paint the highlight from the same global rule", () => {
+    for (const rel of ["components/ui/dropdown-menu.tsx"]) {
+      // The primitive relies on [data-radix-collection-item][data-highlighted];
+      // it may not opt out of it with its own outline reset on the item.
       expect(readFileSync(join(process.cwd(), rel), "utf8")).toContain(
         "focus:bg-accent",
       );
