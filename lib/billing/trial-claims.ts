@@ -104,7 +104,14 @@ export async function claimTrial(input: TrialClaimInput): Promise<ClaimResult> {
       [input.userId, cardHash, input.plan, input.billingInterval],
     );
     if (rows[0]) return { ok: true, id: Number(rows[0].id), extra: true };
-    return { ok: false, reason };
+    if (reason === "used_account") return { ok: false, reason };
+    // Two racing inserts for one account can trip the email or card index
+    // first, depending on timing; the account is the reason the person knows.
+    const own = await pool.query(
+      "SELECT 1 FROM trial_claims WHERE user_id = $1 AND NOT extra",
+      [input.userId],
+    );
+    return { ok: false, reason: own.rows.length ? "used_account" : reason };
   }
 }
 

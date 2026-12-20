@@ -93,9 +93,24 @@ describe("claimTrial", () => {
   ])("maps a violation of %s to %s", async (constraint, reason) => {
     mockQuery
       .mockRejectedValueOnce(uniqueViolation(constraint))
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
     expect(await claimTrial(input)).toEqual({ ok: false, reason });
   });
+
+  it.each(["uq_trial_claims_email", "uq_trial_claims_card"])(
+    "names the account when its own racing claim tripped %s first",
+    async (constraint) => {
+      mockQuery
+        .mockRejectedValueOnce(uniqueViolation(constraint))
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ "?column?": 1 }] });
+      expect(await claimTrial(input)).toEqual({
+        ok: false,
+        reason: "used_account",
+      });
+    },
+  );
 
   it("takes the extra staff allowed once the ordinary claim is refused", async () => {
     mockQuery
