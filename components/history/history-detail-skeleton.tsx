@@ -31,7 +31,10 @@ export function HistoryDetailSkeleton() {
               {/* The URL heading is Tier B (CopyableHeading): 28px then 32px. */}
               <SkeletonBlock width={192} className="h-7 sm:h-8" />
             </div>
-            <SkeletonBlock height={20} className="order-last w-full max-w-xs" />
+            <SkeletonBlock
+              height={20}
+              className="order-last ml-[54px] w-full max-w-xs sm:ml-[38px]"
+            />
             <SkeletonBlock width={32} height={32} />
           </div>
         </div>

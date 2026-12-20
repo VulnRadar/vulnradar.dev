@@ -52,7 +52,9 @@ export function CopyableHeading({
           title={value}
           className="group flex min-w-0 items-center gap-2 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="break-all text-xl font-semibold sm:truncate tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">
+          {/* pr-[0.1em]: truncate clips at the box edge, and with tight tracking a
+              last glyph that leans right (the "/" of a URL) lost its top. */}
+          <span className="break-all pr-[0.1em] text-xl font-semibold sm:truncate tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-2xl">
             {display ?? value}
           </span>
           <span className="sr-only">{t("copyHeadingSuffix", { noun })}</span>

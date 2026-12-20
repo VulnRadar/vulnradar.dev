@@ -70,9 +70,11 @@ export function HistoryDetailHeader({
             icons all sit on the same 20px line, so the mono URL no longer
             rides higher than the words beside it. The URL repeats the heading
             minus the scheme, so a phone drops it. */}
+        {/* Indented to the title, past the back button (44px, 28px from sm)
+            and its 10px gap, so the line reads as the title's subtitle. */}
         <p
           data-result-meta
-          className="order-last flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] leading-5 text-muted-foreground"
+          className="order-last flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pl-[54px] text-[13px] leading-5 text-muted-foreground sm:pl-[38px]"
         >
           <span className="inline-flex items-center gap-1.5 text-foreground">
             {isPublic ? (
