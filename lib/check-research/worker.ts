@@ -46,10 +46,14 @@ export function scheduleHours(setting: number): number | null {
   return setting > 0 ? Math.max(MIN_INTERVAL_HOURS, setting) : null;
 }
 
-/** When the newest run of either kind started, or null before the first. */
+/**
+ * When the newest sweep started, scheduled or manual, or null before the
+ * first. A "Draft now" run reads no sources, so it does not move the schedule.
+ */
 export async function lastRunStartedAt(): Promise<Date | null> {
   const { rows } = await pool.query<{ at: Date | string | null }>(
-    "SELECT max(started_at) AS at FROM check_research_runs",
+    `SELECT max(started_at) AS at FROM check_research_runs
+      WHERE trigger = 'schedule' OR sources <> '{}'::jsonb`,
   );
   return rows[0]?.at ? new Date(rows[0].at) : null;
 }

@@ -16,7 +16,7 @@ import pool from "@/lib/database/db";
 import { builtinCveIndex } from "@/lib/scanner/builtin-cve-index";
 import { runGate, type GateResult } from "@/lib/scanner/version-check-gate";
 import { cleanReferences, MAX_REFERENCES } from "./advisory";
-import { hashDefinition, parseStored } from "./definition";
+import { parseStored } from "./definition";
 import { cleanProse, enforceFixVersions } from "./draft";
 import { listProducts } from "./products";
 import { FIELD_LIMITS, MAX_FIX_STEPS } from "./prompt";
@@ -326,9 +326,10 @@ export async function editCheck(
     );
   }
   const gate = runGate(next, builtinCveIndex());
+  // Pinned to the hash the store wrote, which is of the definition as parsed.
   const gated = await saveGate(
     Number(row.id),
-    hashDefinition(next),
+    saved.after.definition_hash,
     gate as unknown as { passed: boolean } & Record<string, unknown>,
   );
   return {

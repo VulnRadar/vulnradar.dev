@@ -30,6 +30,7 @@ const { insertDraft, saveDefinition, saveGate } =
   await import("@/lib/check-research/store");
 const checkRoute =
   await import("@/app/api/internal/admin/check-research/checks/[id]/route");
+const { lastRunStartedAt } = await import("@/lib/check-research/worker");
 
 const checkIds: string[] = [];
 
@@ -200,5 +201,29 @@ describeIntegration("check research admin API", () => {
     expect(body.gate.passed).toBe(true);
     expect(body.check.gateCurrent).toBe(true);
     expect((await patch(row.id, { action: "enable" })).status).toBe(200);
+  });
+
+  it("does not let a Draft now run move the schedule, while a sweep does", async () => {
+    const { rows } = await pool.query<{ id: string }>(
+      `INSERT INTO check_research_runs (trigger, started_at, status, sources)
+       VALUES ('manual', now() + interval '1 day', 'ok', '{}'::jsonb),
+              ('manual', now() + interval '2 days', 'ok',
+               '{"osv":{"status":"ok","count":1}}'::jsonb)
+       RETURNING id`,
+    );
+    try {
+      const last = await lastRunStartedAt();
+      expect(last).not.toBeNull();
+      expect(last!.getTime()).toBeGreaterThan(Date.now() + 36 * 3600_000);
+      await pool.query("DELETE FROM check_research_runs WHERE id = $1", [
+        rows[1].id,
+      ]);
+      const without = await lastRunStartedAt();
+      expect(without?.getTime() ?? 0).toBeLessThan(Date.now() + 3600_000);
+    } finally {
+      await pool.query("DELETE FROM check_research_runs WHERE id = ANY($1)", [
+        rows.map((r) => r.id),
+      ]);
+    }
   });
 });

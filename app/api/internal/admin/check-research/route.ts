@@ -168,7 +168,11 @@ export const POST = withErrorHandling(async () => {
   }
 
   if (early && !early.ok) {
-    return NextResponse.json({ error: early.reason }, { status: 500 });
+    // runResearch logged the cause; its text is not the caller's to read.
+    return NextResponse.json(
+      { error: "The run could not start. The error log has the cause." },
+      { status: 500 },
+    );
   }
   await logAction(
     admin.id,

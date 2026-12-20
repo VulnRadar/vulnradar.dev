@@ -551,7 +551,7 @@ describe("PATCH a check", () => {
       async (_id: number, _status: string, definition: unknown) => ({
         ok: true,
         before: row,
-        after: { ...row, definition },
+        after: { ...row, definition, definition_hash: "stored-hash" },
       }),
     );
     store.saveGate.mockResolvedValue(null);
@@ -569,6 +569,7 @@ describe("PATCH a check", () => {
       severity: "high",
     });
     expect(store.saveGate).toHaveBeenCalledTimes(1);
+    expect(store.saveGate.mock.calls[0][1]).toBe("stored-hash");
     expect((await res.json()).gate.passed).toBe(true);
     expect(mockLogAction).toHaveBeenCalledTimes(1);
     const [, , action, details, , metadata] = mockLogAction.mock.calls[0];
