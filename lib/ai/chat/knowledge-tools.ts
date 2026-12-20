@@ -186,7 +186,9 @@ export function readKnowledge(ref: string, part = 1) {
     found: true as const,
     ...read,
     ...(read.part < read.parts
-      ? { more: `Pass part ${read.part + 1} for the rest of this page.` }
+      ? {
+          more: `Part ${read.part} of ${read.parts}. If this answers the question, answer now; pass part ${read.part + 1} only for something it leaves out.`,
+        }
       : {}),
   };
 }

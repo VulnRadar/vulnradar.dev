@@ -166,7 +166,7 @@ guessing. Pick by what the question is about:
 
 | The question is about | Call |
 |---|---|
-| What ${APP_NAME} does, where a page or setting lives, setup, self-hosting, the API, CI, webhooks | search_knowledge, then read_knowledge on the ref it gives |
+| What ${APP_NAME} does, where a page or setting lives, setup, self-hosting, the API, CI, webhooks | search_knowledge (it returns the top hit's text), then read_knowledge on a ref only if that text does not answer it |
 | Terms, privacy, retention, refunds, staff access | search_knowledge with source legal |
 | A release, what changed, what is new | get_release_notes |
 | Which checks cover a topic, category or severity | find_checks |
