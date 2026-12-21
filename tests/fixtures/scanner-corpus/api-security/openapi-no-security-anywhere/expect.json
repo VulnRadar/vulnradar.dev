@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A document with no security anywhere is api-openapi-no-security-declared's case, not this one: nothing is secured, so no write bypasses it.",
+  "mustFire": [],
+  "mustNotFire": ["api-openapi-write-operations-bypass-security"]
+}

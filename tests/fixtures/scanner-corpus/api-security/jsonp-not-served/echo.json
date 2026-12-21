@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/api",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"callback\":\"vrjsonp\",\"note\":\"parameter ignored\"}"
+}

@@ -1,0 +1,28 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Public Catalogue",
+    "version": "1.0.0",
+    "description": "Open data. No key needed."
+  },
+  "paths": {
+    "/books": {
+      "get": {
+        "summary": "List books",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Suggest a book",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

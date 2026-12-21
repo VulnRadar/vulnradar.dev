@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic health endpoint, and a docs page that quotes a JSONP example.",
+  "url": "https://api.example.test/health",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

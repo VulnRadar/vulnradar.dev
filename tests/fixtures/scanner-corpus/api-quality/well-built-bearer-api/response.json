@@ -1,0 +1,13 @@
+{
+  "url": "https://api.example.test/v1/widgets",
+  "status": 401,
+  "headers": {
+    "content-type": "application/problem+json",
+    "www-authenticate": "Bearer realm=\"widgets\"",
+    "ratelimit-policy": "\"default\";q=100;w=60",
+    "ratelimit": "\"default\";r=99;t=60",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Send a bearer token.\"}"
+}

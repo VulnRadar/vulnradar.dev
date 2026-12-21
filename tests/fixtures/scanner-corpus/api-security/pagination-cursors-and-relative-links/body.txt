@@ -1,0 +1,12 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "avatar_url": "https://cdn.example.test/a/1.png?token=signed0123456789abcdef0123456789"
+    }
+  ],
+  "next": "/v1/items?cursor=c2tpcDoyMA",
+  "prev": "https://api.example.test/v1/items?token=opaquecursor01234567890123456789",
+  "last": "http://mirror.example.net/v1/items?page=9",
+  "next_page_token": "abc123"
+}

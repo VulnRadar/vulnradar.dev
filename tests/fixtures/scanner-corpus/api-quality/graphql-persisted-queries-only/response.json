@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/graphql",
+  "status": 400,
+  "headers": {
+    "content-type": "application/json",
+    "strict-transport-security": "max-age=31536000"
+  },
+  "body": "{\"errors\":[{\"message\":\"GET query missing.\"}]}"
+}

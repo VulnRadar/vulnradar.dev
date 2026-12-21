@@ -1,0 +1,9 @@
+{
+  "data": [
+    {
+      "id": 1
+    }
+  ],
+  "next_page_url": "http://api.example.test/v1/items?page=2",
+  "prev_page_url": null
+}

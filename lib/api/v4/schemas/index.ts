@@ -269,6 +269,7 @@ const SCAN_PROPERTIES = {
       },
     },
   },
+  apiQuality: DATA_OBJECT,
   outcome: ScanOutcomeSchema,
   outcomeReason: { type: "string" },
 } as const;

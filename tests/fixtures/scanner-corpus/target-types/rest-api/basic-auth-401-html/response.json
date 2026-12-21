@@ -1,0 +1,9 @@
+{
+  "url": "https://staging.example.test/",
+  "status": 401,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "www-authenticate": "Basic realm=\"Staging\""
+  },
+  "body": "<html><head><title>401 Authorization Required</title></head><body><h1>Authorization Required</h1></body></html>"
+}

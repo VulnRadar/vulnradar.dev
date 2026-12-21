@@ -1,0 +1,10 @@
+{
+  "comment": "Synthetic answer. The cursor and signed avatar value are random strings.",
+  "url": "https://api.example.test/v1/items",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "link": "<http://api.example.test/static/app.css>; rel=\"preload\"; as=\"style\", </v1/items?cursor=opaque>; rel=\"next\""
+  },
+  "bodyFile": "body.txt"
+}

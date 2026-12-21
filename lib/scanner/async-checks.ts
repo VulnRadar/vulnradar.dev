@@ -71,7 +71,7 @@ import {
   checkCommandInjectionProbe,
   checkOpenRedirectProbe,
 } from "@/lib/scanner/active-probes";
-import { resolveSelectedActiveProbes } from "@/lib/scanner/active-probe-catalog";
+import { branchProbeIds } from "@/lib/scanner/active-probe-catalog";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
   checkNsProviderConcentration,
@@ -4966,7 +4966,9 @@ function buildBranches(
   // in scan-jobs.ts) — the form-submission probes check it between requests,
   // and every probe here threads it into its request so a cancelled scan
   // stops sending payloads to the target immediately.
-  const selectedProbes = new Set(resolveSelectedActiveProbes(categories));
+  // The API quality probes answer the API quality pass, not this branch, so
+  // naming only those must not plan a branch that runs nothing.
+  const selectedProbes = new Set(branchProbeIds(categories));
   if (wantsPage && selectedProbes.size > 0) {
     branches.push({
       label: "active-probes",

@@ -36,6 +36,16 @@ import {
   labelWeight,
 } from "./confidence-data";
 import { targetTypeRows } from "./target-type-data";
+import { apiLetterRows, apiQualityRows } from "./api-quality-data";
+import {
+  CAPPED_GRADE,
+  MIN_CHECKED_ITEMS,
+} from "@/lib/scanner/api-quality/grade";
+import {
+  MAX_MATCHED_OPERATIONS,
+  OPENAPI_WELL_KNOWN_PATHS,
+} from "@/lib/scanner/api-quality/openapi-match";
+import { ACTIVE_PROBE_OPTIONS } from "@/lib/scanner/active-probe-catalog";
 
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
@@ -536,6 +546,119 @@ export default function ResultsDocsPage() {
             deletes them, and you can change it.
           </p>
         </DocsCallout>
+      </DocsSection>
+
+      <DocsSection id="api-quality" title="API quality">
+        <p>
+          A scan of an API gets a second grade beside the security grade: API
+          quality, from A to F. The security grade says how exposed the API is.
+          This one says how well it is built: whether it asks for a credential,
+          tells clients their limits, answers errors in one shape and matches
+          its own description. It appears only when the target type is REST API,
+          GraphQL API, API with an OpenAPI description or gRPC-web API, detected
+          at high confidence or chosen by you (see{" "}
+          <a href="#target-type" className={LINK}>
+            Target type
+          </a>
+          ).
+        </p>
+        <DocsSubSection id="api-quality-runs" title="What an API scan runs">
+          <p>
+            An API type skips the categories that read a page&rsquo;s HTML and
+            scripts, which an API never serves, and sets the browser-only header
+            checks aside, as the table above shows. The API category runs in
+            full, with the API exposure and API security packs. Then the quality
+            pass reads the answers the scan already has and asks for a few more,
+            all GET, through the same request budget and stops as every other
+            probe: a path that cannot exist, the OpenAPI document (where the
+            API&rsquo;s Link header points, else at most{" "}
+            {OPENAPI_WELL_KNOWN_PATHS.length} usual paths such as{" "}
+            <InlineCode>{OPENAPI_WELL_KNOWN_PATHS[0]}</InlineCode>), and at most{" "}
+            {MAX_MATCHED_OPERATIONS} of the document&rsquo;s operations that
+            need no input and no credential. It never sends a body, a write
+            method or a credential.
+          </p>
+          <p>
+            An API that wants a credential answers the scanner with 401 or 403.
+            The page checks skip that answer, as they skip any refusal, but the
+            quality pass reads it: it is exactly what the authentication item
+            grades.
+          </p>
+        </DocsSubSection>
+        <DocsTable
+          caption="Each API quality item, what it reads, what passes, and its weight in the score"
+          columns={[
+            { key: "name", header: "Item" },
+            { key: "looksAt", header: "What it reads", className: "w-[32%]" },
+            { key: "passes", header: "What passes", className: "w-[38%]" },
+            { key: "weight", header: "Weight" },
+          ]}
+          data={apiQualityRows()}
+        />
+        <DocsSubSection
+          id="api-quality-grade"
+          title="How the grade is worked out"
+        >
+          <p>
+            Each item passes, warns or fails, or is left out because it was not
+            checked or does not apply. A pass earns the item&rsquo;s weight, a
+            warning half of it and a fail nothing. The score is what the checked
+            items earned out of what they could have, from 0 to 100, and the
+            letter is the highest one whose lowest score it reaches. An item
+            left out costs nothing and earns nothing.
+          </p>
+          <DocsTable
+            caption="Each API quality letter and the lowest score that earns it"
+            columns={[
+              { key: "grade", header: "Letter" },
+              { key: "from", header: "From score" },
+            ]}
+            data={apiLetterRows()}
+          />
+          <p>
+            A fail on Authentication, CORS policy, HTTPS only or Verbose errors
+            caps the grade at {CAPPED_GRADE}, however well the rest scored: an
+            API anyone can read, or one that hands its stack traces out, is not
+            well built. Fewer than {MIN_CHECKED_ITEMS} checked items give no
+            grade, and the result says Not enough to grade instead of a letter
+            built on a handful of answers.
+          </p>
+          <p>
+            The report never changes the security grade. It is kept apart as{" "}
+            <InlineCode>apiQuality</InlineCode>, and the grade, the verdict, the
+            danger score, the badge, the benchmark, alerts and a CI gate all
+            read the security findings only. Change the scan&rsquo;s type to
+            anything but an API and the report is hidden, not deleted: change it
+            back and it returns.
+          </p>
+        </DocsSubSection>
+        <DocsSubSection
+          id="api-quality-active"
+          title="Items that need active probes"
+        >
+          <p>
+            Allowed methods (<InlineCode>active-probes:api-methods</InlineCode>
+            ), GraphQL query depth limit (
+            <InlineCode>active-probes:graphql-depth</InlineCode>) and GraphQL
+            introspection (<InlineCode>active-probes:graphql</InlineCode>) send
+            requests that go further than a GET, so they run only on a domain
+            you have{" "}
+            <Link href={ROUTES.ATTACK_SURFACE} className={LINK}>
+              verified
+            </Link>
+            , and only when the scan names their probe. Without it the item is
+            Not checked and left out of the score.
+          </p>
+          <p>
+            The bare <InlineCode>active-probes</InlineCode> selector runs the
+            original {ACTIVE_PROBE_OPTIONS.length} probes, the introspection one
+            among them, but not the probes for Allowed methods and GraphQL query
+            depth limit: a schedule saved before those existed does not start
+            sending them. On the result, a Not checked row opens the scan form
+            with its probe already named; through the API, add the selector to{" "}
+            <InlineCode>scanners</InlineCode>.
+          </p>
+        </DocsSubSection>
       </DocsSection>
 
       <DocsSection id="example" title="A worked example">

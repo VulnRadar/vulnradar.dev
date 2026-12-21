@@ -1,0 +1,5 @@
+{
+  "/openapi.json": "openapi.json",
+  "/v1/changelog": "changelog.json",
+  "*": "not-found.json"
+}

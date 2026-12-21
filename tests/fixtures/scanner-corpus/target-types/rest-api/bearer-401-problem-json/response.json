@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/v1/widgets",
+  "status": 401,
+  "headers": {
+    "content-type": "application/problem+json",
+    "www-authenticate": "Bearer realm=\"widgets\""
+  },
+  "body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401}"
+}

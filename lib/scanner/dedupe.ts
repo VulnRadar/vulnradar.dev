@@ -263,6 +263,15 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "api-oauth-implicit-flow-response-type-token": "oauth-implicit-flow-request",
   "api-oauth-authorize-redirect-uri-insecure": "oauth-redirect-uri-cleartext",
 
+  // An OpenAPI document's weak security. The legacy check matches the
+  // document with a pattern; the api-security pack parses it and names the
+  // operations that send a credential in the URL, and declares this group.
+  "api-openapi-security-scheme-weak": "openapi-weak-security-scheme",
+
+  // JSONP on an API. The legacy check reads the scanned answer; the
+  // api-security pack sends its own callback name and declares this group.
+  "api-jsonp-callback": "api-jsonp-callback",
+
   // A Vite dev server on a live site: the page references /@vite/client, or
   // the admin-devtools probe fetched /@vite/client and got the client itself.
   "vite-client-exposed": "vite-dev-server",

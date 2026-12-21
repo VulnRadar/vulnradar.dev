@@ -35,6 +35,22 @@ export function classifyPageResponse(
 }
 
 /**
+ * A 401 or 403 that is not a bot challenge: the host wants a credential. It is
+ * still no page to grade, but it is the answer an API's authentication is
+ * judged by, so the API quality pass reads it.
+ */
+export function isCredentialRefusal(
+  status: number,
+  headers: Headers,
+  body: string,
+): boolean {
+  return (
+    (status === 401 || status === 403) &&
+    classifyPageResponse(status, headers, body).kind === "blocked"
+  );
+}
+
+/**
  * Why this response must not be graded as the site's page, or null when it may
  * be.
  *

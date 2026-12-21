@@ -31,7 +31,7 @@ import {
 import { HAS_SCHEME, canonicalScanUrl } from "./scan-identity";
 import { parsedFormOf } from "./canonical-url";
 import { BOT_CHALLENGE_INCOMPLETE, detectBotChallenge } from "./bot-challenge";
-import { detectUnusablePage } from "./response-classifier";
+import { detectUnusablePage, isCredentialRefusal } from "./response-classifier";
 import { describeResponse } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
 import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
@@ -115,6 +115,7 @@ import {
   type CheckOverrideSnapshot,
 } from "./check-overrides";
 import { attachCvssScores } from "./cvss";
+import { finishApiQuality, startApiQuality } from "./api-quality";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 import {
   captureAndStoreScreenshot,
@@ -888,6 +889,36 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ? responseBody.slice(0, MAX_BODY_SIZE)
         : responseBody;
 
+    // The API quality report (lib/scanner/api-quality): on an API target its
+    // requests run beside the checks, inside the same branch ceiling, and the
+    // report is built from the findings below. Fail-open; never rejects.
+    // A page the site never served, or a bot challenge, has nothing to report
+    // on. A 401 or 403 does: the page gate keeps page checks off it, but it is
+    // how an API that wants a credential answers, and the authentication item
+    // grades exactly that.
+    const apiQualityReads =
+      response !== null &&
+      !isRawIpTarget &&
+      pageUnreachable === null &&
+      (pageBlocked === null ||
+        isCredentialRefusal(response.status, headers, responseBody));
+    const apiQualityPromise = startApiQuality({
+      target: apiQualityReads ? detected?.target : null,
+      url: normalizedUrl,
+      main: response
+        ? {
+            url: response.url || normalizedUrl,
+            status: response.status,
+            headers,
+            body: bodyForChecks,
+          }
+        : null,
+      scanners: selectedScanners,
+      tier: "quick",
+      signal: cancelSignal,
+      timeoutMs: asyncBranchTimeoutMs,
+    });
+
     // General software inventory + version-to-CVE correlation, built from the
     // response the scan already has (headers + body) -- no extra fetch. Kicked
     // off here so the (bounded, capped) external CVE lookups run concurrently
@@ -1129,6 +1160,14 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       ));
     }
 
+    // Built from every finding's check id, the not-applicable ones included:
+    // a stack trace on a JSON API is still a verbose error. Nothing that
+    // scores the scan reads it.
+    const apiQuality = await finishApiQuality(apiQualityPromise, [
+      ...findings,
+      ...notApplicable.map((na) => na.finding),
+    ]);
+
     const incomplete = [
       ...asyncResult.incomplete,
       ...(syncResult.checksErrored > 0 ? [PAGE_CHECKS_INCOMPLETE] : []),
@@ -1286,6 +1325,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ...(softwareInventory?.inventory
           ? { softwareInventory: softwareInventory.inventory }
           : {}),
+        ...(apiQuality ? { apiQuality } : {}),
         ...(incomplete.length > 0 ? { incomplete } : {}),
         // Why there is no page behind this result (a fixed sentence, a code
         // and, for an off-host redirect, where it pointed), so the report can

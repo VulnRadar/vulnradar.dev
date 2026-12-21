@@ -1,0 +1,6 @@
+{
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": { "content-type": "application/json" },
+  "bodyFile": "openapi.txt"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<html><body><h1>Legacy clients</h1><pre>GET /feed?callback=vrjsonp\n\nvrjsonp({\"items\":[]});</pre></body></html>"
+}

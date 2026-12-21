@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "Two operations are open (DELETE /orders/{id} and POST /reports); sign-in, sign-up and the webhook are open on purpose.",
+  "mustFire": ["api-openapi-write-operations-bypass-security"],
+  "mustNotFire": [
+    "api-openapi-credential-sent-in-url",
+    "api-openapi-oauth2-password-flow-declared"
+  ]
+}

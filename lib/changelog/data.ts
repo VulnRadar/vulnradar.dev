@@ -1466,7 +1466,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Trash2,
         label: "Checks That Could Never Report Anything Are Gone",
-        desc: "Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 1,105+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.",
+        desc: "Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 1,110+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.",
         category: "removed",
       },
       {
@@ -8056,6 +8056,30 @@ const CHANGELOG: Release[] = [
         label: "What VulnRadar Does Not Test, and a Fairer Comparison Page",
         desc: "The scanning docs now list what a scan does not cover: business logic, multi-step signed-in flows, stored XSS, request smuggling beyond an indicator, deserialization, SSRF and XXE beyond an indicator, blind and out-of-band classes, and deep manual testing. The comparison page carries the same list, says where Burp Suite, ZAP, Nuclei, Nessus and the other tools are stronger, and says where VulnRadar is.",
         category: "added",
+      },
+      {
+        icon: ScanSearch,
+        label: "API Quality Report and Grade",
+        desc: "A scan of a REST, GraphQL, OpenAPI-described or gRPC-web API, one that answers the scanner with 401 or 403 included, now comes with an API quality report of 14 items: authentication, rate limit headers, CORS, whether the OpenAPI document matches what is served, versioning, error format, status codes, content type, pagination, HTTPS and HSTS, verbose errors, allowed methods, GraphQL introspection and query depth. The result shows its own A to F API quality grade beside the security grade, on your report and on a shared link, and an API quality tab lists each item as pass, warning, fail, not checked or not applicable, with the evidence, how to fix it and why an item was left out. With fewer than 5 checked items it says Not enough to grade. It never changes the security grade, the badge, alerts or a CI gate, and the scoring docs explain how it is worked out.",
+        category: "added",
+      },
+      {
+        icon: Zap,
+        label: "Two Opt-In API Probes",
+        desc: "On a verified domain, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: a not-checked item on the result opens the form with its probe named, or name them through the API. The bare active-probes selector still runs only the original nine probes.",
+        category: "engine",
+      },
+      {
+        icon: Layers,
+        label: "apiQuality on Scan Results",
+        desc: "v4 scan results document an apiQuality object (grade, score, version and items, each with its evidence and fix steps) next to the findings. It does not affect siteGrade or dangerScore. v3 results carry the same key, added without changing anything else.",
+        category: "api",
+      },
+      {
+        icon: ShieldAlert,
+        label: "New API Security Checks",
+        desc: "When the scanned address is an OpenAPI or Swagger document, a scan now reports credentials sent in the URL, write operations left open next to secured ones, and the OAuth2 password flow. On an API answer it reports pagination links that carry a credential or drop from https to http, and a deep scan asks whether the API serves JSONP. Where an older check reports the same document or endpoint, the two are merged into one finding.",
+        category: "engine",
       },
     ],
   },

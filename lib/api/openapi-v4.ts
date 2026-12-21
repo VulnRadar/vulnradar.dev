@@ -8,6 +8,15 @@ import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
 import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import {
+  API_QUALITY_STATUSES,
+  API_QUALITY_VERSION,
+  API_QUALITY_WEIGHTS,
+  CAPPED_GRADE,
+  GRADE_THRESHOLDS,
+  MIN_CHECKED_ITEMS,
+  NOT_ENOUGH_TO_GRADE,
+} from "@/lib/scanner/api-quality/grade";
 
 /**
  * The OpenAPI 3.1 description of API v4, served at /api/v4/openapi.json.
@@ -1295,9 +1304,71 @@ const SCAN_TARGET_PROPERTIES: Record<string, Json> = {
   },
 };
 
+const API_QUALITY_ITEM_IDS = Object.keys(API_QUALITY_WEIGHTS);
+
+/** result_meta.apiQuality, as lib/scanner/api-quality stores it. */
+const API_QUALITY_PROPERTIES: Record<string, Json> = {
+  apiQuality: {
+    type: "object",
+    description: `Whether an API is well built, on a scan of a REST, GraphQL, OpenAPI-described or gRPC-web API only: ${API_QUALITY_ITEM_IDS.length} items such as authentication, rate limits, CORS, error format and HTTPS, with an A to F grade of their own. It does not affect the grade: siteGrade, dangerScore, the badge and a CI gate read the security findings only. Items that were not checked or do not apply are left out of the score, and fewer than ${MIN_CHECKED_ITEMS} checked items give no grade. Absent on any other target.`,
+    properties: {
+      version: {
+        type: "integer",
+        description: `The report's format, ${API_QUALITY_VERSION} today.`,
+      },
+      grade: {
+        type: ["string", "null"],
+        enum: [...GRADE_THRESHOLDS.map(([g]) => g), null],
+        description: "Null when too few items were checked to grade.",
+      },
+      score: {
+        type: ["integer", "null"],
+        minimum: 0,
+        maximum: 100,
+      },
+      note: {
+        type: "string",
+        description: `"${NOT_ENOUGH_TO_GRADE}", or which failed items capped the grade at ${CAPPED_GRADE}.`,
+      },
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              enum: API_QUALITY_ITEM_IDS,
+            },
+            title: { type: "string" },
+            explanation: {
+              type: "string",
+              description: "What the item measures and why it matters.",
+            },
+            fixSteps: { type: "array", items: { type: "string" } },
+            status: { type: "string", enum: [...API_QUALITY_STATUSES] },
+            evidence: {
+              type: "array",
+              items: { type: "string" },
+              description: "What the scanner saw, one line each.",
+            },
+            why: {
+              type: "string",
+              description:
+                "Why the item was not checked or does not apply. Absent otherwise.",
+            },
+            confidence: { type: "integer", minimum: 0, maximum: 100 },
+            label: { type: "string", enum: ["high", "medium", "low"] },
+          },
+        },
+      },
+    },
+  },
+};
+
 const FINDING_ITEMS = {
   findings: { items: schemaRef("Finding") },
   ...SCAN_TARGET_PROPERTIES,
+  ...API_QUALITY_PROPERTIES,
 };
 
 const HISTORY_ROW_TARGET = {

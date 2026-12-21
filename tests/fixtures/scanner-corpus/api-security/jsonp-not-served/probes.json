@@ -1,0 +1,6 @@
+{
+  "/health?callback=vrjsonp": "health.json",
+  "/?callback=vrjsonp": "docs.json",
+  "/api?callback=vrjsonp": "echo.json",
+  "*": "not-found.json"
+}
