@@ -244,6 +244,7 @@ const credentialInUrl: PackPageCheck = {
 const writesBypassSecurity: PackPageCheck = {
   id: "api-openapi-write-operations-bypass-security",
   title: "OpenAPI document secures the API but leaves write operations open",
+  shortTitle: "OpenAPI leaves write operations unsecured",
   category: "api",
   severity: "low",
   method: "body-pattern",
@@ -512,6 +513,7 @@ const linkCarriesCredential: PackPageCheck = {
 const paginationDowngrade: PackPageCheck = {
   id: "api-pagination-links-downgrade-to-http",
   title: "API answer sends clients on to its own pages over plain HTTP",
+  shortTitle: "API pagination links drop to plain HTTP",
   category: "api",
   severity: "medium",
   method: "body-pattern",
@@ -588,6 +590,7 @@ const pathProbes: readonly PathProbeCheck[] = [
     id: "api-jsonp-callback-reflected-at-path",
     dedupeGroup: "api-jsonp-callback",
     title: "API wraps its answer in a callback name from the query string",
+    shortTitle: "API serves JSONP from a callback parameter",
     category: "api",
     severity: "low",
     evidenceClass: "proof",
