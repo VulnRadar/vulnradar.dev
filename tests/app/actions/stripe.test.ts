@@ -263,8 +263,8 @@ describe("createSubscription", () => {
     expect(mockSubscriptionsCreate).not.toHaveBeenCalled();
   });
 
-  it("moves a super_admin down from Team to Pro in the DB, with no Stripe charge", async () => {
-    // The exact reported case: a super_admin (Team floor) sees Pro as
+  it("moves a super_admin down from Business to Pro in the DB, with no Stripe charge", async () => {
+    // The exact reported case: a super_admin (Business floor) sees Pro as
     // "Downgrade to Pro"; clicking it must not create a paid subscription.
     mockGetSession.mockResolvedValueOnce({ userId: 7, role: "super_admin" });
     mockQuery.mockResolvedValueOnce({

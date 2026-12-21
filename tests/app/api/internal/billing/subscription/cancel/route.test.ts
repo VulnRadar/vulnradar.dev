@@ -184,7 +184,7 @@ describe("POST /api/v3/billing/subscription/cancel", () => {
     // three of the seven staff roles and omitted super_admin entirely, so
     // four staff roles dropped to free and super_admin lost its
     // team floor.
-    expect(sql).toContain("WHEN role = 'super_admin' THEN 'team'");
+    expect(sql).toContain("WHEN role = 'super_admin' THEN 'business'");
     expect(sql).toContain("WHEN role = ANY($2::text[]) THEN 'pro'");
     expect(sql).toContain("ELSE 'free' END");
     expect(sql).toContain("subscription_status = 'canceled'");

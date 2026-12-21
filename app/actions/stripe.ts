@@ -44,7 +44,10 @@ import { getSession } from "@/lib/auth/auth";
 import { throwIfImpersonating } from "@/lib/auth/impersonation-guard";
 import { isStaffRole } from "@/lib/auth/permissions-client";
 import { planMeetsMinimum, planRank } from "@/lib/billing/plan-limits";
-import { syncPreStaffPlanForManualPlanChange } from "@/lib/billing/staff-plan";
+import {
+  staffPlanFloor,
+  syncPreStaffPlanForManualPlanChange,
+} from "@/lib/billing/staff-plan";
 import { APP_URL, ROUTES } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
 import { sendEmail, creditPurchaseReceiptEmail } from "@/lib/email/email";
@@ -188,11 +191,11 @@ export async function createSubscription(
 
   // billing: a staff account holds its plan floor for FREE, with no Stripe
   // customer or subscription (lib/billing/staff-plan.ts grants Pro,
-  // or Team for super_admin). Changing to a plan at or below that
+  // or Business for super_admin). Changing to a plan at or below that
   // floor is not a purchase -- there is nothing to bill -- so move users.plan
   // in the DB directly and skip Stripe, instead of opening a checkout that
   // would charge a staff member for a tier their role already grants (e.g. a
-  // super_admin "downgrading" their staff Team to Pro). Staff genuinely buying
+  // super_admin "downgrading" their staff Business to Pro). Staff genuinely buying
   // UP past the floor (an admin paying for Team) still falls through to the
   // Stripe flow below. Gated on having no active subscription so a staff member
   // who DID buy up and later switches still goes through Stripe.
@@ -202,7 +205,7 @@ export async function createSubscription(
     !!user.stripe_subscription_id &&
     LIVE_SUBSCRIPTION_STATUSES.includes(user.subscription_status);
   if (roleIsStaff && !hasActiveStripeSub) {
-    const staffFloor = sessionUser.role === "super_admin" ? "team" : "pro";
+    const staffFloor = staffPlanFloor(sessionUser.role);
     if (planRank(planId) <= planRank(staffFloor)) {
       await pool.query(
         "UPDATE users SET plan = $1, updated_at = NOW() WHERE id = $2",

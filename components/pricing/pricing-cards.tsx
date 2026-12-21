@@ -114,7 +114,7 @@ export function PricingCards({
   const planRank = new Map(plans.map((p, i) => [p.id, i]));
   const currentRank = planRank.get(currentPlan) ?? 0;
   // billing: staff (lib/billing/staff-plan.ts) already hold a real, granted
-  // floor (Pro, or Team for a super admin) and cannot self-downgrade below
+  // floor (Pro, or Business for a super admin) and cannot self-downgrade below
   // it, but CAN pay for a plan above it -- so the "already included" block
   // below only applies to paid plans ranked below the plan they are on.
   const staffFloorRank = isStaff ? currentRank : 0;

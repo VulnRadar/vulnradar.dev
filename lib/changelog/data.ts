@@ -317,7 +317,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Users,
         label: "Where the Old Plans Went",
-        desc: "Core Supporter and Pro Supporter accounts are now on Pro, and Elite Supporter accounts are now on Team. A migration rewrites the plan on your account the first time the new version starts, and a Stripe subscription bought before 4.0 is read as the new plan until it ends. Staff accounts without a higher paid or gifted plan are treated as Pro, which has no teams, so creating teams and inviting members stops for them. Existing teams and members stay.",
+        desc: "Core Supporter and Pro Supporter accounts are now on Pro, and Elite Supporter accounts are now on Team. A migration rewrites the plan on your account the first time the new version starts, and a Stripe subscription bought before 4.0 is read as the new plan until it ends. Staff accounts without a higher paid or gifted plan are treated as Pro, which has no teams, so creating teams and inviting members stops for them. The super admin account is the exception: it is raised to Business, the top plan, as Elite was before. Existing teams and members stay.",
         category: "changed",
       },
       {

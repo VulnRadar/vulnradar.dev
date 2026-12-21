@@ -17,6 +17,11 @@
  *      file: everything the source and the target both have is copied, in
  *      foreign-key order. Transient data is skipped and named on screen; a
  *      source table with rows the target schema lacks stops the run.
+ *      Pre-4.0 values the current schema refuses (old plan ids, a 'failed'
+ *      domain) are converted with the migration's own mapping. Any row the
+ *      new database still refuses, or a count that does not match, stops the
+ *      run with exit 1, and the new database has to be dropped and the run
+ *      repeated. Only rows already orphaned in the source are skipped, listed.
  *   8. Writes the meta row so the migrator sees the new schema version.
  *
  * Usage:
@@ -64,6 +69,7 @@ import { getForeignKeys } from "../_lib/_lib.schema-introspect.mjs";
 import { planTableCopy } from "../_lib/_lib.table-copy.mjs";
 import {
   carryLegacyTriageMark,
+  CopyRefusedError,
   copyTableData,
   newDatabaseNameProblem,
   planCloneCopy,
@@ -277,16 +283,45 @@ async function readTargetForeignKeys(newPool) {
   }
 }
 
-async function migrateData(originalPool, newPool, plan) {
+/**
+ * Copy every planned table, then check the counts, and return why the copy
+ * cannot be trusted (an empty list when it can). The check runs before
+ * "Data migration complete" is printed, so that line is never followed by a
+ * list of tables that came up short, as it was when production was cloned for
+ * 4.0 and 42 tables were short.
+ *
+ * Into the current schema each row is converted off its pre-4.0 values first
+ * (copyTableData). A row the new database refuses for any other reason stops
+ * the copy at that table: carrying on only produces the children that row
+ * takes down with it. A row already orphaned in the source is the one skip
+ * allowed, and every one is listed.
+ */
+async function migrateData(originalPool, newPool, plan, { remapLegacyValues }) {
   info(`Transferring data from source to target...`);
   log("");
 
   const copied = [];
   const refused = [];
+  const orphans = new Map();
+  const problems = [];
   for (const { table, count } of plan.copy) {
-    const ok = await copyTableData(originalPool, newPool, table, count);
-    if (ok) copied.push({ table, count });
-    else refused.push({ table, count });
+    let ok;
+    try {
+      ok = await copyTableData(originalPool, newPool, table, count, {
+        remapLegacyValues,
+        orphans,
+      });
+    } catch (err) {
+      problems.push(
+        err instanceof CopyRefusedError
+          ? `${err.table}: ${err.refusals.length} row(s) refused by the new database (listed above). Nothing after ${err.table} was copied.`
+          : `${table}: ${err.message}. Nothing after ${table} was copied.`,
+      );
+      break;
+    }
+    if (ok) {
+      copied.push({ table, count, skipped: orphans.get(table)?.length ?? 0 });
+    } else refused.push({ table, count });
   }
 
   // AUDIT-013 migrate-02: the old version reported nothing about what it
@@ -295,10 +330,13 @@ async function migrateData(originalPool, newPool, plan) {
   if (refused.length > 0) {
     log("");
     for (const { table, count } of refused) {
-      warn(
-        `  ${c.red}!${c.reset} ${c.bold}${table}${c.reset} ${c.dim}(${count} source rows)${c.reset}: ${c.red}NOT copied: the target has a NOT NULL column with no default that the source cannot supply${c.reset}`,
+      error(
+        `  ${c.bold}${table}${c.reset} ${c.dim}(${count} source rows)${c.reset}: NOT copied: the target has a NOT NULL column with no default that the source cannot supply`,
       );
     }
+    problems.push(
+      `${refused.length} table(s) could not be copied at all: ${refused.map((r) => r.table).join(", ")}`,
+    );
   }
   if (plan.transient.length > 0) {
     log("");
@@ -309,9 +347,66 @@ async function migrateData(originalPool, newPool, plan) {
       );
     }
   }
+  if (orphans.size > 0) {
+    log("");
+    warn(
+      "Skipped because they were already orphaned in the source (their parent row does not exist there, which a NOT VALID foreign key allowed):",
+    );
+    for (const [table, rows] of orphans) {
+      warn(`    ${c.bold}${table}${c.reset}: ${rows.length} row(s)`);
+    }
+  }
+
+  // Count-for-count and type-for-type. copyTableData stops on a refused row,
+  // but only this catches data lost without an error.
+  if (problems.length === 0) {
+    const shortfalls = await verifyCopiedCounts(originalPool, newPool, copied);
+    if (shortfalls.length > 0) {
+      log("");
+      error(
+        `${shortfalls.length} table(s) or JSON column(s) have fewer rows in the new database than in the source:`,
+      );
+      for (const s of shortfalls) {
+        log(
+          `    ${c.red}!${c.reset} ${c.bold}${s.table}${c.reset}  ${c.dim}source ${s.expected}, target ${s.got}${c.reset}`,
+        );
+      }
+      problems.push(
+        `${shortfalls.length} table(s) or JSON column(s) came up short (listed above)`,
+      );
+    }
+  }
+
   log("");
-  success("Data migration complete.");
-  return { copied, refused };
+  if (problems.length === 0) success("Data migration complete.");
+  return { copied, orphans, problems };
+}
+
+/**
+ * Stop a run whose copy cannot be trusted. The new database is left in place
+ * (dropping it would destroy the evidence), and the operator is told plainly
+ * that it has to be dropped and the run repeated: nothing in it is safe to cut
+ * over to.
+ */
+async function failCopy(problems, newDbName, sourceName, pools) {
+  log("");
+  error(`The copy did not complete. ${newDbName} is INCOMPLETE.`);
+  log("");
+  log(`  ${c.bold}Summary:${c.reset}`);
+  for (const p of problems) log(`    ${c.red}!${c.reset} ${p}`);
+  log("");
+  log(`  ${c.bold}What to do:${c.reset}`);
+  log(
+    `    1. Do NOT point DATABASE_URL at ${c.bold}${newDbName}${c.reset}. Drop it: ${c.bold}DROP DATABASE "${newDbName}";${c.reset}`,
+  );
+  log(`    2. Fix the cause named above.`);
+  log(`    3. Run this command again.`);
+  log(
+    `    The source database ${c.bold}${sourceName}${c.reset} was not modified.`,
+  );
+  log("");
+  for (const pool of pools) await pool.end();
+  process.exit(1);
 }
 
 /** Why a copy stops: the source tables with rows the new schema lacks. */
@@ -575,7 +670,8 @@ Without --target the new database is named <source>_v<major>.
     warnings: [
       "The source database is never modified.",
       "If the target name already exists you'll be asked before dropping it.",
-      "Data copy is best-effort: column mismatches are skipped with a warning.",
+      "Pre-4.0 plan ids and domain statuses are converted to the 4.0 values on the way.",
+      "Any row the new database refuses stops the copy with [ERR]: then drop the new database and run this again.",
     ],
   });
   if (!ok) {
@@ -785,32 +881,23 @@ Without --target the new database is named <source>_v<major>.
   }
 
   let copied = [];
-  let refused = [];
-  let shortfalls = [];
+  let orphans = new Map();
   if (!hasSourceData) {
     log("");
     info("No data to migrate from source database.");
   } else if (willMigrate) {
     section("Step 3: Data Migration");
     showDataMigrationPlan(plan);
-    ({ copied, refused } = await migrateData(sourcePool, newPool, plan));
-    // Count-for-count and type-for-type check. copyTableData reports its own
-    // per-table skips, but only this catches data lost without saying so.
-    shortfalls = await verifyCopiedCounts(sourcePool, newPool, copied);
-    if (shortfalls.length > 0) {
-      log("");
-      error(
-        `${shortfalls.length} table(s) or JSON column(s) have fewer rows in the new database than in the source:`,
-      );
-      for (const s of shortfalls) {
-        log(
-          `    ${c.red}!${c.reset} ${c.bold}${s.table}${c.reset}  ${c.dim}source ${s.expected}, target ${s.got}${c.reset}`,
-        );
-      }
-      log("");
-      warn(
-        "Do NOT cut over to this database until you understand why. The source database is untouched.",
-      );
+    let problems;
+    ({ copied, orphans, problems } = await migrateData(
+      sourcePool,
+      newPool,
+      plan,
+      // An older snapshot schema still allows the pre-4.0 values.
+      { remapLegacyValues: SCHEMA_SOURCES[targetVersion].snapshot === null },
+    ));
+    if (problems.length > 0) {
+      await failCopy(problems, newDbName, chosenSource, [newPool, sourcePool]);
     }
   } else {
     log("");
@@ -866,14 +953,10 @@ Without --target the new database is named <source>_v<major>.
         `    ${c.cyan}•${c.reset} ${c.dim}Skipped ${plan.transient.length} transient table(s) on purpose${c.reset}`,
       );
     }
-    if (refused.length > 0) {
+    if (orphans.size > 0) {
+      const n = [...orphans.values()].reduce((a, r) => a + r.length, 0);
       log(
-        `    ${c.cyan}•${c.reset} ${c.red}${refused.length} table(s) could not be copied${c.reset} ${c.dim}(NOT NULL column with no default)${c.reset}`,
-      );
-    }
-    if (shortfalls.length > 0) {
-      log(
-        `    ${c.cyan}•${c.reset} ${c.red}${shortfalls.length} table(s) or JSON column(s) came up short -- see above${c.reset}`,
+        `    ${c.cyan}•${c.reset} ${c.yellow}${n} row(s) already orphaned in the source were skipped${c.reset} ${c.dim}(${[...orphans].map(([t, r]) => `${t} ${r.length}`).join(", ")}; listed above)${c.reset}`,
       );
     }
   } else if (hasSourceData) {
@@ -898,11 +981,6 @@ Without --target the new database is named <source>_v<major>.
 
   await newPool.end();
   await sourcePool.end();
-
-  // A clone that lost rows must not exit 0. The new database is left in
-  // place (dropping it would destroy the evidence) but the exit code says
-  // the copy is not trustworthy, so a script wrapping this command stops.
-  if (shortfalls.length > 0 || refused.length > 0) process.exitCode = 1;
 }
 
 main().catch((err) => {

@@ -984,6 +984,31 @@ node scripts/create-fresh-db/create-fresh-db.mjs --dry-run
 # Interactive: choose source DB, target DB name, copy data?
 node scripts/create-fresh-db/create-fresh-db.mjs`}
           />
+          <p>
+            Copying a database from before 4.0 into the current schema converts
+            the values 4.0 replaced, with the same mapping the migration uses:{" "}
+            <InlineCode>core_supporter</InlineCode> and{" "}
+            <InlineCode>pro_supporter</InlineCode> become{" "}
+            <InlineCode>pro</InlineCode>,{" "}
+            <InlineCode>elite_supporter</InlineCode> becomes{" "}
+            <InlineCode>team</InlineCode> (the MRR snapshot buckets are merged),
+            and a domain left at <InlineCode>failed</InlineCode> becomes{" "}
+            <InlineCode>pending</InlineCode>, or{" "}
+            <InlineCode>reverify_failed</InlineCode> if it was ever verified.
+            Each table that holds such values gets a line saying how many were
+            converted.
+          </p>
+          <p>
+            A row the new database still refuses stops the copy with an{" "}
+            <InlineCode>[ERR]</InlineCode> line naming the table, the constraint
+            and the row&apos;s key, and the command exits 1. So does a table
+            that comes up short in the final count. Any{" "}
+            <InlineCode>[ERR]</InlineCode> means the new database is incomplete:
+            drop it, fix the cause and run the command again. The source
+            database is never modified. The only rows it skips are ones already
+            orphaned in the source (their parent row does not exist there
+            either), and it lists every one of them.
+          </p>
         </DocsSubSection>
       </DocsSection>
 

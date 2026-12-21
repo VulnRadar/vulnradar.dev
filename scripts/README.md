@@ -143,6 +143,7 @@ scripts/
 │
 └── create-fresh-db/               # Side-by-side DB copy
     ├── create-fresh-db.mjs        # CLI entry
+    ├── copy-table-data.mjs        # The row copy: converts pre-4.0 values, stops on a refused row
     └── schemas/                   # FROZEN snapshots of older versions
         ├── instrumentation-v1.ts  # v1 baseline (from git history)
         └── instrumentation-v2.ts  # v2 baseline
@@ -170,7 +171,7 @@ With `DATABASE_SSL=true` the scripts connect the way the app does: the certifica
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `npm run db:migrate`                   | Detect current schema version, let you pick any target, run the migration.                                                                                                                                                     |
 | `npm run db:migrate:dry-run`           | Same as above, but the SQL runs inside a rolled-back transaction (no persistent changes).                                                                                                                                      |
-| `npm run db:create`                    | Create a NEW database. Picks the schema version interactively.                                                                                                                                                                 |
+| `npm run db:create`                    | Create a NEW database. Picks the schema version interactively. Converts pre-4.0 plan ids and `failed` domains on copy. Any `[ERR]` exits 1: drop the new database and run it again.                                            |
 | `npm run db:create:dry-run`            | Preview the create flow (no DB is created, no schema applied, no data copied).                                                                                                                                                 |
 | `npm run db:diagnose`                  | Introspect the live schema and report data corruption: FK orphans, encrypted columns that will not decrypt, malformed JSON shape, out-of-range enum values, inconsistent cross-column state, impossible timestamps. Read-only. |
 | `npm run db:repair`                    | Apply the fixes `db:diagnose` found. Dry run by default; real writes need `--apply --admin-id=<id>` and are recorded in `admin_audit_log`.                                                                                     |

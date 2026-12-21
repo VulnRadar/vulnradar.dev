@@ -260,9 +260,13 @@ describe("2.0.0-to-3.0.0 migration: exports", () => {
     // The widened CHECKs are NOT VALID: the old rows are not re-checked.
     expect(sqls[usersCheck]).toContain("NOT VALID");
     // core and pro_supporter -> pro, elite_supporter -> team.
-    expect(sqls[usersRemap]).toContain(
-      "WHEN 'elite_supporter' THEN 'team' ELSE 'pro'",
-    );
+    for (const when of [
+      "WHEN 'core_supporter' THEN 'pro'",
+      "WHEN 'pro_supporter' THEN 'pro'",
+      "WHEN 'elite_supporter' THEN 'team'",
+    ]) {
+      expect(sqls[usersRemap]).toContain(when);
+    }
     for (const q of sqls.filter((q) => q.includes("IN ('core_supporter'"))) {
       expect(q).not.toMatch(/\bDROP\b|\bDELETE\b|\bTRUNCATE\b/);
     }
