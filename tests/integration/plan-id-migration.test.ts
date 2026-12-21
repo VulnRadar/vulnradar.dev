@@ -1,7 +1,8 @@
-import { afterAll, expect, it } from "vitest";
+import { afterAll, expect, it, vi } from "vitest";
 import pool from "@/lib/database/db";
 import { PLAN_ID_MIGRATION_STATEMENTS } from "@/lib/database/schema/plan-id-migration.mjs";
 import { migratePlanIds } from "@/lib/database/boot/backfills";
+import { reconcileStaffPlans } from "@/lib/billing/staff-plan";
 import { createUser, describeIntegration, unique } from "./_db";
 
 /**
@@ -162,6 +163,72 @@ describeIntegration("plan id migration (4.0)", () => {
       );
       expect(after.map((u) => u.plan)).toEqual(["pro", "pro", "team"]);
     } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+  });
+
+  it("boot order: an Elite super_admin lands on team, then the staff reconcile raises it to business", async () => {
+    // Production's owner row: super_admin on elite_supporter with
+    // pre_staff_plan elite_supporter and no live subscription. migratePlanIds
+    // maps both columns to team; reconcileStaffPlans must then raise plan to
+    // business (super_admin's grant) without touching pre_staff_plan, and
+    // leave a real purchase above an admin's grant alone.
+    const client = await pool.connect();
+    // reconcileStaffPlans writes through the app pool; route it into this
+    // transaction so it sees the rows and the rollback undoes it.
+    const routed = vi
+      .spyOn(pool, "query")
+      .mockImplementation(((...args: Parameters<typeof client.query>) =>
+        client.query(...args)) as never);
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "ALTER TABLE users DROP CONSTRAINT IF EXISTS users_plan_check",
+      );
+      const insert = async (
+        role: string,
+        plan: string,
+        pre: string | null,
+      ): Promise<number> => {
+        const { rows } = await client.query<{ id: number }>(
+          `INSERT INTO users (email, password_hash, role, plan, pre_staff_plan, subscription_status)
+           VALUES ($1, 'x', $2, $3, $4, 'canceled') RETURNING id`,
+          [`${unique(role)}@example.test`, role, plan, pre],
+        );
+        return rows[0].id;
+      };
+      const owner = await insert(
+        "super_admin",
+        "elite_supporter",
+        "elite_supporter",
+      );
+      const buyer = await insert("admin", "elite_supporter", null);
+
+      await migratePlanIds(client as never);
+      const logged = vi.spyOn(console, "log").mockImplementation(() => {});
+      await reconcileStaffPlans("VulnRadar");
+      expect(logged).toHaveBeenCalledWith(
+        `[VulnRadar] Staff plan floor: user ${owner} (super_admin) team -> business`,
+      );
+      logged.mockRestore();
+
+      const { rows } = await client.query<{
+        plan: string;
+        pre_staff_plan: string | null;
+      }>(
+        "SELECT plan, pre_staff_plan FROM users WHERE id = ANY($1) ORDER BY id",
+        [[owner, buyer]],
+      );
+      expect(rows).toEqual([
+        { plan: "business", pre_staff_plan: "team" },
+        { plan: "team", pre_staff_plan: null },
+      ]);
+
+      // A second boot changes nothing.
+      expect(await reconcileStaffPlans("VulnRadar")).toBe(0);
+    } finally {
+      routed.mockRestore();
       await client.query("ROLLBACK");
       client.release();
     }

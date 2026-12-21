@@ -637,7 +637,7 @@ describe("GET /api/v3/billing", () => {
   });
 
   it.each([
-    ["super_admin", "team"],
+    ["super_admin", "business"],
     ["admin", "pro"],
     ["security_analyst", "pro"],
     ["ops", "pro"],

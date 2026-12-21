@@ -739,7 +739,7 @@ function recordBackfill(name: string, count: number): void {
  * NOT NULL, which read as the account promoting itself.
  *
  * lib/billing/staff-plan.ts's syncPlanForRoleChange also grants the promoted
- * account the Team plan (super_admin's plan tier, above the Pro plan
+ * account the Business plan (super_admin's plan tier, above the Pro plan
  * the rest of staff get), the same real, non-Stripe grant/revoke bookkeeping
  * (pre_staff_plan) every other staff promotion uses. After the commit: it
  * writes on the app pool and would wait on this transaction's row lock.
@@ -820,17 +820,20 @@ export async function promoteFirstAccount(
  * Self-heals any staff role assigned by directly editing users.role in the
  * database (hand-run SQL to grant super_admin on an existing account, say):
  * see lib/billing/staff-plan.ts's reconcileStaffPlans for why that bypasses
- * the real plan grant. Runs every boot; fully idempotent once reconciled.
+ * the real plan grant. Also raises a staff row the floor has moved above
+ * (4.0: super_admin's Elite grant mapped to Team, its floor is Business),
+ * never lowers one, and logs one line per account it changes. Runs every
+ * boot; fully idempotent once reconciled.
  */
 async function reconcileStaffPlans(appName: string): Promise<void> {
   try {
     const { reconcileStaffPlans: reconcile } =
       await import("@/lib/billing/staff-plan");
-    const reconciled = await reconcile();
+    const reconciled = await reconcile(appName);
     recordBackfill("staff_plans", reconciled);
     if (reconciled > 0) {
       console.log(
-        `[${appName}] Reconciled staff plan grant for ${reconciled} account(s) promoted outside the admin panel.`,
+        `[${appName}] Reconciled the staff plan floor for ${reconciled} account(s).`,
       );
     }
   } catch (err) {

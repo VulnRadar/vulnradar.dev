@@ -1820,7 +1820,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.deleted", () => {
     // free. The CASE is built from lib/billing/staff-plan.ts's own constants:
     // the previous inline version listed three of the seven staff roles and
     // left super_admin out entirely, so those accounts dropped to free.
-    expect(sql).toContain("WHEN role = 'super_admin' THEN 'team'");
+    expect(sql).toContain("WHEN role = 'super_admin' THEN 'business'");
     expect(sql).toContain("WHEN role = ANY($3::text[]) THEN 'pro'");
     expect(sql).toContain("ELSE 'free' END");
     expect(sql).toContain("stripe_subscription_id = NULL");
