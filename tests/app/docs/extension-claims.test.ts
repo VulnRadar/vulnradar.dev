@@ -95,6 +95,8 @@ describe("docs/extension states the extension's real numbers", () => {
     // that date only the catalog's is.
     const free = PLANS.find((p) => p.id === "free");
     expect(free, "a free plan in lib/billing/catalog.ts").toBeDefined();
+    // No number on the page is nothing to go stale.
+    if (EXTENSION_FACTS.welcomeFreeDailyScans === null) return;
     const trueNow = new Set([free!.limits.dailyScans]);
     if (
       !planChangesInEffectOn(

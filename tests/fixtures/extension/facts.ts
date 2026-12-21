@@ -53,6 +53,8 @@ export const EXTENSION_FACTS = {
   popupFooterSettingsLabel: "Settings",
   /** src/options/options.ts: the button that checks and saves the key. */
   optionsTestAndSaveLabel: "Test & Save",
-  /** src/onboarding/welcome.ts: "the free tier includes 25 scans" a day. */
-  welcomeFreeDailyScans: 25,
+  /** src/onboarding/welcome.ts: the free plan's daily scans, or null when the
+   *  page states no number (since vulnradar-extension#30 it says "The free
+   *  plan runs every check, with no card."). */
+  welcomeFreeDailyScans: null as number | null,
 } as const;
