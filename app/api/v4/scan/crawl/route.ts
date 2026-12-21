@@ -32,6 +32,10 @@ import {
   resolveScanIsPublic,
 } from "@/lib/scanner/scan-privacy";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import {
+  proveUrlTarget,
+  type TargetProofResult,
+} from "@/lib/domains/target-proof";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
 import { parseTargetTypeChoice } from "@/lib/scanner/target-type-choice";
@@ -374,11 +378,15 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
   // charging the bucket per page would make a single legitimate 250-page crawl
   // of an unverified domain lock that domain out for the hour.
   // ref: AUDIT-012#abuse-05
-  const crawlTargetLimit = await checkTargetScanLimit(normalizedMainUrl);
-  if (
-    !crawlTargetLimit.allowed &&
-    !(await isUrlOwnedByUser(normalizedMainUrl, authedUserId))
-  ) {
+  // The exemption takes the server proof, not only the zone: see POST /scan.
+  let targetProof: Promise<TargetProofResult> | undefined;
+  const proveTarget = () =>
+    (targetProof ??= proveUrlTarget(normalizedMainUrl, authedUserId));
+  const crawlTargetLimit = await checkTargetScanLimit(
+    normalizedMainUrl,
+    authedUserId,
+  );
+  if (!crawlTargetLimit.allowed && !(await proveTarget()).ok) {
     return NextResponse.json(
       {
         error: targetScanLimitMessage(crawlTargetLimit.rootDomain),
@@ -426,12 +434,26 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
   // be trusted -- exactly like the single-page authenticated route. On failure
   // nothing is persisted and no credential material is echoed: the 422 body
   // carries only the non-secret authReport (status/method/reason).
+  // The probes and a form login are aimed at the server, and owning the zone
+  // does not make that server the caller's. Both run against the address that
+  // served the proof and nowhere else (lib/domains/target-proof.ts).
+  const serverProof =
+    wantsActiveProbing || submitsCredentials ? await proveTarget() : null;
+  if (serverProof && !serverProof.ok) {
+    return NextResponse.json(
+      { error: serverProof.reason, statusCode: serverProof.code },
+      { status: 403 },
+    );
+  }
+  const provenTarget = serverProof?.ok ? serverProof.target : undefined;
+
   let session: ScanSessionBinding | null = null;
   if (ephemeralAuth) {
     const loginResult = await establishScanSession(
       ephemeralAuth,
       normalizedMainUrl,
       authedUserId,
+      provenTarget,
     );
     if (!loginResult.ok) {
       const authReport: ScanAuthReport = {
@@ -580,6 +602,7 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
     ...(chosenTargetType === null ? {} : { targetType: chosenTargetType }),
     // In-memory session only when the crawl authenticated -- never persisted.
     ...(session ? { session, authenticated: true } : {}),
+    ...(wantsActiveProbing && provenTarget ? { provenTarget } : {}),
   }).catch(async (err) => {
     // A throw BEFORE executeCrawlScan arms its watchdog (e.g. getSettings
     // failing) would otherwise leave this row stuck 'pending' forever plus an

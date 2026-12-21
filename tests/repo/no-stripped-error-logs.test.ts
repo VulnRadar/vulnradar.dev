@@ -155,7 +155,7 @@ const BASELINE: Record<string, number> = {
   "app/api/internal/host/[hostname]/trend/route.ts::GET": 1,
   "app/api/internal/scan/github/route.ts::POST": 3,
   "app/api/internal/scan/github-issue/route.ts::POST": 1,
-  "app/api/v4/scan/authenticated/route.ts::ownsUrl": 1,
+  "app/api/v4/scan/authenticated/route.ts::proveTarget": 1,
   "app/api/v4/scan/reputation/route.ts::handler": 1,
 };
 

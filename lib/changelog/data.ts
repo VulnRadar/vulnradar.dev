@@ -346,6 +346,30 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: ShieldCheck,
+        label: "Active Probes and Form Logins Need the Server to Prove Itself",
+        desc: "Verifying a domain proves you control its DNS, not every server a name in it points to: a verified owner could publish a record pointing at someone else's server and aim active probes or a form login at it. Those now also need the server itself to serve your verification token, the check port sweeps already used, and they connect only to the address that served it, so changing DNS afterwards cannot move them. A name that is an alias for another company's service is refused. Scheduled scans prove the server again on every run, and the per-target scan limit's exemption for owners asks for the same proof.",
+        category: "security",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Subdomain Discovery No Longer Floods a Wildcard Server",
+        desc: "A domain with a wildcard DNS record answers every name, so discovery used to send a request to the same server for every common name it tried, several hundred in all. Discovery now notices a wildcard, drops the names that only found it, and checks that server once. It also skips any discovered subdomain that has been blocked from scanning.",
+        category: "security",
+      },
+      {
+        icon: ShieldCheck,
+        label: "The Per-Site Scan Limit Counts the Server, Not Only the Name",
+        desc: "The hourly limit on scans of one site was counted per domain name, so many cheap domains pointed at one server each got their own allowance. Each account now also has an allowance per server address, shared by every name it points at that address, so one account cannot multiply its budget for a server with extra domains. It is per account because thousands of unrelated sites share one address at Cloudflare, Fastly or CloudFront, and a shared allowance would let a few people scanning different sites lock everyone else out. Demo scans count per visitor. On top of that, each server address has a total across everyone, 2,000 scans an hour by default and adjustable in the admin settings, so many accounts each pointing a few names at one server still meet a limit.",
+        category: "security",
+      },
+      {
+        icon: ShieldCheck,
+        label: "A Lapsed Domain Verification Stops Counting Sooner",
+        desc: "A verified domain whose DNS stopped answering stayed verified forever, because no answer was never treated as a failed check. One that has gone unconfirmed for twice the re-check interval is now marked as needing verification again. Blocking scans of your domain and unpublishing other people's scans of it also re-check the record first when it was last confirmed more than a day ago.",
+        category: "security",
+      },
+      {
+        icon: ShieldCheck,
         label: "Deleting a Webhook No Longer Reveals Which Ones Exist",
         desc: 'Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.',
         category: "security",

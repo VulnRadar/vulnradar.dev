@@ -88,6 +88,10 @@ import {
 } from "@/lib/rate-limiting/target-limits";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import {
+  proveUrlTarget,
+  type TargetProofResult,
+} from "@/lib/domains/target-proof";
+import {
   canMakeRequest,
   incrementDailyCountCapped,
 } from "@/lib/rate-limiting/daily-limits";
@@ -664,8 +668,9 @@ export async function processSchedule(
     // every manual route. Re-checked here rather than trusted from creation,
     // because verification can lapse; without it the schedule keeps pointing
     // this server at a host its owner no longer proves they control.
+    const wantsActiveProbing = requestsActiveProbing(selectedScanners);
     if (
-      (portScan || requestsActiveProbing(selectedScanners)) &&
+      (portScan || wantsActiveProbing) &&
       !(await isUrlOwnedByUser(normalizedUrl, schedule.user_id))
     ) {
       return deactivateForUnsafeTarget(
@@ -675,6 +680,19 @@ export async function processSchedule(
       );
     }
 
+    // security: the probes also need the server to prove itself, on THIS run.
+    // A proof from an earlier run says nothing about where the name points
+    // now, so none is kept between runs. A failed proof can be a server that
+    // is briefly down, so the run is skipped and the schedule stays on.
+    let targetProof: Promise<TargetProofResult> | undefined;
+    const proveTarget = () =>
+      (targetProof ??= proveUrlTarget(normalizedUrl, schedule.user_id));
+    const probeProof = wantsActiveProbing ? await proveTarget() : null;
+    if (probeProof && !probeProof.ok) {
+      return skipRun(schedule, owner, "target_gated", probeProof.reason);
+    }
+    const provenTarget = probeProof?.ok ? probeProof.target : undefined;
+
     // abuse: the per-target bucket every manual scan of this site counts
     // against, shared across accounts. A schedule never consulted it, so an
     // hourly schedule on each of several accounts was traffic at one site the
@@ -682,11 +700,11 @@ export async function processSchedule(
     // exempt, as on every route. Over the limit is transient, so the run is
     // deferred to its next occurrence and the schedule stays active.
     // ref: AUDIT-012#abuse-05
-    const targetLimit = await checkTargetScanLimit(normalizedUrl);
-    if (
-      !targetLimit.allowed &&
-      !(await isUrlOwnedByUser(normalizedUrl, schedule.user_id))
-    ) {
+    const targetLimit = await checkTargetScanLimit(
+      normalizedUrl,
+      schedule.user_id,
+    );
+    if (!targetLimit.allowed && !(await proveTarget()).ok) {
       return skipRun(
         schedule,
         owner,
@@ -817,6 +835,7 @@ export async function processSchedule(
         isPublic,
         crawlPageLimit: planLimits?.crawlPages ?? -1,
         silenceRoutineEmail: true,
+        provenTarget,
       });
     } else {
       await executeScan({
@@ -832,6 +851,7 @@ export async function processSchedule(
         portScan,
         silenceRoutineEmail: true,
         source: "scheduled",
+        provenTarget,
       });
     }
 

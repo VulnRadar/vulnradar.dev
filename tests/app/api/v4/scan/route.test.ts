@@ -112,6 +112,26 @@ vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockIsUrlOwnedByUser(...args),
 }));
 
+// The server proof (lib/domains/target-proof.ts, its own suite). By default it
+// follows zone ownership, the way the real one starts; a test that needs the
+// server itself to refuse says so.
+const PROOF = Object.freeze({
+  host: "example.com",
+  ip: "93.184.216.34",
+  domainId: 1,
+  domain: "example.com",
+});
+const NOT_PROVEN = {
+  ok: false,
+  code: "DOMAIN_NOT_VERIFIED",
+  reason:
+    "shop.example.com is an alias for stores.vendor.example.net, which is outside example.com.",
+};
+const mockProveUrlTarget = vi.fn();
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+
 const mockCheckConcurrentScanLimit = vi.fn();
 // reserveConcurrentScanSlot now performs the scan_history INSERT inside a
 // locked transaction. The real helper uses pool.connect(); here we run the
@@ -251,6 +271,12 @@ beforeEach(() => {
   mockSendNotificationEmail.mockResolvedValue(undefined);
   mockIsUrlOwnedByUser.mockReset();
   mockIsUrlOwnedByUser.mockResolvedValue(true);
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockImplementation(async (url: string, userId: number) =>
+    (await mockIsUrlOwnedByUser(url, userId))
+      ? { ok: true, target: PROOF }
+      : NOT_PROVEN,
+  );
   mockCheckTargetScanLimit.mockReset();
   mockCheckTargetScanLimit.mockResolvedValue({
     allowed: true,
@@ -955,6 +981,48 @@ describe("active-probes domain ownership gate", () => {
     );
     expect(res.status).toBe(200);
     expect(mockExecuteScan).toHaveBeenCalledTimes(1);
+    // The probes are handed the proof, so they connect to the address that
+    // served it and to nothing a later lookup returns.
+    expect(mockExecuteScan).toHaveBeenCalledWith(
+      expect.objectContaining({ provenTarget: PROOF }),
+    );
+  });
+
+  it("refuses with 403 when the zone is verified but the server does not prove itself, before creating a row", async () => {
+    // A name in a verified zone CNAMEd to a third party's service: owning
+    // the zone's DNS is not owning that service.
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue(NOT_PROVEN);
+
+    const res = await POST(
+      postRequest({
+        url: "https://shop.example.com",
+        scanners: ["active-probes:xss"],
+      }),
+    );
+
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.statusCode).toBe("DOMAIN_NOT_VERIFIED");
+    expect(json.error).toContain("stores.vendor.example.net");
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("INSERT INTO scan_history"),
+      ),
+    ).toBe(false);
+  });
+
+  it("does not ask for a server proof for an ordinary scan", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ scans_private_by_default: false }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 1 }] });
+    await POST(postRequest({ url: "https://example.com" }));
+    expect(mockProveUrlTarget).not.toHaveBeenCalled();
+    expect(mockExecuteScan).toHaveBeenCalledWith(
+      expect.not.objectContaining({ provenTarget: expect.anything() }),
+    );
   });
 });
 
@@ -1040,6 +1108,23 @@ describe("per-target scan volume limit", () => {
     expect(mockExecuteScan).not.toHaveBeenCalled();
   });
 
+  it("does not let a zone owner whose server is not proven past the target limit", async () => {
+    // Otherwise publishing a name for someone else's server in your own
+    // verified zone was a way around the limit protecting that server.
+    mockCheckTargetScanLimit.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 900,
+      rootDomain: "mine.example",
+    });
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue(NOT_PROVEN);
+
+    const res = await POST(postRequest({ url: "https://v1.mine.example" }));
+
+    expect(res.status).toBe(429);
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+  });
+
   it("lets a verified owner of the domain through the target limit", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ scans_private_by_default: false }],
@@ -1068,6 +1153,7 @@ describe("per-target scan volume limit", () => {
 
     expect(mockCheckTargetScanLimit).toHaveBeenCalledWith(
       "https://example.com/",
+      42,
     );
     expect(mockIsUrlOwnedByUser).not.toHaveBeenCalled();
   });

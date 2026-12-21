@@ -32,7 +32,7 @@ import {
   checkTargetScanLimit,
   targetScanLimitMessage,
 } from "@/lib/rate-limiting/target-limits";
-import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import { proveUrlTarget } from "@/lib/domains/target-proof";
 import { getUserPlanLimits, planLimitMessage } from "@/lib/billing/plan-limits";
 import {
   isBrowserExtensionRequest,
@@ -438,10 +438,10 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
     isRawIpTarget: boolean;
     categoriesTotal: number;
   }[] = [];
-  // Verified-ownership answers, cached per registrable domain for this
-  // request. Only consulted when a URL's target bucket is already exhausted,
-  // and a batch is usually many paths on a handful of domains, so this is at
-  // most a query or two rather than one per URL.
+  // Server-proof answers, cached per host for this request. Only consulted
+  // when a URL's target bucket is already exhausted, and a batch is usually
+  // many paths on a handful of hosts, so this is a few proofs rather than one
+  // per URL.
   const ownershipCache = new Map<string, boolean>();
   let seesRule: Promise<boolean> | undefined;
   for (const scanUrl of urlsToScan) {
@@ -458,12 +458,15 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
     // which is the right granularity: a 100-URL batch really is 100 scans
     // aimed at whatever domains those URLs name. A verified owner of the
     // domain is exempt. ref: AUDIT-012#abuse-05
-    const targetLimit = await checkTargetScanLimit(scanUrl);
+    const targetLimit = await checkTargetScanLimit(scanUrl, authedUserId!);
     if (!targetLimit.allowed) {
-      let ownsTarget = ownershipCache.get(targetLimit.rootDomain);
+      // The server proof, not only the zone (see POST /scan), and so per host:
+      // two names in one zone can point at two different servers.
+      const host = new URL(scanUrl).hostname;
+      let ownsTarget = ownershipCache.get(host);
       if (ownsTarget === undefined) {
-        ownsTarget = await isUrlOwnedByUser(scanUrl, authedUserId!);
-        ownershipCache.set(targetLimit.rootDomain, ownsTarget);
+        ownsTarget = (await proveUrlTarget(scanUrl, authedUserId!)).ok;
+        ownershipCache.set(host, ownsTarget);
       }
       if (!ownsTarget) {
         results.push({

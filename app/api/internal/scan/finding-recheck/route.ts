@@ -16,6 +16,10 @@ import { validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
 import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import {
+  proveUrlTarget,
+  type TargetProofResult,
+} from "@/lib/domains/target-proof";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { canonicalScanUrl } from "@/lib/scanner/scan-identity";
 import {
@@ -134,7 +138,7 @@ export async function POST(req: NextRequest) {
   const [safetyCheck, accessCheck, targetLimit, ownsUrl] = await Promise.all([
     validateScanTarget(url),
     checkAccessRules(url),
-    checkTargetScanLimit(url),
+    checkTargetScanLimit(url, session.userId),
     wantsActiveProbing
       ? isUrlOwnedByUser(url, session.userId)
       : Promise.resolve(true),
@@ -153,10 +157,20 @@ export async function POST(req: NextRequest) {
       "Active probing requires a verified domain. Verify ownership of this domain (or its parent) on the Attack surface page (/attack-surface) first.",
     );
   }
-  if (
-    !targetLimit.allowed &&
-    !(wantsActiveProbing || (await isUrlOwnedByUser(url, session.userId)))
-  ) {
+  // Owning the zone is not owning the server a name in it points at, so a
+  // probe re-check, and the per-target exemption, take the server proof too,
+  // and the probes then connect to the address that served it.
+  let targetProof: Promise<TargetProofResult> | undefined;
+  const proveTarget = () =>
+    (targetProof ??= proveUrlTarget(url, session.userId));
+  const probeProof = wantsActiveProbing ? await proveTarget() : null;
+  if (probeProof && !probeProof.ok) {
+    return NextResponse.json(
+      { error: probeProof.reason, statusCode: probeProof.code },
+      { status: 403 },
+    );
+  }
+  if (!targetLimit.allowed && !(await proveTarget()).ok) {
     return NextResponse.json(
       {
         error: targetScanLimitMessage(targetLimit.rootDomain),
@@ -175,6 +189,7 @@ export async function POST(req: NextRequest) {
     const currentId = currentFindingId(stored, scan.url);
     const outcome = await rerunFindingCheck(url, currentId, category, {
       skipPage: isRawIpv4(scan.url) || isRawIpv4(url),
+      ...(probeProof?.ok ? { provenTarget: probeProof.target } : {}),
     });
     if (outcome.kind === "inconclusive") {
       return ApiResponse.error(

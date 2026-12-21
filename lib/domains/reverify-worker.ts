@@ -51,7 +51,12 @@ interface DueDomainRow {
   user_id: number;
   domain: string;
   verification_token: string;
+  /** No answer has confirmed the record for twice the re-check interval. */
+  stale: boolean;
 }
+
+/** What one re-check of a verified domain concluded. */
+export type DomainRecheckOutcome = "verified" | "downgraded" | "no_answer";
 
 /**
  * One tick: finds every verified domain due for a recheck (capped at
@@ -97,7 +102,9 @@ export async function runDomainReverifyPass(): Promise<ReverifyPassStats> {
   const batchSize = await getSetting("DOMAIN_REVERIFY_BATCH_SIZE");
 
   const due = await pool.query<DueDomainRow>(
-    `SELECT id, user_id, domain, verification_token FROM domains
+    `SELECT id, user_id, domain, verification_token,
+            ${STALE_SQL} AS stale
+       FROM domains
      WHERE status = 'verified'
        AND (last_checked_at IS NULL OR last_checked_at < NOW() - ($1 * INTERVAL '1 day'))
      ORDER BY last_attempt_at ASC NULLS FIRST, last_checked_at ASC NULLS FIRST
@@ -107,47 +114,104 @@ export async function runDomainReverifyPass(): Promise<ReverifyPassStats> {
 
   for (const row of due.rows) {
     stats.checked++;
-    const result = await checkDnsVerification(
-      row.domain,
-      row.verification_token,
-    );
-
-    if (result.outcome === "verified") {
-      stats.stillVerified++;
-      await pool.query(
-        `UPDATE domains
-         SET last_checked_at = NOW(), last_attempt_at = NOW(), last_check_error = NULL
-         WHERE id = $1`,
-        [row.id],
-      );
-    } else if (result.outcome === "lookup_error") {
-      stats.failed++;
-      logError(
-        "domain-reverify",
-        "DNS lookup got no answer, domain left unchanged this tick",
-        result.cause,
-        { domainId: row.id, userId: row.user_id, domain: row.domain },
-      );
-      await pool.query(
-        `UPDATE domains SET last_attempt_at = NOW() WHERE id = $1`,
-        [row.id],
-      );
-    } else {
-      stats.downgraded++;
-      await pool.query(
-        `UPDATE domains
-         SET status = 'reverify_failed'::varchar,
-             last_checked_at = NOW(),
-             last_attempt_at = NOW(),
-             last_check_error = $2
-         WHERE id = $1`,
-        [row.id, result.error],
-      );
-      await recordDowngrade(row, result.error);
-    }
+    const outcome = await recheckVerifiedDomain(row);
+    if (outcome === "verified") stats.stillVerified++;
+    else if (outcome === "downgraded") stats.downgraded++;
+    else stats.failed++;
   }
 
   return stats;
+}
+
+/**
+ * Whether no answer has confirmed the record for twice the re-check interval,
+ * as SQL over a domains row with the interval in days as $1. verified_at
+ * stands in for a row that has never been re-checked.
+ */
+const STALE_SQL = `(COALESCE(last_checked_at, verified_at, created_at)
+                    < NOW() - ($1 * 2 * INTERVAL '1 day'))`;
+
+/**
+ * Re-run the DNS check for one verified domain and record what it found.
+ *
+ * An answer that the record is gone downgrades the domain. No answer leaves it
+ * as it is, since silence is not a verdict, but only until the domain is
+ * `stale`: a zone whose nameservers have stopped answering (a sold domain
+ * moved to servers that SERVFAIL, say) would otherwise stay verified for as
+ * long as they kept failing.
+ */
+export async function recheckVerifiedDomain(
+  row: DueDomainRow,
+): Promise<DomainRecheckOutcome> {
+  const result = await checkDnsVerification(row.domain, row.verification_token);
+
+  if (result.outcome === "verified") {
+    await pool.query(
+      `UPDATE domains
+       SET last_checked_at = NOW(), last_attempt_at = NOW(), last_check_error = NULL
+       WHERE id = $1`,
+      [row.id],
+    );
+    return "verified";
+  }
+  if (result.outcome === "lookup_error" && !row.stale) {
+    logError(
+      "domain-reverify",
+      "DNS lookup got no answer, domain left unchanged this tick",
+      result.cause,
+      { domainId: row.id, userId: row.user_id, domain: row.domain },
+    );
+    await pool.query(
+      `UPDATE domains SET last_attempt_at = NOW() WHERE id = $1`,
+      [row.id],
+    );
+    return "no_answer";
+  }
+  const reason =
+    result.outcome === "lookup_error"
+      ? `${result.error} The record has not been confirmed for too long, so the domain needs verifying again.`
+      : result.error;
+  await pool.query(
+    `UPDATE domains
+     SET status = 'reverify_failed'::varchar,
+         last_checked_at = NOW(),
+         last_attempt_at = NOW(),
+         last_check_error = $2
+     WHERE id = $1`,
+    [row.id, reason],
+  );
+  await recordDowngrade(row, reason);
+  return "downgraded";
+}
+
+/**
+ * The owner's verified domain `domainId`, re-checked first when its last
+ * confirmation is older than `maxAgeHours`. For the owner tools (block,
+ * unpublish), which act on other people's scans: a domain sold yesterday must
+ * not keep them for the rest of the re-check interval. Null when the domain is
+ * not the caller's verified one, or the re-check did not confirm it, including
+ * when DNS gave no answer: nothing is granted on silence.
+ */
+export async function freshVerifiedDomain(
+  domainId: number,
+  userId: number,
+  maxAgeHours = 24,
+): Promise<{ id: number; domain: string } | null> {
+  const intervalDays = await getSetting("DOMAIN_REVERIFY_INTERVAL_DAYS");
+  const result = await pool.query<DueDomainRow & { fresh: boolean }>(
+    `SELECT id, user_id, domain, verification_token,
+            ${STALE_SQL} AS stale,
+            (last_checked_at > NOW() - ($4 * INTERVAL '1 hour')) AS fresh
+       FROM domains
+      WHERE id = $2 AND user_id = $3 AND status = 'verified'`,
+    [intervalDays, domainId, userId, maxAgeHours],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  if (row.fresh) return { id: row.id, domain: row.domain };
+  return (await recheckVerifiedDomain(row)) === "verified"
+    ? { id: row.id, domain: row.domain }
+    : null;
 }
 
 /**

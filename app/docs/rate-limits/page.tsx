@@ -378,9 +378,25 @@ export default function RateLimitsPage() {
             split per tenant here.
           </li>
           <li>
-            An account that has verified the domain is exempt. The scan still
-            counts toward the total, so your own scans of your own site are not
-            free to everyone else.
+            Each account also has the same hourly allowance for every server
+            address a target resolves to, shared by all the names it points at
+            that address, so extra domains aimed at one server buy no extra
+            scans. Every address also has a total across all accounts (2,000 an
+            hour by default, set by an admin), high enough that the many sites
+            behind one CDN address do not reach it.
+          </li>
+          <li>
+            An account that has verified the domain and whose server serves its{" "}
+            <Link
+              href="/docs/sharing#server-token"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              token file
+            </Link>{" "}
+            is exempt. Verifying the DNS alone is not enough, because a name can
+            point at a server that is not yours. The scan still counts toward
+            the total, so your own scans of your own site are not free to
+            everyone else.
           </li>
           <li>
             The anonymous demo scan has its own, smaller bucket per domain, so

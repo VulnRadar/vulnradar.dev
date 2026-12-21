@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { InfoHint } from "@/components/shared/info-hint";
+import { InlineLink } from "@/components/shared/inline-link";
+import { targetProofPath } from "@/lib/domains/target-proof-path";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { cn } from "@/lib/ui/utils";
@@ -58,6 +60,11 @@ interface DomainItem {
    *  list endpoint, same "shown when relevant, not stored client-side
    *  forever" contract as a webhook's signing secret. */
   verificationRecordValue?: string;
+}
+
+/** The token file's path, from the record value (vulnradar-verify=<token>). */
+function proofPathFor(recordValue: string): string {
+  return targetProofPath(recordValue.slice(recordValue.indexOf("=") + 1));
 }
 
 interface DomainsSectionProps {
@@ -366,6 +373,15 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
         </div>
         <p className="text-sm text-muted-foreground mt-0.5 max-w-prose leading-relaxed">
           {t("domains.intro")}
+        </p>
+        <p className="text-sm text-muted-foreground mt-2 max-w-prose leading-relaxed">
+          {t.rich("domains.serverIntro", {
+            link: (chunks) => (
+              <InlineLink href="/docs/sharing#server-token">
+                {chunks}
+              </InlineLink>
+            ),
+          })}
         </p>
       </div>
 
@@ -739,6 +755,48 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                         <p className="text-xs text-muted-foreground">
                           {t("domains.propagation")}
                         </p>
+                        {d.verificationRecordValue && (
+                          <>
+                            <p className="text-xs text-muted-foreground">
+                              {t("domains.fileLabel")}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <code className="flex-1 min-w-0 rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap">
+                                {proofPathFor(d.verificationRecordValue)}
+                              </code>
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-11 w-11 sm:h-8 sm:w-8 shrink-0"
+                                onClick={() =>
+                                  handleCopy(
+                                    `path-${d.id}`,
+                                    proofPathFor(d.verificationRecordValue!),
+                                  )
+                                }
+                                title={t("domains.copyPath")}
+                                aria-label={
+                                  copiedField === `path-${d.id}`
+                                    ? t("domains.pathCopied")
+                                    : t("domains.copyPath")
+                                }
+                              >
+                                {copiedField === `path-${d.id}` ? (
+                                  <Check aria-hidden className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Copy aria-hidden className="h-3.5 w-3.5" />
+                                )}
+                              </Button>
+                              <CopiedAnnouncement
+                                copied={copiedField === `path-${d.id}`}
+                                noun={t("domains.pathNoun")}
+                              />
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {t("domains.fileBody")}
+                            </p>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>

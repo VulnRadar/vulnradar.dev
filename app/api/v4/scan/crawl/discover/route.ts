@@ -10,7 +10,11 @@ import { versioned } from "@/lib/api/v4/wrap";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { discoverPages } from "@/lib/scanner/crawl-discovery";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
-import { proveTargetControl } from "@/lib/domains/target-proof";
+import {
+  proveTargetControl,
+  proveUrlTarget,
+  type ProvenTarget,
+} from "@/lib/domains/target-proof";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
 import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import {
@@ -130,10 +134,10 @@ async function handler(request: NextRequest) {
   // Counted as one, like the crawl itself, and a verified owner is exempt.
   // Uncounted, discovery was a way to send a crawl's worth of requests at a
   // third party without touching its bucket.
-  const targetLimit = await checkTargetScanLimit(startUrl.href);
+  const targetLimit = await checkTargetScanLimit(startUrl.href, userId);
   if (
     !targetLimit.allowed &&
-    !(await isUrlOwnedByUser(startUrl.href, userId))
+    !(await proveUrlTarget(startUrl.href, userId)).ok
   ) {
     return NextResponse.json(
       {
@@ -211,6 +215,9 @@ async function handler(request: NextRequest) {
     // Owning the zone is not owning the server a name in it points at, and
     // the login is aimed at that server. The proof binds the credentials'
     // destination to a server the caller showed is theirs.
+    // The login then goes to the address that served the proof, never to a
+    // fresh lookup of the name.
+    let provenTarget: ProvenTarget | undefined;
     if (ephemeralAuth.method === "form") {
       const proved = await proveTargetControl(startUrl.hostname, userId);
       if (!proved.ok) {
@@ -219,11 +226,13 @@ async function handler(request: NextRequest) {
           { status: 403 },
         );
       }
+      provenTarget = proved.target;
     }
     const loginResult = await establishScanSession(
       ephemeralAuth,
       startUrl.href,
       userId,
+      provenTarget,
     );
     if (!loginResult.ok) {
       // The reason string is non-secret by construction (see

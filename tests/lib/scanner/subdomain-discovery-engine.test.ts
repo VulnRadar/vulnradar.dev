@@ -48,6 +48,13 @@ vi.mock("@/lib/scanner/safe-fetch", async (importOriginal) => {
   };
 });
 
+// The blocklist, asked per discovered name. Allows everything unless a test
+// says otherwise.
+const mockCheckAccessRules = vi.fn();
+vi.mock("@/lib/scanner/access-rules", () => ({
+  checkAccessRules: (...args: unknown[]) => mockCheckAccessRules(...args),
+}));
+
 import dns from "dns/promises";
 import { PinnedDispatcher, safeFetch } from "@/lib/scanner/safe-fetch";
 import { discoverSubdomainsForRoot } from "@/lib/scanner/subdomain-discovery-engine";
@@ -69,6 +76,8 @@ function noRecord() {
 }
 
 beforeEach(() => {
+  mockCheckAccessRules.mockReset();
+  mockCheckAccessRules.mockResolvedValue({ allowed: true });
   fetchMock.mockReset();
   safeFetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
@@ -190,5 +199,81 @@ describe("discoverSubdomainsForRoot", () => {
       ([url]) => new URL(String(url)).hostname,
     );
     for (const host of probedHosts) expect(RESOLVABLE.has(host)).toBe(true);
+  });
+
+  it("sends one probe, not one per label, to the server behind a wildcard record", async () => {
+    // `*.wild.example A <someone's server>` makes every brute-force prefix
+    // resolve. Each one used to get its own HEAD, several hundred requests at
+    // a server the zone's owner need have nothing to do with.
+    const WILDCARD_IP = "93.184.216.40";
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).startsWith("https://crt.sh/")
+        ? new Response(
+            JSON.stringify([
+              { name_value: "api.wild.example" },
+              { name_value: "shop.wild.example" },
+              { name_value: "real.wild.example" },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          )
+        : new Response("", { status: 404 }),
+    );
+    dnsMock.resolve4.mockImplementation((async (name: string) =>
+      name === "real.wild.example"
+        ? ["93.184.216.41"]
+        : [WILDCARD_IP]) as never);
+    safeFetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+    const result = await discoverSubdomainsForRoot("wild.example");
+
+    const probedHosts = new Set(
+      safeFetchMock.mock.calls.map(([url]) => new URL(String(url)).hostname),
+    );
+    // The wildcard's server once, and the name with its own server.
+    expect(probedHosts.size).toBe(2);
+    expect(probedHosts).toContain("real.wild.example");
+    expect(safeFetchMock.mock.calls.length).toBeLessThanOrEqual(4);
+    // A prefix that only found the wildcard is not a finding.
+    const names = result.subdomains.map((s) => s.subdomain);
+    expect(names).not.toContain("www.wild.example");
+    expect(names).not.toContain("staging.wild.example");
+    expect(result.sources?.["brute-force"]).toBe(0);
+    // The names the passive sources did report stay listed, with the shared
+    // probe's answer.
+    const byName = Object.fromEntries(
+      result.subdomains.map((s) => [s.subdomain, s]),
+    );
+    expect(byName["api.wild.example"].reachable).toBe(true);
+    expect(byName["shop.wild.example"].reachable).toBe(true);
+  });
+
+  it("does not probe a discovered subdomain the blocklist covers", async () => {
+    // The owner of www.example.com blocked it. Someone discovering
+    // example.com must not send it requests anyway.
+    mockCheckAccessRules.mockImplementation(async (url: string) =>
+      new URL(url).hostname === "www.example.com"
+        ? { allowed: false, refusal: "BLOCKED_BY_OWNER" }
+        : { allowed: true },
+    );
+    safeFetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+    const result = await discoverSubdomainsForRoot("example.com");
+
+    const probedHosts = safeFetchMock.mock.calls.map(
+      ([url]) => new URL(String(url)).hostname,
+    );
+    expect(probedHosts).toContain("api.example.com");
+    expect(probedHosts).not.toContain("www.example.com");
+    const www = result.subdomains.find(
+      (s) => s.subdomain === "www.example.com",
+    );
+    expect(www?.reachable).toBe(false);
+    // Checked with the addresses discovery already resolved, not a new lookup.
+    expect(mockCheckAccessRules).toHaveBeenCalledWith(
+      "https://www.example.com",
+      {
+        resolvedAddresses: ["93.184.216.34"],
+      },
+    );
   });
 });

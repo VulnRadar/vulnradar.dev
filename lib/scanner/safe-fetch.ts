@@ -6,6 +6,7 @@
  */
 
 import { lookup } from "dns/promises";
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   request as httpRequest,
   type IncomingMessage,
@@ -17,6 +18,37 @@ import { blockedForAuthenticatedRequest } from "./auth/logout-guard";
 import type { ScanSessionBinding } from "./auth/types";
 import { CONFIG_SCAN_FETCH_TIMEOUT_MS } from "@/lib/config/config-values";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
+
+/**
+ * The one host, at the one address, that the work inside runPinnedToAddress
+ * may reach. One store per process rather than per bundled copy, for the same
+ * reason target-proof keeps its issued set that way: the scope is entered by
+ * one copy of this module and read by whichever copy the probe imported.
+ */
+const pinnedTarget = globalSingleton(
+  "vulnradar.safeFetch.pinnedTarget",
+  () => new AsyncLocalStorage<{ host: string; ip: string }>(),
+);
+
+/**
+ * Run `fn` with every validateScanTarget answer inside it (so every safeFetch
+ * and every probe that pins through it) fixed to `host` at `ip`. Nothing
+ * resolves `host` again, and any other host is refused, so a DNS change after
+ * the address was approved cannot move the work anywhere else. Callers get
+ * here through lib/domains/target-proof.ts's onProvenTarget, which only
+ * accepts an address the server itself proved.
+ */
+export function runPinnedToAddress<T>(
+  host: string,
+  ip: string,
+  fn: () => T,
+): T {
+  return pinnedTarget.run(
+    { host: host.toLowerCase().replace(/\.$/, ""), ip },
+    fn,
+  );
+}
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
 // The deadline for a call that brings no signal of its own, imported rather
@@ -988,6 +1020,21 @@ export async function validateScanTarget(
         };
       }
       hostname = new URL(`http://${hostname}`).hostname;
+    }
+
+    const pinned = pinnedTarget.getStore();
+    if (pinned) {
+      if (
+        hostname.toLowerCase().replace(/\.$/, "") !== pinned.host ||
+        isPrivateIP(pinned.ip)
+      ) {
+        return {
+          safe: false,
+          reason: `Only ${pinned.host}, at the address it proved, may be reached by this scan.`,
+          code: "blocked",
+        };
+      }
+      return { safe: true, resolvedIp: pinned.ip };
     }
 
     // Check if hostname is an IP address (IPv4 or IPv6)
