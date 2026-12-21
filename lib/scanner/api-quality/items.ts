@@ -26,12 +26,9 @@ import {
   type MethodsProbeResult,
 } from "../active-probes/api-methods";
 import type { DepthProbeResult } from "../active-probes/graphql-depth";
+import { linkWithRel } from "../openapi-doc";
 import type { ApiQualityItemId, ApiQualityStatus } from "./grade";
-import {
-  linkWithRel,
-  type OpenApiDocument,
-  type OperationMatch,
-} from "./openapi-match";
+import type { OpenApiDocument, OperationMatch } from "./openapi-match";
 
 export interface ApiAnswer {
   url: string;

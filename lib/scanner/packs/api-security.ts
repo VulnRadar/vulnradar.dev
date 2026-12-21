@@ -3,6 +3,13 @@ import type { PageContext } from "../page-context";
 import type { CheckPack, PackPageCheck, PathProbeCheck } from "./types";
 import { pluralize } from "@/lib/ui/plural";
 import { isRecord } from "./_probe-helpers";
+import {
+  MAX_OPENAPI_CHARS,
+  linkEntries,
+  readOpenApi,
+  type OpenApiOperationEntry,
+  type ParsedOpenApi,
+} from "../openapi-doc";
 
 /**
  * Check pack: what an API's own answers and description give away about how it
@@ -35,14 +42,11 @@ import { isRecord } from "./_probe-helpers";
  * weak matches a regular expression over the document.
  */
 
-/** Most of a JSON body worth parsing; a bigger document is not read. */
-const MAX_JSON_CHARS = 2_000_000;
-const MAX_PATHS = 5000;
 const MAX_WALK_NODES = 5000;
 const MAX_WALK_DEPTH = 6;
 
 function parseJson(body: string): unknown {
-  if (body.length > MAX_JSON_CHARS) return null;
+  if (body.length > MAX_OPENAPI_CHARS) return null;
   const text = body.trimStart();
   if (text[0] !== "{" && text[0] !== "[") return null;
   try {
@@ -53,47 +57,6 @@ function parseJson(body: string): unknown {
 }
 
 const WRITE_METHODS = ["post", "put", "patch", "delete"];
-const METHODS = ["get", "head", "options", "trace", ...WRITE_METHODS];
-
-interface Operation {
-  method: string;
-  path: string;
-  op: Record<string, unknown>;
-  item: Record<string, unknown>;
-}
-
-interface OpenApi {
-  doc: Record<string, unknown>;
-  operations: Operation[];
-  /** components.securitySchemes, or Swagger 2.0's securityDefinitions. */
-  schemes: Record<string, unknown>;
-}
-
-function openApi(body: string): OpenApi | null {
-  if (body.indexOf('"paths"') === -1) return null;
-  const doc = parseJson(body);
-  if (!isRecord(doc) || !isRecord(doc.paths)) return null;
-  const versioned =
-    (typeof doc.openapi === "string" && doc.openapi.startsWith("3.")) ||
-    doc.swagger === "2.0";
-  if (!versioned) return null;
-  const operations: Operation[] = [];
-  for (const path of Object.keys(doc.paths).slice(0, MAX_PATHS)) {
-    const item = (doc.paths as Record<string, unknown>)[path];
-    if (!isRecord(item)) continue;
-    for (const method of METHODS) {
-      const op = item[method];
-      if (isRecord(op)) operations.push({ method, path, op, item });
-    }
-  }
-  const components = isRecord(doc.components) ? doc.components : {};
-  const schemes = isRecord(components.securitySchemes)
-    ? components.securitySchemes
-    : isRecord(doc.securityDefinitions)
-      ? doc.securityDefinitions
-      : {};
-  return { doc, operations, schemes };
-}
 
 /** The scheme names a `security` list asks for, whether it is global or on an operation. */
 function required(security: unknown): string[] {
@@ -102,7 +65,7 @@ function required(security: unknown): string[] {
 }
 
 /** An operation's own `security` wins over the document's, an empty list included. */
-function securityOf(api: OpenApi, op: Operation): unknown {
+function securityOf(api: ParsedOpenApi, op: OpenApiOperationEntry): unknown {
   return op.op.security !== undefined ? op.op.security : api.doc.security;
 }
 
@@ -126,7 +89,10 @@ interface ParamRef {
 }
 
 /** An operation's parameters, with a #/components/parameters or #/parameters $ref read. */
-function parametersOf(api: OpenApi, op: Operation): ParamRef[] {
+function parametersOf(
+  api: ParsedOpenApi,
+  op: OpenApiOperationEntry,
+): ParamRef[] {
   const components = isRecord(api.doc.components) ? api.doc.components : {};
   const shared = isRecord(components.parameters)
     ? components.parameters
@@ -198,7 +164,7 @@ const credentialInUrl: PackPageCheck = {
   seoDescription:
     "Finds an OpenAPI or Swagger document that has callers send an API key, token or password in the query string or the path.",
   run(ctx) {
-    const api = openApi(ctx.body);
+    const api = readOpenApi(ctx.body);
     if (!api) return null;
     const found: string[] = [];
     for (const [name, scheme] of Object.entries(api.schemes)) {
@@ -280,7 +246,7 @@ const writesBypassSecurity: PackPageCheck = {
   seoDescription:
     "Finds an OpenAPI document that secures part of its API and lists write operations with security set to nothing.",
   run(ctx) {
-    const api = openApi(ctx.body);
+    const api = readOpenApi(ctx.body);
     if (!api) return null;
     const secured =
       required(api.doc.security).length > 0 ||
@@ -345,7 +311,7 @@ const passwordFlow: PackPageCheck = {
   seoDescription:
     "Finds an OpenAPI or Swagger document that declares the OAuth2 password flow, which RFC 9700 says must not be used.",
   run(ctx) {
-    const api = openApi(ctx.body);
+    const api = readOpenApi(ctx.body);
     if (!api) return null;
     const names = Object.entries(api.schemes)
       .filter(
@@ -394,14 +360,9 @@ function navigationLinks(ctx: PageContext): NavLink[] {
     const url = resolveUrl(raw, ctx.url);
     if (url) out.push({ from, url });
   };
-  const header = ctx.headers.get("link");
-  if (header) {
-    for (const entry of header.slice(0, 8000).split(/,(?=\s*<)/)) {
-      const target = /<([^>]{1,2000})>/.exec(entry)?.[1];
-      const rel = /;\s*rel\s*=\s*"?([\w-]{1,20})/i.exec(entry)?.[1];
-      if (target && rel && NAV_REL.test(rel))
-        add(`the Link header (rel ${rel.toLowerCase()})`, target);
-    }
+  for (const { target, rels } of linkEntries(ctx.headers)) {
+    const rel = rels.find((r) => NAV_REL.test(r));
+    if (rel) add(`the Link header (rel ${rel})`, target);
   }
   const doc = parseJson(ctx.body);
   let visited = 0;

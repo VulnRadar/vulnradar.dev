@@ -13,6 +13,7 @@
  */
 
 import { isRecord } from "../packs/_probe-helpers";
+import { linkWithRel, readOpenApi } from "../openapi-doc";
 import type { ApiAnswer } from "./items";
 
 export const OPENAPI_WELL_KNOWN_PATHS = [
@@ -24,7 +25,7 @@ export const OPENAPI_WELL_KNOWN_PATHS = [
 
 export const MAX_MATCHED_OPERATIONS = 5;
 
-/** The most of a document that is parsed; a larger one is not read. */
+/** The most of a document the pass asks for, through the runner's Range. */
 export const MAX_DOCUMENT_CHARS = 1_000_000;
 
 export interface OpenApiOperation {
@@ -63,53 +64,11 @@ export interface OperationMatch {
   why: string;
 }
 
-const VERSION = /^(?:3\.\d+(?:\.\d+)?|2\.0)$/;
-
 function mediaTypeOf(headers: Headers): string {
   return (headers.get("content-type") ?? "")
     .split(";")[0]!
     .trim()
     .toLowerCase();
-}
-
-function parseJson(body: string): unknown {
-  if (body.length > MAX_DOCUMENT_CHARS) return null;
-  const text = body.trimStart();
-  if (text[0] !== "{") return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-/** The first Link header target with relation `rel`, resolved against `base`. */
-export function linkWithRel(
-  headers: Headers,
-  rel: string | readonly string[],
-  base: string,
-): string | null {
-  const link = headers.get("link");
-  if (!link) return null;
-  const wanted = typeof rel === "string" ? [rel] : rel;
-  for (const part of link.split(",").slice(0, 20)) {
-    const target = /^\s*<([^>]{1,2048})>/.exec(part)?.[1];
-    const rels = /;\s*rel\s*=\s*"?([^";]{1,200})"?/i.exec(part)?.[1];
-    if (!target || !rels) continue;
-    if (
-      !rels
-        .toLowerCase()
-        .split(/\s+/)
-        .some((r) => wanted.includes(r))
-    )
-      continue;
-    try {
-      return new URL(target, base).href;
-    } catch {
-      continue;
-    }
-  }
-  return null;
 }
 
 /** The RFC 8631 link to the API's description. */
@@ -173,20 +132,10 @@ export function parseOpenApi(
   body: string,
   url: string,
 ): OpenApiDocument | null {
-  const doc = parseJson(body);
-  if (!isRecord(doc) || !isRecord(doc.info) || !isRecord(doc.paths))
-    return null;
-  const raw = typeof doc.openapi === "string" ? doc.openapi : doc.swagger;
-  if (typeof raw !== "string" || !VERSION.test(raw)) return null;
-  const version = `${doc.openapi ? "OpenAPI" : "Swagger"} ${raw}`;
-
-  const components = isRecord(doc.components) ? doc.components : {};
-  const schemeTable = isRecord(components.securitySchemes)
-    ? components.securitySchemes
-    : isRecord(doc.securityDefinitions)
-      ? doc.securityDefinitions
-      : {};
-  const schemes = Object.entries(schemeTable)
+  const parsed = readOpenApi(body);
+  if (!parsed) return null;
+  const { doc, version } = parsed;
+  const schemes = Object.entries(parsed.schemes)
     .slice(0, 10)
     .map(([name, s]) => {
       if (!isRecord(s)) return name;
@@ -209,14 +158,10 @@ export function parseOpenApi(
   let declaresSecurity = globalSecurity;
   const publicGetPaths: string[] = [];
   const operations: OpenApiOperation[] = [];
-  for (const [path, item] of Object.entries(doc.paths).slice(0, 5000)) {
-    if (!isRecord(item) || !path.startsWith("/")) continue;
-    for (const method of ["get", "put", "post", "patch", "delete"]) {
-      if (isRecord(item[method]) && hasRequirement(item[method].security))
-        declaresSecurity = true;
-    }
-    const get = item.get;
-    if (!isRecord(get)) continue;
+  for (const { method, path, op: get, item } of parsed.operations) {
+    if (!path.startsWith("/")) continue;
+    if (hasRequirement(get.security)) declaresSecurity = true;
+    if (method !== "get") continue;
     const secured =
       get.security !== undefined
         ? hasRequirement(get.security)

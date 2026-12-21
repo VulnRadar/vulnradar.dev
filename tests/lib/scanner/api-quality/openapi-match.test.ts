@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { linkWithRel } from "@/lib/scanner/openapi-doc";
 import {
   MAX_MATCHED_OPERATIONS,
   describedByLink,
-  linkWithRel,
   matchOperation,
   operationsToMatch,
   parseOpenApi,
