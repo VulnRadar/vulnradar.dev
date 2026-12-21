@@ -16,8 +16,16 @@
  * domain, not the hostname: `a.example.com` and `b.example.com` are the same
  * victim, and per-hostname keying would be trivially defeated by pointing at
  * subdomains.
+ *
+ * The domain is not the victim either, the server is: anyone can publish an A
+ * record for a server they do not own, so N cheap domains pointed at one
+ * address were N separate budgets for it. Every address the name resolves to
+ * is counted in a bucket of its own as well, and the scan is refused when any
+ * of them is spent.
  */
 
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { checkRateLimit } from "./rate-limit";
 import { extractRootDomain } from "@/lib/scanner/root-domain";
 
@@ -92,9 +100,11 @@ async function countTargetScan(
   keyPrefix: string,
   maxAttempts: number,
 ): Promise<TargetScanLimitResult> {
+  let hostname: string;
   let rootDomain: string;
   try {
-    rootDomain = extractRootDomain(new URL(url).hostname).toLowerCase();
+    hostname = new URL(url).hostname;
+    rootDomain = extractRootDomain(hostname).toLowerCase();
   } catch {
     return { allowed: true, retryAfterSeconds: 0, rootDomain: "" };
   }
@@ -102,17 +112,41 @@ async function countTargetScan(
     return { allowed: true, retryAfterSeconds: 0, rootDomain: "" };
   }
 
-  const result = await checkRateLimit({
-    key: `${keyPrefix}:${rootDomain}`,
-    maxAttempts,
-    windowSeconds: TARGET_WINDOW_SECONDS,
-  });
+  const keys = [
+    `${keyPrefix}:${rootDomain}`,
+    ...(await serverAddresses(hostname)).map((ip) => `${keyPrefix}-ip:${ip}`),
+  ];
+  const results = await Promise.all(
+    keys.map((key) =>
+      checkRateLimit({
+        key,
+        maxAttempts,
+        windowSeconds: TARGET_WINDOW_SECONDS,
+      }),
+    ),
+  );
 
   return {
-    allowed: result.allowed,
-    retryAfterSeconds: result.retryAfterSeconds,
+    allowed: results.every((r) => r.allowed),
+    retryAfterSeconds: Math.max(...results.map((r) => r.retryAfterSeconds)),
     rootDomain,
   };
+}
+
+/**
+ * The addresses `hostname` reaches, deduplicated. Empty when it does not
+ * resolve: the SSRF guard on the same request refuses that target anyway, and
+ * the domain bucket still counts it.
+ */
+async function serverAddresses(hostname: string): Promise<string[]> {
+  const bare = hostname.replace(/^\[|\]$/g, "");
+  if (isIP(bare) !== 0) return [bare.toLowerCase()];
+  try {
+    const answers = await lookup(bare, { all: true });
+    return [...new Set(answers.map((a) => a.address.toLowerCase()))];
+  } catch {
+    return [];
+  }
 }
 
 /** The message a rejected caller sees. Shared so every entry point agrees. */

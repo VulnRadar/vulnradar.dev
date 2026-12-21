@@ -12,6 +12,25 @@ vi.mock("@/lib/rate-limiting/rate-limit", () => ({
   checkRateLimit: (...args: unknown[]) => mockCheckRateLimit(...args),
 }));
 
+// The names a test points at a server, and the addresses they resolve to.
+const aRecords = new Map<string, string[]>();
+vi.mock("node:dns/promises", () => ({
+  lookup: async (host: string) => {
+    const addrs = aRecords.get(host);
+    if (!addrs) {
+      throw Object.assign(new Error(`getaddrinfo ENOTFOUND ${host}`), {
+        code: "ENOTFOUND",
+      });
+    }
+    return addrs.map((address) => ({ address, family: 4 }));
+  },
+}));
+
+/** The bucket keys the limiter was asked about, in call order. */
+function keys(): string[] {
+  return mockCheckRateLimit.mock.calls.map(([c]) => c.key);
+}
+
 const {
   checkTargetScanLimit,
   targetScanLimitMessage,
@@ -20,6 +39,7 @@ const {
 } = await import("@/lib/rate-limiting/target-limits");
 
 beforeEach(() => {
+  aRecords.clear();
   mockCheckRateLimit.mockReset();
   mockCheckRateLimit.mockResolvedValue({
     allowed: true,
@@ -44,8 +64,51 @@ describe("checkTargetScanLimit", () => {
     await checkTargetScanLimit("https://www.example.com/");
     await checkTargetScanLimit("https://staging.example.com/login");
 
-    const keys = mockCheckRateLimit.mock.calls.map(([c]) => c.key);
-    expect(keys[0]).toBe(keys[1]);
+    expect(keys()).toEqual([
+      "scantarget:example.com",
+      "scantarget:example.com",
+    ]);
+  });
+
+  it("gives every name that points at one server that server's bucket too", async () => {
+    // Anyone can publish an A record for a server they do not own, so N cheap
+    // domains aimed at one address were N separate budgets for it.
+    aRecords.set("one.example.com", ["93.184.216.34"]);
+    aRecords.set("two.example.net", ["93.184.216.34"]);
+
+    await checkTargetScanLimit("https://one.example.com/");
+    await checkTargetScanLimit("https://two.example.net/");
+
+    expect(keys()).toEqual([
+      "scantarget:example.com",
+      "scantarget-ip:93.184.216.34",
+      "scantarget:example.net",
+      "scantarget-ip:93.184.216.34",
+    ]);
+  });
+
+  it("refuses a fresh domain once the server it points at has used its budget", async () => {
+    aRecords.set("fresh.example.org", ["93.184.216.34", "2001:db8::1"]);
+    mockCheckRateLimit.mockImplementation(async ({ key }: { key: string }) =>
+      key === "scantarget-ip:93.184.216.34"
+        ? { allowed: false, remaining: 0, retryAfterSeconds: 600 }
+        : { allowed: true, remaining: 50, retryAfterSeconds: 0 },
+    );
+
+    const result = await checkTargetScanLimit("https://fresh.example.org/");
+
+    expect(keys()).toContain("scantarget-ip:2001:db8::1");
+    expect(result).toEqual({
+      allowed: false,
+      retryAfterSeconds: 600,
+      rootDomain: "example.org",
+    });
+  });
+
+  it("counts a raw address in its server bucket without a lookup", async () => {
+    await checkTargetScanLimit("http://93.184.216.34/");
+
+    expect(keys()).toContain("scantarget-ip:93.184.216.34");
   });
 
   it("uses an hourly window sized above the largest legitimate bulk batch", async () => {

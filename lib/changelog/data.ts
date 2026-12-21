@@ -309,6 +309,12 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: ShieldCheck,
+        label: "The Per-Site Scan Limit Counts the Server, Not Only the Name",
+        desc: "The hourly limit on scans of one site was counted per domain name, so many cheap domains pointed at one server each got their own allowance. Every address a target resolves to now has an allowance too, shared by every name that points at it.",
+        category: "security",
+      },
+      {
+        icon: ShieldCheck,
         label: "Deleting a Webhook No Longer Reveals Which Ones Exist",
         desc: 'Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.',
         category: "security",
