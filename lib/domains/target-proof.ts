@@ -295,12 +295,21 @@ export function onProvenTarget<T>(
   url: string,
   fn: (target: ProvenTarget) => Promise<T>,
 ): Promise<T> | null {
+  if (!hasProofFor(proof, url)) return null;
+  return runPinnedToAddress(proof.host, proof.ip, () => fn(proof));
+}
+
+/** Whether `proof` is an issued proof for the host `url` names: the test
+ *  onProvenTarget applies before it lets anything run. */
+export function hasProofFor(
+  proof: unknown,
+  url: string,
+): proof is ProvenTarget {
   let host: string;
   try {
     host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
   } catch {
-    return null;
+    return false;
   }
-  if (!isProvenTarget(proof) || proof.host !== host) return null;
-  return runPinnedToAddress(proof.host, proof.ip, () => fn(proof));
+  return isProvenTarget(proof) && proof.host === host;
 }

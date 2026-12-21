@@ -344,7 +344,7 @@ export async function collectApiEvidence(
     // only inside a proof for the scanned URL's host.
     introspectionProbed:
       selected.has("graphql") &&
-      onProof(url, () => Promise.resolve()) !== undefined,
+      !!proof?.hasProofFor(options.provenTarget, url),
   };
 }
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { ROOT, forEachSource, stripComments } from "./_source-files";
+import { ROOT, relativePath, stripComments } from "./_source-files";
 import {
   ACTIVE_PROBE_OPTIONS,
   API_QUALITY_PROBE_OPTIONS,
@@ -14,6 +14,12 @@ import {
  * catalog and outside the proof, and nothing failed. This holds the wiring to
  * the catalog, so a new probe has to be added there (and so lands in the
  * proof loop) before it can run at all.
+ *
+ * The two tests split the work. The "runs" check here is textual: it only
+ * looks for an onProvenTarget call somewhere in the caller's file, so it
+ * cannot tell whether every probe call sits inside one. The behavioural loop
+ * in proven-target-pin.test.ts is what proves that, by running each catalog
+ * probe without a proof and asserting nothing is sent. Keep both.
  */
 
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -31,8 +37,31 @@ const PROBE_CALLERS: Record<string, "runs" | "data"> = {
   "app/docs/results/api-quality-data.ts": "data",
 };
 
+// Any module specifier naming the probe folder: a static import, an
+// import(), a require or a re-export.
 const IMPORTS_PROBES =
-  /from\s+["'](?:@\/lib\/scanner\/|\.\.?\/(?:\.\.\/)*)active-probes(?:\/[\w-]+)?["']/g;
+  /["'](?:@\/lib\/scanner\/|(?:\.\.?\/)+(?:[\w-]+\/)*)active-probes(?:\/[\w-]+)?["']/g;
+
+// Every top-level folder is source unless it is listed here, so a folder
+// added later is scanned without anyone remembering to add it.
+const NOT_SOURCE = new Set(["node_modules", "tests", "public", "audits"]);
+const SOURCE_EXT = /\.(?:tsx?|mjs|cjs|js)$/;
+
+function sourceTree(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (dir === ROOT && NOT_SOURCE.has(entry.name)) continue;
+      if (entry.name === "node_modules") continue;
+      out.push(...sourceTree(full));
+    } else if (SOURCE_EXT.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
 
 describe("active probe wiring", () => {
   it("the active-probes branch dispatches exactly the catalog's probes", () => {
@@ -57,12 +86,13 @@ describe("active probe wiring", () => {
 
   it("only known callers import a probe, and each runs it inside the proof", () => {
     const callers = new Map<string, string>();
-    forEachSource(["lib", "app", "components", "scripts"], (src, file) => {
-      if (file.startsWith(`${PROBE_DIR}/`)) return;
-      const code = stripComments(src);
-      const imports = [...code.matchAll(IMPORTS_PROBES)];
-      if (imports.length > 0) callers.set(file, code);
-    });
+    for (const full of sourceTree(ROOT)) {
+      const file = relativePath(full);
+      if (file.startsWith(`${PROBE_DIR}/`)) continue;
+      const code = stripComments(readFileSync(full, "utf8"));
+      if ([...code.matchAll(IMPORTS_PROBES)].length > 0)
+        callers.set(file, code);
+    }
 
     expect([...callers.keys()].sort()).toEqual(
       Object.keys(PROBE_CALLERS).sort(),

@@ -33,6 +33,7 @@ import type { CorpusResponse } from "../corpus/_harness";
 // report the recorded answers make, so the proof is taken as given.
 vi.mock("@/lib/domains/target-proof", () => ({
   onProvenTarget: (_proof: unknown, _url: string, fn: () => unknown) => fn(),
+  hasProofFor: () => true,
 }));
 
 const ROOT = path.resolve(

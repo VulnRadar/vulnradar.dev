@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({ proof: { host: "api.example.test" } }));
 vi.mock("@/lib/domains/target-proof", () => ({
   onProvenTarget: (proof: unknown, _url: string, fn: () => unknown) =>
     proof === h.proof ? fn() : null,
+  hasProofFor: (proof: unknown) => proof === h.proof,
 }));
 
 const {

@@ -99,7 +99,7 @@ const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
 });
 vi.stubGlobal("fetch", fetchMock);
 
-const { proveTargetControl, proveUrlTarget, onProvenTarget } =
+const { proveTargetControl, proveUrlTarget, onProvenTarget, hasProofFor } =
   await import("@/lib/domains/target-proof");
 const { runAsyncChecksDetailed } = await import("@/lib/scanner/async-checks");
 const { safeFetch, validateScanTarget, PinnedDispatcher } =
@@ -330,6 +330,28 @@ describe("the API quality probes", () => {
       selected: true,
       result: { allow: "GET, OPTIONS" },
     });
+  });
+});
+
+describe("hasProofFor", () => {
+  it("accepts an issued proof for the URL's host, in any case and with a trailing dot", async () => {
+    const proof = await prove();
+
+    expect(hasProofFor(proof, URL_)).toBe(true);
+    expect(hasProofFor(proof, "https://APP.Owner.Example./path")).toBe(true);
+  });
+
+  it("refuses another host, a look-alike, nothing, and a URL that does not parse", async () => {
+    const proof = await prove();
+    const forged = { host: HOST, ip: OWNER_IP, domainId: 5, domain: "x" };
+
+    expect(hasProofFor(proof, "https://www.owner.example/")).toBe(false);
+    expect(hasProofFor(forged, URL_)).toBe(false);
+    expect(hasProofFor(undefined, URL_)).toBe(false);
+    expect(hasProofFor(proof, "not a url")).toBe(false);
+    expect(requests.filter((r) => !r.url.includes("vulnradar-verify"))).toEqual(
+      [],
+    );
   });
 });
 
