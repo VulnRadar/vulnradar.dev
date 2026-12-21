@@ -35,7 +35,7 @@
     "business": "代理店や、誰も数えていないポートフォリオのために。最も多くのサイトを、最も短い間隔でチェックします。"
   },
   "universalEngine": "どのプランも同じエンジンで動きます。{checks} 件すべてのチェック、すべてのカテゴリ、同じ重大度、同じ検出 ID です。",
-  "universalFeatures": "AI チャットと AI によるスキャン要約、REST API とベアラートークン、PDF、JSON、SARIF、CSV、Markdown での書き出し、同じ URL の 2 回の実行の比較、CLI、GitHub Action、基本バッジ、メール通知は無料プランでも使えます。自分のデータの削除もどのプランでもできます。",
+  "universalFeatures": "AI チャットと AI によるスキャン要約、REST API とベアラートークン、PDF、JSON、SARIF、CSV、Markdown、コンプライアンス対応表付きでの書き出し、期限を自分で決められる共有リンク、同じ URL の 2 回の実行の比較、CLI、GitHub Action、基本バッジ、メール通知は無料プランでも使えます。自分のデータの削除もどのプランでもできます。",
   "universalHistory": "スキャン履歴は 4 つのプランすべてで永久に保存され、GPL-3.0 のもとでプラン上限なしにセルフホストもできます。",
   "universalSelfHost": "GPL-3.0 のもとで、プラン上限なしにセルフホストできます。",
   "universalClose": "支払うと上限が増え、通知やチーム機能が加わりますが、検出結果が解放されるわけではありません。",
@@ -177,8 +177,6 @@
   "rowDomains": "検証済みドメイン",
   "rowChatAlerts": "Slack、Discord、Microsoft Teams への通知",
   "rowRegressionAlerts": "スキャン結果が悪化したときの Webhook イベント",
-  "rowShareExpiry": "共有リンクの有効期限の指定",
   "rowBadgeBuilder": "カスタムバッジの作成",
-  "rowGithubIssues": "検出結果から GitHub Issue を作成",
-  "rowCompliance": "コンプライアンス対応づけ付きレポート（PCI DSS、SOC 2、ISO 27001、ASVS）"
+  "rowGithubIssues": "検出結果から GitHub Issue を作成"
 }

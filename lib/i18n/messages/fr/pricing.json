@@ -35,7 +35,7 @@
     "business": "Pour une agence, ou le portefeuille que personne n'a compté récemment : le plus de sites, vérifiés le plus souvent."
   },
   "universalEngine": "Tous les forfaits utilisent le même moteur : les {checks} vérifications, toutes les catégories, les mêmes niveaux de gravité et les mêmes identifiants de résultat.",
-  "universalFeatures": "Le chat IA et les résumés d'analyse par IA, l'API REST et les jetons bearer, l'export PDF, JSON, SARIF, CSV et Markdown, la comparaison de deux exécutions d'une URL, la CLI, la GitHub Action, un badge de base et les alertes par e-mail sont aussi dans l'offre gratuite, et vous pouvez supprimer vos propres données sur n'importe quel forfait.",
+  "universalFeatures": "Le chat IA et les résumés d'analyse par IA, l'API REST et les jetons bearer, l'export PDF, JSON, SARIF, CSV, Markdown et avec correspondance de conformité, les liens de partage qui expirent quand vous le décidez, la comparaison de deux exécutions d'une URL, la CLI, la GitHub Action, un badge de base et les alertes par e-mail sont aussi dans l'offre gratuite, et vous pouvez supprimer vos propres données sur n'importe quel forfait.",
   "universalHistory": "L'historique des analyses est conservé indéfiniment sur les quatre forfaits, et le tout est auto-hébergeable sous GPL-3.0 sans aucune limite de forfait.",
   "universalSelfHost": "Le tout est auto-hébergeable sous GPL-3.0 sans aucune limite de forfait.",
   "universalClose": "Payer relève les limites et ajoute des alertes et des fonctions d'équipe, cela ne débloque pas de résultats.",
@@ -177,8 +177,6 @@
   "rowDomains": "Domaines vérifiés",
   "rowChatAlerts": "Alertes Slack, Discord et Microsoft Teams",
   "rowRegressionAlerts": "Événement webhook quand une analyse revient en moins bon état",
-  "rowShareExpiry": "Expiration personnalisée des liens de partage",
   "rowBadgeBuilder": "Générateur de badge personnalisé",
-  "rowGithubIssues": "Ouvrir des tickets GitHub depuis les résultats",
-  "rowCompliance": "Rapports mis en correspondance avec la conformité (PCI DSS, SOC 2, ISO 27001, ASVS)"
+  "rowGithubIssues": "Ouvrir des tickets GitHub depuis les résultats"
 }

@@ -35,7 +35,7 @@
     "business": "Para uma agência, ou o portfólio que ninguém contou ultimamente: mais sites, verificados com mais frequência."
   },
   "universalEngine": "Todos os planos usam o mesmo mecanismo: as {checks} verificações, todas as categorias, as mesmas gravidades e os mesmos IDs de resultado.",
-  "universalFeatures": "O chat com IA e os resumos de escaneamento com IA, a API REST e os tokens bearer, a exportação em PDF, JSON, SARIF, CSV e Markdown, a comparação de duas execuções de uma URL, a CLI, a GitHub Action, um selo básico e os alertas por e-mail também estão no plano gratuito, e você pode apagar seus próprios dados em qualquer plano.",
+  "universalFeatures": "O chat com IA e os resumos de escaneamento com IA, a API REST e os tokens bearer, a exportação em PDF, JSON, SARIF, CSV, Markdown e com mapeamento de conformidade, os links de compartilhamento que expiram quando você escolher, a comparação de duas execuções de uma URL, a CLI, a GitHub Action, um selo básico e os alertas por e-mail também estão no plano gratuito, e você pode apagar seus próprios dados em qualquer plano.",
   "universalHistory": "O histórico de escaneamentos é mantido para sempre nos quatro planos, e tudo pode ser hospedado por você sob GPL-3.0, sem nenhum limite de plano.",
   "universalSelfHost": "Tudo pode ser hospedado por você sob GPL-3.0, sem nenhum limite de plano.",
   "universalClose": "Pagar aumenta os limites e acrescenta alertas e recursos de equipe, não libera resultados.",
@@ -177,8 +177,6 @@
   "rowDomains": "Domínios verificados",
   "rowChatAlerts": "Alertas no Slack, Discord e Microsoft Teams",
   "rowRegressionAlerts": "Evento de webhook quando um escaneamento piora",
-  "rowShareExpiry": "Validade personalizada dos links compartilhados",
   "rowBadgeBuilder": "Criador de selo personalizado",
-  "rowGithubIssues": "Abrir issues do GitHub a partir dos resultados",
-  "rowCompliance": "Relatórios mapeados para conformidade (PCI DSS, SOC 2, ISO 27001, ASVS)"
+  "rowGithubIssues": "Abrir issues do GitHub a partir dos resultados"
 }

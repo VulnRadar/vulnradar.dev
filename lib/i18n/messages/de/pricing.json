@@ -35,7 +35,7 @@
     "business": "Für eine Agentur oder das Portfolio, das schon länger keiner mehr gezählt hat: die meisten Websites, am häufigsten geprüft."
   },
   "universalEngine": "Jeder Tarif nutzt dieselbe Engine: alle {checks} Prüfungen, jede Kategorie, dieselben Schweregrade und dieselben Fund-IDs.",
-  "universalFeatures": "KI-Chat und KI-Zusammenfassungen von Scans, die REST-API und Bearer-Tokens, Export als PDF, JSON, SARIF, CSV und Markdown, der Vergleich zweier Läufe einer URL, die CLI, die GitHub Action, ein einfaches Abzeichen und E-Mail-Benachrichtigungen sind auch im kostenlosen Tarif enthalten, und deine eigenen Daten kannst du in jedem Tarif löschen.",
+  "universalFeatures": "KI-Chat und KI-Zusammenfassungen von Scans, die REST-API und Bearer-Tokens, Export als PDF, JSON, SARIF, CSV, Markdown und mit Compliance-Zuordnung, Freigabelinks mit selbst gewähltem Ablaufdatum, der Vergleich zweier Läufe einer URL, die CLI, die GitHub Action, ein einfaches Abzeichen und E-Mail-Benachrichtigungen sind auch im kostenlosen Tarif enthalten, und deine eigenen Daten kannst du in jedem Tarif löschen.",
   "universalHistory": "Der Scan-Verlauf bleibt in allen vier Tarifen für immer erhalten, und das Ganze lässt sich unter GPL-3.0 ohne jedes Tariflimit selbst betreiben.",
   "universalSelfHost": "Das Ganze lässt sich unter GPL-3.0 ohne jedes Tariflimit selbst betreiben.",
   "universalClose": "Zahlen erhöht die Limits und bringt Benachrichtigungen und Team-Funktionen, es schaltet keine Funde frei.",
@@ -177,8 +177,6 @@
   "rowDomains": "Verifizierte Domains",
   "rowChatAlerts": "Benachrichtigungen in Slack, Discord und Microsoft Teams",
   "rowRegressionAlerts": "Webhook-Ereignis, wenn ein Scan schlechter ausfällt",
-  "rowShareExpiry": "Eigenes Ablaufdatum für Freigabelinks",
   "rowBadgeBuilder": "Abzeichen-Baukasten",
-  "rowGithubIssues": "GitHub-Issues aus Funden öffnen",
-  "rowCompliance": "Berichte mit Compliance-Zuordnung (Zuordnungen zu PCI DSS, SOC 2, ISO 27001, ASVS)"
+  "rowGithubIssues": "GitHub-Issues aus Funden öffnen"
 }

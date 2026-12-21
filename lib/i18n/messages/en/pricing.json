@@ -35,7 +35,7 @@
     "business": "For an agency, or the portfolio nobody has counted lately: the most sites, checked the most often."
   },
   "universalEngine": "Every plan runs the same engine: all {checks} checks, every category, the same severities and the same finding IDs.",
-  "universalFeatures": "AI chat and AI scan summaries, the REST API and bearer tokens, PDF, JSON, SARIF, CSV and Markdown export, diffing any two runs of a URL, the CLI, the GitHub Action, a basic badge and email alerts are on the free tier too, and you can delete your own data on any plan.",
+  "universalFeatures": "AI chat and AI scan summaries, the REST API and bearer tokens, PDF, JSON, SARIF, CSV, Markdown and compliance-mapped export, share links that expire when you choose, diffing any two runs of a URL, the CLI, the GitHub Action, a basic badge and email alerts are on the free tier too, and you can delete your own data on any plan.",
   "universalHistory": "Scan history is kept forever on all four, and the whole thing is self-hostable under GPL-3.0 with no plan limits at all.",
   "universalSelfHost": "The whole thing is self-hostable under GPL-3.0 with no plan limits at all.",
   "universalClose": "Paying raises limits and adds alerts and team features, it does not unlock findings.",
@@ -177,8 +177,6 @@
   "rowDomains": "Verified domains",
   "rowChatAlerts": "Slack, Discord and Microsoft Teams alerts",
   "rowRegressionAlerts": "Webhook event when a scan comes back worse",
-  "rowShareExpiry": "Custom share-link expiry",
   "rowBadgeBuilder": "Custom badge builder",
-  "rowGithubIssues": "Open GitHub issues from findings",
-  "rowCompliance": "Compliance-mapped reports (PCI DSS, SOC 2, ISO 27001, ASVS mappings)"
+  "rowGithubIssues": "Open GitHub issues from findings"
 }

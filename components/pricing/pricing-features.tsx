@@ -171,10 +171,6 @@ function buildSections(limits: AllPlanLimits, words: Words): Section[] {
           values: PLANS.map((p) => includes(p.id, "regression_alerts")),
         },
         {
-          label: t("rowShareExpiry"),
-          values: PLANS.map(() => true),
-        },
-        {
           label: t("rowBadgeBuilder"),
           values: PLANS.map((p) => includes(p.id, "badge_builder")),
         },
@@ -248,10 +244,6 @@ function buildSections(limits: AllPlanLimits, words: Words): Section[] {
         {
           label: t("rowTeamMembers"),
           values: each("teamMembers").map((n) => quota(n, words)),
-        },
-        {
-          label: t("rowCompliance"),
-          values: PLANS.map(() => true),
         },
       ],
     },

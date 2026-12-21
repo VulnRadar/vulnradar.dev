@@ -35,7 +35,7 @@
     "business": "Para una agencia, o el portafolio que nadie ha contado últimamente: la mayor cantidad de sitios, revisados con la mayor frecuencia."
   },
   "universalEngine": "Todos los planes usan el mismo motor: las {checks} comprobaciones, todas las categorías, las mismas gravedades y los mismos IDs de hallazgo.",
-  "universalFeatures": "El chat con IA y los resúmenes de análisis con IA, la API REST y los tokens de portador, la exportación a PDF, JSON, SARIF, CSV y Markdown, la comparación de dos ejecuciones cualquiera de una URL, la CLI, la GitHub Action, una insignia básica y las alertas por correo también están en el nivel gratuito, y puedes borrar tus propios datos en cualquier plan.",
+  "universalFeatures": "El chat con IA y los resúmenes de análisis con IA, la API REST y los tokens de portador, la exportación a PDF, JSON, SARIF, CSV, Markdown y con mapeo de cumplimiento, los enlaces compartidos que caducan cuando tú eliges, la comparación de dos ejecuciones cualquiera de una URL, la CLI, la GitHub Action, una insignia básica y las alertas por correo también están en el nivel gratuito, y puedes borrar tus propios datos en cualquier plan.",
   "universalHistory": "El historial de análisis se conserva para siempre en los cuatro planes, y todo es autoalojable bajo GPL-3.0 sin ningún límite de plan.",
   "universalSelfHost": "Todo es autoalojable bajo GPL-3.0 sin ningún límite de plan.",
   "universalClose": "Pagar sube los límites y añade alertas y funciones de equipo, no desbloquea hallazgos.",
@@ -177,8 +177,6 @@
   "rowDomains": "Dominios verificados",
   "rowChatAlerts": "Alertas en Slack, Discord y Microsoft Teams",
   "rowRegressionAlerts": "Evento de webhook cuando un análisis sale peor",
-  "rowShareExpiry": "Caducidad personalizada de enlaces compartidos",
   "rowBadgeBuilder": "Constructor de insignias personalizadas",
-  "rowGithubIssues": "Abrir incidencias de GitHub desde los hallazgos",
-  "rowCompliance": "Informes con correspondencia de cumplimiento (PCI DSS, SOC 2, ISO 27001, ASVS)"
+  "rowGithubIssues": "Abrir incidencias de GitHub desde los hallazgos"
 }
