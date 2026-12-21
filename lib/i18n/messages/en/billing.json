@@ -124,7 +124,7 @@
     "monthlySubscription": "Monthly subscription",
     "perYear": "{price}/yr",
     "perMonth": "{price}/mo",
-    "discount": "Annual discount ({percent} off)",
+    "discount": "Annual billing: 2 months free",
     "discountIncluded": "Included",
     "referralDiscount": "Referral discount, this first payment only",
     "referralDiscountAmount": "-{price}",

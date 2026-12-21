@@ -40,7 +40,7 @@ export function PricingHero({ billing, onBillingChange }: PricingHeroProps) {
 
           {/* Compact pill, same natural width on every breakpoint -- a
               full-width mobile toggle was tried and looked worse: stretching
-              "Monthly"/"Yearly -20%" edge to edge reads as a much bigger
+              "Monthly"/"Yearly 2 months free" edge to edge reads as a much bigger
               control than it needs to be. Desktop still gets the grid's
               right-aligned placement via lg:self-end. */}
           <div
@@ -76,7 +76,7 @@ export function PricingHero({ billing, onBillingChange }: PricingHeroProps) {
             >
               {t("yearly")}
               <span className="text-[10px] bg-primary/10 text-primary font-semibold px-1.5 py-0.5 rounded-md">
-                -20%
+                {t("twoMonthsFree")}
               </span>
             </button>
           </div>

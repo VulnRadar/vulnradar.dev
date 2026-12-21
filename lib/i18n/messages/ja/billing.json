@@ -124,7 +124,7 @@
     "monthlySubscription": "月額サブスクリプション",
     "perYear": "{price}/年",
     "perMonth": "{price}/月",
-    "discount": "年払い割引({percent}オフ)",
+    "discount": "年払い:2 か月分無料",
     "discountIncluded": "適用済み",
     "referralDiscount": "紹介割引(この初回のお支払いのみ)",
     "referralDiscountAmount": "-{price}",

@@ -28,6 +28,7 @@ import { getTrialOffer } from "@/app/actions/trial";
 import type { TrialOffer } from "@/lib/billing/trial-offer";
 import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 import { useFormatters } from "@/lib/i18n/hooks";
+import { useClientConfig } from "@/lib/hooks/use-client-config";
 import type { Formatters } from "@/lib/i18n/format";
 import { formatUsd } from "@/components/pricing/format-usd";
 import { cadenceLabel, historyLabel } from "@/components/pricing/plan-words";
@@ -153,6 +154,7 @@ function buildPlans(limits: AllPlanLimits, t: Translate, fmt: Formatters) {
 export default function PricingPage() {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
+  const { planChangesEffectiveDate } = useClientConfig();
   const { me, isStaff } = useAuth();
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
   // The plan a phone shows, in the rail and in the line-by-line list. Starts
@@ -318,6 +320,7 @@ export default function PricingPage() {
         selectedPlanId={selectedPlanId}
         onSelectPlan={setSelectedPlanId}
         trial={trial?.eligible ? trial : null}
+        changesEffectiveDate={planChangesEffectiveDate}
       />
 
       {isLoggedIn && (

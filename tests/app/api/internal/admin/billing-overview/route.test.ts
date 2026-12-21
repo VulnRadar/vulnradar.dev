@@ -166,9 +166,9 @@ describe("GET /api/internal/admin/billing-overview", () => {
 
     expect(res.status).toBe(200);
     expect(json.mrr).toMatchObject({
-      cents: 900 + 720 + 2900 + 2320 + 400,
+      cents: 900 + 750 + 2900 + 2417 + 400,
       atRiskCents: 2900,
-      leavingCents: 2320,
+      leavingCents: 2417,
       subscribers: 5,
       pastDue: 1,
       canceling: 1,
@@ -193,7 +193,7 @@ describe("GET /api/internal/admin/billing-overview", () => {
     ]);
     expect(json.planMix[1]).toMatchObject({
       stripeSubscribers: 3,
-      mrrCents: 2020,
+      mrrCents: 2050,
     });
     // The keys the old page read are gone with it.
     expect(json).not.toHaveProperty("totals");

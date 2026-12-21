@@ -576,7 +576,8 @@ export default function ArchitecturePage() {
               <InlineCode>free</InlineCode>, <InlineCode>pro</InlineCode>,{" "}
               <InlineCode>team</InlineCode>, <InlineCode>business</InlineCode>.
               Each paid plan auto-generates monthly + yearly variants (yearly is
-              20% off). The pre-4.0 ids <InlineCode>core_supporter</InlineCode>,{" "}
+              ten monthly payments, two months free). The pre-4.0 ids{" "}
+              <InlineCode>core_supporter</InlineCode>,{" "}
               <InlineCode>pro_supporter</InlineCode> and{" "}
               <InlineCode>elite_supporter</InlineCode> are rewritten to{" "}
               <InlineCode>pro</InlineCode>, <InlineCode>pro</InlineCode> and{" "}

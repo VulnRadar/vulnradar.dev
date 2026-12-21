@@ -455,7 +455,7 @@ describeIntegration("the revenue read model", () => {
     );
 
     expect(mine.map((r) => [r.userId, r.amountCents, r.ends])).toEqual([
-      [renews, 8640, false],
+      [renews, 9000, false],
       [ends, 900, true],
     ]);
   });

@@ -124,7 +124,7 @@
     "monthlySubscription": "Assinatura mensal",
     "perYear": "{price}/ano",
     "perMonth": "{price}/mês",
-    "discount": "Desconto anual ({percent})",
+    "discount": "Cobrança anual: 2 meses grátis",
     "discountIncluded": "Incluído",
     "referralDiscount": "Desconto de indicação, só neste primeiro pagamento",
     "referralDiscountAmount": "-{price}",
