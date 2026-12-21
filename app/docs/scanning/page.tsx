@@ -201,13 +201,18 @@ export default function ScanningDocsPage() {
             needs a{" "}
             <Link href="/docs/sharing#domain-owner-controls" className={LINK}>
               verified domain
+            </Link>{" "}
+            and the server to serve your{" "}
+            <Link href="/docs/sharing#server-token" className={LINK}>
+              token file
             </Link>
             .
           </li>
           <li>
             <strong className="text-foreground">Scan common ports</strong>{" "}
             sweeps {COMMON_PORT_COUNT} well-known ports. It also needs a
-            verified domain, and only runs on Quick and Deep.
+            verified domain and the server&apos;s token file, and only runs on
+            Quick and Deep.
           </li>
           <li>
             <strong className="text-foreground">Capture page screenshot</strong>{" "}
@@ -314,7 +319,7 @@ export default function ScanningDocsPage() {
           <InlineCode>isPublic: true</InlineCode>.
         </p>
         <DocsTable
-          caption="The three ways to sign in and whether each needs a verified domain"
+          caption="The three ways to sign in and what each needs"
           columns={[
             { key: "method", header: "Method" },
             { key: "what", header: "What you give it", className: "w-full" },
@@ -323,8 +328,8 @@ export default function ScanningDocsPage() {
           data={[
             {
               method: "Form login",
-              what: "A username and password, which the scanner submits to the target's own login page.",
-              verified: "Required",
+              what: "A username and password, which the scanner submits to the target's own login page. The page has to come from the server that serves your token file, at the address that served it.",
+              verified: "Required, plus the token file",
             },
             {
               method: "Header / token",
@@ -338,6 +343,14 @@ export default function ScanningDocsPage() {
             },
           ]}
         />
+        <p>
+          A form login sends your password to whatever server the name points
+          at, so owning the DNS is not enough: the server serves your{" "}
+          <Link href="/docs/sharing#server-token" className={LINK}>
+            token file
+          </Link>
+          , and the login goes to the address that served it.
+        </p>
         <p>
           A signed-in Quick scan does not take a screenshot or sweep ports,
           because the authenticated scan path has neither.
@@ -452,7 +465,8 @@ export default function ScanningDocsPage() {
             <li>
               Active probes are the exception to read-only: they send canary
               payloads at a form or an endpoint. They are off unless you turn
-              them on, and they need a verified domain.
+              them on, and they need a verified domain and the server&apos;s
+              token file.
             </li>
             <li>
               A User-Agent proves nothing, because anyone can send one. The

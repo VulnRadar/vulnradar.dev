@@ -264,11 +264,11 @@ What the scan form does before you press Scan and what comes back after. The for
 | Deep | Crawls the site first and lists the pages it found, and you pick which ones to scan. Only pages you pick are scanned. | Pages one crawl may scan |
 | Bulk | Takes a list with one full URL per line and scans each one separately, so each gets its own entry in your history. | URLs per bulk scan |
 
-**Table: The three ways to sign in and whether each needs a verified domain**
+**Table: The three ways to sign in and what each needs**
 
 | Method | What you give it | Verified domain |
 |---|---|---|
-| Form login | A username and password, which the scanner submits to the target's own login page. | Required |
+| Form login | A username and password, which the scanner submits to the target's own login page. The page has to come from the server that serves your token file, at the address that served it. | Required, plus the token file |
 | Header / token | One request header, such as Authorization, sent with every request. | Not required |
 | Cookie | One or more session cookies you copied from a signed-in browser. | Not required |
 
@@ -303,6 +303,7 @@ What the scan form does before you press Scan and what comes back after. The for
 - The two compose: bulk-scan a list once to find out which of your sites need attention, then put a schedule on the handful that matter. A schedule per site is far cheaper on quota than re-submitting a large batch every day.
 - The findings list is the report. The panels around it are the evidence about the host, and a panel with nothing to show does not appear.
 - Open Sign in first on the scan form to scan a page as a logged-in user. Login details are used for that one scan and never stored: the form clears them the moment you submit. The result can include what only a logged-in user sees, so a signed-in scan is private unless you make that one scan public: the account default does not apply. The form turns on Keep this scan private when you add a login, and you turn it off yourself only if you mean to publish the result. Through the API, the signed-in scan route stays private unless the request sends isPublic: true.
+- A form login sends your password to whatever server the name points at, so owning the DNS is not enough: the server serves your token file , and the login goes to the address that served it.
 - A signed-in Quick scan does not take a screenshot or sweep ports, because the authenticated scan path has neither.
 - On the Bulk tab, Import spec reads an OpenAPI 3, Swagger 2 or Postman collection and adds the URLs it declares to your list. They are merged in, so you can import more than one spec or add URLs by hand, and you still press Scan yourself.
 - Imported URLs land in the same list as ones you typed, so your plan's URLs per bulk scan is the real ceiling on how many run. Trim the list if an import takes you over it.
@@ -615,6 +616,7 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - **Per-host reports** (`#host-reports`)
 - **Assets and attack surface** (`#assets`)
 - **Verified domains and site-owner controls** (`#domain-owner-controls`)
+- **Proving the server: the token file** (`#server-token`)
 - **Security badges** (`#badges`)
 - **Limits and gotchas** (`#limits`)
 - **Next** (`#next`)
@@ -660,6 +662,17 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 | Revoke share links | Every /shared/<token> link for the scan stops working for everyone holding it, and the scan drops off the Public Scans directory. | The scan is not deleted and can be shared again later. This does not change what the host page shows. |
 | Block scanning | Refuses every new scan of the domain and of any host beneath it, from every account, including yours. | Existing results are untouched, so unpublish those separately. Allow scanning on the same page lifts it. |
 
+**Table: What each feature needs: the DNS record alone, or the DNS record and the token file**
+
+| Feature | DNS record | Token file on the server |
+|---|---|---|
+| Site-owner controls: unpublish, revoke share links, block scanning | Required | Not needed |
+| Active probes | Required | Required |
+| Port sweep | Required | Required |
+| Form login (signed-in scan, Deep scan and page discovery) | Required | Required |
+| Scanning past the hourly per-site limit | Required | Required |
+| Ordinary scans, header or cookie sign-in, subdomain discovery | Not needed | Not needed |
+
 **Table: Badge scope options and which scan each one resolves to**
 
 | Switch | Resolves to |
@@ -695,10 +708,17 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - The report also charts the host's danger score over time, from up to its 30 most recent public, completed scans, oldest to newest. It matches the host with its www. form, so example.com and www.example.com both count while evil.example.com does not.
 - Two signed-in views sit next to History and Public Scans and roll per-scan data up to the host and portfolio level.
 - The Assets page groups your scans by host, most-recently-scanned first, with each host's latest safety verdict and scan count. A scope toggle switches what you are looking at:
-- The Attack surface page is your verified-domain portfolio, and it is where you add and verify a domain. Verifying a domain proves you own it: a verified apex covers every subdomain beneath it and unlocks active probing, authenticated scans, and subdomain discovery across those assets.
+- The Attack surface page is your verified-domain portfolio, and it is where you add and verify a domain. Verifying a domain proves you control its DNS: a verified apex covers every subdomain beneath it and gives you the site-owner controls below. Active probing, port sweeps and form logins also need each server you scan to serve a token file .
 - Anyone can point VulnRadar at your site and leave the result public, so owning the domain comes with a say over those reports. Ownership is proved with DNS: add the domain on the Attack surface page, publish the TXT record it shows you (for example.com, at ), and verify. A verified apex covers every subdomain beneath it.
 - Open Manage on the verified domain. It lists every scan of that domain a stranger could already read, whoever ran it: scans marked public and scans with a share link. A private scan someone else ran is not listed, and the list does not say who ran anything except to flag your own.
 - If staff blocked the domain, Manage shows the block with no way to lift it, and trying to lift it anyway answers 409. Proving you own a domain is not an answer to why staff stopped it being scanned, so open a support ticket if you think it is a mistake.
+- The DNS record proves you control the domain's names, and a name can point at any server, including one that is not yours. So everything that sends attack-shaped traffic or your password to a server also asks that server to answer for itself, by serving your token at a fixed path. The proof is taken again at the start of every such scan, scheduled runs included, so leave the file in place.
+- It is the same token as the DNS record. The TXT value you published reads , and the token is the 64-character string after the =. The Attack surface page shows the value when you add a domain. If you no longer have it, read the record back from DNS:
+- When the check fails, the scan is refused with DOMAIN_NOT_VERIFIED and a message naming the address it asked and the exact text it expected.
+- nginx, inside the server block for the host:
+- Apache, or any server that serves a document root: write the file into it. Check that no rewrite rule redirects /.well-known/ before you verify.
+- A static host (Netlify, Vercel, Cloudflare Pages, S3 and the like): add a file named after your token in a .well-known/vulnradar-verify/ folder of the site you publish, holding the value on one line. Some site generators leave out folders whose names start with a dot; Jekyll, and so GitHub Pages, needs include: [".well-known"] in _config.yml.
+- Check it the way the scanner will, with no redirects followed:
 - A badge is an SVG image that reads "Secured by VulnRadar" alongside the site's latest grade (A+ through F) and scan date, linking through to the full read-only report. The verdict is the colour of the right-hand half: green, amber or red. A badge made from 4.0.0 on uses darker shades of those so all of its text meets WCAG AA contrast; a badge embedded before that keeps its original look. What a badge shows is saved with it on the server, so editing the image link cannot restyle it.
 - A badge is tied to a URL, not to one frozen scan: every time you scan that URL again, the same embedded image updates on its own. Paste the snippet once and leave it.
 - Open Badge and choose a scan of the URL. It issues an auto-updating token for that URL. Asking twice returns the same one, so your embed code never has to change.
@@ -709,6 +729,26 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - Turning a badge off stops its token from resolving without touching the scan itself, and an expired or revoked token renders a neutral "Link Expired" image instead of a verdict.
 
 ### Code examples
+```bash
+dig +short TXT <value>
+```
+
+```nginx
+location = <value> {
+    default_type text/plain;
+    return 200 "<value>\n";
+}
+```
+
+```bash
+mkdir -p /var/www/html/.well-known/vulnradar-verify
+echo "<value>" > /var/www/html<value>
+```
+
+```bash
+curl -i https://app.example.com<value>
+```
+
 ```html
 <a href="https://vulnradar.dev/shared/YOUR_TOKEN" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="https://vulnradar.dev/api/badge/YOUR_TOKEN" alt="Secured by VulnRadar" style="border: 0;"/></a>
 ```

@@ -47,13 +47,9 @@ import {
 } from "@/lib/scanner/safe-fetch";
 import { readBoundedBody } from "@/lib/scanner/read-bounded-body";
 import { SCANNER_UA } from "@/lib/scanner/user-agent";
+import { targetProofPath } from "./target-proof-path";
 
-export const TARGET_PROOF_PATH_PREFIX = "/.well-known/vulnradar-verify/";
-
-/** The path the target serves its proof at, for one domain's token. */
-export function targetProofPath(token: string): string {
-  return `${TARGET_PROOF_PATH_PREFIX}${token}`;
-}
+export { TARGET_PROOF_PATH_PREFIX, targetProofPath } from "./target-proof-path";
 
 /** A host the caller proved, and the one address the proof came from. */
 export interface ProvenTarget {
