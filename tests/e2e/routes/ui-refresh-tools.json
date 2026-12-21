@@ -54,12 +54,14 @@
         },
         {
           "name": "status filter",
-          "open": "button[aria-label='Filter repositories by scan status']",
+          "open": {
+            "see": "select[aria-label='Filter repositories by scan status']"
+          },
           "mockup": "repos-filter-status.html"
         },
         {
           "name": "sort menu",
-          "open": "button[aria-label='Sort repositories']",
+          "open": { "see": "select[aria-label='Sort repositories']" },
           "mockup": "repos-sort-menu.html"
         },
         {

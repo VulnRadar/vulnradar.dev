@@ -10,6 +10,9 @@
  * bar over the last row of the page (6k12). A state whose selector finds
  * nothing fails too, so a hook a page drops cannot rot unseen.
  *
+ * A state with `widths` exists only at those widths (a bottom sheet a phone
+ * opens, a button a desktop row shows) and is not run at the others.
+ *
  * A route or state with `skip` names the service CI does not have (Stripe, the
  * GitHub API, a live scan); it is reported as skipped with that reason.
  */
@@ -42,7 +45,7 @@ for (const list of routeLists()) {
         ? route.states
         : [{ name: "loaded", open: null }];
       for (const state of states) {
-        for (const width of WIDTHS) {
+        for (const width of state.widths ?? WIDTHS) {
           test(`${route.path} #${index} ${state.name} at ${width}`, async ({
             browser,
           }, testInfo) => {

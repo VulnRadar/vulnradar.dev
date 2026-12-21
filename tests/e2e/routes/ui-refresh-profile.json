@@ -15,7 +15,8 @@
         {
           "name": "section picker",
           "open": "[data-qa=\"profile-sections\"] button[aria-haspopup=\"dialog\"]",
-          "mockup": "profile-sections.html"
+          "mockup": "profile-sections.html",
+          "widths": [320, 390]
         },
         {
           "name": "edit name and email",
@@ -140,7 +141,35 @@
         {
           "name": "verification",
           "open": "[data-qa=\"billing-verify\"]",
-          "mockup": "profile-billing-verify.html"
+          "mockup": "profile-billing-verify.html",
+          "intercept": [
+            {
+              "url": "**/api/internal/billing",
+              "method": "GET",
+              "patch": {
+                "subscription": {
+                  "id": "sub_layout_gate",
+                  "status": "active",
+                  "currentPeriodStart": "2026-12-01T00:00:00.000Z",
+                  "currentPeriodEnd": "2027-01-01T00:00:00.000Z",
+                  "cancelAtPeriodEnd": false,
+                  "cancelAt": null,
+                  "priceAmount": 19,
+                  "priceCurrency": "usd",
+                  "priceInterval": "month",
+                  "priceIntervalCount": 1,
+                  "cardBrand": "visa",
+                  "cardLast4": "4242",
+                  "cardExpMonth": 12,
+                  "cardExpYear": 2030,
+                  "lastPaymentAmount": 19,
+                  "lastPaymentStatus": "paid",
+                  "lastPaymentDate": "2026-12-01T00:00:00.000Z",
+                  "nextBillingDate": "2027-01-01T00:00:00.000Z"
+                }
+              }
+            }
+          ]
         }
       ],
       "as": "profile"
@@ -177,6 +206,16 @@
         {
           "name": "rotate",
           "open": "[data-qa=\"rotate-key\"]",
+          "mockup": "profile-api-keys-rotate.html",
+          "widths": [1440]
+        },
+        {
+          "name": "rotate from the overflow menu",
+          "open": [
+            "button[aria-label^='More actions for']",
+            "[role='menuitem']:has-text('Rotate')"
+          ],
+          "widths": [320, 390],
           "mockup": "profile-api-keys-rotate.html"
         }
       ],

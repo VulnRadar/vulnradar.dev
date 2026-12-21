@@ -353,9 +353,32 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
       }
     }
     // The host report needs six public scans of one host for the trend chart.
+    let latestStatus = null;
     for (let i = 0; i < 2; i++) {
-      await scan(member, "status.kettle.test", CLEAN, { at: daysAgo(3 + i) });
+      const row = await scan(member, "status.kettle.test", CLEAN, {
+        at: daysAgo(3 + i),
+      });
+      latestStatus ??= row;
     }
+    // Inserting scans straight into scan_history skips the write a finished
+    // scan makes to host_reputation, and /host/{hostname} reads only that
+    // table: without this row it is the "has not been scanned yet" page.
+    await q(
+      `INSERT INTO host_reputation
+         (host, danger_score, severity_counts, last_scanned_at, source_scan_id,
+          findings, response_headers, result_meta, scanned_url)
+       VALUES ($1, 0, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        "status.kettle.test",
+        JSON.stringify(summaryOf(findings(CLEAN))),
+        daysAgo(3),
+        latestStatus.id,
+        JSON.stringify(findings(CLEAN)),
+        JSON.stringify(RESPONSE_HEADERS),
+        JSON.stringify({ scoreVersion: 2 }),
+        "https://status.kettle.test/",
+      ],
+    );
     await scan(member, "old-scale.test", CAUTION, {
       at: daysAgo(90),
       scoreVersion: 1,
@@ -604,7 +627,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
       [
         profile,
         encrypt("JBSWY3DPEHPK3PXP", encryptionKey),
-        JSON.stringify([sha256(hex(8)), sha256(hex(8))]),
+        JSON.stringify([passwordHash(hex(8)), passwordHash(hex(8))]),
         `/api/v3/avatar/${profile}`,
       ],
     );
@@ -787,6 +810,9 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
          current_period_end = NOW() + INTERVAL '40 hours' WHERE id = $1`,
       [trialEnding],
     );
+    // The reminder sits in the dashboard's stats view; an account with no
+    // scan gets the first-run panel instead and never sees it.
+    await scan(trialEnding, "trial.example.test", CLEAN, { at: daysAgo(2) });
 
     await q("COMMIT");
   } catch (err) {
