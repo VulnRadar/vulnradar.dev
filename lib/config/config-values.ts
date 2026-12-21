@@ -370,9 +370,10 @@ export const CONFIG_SEO_KEYWORDS = [
 ];
 
 // Social card image, relative to the app root. 1200x630 is the size Twitter,
-// LinkedIn, Slack, and Discord all render without cropping. Static asset: edit
-// public/og-image.svg then run `node scripts/build-og-image.mjs` to refresh the
-// PNG. SEO_OG_IMAGE in lib/config/registry.ts is a build-tier entry, so an
+// LinkedIn, Slack, and Discord all render without cropping. Generated asset:
+// OgDefaultCard in app/_og/card.tsx, the same component system the check, host
+// and shared-report cards use, rendered by `node scripts/assets/build-og-image.mjs`
+// into public/og-image.png and the hash below. SEO_OG_IMAGE in lib/config/registry.ts is a build-tier entry, so an
 // admin edit there is stored and never read: this constant is what ships.
 // The ?v= is a cache key, not decoration. /og-image.png is a stable path, so
 // every cache that keys on the URL kept serving whatever bytes it fetched
@@ -386,11 +387,10 @@ export const CONFIG_SEO_KEYWORDS = [
 export const CONFIG_SEO_OG_IMAGE = `/og-image.png?v=${OG_IMAGE_HASH}`;
 export const CONFIG_SEO_OG_IMAGE_WIDTH = 1200;
 export const CONFIG_SEO_OG_IMAGE_HEIGHT = 630;
-// What the card draws, as one plain sentence for the image's alt text. The
-// findings are the ones public/og-image.svg shows as text, and
-// tests/lib/config/config-values.test.ts fails when the picture and this
-// sentence stop agreeing, so edit both together.
-export const CONFIG_SEO_OG_IMAGE_ALT = `${CONFIG_APP_NAME} wordmark and tagline beside a sample scan report with a risk score of 2 out of 10 and the top findings Missing Content-Security-Policy, HSTS not enforced, Server version disclosed, Cookie missing SameSite flag and TLS 1.3 supported.`;
+// What the card draws, as one plain sentence for the image's alt text.
+// tests/app/_og/site-card.test.ts fails when OgDefaultCard and this sentence
+// stop agreeing, so edit both together.
+export const CONFIG_SEO_OG_IMAGE_ALT = `${CONFIG_APP_NAME} wordmark and the headline Scan any website for security issues, beside a sample result card for example.com with grade A, the verdict Nothing exploitable found, a findings bar, a risk score of 2 out of 10 and an SSL grade of A+.`;
 
 // Social handles. Leave a value empty to omit that tag entirely.
 //

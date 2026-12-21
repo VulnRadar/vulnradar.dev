@@ -199,10 +199,10 @@ With `DATABASE_SSL=true` the scripts connect the way the app does: the certifica
 and `node scripts/assets/build-og-image.mjs` have no npm alias and are run by
 hand. `find-duplicate-ids.mjs` is on the
 pre-commit checklist in AGENTS.md, but no CI workflow runs it, so a duplicate
-check ID will not fail a PR on its own. `build-og-image.mjs` rasterizes
-`public/og-image.svg` into `public/og-image.png`, substituting `CONFIG_APP_NAME`
-and the `CONFIG_APP_URL` hostname into the two `data-og` text nodes, so a
-renamed instance regenerates its own social card rather than shipping ours.
+check ID will not fail a PR on its own. `build-og-image.mjs` renders `OgDefaultCard` from `app/_og/card.tsx`, the same
+components the check, host and shared-report cards use, through next/og into
+`public/og-image.png` and stamps `lib/config/og-image.generated.ts`, so the
+site card carries the app name, host and check count the app itself reads.
 `build-brand-kit.mjs` draws `public/favicon.svg` and the outlined wordmark in
 `public/brand/source/` into the favicon, manifest and touch icons and the whole
 of `public/brand/` (the PNGs, the lockup SVGs, the kit README and its ZIP), then
