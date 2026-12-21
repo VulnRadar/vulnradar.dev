@@ -267,6 +267,12 @@ const CHANGELOG: Release[] = [
         category: "improved",
       },
       {
+        icon: ShieldCheck,
+        label: "A Docs Page for Sites That Want VulnRadar Out",
+        desc: "Blocking VulnRadar is a new page under Scanning for website owners. It shows the exact User-Agent the scanner sends, a robots.txt group that keeps the crawler out of your pages, ready-to-paste rules for Cloudflare, nginx and Apache, and how to get a domain blocked on vulnradar.dev. It also says plainly what blocking cannot stop, since anyone can run their own copy of an open-source scanner, and which features only run against a domain the account has proved it owns.",
+        category: "added",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",

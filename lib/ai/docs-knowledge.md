@@ -309,6 +309,7 @@ What the scan form does before you press Scan and what comes back after. The for
 - When VulnRadar crawls a site for a multi-page scan, its crawler identifies itself as VulnRadar and reads /robots.txt before discovering pages. To keep specific paths out of a VulnRadar scan, add a group that names VulnRadar with Disallow rules:
 - Only a group that names VulnRadar specifically is honored. A blanket User-agent: * rule does not fence the scanner out, so a site's general bot policy never quietly narrows a security scan you asked for. Rules are matched as standard robots.txt path prefixes.
 - This affects page discovery only. Search engines follow their own * rules, so anything you disallow for VulnRadar stays fully indexable for them. And a URL you enter directly is always scanned, robots.txt or not: the rule shapes what the crawler wanders into, not what you deliberately point it at.
+- To refuse requests outright instead, see Blocking VulnRadar : the exact User-Agent, firewall rules and the hosted block.
 - Anyone pointing a scanner at a site, yours or someone else's, should be able to tell what it will do. This is the short version; the failure messages themselves are on Troubleshooting Scans .
 - A target refused before the scan starts comes back at once and costs no daily quota. Your own robots.txt does not refuse a scan: a URL you enter directly is always scanned, as above .
 
@@ -470,6 +471,77 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro Supporter, not unlimited.
 - Adding a schedule does not run a scan. A background worker does, on a poll, and it is built to stay safe under a backlog or a crash rather than to fire on the exact second.
 - The poll interval, how many are claimed per tick and the batch concurrency are admin settings, so an operator can dial the worker up or down without a code change. Bulk scanning, the other way to scan many URLs, is on Scanning a Site .
+
+## Blocking VulnRadar
+Route: /docs/scanning/blocking
+
+If you do not want VulnRadar scanning your site, you can say so at four levels: a robots.txt group, a rule on your own server or CDN, a block on the hosted service, or both of the last two. This page has the exact strings and what each one does and does not stop.
+
+### Sections
+- **What to match on** (`#user-agent`)
+- **robots.txt** (`#robots`)
+- **Ready-to-paste rules** (`#rules`)
+- **On vulnradar.dev** (`#hosted`)
+- **What needs proof you own the site** (`#needs-proof`)
+- **What blocking cannot do** (`#limits`)
+- **Reporting abuse** (`#abuse`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: The hosted service has no IP list**
+> The hosted service does not publish its scan addresses, so there is no IP allowlist or blocklist to build. Match on the User-Agent.
+
+### Tables
+**Table: Scan features that need proof you own the site**
+
+| Feature | What it does | What it needs |
+|---|---|---|
+| Active probes | Sends canary payloads through forms and endpoints | A verified domain, and the server the scan connects to has to answer /.well-known/vulnradar-verify/<token> with the domain's verification value. The scan then talks only to that proven address. |
+| Port sweep | Opens raw TCP connections to a curated list of ports | A verified domain, and the server at the address being swept has to answer /.well-known/vulnradar-verify/<token> with the domain's verification value |
+| Form login | Submits a username and password to the site's own login page | A verified domain, and the server the scan connects to has to answer /.well-known/vulnradar-verify/<token> with the domain's verification value. The scan then talks only to that proven address. |
+
+### Notes
+- Every HTTP request the scanner sends to a target carries a User-Agent containing VulnRadar/1.0. The page fetch, the TLS and header probes and the exposed-file checks send this string as the hosted service at https://vulnradar.dev sends it:
+- The URL at the end is the instance's own address. A self-hosted copy puts its own address there, so the string tells you whose scanner it is. The crawler adds (Crawler) after the product token, and an authenticated login or an active probe say what they are doing in the same place, so one contains-match on VulnRadar covers all of them.
+- Two steps do not match: the optional screenshot and opening the login page of a form login run in a hosted browser and send that browser's own User-Agent. The full list is on Troubleshooting Scans .
+- The crawler reads /robots.txt before it discovers pages for a Deep scan. Add a group that names it:
+- These refuse the request before it reaches your application, so they cover a scan someone typed in directly. All three match without regard to case.
+- Security, Security rules, Custom rules, Create rule. Choose Edit expression, paste this, and set the action to Block:
+- A rule on your server stops requests reaching you. A block on the hosted service stops the scan from being started at all, and it is enforced on every scan route: single, bulk, crawl and signed-in.
+- A blocked target is refused before the scan starts and costs the person who tried it no daily quota. Results that already exist are not deleted by either route.
+- A normal scan reads what any visitor's browser sees: the page, the TLS handshake, the DNS records and a short list of well-known paths. The features that send something a site owner may not want are refused with a 403 unless the account has verified the domain and shown it controls the server itself, by serving a token file the scan fetches first:
+- The same gate applies to scheduled scans, which prove the server again on every run, so a schedule cannot turn these on for a server the account does not control. Owning a domain is not enough on its own: a name pointed at someone else's server fails the token check. A signed-in scan with a header or cookie you already hold needs no verification, since the caller is using a session of their own.
+- VulnRadar is GPL-3.0 open source at its repository . Anyone can run a copy, and a modified copy can change its User-Agent, ignore robots.txt or drop the block list. So:
+- The hosted service does not publish its scan addresses, so there is no IP allowlist or blocklist to build. Match on the User-Agent.
+- The address in the User-Agent tells you whose copy sent the request. If it is https://vulnradar.dev, that is the hosted service: send the time, your domain and a log line to the contact page or support@vulnradar.dev. If it is some other address, that is a self-hosted copy run by somebody else, and its operator is the one to contact. We do not run it and cannot stop it.
+
+### Code examples
+```text
+Mozilla/5.0 (compatible; VulnRadar/1.0; +https://vulnradar.dev)
+```
+
+```text
+User-agent: VulnRadar
+Disallow: /
+```
+
+```text
+(lower(http.user_agent) contains "vulnradar")
+```
+
+```nginx
+# inside your server { } block
+if ($http_user_agent ~* "VulnRadar") {
+    return 403;
+}
+```
+
+```text
+# .htaccess or the vhost, needs mod_rewrite
+RewriteEngine On
+RewriteCond %{HTTP_USER_AGENT} VulnRadar [NC]
+RewriteRule ^ - [F]
+```
 
 ## Alerts: email, Discord, Slack, Teams
 Route: /docs/alerts
