@@ -1505,3 +1505,82 @@ describe("safeFetch (thrown errors carry a code)", () => {
     });
   });
 });
+
+describe("validateScanTarget and safeFetch refusals that rest on the address, not the spelling", () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    mockLookup.mockReset();
+    fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Decimal, octal, hex and short-form spellings of 169.254.169.254. The URL
+  // parser turns each into dotted form, so the literal check sees the address
+  // the socket would reach. Lookup is told to answer public: only the literal
+  // check can refuse these.
+  it.each([
+    "http://2852039166/",
+    "http://0251.0376.0251.0376/",
+    "http://0xa9fea9fe/",
+    "http://169.254.43518/",
+  ])(
+    "refuses %s as the metadata address without resolving or fetching",
+    async (u) => {
+      resolvesTo("93.184.216.34");
+      const r = await validateScanTarget(u);
+      expect(r).toMatchObject({ safe: false, code: "blocked" });
+      await expect(safeFetch(u)).rejects.toMatchObject({ code: "blocked" });
+      expect(mockLookup).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a name when any one of its addresses is private", async () => {
+    resolvesTo("93.184.216.34", "10.0.0.5");
+    const r = await validateScanTarget("https://multi.example/");
+    expect(r.safe).toBe(false);
+    expect(r.code).toBe("blocked");
+  });
+
+  it.each(["fd00:ec2::254", "64:ff9b::a9fe:a9fe"])(
+    "refuses a name whose AAAA answer is %s",
+    async (addr) => {
+      resolvesTo(addr);
+      const r = await validateScanTarget("https://v6.example/");
+      expect(r).toMatchObject({ safe: false, code: "blocked" });
+    },
+  );
+
+  // Bracketed IPv6 literals. DNS answers like a real resolver does for a name
+  // it cannot find, so nothing but the guard stands between the URL and a fetch.
+  it.each([
+    "http://[::1]/",
+    "http://[fd00:ec2::254]/",
+    "http://[::ffff:a9fe:a9fe]/",
+  ])("refuses %s and never fetches it", async (u) => {
+    mockLookup.mockRejectedValue(
+      Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" }),
+    );
+    const r = await validateScanTarget(u);
+    expect(r.safe).toBe(false);
+    await expect(safeFetch(u)).rejects.toBeInstanceOf(SafeFetchError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // A trailing dot is a legal, equivalent spelling of the same name.
+  it.each(["http://metadata.google.internal./", "http://localhost./"])(
+    "refuses the rooted name %s before any lookup",
+    async (u) => {
+      resolvesTo("93.184.216.34");
+      const r = await validateScanTarget(u);
+      expect(r).toMatchObject({ safe: false, code: "blocked" });
+      await expect(safeFetch(u)).rejects.toMatchObject({ code: "blocked" });
+      expect(mockLookup).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+});

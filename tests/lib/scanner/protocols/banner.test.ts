@@ -12,7 +12,7 @@
  *   5. Banners are capped at 4KB so a malicious server can't OOM the
  *      scanner.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   validateBannerTarget,
   wellKnownPorts,
@@ -130,5 +130,37 @@ describe("banner sandbox: no socket opens for refused targets", () => {
   it("refuses out-of-range ports", async () => {
     const r = await grabBanner("ssh", "example.com", 0, 200);
     expect(r).toBeNull();
+  });
+});
+
+describe("banner sandbox: the name is resolved and the answer decides", () => {
+  it("opens no socket when a public-looking name resolves inside, and connects to the pinned address when it does not", async () => {
+    vi.resetModules();
+    const lookup = vi.fn();
+    vi.doMock("dns/promises", () => ({ lookup }));
+    const net = await import("node:net");
+    const connect = vi
+      .spyOn(net.Socket.prototype, "connect")
+      .mockImplementation(function (this: import("node:net").Socket) {
+        setImmediate(() => this.destroy(new Error("stub")));
+        return this;
+      });
+    try {
+      const { grabBanner: grab } =
+        await import("@/lib/scanner/protocols/banner");
+
+      lookup.mockResolvedValue([{ address: "10.0.0.5", family: 4 }]);
+      expect(await grab("smtp", "mail.example.com", 25, 200)).toBeNull();
+      expect(connect).not.toHaveBeenCalled();
+
+      lookup.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
+      expect(await grab("smtp", "mail.example.com", 25, 200)).toBeNull();
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(connect.mock.calls[0][0]).toBe(25);
+      expect(connect.mock.calls[0][1]).toBe("93.184.216.34");
+    } finally {
+      connect.mockRestore();
+      vi.doUnmock("dns/promises");
+    }
   });
 });

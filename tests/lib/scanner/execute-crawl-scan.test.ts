@@ -522,6 +522,26 @@ describe("executeCrawlScan", () => {
     expect(failedCall![1][2]).toBe("not_run");
   });
 
+  it("drops a pre-selected same-origin page the access rules refuse, and scans the rest", async () => {
+    mockCheckAccessRules.mockImplementation(async (u: string) => ({
+      allowed: !u.endsWith("/blocked"),
+    }));
+
+    await executeCrawlScan(
+      baseParams({
+        scanId: 13,
+        selectedUrls: ["https://example.com/", "https://example.com/blocked"],
+      }),
+    );
+
+    const tuples = childInsertTuples();
+    expect(tuples).toHaveLength(1);
+    const cells = tuples.flat();
+    expect(cells).toContain("https://example.com/");
+    expect(cells.some((c) => String(c).includes("/blocked"))).toBe(false);
+    expect(mockIncrementDailyCountCapped).toHaveBeenCalledTimes(1);
+  });
+
   it("caps pre-selected pages to the plan's crawlPageLimit", async () => {
     await executeCrawlScan(baseParams({ scanId: 14, crawlPageLimit: 1 }));
 

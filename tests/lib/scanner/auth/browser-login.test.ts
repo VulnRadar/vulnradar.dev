@@ -255,6 +255,22 @@ describe("runLoginOverCdp: challenge detection blocks the login attempt", () => 
   });
 });
 
+describe("runLoginOverCdp: a login page the SSRF guard refuses", () => {
+  it("fails without sending a single command to the browser when the host resolves inside", async () => {
+    const { lookup } = await import("dns/promises");
+    const lookupMock = vi.mocked(lookup) as unknown as ReturnType<typeof vi.fn>;
+    lookupMock.mockResolvedValueOnce([{ address: "10.0.0.5", family: 4 }]);
+    const cdp = makeFakeCdp({ rendered: { title: "Sign in", html: "" } });
+    const send = vi.spyOn(cdp, "send");
+
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+
+    expect(result.ok).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalledWith("Page.navigate", expect.anything());
+  });
+});
+
 describe("runLoginOverCdp: form detection", () => {
   it("fails clearly when no login form is found after the page loads", async () => {
     const cdp = makeFakeCdp({

@@ -2386,6 +2386,44 @@ describe("checkRobotsTxt", () => {
     expect(findings.length).toBeGreaterThan(0);
     expect(findings[0].title).toMatch(/sensitive|robots\.txt/i);
   });
+
+  it("does not follow an apex-to-www redirect when www resolves to a private address", async () => {
+    const lookupMock = vi.mocked(dns.lookup) as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    lookupMock.mockImplementation(async (host: string) => [
+      {
+        address: host === "www.example.com" ? "10.0.0.9" : "93.184.216.34",
+        family: 4,
+      },
+    ]);
+    const fetchMock = vi.mocked(fetch as unknown as ReturnType<typeof vi.fn>);
+    fetchMock.mockImplementation(async (input: unknown) => {
+      const url = typeof input === "string" ? input : (input as URL).toString();
+      return url === "https://example.com/robots.txt"
+        ? {
+            ok: false,
+            status: 301,
+            headers: {
+              get: (name: string) =>
+                name.toLowerCase() === "location"
+                  ? "https://www.example.com/robots.txt"
+                  : null,
+            },
+          }
+        : { ok: false, status: 404 };
+    });
+    try {
+      await checkRobotsTxt("https://example.com");
+    } finally {
+      lookupMock.mockImplementation(async () => [
+        { address: "93.184.216.34", family: 4 },
+      ]);
+    }
+    const fetched = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(fetched).toContain("https://example.com/robots.txt");
+    expect(fetched).not.toContain("https://www.example.com/robots.txt");
+  });
 });
 
 describe("checkSecurityTxt", () => {

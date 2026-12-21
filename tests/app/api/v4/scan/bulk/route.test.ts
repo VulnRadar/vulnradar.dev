@@ -681,6 +681,23 @@ describe("POST /api/v3/scan/bulk - queueing", () => {
     releaseBatch?.();
   });
 
+  it("ignores a scanners selection, so a batch never runs active probes", async () => {
+    const res = await POST(
+      postRequest({
+        urls: ["https://one.example.com", "https://two.example.com"],
+        scanners: ["active-probes"],
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    const [batchArgs] = mockRunBulkBatch.mock.calls[0];
+    expect(JSON.stringify(batchArgs)).not.toMatch(/active-probes|scanners/);
+    const inserted = insertedRows().flatMap(
+      ([, params]) => params as unknown[],
+    );
+    expect(JSON.stringify(inserted)).not.toMatch(/active-probes/);
+  });
+
   it("records source='api' and still enforces dailyScans quota for API-key auth", async () => {
     mockValidateApiKey.mockResolvedValue({
       keyId: 1,
