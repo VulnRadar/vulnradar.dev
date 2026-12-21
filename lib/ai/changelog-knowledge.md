@@ -27,7 +27,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 
 ### Changes
 - [Share2] **[SECURITY]** **Sharing a Scan No Longer Lists It Publicly**
-  Pressing Share now makes a private link and nothing else. A scan appears in the Public Scans directory only if you turn on List in Public Scans in the share window, and new accounts start with that off. The API follows the same rule: a share is listed only when the request asks for it. Scans you already listed stay listed, and you can unlist any of them from the share menu or the Shared page.
+  Pressing Share now makes a private link and nothing else. A scan appears in the Public Scans directory only if you turn on List in Public Scans in the share window, whatever your old account setting says. The API follows the same rule: a share is listed only when the request sets publiclyListed to true. Scans you already listed stay listed, and you can unlist any of them from the share menu or the Shared page.
 - [Bot] **[IMPROVED]** **Vera's Chat Bubble on Phones**
   Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.
 - [Bot] **[FIXED]** **Vera's Replies Keep Their Spaces**

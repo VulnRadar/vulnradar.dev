@@ -135,9 +135,8 @@
  * account default" shape as resolveScanIsPublic above -- except this one
  * fails closed to NOT listing on a lookup error, the more conservative
  * choice for a feature whose whole point is public exposure.
- * users.share_publicly_listed_by_default defaults to true (unlike
- * scans_private_by_default's false) so a NEW share reads as "on unless you
- * turn it off," matching the product decision for this feature --
+ * users.share_publicly_listed_by_default defaults to false and no longer
+ * decides listing: a share is listed only when the request asks for it --
  * scan_history.share_publicly_listed itself defaults to false, on
  * purpose, a different call: see that column's own comment below for why
  * (defaulting it to true would retroactively publish every scan anyone
@@ -1440,12 +1439,12 @@ export const upgrade = {
       definition: "TEXT DEFAULT (replace(gen_random_uuid()::text, '-', ''))",
     },
     // Account-level default for the column above -- see this file's
-    // header comment. Defaults to true, unlike scans_private_by_default's
-    // false, per the product decision for this feature.
+    // header comment. Defaults to false. The column no longer decides
+    // listing: a share is listed only when the request asks for it.
     {
       table: "users",
       column: "share_publicly_listed_by_default",
-      definition: "BOOLEAN NOT NULL DEFAULT true",
+      definition: "BOOLEAN NOT NULL DEFAULT false",
     },
     // Staff plan grant/revoke -- see this file's header comment. Nullable,
     // no default: NULL means "no staff-granted plan change is on record for

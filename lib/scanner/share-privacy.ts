@@ -2,64 +2,24 @@
  * Resolves whether a NEW share link should be listed in the public,
  * unauthenticated /public-scans directory.
  *
- * This is a deliberately separate mechanism from lib/scanner/scan-privacy.ts's
- * resolveScanIsPublic: that one decides scan_history.is_public, which gates
- * the per-host public cache at /host/[hostname]. This one decides
- * scan_history.share_publicly_listed, which gates GET /api/v3/public-scans
- * and the /public-scans page. A scan can be public on /host/[hostname] and
- * never listed here (or vice versa) -- the two flags don't read each other.
+ * Separate from lib/scanner/scan-privacy.ts's resolveScanIsPublic, which
+ * gates scan_history.is_public (the per-host cache at /host/[hostname]).
+ * This one decides scan_history.share_publicly_listed, which gates
+ * GET /api/internal/public-scans and the /public-scans page.
  *
- * Called from exactly one place: app/api/v3/history/[id]/share/route.ts's
- * POST handler, only when a share link is genuinely NEW (there wasn't a live
- * token yet). Re-fetching an already-live token, or updating its expiry,
- * never calls this -- an existing share's listing status only changes
- * through the explicit per-share toggle (PUT /api/v3/history/[id]/share/
- * publicly-listed, from the Shared page's row menu).
+ * Called from app/api/internal/history/[id]/share/route.ts's POST handler,
+ * only when a share link is genuinely NEW. An existing share's listing only
+ * changes through an explicit publiclyListed or the per-share toggle.
+ *
+ * A share is a private link. It is listed only when the request explicitly
+ * says publiclyListed: true. The account column
+ * users.share_publicly_listed_by_default is deliberately NOT read here:
+ * accounts created before the default flipped still store true, and a stored
+ * value nobody chose must never publish a scan. The column is kept only so
+ * old rows and the profile setting keep working; it has no effect on listing.
  */
-
-import { APP_NAME } from "@/lib/config/constants";
-import pool from "@/lib/database/db";
-
-/**
- * `requestedPubliclyListed` is the caller's explicit choice for this one
- * share. When it is an actual boolean, it always wins.
- *
- * When it is `undefined` (no caller has ever needed to send this yet -- the
- * one-click "Share" action doesn't), this falls back to the account-level
- * `users.share_publicly_listed_by_default` setting (see
- * components/profile/tabs/profile-privacy-tab.tsx and
- * PUT /api/v3/account/share-privacy), scoped to the scan's OWNER (not
- * necessarily the person clicking "Share" -- a team admin can share on an
- * owner's behalf, and it's the owner's identity/scans that end up listed
- * publicly, so the owner's preference is the one that should apply).
- *
- * Fails closed, but the OPPOSITE direction from resolveScanIsPublic: if the
- * lookup itself fails (DB hiccup), the share is treated as NOT publicly
- * listed rather than silently falling through to listed -- a lookup failure
- * should never be the reason a share ends up in a public directory its
- * owner never got a chance to opt out of.
- */
-export async function resolveSharePubliclyListed(
-  userId: number,
+export function resolveSharePubliclyListed(
   requestedPubliclyListed: boolean | undefined,
-): Promise<boolean> {
-  if (typeof requestedPubliclyListed === "boolean")
-    return requestedPubliclyListed;
-
-  try {
-    const result = await pool.query<{
-      share_publicly_listed_by_default: boolean;
-    }>("SELECT share_publicly_listed_by_default FROM users WHERE id = $1", [
-      userId,
-    ]);
-    // Missing row (shouldn't happen -- userId is the scan's own owner) falls
-    // back to the column's default: not listed.
-    return result.rows[0]?.share_publicly_listed_by_default ?? false;
-  } catch (err) {
-    console.error(
-      `[${APP_NAME}] Failed to resolve the account's share-listing default; defaulting this share to NOT publicly listed:`,
-      err instanceof Error ? err.message : err,
-    );
-    return false;
-  }
+): boolean {
+  return requestedPubliclyListed === true;
 }

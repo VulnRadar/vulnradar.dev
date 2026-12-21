@@ -130,7 +130,6 @@ const BASELINE: Record<string, number> = {
   "lib/scanner/remediation-store.ts::getFalsePositiveIds": 1,
   "lib/scanner/reputation-lookup.ts::queryWebRisk": 1,
   "lib/scanner/scan-privacy.ts::resolveScanIsPublic": 1,
-  "lib/scanner/share-privacy.ts::resolveSharePubliclyListed": 1,
   "lib/scanner/software-inventory.ts::analyzeSoftwareInventory": 1,
   "lib/scanner/subdomain-cache.ts::getCachedSubdomainSnapshot": 1,
   "lib/support/contact-submissions.ts::recordContactEmailOutcome": 1,

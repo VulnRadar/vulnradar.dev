@@ -238,7 +238,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Share2,
         label: "Sharing a Scan No Longer Lists It Publicly",
-        desc: "Pressing Share now makes a private link and nothing else. A scan appears in the Public Scans directory only if you turn on List in Public Scans in the share window, and new accounts start with that off. The API follows the same rule: a share is listed only when the request asks for it. Scans you already listed stay listed, and you can unlist any of them from the share menu or the Shared page.",
+        desc: "Pressing Share now makes a private link and nothing else. A scan appears in the Public Scans directory only if you turn on List in Public Scans in the share window, whatever your old account setting says. The API follows the same rule: a share is listed only when the request sets publiclyListed to true. Scans you already listed stay listed, and you can unlist any of them from the share menu or the Shared page.",
         category: "security",
       },
       {
