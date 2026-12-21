@@ -1,10 +1,6 @@
 import { LEGAL_ENTITY, ROUTES } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
-import {
-  LegalPageHeader,
-  LegalSection,
-  LegalToc,
-} from "@/components/legal";
+import { LegalPageHeader, LegalSection, LegalToc } from "@/components/legal";
 import { termsShownDate } from "@/lib/auth/terms-revision";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";

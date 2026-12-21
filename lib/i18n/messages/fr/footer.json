@@ -4,7 +4,7 @@
   "resources": "Ressources",
   "legal": "Mentions légales",
   "support": "Soutenir {app}",
-  "copyright": "© {year} {entity}, doing business as {app}. All rights reserved.",
+  "copyright": "© {year} {entity}, doing business as {app}. Tous droits réservés.",
   "hostedBy": "Hébergé par <link>{provider}</link>",
   "freeTools": "Outils gratuits",
   "checkReference": "Référence des vérifications",
@@ -31,7 +31,7 @@
   "appNavLabel": "Pied de page de l'application",
   "madeBy": "Créé par RejectModders, hébergé par <link>{provider}</link>",
   "madeByOnly": "Créé par RejectModders",
-  "about": "About",
-  "refunds": "Refund Policy",
-  "supportTerms": "Support Terms"
+  "about": "À propos",
+  "refunds": "Remboursements",
+  "supportTerms": "Conditions du support"
 }

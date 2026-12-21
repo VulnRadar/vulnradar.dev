@@ -71,8 +71,9 @@ describe("privacy policy ModMail section", () => {
     expect(text).toContain(
       'id: "modmail", label: "12. Support Messages (ModMail)"',
     );
-    expect(text).toContain('title="13. Changes to This Policy"');
-    expect(text).toContain('title="14. Contact"');
+    expect(text).toContain('title="14. Changes to This Policy"');
+    expect(text).toContain('title="15. Contact"');
+    expect(text).toContain('id="after-deletion"');
   });
 
   it("states what is kept and what is not", () => {

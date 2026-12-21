@@ -664,39 +664,39 @@ describe("POST /api/v3/admin/features — system_settings", () => {
       );
     });
 
-  it("rejects a TERMS_REVISED_AT value that is not a real calendar date", async () => {
-    queueRole("admin");
-    const res = await POST(
-      postRequest({
-        section: "system_settings",
-        action: "set",
-        key: "TERMS_REVISED_AT",
-        value: "2026-13-01",
-      }),
-    );
-    const json = await res.json();
-    expect(res.status).toBe(400);
-    expect(json.error).toMatch(/Terms last revised/);
-    expect(mockQuery).toHaveBeenCalledTimes(1);
-  });
+    it("rejects a TERMS_REVISED_AT value that is not a real calendar date", async () => {
+      queueRole("admin");
+      const res = await POST(
+        postRequest({
+          section: "system_settings",
+          action: "set",
+          key: "TERMS_REVISED_AT",
+          value: "2026-13-01",
+        }),
+      );
+      const json = await res.json();
+      expect(res.status).toBe(400);
+      expect(json.error).toMatch(/Terms last revised/);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
 
-  it("accepts a valid TERMS_UPDATED_AT date, invalidates the cache, and audit-logs it", async () => {
-    queueRole("admin");
-    mockQuery.mockResolvedValueOnce({ rows: [{ value: "2026-03-16" }] }); // oldResult
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // upsert
-    const res = await POST(
-      postRequest({
-        section: "system_settings",
-        action: "set",
-        key: "TERMS_UPDATED_AT",
-        value: "2026-09-01",
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(mockInvalidateSettingsCache).toHaveBeenCalledTimes(1);
-    const upsertParams = mockQuery.mock.calls[2][1] as unknown[];
-    expect(upsertParams[1]).toBe("2026-09-01");
-  });
+    it("accepts a valid TERMS_UPDATED_AT date, invalidates the cache, and audit-logs it", async () => {
+      queueRole("admin");
+      mockQuery.mockResolvedValueOnce({ rows: [{ value: "2026-03-16" }] }); // oldResult
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // upsert
+      const res = await POST(
+        postRequest({
+          section: "system_settings",
+          action: "set",
+          key: "TERMS_UPDATED_AT",
+          value: "2026-09-01",
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect(mockInvalidateSettingsCache).toHaveBeenCalledTimes(1);
+      const upsertParams = mockQuery.mock.calls[2][1] as unknown[];
+      expect(upsertParams[1]).toBe("2026-09-01");
+    });
 
     it.each([
       ["a path", "https://x.example/path"],

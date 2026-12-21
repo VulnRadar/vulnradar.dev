@@ -26,6 +26,16 @@ admin, cli, extension, accessibility, selfhost.
 The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.
 
 ### Changes
+- [FileText] **[IMPROVED]** **VulnRadar Names Who Runs It**
+  VulnRadar is now operated by WSLATL LLC, a Missouri company. The product, your account, your data and the free plan stay the same. The privacy policy and terms now name WSLATL LLC as the company responsible for VulnRadar. The footer, the legal pages, receipts and the pricing page name the company too, and the DMCA policy names a designated agent and answers at /dmca. Signed-in users see a one-time notice and nothing needs to be accepted again.
+- [FileText] **[CHANGED]** **Refund Policy and Support Terms**
+  There is now a Refund Policy at /refunds: your first purchase of a paid plan is refundable for 14 days, no questions asked. Renewals are not refundable, but you can cancel anytime and keep access to the end of the period. Unused credit packs are refundable within the same 14 days, used credits are not. The pricing FAQ and the billing docs said all purchases were final; they now say this instead. The Support Terms say support replies within 2 business days, Monday to Friday, US Central Time.
+- [Heart] **[ADDED]** **An About Page and a Security Hall of Fame**
+  /about says how VulnRadar started and who runs it. /security/hall-of-fame is where people who report valid vulnerabilities responsibly are thanked. No one is listed yet, and there is no paid bounty.
+- [Key] **[CHANGED]** **Elite API Requests Have a Number**
+  Elite's API allowance was unlimited. It is now 20,000 API requests a day, shown on the pricing page as a fair-use limit that is reviewed against real usage.
+- [Database] **[FIXED]** **The Policies Say How Long Scan History Is Kept**
+  The Terms and the Privacy Policy said scan history was kept for as long as your account was active. It is kept until you delete it, unless a retention period is set for your plan, in which case a cleanup job deletes older scans. The Privacy Policy now also names Gravatar, which receives a hash of your email address when you sign up with a password, and Cloudflare, which proxies traffic to the site.
 - [Bot] **[IMPROVED]** **Vera's Chat Bubble on Phones**
   Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.
 - [Bot] **[FIXED]** **Vera's Replies Keep Their Spaces**
@@ -4989,6 +4999,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2164
+- **Total changes documented:** 2169
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

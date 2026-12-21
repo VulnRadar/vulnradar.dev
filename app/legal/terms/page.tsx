@@ -7,6 +7,7 @@ import {
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
+  LegalChangeNote,
   LegalSection,
   LegalList,
   LegalToc,
@@ -64,6 +65,36 @@ export default async function TermsPage() {
         title="Terms of Service"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="terms"
+      />
+
+      <LegalChangeNote
+        effectiveDate={termsShownDate(termsUpdatedAt, termsRevisedAt)}
+        items={[
+          <>
+            VulnRadar is operated by {LEGAL_ENTITY.name}, a Missouri limited
+            liability company, and the Terms now name it as the party you agree
+            with.
+          </>,
+          <>
+            Scan history is kept until you delete it or your account, unless a
+            retention period is set for your plan.
+          </>,
+          <>
+            What we keep after you delete your account is explained in the{" "}
+            <InlineLink href="/legal/privacy#after-deletion">
+              Privacy Policy
+            </InlineLink>
+            .
+          </>,
+          <>
+            New: the{" "}
+            <InlineLink href={ROUTES.LEGAL_REFUNDS}>Refund Policy</InlineLink>,
+            the{" "}
+            <InlineLink href={ROUTES.LEGAL_SUPPORT}>Support Terms</InlineLink>{" "}
+            and a rewritten{" "}
+            <InlineLink href={ROUTES.LEGAL_DMCA}>DMCA Policy</InlineLink>.
+          </>,
+        ]}
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
@@ -164,12 +195,9 @@ export default async function TermsPage() {
           to, you bear the liability for it, not {APP_NAME}, and you indemnify{" "}
           {APP_NAME} against any claim that results, as set out in Section 9.
           The{" "}
-          <Link
-            href="/legal/acceptable-use#scanning-responsibility"
-            className="text-primary hover:underline"
-          >
+          <InlineLink href="/legal/acceptable-use#scanning-responsibility">
             Acceptable Use Policy
-          </Link>{" "}
+          </InlineLink>{" "}
           says the same.
         </p>
       </LegalSection>
@@ -218,7 +246,12 @@ export default async function TermsPage() {
           <InlineLink href="/legal/privacy#data-retention">
             Privacy Policy&apos;s Data Retention section
           </InlineLink>{" "}
-          for the full list of retention windows.
+          for the full list of retention windows. What we keep after you delete
+          your account, and why, is in{" "}
+          <InlineLink href="/legal/privacy#after-deletion">
+            section 13 of the Privacy Policy
+          </InlineLink>
+          .
         </p>
         <p className="font-semibold text-foreground">
           <strong>Data Deletion Rights:</strong> We reserve the right to delete

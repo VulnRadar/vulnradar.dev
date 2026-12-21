@@ -2,21 +2,28 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useAuth } from "@/components/providers/auth-provider";
 import { ROUTES } from "@/lib/config/client-constants";
+import { CONFIG_TERMS_REVISION_SUMMARY } from "@/lib/config/config-values";
 import {
   showTermsRevisionNotice,
   termsRevisionStorageKey,
 } from "@/lib/auth/terms-revision";
 
 /**
- * One-time notice that the Terms were revised (TERMS_REVISED_AT) for a
- * signed-in user who accepted them before that date. It asks for nothing:
+ * One-time notice that the legal pages were revised (TERMS_REVISED_AT) for a
+ * signed-in user who accepted the Terms before that date. It asks for nothing:
  * re-acceptance is TERMS_UPDATED_AT's job. Dismissal is kept per revision
- * date, so the next revision shows it again.
+ * date in this browser, so the next revision shows it again. An account made
+ * on or after the revision date accepted the new text and never sees it.
+ *
+ * The words are translated while the admin-editable summary is still the
+ * shipped one; a summary an operator wrote replaces them as written.
  */
 export function TermsRevisionNotice() {
+  const t = useTranslations("modals");
   const { me } = useAuth();
   const revisedAt = me?.termsRevisedAt ?? null;
   const [dismissed, setDismissed] = useState(true);
@@ -29,7 +36,7 @@ export function TermsRevisionNotice() {
     } catch {
       // Storage blocked: show it; dismissing just won't persist.
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot post-mount read of localStorage; keeps SSR/first-render output empty
+    // oxlint-disable-next-line react/set-state-in-effect -- one-shot post-mount read of localStorage; keeps SSR/first-render output empty
     setDismissed(stored);
   }, [revisedAt]);
 
@@ -50,35 +57,41 @@ export function TermsRevisionNotice() {
     }
   };
 
+  const custom =
+    me.termsRevisionSummary &&
+    me.termsRevisionSummary !== CONFIG_TERMS_REVISION_SUMMARY
+      ? me.termsRevisionSummary
+      : null;
+
+  const link = (href: string) =>
+    function NoticeLink(chunks: React.ReactNode) {
+      return (
+        <Link
+          href={href}
+          onClick={dismiss}
+          className="text-primary hover:underline"
+        >
+          {chunks}
+        </Link>
+      );
+    };
+
   return (
     // Same bottom band as the offline banner, above the cookie notice by its
     // published height. The chat launcher lifts itself clear of it.
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--vr-cookie-h,0px))] z-50 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(1rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))] z-50 flex justify-center px-4">
       <div className="pointer-events-auto w-full max-w-xl rounded-lg bg-card shadow-lg">
         <InlineAlert
           tone="info"
-          title="We updated the Terms of Service"
+          title={t("termsRevisionTitle")}
           onDismiss={dismiss}
         >
-          {me.termsRevisionSummary && <p>{me.termsRevisionSummary}</p>}
+          <p>{custom ?? t("termsRevisionBody")}</p>
           <p className="text-muted-foreground">
-            Read{" "}
-            <Link
-              href={`${ROUTES.LEGAL_TERMS}#authorized-use-only`}
-              onClick={dismiss}
-              className="text-primary hover:underline"
-            >
-              section 4 of the Terms
-            </Link>{" "}
-            and{" "}
-            <Link
-              href={`${ROUTES.LEGAL_ACCEPTABLE_USE}#scanning-responsibility`}
-              onClick={dismiss}
-              className="text-primary hover:underline"
-            >
-              section 1 of the Acceptable Use Policy
-            </Link>
-            . There is nothing to accept.
+            {t.rich("termsRevisionLinks", {
+              privacy: link(ROUTES.LEGAL_PRIVACY),
+              terms: link(ROUTES.LEGAL_TERMS),
+            })}
           </p>
         </InlineAlert>
       </div>

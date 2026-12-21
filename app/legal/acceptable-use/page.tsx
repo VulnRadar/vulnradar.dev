@@ -99,12 +99,9 @@ export default async function AcceptableUsePage() {
             <>
               You indemnify {APP_NAME} against any claim that results, including
               its legal costs, as set out in the{" "}
-              <Link
-                href="/legal/terms#indemnification"
-                className="text-primary hover:underline"
-              >
+              <InlineLink href="/legal/terms#indemnification">
                 Terms of Service
-              </Link>
+              </InlineLink>
               .
             </>,
           ]}

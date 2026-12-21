@@ -51,6 +51,8 @@ export const UNDATED_ROUTES: readonly string[] = [
   "/tools/link-checker",
   "/contact",
   "/security",
+  "/security/hall-of-fame",
+  "/about",
   "/brand",
   "/donate",
   "/signup",

@@ -4,6 +4,7 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { BENCHMARK_MIN_HOSTS } from "@/lib/scanner/benchmark";
 import {
   LegalPageHeader,
+  LegalChangeNote,
   LegalSection,
   LegalList,
   LegalToc,
@@ -24,8 +25,12 @@ const SECTIONS = [
   { id: "ccpa", label: "10. CCPA/CPRA (California Residents)" },
   { id: "childrens-privacy", label: "11. Children's Privacy" },
   { id: "modmail", label: "12. Support Messages (ModMail)" },
-  { id: "changes-to-policy", label: "13. Changes to This Policy" },
-  { id: "contact", label: "14. Contact" },
+  {
+    id: "after-deletion",
+    label: "13. What We Keep After You Delete Your Account",
+  },
+  { id: "changes-to-policy", label: "14. Changes to This Policy" },
+  { id: "contact", label: "15. Contact" },
 ];
 
 export default async function PrivacyPage() {
@@ -77,6 +82,39 @@ export default async function PrivacyPage() {
         title="Privacy Policy"
         lastUpdated={CONFIG_PRIVACY_UPDATED_AT}
         type="privacy"
+      />
+
+      <LegalChangeNote
+        effectiveDate={CONFIG_PRIVACY_UPDATED_AT}
+        items={[
+          <>
+            VulnRadar is operated by {LEGAL_ENTITY.name}, which is now named as
+            the company responsible for your data.
+          </>,
+          <>
+            New section 13 explains what is kept after you delete your account
+            and why, including the records Stripe keeps.
+          </>,
+          <>
+            Gravatar: we send a hash of your email address to Gravatar when you
+            sign up with a password.
+          </>,
+          <>Cloudflare is listed as a proxy and subprocessor.</>,
+          <>
+            Scan history is kept until you delete it or your account, unless a
+            retention period is set for your plan.
+          </>,
+          <>
+            Billing name and address: collected through Stripe when you
+            subscribe, start a trial or buy credits. Stripe keeps it with your
+            payment records, and {APP_NAME} keeps no copy.
+          </>,
+          <>
+            New: the{" "}
+            <InlineLink href="/legal/refunds">Refund Policy</InlineLink> and a
+            rewritten <InlineLink href="/legal/dmca">DMCA Policy</InlineLink>.
+          </>,
+        ]}
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
@@ -408,7 +446,11 @@ export default async function PrivacyPage() {
             <>
               <strong>Payment Processing (Stripe)</strong>: If you subscribe to
               a paid plan, Stripe processes your payment. We do not store credit
-              card numbers.
+              card numbers. When you subscribe, start a trial or buy credits, we
+              collect your billing name and address through our payment
+              processor, Stripe, which stores it with your payment details so it
+              appears on your invoices and receipts; {APP_NAME} does not keep
+              its own copy.
             </>,
             <>
               <strong>Email Service (SMTP Provider)</strong>: We use an email
@@ -570,7 +612,9 @@ export default async function PrivacyPage() {
               record of each payment is kept after that for accounting, in
               anonymised form: the amount, currency, dates, plan and the Stripe
               ids of the customer, subscription, invoice and payment, with no
-              name, no email and no link to your account.
+              name, no email and no link to your account. See{" "}
+              <InlineLink href="#after-deletion">section 13</InlineLink> for
+              what is kept after deletion.
             </>,
             <>
               <strong>Referral program:</strong> if you join, we keep your
@@ -995,7 +1039,45 @@ export default async function PrivacyPage() {
         />
       </LegalSection>
 
-      <LegalSection id="changes-to-policy" title="13. Changes to This Policy">
+      <LegalSection
+        id="after-deletion"
+        title="13. What We Keep After You Delete Your Account"
+      >
+        <p>
+          When you delete your account, everything tied to it is deleted as
+          described in section 6. A payment record is the exception, and it
+          exists in two places.
+        </p>
+        <LegalList
+          items={[
+            <>
+              <strong>Our side:</strong> an anonymised payment record. It holds
+              the amount, currency, dates, plan and the Stripe ids of the
+              customer, subscription, invoice and payment, with no name, no
+              email and no link to your account.
+            </>,
+            <>
+              <strong>Stripe:</strong> we do not delete your customer record at
+              Stripe. Stripe, as our payment processor, keeps the payment and
+              invoice records, including your name, your email and the billing
+              name and address you give at checkout. That is the record tax and
+              accounting law requires.
+            </>,
+          ]}
+        />
+        <p>
+          <strong className="text-foreground">Why:</strong> tax, accounting and
+          other legal obligations, resolving disputes and chargebacks,
+          preventing fraud, and establishing or defending legal claims.
+        </p>
+        <p>
+          <strong className="text-foreground">How long:</strong> these records
+          are kept for as long as the law requires, typically up to 7 years for
+          tax and accounting records, and then deleted.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="changes-to-policy" title="14. Changes to This Policy">
         <p>
           We may update this Privacy Policy at any time. When we make material
           changes, we will notify you by displaying a prominent notice within
@@ -1003,7 +1085,7 @@ export default async function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="contact" title="14. Contact">
+      <LegalSection id="contact" title="15. Contact">
         <p>
           For questions about this Privacy Policy, please contact us at{" "}
           <EmailLink address={legalEmail} reveal className={inlineLinkClass}>

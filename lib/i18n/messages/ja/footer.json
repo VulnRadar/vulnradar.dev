@@ -4,7 +4,7 @@
   "resources": "リソース",
   "legal": "法務",
   "support": "{app} を支援する",
-  "copyright": "© {year} {entity}, doing business as {app}. All rights reserved.",
+  "copyright": "© {year} {entity}, doing business as {app}. 無断転載を禁じます。",
   "hostedBy": "ホスティング: <link>{provider}</link>",
   "freeTools": "無料ツール",
   "checkReference": "チェック一覧",
@@ -31,7 +31,7 @@
   "appNavLabel": "アプリのフッター",
   "madeBy": "作成: RejectModders、ホスティング: <link>{provider}</link>",
   "madeByOnly": "作成: RejectModders",
-  "about": "About",
-  "refunds": "Refund Policy",
-  "supportTerms": "Support Terms"
+  "about": "概要",
+  "refunds": "返金ポリシー",
+  "supportTerms": "サポート条件"
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { APP_NAME } from "@/lib/config/constants";
+import { APP_NAME, LEGAL_ENTITY } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import { LegalLanguageNotice } from "@/components/legal";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
@@ -45,6 +45,18 @@ const legalPages = [
       "How to file a copyright notice or a counter-notification, and where it goes.",
   },
   {
+    href: "/legal/refunds",
+    title: "Refund Policy",
+    description:
+      "14 days on your first paid purchase, how renewals and credit packs are treated, and how to cancel.",
+  },
+  {
+    href: "/legal/support",
+    title: "Support Terms",
+    description:
+      "How quickly support replies, which hours it covers, and where security reports go instead.",
+  },
+  {
     href: "/legal/referral-program",
     title: "Referral Program Terms",
     description:
@@ -83,8 +95,9 @@ export default async function LegalIndexPage() {
           Legal
         </h1>
         <p className="max-w-prose text-sm text-muted-foreground">
-          The documents that govern using {APP_NAME}. The most recent change was
-          on <time dateTime={lastRevised}>{lastUpdatedDisplay}</time>.
+          The documents that govern using {APP_NAME}, operated by{" "}
+          {LEGAL_ENTITY.nameWithDba}. The most recent change was on{" "}
+          <time dateTime={lastRevised}>{lastUpdatedDisplay}</time>.
         </p>
         <LegalLanguageNotice className="mt-5" />
       </div>
