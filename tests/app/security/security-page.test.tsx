@@ -28,6 +28,11 @@ vi.mock("next-intl/server", async () => {
   };
 });
 
+// The page reads the CSP nonce for its breadcrumb JSON-LD.
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-nonce": "test-nonce" }),
+}));
+
 vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: async () => "security@example.com",
 }));
