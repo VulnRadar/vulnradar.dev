@@ -297,10 +297,58 @@ const CHANGELOG: Release[] = [
         category: "added",
       },
       {
-        icon: Key,
-        label: "Elite API Requests Have a Number",
-        desc: "Elite's API allowance was unlimited. It is now 20,000 API requests a day, shown on the pricing page as a fair-use limit that is reviewed against real usage.",
+        icon: CreditCard,
+        label: "Four Plans: Free, Pro, Team and Business",
+        desc: "Free, Core Supporter, Pro Supporter and Elite Supporter are replaced by Free at $0, Pro at $9, Team at $29 and Business at $79 a month, with 20% off when billed yearly. Every check runs on every plan, and every export, diffing, the CLI, the GitHub Action, the basic badge and email alerts stay free. Pro adds 10 monitored sites checked daily, Slack, Discord and Microsoft Teams alerts, an alert when a scan comes back worse, custom share-link expiry, the badge builder, opening GitHub issues from findings, 200 scans a day and a bigger AI allowance. Team adds 30 sites every 6 hours, teams of up to 10 with roles and compliance-mapped reports. Business adds 100 sites checked hourly, teams of up to 50 and 7 years of history. Features that are not built yet, such as SSO or white-label reports, are not sold and are not on the pricing page.",
+        category: "breaking",
+      },
+      {
+        icon: Gauge,
+        label: "Nothing Is Unlimited Any More",
+        desc: "Every limit on every plan is now a number. Scans a day are 20, 200, 750 and 2,000, scans at once 1, 3, 5 and 10, pages per deep scan 25, 100, 250 and 500, URLs per bulk scan 5, 25, 100 and 250, API requests a day 100, 5,000, 20,000 and 50,000, webhooks 1, 5, 25 and 100, and live-browser minutes a month 10, 60, 300 and 1,000. This replaces the 20,000 API requests a day cap that Elite was going to get: the old unlimited API keys, webhooks and scheduled scans on Elite become 25, 25 and 30 on Team. Free goes from 25 scans a day to 20, from 3 monitored sites to 2 and from 30 browser minutes to 10, and Pro Supporter's team and 3 seats are not on Pro.",
+        category: "breaking",
+      },
+      {
+        icon: Users,
+        label: "Where the Old Plans Went",
+        desc: "Core Supporter and Pro Supporter accounts are now on Pro, and Elite Supporter accounts are now on Team. A migration rewrites the plan on your account the first time the new version starts, and a Stripe subscription bought before 4.0 is read as the new plan until it ends. Staff accounts without a higher paid or gifted plan are treated as Pro, which has no teams, so creating teams and inviting members stops for them. Existing teams and members stay.",
         category: "changed",
+      },
+      {
+        icon: CalendarClock,
+        label: "Nothing Changes Until the Plan-Changes Date",
+        desc: "The new limits and gates start on a date an admin sets in Admin > Settings > Billing, 2027-03-01 as shipped, meant to be 60 days after the release. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so you can take your history with you before anything changes.",
+        category: "breaking",
+      },
+      {
+        icon: Lock,
+        label: "What Moves Behind a Plan",
+        desc: "From the plan-changes date, these need Pro: creating or switching a webhook to the Slack, Discord or Microsoft Teams format, the scan.regressed webhook event (the regression email stays free), choosing a share-link expiry (links that never expire stay free), saving custom badge options, and opening GitHub issues from findings. The compliance-mapped report export (format=compliance) needs Team. Every other export format stays free. Chat webhooks, share expiries and saved badges you already have keep working: only creating or changing them is refused.",
+        category: "breaking",
+      },
+      {
+        icon: Database,
+        label: "Scan History Has a Window per Plan",
+        desc: "Scan history is kept for 6 months on Free, 2 years on Pro, 3 years on Team and 7 years on Business, and you can still delete or unlist your own scans at any time. The window is enforced only from the plan-changes date, never before it, and never on an instance with billing turned off, so a self-hosted install keeps everything. Export first if you want older scans.",
+        category: "breaking",
+      },
+      {
+        icon: Globe,
+        label: "Verified Domains Have a Limit",
+        desc: "An account can now hold 3 verified domains on Free, 10 on Pro, 50 on Team and 200 on Business. Before 4.0 there was no cap. Domains you have already verified stay verified. The cap applies when you add another, and only from the plan-changes date.",
+        category: "added",
+      },
+      {
+        icon: Timer,
+        label: "How Often a Site Is Checked Is Part of the Plan",
+        desc: "The fastest schedule a plan can run is weekly on Free, daily on Pro, every 6 hours on Team and hourly on Business, and the Free plan watches 2 sites, Pro 10, Team 30 and Business 100. After the plan-changes date a schedule past your plan's count is skipped and you get one email about it, and a schedule faster than your plan allows is slowed to the fastest cadence it allows and keeps running instead of being deleted.",
+        category: "changed",
+      },
+      {
+        icon: Server,
+        label: "Self-Hosted Installs With Billing Off Are Unaffected",
+        desc: "With billing turned off nothing is gated and nothing is capped: every feature above stays on, no history is deleted, and no plan limit applies. The retention windows and the plan-changes date are admin settings, so an operator who does turn billing on can change any of these numbers.",
+        category: "selfhost",
       },
       {
         icon: Database,
@@ -323,7 +371,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Tag,
         label: "Plan Names in the Account Menu",
-        desc: "The account menu showed the plan's internal id, such as elite_supporter, under your email. It now shows the plan's name, such as Elite Supporter, and so does the referral detail in the admin panel.",
+        desc: "The account menu showed the plan's internal id under your email. It now shows the plan's name, and so does the referral detail in the admin panel.",
         category: "fixed",
       },
       {

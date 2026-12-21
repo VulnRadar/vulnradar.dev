@@ -497,7 +497,7 @@ Route: /signup
 Access: public, no account needed
 Page title: Create a Free Scanner Account, No Card
 
-Create a free VulnRadar account. 25 scans a day, full API access, and scan history kept for as long as your account is open. No card required.
+Create a free VulnRadar account. 20 scans a day, full API access, and scan history kept for as long as your account is open. No card required.
 
 ### Accept a Staff Invite
 Route: /staff-invite/[token]

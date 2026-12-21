@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { PLANS } from "@/lib/billing/catalog";
 import { limitLabel } from "@/lib/ui/plan-labels";
-import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
+import {
+  FREQUENCIES,
+  fastestAllowedFrequency,
+} from "@/lib/scanner/schedule-timing";
 import {
   CONFIG_SCHEDULE_WORKER_BATCH_CONCURRENCY,
   CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
@@ -31,11 +34,13 @@ const SCHEDULE_CAPS = PLANS.map(
   (plan) => `${limitLabel(plan.limits.scheduledScans)} on ${plan.name}`,
 ).join(", ");
 
-/** The plan a cadence first appears on, or the sentence for the ones with no gate. */
+/** The cheapest plan whose fastest allowed cadence is at least this fast. */
 function minPlanName(frequency: keyof typeof FREQUENCIES): string {
-  const needed = FREQUENCIES[frequency].minPlan;
-  if (!needed) return "Any plan that can schedule";
-  return PLANS.find((plan) => plan.id === needed)?.name ?? needed;
+  const hours = FREQUENCIES[frequency].hours;
+  const plan = PLANS.find(
+    (candidate) => candidate.limits.scheduleMinIntervalHours <= hours,
+  );
+  return plan?.name ?? "No plan";
 }
 
 const FREQUENCY_NOTES: Record<keyof typeof FREQUENCIES, string> = {
@@ -112,8 +117,10 @@ export default function ScheduledScansDocsPage() {
 
       <DocsSection id="frequencies" title="Frequencies and plan limits">
         <p>
-          Five cadences. The two sub-daily ones are gated by plan, because an
-          hourly schedule is up to 24 times the scan volume of a daily one.
+          Five cadences, and each plan has a fastest one: weekly on Free, daily
+          on Pro, every 6 hours on Team, hourly on Business. Faster cadences are
+          gated by plan because an hourly schedule is up to 24 times the scan
+          volume of a daily one. Every plan can also run the slower ones.
         </p>
         <DocsTable
           caption="Schedule frequency and the minimum plan it needs"
@@ -155,10 +162,16 @@ export default function ScheduledScansDocsPage() {
         >
           <p>
             The frequency gate is re-checked at run time, not just at creation.
-            If your plan drops below what a sub-daily schedule needs, that run
-            is deferred and the schedule moves to its normal cadence instead of
-            being deleted or disabled. Re-upgrade and the next occurrence simply
-            runs again.
+            If your plan drops below what a schedule&apos;s cadence needs, the
+            schedule is rewritten to the fastest cadence your plan allows and
+            keeps running, instead of being deleted or disabled. A schedule past
+            your plan&apos;s count is skipped and its owner is emailed once.
+            Until the plan-changes date on{" "}
+            <Link href="/docs/billing#plan-changes" className={LINK}>
+              Plans and Billing
+            </Link>
+            , every account keeps the higher of its old and new schedule limits.
+            Re-upgrade and you can set the faster cadence again.
           </p>
         </DocsSubSection>
       </DocsSection>
@@ -304,9 +317,12 @@ export default function ScheduledScansDocsPage() {
             },
             {
               limit: "Cadences",
-              value: "Hourly and every 6 hours need a higher plan",
+              value: PLANS.map(
+                (plan) =>
+                  `${FREQUENCIES[fastestAllowedFrequency(plan.limits.scheduleMinIntervalHours)].label.toLowerCase()} on ${plan.name}`,
+              ).join(", "),
               happens:
-                "The lock and an Upgrade link show in the add form. A run on a plan that dropped below it is deferred, not deleted.",
+                "The lock and an Upgrade link show in the add form. A schedule on a plan that dropped below its cadence is slowed down, not deleted.",
             },
             {
               limit: "Daily scans",
@@ -326,8 +342,7 @@ export default function ScheduledScansDocsPage() {
             When <InlineCode>BILLING_ENABLED</InlineCode> is false, every plan
             gate here is lifted: no count cap and every cadence unlocked, the
             same way each other plan-gated feature behaves on a self-hosted
-            deployment. Staff accounts are treated as Pro Supporter, not
-            unlimited.
+            deployment. Staff accounts are treated as Pro, not unlimited.
           </p>
         </DocsCallout>
       </DocsSection>

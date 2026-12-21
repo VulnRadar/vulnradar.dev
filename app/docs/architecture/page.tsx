@@ -566,11 +566,16 @@ export default function ArchitecturePage() {
             <li>
               Plans are defined once in{" "}
               <InlineCode>lib/billing/catalog.ts</InlineCode>:{" "}
-              <InlineCode>free</InlineCode>,{" "}
-              <InlineCode>core_supporter</InlineCode>,{" "}
-              <InlineCode>pro_supporter</InlineCode>,{" "}
-              <InlineCode>elite_supporter</InlineCode>. Each paid plan
-              auto-generates monthly + yearly variants (yearly is 20% off).
+              <InlineCode>free</InlineCode>, <InlineCode>pro</InlineCode>,{" "}
+              <InlineCode>team</InlineCode>, <InlineCode>business</InlineCode>.
+              Each paid plan auto-generates monthly + yearly variants (yearly is
+              20% off). The pre-4.0 ids <InlineCode>core_supporter</InlineCode>,{" "}
+              <InlineCode>pro_supporter</InlineCode> and{" "}
+              <InlineCode>elite_supporter</InlineCode> are rewritten to{" "}
+              <InlineCode>pro</InlineCode>, <InlineCode>pro</InlineCode> and{" "}
+              <InlineCode>team</InlineCode> by a boot migration, and any Stripe
+              price that still carries one goes through{" "}
+              <InlineCode>normalizePlanId</InlineCode>.
             </li>
             <li>
               Stripe products are created by{" "}

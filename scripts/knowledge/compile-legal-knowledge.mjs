@@ -137,7 +137,7 @@ function usd(cents) {
 
 /**
  * The referral page's money bindings, which the page computes from the plan
- * catalog and the referral defaults: "Core $2.50, Pro $5, Elite $10" at a
+ * catalog and the referral defaults: "Pro $4.50, Team $14.50, Business $39.50" at a
  * percent of each paid plan's monthly price, and the lifetime cap in dollars.
  */
 function readReferralAmounts() {
@@ -146,9 +146,9 @@ function readReferralAmounts() {
     return {};
   const plans = [
     ...readFileSync(catalogPath, "utf8").matchAll(
-      /name:\s*"([^"]+) Supporter",[\s\S]*?priceInCents:\s*(\d+),/g,
+      /name:\s*"([^"]+)",\s*description:[\s\S]*?priceInCents:\s*(\d+),/g,
     ),
-  ];
+  ].filter(([, , cents]) => Number(cents) > 0);
   const at = (percent) =>
     plans
       .map(

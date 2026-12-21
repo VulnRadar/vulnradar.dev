@@ -18,9 +18,9 @@ import {
 } from "@/lib/config/constants";
 import {
   CONFIG_BILLING_FREE_CRAWL_PAGES,
-  CONFIG_BILLING_CORE_SUPPORTER_CRAWL_PAGES,
-  CONFIG_BILLING_PRO_SUPPORTER_CRAWL_PAGES,
-  CONFIG_BILLING_ELITE_SUPPORTER_CRAWL_PAGES,
+  CONFIG_BILLING_PRO_CRAWL_PAGES,
+  CONFIG_BILLING_TEAM_CRAWL_PAGES,
+  CONFIG_BILLING_BUSINESS_CRAWL_PAGES,
   CONFIG_SCAN_TIMEOUT_SECONDS,
   CONFIG_CRAWL_SCAN_TIMEOUT_SECONDS,
 } from "@/lib/config/config-values";
@@ -156,7 +156,7 @@ $ echo $?
             },
             {
               flag: "--crawl",
-              desc: `Crawl and scan multiple pages instead of a single URL. The cap depends on your plan (Free ${CONFIG_BILLING_FREE_CRAWL_PAGES}, Core ${CONFIG_BILLING_CORE_SUPPORTER_CRAWL_PAGES}, Pro ${CONFIG_BILLING_PRO_SUPPORTER_CRAWL_PAGES}, Elite ${CONFIG_BILLING_ELITE_SUPPORTER_CRAWL_PAGES}).`,
+              desc: `Crawl and scan multiple pages instead of a single URL. The cap depends on your plan (Free ${CONFIG_BILLING_FREE_CRAWL_PAGES}, Pro ${CONFIG_BILLING_PRO_CRAWL_PAGES}, Team ${CONFIG_BILLING_TEAM_CRAWL_PAGES}, Business ${CONFIG_BILLING_BUSINESS_CRAWL_PAGES}).`,
               def: "off",
             },
             {

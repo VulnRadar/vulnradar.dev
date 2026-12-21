@@ -70,9 +70,7 @@ describe("/docs/scanning", () => {
 
   it("sends readers to billing for plan numbers instead of restating them", () => {
     expect(flat).toContain('href="/docs/billing#plans"');
-    expect(page).not.toMatch(
-      /\b(Free|Core Supporter|Pro Supporter|Elite Supporter)\b/,
-    );
+    expect(page).not.toMatch(/\b(Free|Pro|Team|Business)\b/);
   });
 
   it("has no em dash, en dash or middle dot in the copy", () => {

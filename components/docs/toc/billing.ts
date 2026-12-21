@@ -4,6 +4,7 @@ import type { TocItem } from "../docs-types";
 export const toc: TocItem[] = [
   { id: "overview", label: "Overview" },
   { id: "plans", label: "What each plan includes" },
+  { id: "plan-changes", label: "The 4.0 plan changes" },
   { id: "upgrading", label: "Upgrading and downgrading" },
   { id: "free-trial", label: "Free trial" },
   { id: "credits", label: "Credits" },

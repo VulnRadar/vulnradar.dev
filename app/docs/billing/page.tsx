@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pluralize } from "@/lib/ui/plural";
 
 import { APP_NAME, BILLING_ENABLED } from "@/lib/config/constants";
 import { PLANS, PRODUCTS } from "@/lib/billing/catalog";
@@ -11,6 +12,7 @@ import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
 import { BROWSERBASE_CREDIT_TIERS } from "@/lib/billing/browserbase-credit-catalog";
 import {
   CONFIG_AI_USAGE_WINDOW_HOURS,
+  CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
   CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 import { DocsTocSpy } from "../docs-toc-spy";
@@ -49,12 +51,44 @@ function priceLabel(cents: number): string {
   })}`;
 }
 
+const FREQUENCY_WORDS: Record<number, string> = {
+  168: "weekly",
+  24: "daily",
+  6: "every 6 hours",
+  1: "hourly",
+};
+
+function retentionLabel(days: number): string {
+  if (days % 365 === 0) return pluralize(days / 365, "year");
+  return pluralize(Math.round(days / 30.4), "month");
+}
+
 const LIMIT_ROWS: DocsLimitsRow[] = [
   { limit: "dailyScans", label: "Scans per day" },
   { limit: "concurrentScans", label: "Scans running at once" },
   { limit: "bulkScanUrls", label: "URLs per bulk scan" },
   { limit: "crawlPages", label: "Pages one crawl may scan" },
-  { limit: "scheduledScans", label: "Scheduled scans" },
+  {
+    limit: "scheduledScans",
+    label: "Monitored sites (scheduled scans)",
+    cells: Object.fromEntries(
+      PLANS.map((plan) => [
+        plan.id,
+        `${plan.limits.scheduledScans}, ${FREQUENCY_WORDS[plan.limits.scheduleMinIntervalHours] ?? `every ${plan.limits.scheduleMinIntervalHours} hours`}`,
+      ]),
+    ),
+  },
+  { limit: "verifiedDomains", label: "Verified domains" },
+  {
+    limit: "historyRetentionDays",
+    label: "Scan history kept",
+    cells: Object.fromEntries(
+      PLANS.map((plan) => [
+        plan.id,
+        retentionLabel(plan.limits.historyRetentionDays),
+      ]),
+    ),
+  },
   { limit: "apiKeys", label: "API keys" },
   { limit: "apiRequestsPerDay", label: "API requests per day" },
   { limit: "webhooks", label: "Webhooks" },
@@ -97,9 +131,11 @@ export default function BillingDocsPage() {
         <p className="text-sm leading-relaxed text-muted-foreground">
           The detection engine is identical on every plan, down to the check
           IDs. Paying does not unlock checks or a better scanner; it raises
-          volume limits and unlocks the collaboration and automation features in
-          the table below. That is deliberate, and it is why the free tier is
-          worth using on its own.
+          volume limits and unlocks a short list of features: chat alerts, share
+          and badge options, GitHub issues, teams and compliance-mapped reports.
+          Every export, diffing, the CLI, the GitHub Action, the basic badge and
+          email alerts stay free. That is deliberate, and it is why the free
+          tier is worth using on its own.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Two things are billed separately from your plan. Your{" "}
@@ -112,14 +148,17 @@ export default function BillingDocsPage() {
         </p>
         <DocsCallout
           variant="info"
-          title="Nothing is deleted when you downgrade"
+          title="Dropping a plan does not delete your keys, webhooks or schedules"
         >
           <p>
-            Scan history retention is unlimited on every plan, including free.
-            Dropping to a lower plan does not delete scans, keys, webhooks, or
-            schedules you already have: it stops you creating new ones past the
-            lower plan&rsquo;s limit. The over-limit check runs at creation
-            time, not as a sweep over what exists.
+            Moving to a lower plan stops you creating new keys, webhooks or
+            schedules past the lower plan&rsquo;s limit. The over-limit check
+            runs at creation time, not as a sweep over what exists. Scan history
+            is the one thing with a time limit, covered under{" "}
+            <a href="#plan-changes" className={LINK}>
+              The 4.0 plan changes
+            </a>
+            .
           </p>
         </DocsCallout>
       </DocsSection>
@@ -155,13 +194,11 @@ export default function BillingDocsPage() {
         />
 
         <p className="text-sm leading-relaxed text-muted-foreground">
-          &ldquo;Unlimited&rdquo; in that table is the{" "}
-          <InlineCode>-1</InlineCode> sentinel the code uses, and &ldquo;Not
+          Nothing in that table is unlimited, on any plan. &ldquo;Not
           included&rdquo; is <InlineCode>0</InlineCode>. The AI, repo-review and
-          live-browser rows are deliberately finite on every plan, including the
-          top one: those three run on metered third-party capacity rather than
-          our own compute, so no tier is an unbounded budget. Bringing your own
-          AI key bypasses the two token caps entirely instead of raising them,
+          live-browser rows run on metered third-party capacity rather than our
+          own compute, so no tier is an unbounded budget. Bringing your own AI
+          key bypasses the two token caps entirely instead of raising them,
           which is covered on the{" "}
           <Link
             href="/docs/ai"
@@ -212,6 +249,73 @@ export default function BillingDocsPage() {
             page.
           </p>
         </DocsCallout>
+      </DocsSection>
+
+      <DocsSection id="plan-changes" title="The 4.0 plan changes">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Before 4.0 the plans were Free, Core Supporter ($5), Pro Supporter
+          ($10) and Elite Supporter ($20). They are now Free, Pro, Team and
+          Business, and several limits that used to be unlimited have a number.
+          An account on a pre-4.0 plan moves like this:
+        </p>
+        <DocsTable
+          caption="Where each pre-4.0 plan went"
+          columns={[
+            { key: "old", header: "Before 4.0" },
+            { key: "now", header: "Now" },
+          ]}
+          data={[
+            { old: "Core Supporter", now: "Pro" },
+            { old: "Pro Supporter", now: "Pro" },
+            { old: "Elite Supporter", now: "Team" },
+          ]}
+        />
+        <DocsCallout
+          variant="info"
+          title={`Nothing changes until ${CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE}`}
+        >
+          <p>
+            Until that date every account keeps the higher of its old and new
+            limits, every feature that moves behind a plan stays on for
+            everyone, and no scan history is deleted or hidden. The date is
+            about 60 days after release, and signed-in users see a notice with
+            it and a link to their data export under{" "}
+            <DocsUiPath to="profile.data" />. On a self-hosted instance with
+            billing off, none of this ever applies.
+          </p>
+        </DocsCallout>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          From that date these move behind a plan. Existing things keep working;
+          only creating or switching to them is refused.
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Pro and up:</strong> Slack,
+            Discord and Microsoft Teams webhooks, the{" "}
+            <InlineCode>scan.regressed</InlineCode> webhook event (the
+            regression email stays free), a custom share-link expiry, saving
+            custom badge options, and opening GitHub issues from findings.
+          </li>
+          <li>
+            <strong className="text-foreground">Team and up:</strong> the
+            compliance-mapped report export. Every other export format stays
+            free.
+          </li>
+          <li>
+            <strong className="text-foreground">Lower than before:</strong> Free
+            scans per day (25 to 20), monitored sites (3 daily to 2 weekly) and
+            live-browser minutes (30 to 10); Pro Supporter loses its team and 3
+            seats; Elite Supporter&rsquo;s unlimited API keys, webhooks and
+            scheduled scans become 25, 25 and 30; and every plan gets a
+            verified-domain cap.
+          </li>
+          <li>
+            <strong className="text-foreground">Scan history</strong> is kept
+            for the window in the table above, and older scans are only removed
+            from the effective date on. Export before then if you want to keep
+            them.
+          </li>
+        </ul>
       </DocsSection>
 
       <DocsSection id="upgrading" title="Upgrading and downgrading">

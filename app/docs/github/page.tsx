@@ -18,10 +18,10 @@ import { InternalOnlyNote } from "../internal-only-note";
 import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
 import {
   CONFIG_AI_USAGE_WINDOW_HOURS,
-  CONFIG_BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_BUSINESS_GITHUB_REVIEW_TOKENS_PER_WINDOW,
   CONFIG_BILLING_FREE_GITHUB_REVIEW_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_PRO_GITHUB_REVIEW_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_TEAM_GITHUB_REVIEW_TOKENS_PER_WINDOW,
   CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
   CONFIG_GITHUB_REVIEW_MAX_FILES,
   CONFIG_GITHUB_REVIEW_MAX_FILE_BYTES,
@@ -389,21 +389,22 @@ export default function GithubScanningPage() {
               notes: `No standing budget, but one trial review every ${CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS} hours so you can see the feature.`,
             },
             {
-              plan: "Core Supporter",
+              plan: "Pro",
               budget:
-                CONFIG_BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
-              notes: "Enough for a few small-to-medium repos per window.",
+                CONFIG_BILLING_PRO_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
+              notes:
+                "Enough for a few small-to-medium repos per window. Staff callers resolve to this cap.",
             },
             {
-              plan: "Pro Supporter",
+              plan: "Team",
               budget:
-                CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
-              notes: "Staff callers resolve to this cap.",
+                CONFIG_BILLING_TEAM_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
+              notes: "Room for large repos, or several in one window.",
             },
             {
-              plan: "Elite Supporter",
+              plan: "Business",
               budget:
-                CONFIG_BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
+                CONFIG_BILLING_BUSINESS_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
               notes:
                 "Never unlimited: AI runs on subsidized provider capacity.",
             },
@@ -489,6 +490,14 @@ export default function GithubScanningPage() {
             Fixing and tracking findings
           </Link>
           .
+        </p>
+        <p>
+          Filing an issue is a Pro feature. It stays on for every plan until the
+          plan-changes date on{" "}
+          <Link href="/docs/billing#plan-changes" className={LINK}>
+            Plans and Billing
+          </Link>
+          , and is never gated on a self-hosted instance with billing off.
         </p>
         <DocsSubSection title="What the issue contains">
           <ul>
