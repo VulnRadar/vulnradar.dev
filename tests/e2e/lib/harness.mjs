@@ -96,6 +96,15 @@ export async function openPage(
     }
     window.__vrCsp = [];
     document.addEventListener("securitypolicyviolation", (e) => {
+      // The Trusted Types policy is report-only on purpose (middleware.ts):
+      // the framework's own chunk loader assigns script URLs and trips it on
+      // every page, and nothing is blocked. Every other violation counts,
+      // enforced or not.
+      if (
+        e.disposition === "report" &&
+        e.violatedDirective.startsWith("require-trusted-types-for")
+      )
+        return;
       window.__vrCsp.push(
         `${e.violatedDirective} blocked ${e.blockedURI || "inline"}`,
       );
@@ -202,6 +211,12 @@ async function runStep(page, step) {
       .filter({ visible: true })
       .first()
       .fill(fillTemplate(step.value));
+  } else if (step.select) {
+    await page
+      .locator(step.select)
+      .filter({ visible: true })
+      .first()
+      .selectOption(step.value);
   } else if (step.click) {
     await page.locator(step.click).filter({ visible: true }).first().click();
   } else if (step.press) {
@@ -217,7 +232,7 @@ function fixture(body) {
   return m ? seedState().fixtures[m[1]] : body;
 }
 
-/** Routes the state's API calls the way its list says: held back, failed, or answered. */
+/** Routes the state's API calls the way its list says: held back, failed, answered, or patched. */
 export async function applyIntercepts(page, intercepts = []) {
   for (const i of intercepts) {
     await page.route(i.url, async (route) => {
@@ -225,6 +240,14 @@ export async function applyIntercepts(page, intercepts = []) {
         return route.fallback();
       if (i.delayMs)
         await new Promise((resolve) => setTimeout(resolve, i.delayMs));
+      if (i.patch) {
+        // The real answer with these top-level fields replaced: for state the
+        // seed cannot hold, such as a Stripe subscription CI has no keys for.
+        const real = await route.fetch().catch(ignoreClosed);
+        if (!real) return;
+        const json = { ...(await real.json()), ...i.patch };
+        return route.fulfill({ response: real, json }).catch(ignoreClosed);
+      }
       const answer = i.abort
         ? route.abort("internetdisconnected")
         : i.status || i.body !== undefined
