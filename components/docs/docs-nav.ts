@@ -27,6 +27,7 @@ import { toc as rateLimitsToc } from "./toc/rate-limits";
 import { toc as reportsToc } from "./toc/reports";
 import { toc as resultsToc } from "./toc/results";
 import { toc as scanningToc } from "./toc/scanning";
+import { toc as scanningBlockingToc } from "./toc/scanning-blocking";
 import { toc as scheduledScansToc } from "./toc/scheduled-scans";
 import { toc as sdkToc } from "./toc/sdk";
 import { toc as selfHostingToc } from "./toc/self-hosting";
@@ -126,6 +127,15 @@ export const DOCS_NAV: NavSection[] = [
         toc: scheduledScansToc,
         label: "Scheduled Scans",
         summary: "Recurring scans on a schedule, with regression alerts",
+      },
+      {
+        href: "/docs/scanning/blocking",
+        template: "guide",
+        source: "app/docs/scanning/blocking/page.tsx",
+        toc: scanningBlockingToc,
+        label: "Blocking VulnRadar",
+        summary:
+          "The User-Agent, robots.txt, firewall rules and the hosted block",
       },
       {
         href: "/docs/alerts",

@@ -1,5 +1,9 @@
 import Link from "next/link";
 
+import {
+  BreadcrumbStructuredData,
+  TechArticleStructuredData,
+} from "@/components/seo/structured-data";
 import { APP_NAME } from "@/lib/config/constants";
 import { apiPath } from "@/lib/api/api-path";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
@@ -44,6 +48,18 @@ const SCAN_MODES = [
 export default function ScanningDocsPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
+      <BreadcrumbStructuredData
+        items={[
+          { name: "Home", path: "/" },
+          { name: "Docs", path: "/docs" },
+          { name: "Scanning a Site", path: "/docs/scanning" },
+        ]}
+      />
+      <TechArticleStructuredData
+        title="Scanning a Site"
+        description="Quick, Deep and Bulk scans, what each result panel shows and where its data comes from, scanning behind a login, and importing targets from an API spec."
+        path="/docs/scanning"
+      />
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -409,6 +425,13 @@ export default function ScanningDocsPage() {
           directly is always scanned, robots.txt or not: the rule shapes what
           the crawler wanders into, not what you deliberately point it at.
         </p>
+        <p>
+          To refuse requests outright instead, see{" "}
+          <Link href="/docs/scanning/blocking" className={LINK}>
+            Blocking {APP_NAME}
+          </Link>
+          : the exact User-Agent, firewall rules and the hosted block.
+        </p>
       </DocsSection>
 
       <DocsSection
@@ -457,7 +480,12 @@ export default function ScanningDocsPage() {
             <li>
               A User-Agent proves nothing, because anyone can send one. The
               hosted service does not publish its scan addresses, so there is no
-              allowlist to build; filter your logs on the token instead.
+              allowlist to build; filter your logs on the token instead, or use
+              the rules on{" "}
+              <Link href="/docs/scanning/blocking" className={LINK}>
+                Blocking {APP_NAME}
+              </Link>
+              .
             </li>
           </ul>
         </DocsSubSection>

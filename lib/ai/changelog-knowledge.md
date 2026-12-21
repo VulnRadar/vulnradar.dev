@@ -26,6 +26,8 @@ admin, cli, extension, accessibility, selfhost.
 The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.
 
 ### Changes
+- [ShieldCheck] **[ADDED]** **A Docs Page for Sites That Want VulnRadar Out**
+  Blocking VulnRadar is a new page under Scanning for website owners. It shows the exact User-Agent the scanner sends, a robots.txt group that keeps the crawler out of your pages, ready-to-paste rules for Cloudflare, nginx and Apache, and how to get a domain blocked on vulnradar.dev. It also says plainly what blocking cannot stop, since anyone can run their own copy of an open-source scanner, and which features only run against a domain the account has proved it owns.
 - [Bot] **[IMPROVED]** **Vera's Chat Bubble on Phones**
   Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.
 - [Bot] **[FIXED]** **Vera's Replies Keep Their Spaces**
@@ -4989,6 +4991,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2164
+- **Total changes documented:** 2165
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
