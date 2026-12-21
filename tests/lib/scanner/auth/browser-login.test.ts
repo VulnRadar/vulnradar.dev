@@ -621,6 +621,16 @@ describe("establishScanSession (form): runs verifySession after a successful bro
         makeFakeCdp({ rendered: { title: "Sign in", html: LOGIN_FORM_HTML } }),
       ),
     }));
+    // A form login runs only inside a server proof, which has its own suite
+    // (tests/lib/domains/proven-target-pin.test.ts). Taken as given here.
+    const proofs: unknown[] = [];
+    vi.doMock("@/lib/domains/target-proof", () => ({
+      onProvenTarget: (proof: unknown, _url: string, fn: () => unknown) => {
+        proofs.push(proof);
+        return fn();
+      },
+    }));
+    const proof = { host: new URL(ORIGIN).hostname, ip: "93.184.216.34" };
 
     const fetchMock = vi.mocked(fetch);
     // 1. login POST
@@ -642,11 +652,14 @@ describe("establishScanSession (form): runs verifySession after a successful bro
       AUTH,
       `${ORIGIN}/dashboard`,
       USER_ID,
+      proof as never,
     );
     expect(result.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(proofs).toEqual([proof]);
 
     vi.doUnmock("@/lib/browserbase/client");
+    vi.doUnmock("@/lib/domains/target-proof");
     vi.resetModules();
   });
 });

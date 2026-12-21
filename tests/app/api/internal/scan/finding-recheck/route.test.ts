@@ -70,6 +70,32 @@ vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockOwns(...args),
 }));
 
+// The server proof (lib/domains/target-proof.ts, its own suite). It starts
+// from zone ownership, as the real one does, and then proves the server; a
+// test that needs the server itself to refuse says so.
+const mockProveUrlTarget = vi.fn();
+const PROOF = Object.freeze({
+  host: "example.com",
+  ip: "93.184.216.34",
+  domainId: 1,
+  domain: "example.com",
+});
+function proofFollowsOwnership() {
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockImplementation(async (url: string, userId: number) =>
+    (await mockOwns(url, userId))
+      ? { ok: true, target: PROOF }
+      : {
+          ok: false,
+          code: "DOMAIN_NOT_VERIFIED",
+          reason: "No verified domain covers this host.",
+        },
+  );
+}
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+
 const mockRunSync = vi.fn();
 vi.mock("@/lib/scanner/engine", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/scanner/engine")>()),
@@ -147,6 +173,7 @@ beforeEach(() => {
   mockValidate.mockResolvedValue({ safe: true });
   mockOwns.mockReset();
   mockOwns.mockResolvedValue(false);
+  proofFollowsOwnership();
   mockSafeFetch.mockReset();
   mockSafeFetch.mockImplementation(
     async () =>
@@ -294,6 +321,26 @@ describe("POST /api/internal/scan/finding-recheck", () => {
     expect((await post()).status).toBe(429);
     mockOwns.mockResolvedValue(true);
     expect((await post()).status).toBe(200);
+  });
+
+  it("refuses an active-probe re-check with 403 when the server does not prove itself", async () => {
+    // The zone is verified; the server the name points at did not serve the
+    // token, so no probe is sent to it.
+    const probeFinding = "reflected-input-xss--abc123";
+    mockResolveScanRow.mockResolvedValue(
+      scanRow({ findings: [{ id: probeFinding }] }),
+    );
+    mockOwns.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue({
+      ok: false,
+      code: "DOMAIN_NOT_VERIFIED",
+      reason: "Prove the server at 151.101.65.10 is yours.",
+    });
+
+    const res = await post({ scanId: 501, findingId: probeFinding });
+
+    expect(res.status).toBe(403);
+    expect(mockSafeFetch).not.toHaveBeenCalled();
   });
 
   it("changes nothing when the page could not be fetched", async () => {

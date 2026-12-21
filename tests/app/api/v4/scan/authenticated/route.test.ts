@@ -115,6 +115,32 @@ vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockIsUrlOwnedByUser(...args),
 }));
 
+// The server proof (lib/domains/target-proof.ts, its own suite). It starts
+// from zone ownership, as the real one does, and then proves the server; a
+// test that needs the server itself to refuse says so.
+const mockProveUrlTarget = vi.fn();
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+const PROOF = Object.freeze({
+  host: "example.com",
+  ip: "93.184.216.34",
+  domainId: 1,
+  domain: "example.com",
+});
+function proofFollowsOwnership() {
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockImplementation(async (url: string, userId: number) =>
+    (await mockIsUrlOwnedByUser(url, userId))
+      ? { ok: true, target: PROOF }
+      : {
+          ok: false,
+          code: "DOMAIN_NOT_VERIFIED",
+          reason: "No verified domain covers this host.",
+        },
+  );
+}
+
 // The per-target bucket every scan path counts against. Allowed by default;
 // the cases below drive the refusal.
 const mockCheckTargetScanLimit = vi.fn();
@@ -254,6 +280,7 @@ beforeEach(() => {
   mockLogAction.mockClear();
   mockIsUrlOwnedByUser.mockReset();
   mockIsUrlOwnedByUser.mockResolvedValue(true);
+  proofFollowsOwnership();
   mockCheckTargetScanLimit.mockReset();
   mockCheckTargetScanLimit.mockResolvedValue({
     allowed: true,
@@ -354,13 +381,35 @@ describe("POST /api/v3/scan/authenticated - per-target limit", () => {
     });
     mockQuery.mockResolvedValueOnce({ rows: [{ id: 960 }] });
 
-    // A form login needs ownership for its own reason, so both checks want
-    // the answer and it is asked for once.
+    // A form login needs the server proof for its own reason, so both checks
+    // want the answer and it is asked for once.
     const res = await POST(postRequest(FORM_AUTH_BODY));
 
     expect(res.status).toBe(200);
-    expect(mockIsUrlOwnedByUser).toHaveBeenCalledTimes(1);
-    expect(mockEstablishScanSession).toHaveBeenCalled();
+    expect(mockProveUrlTarget).toHaveBeenCalledTimes(1);
+    // The login is handed the proof, so the credentials go to the address
+    // that served it.
+    expect(mockEstablishScanSession).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(String),
+      expect.any(Number),
+      PROOF,
+    );
+  });
+
+  it("refuses a form login with 403 when the zone is verified but the server does not prove itself", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue({
+      ok: false,
+      code: "DOMAIN_NOT_VERIFIED",
+      reason: "Prove the server at 151.101.65.10 is yours.",
+    });
+
+    const res = await POST(postRequest(FORM_AUTH_BODY));
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).statusCode).toBe("DOMAIN_NOT_VERIFIED");
+    expect(mockEstablishScanSession).not.toHaveBeenCalled();
   });
 
   it("does not ask about ownership when the target is under its limit and nothing else needs it", async () => {

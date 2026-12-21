@@ -85,6 +85,32 @@ vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockIsUrlOwnedByUser(...args),
 }));
 
+// The server proof (lib/domains/target-proof.ts, its own suite). It starts
+// from zone ownership, as the real one does, and then proves the server; a
+// test that needs the server itself to refuse says so.
+const mockProveUrlTarget = vi.fn();
+const PROOF = Object.freeze({
+  host: "example.com",
+  ip: "93.184.216.34",
+  domainId: 1,
+  domain: "example.com",
+});
+function proofFollowsOwnership() {
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockImplementation(async (url: string, userId: number) =>
+    (await mockIsUrlOwnedByUser(url, userId))
+      ? { ok: true, target: PROOF }
+      : {
+          ok: false,
+          code: "DOMAIN_NOT_VERIFIED",
+          reason: "No verified domain covers this host.",
+        },
+  );
+}
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+
 const mockCheckConcurrentScanLimit = vi.fn();
 // reserveConcurrentScanSlot now performs the scan_history INSERT inside a
 // locked transaction. The real helper uses pool.connect(); here we run the
@@ -216,6 +242,7 @@ beforeEach(() => {
   mockValidateApiKey.mockReset();
   mockIsUrlOwnedByUser.mockReset();
   mockIsUrlOwnedByUser.mockResolvedValue(true);
+  proofFollowsOwnership();
   mockCheckConcurrentScanLimit.mockReset();
   mockCheckConcurrentScanLimit.mockResolvedValue({
     allowed: true,
@@ -607,6 +634,28 @@ describe("active-probes domain ownership gate", () => {
     );
     expect(res.status).toBe(200);
     expect(mockExecuteCrawlScan).toHaveBeenCalledTimes(1);
+    // Every page's probes connect to the address that served the proof.
+    expect(mockExecuteCrawlScan).toHaveBeenCalledWith(
+      expect.objectContaining({ provenTarget: PROOF }),
+    );
+  });
+
+  it("refuses with 403 when the zone is verified but the server does not prove itself", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue({
+      ok: false,
+      code: "DOMAIN_NOT_VERIFIED",
+      reason: "Prove the server at 151.101.65.10 is yours.",
+    });
+    const res = await POST(
+      postRequest({
+        url: "https://example.com",
+        scanners: ["active-probes:sqli"],
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).statusCode).toBe("DOMAIN_NOT_VERIFIED");
+    expect(mockExecuteCrawlScan).not.toHaveBeenCalled();
   });
 });
 

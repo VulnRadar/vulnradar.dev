@@ -35,12 +35,16 @@
 
 import { lookup, resolveCname } from "node:dns/promises";
 import { isIP } from "node:net";
-import { findVerifiedDomainForHost } from "./scope";
+import { findVerifiedDomainForHost, isUrlOwnedByUser } from "./scope";
 import { firstHopOutsideZone } from "./covering";
 import { verificationRecordValue } from "./verification";
 import pool from "@/lib/database/db";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
-import { isPrivateIP, pinToResolvedIp } from "@/lib/scanner/safe-fetch";
+import {
+  isPrivateIP,
+  pinToResolvedIp,
+  runPinnedToAddress,
+} from "@/lib/scanner/safe-fetch";
 import { readBoundedBody } from "@/lib/scanner/read-bounded-body";
 import { SCANNER_UA } from "@/lib/scanner/user-agent";
 
@@ -256,4 +260,51 @@ export async function proveTargetControl(
   });
   issued.add(target);
   return { ok: true, target };
+}
+
+/**
+ * The proof for a scan URL, with the verified-domain check first:
+ * isUrlOwnedByUser also honours FEATURE_DOMAIN_VERIFICATION, which
+ * proveTargetControl alone does not read. This is what the routes ask before
+ * active probes or a form login, and what the per-target limit's owner
+ * exemption asks, so a zone owner who pointed a name at someone else's server
+ * gets neither the probes nor a way past the limit.
+ */
+export async function proveUrlTarget(
+  url: string,
+  userId: number,
+): Promise<TargetProofResult> {
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return refuse("The target is not a valid URL.");
+  }
+  if (!(await isUrlOwnedByUser(url, userId))) {
+    return refuse(
+      `No verified domain covers ${host}. Verify ownership of this domain (or its parent) on the Attack surface page (/attack-surface).`,
+    );
+  }
+  return proveTargetControl(host, userId);
+}
+
+/**
+ * Run `fn` with every request it makes confined to the proven server: the
+ * host `url` names, at the address that served the proof, with no further DNS
+ * lookup. Null when `proof` is not an issued proof for that host, so the
+ * caller does nothing rather than probing an address nobody proved.
+ */
+export function onProvenTarget<T>(
+  proof: unknown,
+  url: string,
+  fn: () => Promise<T>,
+): Promise<T> | null {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return null;
+  }
+  if (!isProvenTarget(proof) || proof.host !== host) return null;
+  return runPinnedToAddress(proof.host, proof.ip, fn);
 }

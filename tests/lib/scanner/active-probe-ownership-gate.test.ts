@@ -4,11 +4,11 @@ import { join } from "node:path";
 
 /**
  * Active probes and port scans send real attack-shaped traffic, so they may
- * only ever reach a domain the requester has proven they own. The engine does
- * not check that itself: buildBranches runs whatever probes the `scanners`
- * filter names, and executeScan port-scans whenever `portScan` is true. The
- * gate lives in each route that takes a scan request (requestsActiveProbing
- * plus isUrlOwnedByUser), and the route tests prove each of those.
+ * only ever reach a domain the requester has proven they own. The engine now
+ * refuses both without a server proof (buildBranches sends no probe without
+ * one, and scanPorts sweeps nothing), but the 403 a caller reads still comes
+ * from each route that takes a scan request (requestsActiveProbing plus
+ * isUrlOwnedByUser), and the route tests prove each of those.
  *
  * What nothing proved is that there are no OTHER ways in. A new entry point,
  * say a worker that replays a saved scan with its original scanner list,

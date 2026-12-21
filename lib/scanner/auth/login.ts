@@ -33,6 +33,7 @@ import { blockedForAuthenticatedRequest } from "./logout-guard";
 import { ScanSession } from "./scan-session";
 import { establishBrowserFormSession } from "./browser-login";
 import type { EphemeralAuthInput } from "./types";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 
 /** Text that only a signed-in page normally carries. */
 export const SIGNED_IN_MARKER =
@@ -53,11 +54,17 @@ export type EstablishSessionResult =
  * establishBrowserFormSession). It is required rather than optional so a new
  * caller cannot open an unmetered browser by forgetting to pass it, which is
  * exactly how this path ran unbilled and uncapped before.
+ *
+ * `provenTarget` is the server proof (lib/domains/target-proof.ts) a form
+ * login needs. The credentials are submitted to the address that served the
+ * proof and nowhere else; without a proof for this host the form branch sends
+ * nothing.
  */
 export async function establishScanSession(
   auth: EphemeralAuthInput,
   targetUrl: string,
   userId: number,
+  provenTarget?: ProvenTarget,
 ): Promise<EstablishSessionResult> {
   const origin = originOf(targetUrl);
   if (!origin) {
@@ -97,13 +104,25 @@ export async function establishScanSession(
     }
 
     case "form": {
-      const loginResult = await establishBrowserFormSession(
-        auth,
-        origin,
-        userId,
+      // Imported lazily: target-proof reaches the database, and the header
+      // and cookie methods never need it.
+      const { onProvenTarget } = await import("@/lib/domains/target-proof");
+      const login = async (): Promise<EstablishSessionResult> => {
+        const loginResult = await establishBrowserFormSession(
+          auth,
+          origin,
+          userId,
+        );
+        if (!loginResult.ok) return loginResult;
+        return finish(loginResult.session, targetUrl);
+      };
+      return (
+        (await onProvenTarget(provenTarget, targetUrl, login)) ?? {
+          ok: false,
+          reason:
+            "A form login needs the server to prove it is yours before credentials are sent to it.",
+        }
       );
-      if (!loginResult.ok) return loginResult;
-      return finish(loginResult.session, targetUrl);
     }
   }
 }

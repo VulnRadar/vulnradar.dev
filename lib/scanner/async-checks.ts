@@ -72,6 +72,7 @@ import {
   checkOpenRedirectProbe,
 } from "@/lib/scanner/active-probes";
 import { resolveSelectedActiveProbes } from "@/lib/scanner/active-probe-catalog";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
   checkNsProviderConcentration,
@@ -4772,6 +4773,7 @@ function buildBranches(
   categories?: string[] | null,
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
+  provenTarget?: ProvenTarget,
 ): AsyncBranch[] {
   const wantsHost = scope !== "page";
   const wantsPage = scope !== "host" && scope !== "network";
@@ -4966,31 +4968,46 @@ function buildBranches(
   // in scan-jobs.ts) — the form-submission probes check it between requests,
   // and every probe here threads it into its request so a cancelled scan
   // stops sending payloads to the target immediately.
+  //
+  // The probes only ever reach the server the caller proved is theirs
+  // (lib/domains/target-proof.ts), and only at the address that served the
+  // proof: onProvenTarget fixes every request inside it to that address.
+  // Without a proof for this host nothing is sent and the branch reports as
+  // not checked, so no entry point can run probes by forgetting the gate.
   const selectedProbes = new Set(resolveSelectedActiveProbes(categories));
   if (wantsPage && selectedProbes.size > 0) {
+    const runProbes = () => {
+      const tasks: Promise<Vulnerability[]>[] = [];
+      if (selectedProbes.has("xss")) tasks.push(checkActiveProbes(url, signal));
+      if (selectedProbes.has("sqli"))
+        tasks.push(checkSqlInjectionProbe(url, signal));
+      if (selectedProbes.has("ssti")) tasks.push(checkSstiProbe(url, signal));
+      if (selectedProbes.has("command-injection"))
+        tasks.push(checkCommandInjectionProbe(url, signal));
+      if (selectedProbes.has("open-redirect"))
+        tasks.push(checkOpenRedirectProbe(url, signal));
+      if (selectedProbes.has("graphql"))
+        tasks.push(checkGraphQLIntrospection(origin, url));
+      if (selectedProbes.has("cors")) tasks.push(checkActiveCORS(url, signal));
+      if (selectedProbes.has("http-methods"))
+        tasks.push(checkActiveHttpMethods(origin, signal));
+      if (selectedProbes.has("x-forwarded-host"))
+        tasks.push(checkXForwardedHostInjection(url, signal));
+      return Promise.allSettled(tasks).then((results) =>
+        results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+      );
+    };
     branches.push({
       label: "active-probes",
-      run: () => {
-        const tasks: Promise<Vulnerability[]>[] = [];
-        if (selectedProbes.has("xss"))
-          tasks.push(checkActiveProbes(url, signal));
-        if (selectedProbes.has("sqli"))
-          tasks.push(checkSqlInjectionProbe(url, signal));
-        if (selectedProbes.has("ssti")) tasks.push(checkSstiProbe(url, signal));
-        if (selectedProbes.has("command-injection"))
-          tasks.push(checkCommandInjectionProbe(url, signal));
-        if (selectedProbes.has("open-redirect"))
-          tasks.push(checkOpenRedirectProbe(url, signal));
-        if (selectedProbes.has("graphql"))
-          tasks.push(checkGraphQLIntrospection(origin, url));
-        if (selectedProbes.has("cors"))
-          tasks.push(checkActiveCORS(url, signal));
-        if (selectedProbes.has("http-methods"))
-          tasks.push(checkActiveHttpMethods(origin, signal));
-        if (selectedProbes.has("x-forwarded-host"))
-          tasks.push(checkXForwardedHostInjection(url, signal));
-        return Promise.allSettled(tasks).then((results) =>
-          results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+      // Imported lazily, as port-scan.ts does: target-proof reaches the
+      // database, and this module is loaded by callers that never probe.
+      run: async () => {
+        const { onProvenTarget } = await import("@/lib/domains/target-proof");
+        return (
+          (await onProvenTarget(provenTarget, url, runProbes)) ?? {
+            findings: [],
+            incomplete: true,
+          }
         );
       },
     });
@@ -5048,8 +5065,9 @@ export async function runAsyncChecksDetailed(
   onProgress?: ScanProgressHook,
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
+  provenTarget?: ProvenTarget,
 ): Promise<AsyncCheckResult> {
-  const branches = buildBranches(url, categories, signal, scope);
+  const branches = buildBranches(url, categories, signal, scope, provenTarget);
   if (branches.length === 0) return { findings: [], incomplete: [] };
 
   const results = await Promise.allSettled(

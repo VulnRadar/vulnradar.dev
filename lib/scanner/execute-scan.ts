@@ -17,6 +17,7 @@ import {
   runSyncChecksYielding,
 } from "./engine";
 import { startAsyncPhase } from "./async-phase";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { getPlannedAsyncBranches } from "./async-checks";
 import { classifyRedirect } from "./scan-target-classify";
 import { classifyTarget } from "./target-type";
@@ -274,6 +275,12 @@ export interface ExecuteScanParams {
    * profile instead of the classifier, whose answer is kept beside it.
    */
   targetType?: TargetType;
+  /**
+   * The server proof the route (or the scheduled worker, fresh for each run)
+   * obtained before asking for active probes. The probes connect to its
+   * address and nowhere else, and do not run at all without it.
+   */
+  provenTarget?: ProvenTarget;
 }
 
 /**
@@ -436,6 +443,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     portScan = false,
     source,
     targetType,
+    provenTarget,
   } = params;
 
   const startTime = Date.now();
@@ -869,6 +877,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       parentSignal: cancelSignal,
       checksTimeoutMs: asyncChecksTimeoutMs,
       branchTimeoutMs: asyncBranchTimeoutMs,
+      provenTarget,
     });
 
     // Run synchronous body/header checks and the parsed-page checks through
