@@ -99,6 +99,34 @@ describe("public check counts", () => {
     expect(hits).toEqual([]);
   });
 
+  it("are not typed into any language's messages, in any thousands format", () => {
+    const digits = String(EXACT_CHECK_COUNT);
+    const grouped = `${digits.slice(0, -3)}[.,\\s\\u00a0\\u202f]?${digits.slice(-3)}`;
+    const current = new RegExp(`(?<![\\d.,])${grouped}(?![\\d])`);
+    // A number of three or more digits beside the word for "check" in the
+    // six shipped languages, so "1.105 Prüfungen" or "1 105 vérifications"
+    // cannot slip past the English-only patterns above.
+    const localized =
+      /\d{1,3}(?:[.,\s\u00a0\u202f]\d{3})+\+?\s*(?:件の)?(?:checks?|Prüfungen|comprobaciones|vérifications|verificações|チェック)|\d{3,}\+?\s*(?:件の)?(?:checks?|Prüfungen|comprobaciones|vérifications|verificações|チェック)/i;
+    const hits: string[] = [];
+    const root = path.join(ROOT, "lib/i18n/messages");
+    const walk = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const f = path.join(d, e.name);
+        if (e.isDirectory()) walk(f);
+        else if (e.name.endsWith(".json")) {
+          const text = readFileSync(f, "utf8");
+          for (const re of [current, localized]) {
+            const m = re.exec(text);
+            if (m) hits.push(`${relativePath(f)}: "${m[0]}"`);
+          }
+        }
+      }
+    };
+    walk(root);
+    expect(hits).toEqual([]);
+  });
+
   it("are not typed into the README outside the generated block", () => {
     const readme = readFileSync(path.join(ROOT, "README.md"), "utf8");
     const outside = readme.replace(
