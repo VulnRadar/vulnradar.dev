@@ -8027,6 +8027,30 @@ const CHANGELOG: Release[] = [
         desc: "A finding that comes from a check added by this server's admins now says \"Added by this server\" in the findings list and on the finding page, so it is not mistaken for one of VulnRadar's built-in checks. The label is available in all six languages.",
         category: "added",
       },
+      {
+        icon: ScanSearch,
+        label: "The Check Count Says How Many Are Deterministic",
+        desc: "The site, the README and llms.txt used to call every check deterministic. About half read a fact straight from the response, such as a header, a cookie flag, a certificate or a file that came back. The rest match a pattern that usually means the problem, and their findings already carry a lower confidence. The count now says so: the total, how many are deterministic and how many are heuristic, worked out from the check definitions on every build, with the rule on the Checks docs page. A test fails if a check count is typed into public copy by hand.",
+        category: "changed",
+      },
+      {
+        icon: Gauge,
+        label: "Scan Times Name the Scan They Describe",
+        desc: "Pages that said a scan runs in seconds now say what that applies to: a quick scan of one page typically finishes in seconds, and a deep crawl takes longer, depending on how many pages it covers. No figure is given for crawls or active probes, because we have not measured one we would stand behind.",
+        category: "changed",
+      },
+      {
+        icon: FileText,
+        label: "Every Compliance Framework Carries the Same Note",
+        desc: "Each framework section of the compliance report, and each framework in the reports docs, now repeats one sentence: a mapping of findings to controls, not an assessment, audit or certification.",
+        category: "changed",
+      },
+      {
+        icon: CircleSlash,
+        label: "What VulnRadar Does Not Test, and a Fairer Comparison Page",
+        desc: "The scanning docs now list what a scan does not cover: business logic, multi-step signed-in flows, stored XSS, request smuggling beyond an indicator, deserialization, SSRF and XXE beyond an indicator, blind and out-of-band classes, and deep manual testing. The comparison page carries the same list, says where Burp Suite, ZAP, Nuclei, Nessus and the other tools are stronger, and says where VulnRadar is.",
+        category: "added",
+      },
     ],
   },
   {

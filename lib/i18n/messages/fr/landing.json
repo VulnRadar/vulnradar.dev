@@ -53,7 +53,7 @@
   },
   "features": {
     "headline": "Lancez-la deux fois, obtenez deux fois la même réponse",
-    "p1": "Chaque vérification est déterministe. Même URL, mêmes identifiants de résultat, mêmes gravités, mêmes preuves. Aucun modèle ne siège dans le chemin de détection pour décider aujourd'hui qu'un point est moyen alors qu'il était faible hier.",
+    "p1": "Chaque vérification est une règle fixe. Même URL, mêmes identifiants de résultat, mêmes gravités, mêmes preuves. Aucun modèle ne siège dans le chemin de détection pour décider aujourd'hui qu'un point est moyen alors qu'il était faible hier.",
     "p2": "C'est ce qui rend lisible la comparaison entre mardi et vendredi, et ce qui vous permet de faire échouer un build sur un ID précis sans courir après de fausses alertes une semaine sur deux.",
     "install": {
       "title": "Rien à installer",
@@ -222,7 +222,7 @@
     "hint": "{count} au total. Touchez-en une pour l'ouvrir.",
     "what": {
       "q": "Qu'est-ce que {app} ?",
-      "a": "{app} est un analyseur de vulnérabilités web open source. Vous collez une URL et il exécute {checks} vérifications déterministes réparties en {categories} catégories depuis nos serveurs : en-têtes de sécurité, TLS et certificats, indicateurs de cookies, enregistrements DNS et e-mail, secrets exposés, mauvaise configuration du serveur, fuite d'informations, risques côté client et de chaîne d'approvisionnement, et les failles courantes du code généré par IA. Un mode de sondage actif, sur option, teste en plus l'injection SQL, le cross-site scripting (XSS), l'injection de modèle et l'injection de commandes. Chaque résultat arrive avec une gravité, la preuve tirée de la réponse et un correctif concret. Il est sous licence GPL-3.0 et peut être auto-hébergé."
+      "a": "{app} est un analyseur de vulnérabilités web open source. Vous collez une URL et il exécute {checks} vérifications réparties en {categories} catégories depuis nos serveurs : en-têtes de sécurité, TLS et certificats, indicateurs de cookies, enregistrements DNS et e-mail, secrets exposés, mauvaise configuration du serveur, fuite d'informations, risques côté client et de chaîne d'approvisionnement, et les failles courantes du code généré par IA. Un mode de sondage actif, sur option, teste en plus l'injection SQL, le cross-site scripting (XSS), l'injection de modèle et l'injection de commandes. Chaque résultat arrive avec une gravité, la preuve tirée de la réponse et un correctif concret. Il est sous licence GPL-3.0 et peut être auto-hébergé."
     },
     "openSource": {
       "q": "{app} est-il open source ?",

@@ -163,7 +163,7 @@ const COMPETITORS: Alternative[] = [
     ],
     differentiators: [
       "Open source and self-hostable, not a closed SaaS.",
-      "Runs a full scan from a pasted URL in seconds, no asset onboarding first.",
+      "Starts a scan from a pasted URL with no asset onboarding first; a quick scan of one page typically finishes in seconds.",
       "Transparent, browsable check catalog with per-check fix guidance.",
       "Priced for individuals and small teams, not enterprise procurement.",
     ],

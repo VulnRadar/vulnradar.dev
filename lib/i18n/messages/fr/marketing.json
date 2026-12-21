@@ -126,7 +126,7 @@
         }
       },
       "ctaHeading": "Analysez votre API maintenant",
-      "ctaBody": "{app} exécute l'ensemble complet des vérifications d'API sur une URL en quelques secondes, puis montre la preuve exacte et le correctif de chaque résultat. Offre gratuite, sans carte."
+      "ctaBody": "{app} exécute l'ensemble complet des vérifications d'API sur une URL, puis montre la preuve exacte et le correctif de chaque résultat. Une analyse rapide d'une page se termine en général en quelques secondes. Offre gratuite, sans carte."
     },
     "link": {
       "title": "Vérifiez où mène vraiment un lien",

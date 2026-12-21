@@ -2829,32 +2829,32 @@
         [
           "PCI DSS 4.0.1",
           "Requirement numbers (e.g. 6.2.4, 4.2.1)",
-          "The requirements a finding is relevant to, not an assessed pass or fail."
+          "The requirements a finding is relevant to, not an assessed pass or fail. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "SOC 2 (Trust Services Criteria)",
           "2017 Common Criteria, CC series (e.g. CC6.1)",
-          "The Common Criteria a Type II audit would gather evidence against."
+          "The Common Criteria a Type II audit would gather evidence against. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "ISO/IEC 27001:2022 (Annex A)",
           "Annex A controls (e.g. A.8.28)",
-          "The finding is in scope for that control, not that the control is implemented or broken."
+          "The finding is in scope for that control, not that the control is implemented or broken. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "OWASP ASVS 4.0.3",
           "Verification chapters V1 to V14 (e.g. V5)",
-          "The verification requirements that cover this class of finding."
+          "The verification requirements that cover this class of finding. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "HIPAA Security Rule",
           "45 CFR Part 164 safeguards (e.g. 164.312(e)(1))",
-          "The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards."
+          "The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "GDPR (Art. 32)",
           "Security-of-processing articles (e.g. 32(1)(a))",
-          "The security obligation a finding touches, not lawful basis or data-subject rights."
+          "The security obligation a finding touches, not lawful basis or data-subject rights. A mapping of findings to controls, not an assessment, audit or certification."
         ]
       ]
     },

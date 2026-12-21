@@ -4,10 +4,20 @@
 
 # VulnRadar
 
-Open-source web vulnerability scanner. Paste a URL and get 1,105+ deterministic
-checks back, each with the response evidence behind it, a finding ID that does
-not change between runs, and the config line that fixes it. No agent to
-install. GPL-3.0 and self-hostable.
+Open-source web vulnerability scanner. Paste a URL and get checks back, each
+with the response evidence behind it, a finding ID that does not change between
+runs, and the config line that fixes it. No agent to install. GPL-3.0 and
+self-hostable.
+
+<!-- checks-count:start -->
+
+1,105+ checks: 574 deterministic, 532 heuristic. A deterministic check reads a
+fact from the response (a header, a cookie flag, a certificate, a file that
+came back); a heuristic check matches a pattern that usually means the problem
+and says so in its confidence. The split and the rule behind it are generated
+from the scanner's own check definitions on every build.
+
+<!-- checks-count:end -->
 
 **[Scan a URL with no account](https://vulnradar.dev/demo)** |
 **[Docs](https://vulnradar.dev/docs)** |

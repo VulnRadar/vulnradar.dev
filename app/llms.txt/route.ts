@@ -7,7 +7,7 @@ import {
   SEO_LICENSE,
   SEO_GITHUB_URL,
   DISCORD_INVITE_URL,
-  TOTAL_CHECKS_LABEL,
+  CHECKS_SPLIT_LABEL,
 } from "@/lib/config/constants";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
@@ -30,7 +30,7 @@ import { languagesSection } from "@/lib/seo/llms-languages";
 // in the more detailed /llms-full.txt instead.
 //
 // Two numbers, kept apart because they answer different questions: the checks
-// the engine runs (TOTAL_CHECKS_LABEL, the figure the whole site states) and
+// the engine runs (CHECKS_SPLIT_LABEL, the figure the whole site states) and
 // the ones with a page of their own (getAllChecks), which is fewer.
 export const dynamic = "force-static";
 
@@ -60,7 +60,7 @@ function buildLlmsTxt(): string {
   lines.push(`# ${APP_NAME}`);
   lines.push("");
   lines.push(
-    `> ${APP_NAME} is an open-source (${SEO_LICENSE}) ${SEO_TAGLINE.toLowerCase()}: paste a URL and it runs ${TOTAL_CHECKS_LABEL} deterministic checks across ${EXACT_CHECK_CATEGORY_COUNT} categories from its own servers, then returns a structured report with a severity, the response evidence, and a concrete fix for every finding.`,
+    `> ${APP_NAME} is an open-source (${SEO_LICENSE}) ${SEO_TAGLINE.toLowerCase()}: paste a URL and it runs ${CHECKS_SPLIT_LABEL} across ${EXACT_CHECK_CATEGORY_COUNT} categories from its own servers, then returns a structured report with a severity, the response evidence, and a concrete fix for every finding.`,
   );
   lines.push("");
   lines.push(

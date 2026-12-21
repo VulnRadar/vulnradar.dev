@@ -53,7 +53,7 @@
   },
   "features": {
     "headline": "Rode duas vezes, receba a mesma resposta duas vezes",
-    "p1": "Toda verificação é determinística. Mesma URL, mesmos IDs de resultado, mesmas gravidades, mesma evidência. Não há nenhum modelo no caminho de detecção decidindo hoje que algo é médio quando ontem era baixo.",
+    "p1": "Toda verificação é uma regra fixa. Mesma URL, mesmos IDs de resultado, mesmas gravidades, mesma evidência. Não há nenhum modelo no caminho de detecção decidindo hoje que algo é médio quando ontem era baixo.",
     "p2": "É isso que torna legível a diferença entre terça e sexta, e é o que permite quebrar um build por um ID específico sem correr atrás de falso alarme a cada duas semanas.",
     "install": {
       "title": "Nada para instalar",
@@ -222,7 +222,7 @@
     "hint": "{count} no total. Toque numa para abri-la.",
     "what": {
       "q": "O que é o {app}?",
-      "a": "O {app} é um scanner de vulnerabilidades web de código aberto. Você cola uma URL e ele roda {checks} verificações determinísticas em {categories} categorias a partir dos nossos servidores: cabeçalhos de segurança, TLS e certificados, flags de cookies, registros de DNS e e-mail, segredos expostos, má configuração de servidor, vazamento de informação, riscos do lado do cliente e da cadeia de suprimentos, e as falhas comuns em código gerado por IA. Um modo opcional de sondagem ativa testa ainda injeção de SQL, cross-site scripting (XSS), injeção de template e injeção de comandos. Cada resultado volta com gravidade, a evidência da resposta e uma correção concreta. É licenciado sob GPL-3.0 e pode ser auto-hospedado."
+      "a": "O {app} é um scanner de vulnerabilidades web de código aberto. Você cola uma URL e ele roda {checks} verificações em {categories} categorias a partir dos nossos servidores: cabeçalhos de segurança, TLS e certificados, flags de cookies, registros de DNS e e-mail, segredos expostos, má configuração de servidor, vazamento de informação, riscos do lado do cliente e da cadeia de suprimentos, e as falhas comuns em código gerado por IA. Um modo opcional de sondagem ativa testa ainda injeção de SQL, cross-site scripting (XSS), injeção de template e injeção de comandos. Cada resultado volta com gravidade, a evidência da resposta e uma correção concreta. É licenciado sob GPL-3.0 e pode ser auto-hospedado."
     },
     "openSource": {
       "q": "O {app} é de código aberto?",

@@ -162,11 +162,11 @@
   },
   "emailVerified": {
     "subject": "Tu correo de {app} está verificado",
-    "preheader": "Pega una URL y el primer análisis tarda unos tres segundos.",
+    "preheader": "Pega una URL y un análisis rápido de una página suele terminar en segundos.",
     "heading": "Tu correo está verificado",
     "leadNamed": "Hola {name}: tu dirección está confirmada y tu cuenta de {app} está totalmente activa.",
     "lead": "Tu dirección está confirmada y tu cuenta de {app} está totalmente activa.",
-    "body": "Pega una URL en el panel y el primer análisis tarda unos tres segundos. No hay ningún agente que instalar.",
+    "body": "Pega una URL en el panel y un análisis rápido de una página suele terminar en segundos. No hay ningún agente que instalar.",
     "button": "Hacer tu primer análisis",
     "docs": "La {docs} cubre la API, los análisis programados y las integraciones de CI, si los necesitas.",
     "docsLink": "documentación",

@@ -126,7 +126,7 @@
         }
       },
       "ctaHeading": "Scanne jetzt deine API",
-      "ctaBody": "{app} führt den vollständigen Satz an API-Prüfungen in Sekunden gegen eine URL aus und zeigt dann den genauen Beleg und den Fix für jeden Fund. Kostenloser Tarif, keine Karte."
+      "ctaBody": "{app} führt den vollständigen Satz an API-Prüfungen gegen eine URL aus und zeigt dann den genauen Beleg und den Fix für jeden Fund. Ein Schnellscan einer Seite ist in der Regel in Sekunden fertig. Kostenloser Tarif, keine Karte."
     },
     "link": {
       "title": "Prüfe, wohin ein Link wirklich führt",

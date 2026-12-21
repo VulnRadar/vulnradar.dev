@@ -28,6 +28,10 @@ import {
   BILLING_PLAN_LIMITS,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/constants";
+import {
+  EXACT_DETERMINISTIC_CHECK_COUNT,
+  EXACT_HEURISTIC_CHECK_COUNT,
+} from "@/lib/config/check-stats.generated";
 import { getCategoryCounts } from "@/lib/scanner/registry";
 
 export const metadata: Metadata = pageMetadata({
@@ -68,7 +72,13 @@ function buildFaq(t: Translate, checks: string, categories: number): FaqItem[] {
   return [
     {
       question: t("faq.what.q", { app }),
-      answer: t("faq.what.a", { app, checks, categories }),
+      answer: t("faq.what.a", {
+        app,
+        checks,
+        categories,
+        deterministic: EXACT_DETERMINISTIC_CHECK_COUNT,
+        heuristic: EXACT_HEURISTIC_CHECK_COUNT,
+      }),
     },
     {
       question: t("faq.openSource.q", { app }),

@@ -344,7 +344,7 @@ export default async function ChecksIndexPage() {
 
       <ScanCta
         heading="See which of these fire on your site"
-        body={`Paste a URL and ${APP_NAME} runs the relevant checks in seconds, then shows the exact evidence, severity, and fix for each finding.`}
+        body={`Paste a URL and ${APP_NAME} runs the relevant checks, then shows the exact evidence, severity, and fix for each finding. A quick scan of one page typically finishes in seconds; deep crawls take longer, depending on how many pages they cover.`}
       />
     </SeoPageShell>
   );
