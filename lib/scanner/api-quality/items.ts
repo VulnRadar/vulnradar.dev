@@ -21,7 +21,10 @@ import { ASYNC_CHECKS } from "../async-check-catalog";
 import { pack as errorDisclosure } from "../packs/error-disclosure";
 import type { PackCheckMeta } from "../packs/types";
 import type { TargetType } from "../types";
-import type { MethodsProbeResult } from "../active-probes/api-methods";
+import {
+  API_METHODS_ORIGIN,
+  type MethodsProbeResult,
+} from "../active-probes/api-methods";
 import type { DepthProbeResult } from "../active-probes/graphql-depth";
 import type { ApiQualityItemId, ApiQualityStatus } from "./grade";
 import {
@@ -422,6 +425,13 @@ const cors: ApiQualityItem = {
         return fail(
           `${s.where}: Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true.`,
         );
+    }
+    // The made-up Origin can only come back if the API copies it.
+    if (methods?.allowOrigin?.trim() === API_METHODS_ORIGIN) {
+      const line = `OPTIONS with a made-up Origin: Access-Control-Allow-Origin: ${API_METHODS_ORIGIN}`;
+      return (methods.allowCredentials ?? "").toLowerCase() === "true"
+        ? fail(`${line}, Access-Control-Allow-Credentials: true.`)
+        : warn(`${line}, so the API copies the request's Origin.`);
     }
     const reflected = firedOf(ctx, CORS_REFLECTION_IDS);
     if (reflected.length > 0)

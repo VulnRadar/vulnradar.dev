@@ -11,6 +11,7 @@ import { parseOpenApi } from "@/lib/scanner/api-quality/openapi-match";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
 import { getCheckDef } from "@/lib/scanner/registry";
 import { CLASS_BASE } from "@/lib/scanner/evidence-class";
+import { API_METHODS_ORIGIN } from "@/lib/scanner/active-probes/api-methods";
 
 const URL_ = "https://api.example.test/v1/widgets";
 
@@ -264,6 +265,24 @@ describe("CORS", () => {
     expect(
       item(id, ctx({ findingIds: new Set(["cors-origin-reflection"]) })).status,
     ).toBe("warn");
+  });
+  it("reads the made-up Origin copied into the OPTIONS answer", () => {
+    const copied = (allowCredentials: string | null) =>
+      ctx({
+        methods: {
+          selected: true,
+          result: {
+            optionsStatus: 204,
+            allow: null,
+            allowOrigin: API_METHODS_ORIGIN,
+            allowCredentials,
+            traceStatus: 405,
+            traceEchoes: false,
+          },
+        },
+      });
+    expect(item(id, copied("true")).status).toBe("fail");
+    expect(item(id, copied(null)).status).toBe("warn");
   });
 });
 

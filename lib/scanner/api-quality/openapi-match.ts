@@ -199,6 +199,12 @@ export function parseOpenApi(
 
   const serverPaths = serverPathsOf(doc, url);
   const base = (serverPaths[0] ?? "").replace(/\/+$/, "");
+  // Servers listed, none of them here: the operations live elsewhere, and
+  // asking this origin for them would only report a mismatch that is not one.
+  const servedElsewhere =
+    Array.isArray(doc.servers) &&
+    doc.servers.length > 0 &&
+    serverPaths.length === 0;
   const globalSecurity = hasRequirement(doc.security);
   let declaresSecurity = globalSecurity;
   const publicGetPaths: string[] = [];
@@ -224,9 +230,13 @@ export function parseOpenApi(
     const needsInput =
       path.includes("{") ||
       params.some(
-        (p) => isRecord(p) && (p.required === true || p.in === "path"),
+        // A $ref parameter may be required, and a request without it says
+        // nothing about the document.
+        (p) =>
+          isRecord(p) &&
+          ("$ref" in p || p.required === true || p.in === "path"),
       );
-    if (needsInput) continue;
+    if (needsInput || servedElsewhere) continue;
     operations.push({
       path,
       url: `${base}${path}`,

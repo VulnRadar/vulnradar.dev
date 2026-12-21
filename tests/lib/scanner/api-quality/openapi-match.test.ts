@@ -86,7 +86,7 @@ describe("parseOpenApi", () => {
     expect(parseOpenApi('{"openapi":"3.0.0"', DOC_URL)).toBeNull();
   });
 
-  it("takes no server on another origin or with a template", () => {
+  it("takes no server on another origin or with a template, and then asks for no operation", () => {
     const d = parseOpenApi(
       doc({
         servers: [
@@ -97,7 +97,25 @@ describe("parseOpenApi", () => {
       DOC_URL,
     )!;
     expect(d.serverPaths).toEqual([]);
-    expect(d.operations[0]!.url).toBe("/status");
+    expect(d.operations).toEqual([]);
+    expect(d.publicGetPaths).toContain("/status");
+  });
+
+  it("asks for no operation whose parameters are references it does not follow", () => {
+    const d = parseOpenApi(
+      doc({
+        paths: {
+          "/list": {
+            get: {
+              parameters: [{ $ref: "#/components/parameters/Tenant" }],
+              responses: { "200": {} },
+            },
+          },
+        },
+      }),
+      DOC_URL,
+    )!;
+    expect(d.operations).toEqual([]);
   });
 });
 
