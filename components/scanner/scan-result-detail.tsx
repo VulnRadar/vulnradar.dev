@@ -25,6 +25,7 @@ import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
 import { NotApplicableList } from "./not-applicable-list";
 import { TargetTypeChip } from "./target-type-chip";
+import { API_TARGET_TYPES } from "@/lib/scanner/api-quality/grade";
 import { readApiQuality } from "./api-quality";
 import { ApiQualityGrade } from "./api-quality-grade";
 import { ApiQualityPanel } from "./api-quality-panel";
@@ -256,7 +257,13 @@ export function ScanResultDetail({
   const [savedType, setSavedType] = useState<TargetType | null>(null);
   const target = readResultTarget(result);
   const notApplicable = readNotApplicable(result);
-  const apiQuality = readApiQuality(result);
+  // The report is about an API. Once the type is changed to anything else it
+  // is kept but not shown, so changing the type back brings it back.
+  const shownType = savedType ?? target?.type;
+  const apiQuality =
+    shownType && API_TARGET_TYPES.has(shownType)
+      ? readApiQuality(result)
+      : null;
   const hasResponseHeaders =
     !!result.responseHeaders && Object.keys(result.responseHeaders).length > 0;
   const hasNotes = !!panelFooter;

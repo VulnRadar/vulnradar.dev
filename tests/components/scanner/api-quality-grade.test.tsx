@@ -116,6 +116,7 @@ describe("ApiQualityGrade", () => {
       findings: [],
       summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 },
       siteGrade: "A",
+      target: { type: "rest-api", confidence: 95, source: "detected" },
       apiQuality: apiQuality({ grade: "F" }),
     } as unknown as ScanResult;
     const { container } = render(
@@ -137,6 +138,26 @@ describe("ApiQualityGrade", () => {
       "F",
     );
     expect(summary.textContent).not.toContain("API quality");
+  });
+
+  it("is absent once the scan's type was changed to a website", () => {
+    // The stored report outlives the change, so changing back brings it back.
+    const result = {
+      url: "https://api.example.test/",
+      scannedAt: "2026-10-01T00:00:00.000Z",
+      duration: 1,
+      findings: [],
+      summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 },
+      target: { type: "website", confidence: 95, source: "user" },
+      apiQuality: apiQuality(),
+    } as unknown as ScanResult;
+    const { container } = render(
+      <Intl>
+        <ScanResultDetail result={result} onSelectIssue={() => {}} />
+      </Intl>,
+    );
+    expect(container.querySelector("[data-api-quality-grade]")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "API quality" })).toBeNull();
   });
 
   it("is absent from a result with no report", () => {

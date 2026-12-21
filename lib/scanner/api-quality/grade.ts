@@ -9,7 +9,17 @@
  * a badge, a share or a CI gate uses. The docs read the numbers below.
  */
 
+import type { TargetType } from "../types";
+
 export const API_QUALITY_VERSION = 1;
+
+/** The target types an API quality report is about. */
+export const API_TARGET_TYPES: ReadonlySet<TargetType> = new Set([
+  "rest-api",
+  "graphql",
+  "openapi-api",
+  "grpc-web",
+]);
 
 export type ApiQualityStatus =
   "pass" | "warn" | "fail" | "not_checked" | "not_applicable";

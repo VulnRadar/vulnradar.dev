@@ -134,6 +134,7 @@ describe("the API quality tab", () => {
     duration: 1,
     findings: [{ id: "a", title: "a", severity: "low" }],
     summary: { critical: 0, high: 0, medium: 0, low: 1, info: 0, total: 1 },
+    target: { type: "rest-api", confidence: 95, source: "detected" },
     apiQuality: apiQuality(),
   } as unknown as ScanResult;
 

@@ -42,6 +42,7 @@ import type { PathProbeCheck, ProbeResponse } from "../packs/types";
 import type { ScanTarget, TargetType, Vulnerability } from "../types";
 import {
   API_QUALITY_VERSION,
+  API_TARGET_TYPES,
   gradeApiQuality,
   type ApiQualityGrade,
 } from "./grade";
@@ -71,13 +72,6 @@ export interface ApiQualityReport {
   note?: string;
   items: ApiQualityItemResult[];
 }
-
-export const API_TARGET_TYPES: ReadonlySet<TargetType> = new Set([
-  "rest-api",
-  "graphql",
-  "openapi-api",
-  "grpc-web",
-]);
 
 /** An API, detected at high confidence or chosen (a choice counts as high). */
 export function wantsApiQuality(
