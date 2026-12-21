@@ -27,7 +27,6 @@
   "tosByContinuing": "En continuant, vous acceptez les <link>conditions complètes</link>.",
   "tosSaveFailed": "Votre acceptation n'a pas pu être enregistrée. Veuillez réessayer.",
   "tosOffline": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
-
   "syncConnected": "{provider} connecté",
   "syncLinked": "Votre compte est maintenant lié",
   "syncSelect": "Choisissez ce qu'il faut synchroniser depuis {provider}",
@@ -41,7 +40,6 @@
   "syncSelected": "Synchroniser la sélection",
   "syncSkip": "Passer",
   "syncFailed": "Le profil n'a pas pu être mis à jour",
-
   "cropTitle": "Modifier la photo de profil",
   "cropDescription": "Faites glisser ou utilisez les touches fléchées pour repositionner l'image, et le curseur pour zoomer. Votre photo sera recadrée en cercle.",
   "cropPosition": "Position de la photo. Utilisez les touches fléchées pour la déplacer, avec Maj pour la déplacer plus loin.",
@@ -50,7 +48,6 @@
   "cropCancel": "Annuler",
   "cropSaving": "Enregistrement...",
   "cropSave": "Enregistrer",
-
   "features": {
     "scan_limit": {
       "name": "Limite quotidienne d'analyses atteinte",
@@ -101,5 +98,8 @@
   "partScheduled": "{count, plural, one {# analyse planifiée} other {# analyses planifiées}}",
   "partScheduledUnlimited": "analyses planifiées illimitées",
   "benefitAllCore": "Toutes les fonctions Core",
-  "benefitAllPro": "Toutes les fonctions Pro"
+  "benefitAllPro": "Toutes les fonctions Pro",
+  "termsRevisionTitle": "Nous avons mis à jour notre politique de confidentialité et nos conditions",
+  "termsRevisionBody": "VulnRadar est désormais exploité par WSLATL LLC, une société du Missouri. Le produit, votre compte, vos données et l'offre gratuite restent les mêmes. La politique de confidentialité et les conditions désignent désormais WSLATL LLC comme la société responsable de VulnRadar.",
+  "termsRevisionLinks": "Lisez la <privacy>politique de confidentialité</privacy> et les <terms>conditions</terms> mises à jour. Il n'y a rien à accepter."
 }

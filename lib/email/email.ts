@@ -10,6 +10,7 @@ import {
   SUPPORT_EMAIL,
   LOGO_URL,
   NOREPLY_EMAIL,
+  LEGAL_ENTITY,
 } from "@/lib/config/constants";
 import { STAFF_INVITE_EXPIRY_DAYS } from "@/lib/config/constants";
 import {
@@ -3541,7 +3542,7 @@ export async function paymentReceiptEmail(
     subject: t("emailBilling.receipt.subject", { app: APP_NAME }),
     text: `${t("emailBilling.receipt.lead", { amount, plan: input.planName })}\n\n${field(t, t("email.label.plan"), input.planName)}\n${field(t, t("email.label.amount"), amount)}\n${field(t, t("email.label.date"), input.date)}\n${
       hasInvoice ? `\n${field(t, invoice, input.invoiceUrl!)}\n` : ""
-    }\n${field(t, manage, manageUrl)}`,
+    }\n${field(t, manage, manageUrl)}\n\n${LEGAL_ENTITY.billedBy}`,
     html: `
       ${emailHeading(t("emailBilling.receipt.heading"))}
       ${emailLead(t("emailBilling.receipt.lead", { amount, plan: safePlan }))}
@@ -3560,6 +3561,7 @@ export async function paymentReceiptEmail(
           link: emailLink(manageUrl, t("emailBilling.receipt.billingSettings")),
         }),
       )}
+      ${emailParagraph(escapeHtml(LEGAL_ENTITY.billedBy))}
     `,
   };
 }
@@ -4810,7 +4812,7 @@ export async function creditPurchaseReceiptEmail(
     preheader: t("emailBilling.creditReceipt.preheader", { credits, amount }),
     text: `${lead}\n\n${field(t, t("email.label.credits"), credits)}\n${field(t, t("email.label.amount"), amount)}\n${field(t, t("email.label.date"), input.date)}\n${
       hasInvoice ? `\n${field(t, invoice, input.invoiceUrl!)}\n` : ""
-    }\n${field(t, balance, balanceUrl)}`,
+    }\n${field(t, balance, balanceUrl)}\n\n${LEGAL_ENTITY.billedBy}`,
     html: `
       ${emailHeading(t("emailBilling.creditReceipt.heading"))}
       ${emailLead(lead)}
@@ -4825,6 +4827,7 @@ export async function creditPurchaseReceiptEmail(
           : emailButton(balanceUrl, balance)
       }
       ${emailParagraph(t("emailBilling.creditReceipt.body"))}
+      ${emailParagraph(escapeHtml(LEGAL_ENTITY.billedBy))}
     `,
   };
 }

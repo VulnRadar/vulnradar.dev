@@ -250,3 +250,5 @@ a public issue.
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE) for the full text.
+
+VulnRadar, operated by WSLATL LLC (a Missouri limited liability company, doing business as VulnRadar).

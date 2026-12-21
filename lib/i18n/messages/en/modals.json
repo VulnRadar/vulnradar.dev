@@ -27,7 +27,6 @@
   "tosByContinuing": "By continuing, you agree to the <link>full terms</link>.",
   "tosSaveFailed": "Couldn't save your acceptance. Please try again.",
   "tosOffline": "Couldn't reach the server. Check your connection and try again.",
-
   "syncConnected": "{provider} connected",
   "syncLinked": "Your account is now linked",
   "syncSelect": "Select what to sync from {provider}",
@@ -41,7 +40,6 @@
   "syncSelected": "Sync selected",
   "syncSkip": "Skip",
   "syncFailed": "Failed to update profile",
-
   "cropTitle": "Edit Profile Picture",
   "cropDescription": "Drag or use the arrow keys to reposition, and the slider to zoom. Your picture will be cropped to a circle.",
   "cropPosition": "Photo position. Use the arrow keys to move the photo, holding Shift to move further.",
@@ -50,7 +48,6 @@
   "cropCancel": "Cancel",
   "cropSaving": "Saving...",
   "cropSave": "Save",
-
   "features": {
     "scan_limit": {
       "name": "Daily Scan Limit Reached",
@@ -101,5 +98,8 @@
   "partScheduled": "{count, plural, one {# scheduled scan} other {# scheduled scans}}",
   "partScheduledUnlimited": "unlimited scheduled scans",
   "benefitAllCore": "All Core features",
-  "benefitAllPro": "All Pro features"
+  "benefitAllPro": "All Pro features",
+  "termsRevisionTitle": "We updated our privacy policy and terms",
+  "termsRevisionBody": "VulnRadar is now operated by WSLATL LLC, a Missouri company. The product, your account, your data and the free plan stay the same. The privacy policy and terms now name WSLATL LLC as the company responsible for VulnRadar.",
+  "termsRevisionLinks": "Read the updated <privacy>privacy policy</privacy> and <terms>terms</terms>. There is nothing to accept."
 }

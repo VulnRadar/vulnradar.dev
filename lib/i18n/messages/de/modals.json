@@ -27,7 +27,6 @@
   "tosByContinuing": "Wenn du fortfährst, stimmst du den <link>vollständigen Bedingungen</link> zu.",
   "tosSaveFailed": "Deine Zustimmung konnte nicht gespeichert werden. Bitte versuche es erneut.",
   "tosOffline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
-
   "syncConnected": "{provider} verbunden",
   "syncLinked": "Dein Konto ist jetzt verknüpft",
   "syncSelect": "Wähle, was von {provider} übernommen werden soll",
@@ -41,7 +40,6 @@
   "syncSelected": "Auswahl übernehmen",
   "syncSkip": "Überspringen",
   "syncFailed": "Das Profil konnte nicht aktualisiert werden",
-
   "cropTitle": "Profilbild bearbeiten",
   "cropDescription": "Ziehe das Bild oder nutze die Pfeiltasten, um es zu verschieben, und den Regler zum Zoomen. Dein Bild wird kreisförmig zugeschnitten.",
   "cropPosition": "Bildposition. Verschiebe das Foto mit den Pfeiltasten, mit gedrückter Umschalttaste weiter.",
@@ -50,7 +48,6 @@
   "cropCancel": "Abbrechen",
   "cropSaving": "Wird gespeichert...",
   "cropSave": "Speichern",
-
   "features": {
     "scan_limit": {
       "name": "Tageslimit für Scans erreicht",
@@ -101,5 +98,8 @@
   "partScheduled": "{count, plural, one {# geplanter Scan} other {# geplante Scans}}",
   "partScheduledUnlimited": "unbegrenzte geplante Scans",
   "benefitAllCore": "Alle Core-Funktionen",
-  "benefitAllPro": "Alle Pro-Funktionen"
+  "benefitAllPro": "Alle Pro-Funktionen",
+  "termsRevisionTitle": "Wir haben unsere Datenschutzerklärung und die Nutzungsbedingungen aktualisiert",
+  "termsRevisionBody": "VulnRadar wird jetzt von der WSLATL LLC betrieben, einem Unternehmen aus Missouri. Das Produkt, dein Konto, deine Daten und der kostenlose Tarif bleiben gleich. Datenschutzerklärung und Nutzungsbedingungen nennen jetzt die WSLATL LLC als das für VulnRadar verantwortliche Unternehmen.",
+  "termsRevisionLinks": "Lies die aktualisierte <privacy>Datenschutzerklärung</privacy> und die <terms>Nutzungsbedingungen</terms>. Du musst nichts bestätigen."
 }

@@ -788,8 +788,8 @@
     "optionPeriodEndBody": "Keep access until {date}",
     "optionPeriodEndBodyNoDate": "Keep access until your billing period ends",
     "optionImmediate": "Cancel immediately",
-    "optionImmediateGifted": "End the paid subscription now. Your gifted plan stays until {date}. No refund will be issued.",
-    "optionImmediateBody": "Lose access now and move to the free plan. No refund will be issued.",
+    "optionImmediateGifted": "End the paid subscription now. Your gifted plan stays until {date}. Renewals are not refunded. A first purchase can be refunded within 14 days, see the refund policy at /legal/refunds.",
+    "optionImmediateBody": "Lose access now and move to the free plan. Renewals are not refunded. A first purchase can be refunded within 14 days, see the refund policy at /legal/refunds.",
     "threeDSecure": "3D Secure",
     "interval": {
       "day": "day",

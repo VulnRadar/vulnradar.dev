@@ -27,7 +27,6 @@
   "tosByContinuing": "続けると、<link>規約の全文</link>に同意したことになります。",
   "tosSaveFailed": "同意を保存できませんでした。もう一度お試しください。",
   "tosOffline": "サーバーに接続できませんでした。接続を確認して、もう一度お試しください。",
-
   "syncConnected": "{provider} を接続しました",
   "syncLinked": "アカウントを連携しました",
   "syncSelect": "{provider} から同期する項目を選んでください",
@@ -41,7 +40,6 @@
   "syncSelected": "選択した項目を同期",
   "syncSkip": "スキップ",
   "syncFailed": "プロフィールを更新できませんでした",
-
   "cropTitle": "プロフィール画像を編集",
   "cropDescription": "ドラッグするか矢印キーで位置を調整し、スライダーで拡大縮小します。画像は円形に切り抜かれます。",
   "cropPosition": "写真の位置。矢印キーで写真を動かせます。Shift を押しながらだと大きく動きます。",
@@ -50,7 +48,6 @@
   "cropCancel": "キャンセル",
   "cropSaving": "保存しています...",
   "cropSave": "保存",
-
   "features": {
     "scan_limit": {
       "name": "1 日のスキャン上限に達しました",
@@ -101,5 +98,8 @@
   "partScheduled": "{count, plural, other {スケジュールスキャン # 件}}",
   "partScheduledUnlimited": "スケジュールスキャンは無制限",
   "benefitAllCore": "Core のすべての機能",
-  "benefitAllPro": "Pro のすべての機能"
+  "benefitAllPro": "Pro のすべての機能",
+  "termsRevisionTitle": "プライバシーポリシーと利用規約を更新しました",
+  "termsRevisionBody": "VulnRadar は、ミズーリ州の会社である WSLATL LLC が運営することになりました。製品、アカウント、データ、無料プランは今までと変わりません。プライバシーポリシーと利用規約には、VulnRadar に責任を負う会社として WSLATL LLC を明記しました。",
+  "termsRevisionLinks": "更新された<privacy>プライバシーポリシー</privacy>と<terms>利用規約</terms>をご覧ください。同意の操作は不要です。"
 }

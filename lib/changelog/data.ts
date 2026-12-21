@@ -285,6 +285,36 @@ const CHANGELOG: Release[] = [
         category: "added",
       },
       {
+        icon: FileText,
+        label: "VulnRadar Names Who Runs It",
+        desc: "VulnRadar is now operated by WSLATL LLC, a Missouri company. The product, your account, your data and the free plan stay the same. The privacy policy and terms now name WSLATL LLC as the company responsible for VulnRadar. The footer, the legal pages, receipts and the pricing page name the company too, and the DMCA policy names a designated agent and answers at /dmca. Signed-in users see a one-time notice and nothing needs to be accepted again.",
+        category: "improved",
+      },
+      {
+        icon: FileText,
+        label: "Refund Policy and Support Terms",
+        desc: "There is now a Refund Policy at /refunds: your first purchase of a paid plan is refundable for 14 days, no questions asked. Renewals are not refundable, but you can cancel anytime and keep access to the end of the period. Unused credit packs are refundable within the same 14 days, used credits are not. The pricing FAQ and the billing docs said all purchases were final; they now say this instead. The Support Terms say support replies within 2 business days, Monday to Friday, US Central Time.",
+        category: "changed",
+      },
+      {
+        icon: Heart,
+        label: "An About Page and a Security Hall of Fame",
+        desc: "/about says how VulnRadar started and who runs it. /security/hall-of-fame is where people who report valid vulnerabilities responsibly are thanked. No one is listed yet, and there is no paid bounty.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Elite API Requests Have a Number",
+        desc: "Elite's API allowance was unlimited. It is now 20,000 API requests a day, shown on the pricing page as a fair-use limit that is reviewed against real usage.",
+        category: "changed",
+      },
+      {
+        icon: Database,
+        label: "The Policies Say How Long Scan History Is Kept",
+        desc: "The Terms and the Privacy Policy said scan history was kept for as long as your account was active. It is kept until you delete it, unless a retention period is set for your plan, in which case a cleanup job deletes older scans. The Privacy Policy now also names Gravatar, which receives a hash of your email address when you sign up with a password, and Cloudflare, which proxies traffic to the site.",
+        category: "fixed",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",
