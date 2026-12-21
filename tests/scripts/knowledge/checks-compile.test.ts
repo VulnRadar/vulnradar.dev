@@ -91,7 +91,9 @@ describe("compile-checks-knowledge", () => {
       "utf8",
     );
     expect(stats).toMatch(/export const EXACT_CHECK_COUNT = \d+;/);
-    expect(stats).toMatch(/export const GENERATED_CHECKS_LABEL = "\d+\+";/);
+    expect(stats).toMatch(
+      /export const GENERATED_CHECKS_LABEL = "\d{1,3}(,\d{3})*\+";/,
+    );
     expect(
       existsSync(path.join(root, "lib/seo/check-page-ids.generated.ts")),
     ).toBe(true);

@@ -300,7 +300,9 @@ describe("docs pages read their numbers from the code", () => {
   it("advertises the generated check count in README.md", () => {
     const readme = source("README.md");
     const claimed = [
-      ...readme.matchAll(/\b(\d{3,})\+\s+(?:deterministic\s+)?checks/g),
+      ...readme.matchAll(
+        /\b(\d{1,3}(?:,\d{3})*)\+\s+(?:deterministic\s+)?checks/g,
+      ),
     ];
     expect(claimed.length).toBeGreaterThan(0);
     for (const m of claimed) {

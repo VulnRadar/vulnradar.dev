@@ -21,11 +21,13 @@ describe("changelog check-count claim", () => {
     if (!unreleased) return; // Nothing unreleased: the claim is already shipped.
 
     const claims = unreleased.changes.filter((c) =>
-      /\d{3,}\+ ?(?:checks|, the number a scan actually runs)/.test(c.desc),
+      /\d{1,3}(?:,\d{3})*\+ ?(?:checks|, the number a scan actually runs)/.test(
+        c.desc,
+      ),
     );
     expect(claims.length).toBeGreaterThan(0);
     for (const claim of claims) {
-      const numbers = claim.desc.match(/\d{3,}\+/g) ?? [];
+      const numbers = claim.desc.match(/\d{1,3}(?:,\d{3})*\+/g) ?? [];
       // A number the entry quotes as history ("moves from 905+") is allowed;
       // the LAST one is the total the release ends on.
       expect(numbers[numbers.length - 1]).toBe(GENERATED_CHECKS_LABEL);

@@ -5,4 +5,4 @@ export const EXACT_LEGACY_CHECK_COUNT = 798;
 export const EXACT_PAGE_CHECK_COUNT = 55;
 export const EXACT_CHECK_COUNT = 1106;
 export const EXACT_CHECK_CATEGORY_COUNT = 18;
-export const GENERATED_CHECKS_LABEL = "1105+";
+export const GENERATED_CHECKS_LABEL = "1,105+";
