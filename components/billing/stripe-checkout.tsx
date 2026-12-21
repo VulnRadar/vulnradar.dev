@@ -20,6 +20,11 @@ import {
   stripeAppearance,
 } from "./checkout-status";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import {
+  BillingAddressElement,
+  useSavedBilling,
+  type SavedBilling,
+} from "./billing-address";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!,
@@ -153,15 +158,25 @@ function PendingStatus() {
 
 function CheckoutForm({
   productId,
+  saved,
   onSuccess,
 }: {
   productId: string;
+  saved: SavedBilling;
   onSuccess?: () => void;
 }) {
   const t = useTranslations("billing");
   const { isStaff } = useAuth();
-  const { ready, isProcessing, error, fail, begin, validateCard, confirm } =
-    usePaymentSubmit();
+  const {
+    ready,
+    isProcessing,
+    error,
+    fail,
+    begin,
+    validateCard,
+    readBillingAddress,
+    confirm,
+  } = usePaymentSubmit();
   const { status, resolvedPlan, run, markVerified } =
     useConfirmSubscription(onSuccess);
 
@@ -177,15 +192,24 @@ function CheckoutForm({
     // staff account changing to a plan at or below its free floor resolves to
     // "db_updated", a DB-only change with no payment, so it must not be
     // blocked by an empty card form it never needs to fill in. Its card is
-    // validated below instead, on the branch that actually charges.
-    if (!isStaff && !(await validateCard())) return;
+    // validated below instead, on the branch that actually charges, and its
+    // address is sent only if it happens to be complete.
+    const billing = isStaff ? await readBillingAddress() : await validateCard();
+    if (!isStaff && !billing) return;
 
     let subscription: Awaited<ReturnType<typeof createSubscription>>;
     try {
-      subscription = await createSubscription(productId);
+      subscription = await createSubscription(productId, billing);
     } catch {
       // Not the server's sentence: it is English.
       fail(t("errors.startFailed"));
+      return;
+    }
+
+    if (subscription.kind === "address_required") {
+      // Only a staff account gets here, having skipped the check above; this
+      // shows Stripe's own word on which field is missing.
+      if (await validateCard()) fail(t("errors.startFailed"));
       return;
     }
 
@@ -234,6 +258,7 @@ function CheckoutForm({
           layout: "tabs",
         }}
       />
+      <BillingAddressElement saved={saved} />
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <Button
         type="submit"
@@ -284,6 +309,13 @@ function SwitchPlanPanel({
       }
       if (result.kind === "upgrade_unpaid") {
         setError(t("subscription.upgradeUnpaid"));
+        setIsProcessing(false);
+        return;
+      }
+      if (result.kind === "address_required") {
+        // The subscription lapsed since the page loaded, so this is a new
+        // purchase now and needs the card form, which a reload shows.
+        setError(t("subscription.switchFailed"));
         setIsProcessing(false);
         return;
       }
@@ -339,9 +371,6 @@ export function StripeCheckout({
   hasActiveSubscription: boolean;
   onSuccess?: () => void;
 }) {
-  const { resolvedTheme } = useTheme();
-  const locale = useLocale();
-
   if (hasActiveSubscription) {
     return (
       <SwitchPlanPanel
@@ -351,10 +380,34 @@ export function StripeCheckout({
       />
     );
   }
+  return (
+    <NewSubscriptionCheckout
+      productId={productId}
+      amountCents={amountCents}
+      onSuccess={onSuccess}
+    />
+  );
+}
+
+function NewSubscriptionCheckout({
+  productId,
+  amountCents,
+  onSuccess,
+}: {
+  productId: string;
+  amountCents: number;
+  onSuccess?: () => void;
+}) {
+  const { resolvedTheme } = useTheme();
+  const locale = useLocale();
+  const saved = useSavedBilling();
 
   // resolvedTheme is undefined until next-themes mounts client-side --
-  // wait for it rather than flashing the wrong-themed Stripe form.
-  if (resolvedTheme === undefined) return <PaymentFormSkeleton />;
+  // wait for it rather than flashing the wrong-themed Stripe form. The saved
+  // address is waited for too: the Address Element reads it only on mount.
+  if (resolvedTheme === undefined || saved === undefined) {
+    return <PaymentFormSkeleton />;
+  }
 
   // Stripe renders in an iframe, so it cannot inherit our CSS variables.
   // stripeAppearance() resolves them off the document root instead of keeping
@@ -378,7 +431,7 @@ export function StripeCheckout({
         locale: locale as StripeElementLocale,
       }}
     >
-      <CheckoutForm productId={productId} onSuccess={onSuccess} />
+      <CheckoutForm productId={productId} saved={saved} onSuccess={onSuccess} />
     </Elements>
   );
 }

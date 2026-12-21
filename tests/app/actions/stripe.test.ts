@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { BILLING } from "@/tests/_helpers/billing";
 
 /**
  * app/actions/stripe.ts's createSubscription() is mocked at the network/
@@ -22,6 +23,7 @@ const mockSubscriptionsRetrieve = vi.fn();
 const mockSubscriptionsUpdate = vi.fn();
 const mockCustomersCreate = vi.fn();
 const mockCustomersRetrieve = vi.fn();
+const mockCustomersUpdate = vi.fn();
 const mockPaymentIntentsCreate = vi.fn();
 const mockPaymentIntentsRetrieve = vi.fn();
 const mockBillingPortalSessionsCreate = vi.fn();
@@ -96,6 +98,7 @@ beforeEach(() => {
   mockSubscriptionsUpdate.mockReset();
   mockCustomersCreate.mockReset();
   mockCustomersRetrieve.mockReset();
+  mockCustomersUpdate.mockReset();
   mockPaymentIntentsCreate.mockReset();
   mockPaymentIntentsRetrieve.mockReset();
   mockBillingPortalSessionsCreate.mockReset();
@@ -114,7 +117,11 @@ beforeEach(() => {
       retrieve: mockSubscriptionsRetrieve,
       update: mockSubscriptionsUpdate,
     },
-    customers: { create: mockCustomersCreate, retrieve: mockCustomersRetrieve },
+    customers: {
+      create: mockCustomersCreate,
+      retrieve: mockCustomersRetrieve,
+      update: mockCustomersUpdate,
+    },
     paymentIntents: {
       create: mockPaymentIntentsCreate,
       retrieve: mockPaymentIntentsRetrieve,
@@ -166,15 +173,15 @@ function liveSubscription(productId: string, interval: "month" | "year") {
 describe("createSubscription", () => {
   it("rejects when there is no logged-in session", async () => {
     mockGetSession.mockResolvedValueOnce(null);
-    await expect(createSubscription("core_supporter_monthly")).rejects.toThrow(
-      /logged in/i,
-    );
+    await expect(
+      createSubscription("core_supporter_monthly", BILLING),
+    ).rejects.toThrow(/logged in/i);
   });
 
   it("rejects an unknown product id", async () => {
-    await expect(createSubscription("not_a_real_plan")).rejects.toThrow(
-      /not found/i,
-    );
+    await expect(
+      createSubscription("not_a_real_plan", BILLING),
+    ).rejects.toThrow(/not found/i);
   });
 
   it("rejects a staff account trying to buy a plan below their granted Pro Supporter floor", async () => {
@@ -183,9 +190,9 @@ describe("createSubscription", () => {
     // hidden in the pricing/checkout UI, since a staff member could
     // otherwise call this action directly and self-downgrade below it.
     mockGetSession.mockResolvedValueOnce({ userId: 7, role: "admin" });
-    await expect(createSubscription("core_supporter_monthly")).rejects.toThrow(
-      /staff/i,
-    );
+    await expect(
+      createSubscription("core_supporter_monthly", BILLING),
+    ).rejects.toThrow(/staff/i);
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
@@ -210,7 +217,7 @@ describe("createSubscription", () => {
     });
 
     await expect(
-      createSubscription("elite_supporter_monthly"),
+      createSubscription("elite_supporter_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "new" });
   });
 
@@ -234,7 +241,9 @@ describe("createSubscription", () => {
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE users SET plan
     mockQuery.mockResolvedValueOnce({ rows: [{ pre_staff_plan: null }] }); // syncPreStaffPlan read
 
-    await expect(createSubscription("pro_supporter_monthly")).resolves.toEqual({
+    await expect(
+      createSubscription("pro_supporter_monthly", BILLING),
+    ).resolves.toEqual({
       kind: "db_updated",
       plan: "pro_supporter",
     });
@@ -260,7 +269,9 @@ describe("createSubscription", () => {
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE users SET plan
     mockQuery.mockResolvedValueOnce({ rows: [{ pre_staff_plan: null }] }); // syncPreStaffPlan read
 
-    await expect(createSubscription("pro_supporter_monthly")).resolves.toEqual({
+    await expect(
+      createSubscription("pro_supporter_monthly", BILLING),
+    ).resolves.toEqual({
       kind: "db_updated",
       plan: "pro_supporter",
     });
@@ -288,7 +299,7 @@ describe("createSubscription", () => {
     });
 
     await expect(
-      createSubscription("core_supporter_monthly"),
+      createSubscription("core_supporter_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "new" });
   });
 
@@ -311,7 +322,7 @@ describe("createSubscription", () => {
       },
     });
 
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
 
     expect(result).toEqual({
       kind: "new",
@@ -345,7 +356,7 @@ describe("createSubscription", () => {
       },
     });
 
-    await createSubscription("core_supporter_monthly");
+    await createSubscription("core_supporter_monthly", BILLING);
 
     expect(mockGetOrCreateStripePriceId).toHaveBeenCalledWith(
       expect.anything(),
@@ -383,7 +394,7 @@ describe("createSubscription", () => {
       },
     });
 
-    await createSubscription("core_supporter_monthly");
+    await createSubscription("core_supporter_monthly", BILLING);
 
     expect(mockSubscriptionsCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -413,7 +424,7 @@ describe("createSubscription", () => {
       latest_invoice: { confirmation_secret: null },
     });
 
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
 
     expect(result).toEqual({
       kind: "switched",
@@ -439,9 +450,9 @@ describe("createSubscription", () => {
       latest_invoice: { confirmation_secret: null },
     });
 
-    await expect(createSubscription("core_supporter_monthly")).rejects.toThrow(
-      /payment intent/i,
-    );
+    await expect(
+      createSubscription("core_supporter_monthly", BILLING),
+    ).rejects.toThrow(/payment intent/i);
   });
 
   it("switches the existing active subscription in place instead of creating a second one", async () => {
@@ -461,7 +472,7 @@ describe("createSubscription", () => {
     );
     mockSubscriptionsUpdate.mockResolvedValue({ id: "sub_existing" });
 
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
 
     expect(result).toEqual({
       kind: "switched",
@@ -497,7 +508,10 @@ describe("createSubscription", () => {
         pending_update: null,
       });
 
-      const result = await createSubscription("elite_supporter_monthly");
+      const result = await createSubscription(
+        "elite_supporter_monthly",
+        BILLING,
+      );
 
       expect(result).toEqual({
         kind: "switched",
@@ -521,7 +535,7 @@ describe("createSubscription", () => {
         pending_update: null,
       });
 
-      await createSubscription("elite_supporter_monthly");
+      await createSubscription("elite_supporter_monthly", BILLING);
 
       expect(mockSubscriptionsUpdate).toHaveBeenCalledTimes(2);
       expect(mockSubscriptionsUpdate.mock.calls[1]).toEqual([
@@ -546,7 +560,7 @@ describe("createSubscription", () => {
         pending_update: null,
       });
 
-      await createSubscription("pro_supporter_yearly");
+      await createSubscription("pro_supporter_yearly", BILLING);
 
       expect(mockSubscriptionsUpdate.mock.calls[0][1]).toEqual(
         expect.objectContaining({
@@ -567,7 +581,7 @@ describe("createSubscription", () => {
         pending_update: null,
       });
 
-      await createSubscription("core_supporter_monthly");
+      await createSubscription("core_supporter_monthly", BILLING);
 
       expect(mockSubscriptionsUpdate.mock.calls[0][1]).toEqual(
         expect.objectContaining({ proration_behavior: "always_invoice" }),
@@ -580,7 +594,7 @@ describe("createSubscription", () => {
       );
       mockSubscriptionsUpdate.mockResolvedValue({ id: "sub_existing" });
 
-      await createSubscription("core_supporter_monthly");
+      await createSubscription("core_supporter_monthly", BILLING);
 
       expect(mockSubscriptionsUpdate).toHaveBeenCalledTimes(1);
       const [, params] = mockSubscriptionsUpdate.mock.calls[0];
@@ -645,7 +659,7 @@ describe("createSubscription", () => {
       // A result, not a throw: Next swaps a thrown server-action message for
       // a generic one in production, and the customer has to be told this.
       await expect(
-        createSubscription("elite_supporter_monthly"),
+        createSubscription("elite_supporter_monthly", BILLING),
       ).resolves.toEqual({
         kind: "upgrade_unpaid",
         subscriptionId: "sub_existing",
@@ -678,9 +692,9 @@ describe("createSubscription", () => {
       Object.assign(new Error("Request timed out"), { statusCode: 500 }),
     );
 
-    await expect(createSubscription("elite_supporter_monthly")).rejects.toThrow(
-      /timed out/i,
-    );
+    await expect(
+      createSubscription("elite_supporter_monthly", BILLING),
+    ).rejects.toThrow(/timed out/i);
     expect(mockSubscriptionsCreate).not.toHaveBeenCalled();
     expect(mockSubscriptionsUpdate).not.toHaveBeenCalled();
   });
@@ -709,7 +723,7 @@ describe("createSubscription", () => {
       },
     });
 
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
 
     expect(result.kind).toBe("new");
     expect(mockSubscriptionsCreate).toHaveBeenCalledTimes(1);
@@ -737,9 +751,9 @@ describe("createSubscription", () => {
       }),
     );
 
-    await expect(createSubscription("core_supporter_monthly")).rejects.toThrow(
-      /temporarily unavailable/i,
-    );
+    await expect(
+      createSubscription("core_supporter_monthly", BILLING),
+    ).rejects.toThrow(/temporarily unavailable/i);
     expect(mockCustomersCreate).not.toHaveBeenCalled();
     expect(mockSubscriptionsCreate).not.toHaveBeenCalled();
   });
@@ -763,7 +777,7 @@ describe("createSubscription", () => {
       },
     });
 
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
 
     expect(result.kind).toBe("new");
     expect(mockSubscriptionsRetrieve).not.toHaveBeenCalled();
@@ -798,7 +812,7 @@ describe("createSubscription", () => {
       },
     });
 
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
 
     expect(result.kind).toBe("new");
     expect(mockCustomersCreate).toHaveBeenCalledTimes(1);
@@ -837,7 +851,7 @@ describe("createSubscription", () => {
       },
     });
 
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
 
     expect(result.kind).toBe("new");
     expect(mockCustomersCreate).toHaveBeenCalledTimes(1);
@@ -1013,14 +1027,14 @@ describe("confirmSubscription", () => {
 describe("createAiCreditPaymentIntent", () => {
   it("rejects when there is no logged-in session", async () => {
     mockGetSession.mockResolvedValueOnce(null);
-    await expect(createAiCreditPaymentIntent("ai_credits_1m")).rejects.toThrow(
-      /logged in/i,
-    );
+    await expect(
+      createAiCreditPaymentIntent("ai_credits_1m", BILLING),
+    ).rejects.toThrow(/logged in/i);
   });
 
   it("rejects an unknown tier id", async () => {
     await expect(
-      createAiCreditPaymentIntent("not_a_real_tier"),
+      createAiCreditPaymentIntent("not_a_real_tier", BILLING),
     ).rejects.toThrow(/not found/i);
     expect(mockQuery).not.toHaveBeenCalled();
   });
@@ -1040,7 +1054,7 @@ describe("createAiCreditPaymentIntent", () => {
       client_secret: "pi_new_secret",
     });
 
-    const result = await createAiCreditPaymentIntent("ai_credits_1m");
+    const result = await createAiCreditPaymentIntent("ai_credits_1m", BILLING);
 
     expect(result).toEqual({
       clientSecret: "pi_new_secret",
@@ -1072,7 +1086,7 @@ describe("createAiCreditPaymentIntent", () => {
       client_secret: "secret",
     });
 
-    await createAiCreditPaymentIntent("ai_credits_1m");
+    await createAiCreditPaymentIntent("ai_credits_1m", BILLING);
 
     expect(mockCustomersCreate).toHaveBeenCalledTimes(1);
     expect(mockPaymentIntentsCreate).toHaveBeenCalledWith(
@@ -1101,7 +1115,7 @@ describe("createAiCreditPaymentIntent", () => {
       client_secret: "secret",
     });
 
-    await createAiCreditPaymentIntent("ai_credits_1m");
+    await createAiCreditPaymentIntent("ai_credits_1m", BILLING);
 
     expect(mockCustomersCreate).toHaveBeenCalledTimes(1);
     expect(mockPaymentIntentsCreate).toHaveBeenCalledWith(
@@ -1124,9 +1138,9 @@ describe("createAiCreditPaymentIntent", () => {
       client_secret: null,
     });
 
-    await expect(createAiCreditPaymentIntent("ai_credits_1m")).rejects.toThrow(
-      /payment intent/i,
-    );
+    await expect(
+      createAiCreditPaymentIntent("ai_credits_1m", BILLING),
+    ).rejects.toThrow(/payment intent/i);
   });
 });
 
@@ -1283,15 +1297,15 @@ describe("createGithubCreditPaymentIntent", () => {
   it("rejects when there is no logged-in session", async () => {
     mockGetSession.mockResolvedValue(null);
     await expect(
-      createGithubCreditPaymentIntent("github_credits_1m"),
+      createGithubCreditPaymentIntent("github_credits_1m", BILLING),
     ).rejects.toThrow("logged in");
     expect(mockPaymentIntentsCreate).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown tier id rather than charging a default amount", async () => {
-    await expect(createGithubCreditPaymentIntent("not_a_tier")).rejects.toThrow(
-      "not found",
-    );
+    await expect(
+      createGithubCreditPaymentIntent("not_a_tier", BILLING),
+    ).rejects.toThrow("not found");
     expect(mockPaymentIntentsCreate).not.toHaveBeenCalled();
   });
 
@@ -1304,7 +1318,10 @@ describe("createGithubCreditPaymentIntent", () => {
       client_secret: "cs_gh",
     });
 
-    const result = await createGithubCreditPaymentIntent("github_credits_3m");
+    const result = await createGithubCreditPaymentIntent(
+      "github_credits_3m",
+      BILLING,
+    );
 
     expect(result).toEqual({
       clientSecret: "cs_gh",
@@ -1330,7 +1347,7 @@ describe("createGithubCreditPaymentIntent", () => {
     });
 
     await expect(
-      createGithubCreditPaymentIntent("github_credits_1m"),
+      createGithubCreditPaymentIntent("github_credits_1m", BILLING),
     ).rejects.toThrow("Failed to create payment intent");
   });
 });
@@ -1402,7 +1419,7 @@ describe("confirmGithubCreditPurchase", () => {
 describe("createBrowserbaseCreditPaymentIntent", () => {
   it("rejects an unknown tier id rather than charging a default amount", async () => {
     await expect(
-      createBrowserbaseCreditPaymentIntent("not_a_tier"),
+      createBrowserbaseCreditPaymentIntent("not_a_tier", BILLING),
     ).rejects.toThrow("not found");
     expect(mockPaymentIntentsCreate).not.toHaveBeenCalled();
   });
@@ -1418,6 +1435,7 @@ describe("createBrowserbaseCreditPaymentIntent", () => {
 
     const result = await createBrowserbaseCreditPaymentIntent(
       "browserbase_credits_220m",
+      BILLING,
     );
 
     expect(result).toEqual({
@@ -1449,7 +1467,10 @@ describe("createBrowserbaseCreditPaymentIntent", () => {
       client_secret: "cs_bb",
     });
 
-    await createBrowserbaseCreditPaymentIntent("browserbase_credits_30m");
+    await createBrowserbaseCreditPaymentIntent(
+      "browserbase_credits_30m",
+      BILLING,
+    );
 
     expect(mockCustomersCreate).toHaveBeenCalledWith(
       expect.objectContaining({ metadata: { userId: "7" } }),
@@ -1564,33 +1585,37 @@ describe("during an impersonation", () => {
       latest_invoice: null,
     });
 
-    await expect(createSubscription("core_supporter_monthly")).rejects.toThrow(
-      /impersonation session.*admin/i,
-    );
+    await expect(
+      createSubscription("core_supporter_monthly", BILLING),
+    ).rejects.toThrow(/impersonation session.*admin/i);
     expectNothingTouched();
   });
 
   it("refuses the staff floor plan change too, which never reaches Stripe", async () => {
     mockGetSession.mockResolvedValue({ ...IMPERSONATED, role: "moderator" });
 
-    await expect(createSubscription("pro_supporter_monthly")).rejects.toThrow(
-      /impersonation session.*admin/i,
-    );
+    await expect(
+      createSubscription("pro_supporter_monthly", BILLING),
+    ).rejects.toThrow(/impersonation session.*admin/i);
     expectNothingTouched();
   });
 
   it.each([
     [
       "createAiCreditPaymentIntent",
-      () => createAiCreditPaymentIntent("ai_credits_1m"),
+      () => createAiCreditPaymentIntent("ai_credits_1m", BILLING),
     ],
     [
       "createGithubCreditPaymentIntent",
-      () => createGithubCreditPaymentIntent("github_credits_1m"),
+      () => createGithubCreditPaymentIntent("github_credits_1m", BILLING),
     ],
     [
       "createBrowserbaseCreditPaymentIntent",
-      () => createBrowserbaseCreditPaymentIntent("browserbase_credits_30m"),
+      () =>
+        createBrowserbaseCreditPaymentIntent(
+          "browserbase_credits_30m",
+          BILLING,
+        ),
     ],
   ])("%s refuses to start a payment on the customer", async (_name, start) => {
     mockGetSession.mockResolvedValue(IMPERSONATED);
@@ -1612,9 +1637,9 @@ describe("during an impersonation", () => {
       items: { data: [{ id: "si_existing" }] },
     });
 
-    await expect(createSubscription("elite_supporter_monthly")).rejects.toThrow(
-      /impersonation session.*admin/i,
-    );
+    await expect(
+      createSubscription("elite_supporter_monthly", BILLING),
+    ).rejects.toThrow(/impersonation session.*admin/i);
     expect(mockSubscriptionsUpdate).not.toHaveBeenCalled();
     expect(mockSubscriptionsCreate).not.toHaveBeenCalled();
   });

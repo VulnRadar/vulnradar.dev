@@ -270,6 +270,12 @@ const CHANGELOG: Release[] = [
         icon: ShieldCheck,
         label: "A Docs Page for Sites That Want VulnRadar Out",
         desc: "Blocking VulnRadar is a new page under Scanning for website owners. It shows the exact User-Agent the scanner sends, a robots.txt group that keeps the crawler out of your pages, ready-to-paste rules for Cloudflare, nginx and Apache, and how to get a domain blocked on vulnradar.dev. It also says plainly what blocking cannot stop, since anyone can run their own copy of an open-source scanner, and which features only run against a domain the account has proved it owns.",
+        category: "security",
+      },
+      {
+        icon: CreditCard,
+        label: "Billing Address at Checkout",
+        desc: "Subscribing, starting a trial and buying credits now ask for your billing name and address, using Stripe's own address form, which knows which fields each country needs. It is saved on your Stripe customer record so your invoices show it, and the next checkout opens with it already filled in. VulnRadar does not keep a copy of it.",
         category: "added",
       },
       {

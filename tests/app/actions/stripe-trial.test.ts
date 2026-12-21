@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BILLING } from "@/tests/_helpers/billing";
 
 /**
  * The trial actions and a plan switch during a trial (TR7). The actions only
@@ -159,8 +160,12 @@ describe("createSubscription while trialing", () => {
 describe("trial actions", () => {
   it("take the user from the session", async () => {
     trial.setupTrial.mockResolvedValue({ ok: true, clientSecret: "s" });
-    await createTrialSetup("pro_supporter_monthly");
-    expect(trial.setupTrial).toHaveBeenCalledWith(7, "pro_supporter_monthly");
+    await createTrialSetup("pro_supporter_monthly", BILLING);
+    expect(trial.setupTrial).toHaveBeenCalledWith(
+      7,
+      "pro_supporter_monthly",
+      BILLING,
+    );
 
     trial.startTrial.mockResolvedValue({ ok: false, reason: "used_card" });
     await startTrialCheckout("pro_supporter_monthly", "seti_1");
@@ -173,9 +178,9 @@ describe("trial actions", () => {
 
   it("refuse an impersonation session before anything reaches Stripe", async () => {
     mockGetSession.mockResolvedValue({ userId: 7, impersonatedBy: 1 });
-    await expect(createTrialSetup("pro_supporter_monthly")).rejects.toThrow(
-      /impersonation/,
-    );
+    await expect(
+      createTrialSetup("pro_supporter_monthly", BILLING),
+    ).rejects.toThrow(/impersonation/);
     await expect(
       startTrialCheckout("pro_supporter_monthly", "seti_1"),
     ).rejects.toThrow(/impersonation/);
@@ -185,9 +190,9 @@ describe("trial actions", () => {
 
   it("refuse a signed-out caller", async () => {
     mockGetSession.mockResolvedValue(null);
-    await expect(createTrialSetup("pro_supporter_monthly")).rejects.toThrow(
-      /logged in/,
-    );
+    await expect(
+      createTrialSetup("pro_supporter_monthly", BILLING),
+    ).rejects.toThrow(/logged in/);
     await expect(
       startTrialCheckout("pro_supporter_monthly", "seti_1"),
     ).rejects.toThrow(/logged in/);

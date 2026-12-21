@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "Não foi possível validar os dados do seu cartão. Confira o número, a validade e o CVC e envie de novo. Nada foi cobrado.",
     "stripeSilent": "A Stripe não conseguiu processar o pagamento e não disse por quê. Nada foi cobrado. Envie de novo ou use outro cartão.",
-    "startFailed": "Não conseguimos iniciar o pagamento. Nada foi cobrado. Tente novamente em instantes."
+    "startFailed": "Não conseguimos iniciar o pagamento. Nada foi cobrado. Tente novamente em instantes.",
+    "addressIncomplete": "Seu endereço de cobrança está incompleto. Preencha os campos indicados e envie de novo. Nada foi cobrado."
   },
   "skeleton": {
     "checkout": "Carregando o pagamento",

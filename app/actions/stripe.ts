@@ -5,6 +5,10 @@ import { getStripe } from "@/lib/billing/stripe";
 import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
 import { ensureStripeCustomer } from "@/lib/billing/stripe-customer";
 import {
+  parseBillingDetails,
+  type BillingDetails,
+} from "@/lib/billing/billing-details";
+import {
   getOrCreateStripePriceId,
   resolvePlanFromStripeSubscription,
 } from "@/lib/billing/stripe-catalog";
@@ -113,10 +117,21 @@ export type CreateSubscriptionResult =
   | { kind: "upgrade_unpaid"; subscriptionId: string }
   // A staff account changing to a plan at/below its free staff floor: a direct
   // DB plan update, no Stripe subscription or charge. See createSubscription.
-  | { kind: "db_updated"; plan: string };
+  | { kind: "db_updated"; plan: string }
+  // A new subscription asked for with no billing address. Only a staff
+  // account's form can send that: it submits before Stripe validates the form.
+  | { kind: "address_required" };
 
+/**
+ * `billing` is the checkout's Address Element value. Only a new subscription
+ * needs it, and it is written to the Stripe customer before the subscription
+ * exists, because the first invoice is finalized (and its address copied from
+ * the customer) inside subscriptions.create. A switch bills the customer as
+ * it already is.
+ */
 export async function createSubscription(
   productId: string,
+  billing?: BillingDetails | null,
 ): Promise<CreateSubscriptionResult> {
   // auth: userId is derived from the session — client-supplied userId
   // is never trusted (any session could otherwise upgrade a victim).
@@ -139,6 +154,8 @@ export async function createSubscription(
   }
 
   const planId = getPlanFromProductId(productId);
+  // Refused here, before anything is written, when it cannot be an address.
+  const billingDetails = billing ? parseBillingDetails(billing) : null;
 
   // billing: staff (lib/billing/staff-plan.ts) already hold a real,
   // non-Stripe pro_supporter floor granted on promotion -- see that file
@@ -339,6 +356,9 @@ export async function createSubscription(
     }
   }
 
+  if (!billingDetails) return { kind: "address_required" };
+  await stripe.customers.update(customerId, billingDetails);
+
   const priceId = await getOrCreateStripePriceId(stripe, product);
 
   // Only a brand new subscription can carry the referee discount; a switch
@@ -456,16 +476,52 @@ export async function previewReferralDiscount(
 }
 
 /**
+ * The name and address already on the account's Stripe customer, to prefill
+ * the checkout's Address Element so a second purchase is not typed again.
+ * Read from Stripe every time, never stored here. Null when there is no
+ * customer yet; this never creates one.
+ */
+export async function getSavedBillingDetails(): Promise<{
+  name: string | null;
+  address: Stripe.Address | null;
+} | null> {
+  const sessionUser = await getSession();
+  if (!sessionUser) return null;
+  throwIfImpersonating(sessionUser, "Reading the billing address");
+  const stripe = getStripe();
+  if (!stripe) return null;
+  const { rows } = await pool.query(
+    `SELECT stripe_customer_id FROM users WHERE id = $1`,
+    [sessionUser.userId],
+  );
+  const customerId = rows[0]?.stripe_customer_id as string | null;
+  if (!customerId) return null;
+  try {
+    const customer = await stripe.customers.retrieve(customerId);
+    if (customer.deleted) return null;
+    return { name: customer.name ?? null, address: customer.address ?? null };
+  } catch (err) {
+    if (isMissingStripeResource(err)) return null;
+    throw err;
+  }
+}
+
+/**
  * The card step of a trial checkout: a SetupIntent for the client to confirm
  * with Elements. Grants nothing and claims nothing (TR3).
  */
 export async function createTrialSetup(
   productId: string,
+  billing: BillingDetails,
 ): Promise<TrialSetupResult> {
   const sessionUser = await getSession();
   if (!sessionUser) throw new Error("User must be logged in to start a trial");
   throwIfImpersonating(sessionUser, "Starting a trial");
-  return setupTrial(sessionUser.userId, productId);
+  return setupTrial(
+    sessionUser.userId,
+    productId,
+    parseBillingDetails(billing),
+  );
 }
 
 /**
@@ -663,6 +719,7 @@ export interface CreateAiCreditPaymentIntentResult {
  */
 export async function createAiCreditPaymentIntent(
   tierId: string,
+  billing: BillingDetails,
 ): Promise<CreateAiCreditPaymentIntentResult> {
   const sessionUser = await getSession();
   if (!sessionUser) {
@@ -682,6 +739,7 @@ export async function createAiCreditPaymentIntent(
   if (!stripe) {
     throw new Error("Stripe is not configured on this server.");
   }
+  const billingDetails = parseBillingDetails(billing);
 
   const userResult = await pool.query(
     `SELECT email, name, stripe_customer_id FROM users WHERE id = $1`,
@@ -724,6 +782,8 @@ export async function createAiCreditPaymentIntent(
         ? user.stripe_customer_id
         : await createStripeCustomer();
   }
+
+  await stripe.customers.update(customerId, billingDetails);
 
   // automatic_payment_methods (rather than an explicit payment_method_types
   // list) is what lets the PaymentElement below offer more than card without
@@ -896,6 +956,7 @@ export interface CreateGithubCreditPaymentIntentResult {
  */
 export async function createGithubCreditPaymentIntent(
   tierId: string,
+  billing: BillingDetails,
 ): Promise<CreateGithubCreditPaymentIntentResult> {
   const sessionUser = await getSession();
   if (!sessionUser) {
@@ -914,6 +975,7 @@ export async function createGithubCreditPaymentIntent(
   if (!stripe) {
     throw new Error("Stripe is not configured on this server.");
   }
+  const billingDetails = parseBillingDetails(billing);
 
   const userResult = await pool.query(
     `SELECT email, name, stripe_customer_id FROM users WHERE id = $1`,
@@ -952,6 +1014,8 @@ export async function createGithubCreditPaymentIntent(
         ? user.stripe_customer_id
         : await createStripeCustomer();
   }
+
+  await stripe.customers.update(customerId, billingDetails);
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount: tier.priceInCents,
@@ -1057,6 +1121,7 @@ export interface CreateBrowserbaseCreditPaymentIntentResult {
  */
 export async function createBrowserbaseCreditPaymentIntent(
   tierId: string,
+  billing: BillingDetails,
 ): Promise<CreateBrowserbaseCreditPaymentIntentResult> {
   const sessionUser = await getSession();
   if (!sessionUser) {
@@ -1075,6 +1140,7 @@ export async function createBrowserbaseCreditPaymentIntent(
   if (!stripe) {
     throw new Error("Stripe is not configured on this server.");
   }
+  const billingDetails = parseBillingDetails(billing);
 
   const userResult = await pool.query(
     `SELECT email, name, stripe_customer_id FROM users WHERE id = $1`,
@@ -1113,6 +1179,8 @@ export async function createBrowserbaseCreditPaymentIntent(
         ? user.stripe_customer_id
         : await createStripeCustomer();
   }
+
+  await stripe.customers.update(customerId, billingDetails);
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount: tier.priceInCents,

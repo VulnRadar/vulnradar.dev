@@ -4,6 +4,7 @@ import pool from "@/lib/database/db";
 import { getStripe } from "@/lib/billing/stripe";
 import { stripeKeyMode } from "@/lib/billing/stripe-mode";
 import { ensureStripeCustomer } from "@/lib/billing/stripe-customer";
+import type { BillingDetails } from "@/lib/billing/billing-details";
 import { getOrCreateStripePriceId } from "@/lib/billing/stripe-catalog";
 import { PRODUCTS, getPlanFromProductId } from "@/lib/billing/catalog";
 import {
@@ -92,6 +93,7 @@ async function readUser(userId: number) {
 export async function setupTrial(
   userId: number,
   productId: string,
+  billing?: BillingDetails,
 ): Promise<TrialSetupResult> {
   const product = findProduct(productId);
   const eligibility = await checkTrialEligibility({ userId });
@@ -103,6 +105,9 @@ export async function setupTrial(
     userId,
     await readUser(userId),
   );
+  // On the customer before startTrial creates the subscription, so its
+  // invoices (the $0 trial one included) carry the address.
+  if (billing) await stripe.customers.update(customerId, billing);
   const intent = await stripe.setupIntents.create({
     customer: customerId,
     usage: "off_session",

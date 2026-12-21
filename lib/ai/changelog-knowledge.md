@@ -36,8 +36,10 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Responses with account details, such as your profile, sessions and billing, did not tell browsers or proxies whether they could keep a copy, so a shared proxy or the browser's back button could show them again later. Every API response that does not choose otherwise now says not to store it. Public things that are meant to be cached, like badges, avatars and the API reference, keep their own settings.
 - [Image] **[IMPROVED]** **Share Cards Match the Site**
   The preview card that shows when a link to VulnRadar is pasted into Slack, Discord or a social post was an old hand-made picture of a different design, with a fake sample report. The home page card is now drawn from the same code as the check, host and shared-report cards, and shows the real result summary: a grade tile, the verdict, the findings bar and the risk score, SSL grade and check count. All four cards share one header, type scale and set of grade and severity colours taken from the app, and the check count on the home card is the real one.
-- [ShieldCheck] **[ADDED]** **A Docs Page for Sites That Want VulnRadar Out**
+- [ShieldCheck] **[SECURITY]** **A Docs Page for Sites That Want VulnRadar Out**
   Blocking VulnRadar is a new page under Scanning for website owners. It shows the exact User-Agent the scanner sends, a robots.txt group that keeps the crawler out of your pages, ready-to-paste rules for Cloudflare, nginx and Apache, and how to get a domain blocked on vulnradar.dev. It also says plainly what blocking cannot stop, since anyone can run their own copy of an open-source scanner, and which features only run against a domain the account has proved it owns.
+- [CreditCard] **[ADDED]** **Billing Address at Checkout**
+  Subscribing, starting a trial and buying credits now ask for your billing name and address, using Stripe's own address form, which knows which fields each country needs. It is saved on your Stripe customer record so your invoices show it, and the next checkout opens with it already filled in. VulnRadar does not keep a copy of it.
 - [Bot] **[IMPROVED]** **Vera's Chat Bubble on Phones**
   Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.
 - [Bot] **[FIXED]** **Vera's Replies Keep Their Spaces**
@@ -5001,6 +5003,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2170
+- **Total changes documented:** 2171
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

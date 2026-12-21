@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "Deine Kartendaten konnten nicht geprüft werden. Kontrolliere Kartennummer, Ablaufdatum und Prüfnummer (CVC) und sende das Formular erneut ab. Es wurde nichts abgebucht.",
     "stripeSilent": "Stripe konnte die Zahlung nicht ausführen und hat keinen Grund genannt. Es wurde nichts abgebucht. Sende das Formular erneut ab oder nutze eine andere Karte.",
-    "startFailed": "Der Checkout konnte nicht gestartet werden. Es wurde nichts abgebucht. Versuche es gleich noch einmal."
+    "startFailed": "Der Checkout konnte nicht gestartet werden. Es wurde nichts abgebucht. Versuche es gleich noch einmal.",
+    "addressIncomplete": "Deine Rechnungsadresse ist unvollständig. Fülle die markierten Felder aus und sende das Formular erneut ab. Es wurde nichts abgebucht."
   },
   "skeleton": {
     "checkout": "Checkout wird geladen",

@@ -17,6 +17,11 @@ import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
 import { PaymentFormSkeleton, stripeAppearance } from "./checkout-status";
 import { usePaymentSubmit } from "./use-payment-submit";
+import {
+  BillingAddressElement,
+  useSavedBilling,
+  type SavedBilling,
+} from "./billing-address";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!,
@@ -115,11 +120,13 @@ function deniedReason(reason: string): TrialRefusalReason | null {
 function TrialForm({
   productId,
   days,
+  saved,
   onStarted,
   onRefused,
 }: {
   productId: string;
   days: number;
+  saved: SavedBilling;
   onStarted: () => void;
   onRefused: (reason: TrialRefusalReason) => void;
 }) {
@@ -134,10 +141,11 @@ function TrialForm({
     if (!begin() || !stripe || !elements) return;
     // The card is checked before anything exists on Stripe's side, the way
     // the paid checkout does it.
-    if (!(await validateCard())) return;
+    const billing = await validateCard();
+    if (!billing) return;
 
     try {
-      const setup = await createTrialSetup(productId);
+      const setup = await createTrialSetup(productId, billing);
       if (!setup.ok) {
         const reason = deniedReason(setup.reason);
         if (reason) onRefused(reason);
@@ -185,6 +193,7 @@ function TrialForm({
       <PaymentElement
         options={{ layout: "tabs", paymentMethodOrder: ["card"] }}
       />
+      <BillingAddressElement saved={saved} />
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <Button
         type="submit"
@@ -227,10 +236,14 @@ export function TrialCheckout({
 }) {
   const { resolvedTheme } = useTheme();
   const locale = useLocale();
+  const saved = useSavedBilling();
 
   // resolvedTheme is undefined until next-themes mounts client-side; waiting
-  // for it avoids flashing the wrong-themed Stripe form.
-  if (resolvedTheme === undefined) return <PaymentFormSkeleton />;
+  // for it avoids flashing the wrong-themed Stripe form. The saved address is
+  // waited for too: the Address Element reads it only on mount.
+  if (resolvedTheme === undefined || saved === undefined) {
+    return <PaymentFormSkeleton />;
+  }
 
   const isDark = resolvedTheme === "dark";
   return (
@@ -248,6 +261,7 @@ export function TrialCheckout({
       <TrialForm
         productId={productId}
         days={days}
+        saved={saved}
         onStarted={onStarted}
         onRefused={onRefused}
       />
