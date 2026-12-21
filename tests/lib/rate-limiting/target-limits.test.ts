@@ -91,29 +91,37 @@ describe("checkTargetScanLimit", () => {
     await checkTargetScanLimit("https://one.example.com/", 7);
     await checkTargetScanLimit("https://two.example.net/", 7);
 
+    // The caller's own budget first, then the domain's, then the server's
+    // total, each only after the one before allowed the scan.
     expect(keys()).toEqual([
+      "scantarget-ip:user:7:93.184.216.34",
       "scantarget:example.com",
-      "scantarget-ip:user:7:93.184.216.34",
       "scantarget-address:93.184.216.34",
-      "scantarget:example.net",
       "scantarget-ip:user:7:93.184.216.34",
+      "scantarget:example.net",
       "scantarget-address:93.184.216.34",
     ]);
   });
 
   describe("against a real counter", () => {
-    // Counts per key the way the shared limiter does, so these are about who
-    // shares a budget, not about which strings the keys happen to be.
+    // Counts per key the way the shared limiter does (a refused attempt
+    // writes nothing to its own bucket), so these are about who shares a
+    // budget, not about which strings the keys happen to be.
+    const counts = new Map<string, number>();
+    const GLOBAL = "scantarget-address:151.101.65.10";
     beforeEach(() => {
-      const counts = new Map<string, number>();
+      counts.clear();
       mockCheckRateLimit.mockImplementation(
         async ({ key, maxAttempts }: { key: string; maxAttempts: number }) => {
-          const n = (counts.get(key) ?? 0) + 1;
-          counts.set(key, n);
+          const n = counts.get(key) ?? 0;
+          if (n >= maxAttempts) {
+            return { allowed: false, remaining: 0, retryAfterSeconds: 600 };
+          }
+          counts.set(key, n + 1);
           return {
-            allowed: n <= maxAttempts,
-            remaining: Math.max(0, maxAttempts - n),
-            retryAfterSeconds: n <= maxAttempts ? 0 : 600,
+            allowed: true,
+            remaining: maxAttempts - n - 1,
+            retryAfterSeconds: 0,
           };
         },
       );
@@ -173,6 +181,42 @@ describe("checkTargetScanLimit", () => {
           expect(r.allowed).toBe(true);
         }
       }
+    });
+
+    it("charges the server's total once for an allowed scan", async () => {
+      await checkTargetScanLimit(site(1), 7);
+
+      expect(counts.get(GLOBAL)).toBe(1);
+    });
+
+    it("does not let a caller refused by its own budget spend the server's total", async () => {
+      // Otherwise spamming refused requests at a CDN address would use up
+      // its total and lock every other account out of every site behind it.
+      for (let i = 0; i < 120; i++) await checkTargetScanLimit(site(i % 2), 7);
+      expect(counts.get(GLOBAL)).toBe(120);
+
+      for (let i = 0; i < 500; i++) {
+        const r = await checkTargetScanLimit(site(100 + i), 7);
+        expect(r.allowed).toBe(false);
+      }
+
+      expect(counts.get(GLOBAL)).toBe(120);
+      // Nor the domain budgets of the sites it kept asking for.
+      expect(counts.get("scantarget:site100.com")).toBeUndefined();
+    });
+
+    it("does not spend the server's total on a scan its domain budget refused", async () => {
+      // Two accounts share one site's domain budget; once it is spent, the
+      // next account's attempt stops there.
+      for (let i = 0; i < 120; i++) {
+        await checkTargetScanLimit(site(1), i < 60 ? 7 : 8);
+      }
+      const before = counts.get(GLOBAL);
+
+      const refused = await checkTargetScanLimit(site(1), 9);
+
+      expect(refused.allowed).toBe(false);
+      expect(counts.get(GLOBAL)).toBe(before);
     });
 
     it("stops one account at its own 120 long before the total", async () => {

@@ -70,10 +70,11 @@ export interface TargetScanLimitResult {
  * Counts BEFORE the answer is known to the caller (the shared limiter is an
  * atomic increment-and-read), which is what makes it race-safe across the
  * concurrent requests this exists to bound. A caller that decides to let a
- * rejected scan through anyway (a verified domain owner: see the scan routes)
- * therefore still contributes to the count, which is the intended reading --
- * an owner hammering their own site is still traffic at that site, and the
- * exemption is about not blocking THEM, not about making their scans free.
+ * rejected scan through anyway (a proven owner of the server: see the scan
+ * routes) has still spent every bucket up to the one that refused it, which
+ * is the intended reading -- an owner hammering their own site is still
+ * traffic at that site, and the exemption is about not blocking THEM, not
+ * about making their scans free.
  *
  * Fails OPEN on an unparseable URL: URL validity is the SSRF guard's job and
  * it runs on the same request, so a malformed target is refused there with a
@@ -140,29 +141,42 @@ async function countTargetScan(
     addresses.length > 0
       ? await getSetting("TARGET_ADDRESS_SCANS_PER_HOUR")
       : 0;
-  const buckets = [
-    { key: `${keyPrefix}:${rootDomain}`, maxAttempts },
-    ...addresses.map((ip) => ({
+  // Charged in stages, narrowest first, and a stage runs only when every
+  // bucket before it allowed the scan: the caller's own address budget, then
+  // the domain's, then the server's total. Charging them all at once let a
+  // caller already refused by its own budget keep spending the shared ones,
+  // so spamming refused requests could use up a CDN address's total and lock
+  // out every other account. Not all-or-none: each bucket is its own guarded
+  // upsert in checkRateLimit, so a scan refused at a later stage has still
+  // spent the earlier ones. That is the caller's own allowance (and the
+  // domain's, which it was asking to scan) either way.
+  const stages = [
+    addresses.map((ip) => ({
       key: `${keyPrefix}-ip:${principal}:${ip}`,
       maxAttempts,
     })),
+    [{ key: `${keyPrefix}:${rootDomain}`, maxAttempts }],
     // Shared by accounts and demo visitors alike: it is the server's total.
-    ...addresses.map((ip) => ({
+    addresses.map((ip) => ({
       key: `scantarget-address:${ip}`,
       maxAttempts: addressCeiling,
     })),
   ];
-  const results = await Promise.all(
-    buckets.map((bucket) =>
-      checkRateLimit({ ...bucket, windowSeconds: TARGET_WINDOW_SECONDS }),
-    ),
-  );
+  let retryAfterSeconds = 0;
+  for (const stage of stages) {
+    const results = await Promise.all(
+      stage.map((bucket) =>
+        checkRateLimit({ ...bucket, windowSeconds: TARGET_WINDOW_SECONDS }),
+      ),
+    );
+    const refused = results.filter((r) => !r.allowed);
+    if (refused.length > 0) {
+      retryAfterSeconds = Math.max(...refused.map((r) => r.retryAfterSeconds));
+      return { allowed: false, retryAfterSeconds, rootDomain };
+    }
+  }
 
-  return {
-    allowed: results.every((r) => r.allowed),
-    retryAfterSeconds: Math.max(...results.map((r) => r.retryAfterSeconds)),
-    rootDomain,
-  };
+  return { allowed: true, retryAfterSeconds, rootDomain };
 }
 
 /**
