@@ -127,7 +127,24 @@ function buildPlans(limits: AllPlanLimits, t: Translate, fmt: Formatters) {
         },
         spec(t("specBrowser"), planLimits.browserbaseMinutesPerMonth, t, fmt),
         spec(t("specWebhooks"), planLimits.webhooks, t, fmt),
-        spec(t("specSeats"), planLimits.teamMembers, t, fmt),
+        // Seats only mean something on a team you own: joining someone
+        // else's team counts against their plan, not yours.
+        {
+          label: t("specTeams"),
+          value:
+            planLimits.teams === 0
+              ? t("teamsJoinOnly")
+              : planLimits.teams === -1
+                ? t("unlimited")
+                : t("teamsValue", {
+                    teams: fmt.number(planLimits.teams) ?? "",
+                    seats:
+                      planLimits.teamMembers === -1
+                        ? t("unlimited")
+                        : (fmt.number(planLimits.teamMembers) ?? ""),
+                  }),
+          tone: planLimits.teams === 0 ? ("none" as const) : undefined,
+        },
       ],
     };
   });

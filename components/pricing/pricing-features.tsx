@@ -243,7 +243,11 @@ function buildSections(limits: AllPlanLimits, words: Words): Section[] {
         },
         {
           label: t("rowTeamMembers"),
-          values: each("teamMembers").map((n) => quota(n, words)),
+          // A plan that cannot own a team has no seats to give: joining
+          // someone else's team counts against their plan.
+          values: each("teamMembers").map((n, i) =>
+            each("teams")[i] === 0 ? false : quota(n, words),
+          ),
         },
       ],
     },
