@@ -335,14 +335,11 @@ export function dialogFooters([vw, vh, requireStacked]) {
       }
       return false;
     };
-    // Stacking is asked of a DialogFooter (the primitive's phone classes,
-    // modalFooterPhone in components/ui/dialog.tsx). The last container with
-    // links in it is also a sheet's toolbar row (the bell's "See all
-    // notifications" and its preferences icon) or the tour callout's two
-    // actions, which share a row by design.
-    const stack =
-      requireStacked &&
-      /max-sm:\[&>(button|a)\]:w-full/.test(String(footer.className));
+    // Every footer has to stack on a phone, except a row marked
+    // data-shared-row: the bell's toolbar (a link and its icon) and the tour
+    // callout's Back and Next, which share a line by design. A new footer is
+    // held to the rule until someone marks it, in review.
+    const stack = requireStacked && !footer.closest("[data-shared-row]");
     const tops = new Set();
     for (const a of actions) {
       const r = a.getBoundingClientRect();

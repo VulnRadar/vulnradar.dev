@@ -203,7 +203,12 @@ export function NotificationBell() {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-border/70 px-4 py-2">
+      {/* A toolbar row: the link and its icon share a line by design, so the
+          layout gate does not ask it to stack like a dialog footer. */}
+      <div
+        className="flex items-center justify-between gap-3 border-t border-border/70 px-4 py-2"
+        data-shared-row
+      >
         <Link
           href={ROUTES.NOTIFICATIONS}
           onClick={() => setOpen(false)}
