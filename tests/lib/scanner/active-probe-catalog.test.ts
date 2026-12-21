@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  API_QUALITY_PROBE_OPTIONS,
   ACTIVE_PROBE_IDS,
   ACTIVE_PROBE_LIMITS_NOTE,
   ACTIVE_PROBE_OPTIONS,
@@ -13,10 +14,14 @@ import {
 } from "@/lib/scanner/active-probe-catalog";
 
 describe("active-probe catalog", () => {
-  it("has nine probes, each with a label and a non-empty, em-dash-free description", () => {
+  it("has nine form probes and the API quality report's two, each with a label and a non-empty, em-dash-free description", () => {
     expect(ACTIVE_PROBE_OPTIONS).toHaveLength(9);
-    expect(ACTIVE_PROBE_IDS).toHaveLength(9);
-    for (const opt of ACTIVE_PROBE_OPTIONS) {
+    expect(API_QUALITY_PROBE_OPTIONS.map((o) => o.id)).toEqual([
+      "api-methods",
+      "graphql-depth",
+    ]);
+    expect(ACTIVE_PROBE_IDS).toHaveLength(11);
+    for (const opt of [...ACTIVE_PROBE_OPTIONS, ...API_QUALITY_PROBE_OPTIONS]) {
       expect(opt.label.length).toBeGreaterThan(0);
       expect(opt.description.length).toBeGreaterThan(0);
       // House rule: no em dashes in user-facing copy.
@@ -68,16 +73,42 @@ describe("active-probe catalog", () => {
       ).toEqual(["xss", "ssti"]);
     });
 
-    it("expands the legacy bare active-probes selector to all nine (back-compat)", () => {
-      expect(resolveSelectedActiveProbes(["active-probes"])).toEqual([
-        ...ACTIVE_PROBE_IDS,
-      ]);
+    const ORIGINAL_NINE = [
+      "xss",
+      "sqli",
+      "ssti",
+      "command-injection",
+      "open-redirect",
+      "graphql",
+      "cors",
+      "http-methods",
+      "x-forwarded-host",
+    ];
+
+    it("expands the legacy bare active-probes selector to the original nine (back-compat)", () => {
+      expect(resolveSelectedActiveProbes(["active-probes"])).toEqual(
+        ORIGINAL_NINE,
+      );
+    });
+
+    it("runs a probe added later only when it is named, bare token or not", () => {
+      expect(
+        resolveSelectedActiveProbes([
+          "active-probes",
+          "active-probes:graphql-depth",
+        ]),
+      ).toEqual([...ORIGINAL_NINE, "graphql-depth"]);
+      expect(
+        resolveSelectedActiveProbes(["active-probes:api-methods"]),
+      ).toEqual(["api-methods"]);
+      expect(isActiveProbeSelector("active-probes:api-methods")).toBe(true);
+      expect(requestsActiveProbing(["active-probes:graphql-depth"])).toBe(true);
     });
 
     it("legacy bare selector wins even if mixed with per-probe selectors", () => {
       expect(
         resolveSelectedActiveProbes(["active-probes", "active-probes:xss"]),
-      ).toEqual([...ACTIVE_PROBE_IDS]);
+      ).toEqual(ORIGINAL_NINE);
     });
 
     it("ignores ordinary categories and returns nothing when none are active", () => {

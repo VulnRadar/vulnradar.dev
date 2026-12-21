@@ -162,6 +162,11 @@ export const SCAN_KEYS = {
     readBy:
       "the result's not-applicable list; each entry is the finding's id and title with the reason",
   },
+  apiQuality: {
+    v4: "kept",
+    readBy:
+      "the API quality grade and its items on an API result; a second grade that never changes the security grade",
+  },
   skippedCategories: {
     v4: "dropped",
     why: "Which categories the target type left out of the plan, kept so a later type change can name the ones only a new scan runs. The type change answer carries them",

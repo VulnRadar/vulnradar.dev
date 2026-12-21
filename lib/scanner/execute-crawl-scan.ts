@@ -110,6 +110,8 @@ import {
 import { scoreFindings, scoreMeta } from "./score-findings";
 import { getFalsePositiveIds } from "./remediation-store";
 import { ScanTargetError, classifyTargetFailure } from "./target-failure";
+import { finishApiQuality, startApiQuality } from "./api-quality";
+import type { ApiQualityEvidence } from "./api-quality/items";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 
 /**
@@ -280,6 +282,11 @@ async function scanSingleUrl(
   target?: ScanTarget;
   /** This page's findings its type makes meaningless, out of `findings`. */
   notApplicable?: NotApplicableFinding[];
+  /**
+   * The start page's API quality requests (lib/scanner/api-quality), started
+   * here so they run beside the other pages. Never rejects.
+   */
+  apiQuality?: Promise<ApiQualityEvidence | null>;
 }> {
   const startTime = Date.now();
 
@@ -468,6 +475,25 @@ async function scanSingleUrl(
 
   const summary = summarizeFindings(findings);
 
+  // The crawl's report is about the API the person pointed it at: the start
+  // page only.
+  const apiQuality = isStartPage
+    ? startApiQuality({
+        target,
+        url,
+        main: {
+          url: response.url || url,
+          status: response.status,
+          headers,
+          body: bodyForChecks,
+        },
+        scanners,
+        tier: "deep",
+        signal: cancelSignal,
+        timeoutMs: asyncBranchTimeoutMs,
+      })
+    : undefined;
+
   return {
     url,
     findings,
@@ -484,6 +510,7 @@ async function scanSingleUrl(
     softwareItems,
     target,
     ...(notApplicable.length > 0 ? { notApplicable } : {}),
+    ...(apiQuality ? { apiQuality } : {}),
   };
 }
 
@@ -1153,6 +1180,16 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // page produced it.
     allFindings = attachCvssScores(allFindings);
 
+    // The start page's API quality report, from the whole crawl's findings.
+    // Nothing that scores the crawl reads it.
+    const startApi = readPages.find((pr) => pr.url === startPage)?.apiQuality;
+    const apiQuality = startApi
+      ? await finishApiQuality(startApi, [
+          ...allFindings,
+          ...crawlNotApplicable.map((na) => na.finding),
+        ])
+      : null;
+
     const totalDuration = Date.now() - startTime;
     // The owner's false-positive verdicts apply to a crawl too, as they do to
     // a single scan (lib/scanner/score-findings.ts): a finding they ruled out
@@ -1385,6 +1422,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         ...(crawlNotApplicable.length > 0
           ? { notApplicable: crawlNotApplicable }
           : {}),
+        ...(apiQuality ? { apiQuality } : {}),
         // As on a single scan: a chosen subset grades less than the site, so
         // the result says so and the host's public verdict leaves it out.
         ...(scanners?.length ? { scanners } : {}),

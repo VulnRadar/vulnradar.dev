@@ -1,0 +1,11 @@
+{
+  "url": "https://api.example.test/v2/holidays",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "access-control-allow-origin": "*",
+    "strict-transport-security": "max-age=63072000",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "[{\"date\":\"2026-12-25\",\"name\":\"Christmas Day\"},{\"date\":\"2026-12-26\",\"name\":\"Boxing Day\"}]"
+}

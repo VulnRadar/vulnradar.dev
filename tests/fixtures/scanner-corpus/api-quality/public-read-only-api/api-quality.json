@@ -1,0 +1,15 @@
+{
+  "note": "Look-alike: a public read-only API that needs no credential. Its own OpenAPI document declares no security and the data is the document's example, so authentication is a warning, not a fail.",
+  "targetType": "rest-api",
+  "scanners": null,
+  "findings": [],
+  "expect": {
+    "items": {
+      "api-quality-authentication": "warn",
+      "api-quality-cors": "pass",
+      "api-quality-openapi": "pass",
+      "api-quality-versioning": "pass",
+      "api-quality-https": "pass"
+    }
+  }
+}

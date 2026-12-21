@@ -130,6 +130,8 @@ export interface V4Scan {
   };
   /** Findings the target type set aside; none of them count. */
   notApplicable?: { id: string; title: string; reason: string }[];
+  /** On an API target only. A separate grade that never changes the security grade. */
+  apiQuality?: ScanResult["apiQuality"];
   /** Absent on a history scan that has not finished. */
   outcome?: V4ScanOutcome;
   /** Why the outcome is not "complete". Absent when it is. */

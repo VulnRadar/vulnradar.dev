@@ -356,6 +356,67 @@ describe("the v4 document: confidence", () => {
   });
 });
 
+describe("the v4 document: API quality", () => {
+  const schemas = doc.components.schemas;
+
+  it("documents the report on a scan as its own object that does not affect the grade", async () => {
+    const { API_QUALITY_WEIGHTS, MIN_CHECKED_ITEMS } =
+      await import("@/lib/scanner/api-quality/grade");
+    const { buildApiQuality } = await import("@/lib/scanner/api-quality");
+    for (const name of ["Scan", "AuthenticatedScan"]) {
+      const { apiQuality } = schemas[name].properties;
+      expect(apiQuality.type, name).toBe("object");
+      expect(apiQuality.description, name).toMatch(/does not affect the grade/);
+      expect(apiQuality.description, name).toContain(
+        `fewer than ${MIN_CHECKED_ITEMS} checked items`,
+      );
+      expect(Object.keys(apiQuality.properties), name).toEqual([
+        "version",
+        "grade",
+        "score",
+        "note",
+        "items",
+      ]);
+      expect(apiQuality.properties.grade.enum).toEqual([
+        "A",
+        "B",
+        "C",
+        "D",
+        "F",
+        null,
+      ]);
+      expect(apiQuality.properties.items.items.properties.id.enum).toEqual(
+        Object.keys(API_QUALITY_WEIGHTS),
+      );
+    }
+    // What the engine stores validates against what is documented.
+    const report = buildApiQuality(
+      {
+        url: "https://api.example.test/",
+        targetType: "rest-api",
+        main: {
+          url: "https://api.example.test/",
+          status: 401,
+          headers: new Headers({ "www-authenticate": "Bearer" }),
+          body: "",
+        },
+        notFound: null,
+        openapi: { document: null, asked: [], matches: [], answers: [] },
+        methods: { selected: false },
+        graphqlDepth: { selected: false },
+        introspectionProbed: false,
+      },
+      new Set(),
+    );
+    const ajv = new Ajv2020({ strict: false });
+    const validate = ajv.compile(schemas.Scan.properties.apiQuality);
+    expect(
+      validate(JSON.parse(JSON.stringify(report))),
+      JSON.stringify(validate.errors),
+    ).toBe(true);
+  });
+});
+
 describe("the v4 document: target type", () => {
   const schemas = doc.components.schemas;
 

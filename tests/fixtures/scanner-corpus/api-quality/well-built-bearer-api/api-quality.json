@@ -1,0 +1,25 @@
+{
+  "note": "Synthetic. Bearer on the data, the IETF RateLimit fields, a /v1 path, problem+json errors and a public changelog that pages with Link rel=next.",
+  "targetType": "rest-api",
+  "scanners": null,
+  "findings": [],
+  "expect": {
+    "grade": "A",
+    "items": {
+      "api-quality-authentication": "pass",
+      "api-quality-rate-limits": "pass",
+      "api-quality-cors": "pass",
+      "api-quality-openapi": "pass",
+      "api-quality-versioning": "pass",
+      "api-quality-error-format": "pass",
+      "api-quality-status-codes": "pass",
+      "api-quality-content-type": "pass",
+      "api-quality-pagination": "pass",
+      "api-quality-https": "pass",
+      "api-quality-verbose-errors": "pass",
+      "api-quality-methods": "not_checked",
+      "api-quality-graphql-introspection": "not_applicable",
+      "api-quality-graphql-depth": "not_applicable"
+    }
+  }
+}

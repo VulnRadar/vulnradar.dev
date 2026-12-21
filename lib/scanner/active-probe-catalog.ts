@@ -31,7 +31,9 @@ export type ActiveProbeId =
   | "graphql"
   | "cors"
   | "http-methods"
-  | "x-forwarded-host";
+  | "x-forwarded-host"
+  | "api-methods"
+  | "graphql-depth";
 
 export interface ActiveProbeOption {
   id: ActiveProbeId;
@@ -118,8 +120,35 @@ export const ACTIVE_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
   },
 ];
 
-export const ACTIVE_PROBE_IDS: readonly ActiveProbeId[] =
+/**
+ * The API quality report's two active items (lib/scanner/api-quality). They
+ * write no finding, only answers for the report, so they are not rows in the
+ * scan form's probe list: a scan names them as active-probes:<id>, and the
+ * verified-domain gate holds them like every probe above.
+ */
+export const API_QUALITY_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
+  {
+    id: "api-methods",
+    label: "API methods",
+    description:
+      "On an API, sends one OPTIONS request with a made-up Origin and one TRACE request, and reports the Allow header and whether TRACE echoes the request back.",
+  },
+  {
+    id: "graphql-depth",
+    label: "GraphQL query depth",
+    description:
+      "On a GraphQL API, sends one query nested 12 levels deep with made-up field names, and reports whether the server refuses it for its depth or cost.",
+  },
+];
+
+/** What the bare `active-probes` selector has always meant. */
+const LEGACY_UMBRELLA_PROBE_IDS: readonly ActiveProbeId[] =
   ACTIVE_PROBE_OPTIONS.map((o) => o.id);
+
+export const ACTIVE_PROBE_IDS: readonly ActiveProbeId[] = [
+  ...ACTIVE_PROBE_OPTIONS,
+  ...API_QUALITY_PROBE_OPTIONS,
+].map((o) => o.id);
 
 const ACTIVE_PROBE_ID_SET: ReadonlySet<string> = new Set(ACTIVE_PROBE_IDS);
 
@@ -159,9 +188,15 @@ export function resolveSelectedActiveProbes(
   scanners: readonly string[] | null | undefined,
 ): ActiveProbeId[] {
   if (!scanners || scanners.length === 0) return [];
-  if (scanners.includes(ACTIVE_PROBES_CATEGORY)) return [...ACTIVE_PROBE_IDS];
+  // The bare token keeps the nine it was consented with: a probe added later
+  // runs only when it is named.
+  const umbrella = scanners.includes(ACTIVE_PROBES_CATEGORY);
   const selected = new Set(scanners);
-  return ACTIVE_PROBE_IDS.filter((id) => selected.has(activeProbeScanner(id)));
+  return ACTIVE_PROBE_IDS.filter(
+    (id) =>
+      (umbrella && LEGACY_UMBRELLA_PROBE_IDS.includes(id)) ||
+      selected.has(activeProbeScanner(id)),
+  );
 }
 
 /** Parse a comma-separated `active_probes=` URL param into valid ids. */

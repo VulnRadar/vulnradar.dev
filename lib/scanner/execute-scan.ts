@@ -115,6 +115,7 @@ import {
   type CheckOverrideSnapshot,
 } from "./check-overrides";
 import { attachCvssScores } from "./cvss";
+import { finishApiQuality, startApiQuality } from "./api-quality";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 import {
   captureAndStoreScreenshot,
@@ -888,6 +889,28 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ? responseBody.slice(0, MAX_BODY_SIZE)
         : responseBody;
 
+    // The API quality report (lib/scanner/api-quality): on an API target its
+    // requests run beside the checks, inside the same branch ceiling, and the
+    // report is built from the findings below. Fail-open; never rejects.
+    // A page the site refused or never served has nothing to report on, and
+    // asking it for more paths would only be refused again.
+    const apiQualityPromise = startApiQuality({
+      target: response && !noPage ? detected?.target : null,
+      url: normalizedUrl,
+      main: response
+        ? {
+            url: response.url || normalizedUrl,
+            status: response.status,
+            headers,
+            body: bodyForChecks,
+          }
+        : null,
+      scanners: selectedScanners,
+      tier: "quick",
+      signal: cancelSignal,
+      timeoutMs: asyncBranchTimeoutMs,
+    });
+
     // General software inventory + version-to-CVE correlation, built from the
     // response the scan already has (headers + body) -- no extra fetch. Kicked
     // off here so the (bounded, capped) external CVE lookups run concurrently
@@ -1129,6 +1152,14 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       ));
     }
 
+    // Built from every finding's check id, the not-applicable ones included:
+    // a stack trace on a JSON API is still a verbose error. Nothing that
+    // scores the scan reads it.
+    const apiQuality = await finishApiQuality(apiQualityPromise, [
+      ...findings,
+      ...notApplicable.map((na) => na.finding),
+    ]);
+
     const incomplete = [
       ...asyncResult.incomplete,
       ...(syncResult.checksErrored > 0 ? [PAGE_CHECKS_INCOMPLETE] : []),
@@ -1286,6 +1317,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ...(softwareInventory?.inventory
           ? { softwareInventory: softwareInventory.inventory }
           : {}),
+        ...(apiQuality ? { apiQuality } : {}),
         ...(incomplete.length > 0 ? { incomplete } : {}),
         // Why there is no page behind this result (a fixed sentence, a code
         // and, for an off-host redirect, where it pointed), so the report can
