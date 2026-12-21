@@ -323,6 +323,30 @@ describe("POST /api/internal/scan/finding-recheck", () => {
     ).toBe(422);
   });
 
+  describe("a finding from an active probe", () => {
+    const ACTIVE_ID = "reflected-input-xss--abc123";
+    beforeEach(() => {
+      mockResolveScanRow.mockResolvedValue(
+        scanRow({ findings: [{ id: ACTIVE_ID }] }),
+      );
+    });
+
+    it("is refused with 403 on a URL the user has not verified, and nothing is sent to the target", async () => {
+      mockOwns.mockResolvedValue(false);
+      const res = await post({ scanId: 501, findingId: ACTIVE_ID });
+      expect(res.status).toBe(403);
+      expect(mockSafeFetch).not.toHaveBeenCalled();
+      expect(mockRunSync).not.toHaveBeenCalled();
+    });
+
+    it("runs on a verified URL", async () => {
+      mockOwns.mockResolvedValue(true);
+      const res = await post({ scanId: 501, findingId: ACTIVE_ID });
+      expect(res.status).toBe(200);
+      expect(mockRunSync.mock.calls[0][3]).toEqual(["active-probes"]);
+    });
+  });
+
   it("answers 409 for a scan that has not finished", async () => {
     mockResolveScanRow.mockResolvedValue(scanRow({ status: "running" }));
     expect((await post()).status).toBe(409);

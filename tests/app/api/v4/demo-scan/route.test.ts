@@ -34,6 +34,13 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
 }));
 
 const mockSafeFetch = vi.fn();
+// Set by a test that needs the guard to approve a name no resolver knows.
+let approveEveryTarget = false;
+const mockDiscoverSubdomains = vi.fn();
+vi.mock("@/lib/scanner/subdomain-discovery-engine", () => ({
+  discoverSubdomainsForRoot: (...args: unknown[]) =>
+    mockDiscoverSubdomains(...args),
+}));
 // The comment below says the async checks run for real against the mocked
 // safeFetch. They did not: this mock replaced the whole module with a single
 // export, so every branch that also imports isPrivateHostname threw on the
@@ -47,6 +54,12 @@ vi.mock("@/lib/scanner/safe-fetch", async (importOriginal) => {
   return {
     ...actual,
     safeFetch: (...args: unknown[]) => mockSafeFetch(...args),
+    validateScanTarget: (
+      ...args: Parameters<typeof actual.validateScanTarget>
+    ) =>
+      approveEveryTarget
+        ? Promise.resolve({ safe: true, resolvedIp: "93.184.216.34" })
+        : actual.validateScanTarget(...args),
   };
 });
 
@@ -137,6 +150,8 @@ function installRateLimitQueryMock() {
 
 beforeEach(async () => {
   skipAsyncPhase = false;
+  approveEveryTarget = false;
+  mockDiscoverSubdomains.mockReset();
   mockQuery.mockReset();
   settingsRows = [];
   installRateLimitQueryMock();
@@ -326,6 +341,22 @@ describe("POST /api/v3/demo-scan - success shape", () => {
         expect(label.length).toBeGreaterThan(0);
       }
     }
+  }, 20000);
+
+  it("never starts a live subdomain sweep for an anonymous caller, even on a cache miss", async () => {
+    // The sweep would be outbound enumeration from the shared server IP
+    // against whatever domain a stranger typed.
+    approveEveryTarget = true;
+    skipAsyncPhase = true;
+    const res = await POST(postRequest({ url: "https://uncached.example/" }));
+
+    expect(res.status).toBe(200);
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("FROM subdomain_cache"),
+      ),
+    ).toBe(true);
+    expect(mockDiscoverSubdomains).not.toHaveBeenCalled();
   }, 20000);
 
   it("gives every finding its confidence with the reasons behind it", async () => {

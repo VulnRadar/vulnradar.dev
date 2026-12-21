@@ -2161,6 +2161,20 @@ describe("quota charge and scan settings (sec-money-10, ux-flows-1, ux-flows-10)
     expect(mockExecuteScan).not.toHaveBeenCalled();
     expect(mockReserveConcurrentScanSlot).not.toHaveBeenCalled();
   });
+
+  it("deactivates a schedule that runs active probes on a domain the owner no longer has verified", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(false);
+
+    const result = await processSchedule(
+      makeSchedule({ id: 656, scanners: ["active-probes"] }),
+    );
+
+    expect(result.outcome).toBe("blocked");
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockExecuteCrawlScan).not.toHaveBeenCalled();
+    expect(deactivations()).toHaveLength(1);
+    expect(deactivations()[0][1][0]).toBe(656);
+  });
 });
 
 describe("logging (code-health-4)", () => {

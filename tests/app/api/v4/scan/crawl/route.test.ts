@@ -796,6 +796,22 @@ describe("authenticated crawl", () => {
     expect(mockExecuteCrawlScan).not.toHaveBeenCalled();
   });
 
+  it("refuses a form login on a domain the caller has not verified, before any login is attempted", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(false);
+
+    const res = await POST(
+      postRequest({
+        url: "https://app.example.com/dashboard",
+        auth: FORM_AUTH,
+      }),
+    );
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).statusCode).toBe("DOMAIN_NOT_VERIFIED");
+    expect(mockEstablishScanSession).not.toHaveBeenCalled();
+    expect(mockExecuteCrawlScan).not.toHaveBeenCalled();
+  });
+
   it("leaves an ordinary crawl (no auth block) completely unchanged", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ scans_private_by_default: false }],
