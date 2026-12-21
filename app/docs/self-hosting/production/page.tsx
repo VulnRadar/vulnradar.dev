@@ -661,12 +661,13 @@ SMTP_FROM=<an address on your domain>`}
           title="The standalone script keeps its own upload"
         >
           <p>
-            <InlineCode>npm run db:backup</InlineCode> from cron or the command
-            line still uses <InlineCode>BACKUP_OFFSITE_UPLOAD_URL</InlineCode>,
-            a single presigned URL. That is a fine stop-gap, but it expires (an
-            S3 presigned URL lasts at most seven days) and every backup
-            overwrites the same object, so it is not a history. Targets apply to
-            backups the app makes itself.
+            <InlineCode>node scripts/backup-db.mjs</InlineCode> from cron or the
+            command line still uses{" "}
+            <InlineCode>BACKUP_OFFSITE_UPLOAD_URL</InlineCode>, a single
+            presigned URL. That is a fine stop-gap, but it expires (an S3
+            presigned URL lasts at most seven days) and every backup overwrites
+            the same object, so it is not a history. Targets apply to backups
+            the app makes itself.
           </p>
         </DocsSubSection>
 
@@ -692,7 +693,7 @@ SMTP_FROM=<an address on your domain>`}
           <CodeBlock
             shell="host"
             language="bash"
-            code="npm run db:restore -- --file=./backups/<the file you downloaded>"
+            code="node scripts/restore-db.mjs --file=./backups/<the file you downloaded>"
             title="Restore"
           />
           <p>

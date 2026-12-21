@@ -396,7 +396,7 @@ export function BackupManager() {
               {/* Was a pair of literal backtick characters in the prose,
                   which render as backticks, not as code. */}
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-background border border-border/60 text-foreground">
-                npm run db:backup
+                node scripts/backup-db.mjs
               </code>{" "}
               with cron.
             </div>

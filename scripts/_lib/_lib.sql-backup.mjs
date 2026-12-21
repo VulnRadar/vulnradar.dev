@@ -962,7 +962,7 @@ export async function* generateSqlDump({
       "--",
       "-- Restore with either of:",
       "--   psql -v ON_ERROR_STOP=1 --single-transaction -f <this file> <database>",
-      "--   npm run db:restore -- --file=<this file> --yes",
+      "--   node scripts/restore-db.mjs --file=<this file> --yes",
       "--",
       "-- The target must be an EMPTY database. Like pg_dump without --clean,",
       "-- this file contains no DROP statements, so restoring it over an",

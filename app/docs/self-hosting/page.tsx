@@ -217,8 +217,10 @@ const TROUBLESHOOTING_ROWS: TroubleshootingRow[] = [
     cause: "The database is older than this build requires",
     fix: (
       <>
-        <InlineCode>docker compose run --rm app npm run db:migrate</InlineCode>.
-        Step 4 of{" "}
+        <InlineCode>
+          docker compose run --rm app node scripts/migrate/migrate.mjs
+        </InlineCode>
+        . Step 4 of{" "}
         <Link href="/docs/self-hosting/upgrades#upgrade" className={LINK}>
           Upgrade
         </Link>
@@ -822,7 +824,8 @@ docker compose logs -f app   # watch startup`}
           <InlineCode>vulnradar_schema_meta</InlineCode> row first, at schema v
           {MIN_SCHEMA_VERSION}. A database that has tables but no recorded
           version is not touched: the app prints a SCHEMA VERSION NOT SET box
-          and exits, and <InlineCode>npm run db:migrate</InlineCode> is what
+          and exits, and{" "}
+          <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> is what
           records one. Look for{" "}
           <InlineCode>Database schema verified successfully</InlineCode> in the
           logs.
@@ -880,7 +883,7 @@ docker compose logs -f app   # watch startup`}
                 status: "degraded",
                 http: "503",
                 meaning:
-                  "The database answered, but its schema is older than this build needs or a required table is missing (named in database.missing_tables). Run npm run db:migrate.",
+                  "The database answered, but its schema is older than this build needs or a required table is missing (named in database.missing_tables). Run node scripts/migrate/migrate.mjs.",
               },
               {
                 status: "unhealthy",
@@ -991,8 +994,10 @@ docker compose logs -f app   # watch startup`}
             Visit <InlineCode>https://scanner.yourdomain.com/signup</InlineCode>{" "}
             and create an account. The schema creates itself the first time the
             app boots, with or without Docker, so there is nothing to run first.
-            <InlineCode>npm run db:create</InlineCode> is the side-by-side clone
-            tool, not a first-time setup step.
+            <InlineCode>
+              node scripts/create-fresh-db/create-fresh-db.mjs
+            </InlineCode>{" "}
+            is the side-by-side clone tool, not a first-time setup step.
           </li>
           <li>
             Nothing to run for the first account. Do not run an{" "}
@@ -1253,12 +1258,17 @@ UPDATE users
           </p>
           <DocsCallout variant="warning" title="db:repair-2fa is not this">
             <p>
-              <InlineCode>npm run db:repair-2fa</InlineCode> only touches rows
-              that <InlineCode>npm run db:diagnose-2fa</InlineCode> proves are
-              corrupt, such as <InlineCode>totp_enabled = true</InlineCode> with
-              no secret. A healthy row whose email simply cannot be delivered is
-              not corrupt, so the repair script will report nothing to do. Use
-              the SQL above.
+              <InlineCode>
+                node scripts/maintenance/db-repair-2fa.mjs
+              </InlineCode>{" "}
+              only touches rows that{" "}
+              <InlineCode>
+                node scripts/maintenance/db-diagnose-2fa.mjs
+              </InlineCode>{" "}
+              proves are corrupt, such as{" "}
+              <InlineCode>totp_enabled = true</InlineCode> with no secret. A
+              healthy row whose email simply cannot be delivered is not corrupt,
+              so the repair script will report nothing to do. Use the SQL above.
             </p>
           </DocsCallout>
         </DocsSubSection>

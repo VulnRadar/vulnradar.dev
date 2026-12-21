@@ -261,6 +261,12 @@ const CHANGELOG: Release[] = [
         category: "security",
       },
       {
+        icon: Container,
+        label: "The Docker Image No Longer Includes npm",
+        desc: "The image came with npm, npx, corepack and yarn from its Node base, and the server never used any of them. The copy of npm also carried old versions of tar and cross-spawn with known security problems, which made the image fail vulnerability scans. They are removed, so the image only has Node. If you run VulnRadar from the Docker image, the database commands change: use docker compose run --rm app node scripts/migrate/migrate.mjs instead of npm run db:migrate, and node scripts/backup-db.mjs and node scripts/restore-db.mjs for backups and restores. The docs, the admin panel and the scripts' own help now show these commands. Installs from source can keep using npm run.",
+        category: "selfhost",
+      },
+      {
         icon: Image,
         label: "Share Cards Match the Site",
         desc: "The preview card that shows when a link to VulnRadar is pasted into Slack, Discord or a social post was an old hand-made picture of a different design, with a fake sample report. The home page card is now drawn from the same code as the check, host and shared-report cards, and shows the real result summary: a grade tile, the verdict, the findings bar and the risk score, SSL grade and check count. All four cards share one header, type scale and set of grade and severity colours taken from the app, and the check count on the home card is the real one.",

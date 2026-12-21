@@ -30,9 +30,9 @@
  * two apart without one.
  *
  * Usage:
- *   npm run db:rotate-key                               # dry run (default)
- *   npm run db:rotate-key -- --apply                    # real run, asks about the backup
- *   npm run db:rotate-key -- --apply --backup-taken     # real run, unattended
+ *   node scripts/maintenance/db-rotate-key.mjs                        # dry run (default)
+ *   node scripts/maintenance/db-rotate-key.mjs --apply                # real run, asks about the backup
+ *   node scripts/maintenance/db-rotate-key.mjs --apply --backup-taken # real run, unattended
  */
 import { fileURLToPath } from "node:url";
 import { loadEnv, requireDatabaseUrl } from "../_lib/_lib.env.mjs";
@@ -301,11 +301,11 @@ async function main() {
   if (args.help) {
     log(`
 Usage:
-  npm run db:rotate-key                            # dry run (default)
-  npm run db:rotate-key -- --apply                 # re-encrypt, asks about the backup
-  npm run db:rotate-key -- --apply --backup-taken  # re-encrypt, unattended
+  node scripts/maintenance/db-rotate-key.mjs                        # dry run (default)
+  node scripts/maintenance/db-rotate-key.mjs --apply                # re-encrypt, asks about the backup
+  node scripts/maintenance/db-rotate-key.mjs --apply --backup-taken # re-encrypt, unattended
 
-Before --apply: take a backup (npm run db:backup), set PREVIOUS_API_KEY_ENCRYPTION_KEY
+Before --apply: take a backup (node scripts/backup-db.mjs), set PREVIOUS_API_KEY_ENCRYPTION_KEY
 to the old key and API_KEY_ENCRYPTION_KEY to the new one, and apply it to the app
 (docker compose up -d app, or restart the process on a source install).
 `);
@@ -323,7 +323,7 @@ to the old key and API_KEY_ENCRYPTION_KEY to the new one, and apply it to the ap
   if (args.apply && !args.backupTaken) {
     section("Confirm the backup");
     info(
-      `A rotation rewrites ciphertext in place. Take a fresh backup with ${c.bold}npm run db:backup${c.reset} first.`,
+      `A rotation rewrites ciphertext in place. Take a fresh backup with ${c.bold}node scripts/backup-db.mjs${c.reset} first.`,
     );
     const confirmed = await askExact(
       `Type ${c.bold}${c.red}backed-up${c.reset} once you have a fresh backup (or 'n' to cancel)`,
@@ -332,7 +332,7 @@ to the old key and API_KEY_ENCRYPTION_KEY to the new one, and apply it to the ap
     if (!confirmed) {
       if (!process.stdin.isTTY) {
         error(
-          "Refusing to re-encrypt unattended without --backup-taken. Take a backup with npm run db:backup, then rerun with --apply --backup-taken.",
+          "Refusing to re-encrypt unattended without --backup-taken. Take a backup with node scripts/backup-db.mjs, then rerun with --apply --backup-taken.",
         );
         process.exit(1);
       }
@@ -372,7 +372,7 @@ to the old key and API_KEY_ENCRYPTION_KEY to the new one, and apply it to the ap
       final = await runRotation(pool);
     } else if (movable > 0) {
       info(
-        `Dry run only. Run ${c.bold}npm run db:rotate-key -- --apply${c.reset} to move ${movable} value(s) to the current key.`,
+        `Dry run only. Run ${c.bold}node scripts/maintenance/db-rotate-key.mjs --apply${c.reset} to move ${movable} value(s) to the current key.`,
       );
     }
     const legacyKeys = final.columns
@@ -385,7 +385,7 @@ to the old key and API_KEY_ENCRYPTION_KEY to the new one, and apply it to the ap
     }
     if (final.totals.unreadable > 0) {
       warn(
-        `${final.totals.unreadable} value(s) open under neither key and were left as they are. Run ${c.bold}npm run db:diagnose${c.reset}, then ${c.bold}npm run db:repair${c.reset} if they really are lost.`,
+        `${final.totals.unreadable} value(s) open under neither key and were left as they are. Run ${c.bold}node scripts/maintenance/db-diagnose.mjs${c.reset}, then ${c.bold}node scripts/maintenance/db-repair.mjs${c.reset} if they really are lost.`,
       );
     }
     log("");

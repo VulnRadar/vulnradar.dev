@@ -36,7 +36,7 @@
  * `npm run db:repair` (scripts/maintenance/db-repair.mjs).
  *
  * Usage:
- *   npm run db:diagnose
+ *   node scripts/maintenance/db-diagnose.mjs
  *
  * Exit code: 0 if no findings in any category (including the 2FA
  * summary), 1 otherwise. Never wired into any automatic process -- see
@@ -143,14 +143,16 @@ function printReport({ results, twoFactor }) {
       success("No 2FA repair-eligible users found.");
     } else {
       warn(`${repairEligible} user(s) are 2FA repair-eligible.`);
-      info(`Run ${c.bold}npm run db:diagnose-2fa${c.reset} for full detail.`);
+      info(
+        `Run ${c.bold}node scripts/maintenance/db-diagnose-2fa.mjs${c.reset} for full detail.`,
+      );
     }
   }
 
   if (autoFixable > 0) {
     log("");
     info(
-      `Run ${c.bold}npm run db:repair${c.reset} to review the ${autoFixable} auto-fixable finding(s) (dry run by default).`,
+      `Run ${c.bold}node scripts/maintenance/db-repair.mjs${c.reset} to review the ${autoFixable} auto-fixable finding(s) (dry run by default).`,
     );
   }
   if (needsHuman > 0) {

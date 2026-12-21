@@ -46,9 +46,9 @@
  * perform.
  *
  * Usage:
- *   npm run db:repair-2fa                                 # dry run (default, always safe)
- *   npm run db:repair-2fa -- --apply --admin-id=1          # real run, asks for confirmation
- *   npm run db:repair-2fa -- --apply --admin-id=1 --yes    # real run, skips the prompt
+ *   node scripts/maintenance/db-repair-2fa.mjs                            # dry run (default, always safe)
+ *   node scripts/maintenance/db-repair-2fa.mjs --apply --admin-id=1       # real run, asks for confirmation
+ *   node scripts/maintenance/db-repair-2fa.mjs --apply --admin-id=1 --yes # real run, skips the prompt
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -284,13 +284,13 @@ async function main() {
   if (help) {
     log(`
 Usage:
-  npm run db:repair-2fa                                 # dry run (default)
-  npm run db:repair-2fa -- --apply --admin-id=<id>       # real run
-  npm run db:repair-2fa -- --apply --admin-id=<id> --yes # real run, skip the confirmation prompt
+  node scripts/maintenance/db-repair-2fa.mjs                               # dry run (default)
+  node scripts/maintenance/db-repair-2fa.mjs --apply --admin-id=<id>       # real run
+  node scripts/maintenance/db-repair-2fa.mjs --apply --admin-id=<id> --yes # real run, skip the confirmation prompt
 
 Only resets 2FA for users whose backup_codes or totp_secret are already
 proven unrecoverable (see scripts/_lib/_lib.2fa-diagnostics.mjs). Run
-\`npm run db:diagnose-2fa\` first to review.
+\`node scripts/maintenance/db-diagnose-2fa.mjs\` first to review.
 `);
     process.exit(0);
   }

@@ -20,9 +20,9 @@
  *   8. Writes the meta row so the migrator sees the new schema version.
  *
  * Usage:
- *   npm run db:create                         # interactive (full flow)
- *   npm run db:create:dry-run                 # preview only, no DB changes
- *   npm run db:create -- --target <name>      # name the new database
+ *   node scripts/create-fresh-db/create-fresh-db.mjs                 # interactive (full flow)
+ *   node scripts/create-fresh-db/create-fresh-db.mjs --dry-run       # preview only, no DB changes
+ *   node scripts/create-fresh-db/create-fresh-db.mjs --target <name> # name the new database
  *
  * Requires DATABASE_URL in the environment, .env.local or .env.
  */
@@ -400,10 +400,10 @@ async function main() {
 VulnRadar: Safe Database Migration (Side-by-Side)
 
 Usage:
-  npm run db:create                        # interactive (full flow)
-  npm run db:create:dry-run                # preview only, no DB changes
-  npm run db:create -- --target <name>     # name the new database
-  npm run db:create -- --yes               # take every default, no prompts
+  node scripts/create-fresh-db/create-fresh-db.mjs                 # interactive (full flow)
+  node scripts/create-fresh-db/create-fresh-db.mjs --dry-run       # preview only, no DB changes
+  node scripts/create-fresh-db/create-fresh-db.mjs --target <name> # name the new database
+  node scripts/create-fresh-db/create-fresh-db.mjs --yes           # take every default, no prompts
 
 The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
 Without --target the new database is named <source>_v<major>.
@@ -501,7 +501,7 @@ Without --target the new database is named <source>_v<major>.
     }
 
     success(
-      "[DRY-RUN] No changes were made. Run `npm run db:create` to apply.",
+      "[DRY-RUN] No changes were made. Run `node scripts/create-fresh-db/create-fresh-db.mjs` to apply.",
     );
     await sourcePool.end();
     return;
@@ -888,7 +888,7 @@ Without --target the new database is named <source>_v<major>.
     `    1. Update DATABASE_URL in ${c.bold}.env.local${c.reset} or ${c.bold}.env${c.reset} to point to ${c.bold}${newDbName}${c.reset}`,
   );
   log(
-    `    2. Run ${c.bold}npm run db:migrate${c.reset} to verify the migrator recognises the new schema`,
+    `    2. Run ${c.bold}node scripts/migrate/migrate.mjs${c.reset} to verify the migrator recognises the new schema`,
   );
   log(
     `    3. Run ${c.bold}npm run dev${c.reset} to verify the app starts cleanly`,

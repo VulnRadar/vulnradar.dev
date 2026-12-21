@@ -142,10 +142,10 @@ export async function ensureSchemaVersion(
           "through the migration tool. To start the app, do one of:",
           "",
           "  1. Run the migration to detect and set the version:",
-          "       npm run db:migrate",
+          "       node scripts/migrate/migrate.mjs",
           "",
           "  2. Or create a fresh database:",
-          "       npm run db:create",
+          "       node scripts/create-fresh-db/create-fresh-db.mjs",
           "",
           "If you want to use a different database, update your",
           "DATABASE_URL in .env.local.",
@@ -205,7 +205,7 @@ export async function ensureSchemaVersion(
         "",
         "To fix:",
         "  1. Run the migration to upgrade the database:",
-        "       npm run db:migrate",
+        "       node scripts/migrate/migrate.mjs",
         "",
         "  2. Or, if you want to use a different (newer) database,",
         "     update DATABASE_URL in .env.local.",
@@ -216,7 +216,7 @@ export async function ensureSchemaVersion(
       await sendAdminAlert({
         event: "boot_schema_version_mismatch",
         severity: "critical",
-        message: `${appName} failed to start: database schema v${dbSchema} is older than the required v${minSchemaVersion}. Run npm run db:migrate.`,
+        message: `${appName} failed to start: database schema v${dbSchema} is older than the required v${minSchemaVersion}. Run node scripts/migrate/migrate.mjs.`,
       });
       process.exit(1);
     }

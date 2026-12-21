@@ -190,6 +190,19 @@ COPY --from=builder /app/lib ./lib
 # _lib.backup.mjs), but this image gets the real thing.
 RUN apk add --no-cache wget tini postgresql-client
 
+# security: the base image ships npm, npx, corepack and yarn, and the server
+# runs none of them. The image scan fails on the npm copy's own bundled
+# dependencies (tar, cross-spawn), and a package manager in a long-lived
+# network service is a way to fetch and run code. Every command the container
+# needs is `node <script>`: the server, the migrator, backup and restore, the
+# maintenance scripts. The self-updater would need npm, and the image turns it
+# off (VULNRADAR_UPDATER_DISABLED below). tests/repo/dockerfile-no-npm.test.ts
+# fails if this goes, or if the docs send an operator to npm inside the container.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v* && \
+    if command -v npm || command -v npx || command -v corepack || command -v yarn; then exit 1; fi
+
 # infra: HEALTHCHECK gives orchestrators (k8s, ECS, compose) a real
 # signal of app readiness. /api/health/ready checks database connectivity;
 # /api/version only checks GitHub's releases API, so a container with a
