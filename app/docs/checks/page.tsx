@@ -126,7 +126,7 @@ export default function ChecksDocsPage() {
           <InlineCode>lib/scanner/evidence-class.ts</InlineCode>, then the
           default for its detection method. A check whose class can change from
           one finding to the next is counted as heuristic, so the deterministic
-          number is never rounded up.
+          number is never inflated.
         </p>
         <p>
           The opt-in active probes number {ACTIVE_PROBE_COUNT}: reflected XSS,

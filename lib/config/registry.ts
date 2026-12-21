@@ -3779,6 +3779,10 @@ export const SETTINGS_REGISTRY = {
 export const NEVER_CONFIGURABLE = {
   AI_BOT_NAME:
     "The assistant introduces itself by this name in its own welcome message, and in the aria-label of every control in the chat panel. Both are client components that read the build-time constant, so a runtime edit would rename it in a settings row and nowhere the reader can see. Edit it in config-values.ts and rebuild.",
+  CHECKS_SPLIT_LABEL:
+    "The deterministic and heuristic check counts, generated from the scanner's own check definitions on every build. Editing it makes the site state a split the scanner does not have.",
+  ACTIVE_PROBE_COUNT:
+    "The number of opt-in active probes, counted from the probe catalog on every build. Editing it makes the docs state a count the scanner does not have.",
   APP_VERSION:
     "Describes the running code. Editing it makes the app lie about itself.",
   EXTENSION_REPO:

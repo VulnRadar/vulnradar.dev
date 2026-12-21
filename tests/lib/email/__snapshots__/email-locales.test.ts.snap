@@ -6,7 +6,7 @@ exports[`every template in every language > de keeps its subjects and preheaders
   Ein Klick und das Konto ist aktiv. Der Link gilt die nächsten 24 Stunden.
 emailVerified
   Deine VulnRadar-E-Mail-Adresse ist bestätigt
-  URL einfügen, und der erste Scan dauert etwa drei Sekunden.
+  URL einfügen, und ein Schnellscan einer Seite ist in der Regel in Sekunden fertig.
 signupAttemptOnExistingAccount
   Jemand wollte sich mit deiner E-Mail-Adresse bei VulnRadar registrieren
   Es wurde nichts erstellt und nichts geändert. Melde dich an oder setze das Passwort zurück.
@@ -243,7 +243,7 @@ exports[`every template in every language > en keeps its subjects and preheaders
   One click and the account is live. The link works for the next 24 hours.
 emailVerified
   Your VulnRadar email is verified
-  Paste a URL and the first scan takes about three seconds.
+  Paste a URL and a quick scan of one page typically finishes in seconds.
 signupAttemptOnExistingAccount
   Someone tried to sign up with your VulnRadar email
   Nothing was created and nothing changed. Sign in, or reset the password.
@@ -480,7 +480,7 @@ exports[`every template in every language > es keeps its subjects and preheaders
   Un clic y la cuenta queda activa. El enlace funciona durante las próximas 24 horas.
 emailVerified
   Tu correo de VulnRadar está verificado
-  Pega una URL y el primer análisis tarda unos tres segundos.
+  Pega una URL y un análisis rápido de una página suele terminar en segundos.
 signupAttemptOnExistingAccount
   Alguien intentó registrarse con tu correo de VulnRadar
   No se creó nada ni cambió nada. Inicia sesión o restablece la contraseña.
@@ -717,7 +717,7 @@ exports[`every template in every language > fr keeps its subjects and preheaders
   Un clic et le compte est actif. Le lien fonctionne pendant les 24 prochaines heures.
 emailVerified
   Votre e-mail VulnRadar est vérifié
-  Collez une URL et la première analyse prend environ trois secondes.
+  Collez une URL et une analyse rapide d'une page se termine en général en quelques secondes.
 signupAttemptOnExistingAccount
   Quelqu'un a tenté de s'inscrire avec votre e-mail VulnRadar
   Rien n'a été créé ni modifié. Connectez-vous ou réinitialisez le mot de passe.
@@ -954,7 +954,7 @@ exports[`every template in every language > ja keeps its subjects and preheaders
   クリック 1 回でアカウントが有効になります。リンクは 24 時間有効です。
 emailVerified
   VulnRadar のメールアドレスが確認されました
-  URL を貼り付ければ、最初のスキャンは約3秒で終わります。
+  URL を貼り付ければ、1 ページのクイックスキャンは通常数秒で終わります。
 signupAttemptOnExistingAccount
   あなたの VulnRadar メールアドレスで登録しようとした人がいます
   何も作成・変更されていません。サインインするか、パスワードをリセットしてください。
@@ -1191,7 +1191,7 @@ exports[`every template in every language > pt-BR keeps its subjects and prehead
   Um clique e a conta fica ativa. O link funciona nas próximas 24 horas.
 emailVerified
   Seu e-mail do VulnRadar foi confirmado
-  Cole uma URL e a primeira varredura leva cerca de três segundos.
+  Cole uma URL e uma varredura rápida de uma página costuma terminar em segundos.
 signupAttemptOnExistingAccount
   Alguém tentou se cadastrar com seu e-mail do VulnRadar
   Nada foi criado e nada mudou. Faça login ou redefina a senha.

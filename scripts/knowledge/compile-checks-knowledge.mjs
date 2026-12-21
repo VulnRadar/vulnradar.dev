@@ -89,8 +89,13 @@ function pageCheckIds() {
 // tests/repo/public-counts.test.ts fails on any other count in the README.
 function writeReadmeCounts(label, deterministic, heuristic) {
   const path = join(ROOT, "README.md");
-  if (!existsSync(path)) return;
-  const text = readFileSync(path, "utf8");
+  let text;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (err) {
+    if (err.code === "ENOENT") return;
+    throw err;
+  }
   const start = "<!-- checks-count:start -->";
   const end = "<!-- checks-count:end -->";
   const from = text.indexOf(start);
