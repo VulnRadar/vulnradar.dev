@@ -9,6 +9,7 @@ import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
 import {
+  API_QUALITY_STATUSES,
   API_QUALITY_VERSION,
   API_QUALITY_WEIGHTS,
   CAPPED_GRADE,
@@ -1304,13 +1305,6 @@ const SCAN_TARGET_PROPERTIES: Record<string, Json> = {
 };
 
 const API_QUALITY_ITEM_IDS = Object.keys(API_QUALITY_WEIGHTS);
-const API_QUALITY_STATUSES = [
-  "pass",
-  "warn",
-  "fail",
-  "not_checked",
-  "not_applicable",
-];
 
 /** result_meta.apiQuality, as lib/scanner/api-quality stores it. */
 const API_QUALITY_PROPERTIES: Record<string, Json> = {
@@ -1351,7 +1345,7 @@ const API_QUALITY_PROPERTIES: Record<string, Json> = {
               description: "What the item measures and why it matters.",
             },
             fixSteps: { type: "array", items: { type: "string" } },
-            status: { type: "string", enum: API_QUALITY_STATUSES },
+            status: { type: "string", enum: [...API_QUALITY_STATUSES] },
             evidence: {
               type: "array",
               items: { type: "string" },
