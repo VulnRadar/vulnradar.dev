@@ -303,6 +303,12 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: ShieldCheck,
+        label: "Subdomain Discovery No Longer Floods a Wildcard Server",
+        desc: "A domain with a wildcard DNS record answers every name, so discovery used to send a request to the same server for every common name it tried, several hundred in all. Discovery now notices a wildcard, drops the names that only found it, and checks that server once. It also skips any discovered subdomain that has been blocked from scanning.",
+        category: "security",
+      },
+      {
+        icon: ShieldCheck,
         label: "Deleting a Webhook No Longer Reveals Which Ones Exist",
         desc: 'Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.',
         category: "security",

@@ -48,6 +48,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   A webhook sends your scan alerts straight to Discord or Slack. The setting for which kind of webhook it is used to accept anything typed into it, but delivery only actually understands Discord and Slack: a webhook saved with the type spelled "Discord" instead of "discord" silently sent plain data instead of a formatted message, while still reporting success. The system now checks this field and rejects anything that is not one of the valid options. If you set up a webhook, use one of those values, or leave the type out so it is worked out from the web address.
 - [ShieldCheck] **[SECURITY]** **Active Probes and Form Logins Need the Server to Prove Itself**
   Verifying a domain proves you control its DNS, not every server a name in it points to: a verified owner could publish a record pointing at someone else's server and aim active probes or a form login at it. Those now also need the server itself to serve your verification token, the check port sweeps already used, and they connect only to the address that served it, so changing DNS afterwards cannot move them. A name that is an alias for another company's service is refused. Scheduled scans prove the server again on every run, and the per-target scan limit's exemption for owners asks for the same proof.
+- [ShieldCheck] **[SECURITY]** **Subdomain Discovery No Longer Floods a Wildcard Server**
+  A domain with a wildcard DNS record answers every name, so discovery used to send a request to the same server for every common name it tried, several hundred in all. Discovery now notices a wildcard, drops the names that only found it, and checks that server once. It also skips any discovered subdomain that has been blocked from scanning.
 - [ShieldCheck] **[SECURITY]** **Deleting a Webhook No Longer Reveals Which Ones Exist**
   Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.
 - [Lock] **[SECURITY]** **Completing a Password Reset Is Now Rate Limited**
@@ -4991,6 +4993,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2165
+- **Total changes documented:** 2166
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

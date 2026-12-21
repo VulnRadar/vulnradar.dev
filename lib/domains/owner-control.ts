@@ -2,7 +2,10 @@
  * What proving you own a domain lets you do about scans of it.
  *
  * Verifying a domain already unlocks the intrusive capabilities (active
- * probing, port sweeps, authenticated scans, subdomain discovery). It did
+ * probing, port sweeps and form-login scans, each of which also needs the
+ * server itself to prove it, see target-proof.ts). Subdomain discovery is
+ * not gated on it; the blocklist and the wildcard guard in
+ * subdomain-discovery-engine.ts bound what it sends. It did
  * nothing at all about the scans OTHER accounts run against that domain, which
  * is the half a domain owner actually cares about: anyone can point VulnRadar
  * at your site, mark the result public, and that report then appears on
