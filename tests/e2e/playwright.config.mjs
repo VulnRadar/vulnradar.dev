@@ -37,6 +37,10 @@ export default defineConfig({
     // downloaded to run the suite.
     channel: "chrome",
     headless: true,
+    // A click on a control that never becomes enabled or reachable waited out
+    // the whole 120s test timeout. 15s is far past any real wait here.
+    actionTimeout: 15_000,
+    navigationTimeout: 45_000,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },

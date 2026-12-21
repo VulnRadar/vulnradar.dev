@@ -148,7 +148,7 @@ export function LandingNav({ badge }: LandingNavProps) {
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
                 className={cn(
-                  "text-sm rounded-sm",
+                  "-my-1 py-1 text-sm rounded-sm",
                   link.inlineFrom === "xl" && "hidden xl:inline",
                   transitions.colors,
                   focus.ring,

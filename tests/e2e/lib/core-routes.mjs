@@ -42,7 +42,6 @@ export const PUBLIC_ROUTES = Object.freeze([
   { path: "/host/{hostname}" },
   { path: "/shared/{token}" },
   { path: "/teams/join?token=invalid" },
-  { path: "/this-page-does-not-exist", status: 404 },
 ]);
 
 export const APP_ROUTES = Object.freeze([
@@ -74,6 +73,9 @@ export const APP_ROUTES = Object.freeze([
   { path: "/profile?tab=privacy", as: "profile" },
   { path: "/profile?tab=data", as: "profile" },
   { path: "/profile?tab=referrals", as: "ref-joined" },
+  // Signed in: middleware sends a signed-out visitor from any path it does not
+  // know to /login, so only a member is ever shown the 404 page.
+  { path: "/this-page-does-not-exist", as: "member", status: 404 },
 ]);
 
 /** components/admin/nav.ts's tab keys. */

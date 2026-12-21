@@ -85,7 +85,11 @@ export function LandingHeroCard() {
       <p className="px-4 pb-2 text-xs text-muted-foreground">
         {t("heroCard.fixFor")}
       </p>
-      <pre className="mx-4 mb-4 overflow-x-auto rounded-md border border-border bg-background p-3 font-mono text-xs leading-6 text-muted-foreground">
+      <pre
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+        tabIndex={0}
+        className="mx-4 mb-4 overflow-x-auto rounded-md border border-border bg-background p-3 font-mono text-xs leading-6 text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
         <code>
           <span className="text-[hsl(var(--success))]">
             add_header Strict-Transport-Security

@@ -130,7 +130,12 @@ function LegendEntry({
       <span>{part.label}</span>
     </>
   );
-  const cls = cn("flex min-w-0 items-center gap-1.5");
+  // The strip is five equal columns on a phone with the number over the
+  // label, and a row of dot, count and label from sm up.
+  const cls = cn(
+    "flex min-w-0 items-center gap-1.5",
+    strip && "max-sm:flex-col max-sm:items-start max-sm:gap-1",
+  );
   const interactive = cn(
     // Padding on the control, negative margin returning the room: the target
     // is 24px tall and the legend does not grow.
@@ -238,7 +243,7 @@ export function StatSummary({
       className={cn(
         "m-0 list-none p-0 text-[13px] text-muted-foreground",
         strip
-          ? "flex flex-wrap gap-x-4 gap-y-1"
+          ? "grid grid-cols-5 gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-4"
           : "grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4",
       )}
     >

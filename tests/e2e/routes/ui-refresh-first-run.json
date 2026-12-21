@@ -8,7 +8,9 @@
       "states": [
         {
           "name": "first sign-in tour step",
-          "open": "[role=dialog][aria-labelledby] button[data-primary-action]:last-of-type",
+          "open": {
+            "see": "[role=dialog][aria-labelledby] button[data-primary-action]:has-text('Next')"
+          },
           "mockup": "tour-first.html"
         },
         {
@@ -70,7 +72,14 @@
               "see": "button[data-primary-action][aria-busy=true]"
             }
           ],
-          "mockup": "recheck-finding.html"
+          "mockup": "recheck-finding.html",
+          "intercept": [
+            {
+              "url": "**/api/*/scan/finding-recheck",
+              "method": "POST",
+              "delayMs": 60000
+            }
+          ]
         }
       ],
       "as": "member"

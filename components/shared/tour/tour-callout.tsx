@@ -237,7 +237,12 @@ export function TourCallout({
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-border/50 px-3 py-2">
+      {/* Back and Next share a row by design: the layout gate does not ask
+          this row to stack like a dialog footer. */}
+      <div
+        className="flex items-center justify-between gap-2 border-t border-border/50 px-3 py-2"
+        data-shared-row
+      >
         <Button
           variant="ghost"
           size="sm"

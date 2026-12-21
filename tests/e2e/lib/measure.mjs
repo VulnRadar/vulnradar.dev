@@ -230,7 +230,13 @@ export function targetSizes(vw) {
     );
   };
   const inlineInSentence = (el) => {
-    if (el.tagName !== "A" || getComputedStyle(el).display !== "inline")
+    // A link-styled button in a sentence ("Looking for Security or Social?")
+    // is the same exemption: a button is inline-block by default.
+    const display = getComputedStyle(el).display;
+    const inline =
+      display === "inline" ||
+      (el.tagName === "BUTTON" && display === "inline-block");
+    if ((el.tagName !== "A" && el.tagName !== "BUTTON") || !inline)
       return false;
     const parent = el.parentElement;
     return (
@@ -319,14 +325,33 @@ export function dialogFooters([vw, vh, requireStacked]) {
       footer.clientWidth -
       parseFloat(fs.paddingLeft) -
       parseFloat(fs.paddingRight);
+    // A sheet that lists its actions scrolls them into view: one below the
+    // fold of a scroll container inside the dialog is not cut off.
+    const scrolls = (el) => {
+      for (let n = el; n && n !== dialog.parentElement; n = n.parentElement) {
+        const o = getComputedStyle(n).overflowY;
+        if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight)
+          return true;
+      }
+      return false;
+    };
+    // Every footer has to stack on a phone, except a row marked
+    // data-shared-row: the bell's toolbar (a link and its icon) and the tour
+    // callout's Back and Next, which share a line by design. A new footer is
+    // held to the rule until someone marks it, in review.
+    const stack = requireStacked && !footer.closest("[data-shared-row]");
     const tops = new Set();
     for (const a of actions) {
       const r = a.getBoundingClientRect();
       const label = a.textContent.trim().slice(0, 30);
-      if (r.left < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5) {
+      if (
+        r.left < -0.5 ||
+        r.right > vw + 0.5 ||
+        (r.bottom > vh + 0.5 && !scrolls(a))
+      ) {
         problems.push(`dialog action "${label}" is cut off by the screen`);
       }
-      if (requireStacked) {
+      if (stack) {
         if (r.width < inner - 1)
           problems.push(
             `dialog action "${label}" is ${Math.round(r.width)}px of a ${Math.round(inner)}px footer`,
@@ -334,7 +359,7 @@ export function dialogFooters([vw, vh, requireStacked]) {
         tops.add(Math.round(r.top));
       }
     }
-    if (requireStacked && actions.length > 1 && tops.size < actions.length) {
+    if (stack && actions.length > 1 && tops.size < actions.length) {
       problems.push("dialog actions share a row instead of stacking");
     }
   }

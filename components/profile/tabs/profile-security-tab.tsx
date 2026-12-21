@@ -1675,10 +1675,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                   onTabChange("notifications");
                 }
               }}
-              className="inline-flex items-center gap-0.5 rounded-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {chunks}
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronRight
+                className="ml-0.5 inline h-3.5 w-3.5 align-text-bottom"
+                aria-hidden="true"
+              />
             </a>
           ),
         })}
