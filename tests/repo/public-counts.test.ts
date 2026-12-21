@@ -9,6 +9,7 @@ import {
   GENERATED_CHECKS_LABEL,
 } from "@/lib/config/check-stats.generated";
 import { ACTIVE_PROBE_IDS } from "@/lib/scanner/active-probe-catalog";
+import { escapeRegExp } from "@/lib/scanner/_helpers";
 import {
   ROOT,
   relativePath,
@@ -25,14 +26,16 @@ import {
  * markers that `npm run build:knowledge` rewrites, and this test pins them.
  */
 
-const SCANNED_DIRS = [
-  "app",
-  "components",
-  "lib/i18n/messages",
-  "lib/seo",
-  "lib/reports",
-  "lib/tour",
-  "public",
+const SCANNED_DIRS = ["app", "components", "hooks", "lib", "public"];
+// Generated from the checks, or history: an old release's notes quote the
+// count of their day, and the AI knowledge files are rebuilt from the docs.
+const SKIP_PREFIXES = [
+  "lib/ai/",
+  "lib/changelog/",
+  "lib/config/check-stats.generated",
+  "lib/scanner/checks-data/",
+  // Internal design notes, shown nowhere: its "800+" is a target from 2025.
+  "lib/scanner/LEARNING.md",
 ];
 const TEXT_FILE = /\.(ts|tsx|json|txt|md)$/;
 // docs-search-index.json is generated from the docs by build:knowledge.
@@ -41,14 +44,9 @@ const SKIP = new Set(["public/docs-search-index.json"]);
 function files(dir: string): string[] {
   const full = path.join(ROOT, dir);
   if (!existsSync(full)) return [];
-  if (
-    dir === "app" ||
-    dir === "components" ||
-    dir === "lib/seo" ||
-    dir === "lib/reports" ||
-    dir === "lib/tour"
-  )
+  if (dir === "app" || dir === "components" || dir === "hooks") {
     return sourceFiles(full);
+  }
   const out: string[] = [];
   const walk = (d: string) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -70,10 +68,20 @@ const HARDCODED: [RegExp, string][] = [
     "a typed check count",
   ],
   [/\b\d{3,}\+?\s+(?:security\s+)?checks\b/i, "a typed check count"],
-  [/\b\d[\d,]*\+?\s+(?:deterministic|heuristic)\b/i, "a typed split count"],
+  [/\b\d[\d,]*\+?[ \t]+(?:deterministic|heuristic)\b/i, "a typed split count"],
   [/\b\d+\s+active probes\b/i, "a typed active-probe count"],
   [/\b905\b/, "the stale 905 count"],
-  [/\b1,?105\b/, "a typed copy of the current label"],
+  [/\b1,?105\b/, "a stale copy of an earlier label"],
+  // The current values, so a count copied out of the generated file is caught
+  // too, whatever it is the day this runs.
+  [
+    new RegExp(`\\b${escapeRegExp(GENERATED_CHECKS_LABEL).replace(",", ",?")}`),
+    "a typed copy of the current label",
+  ],
+  [
+    new RegExp(`\\b${EXACT_CHECK_COUNT}\\s+(?:security\\s+)?checks?\\b`, "i"),
+    "a typed copy of the exact count",
+  ],
 ];
 
 function hardcodedIn(text: string, file: string): string[] {
@@ -92,7 +100,8 @@ describe("public check counts", () => {
     for (const dir of SCANNED_DIRS) {
       for (const file of files(dir)) {
         const rel = relativePath(file);
-        if (SKIP.has(rel)) continue;
+        if (SKIP.has(rel) || SKIP_PREFIXES.some((p) => rel.startsWith(p)))
+          continue;
         hits.push(...hardcodedIn(readFileSync(file, "utf8"), rel));
       }
     }
