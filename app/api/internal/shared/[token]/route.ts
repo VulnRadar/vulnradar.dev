@@ -48,6 +48,9 @@ const PUBLIC_META_KEYS = [
   "portScan",
   "subdomains",
   "screenshot",
+  // The API quality report of an API scan: built from the same responses and
+  // findings the share already publishes, and the result page renders it.
+  "apiQuality",
 ] as const;
 
 /**
