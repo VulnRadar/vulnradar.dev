@@ -33,7 +33,7 @@ export const GET = withErrorHandling(async () => {
 
   return ApiResponse.success({
     sharePubliclyListedByDefault:
-      result.rows[0]?.share_publicly_listed_by_default ?? true,
+      result.rows[0]?.share_publicly_listed_by_default ?? false,
   });
 });
 
@@ -62,6 +62,6 @@ export const PUT = withErrorHandling(async (request: NextRequest) => {
 
   return ApiResponse.success({
     sharePubliclyListedByDefault:
-      result.rows[0]?.share_publicly_listed_by_default ?? true,
+      result.rows[0]?.share_publicly_listed_by_default ?? false,
   });
 });

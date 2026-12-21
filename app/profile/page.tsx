@@ -546,7 +546,7 @@ function ProfileContent() {
       if (sharePrivacyRes.ok) {
         const sharePrivacyData = await sharePrivacyRes.json();
         setSharePubliclyListedByDefault(
-          sharePrivacyData.sharePubliclyListedByDefault ?? true,
+          sharePrivacyData.sharePubliclyListedByDefault ?? false,
         );
       }
 

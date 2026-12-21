@@ -42,12 +42,12 @@ describe("GET /api/v3/account/share-privacy", () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it("returns true by default when the account has no preference set", async () => {
+  it("returns false by default when the account has no preference set", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
     const res = await GET();
     const json = await res.json();
     expect(res.status).toBe(200);
-    expect(json.sharePubliclyListedByDefault).toBe(true);
+    expect(json.sharePubliclyListedByDefault).toBe(false);
   });
 
   it("returns the stored value", async () => {

@@ -56,12 +56,12 @@ describe("resolveSharePubliclyListed", () => {
     expect(result).toBe(false);
   });
 
-  it("treats a missing user row as no preference set (listed -- matches the column's own true default)", async () => {
+  it("treats a missing user row as no preference set (not listed -- matches the column's own false default)", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
     const result = await resolveSharePubliclyListed(42, undefined);
 
-    expect(result).toBe(true);
+    expect(result).toBe(false);
   });
 
   it("fails closed to NOT listed when the lookup itself throws -- the opposite direction from resolveScanIsPublic", async () => {

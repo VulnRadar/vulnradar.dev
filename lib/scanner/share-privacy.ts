@@ -53,10 +53,8 @@ export async function resolveSharePubliclyListed(
       userId,
     ]);
     // Missing row (shouldn't happen -- userId is the scan's own owner) falls
-    // back to the column's own actual default (true), not the conservative
-    // choice -- that conservative choice is reserved for a real lookup
-    // failure below.
-    return result.rows[0]?.share_publicly_listed_by_default ?? true;
+    // back to the column's default: not listed.
+    return result.rows[0]?.share_publicly_listed_by_default ?? false;
   } catch (err) {
     console.error(
       `[${APP_NAME}] Failed to resolve the account's share-listing default; defaulting this share to NOT publicly listed:`,
