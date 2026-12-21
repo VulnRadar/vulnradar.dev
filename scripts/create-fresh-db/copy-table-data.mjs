@@ -79,6 +79,32 @@ export function newDatabaseNameProblem(name, sourceName) {
   return null;
 }
 
+/**
+ * What to do about the target database before anything is created or dropped.
+ * Refused when it would be the source itself (whatever the flags), and when it
+ * already exists unless --replace-target was passed: an existing target is
+ * never silently reused, since copying into one that holds rows doubles them
+ * or fails half way.
+ *
+ * @param {{ target: string, source: string, exists: boolean, replaceTarget: boolean }} input
+ * @returns {{ action: "create" | "replace" } | { action: "refuse", reason: string }}
+ */
+export function targetDatabasePlan({ target, source, exists, replaceTarget }) {
+  if (target === source) {
+    return {
+      action: "refuse",
+      reason: `The new database '${target}' is the source database. Nothing was changed.`,
+    };
+  }
+  if (exists && !replaceTarget) {
+    return {
+      action: "refuse",
+      reason: `Database '${target}' already exists. Nothing was changed. Drop it first, or pass --replace-target to drop and recreate it.`,
+    };
+  }
+  return { action: exists ? "replace" : "create" };
+}
+
 // Hard-coded defaults for v1 -> v2 columns that are NOT NULL but missing in
 // source. Values, not SQL: they are bound as parameters like every copied value.
 const COLUMN_DEFAULTS = {

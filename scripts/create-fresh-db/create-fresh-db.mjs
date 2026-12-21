@@ -72,6 +72,7 @@ import {
   CopyRefusedError,
   copyTableData,
   newDatabaseNameProblem,
+  targetDatabasePlan,
   planCloneCopy,
   schemaTableNames,
   verifyCopiedCounts,
@@ -476,10 +477,13 @@ async function main() {
   const args = process.argv.slice(2);
   let targetVersion = null;
   let targetName = null;
+  let replaceTarget = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--dry-run" || a === "-n") {
       DRY_RUN = true;
+    } else if (a === "--replace-target") {
+      replaceTarget = true;
     } else if (a === "--yes") {
       // Read by _lib.prompts.mjs's NON_INTERACTIVE; accepted here so it is
       // not refused as unknown.
@@ -499,6 +503,10 @@ Usage:
   node scripts/create-fresh-db/create-fresh-db.mjs --dry-run       # preview only, no DB changes
   node scripts/create-fresh-db/create-fresh-db.mjs --target <name> # name the new database
   node scripts/create-fresh-db/create-fresh-db.mjs --yes           # take every default, no prompts
+  node scripts/create-fresh-db/create-fresh-db.mjs --replace-target # drop and recreate a target that exists
+
+An existing target database is refused unless --replace-target is passed, and
+the target can never be the source database.
 
 The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
 Without --target the new database is named <source>_v<major>.
@@ -506,7 +514,7 @@ Without --target the new database is named <source>_v<major>.
       process.exit(0);
     } else {
       error(
-        `Unknown flag: ${a}. Only --dry-run, --target, --yes and --help are supported.`,
+        `Unknown flag: ${a}. Only --dry-run, --target, --replace-target, --yes and --help are supported.`,
       );
       process.exit(1);
     }
@@ -769,21 +777,36 @@ Without --target the new database is named <source>_v<major>.
       `SELECT 1 FROM pg_database WHERE datname = $1`,
       [newDbName],
     );
-
-    if (existsRes.rows.length > 0) {
-      warn(`Database '${newDbName}' already exists.`);
-      if (await askYesNo(`Drop and recreate '${newDbName}'?`, false)) {
-        await adminPool.query(
-          `SELECT pg_terminate_backend(pg_stat_activity.pid)
-           FROM pg_stat_activity
-           WHERE pg_stat_activity.datname = $1 AND pid <> pg_backend_pid()`,
-          [newDbName],
-        );
-        await adminPool.query(`DROP DATABASE "${newDbName}"`);
-        success(`Dropped existing database '${newDbName}'`);
-      } else {
-        info("Using existing database.");
+    const plan = targetDatabasePlan({
+      target: newDbName,
+      source: chosenSource,
+      exists: existsRes.rows.length > 0,
+      replaceTarget,
+    });
+    if (plan.action === "refuse") {
+      error(plan.reason);
+      await adminPool.end();
+      await sourcePool.end();
+      process.exit(1);
+    }
+    if (plan.action === "replace") {
+      // Checked again right before the DROP: never the source, whatever
+      // happened above.
+      if (newDbName === chosenSource) {
+        error(`Refusing to drop '${newDbName}': it is the source database.`);
+        process.exit(1);
       }
+      warn(
+        `Database '${newDbName}' exists and --replace-target was given: dropping it.`,
+      );
+      await adminPool.query(
+        `SELECT pg_terminate_backend(pg_stat_activity.pid)
+         FROM pg_stat_activity
+         WHERE pg_stat_activity.datname = $1 AND pid <> pg_backend_pid()`,
+        [newDbName],
+      );
+      await adminPool.query(`DROP DATABASE "${newDbName}"`);
+      success(`Dropped existing database '${newDbName}'`);
     }
 
     const existsAgain = await adminPool.query(

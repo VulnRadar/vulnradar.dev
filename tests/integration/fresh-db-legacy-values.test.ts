@@ -84,7 +84,7 @@ async function createSource(
 }
 
 /** Run db:create from `source` into a new freshdb_test_ database. */
-async function clone(source: string, target: string) {
+async function clone(source: string, target: string, extra: string[] = []) {
   const options = {
     env: {
       ...process.env,
@@ -97,7 +97,7 @@ async function clone(source: string, target: string) {
   try {
     const { stdout } = await run(
       process.execPath,
-      [SCRIPT, "--yes", "--target", target],
+      [SCRIPT, "--yes", "--target", target, ...extra],
       options,
     );
     return { code: 0, stdout };
@@ -419,6 +419,52 @@ describeIntegration("db:create across the 4.0 cutover", () => {
       expect(scans.rows).toEqual([{ url: "https://kept.example.test/" }]);
       const tags = await target.query("SELECT tag FROM scan_tags");
       expect(tags.rows).toEqual([{ tag: "kept" }]);
+    });
+  });
+
+  describe("the target database guards", () => {
+    it("refuses the source as the target and leaves it untouched", async () => {
+      const { name, pool } = await createSource("self");
+      await pool.query(
+        "INSERT INTO users (email, password_hash, plan) VALUES ('keep@example.test', 'x', 'free')",
+      );
+      for (const extra of [[], ["--replace-target"]]) {
+        const result = await clone(name, name, extra);
+        expect(result.code).not.toBe(0);
+        expect(result.stdout).toMatch(/same as the source|is the source/);
+      }
+      expect(await count(pool, "users")).toBe(1);
+    });
+
+    it("refuses an existing target without --replace-target and changes nothing in it", async () => {
+      const { name } = await createSource("exists_src");
+      const target = newName("exists_dst");
+      await admin!.query(`CREATE DATABASE "${target}"`);
+      const dst = connect(target);
+      await dst.query("CREATE TABLE marker (id int)");
+      await dst.query("INSERT INTO marker VALUES (1)");
+
+      const result = await clone(name, target);
+      expect(result.code).not.toBe(0);
+      expect(result.stdout).toMatch(/already exists.*--replace-target/s);
+      expect(await count(dst, "marker")).toBe(1);
+    });
+
+    it("drops and recreates an existing target with --replace-target", async () => {
+      const { name } = await createSource("replace_src");
+      const target = newName("replace_dst");
+      await admin!.query(`CREATE DATABASE "${target}"`);
+      const before = connect(target);
+      await before.query("CREATE TABLE marker (id int)");
+      await before.end();
+
+      const result = await clone(name, target, ["--replace-target"]);
+      expect(result.code, result.stdout).toBe(0);
+      const after = connect(target);
+      const { rows } = await after.query(
+        "SELECT to_regclass('public.marker') AS t",
+      );
+      expect(rows[0].t).toBeNull();
     });
   });
 });

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { bootSchemaStatements } from "../../../scripts/_lib/_lib.schema-parity.mjs";
 import {
   newDatabaseNameProblem,
+  targetDatabasePlan,
   planCloneCopy,
   schemaTableNames,
 } from "../../../scripts/create-fresh-db/copy-table-data.mjs";
@@ -162,5 +163,53 @@ describe("db:create --target", () => {
     const result = run("--help");
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("--target <name>");
+  });
+});
+
+describe("targetDatabasePlan", () => {
+  const base = { source: "production_v3", replaceTarget: false };
+
+  it("creates a target that does not exist", () => {
+    expect(
+      targetDatabasePlan({ ...base, target: "production_v4", exists: false }),
+    ).toEqual({ action: "create" });
+  });
+
+  it("refuses an existing target without --replace-target", () => {
+    const plan = targetDatabasePlan({
+      ...base,
+      target: "production_v4",
+      exists: true,
+    });
+    expect(plan.action).toBe("refuse");
+    expect(plan).toMatchObject({
+      reason: expect.stringMatching(/--replace-target/),
+    });
+  });
+
+  it("replaces an existing target only with --replace-target", () => {
+    expect(
+      targetDatabasePlan({
+        ...base,
+        target: "production_v4",
+        exists: true,
+        replaceTarget: true,
+      }),
+    ).toEqual({ action: "replace" });
+  });
+
+  it("refuses the source as the target, whatever the flags", () => {
+    for (const replaceTarget of [false, true]) {
+      for (const exists of [false, true]) {
+        expect(
+          targetDatabasePlan({
+            source: "production_v3",
+            target: "production_v3",
+            exists,
+            replaceTarget,
+          }).action,
+        ).toBe("refuse");
+      }
+    }
   });
 });
