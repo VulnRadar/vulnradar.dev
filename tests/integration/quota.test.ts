@@ -32,6 +32,9 @@ describeIntegration(
       // real gate enforces, not values injected past it.
       await setSettings({
         BILLING_ENABLED: true,
+        // Past, so the caps below apply: before the plan-changes date every
+        // account keeps the larger pre-4.0 allowance (lib/billing/plan-transition.ts).
+        BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01",
         BILLING_FREE_LIMIT: 3,
         BILLING_FREE_CONCURRENT_SCANS: 2,
       });

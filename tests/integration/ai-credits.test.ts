@@ -45,6 +45,9 @@ describeIntegration("AI and GitHub review credit reservations", () => {
   beforeEach(async () => {
     await setSettings({
       BILLING_ENABLED: true,
+      // Past, so the caps below apply: before the plan-changes date every
+      // account keeps the larger pre-4.0 allowance (lib/billing/plan-transition.ts).
+      BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01",
       // A free plan whose AI and review allowance is zero, so every token the
       // runs below are let in for comes out of the purchased balance.
       BILLING_FREE_AI_TOKENS_PER_WINDOW: 0,

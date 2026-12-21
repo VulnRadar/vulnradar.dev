@@ -212,9 +212,11 @@ export async function seedTenants(): Promise<Tenants> {
     key.id,
   ]);
 
+  // Checked now, as the verify route leaves it: the owner tools re-run DNS on
+  // a verification older than a day, and this host has no record to find.
   const { rows: domain } = await pool.query<{ id: number }>(
-    `INSERT INTO domains (user_id, team_id, domain, status, verification_token, verified_at)
-     VALUES ($1, $2, $3, 'verified', $4, NOW()) RETURNING id`,
+    `INSERT INTO domains (user_id, team_id, domain, status, verification_token, verified_at, last_checked_at)
+     VALUES ($1, $2, $3, 'verified', $4, NOW(), NOW()) RETURNING id`,
     [a.id, teamId, host, randomBytes(24).toString("hex")],
   );
   // The owner's own block on the domain, so lifting it is a real change.
