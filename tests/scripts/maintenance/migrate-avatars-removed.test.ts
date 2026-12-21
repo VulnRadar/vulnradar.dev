@@ -67,13 +67,15 @@ describe("the avatar export script stays deleted", () => {
   it("scans a realistic number of files", () => {
     // A walk that found nothing would pass the next test.
     expect(candidates().length).toBeGreaterThan(500);
-  });
+  }, 120_000);
 
+  // Walking and reading every source file outruns the default timeout on a
+  // slow disk.
   it("is not named anywhere outside the history", () => {
     const naming = candidates().filter((path) => {
       const text = readFileSync(join(ROOT, path), "utf8");
       return text.includes(SCRIPT_NAME) || text.includes(NPM_SCRIPT);
     });
     expect(naming).toEqual([]);
-  });
+  }, 120_000);
 });
