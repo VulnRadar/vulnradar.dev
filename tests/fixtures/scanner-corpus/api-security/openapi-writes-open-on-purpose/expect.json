@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Open writes that are open by design, one with an anonymous alternative, and one write that inherits the global requirement.",
+  "mustFire": [],
+  "mustNotFire": ["api-openapi-write-operations-bypass-security"]
+}

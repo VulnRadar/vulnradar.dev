@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic Swagger 2.0 description.",
+  "url": "https://api.example.test/swagger.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

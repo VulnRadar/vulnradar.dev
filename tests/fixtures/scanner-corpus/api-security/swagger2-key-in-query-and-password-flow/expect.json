@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "Swagger 2.0 keeps its schemes in securityDefinitions: a query apiKey in use and an OAuth2 password flow.",
+  "mustFire": [
+    "api-openapi-credential-sent-in-url",
+    "api-openapi-oauth2-password-flow-declared"
+  ],
+  "mustNotFire": []
+}

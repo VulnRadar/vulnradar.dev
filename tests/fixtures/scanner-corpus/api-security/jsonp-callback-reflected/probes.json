@@ -1,0 +1,4 @@
+{
+  "/api?callback=vrjsonp": "jsonp.json",
+  "*": "not-found.json"
+}
