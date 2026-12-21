@@ -242,6 +242,13 @@ const CHANGELOG: Release[] = [
         category: "security",
       },
       {
+        icon: UserCog,
+        label:
+          "Impersonating Staff Cannot Sign a User Out or Export Their Data",
+        desc: "While staff are signed in as a user to look into a problem, they can no longer sign that user out of every device or download the user's full data export. Signing out everywhere also forgot the user's trusted devices and emailed them an alert that looked like a break-in. Both are refused with a message saying so. Staff who need either use the admin panel's own actions, which ask for a password and are recorded.",
+        category: "security",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",

@@ -310,7 +310,8 @@ export function ProfileDataTab({
           setError(t("noPreviousExport"));
         }
       } else {
-        setError(t("downloadFailed"));
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || t("downloadFailed"));
       }
     } catch {
       setError(t("downloadFailed"));
