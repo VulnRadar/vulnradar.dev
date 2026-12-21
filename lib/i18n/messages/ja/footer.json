@@ -4,7 +4,7 @@
   "resources": "リソース",
   "legal": "法務",
   "support": "{app} を支援する",
-  "copyright": "© {year} {app}. 許可されたセキュリティテストのみに使用してください。",
+  "copyright": "© {year} {entity}, doing business as {app}. All rights reserved.",
   "hostedBy": "ホスティング: <link>{provider}</link>",
   "freeTools": "無料ツール",
   "checkReference": "チェック一覧",
@@ -30,5 +30,8 @@
   "logoAlt": "{app} のロゴ",
   "appNavLabel": "アプリのフッター",
   "madeBy": "作成: RejectModders、ホスティング: <link>{provider}</link>",
-  "madeByOnly": "作成: RejectModders"
+  "madeByOnly": "作成: RejectModders",
+  "about": "About",
+  "refunds": "Refund Policy",
+  "supportTerms": "Support Terms"
 }

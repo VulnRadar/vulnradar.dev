@@ -307,7 +307,7 @@ export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
 // until they do), so a privacy-only edit moves this date and leaves the terms
 // date alone.
-export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-14";
+export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-20";
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.
@@ -1764,7 +1764,7 @@ export const CONFIG_BILLING_ELITE_SUPPORTER_API_KEYS = -1;
 export const CONFIG_BILLING_FREE_API_REQUESTS_PER_DAY = 25;
 export const CONFIG_BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY = 100;
 export const CONFIG_BILLING_PRO_SUPPORTER_API_REQUESTS_PER_DAY = 5000;
-export const CONFIG_BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY = -1;
+export const CONFIG_BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY = 20_000;
 
 export const CONFIG_BILLING_FREE_TEAMS = 0;
 export const CONFIG_BILLING_CORE_SUPPORTER_TEAMS = 0;

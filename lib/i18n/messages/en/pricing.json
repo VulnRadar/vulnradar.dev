@@ -135,7 +135,7 @@
     },
     "refunds": {
       "q": "Do you give refunds?",
-      "a": "All purchases are final. The free tier exists so you can find out whether the tool works for you before any money changes hands."
+      "a": "Yes. Your first purchase of a paid plan is fully refundable for 14 days, no questions asked. Renewals are not refundable, but you can cancel anytime and keep access to the end of the period. Unused credit packs are refundable within the same 14 days; used credits are not."
     },
     "payment": {
       "q": "What payment methods work?",
@@ -159,5 +159,7 @@
   "loading": "Loading pricing",
   "referralLine": "Refer someone: they get {percent}% off a first month, you get credit.",
   "startTrial": "Start {days}-day trial",
-  "trialLine": "{days}-day free trial, card required, cancel any time before it ends and you are not charged"
+  "trialLine": "{days}-day free trial, card required, cancel any time before it ends and you are not charged",
+  "fairUseNote": "The API cap is a fair-use limit, reviewed against real usage.",
+  "refundPolicyLink": "Refund policy"
 }

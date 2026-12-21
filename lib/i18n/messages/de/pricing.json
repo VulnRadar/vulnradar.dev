@@ -135,7 +135,7 @@
     },
     "refunds": {
       "q": "Gibt es Rückerstattungen?",
-      "a": "Alle Käufe sind endgültig. Den kostenlosen Tarif gibt es, damit du herausfinden kannst, ob das Tool für dich funktioniert, bevor Geld fließt."
+      "a": "Ja. Der erste Kauf eines kostenpflichtigen Tarifs wird innerhalb von 14 Tagen vollständig erstattet, ohne Nachfragen. Verlängerungen werden nicht erstattet, aber du kannst jederzeit kündigen und behältst den Zugang bis zum Ende des Zeitraums. Ungenutzte Credit-Pakete werden innerhalb derselben 14 Tage erstattet, verbrauchte Credits nicht."
     },
     "payment": {
       "q": "Welche Zahlungsmethoden gibt es?",
@@ -159,5 +159,7 @@
   "loading": "Preise werden geladen",
   "referralLine": "Jemanden empfehlen: Er oder sie bekommt {percent} % Rabatt auf den ersten Monat, du bekommst Guthaben.",
   "startTrial": "{days}-Tage-Test starten",
-  "trialLine": "{days} Tage kostenlos testen, Karte erforderlich. Bis zum Ende jederzeit kündbar, dann wird nichts abgebucht"
+  "trialLine": "{days} Tage kostenlos testen, Karte erforderlich. Bis zum Ende jederzeit kündbar, dann wird nichts abgebucht",
+  "fairUseNote": "Das API-Limit ist eine Fair-Use-Grenze und wird anhand der tatsächlichen Nutzung überprüft.",
+  "refundPolicyLink": "Rückerstattungsrichtlinie"
 }

@@ -17,6 +17,7 @@ import {
   ROUTES,
   BILLING_ENABLED,
   HOSTING_PROVIDER,
+  LEGAL_ENTITY,
 } from "@/lib/config/client-constants";
 import { Button } from "@/components/ui/button";
 import { ThemedLogo } from "@/components/shared/themed-logo";
@@ -136,6 +137,11 @@ export function Footer() {
             </h3>
             <ul className="text-sm text-muted-foreground">
               <li>
+                <Link href={ROUTES.ABOUT} className={listLinkClass}>
+                  {t("about")}
+                </Link>
+              </li>
+              <li>
                 <Link href={ROUTES.CONTACT} className={listLinkClass}>
                   {t("contact")}
                 </Link>
@@ -171,7 +177,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/security" className={listLinkClass}>
+                <Link href={ROUTES.SECURITY} className={listLinkClass}>
                   {t("security")}
                 </Link>
               </li>
@@ -213,8 +219,18 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/legal/dmca" className={listLinkClass}>
+                <Link href={ROUTES.LEGAL_DMCA} className={listLinkClass}>
                   {t("dmca")}
+                </Link>
+              </li>
+              <li>
+                <Link href={ROUTES.LEGAL_REFUNDS} className={listLinkClass}>
+                  {t("refunds")}
+                </Link>
+              </li>
+              <li>
+                <Link href={ROUTES.LEGAL_SUPPORT} className={listLinkClass}>
+                  {t("supportTerms")}
                 </Link>
               </li>
               <li>
@@ -237,7 +253,8 @@ export function Footer() {
             <p>
               {t("copyright", {
                 year: COPYRIGHT_YEAR,
-                app: APP_NAME,
+                entity: LEGAL_ENTITY.name,
+                app: LEGAL_ENTITY.doingBusinessAs,
               })}
             </p>
             {/* A plain followed link, not nofollow: crediting the company
@@ -353,6 +370,9 @@ export function AppFooter() {
           <Link href={ROUTES.LEGAL_PRIVACY} className={appLinkClass}>
             {t("privacy")}
           </Link>
+          <Link href={ROUTES.LEGAL_DMCA} className={appLinkClass}>
+            {t("dmca")}
+          </Link>
           <Link href={ROUTES.CONTACT} className={appLinkClass}>
             {t("contact")}
           </Link>
@@ -365,6 +385,11 @@ export function AppFooter() {
           </Link>
         </nav>
         <p className="py-2 sm:ml-auto">
+          {t("copyright", {
+            year: COPYRIGHT_YEAR,
+            entity: LEGAL_ENTITY.name,
+            app: LEGAL_ENTITY.doingBusinessAs,
+          })}{" "}
           {host
             ? t.rich("madeBy", {
                 provider: host.name,

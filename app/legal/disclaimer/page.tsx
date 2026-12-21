@@ -1,7 +1,12 @@
-import { TOTAL_CHECKS_LABEL, APP_NAME } from "@/lib/config/constants";
+import {
+  TOTAL_CHECKS_LABEL,
+  APP_NAME,
+  LEGAL_ENTITY,
+} from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
+  legalShownDate,
   LegalSection,
   LegalList,
   LegalCallout,
@@ -32,7 +37,7 @@ export default async function DisclaimerPage() {
     <article className="space-y-8">
       <LegalPageHeader
         title="Disclaimer"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={legalShownDate(termsUpdatedAt)}
         type="disclaimer"
       />
 
@@ -42,10 +47,10 @@ export default async function DisclaimerPage() {
           <strong>
             authorized security testing, research, and educational purposes
           </strong>
-          . The operators of {APP_NAME} are <strong>NOT responsible</strong> for
-          any misuse, damages, legal consequences, or any other outcome
-          resulting from the use of this tool. You use {APP_NAME} entirely at
-          your own risk.
+          . The operators of {APP_NAME}, {LEGAL_ENTITY.nameWithDba}, are{" "}
+          <strong>NOT responsible</strong> for any misuse, damages, legal
+          consequences, or any other outcome resulting from the use of this
+          tool. You use {APP_NAME} entirely at your own risk.
         </p>
       </LegalCallout>
 
@@ -127,9 +132,9 @@ export default async function DisclaimerPage() {
         title="5. Limitation of Liability"
       >
         <p className="uppercase text-xs font-medium text-foreground">
-          IN NO EVENT SHALL {APP_NAME.toUpperCase()}, ITS OPERATORS,
-          CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT, INDIRECT,
-          INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES.
+          IN NO EVENT SHALL {LEGAL_ENTITY.nameWithDba.toUpperCase()}, ITS
+          OPERATORS, CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT,
+          INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES.
         </p>
         <p className="text-xs font-medium text-foreground mt-3">
           OUR TOTAL AGGREGATE LIABILITY SHALL NOT EXCEED THE GREATER OF (A) THE
@@ -140,8 +145,9 @@ export default async function DisclaimerPage() {
 
       <LegalSection id="indemnification" title="6. Indemnification">
         <p>
-          You agree to indemnify, defend, and hold harmless {APP_NAME} and its
-          operators from any claims, damages, or expenses arising from:
+          You agree to indemnify, defend, and hold harmless{" "}
+          {LEGAL_ENTITY.nameWithDba} and its operators from any claims, damages,
+          or expenses arising from:
         </p>
         <LegalList
           items={[
@@ -205,7 +211,8 @@ export default async function DisclaimerPage() {
           .
         </p>
         <p className="mt-2">
-          {APP_NAME} is operated from Missouri, United States.
+          {APP_NAME} is operated by {LEGAL_ENTITY.nameWithDba},{" "}
+          {LEGAL_ENTITY.addressLine}.
         </p>
       </LegalSection>
     </article>

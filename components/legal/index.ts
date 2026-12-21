@@ -1,4 +1,4 @@
-export { LegalPageHeader } from "./legal-page-header";
+export { LegalPageHeader, legalShownDate } from "./legal-page-header";
 export { LegalSection } from "./legal-section";
 export { LegalCallout } from "./legal-callout";
 export { LegalList } from "./legal-list";

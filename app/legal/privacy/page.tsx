@@ -1,4 +1,4 @@
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { APP_NAME, APP_URL, LEGAL_ENTITY } from "@/lib/config/constants";
 import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
 import { getSettings } from "@/lib/config/runtime-config";
 import { BENCHMARK_MIN_HOSTS } from "@/lib/scanner/benchmark";
@@ -82,9 +82,9 @@ export default async function PrivacyPage() {
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
         This Privacy Policy describes how {APP_NAME} (&quot;we&quot;,
         &quot;us&quot;, &quot;our&quot;) collects, uses, and protects your
-        personal information when you use our Service at {APP_URL}. {APP_NAME}{" "}
-        is operated by an independent developer based in Missouri, United
-        States.
+        personal information when you use our Service at {APP_URL}.{" "}
+        {LEGAL_ENTITY.nameWithDba} controls the personal data this policy
+        describes, and is the party that answers for it.
       </p>
 
       <LegalToc items={SECTIONS} />
@@ -431,8 +431,25 @@ export default async function PrivacyPage() {
               itself only reads the files you select.
             </>,
             <>
+              <strong>Cloudflare (proxy and CDN)</strong>: traffic to the
+              Service passes through Cloudflare, which acts as a proxy and a
+              subprocessor. It handles the requests you make, including your IP
+              address and the pages you ask for, in order to deliver the Service
+              and filter abusive traffic.
+            </>,
+            <>
               <strong>Cloudflare Turnstile (CAPTCHA)</strong>: Cloudflare may
               collect limited device data to prevent abuse.
+            </>,
+            <>
+              <strong>Gravatar</strong>: when you sign up with an email and
+              password, our server sends an MD5 hash of your email address to
+              Gravatar (gravatar.com) to check whether you have a Gravatar
+              profile picture. If you do, we save its address as your avatar,
+              and your browser then loads the image from Gravatar whenever your
+              avatar is shown. Gravatar receives the hash, and your IP address
+              when your browser fetches the image. No other account details are
+              sent.
             </>,
             <>
               <strong>Threat reputation lookups</strong>: a scan checks the
@@ -518,9 +535,11 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <strong>Scan history:</strong> kept for as long as your account is
-              active, on every plan. Deleting your account deletes your scan
-              history immediately.
+              <strong>Scan history:</strong> kept until you delete it or delete
+              your account, unless a retention period is set for your plan. The
+              period for each plan is an administrator setting, and where one is
+              set, a cleanup job deletes scans older than it. Deleting your
+              account deletes your scan history immediately.
             </>,
             <>
               <strong>API usage logs:</strong> {apiUsageDays} days, then
@@ -989,7 +1008,7 @@ export default async function PrivacyPage() {
           <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
-          .
+          . Our postal address is {LEGAL_ENTITY.addressLine}.
         </p>
       </LegalSection>
     </article>

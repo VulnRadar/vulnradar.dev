@@ -1,4 +1,19 @@
+import {
+  LEGAL_ENTITY,
+  LEGAL_OPERATOR_SENTENCE,
+} from "@/lib/config/client-constants";
 import { LegalLanguageNotice } from "./legal-language-notice";
+
+/**
+ * The date a Terms-dated page shows: the later of TERMS_UPDATED_AT and the
+ * entity revision. TERMS_UPDATED_AT is the re-accept trigger, so the entity
+ * wording moves the shown date without asking anyone to accept again.
+ */
+export function legalShownDate(termsUpdatedAt: string): string {
+  return termsUpdatedAt > LEGAL_ENTITY.updatedAt
+    ? termsUpdatedAt
+    : LEGAL_ENTITY.updatedAt;
+}
 
 interface LegalPageHeaderProps {
   title: string;
@@ -21,7 +36,9 @@ interface LegalPageHeaderProps {
     | "disclaimer"
     | "acceptable-use"
     | "accessibility"
-    | "dmca";
+    | "dmca"
+    | "refunds"
+    | "support";
 }
 
 export function LegalPageHeader({ title, lastUpdated }: LegalPageHeaderProps) {
@@ -38,6 +55,9 @@ export function LegalPageHeader({ title, lastUpdated }: LegalPageHeaderProps) {
       </h1>
       <p className="mt-3 text-[13.5px] text-muted-foreground">
         Last updated <time dateTime={lastUpdated}>{formatted}</time>
+      </p>
+      <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
+        {LEGAL_OPERATOR_SENTENCE}
       </p>
       {/* Under the title, and only for a reader who is not in English: the
           notice used to open every page from LegalShell, above the H1. */}

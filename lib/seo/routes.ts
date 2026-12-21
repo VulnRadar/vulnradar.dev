@@ -77,6 +77,8 @@ export const STATIC_PUBLIC_ROUTES: readonly PublicRoute[] = [
   { path: "/changelog", lastModified: CHANGELOG_LIST_DATE },
   { path: "/contact" },
   { path: "/security" },
+  { path: "/security/hall-of-fame" },
+  { path: "/about" },
   { path: "/brand" },
   { path: "/donate" },
   { path: "/signup" },
@@ -90,6 +92,8 @@ export const STATIC_PUBLIC_ROUTES: readonly PublicRoute[] = [
     "/legal/disclaimer",
     "/legal/accessibility",
     "/legal/dmca",
+    "/legal/refunds",
+    "/legal/support",
   ].map((path) => ({ path, lastModified: TERMS_UPDATED_AT })),
   // Its own date and version: the main Terms date forces re-acceptance.
   { path: "/legal/referral-program", lastModified: REFERRAL_TERMS_DATE },

@@ -1,7 +1,8 @@
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { APP_NAME, APP_URL, LEGAL_ENTITY } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
+  legalShownDate,
   LegalSection,
   LegalList,
   LegalToc,
@@ -36,15 +37,16 @@ export default async function AccessibilityPage() {
     <article className="space-y-8">
       <LegalPageHeader
         title="Accessibility Statement"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={legalShownDate(termsUpdatedAt)}
         type="accessibility"
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        {APP_NAME} is committed to ensuring digital accessibility for people
-        with disabilities. We are continually improving the user experience for
-        everyone and applying the relevant accessibility standards to ensure we
-        provide equal access to all users.
+        {APP_NAME}, operated by {LEGAL_ENTITY.nameWithDba}, is committed to
+        ensuring digital accessibility for people with disabilities. We are
+        continually improving the user experience for everyone and applying the
+        relevant accessibility standards to ensure we provide equal access to
+        all users.
       </p>
 
       <LegalToc items={SECTIONS} />

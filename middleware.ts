@@ -124,6 +124,8 @@ const NOINDEX_HEADER = "x-vr-noindex";
 const LEGAL_SHORT_PATHS: Record<string, string> = {
   "/terms": ROUTES.LEGAL_TERMS,
   "/privacy": ROUTES.LEGAL_PRIVACY,
+  "/dmca": ROUTES.LEGAL_DMCA,
+  "/refunds": ROUTES.LEGAL_REFUNDS,
 };
 
 /**

@@ -1,7 +1,8 @@
-import { APP_NAME } from "@/lib/config/constants";
+import { APP_NAME, LEGAL_ENTITY } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
+  legalShownDate,
   LegalSection,
   LegalList,
   LegalCallout,
@@ -39,14 +40,14 @@ export default async function AcceptableUsePage() {
     <article className="space-y-8">
       <LegalPageHeader
         title="Acceptable Use Policy"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={legalShownDate(termsUpdatedAt)}
         type="acceptable-use"
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
         This Acceptable Use Policy (&quot;AUP&quot;) outlines the rules and
-        guidelines for using {APP_NAME}. By using the Service, you agree to
-        comply with this policy.
+        guidelines for using {APP_NAME}, operated by {LEGAL_ENTITY.nameWithDba}.
+        By using the Service, you agree to comply with this policy.
       </p>
 
       <LegalCallout variant="warning" title="Authorization Requirement">

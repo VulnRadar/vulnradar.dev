@@ -1,137 +1,196 @@
-import { APP_NAME } from "@/lib/config/constants";
-import { getSettings } from "@/lib/config/runtime-config";
+import { LEGAL_ENTITY, ROUTES } from "@/lib/config/constants";
+import { getSetting } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
+  legalShownDate,
   LegalSection,
-  LegalList,
-  LegalCallout,
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
 const SECTIONS = [
-  { id: "reporting", label: "1. Reporting Copyright Infringement" },
-  { id: "agent", label: "2. Designated DMCA Agent" },
-  { id: "counter-notification", label: "3. Counter-Notification" },
+  { id: "agent", label: "1. Designated Agent" },
+  { id: "notice", label: "2. Filing a Notice of Infringement" },
+  { id: "counter-notice", label: "3. Filing a Counter-Notice" },
   { id: "repeat-infringers", label: "4. Repeat Infringers" },
-  { id: "good-faith", label: "5. Good Faith" },
-  { id: "modifications", label: "6. Modifications" },
+  { id: "false-claims", label: "5. False Claims" },
+  { id: "open-source", label: "6. Open-Source Code" },
+  { id: "changes", label: "7. Changes to This Policy" },
 ];
 
+const olClass =
+  "list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-primary";
+
 export default async function DMCAPage() {
-  const { LEGAL_EMAIL: legalEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["LEGAL_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const termsUpdatedAt = await getSetting("TERMS_UPDATED_AT");
+  const agent = LEGAL_ENTITY.dmcaAgent;
   return (
     <article className="space-y-8">
       <LegalPageHeader
-        title="DMCA & Copyright Policy"
-        lastUpdated={termsUpdatedAt}
+        title="DMCA and Copyright Policy"
+        lastUpdated={legalShownDate(termsUpdatedAt)}
         type="dmca"
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        {APP_NAME} respects the intellectual property rights of others and
-        expects our users to do the same. This policy outlines our procedures
-        for responding to claims of copyright infringement in accordance with
-        the Digital Millennium Copyright Act of 1998 (&quot;DMCA&quot;).
+        WSLATL LLC respects the intellectual property rights of others and
+        expects our users to do the same. We respond to notices of claimed
+        copyright infringement under the Digital Millennium Copyright Act
+        (DMCA), 17 U.S.C. § 512.
       </p>
 
       <LegalToc items={SECTIONS} />
 
-      <LegalSection id="reporting" title="1. Reporting Copyright Infringement">
+      <LegalSection id="agent" title="1. Designated Agent">
+        <p>Send copyright infringement notices to our designated agent:</p>
+        <address className="max-w-prose rounded-xl border border-border bg-card p-4 text-sm not-italic leading-relaxed text-foreground sm:p-5">
+          {agent.name}
+          <br />
+          {agent.company}
+          <br />
+          {agent.address.street}
+          <br />
+          {agent.address.city}, {agent.address.state} {agent.address.zip}
+          <br />
+          {agent.address.country}
+          <br />
+          Phone: {agent.phone}
+          <br />
+          Email:{" "}
+          <EmailLink
+            address={agent.email}
+            subject="DMCA Notice"
+            reveal
+            className={inlineLinkClass}
+          >
+            {agent.email}
+          </EmailLink>
+        </address>
         <p>
-          If you believe that your copyrighted work has been copied in a way
-          that constitutes copyright infringement and is accessible through our
-          Service, please notify our designated DMCA agent. For your complaint
-          to be valid under the DMCA, you must provide:
+          Our designated agent is listed in the U.S. Copyright Office&apos;s
+          DMCA Designated Agent Directory under {LEGAL_ENTITY.name}, with{" "}
+          {LEGAL_ENTITY.doingBusinessAs} and vulnradar.dev as alternate names.
         </p>
-        <LegalList
-          items={[
-            "A physical or electronic signature of a person authorized to act on behalf of the copyright owner.",
-            "Identification of the copyrighted work claimed to have been infringed.",
-            "Identification of the material that is claimed to be infringing and where it is located on the Service.",
-            "Your contact information, including address, telephone number, and email address.",
-            "A statement that you have a good faith belief that use of the material is not authorized.",
-            "A statement, made under penalty of perjury, that the information is accurate and that you are authorized to act on the copyright owner's behalf.",
-          ]}
-        />
+        <p>
+          This contact is only for copyright notices. To report a security
+          vulnerability in VulnRadar, please use the contact in our{" "}
+          <InlineLink href="/.well-known/security.txt">security.txt</InlineLink>{" "}
+          or our{" "}
+          <InlineLink href={ROUTES.SECURITY}>security advisories</InlineLink>{" "}
+          page. For other questions, please use our normal support channels.
+        </p>
       </LegalSection>
 
-      <LegalSection id="agent" title="2. Designated DMCA Agent">
-        <p>Please send DMCA notices to our designated agent:</p>
-        <LegalCallout variant="info" title="Contact Information">
-          <p>
-            <strong>Email:</strong>{" "}
-            <EmailLink
-              address={legalEmail}
-              subject="DMCA Notice"
-              reveal
-              className={inlineLinkClass}
-            >
-              our legal team
-            </EmailLink>
-          </p>
-          <p className="mt-1">
-            <strong>Subject Line:</strong> DMCA Takedown Notice
-          </p>
-        </LegalCallout>
+      <LegalSection id="notice" title="2. Filing a Notice of Infringement">
+        <p>
+          If you believe content on VulnRadar infringes your copyright, for
+          example a user-uploaded image, a shared report or a public scan page,
+          send a written notice to our designated agent that includes:
+        </p>
+        <ol className={olClass}>
+          <li>
+            Your physical or electronic signature, as the copyright owner or a
+            person authorized to act for them.
+          </li>
+          <li>
+            A description of the copyrighted work you believe has been
+            infringed. If several works are covered by one notice, a
+            representative list of them.
+          </li>
+          <li>
+            The exact location of the infringing material, such as the full URL,
+            so we can find it.
+          </li>
+          <li>
+            Your contact information: name, mailing address, phone number and
+            email address.
+          </li>
+          <li>
+            A statement that you have a good faith belief that the use of the
+            material is not authorized by the copyright owner, its agent or the
+            law.
+          </li>
+          <li>
+            A statement that the information in your notice is accurate and,
+            under penalty of perjury, that you are the copyright owner or are
+            authorized to act on the owner&apos;s behalf.
+          </li>
+        </ol>
+        <p>
+          Notices that are missing required information may not be acted on.
+          When we receive a valid notice, we will remove or disable access to
+          the reported material and notify the user responsible for it.
+        </p>
       </LegalSection>
 
-      <LegalSection id="counter-notification" title="3. Counter-Notification">
+      <LegalSection id="counter-notice" title="3. Filing a Counter-Notice">
         <p>
-          If you believe that your material was removed or disabled by mistake
-          or misidentification, you may submit a counter-notification. Your
-          counter-notification must include:
+          If you are a VulnRadar user and believe your content was removed by
+          mistake or misidentification, you may send a counter-notice to our
+          designated agent that includes:
         </p>
-        <LegalList
-          items={[
-            "Your physical or electronic signature.",
-            "Identification of the material that was removed and where it appeared before removal.",
-            "A statement under penalty of perjury that you have a good faith belief the material was removed by mistake.",
-            "Your name, address, telephone number, and consent to the jurisdiction of the federal district court (Missouri if outside the US).",
-          ]}
-        />
+        <ol className={olClass}>
+          <li>Your physical or electronic signature.</li>
+          <li>
+            Identification of the material that was removed or disabled, and
+            where it appeared before it was removed.
+          </li>
+          <li>
+            A statement, under penalty of perjury, that you have a good faith
+            belief the material was removed or disabled as a result of mistake
+            or misidentification.
+          </li>
+          <li>
+            Your name, address and phone number, and a statement that you
+            consent to the jurisdiction of the federal district court for the
+            judicial district where your address is located (or, if you are
+            outside the United States, any judicial district in which{" "}
+            {LEGAL_ENTITY.name} may be found), and that you will accept service
+            of process from the person who filed the original notice or their
+            agent.
+          </li>
+        </ol>
+        <p>
+          When we receive a valid counter-notice, we will forward it to the
+          person who filed the original notice. If that person does not tell us
+          within 10 business days that they have filed a court action seeking to
+          restrain the alleged infringement, we may restore the removed material
+          within 10 to 14 business days after receiving the counter-notice.
+        </p>
       </LegalSection>
 
       <LegalSection id="repeat-infringers" title="4. Repeat Infringers">
         <p>
-          In accordance with the DMCA and other applicable law, we have adopted
-          a policy of terminating, in appropriate circumstances, users who are
-          deemed to be repeat infringers. We may also limit access to the
-          Service and/or terminate accounts of users who infringe intellectual
-          property rights of others.
+          {LEGAL_ENTITY.name} will, in appropriate circumstances, suspend or
+          terminate the accounts of users who are repeat infringers.
         </p>
       </LegalSection>
 
-      <LegalSection id="good-faith" title="5. Good Faith">
+      <LegalSection id="false-claims" title="5. False Claims">
         <p>
-          Please note that under Section 512(f) of the DMCA, any person who
-          knowingly materially misrepresents that material or activity is
-          infringing, or that material was removed by mistake or
-          misidentification, may be subject to liability for damages, including
-          costs and attorneys&apos; fees.
+          Under 17 U.S.C. § 512(f), anyone who knowingly misrepresents that
+          material is infringing, or that material was removed by mistake, may
+          be liable for damages, including costs and attorneys&apos; fees. If
+          you are unsure whether material infringes your copyright, consider
+          speaking with a lawyer before sending a notice.
         </p>
       </LegalSection>
 
-      <LegalSection id="modifications" title="6. Modifications">
+      <LegalSection id="open-source" title="6. Open-Source Code">
         <p>
-          We reserve the right to modify this DMCA Policy at any time. Changes
-          will be posted on this page with an updated revision date.
+          VulnRadar&apos;s source code is licensed under GPL-3.0. Questions
+          about using or redistributing the code under that license are not DMCA
+          matters; please see the LICENSE file in our repository.
         </p>
       </LegalSection>
 
-      <div className="max-w-prose border-t border-border/50 pt-6">
-        <p className="text-xs text-muted-foreground">
-          For general legal inquiries, please see our{" "}
-          <InlineLink href="/legal/terms">Terms of Service</InlineLink> or
-          contact us at{" "}
-          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
-            our legal team
-          </EmailLink>
-          .
+      <LegalSection id="changes" title="7. Changes to This Policy">
+        <p>
+          We may update this policy from time to time. The current version is
+          always available on this page.
         </p>
-      </div>
+      </LegalSection>
     </article>
   );
 }
