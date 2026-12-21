@@ -455,9 +455,8 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
           6.2.4&quot; without hand-mapping every result. The output is Markdown:
           a disclaimer, an overview, one section per framework grouped by
           control, an explicit list of findings that did not map to anything,
-          and a short note on how the mapping is derived. Every other format is
-          free on every plan; this one is a Team feature from the plan-changes
-          date on Plans and Billing.
+          and a short note on how the mapping is derived. Every format, this one
+          included, is free on every plan.
         </p>
 
         <DocsSubSection title="Frameworks covered">

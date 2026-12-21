@@ -158,18 +158,19 @@ describe("userHasPlanFeature", () => {
     overrides = { ...BEFORE };
     mockGetUserPlan.mockResolvedValue("free");
     expect(await userHasPlanFeature(1, "chat_alerts")).toBe(true);
-    expect(await userHasPlanFeature(1, "compliance_reports")).toBe(true);
+    expect(await userHasPlanFeature(1, "github_issues")).toBe(true);
     expect(mockGetUserPlan).not.toHaveBeenCalled();
   });
 
   it("applies the minimum plan from the date on", async () => {
     mockGetUserPlan.mockResolvedValue("free");
     expect(await userHasPlanFeature(1, "chat_alerts")).toBe(false);
+    expect(await userHasPlanFeature(1, "github_issues")).toBe(false);
     mockGetUserPlan.mockResolvedValue("pro");
     expect(await userHasPlanFeature(1, "chat_alerts")).toBe(true);
-    expect(await userHasPlanFeature(1, "compliance_reports")).toBe(false);
+    expect(await userHasPlanFeature(1, "github_issues")).toBe(true);
     mockGetUserPlan.mockResolvedValue("team");
-    expect(await userHasPlanFeature(1, "compliance_reports")).toBe(true);
+    expect(await userHasPlanFeature(1, "github_issues")).toBe(true);
   });
 
   it("reads a date that is not a date as not yet", async () => {

@@ -31,7 +31,7 @@
   "positioning": {
     "free": "Todas las comprobaciones y monitorización suficiente para vigilar lo que publicas.",
     "pro": "Para los sitios que importan: revisados con un calendario y con alertas en Slack, Discord o Teams.",
-    "team": "Para un equipo que comparte los mismos sitios, con roles e informes con correspondencia de cumplimiento.",
+    "team": "Para un equipo que comparte los mismos sitios, con roles.",
     "business": "Para una agencia, o el portafolio que nadie ha contado últimamente: la mayor cantidad de sitios, revisados con la mayor frecuencia."
   },
   "universalEngine": "Todos los planes usan el mismo motor: las {checks} comprobaciones, todas las categorías, las mismas gravedades y los mismos IDs de hallazgo.",

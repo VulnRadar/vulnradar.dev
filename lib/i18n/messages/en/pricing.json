@@ -31,7 +31,7 @@
   "positioning": {
     "free": "Every check, and enough monitoring to watch what you ship.",
     "pro": "For the sites that matter: checked on a schedule, with alerts in Slack, Discord or Teams.",
-    "team": "For a team that shares one set of sites, with roles and compliance-mapped reports.",
+    "team": "For a team that shares one set of sites, with roles.",
     "business": "For an agency, or the portfolio nobody has counted lately: the most sites, checked the most often."
   },
   "universalEngine": "Every plan runs the same engine: all {checks} checks, every category, the same severities and the same finding IDs.",

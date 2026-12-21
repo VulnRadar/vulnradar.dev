@@ -136,9 +136,9 @@ export default function SharingDocsPage() {
           <DocsStep title="Set the expiry and copy the link">
             <p>
               Link expires offers {EXPIRY_WORDS}. A link made without choosing
-              never expires, on every plan; choosing an expiry is a Pro feature
-              from the plan-changes date on Plans and Billing. Press Copy and
-              send it. Anyone with it reads the report without logging in.
+              never expires, and choosing an expiry is free on every plan. Press
+              Copy and send it. Anyone with it reads the report without logging
+              in.
             </p>
           </DocsStep>
           <DocsStep title="Revoke it when it has done its job">

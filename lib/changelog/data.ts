@@ -299,7 +299,7 @@ const CHANGELOG: Release[] = [
       {
         icon: CreditCard,
         label: "Four Plans: Free, Pro, Team and Business",
-        desc: "Free, Core Supporter, Pro Supporter and Elite Supporter are replaced by Free at $0, Pro at $9, Team at $29 and Business at $79 a month, with 20% off when billed yearly. Every check runs on every plan, and every export, diffing, the CLI, the GitHub Action, the basic badge and email alerts stay free. Pro adds 10 monitored sites checked daily, Slack, Discord and Microsoft Teams alerts, an alert when a scan comes back worse, custom share-link expiry, the badge builder, opening GitHub issues from findings, 200 scans a day and a bigger AI allowance. Team adds 30 sites every 6 hours, teams of up to 10 with roles and compliance-mapped reports. Business adds 100 sites checked hourly, teams of up to 50 and 7 years of history. Features that are not built yet, such as SSO or white-label reports, are not sold and are not on the pricing page.",
+        desc: "Free, Core Supporter, Pro Supporter and Elite Supporter are replaced by Free at $0, Pro at $9, Team at $29 and Business at $79 a month, with 20% off when billed yearly. Every check runs on every plan, and every export (the compliance-mapped report included), diffing, the CLI, the GitHub Action, the basic badge, share-link expiry and email alerts stay free. Pro adds 10 monitored sites checked daily, Slack, Discord and Microsoft Teams alerts, an alert when a scan comes back worse, the badge builder, opening GitHub issues from findings, 200 scans a day and a bigger AI allowance. Team adds 30 sites every 6 hours and teams of up to 10 with roles. Business adds 100 sites checked hourly, teams of up to 50 and 7 years of history. Features that are not built yet, such as SSO or white-label reports, are not sold and are not on the pricing page.",
         category: "breaking",
       },
       {
@@ -323,7 +323,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Lock,
         label: "What Moves Behind a Plan",
-        desc: "From the plan-changes date, these need Pro: creating or switching a webhook to the Slack, Discord or Microsoft Teams format, the scan.regressed webhook event (the regression email stays free), choosing a share-link expiry (links that never expire stay free), saving custom badge options, and opening GitHub issues from findings. The compliance-mapped report export (format=compliance) needs Team. Every other export format stays free. Chat webhooks, share expiries and saved badges you already have keep working: only creating or changing them is refused.",
+        desc: "From the plan-changes date, these need Pro: creating or switching a webhook to the Slack, Discord or Microsoft Teams format, the scan.regressed webhook event (the regression email stays free), saving custom badge options, and opening GitHub issues from findings. Every export format, the compliance-mapped report included, and choosing a share-link expiry stay free. Chat webhooks and saved badges you already have keep working: only creating or changing them is refused.",
         category: "breaking",
       },
       {

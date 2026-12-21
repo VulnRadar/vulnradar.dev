@@ -155,7 +155,7 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue({ userId: 7, role: "user" });
   mockResolveScanRow.mockResolvedValue(SCAN);
   mockTeamAccess.mockResolvedValue({ canRead: false });
-  // After the plan-changes date, on a plan that includes compliance reports.
+  // After the plan-changes date.
   settingsWithDate("2026-01-01");
   mockGetUserPlan.mockResolvedValue("team");
   mockSessionRateLimit.mockResolvedValue({
@@ -216,7 +216,14 @@ describe("GET /api/v3/history/[id]/report", () => {
     async (status) => {
       mockResolveScanRow.mockResolvedValue({ ...SCAN, status, findings: [] });
 
-      for (const format of ["sarif", "csv", "json", "md", "pdf"]) {
+      for (const format of [
+        "sarif",
+        "csv",
+        "json",
+        "md",
+        "pdf",
+        "compliance",
+      ]) {
         const res = await GET(req(format), params);
         expect(res.status).toBe(409);
         const body = await res.json();
@@ -271,34 +278,13 @@ describe("GET /api/v3/history/[id]/report", () => {
     mockGetSetting.mockResolvedValue(true);
   });
 
-  it("403s the compliance report for a Pro account after the date, naming the plan that includes it", async () => {
-    mockGetUserPlan.mockResolvedValue("pro");
-
-    const res = await GET(req("compliance"), params);
-    const json = await res.json();
-
-    expect(res.status).toBe(403);
-    expect(JSON.stringify(json)).toContain(
-      "The compliance-mapped report is included from the Team plan. Upgrade to use it.",
-    );
-  });
-
-  it("keeps every other format on the free plan after the date", async () => {
+  it("keeps every format, the compliance report included, on the free plan after the date", async () => {
     mockGetUserPlan.mockResolvedValue("free");
 
-    for (const format of ["sarif", "csv", "json", "md", "pdf"]) {
+    for (const format of ["sarif", "csv", "json", "md", "pdf", "compliance"]) {
       const res = await GET(req(format), params);
       expect(res.status, format).toBe(200);
     }
-  });
-
-  it("serves the compliance report to a free account before the date: nothing is taken away early", async () => {
-    settingsWithDate("2999-01-01");
-    mockGetUserPlan.mockResolvedValue("free");
-
-    const res = await GET(req("compliance"), params);
-
-    expect(res.status).toBe(200);
   });
 
   it("returns markdown and compliance", async () => {

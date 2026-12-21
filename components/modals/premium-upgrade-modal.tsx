@@ -235,7 +235,6 @@ function PremiumUpgradeBody({
         monitored,
         ...history,
         t("benefitTeams", { count: limits.teamMembers }),
-        t("benefitCompliance"),
         t("benefitAllPro"),
       ];
     } else if (planId === "business") {

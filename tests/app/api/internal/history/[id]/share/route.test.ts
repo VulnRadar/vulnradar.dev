@@ -195,20 +195,17 @@ describe("POST /api/v3/history/[id]/share", () => {
     expect(sqlParams).toEqual([json.token, json.expiresAt, false, 55]);
   });
 
-  it("refuses a custom expiry on the free plan after the date, naming the plan that includes it", async () => {
+  it("lets the free plan choose an expiry after the date: ending your own share is never gated", async () => {
     mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     const res = await POST(postRequest({ expiresInDays: 30 }), params());
-    const json = await res.json();
 
-    expect(res.status).toBe(403);
-    expect(json.error).toBe(
-      "Choosing when a share link expires is included from the Pro plan. Upgrade to use it.",
-    );
-    // Nothing was written: no token, no UPDATE.
-    expect(
-      mockQuery.mock.calls.some(([sql]) => String(sql).includes("UPDATE")),
-    ).toBe(false);
+    expect(res.status).toBe(200);
+    expect((await res.json()).expiresAt).toEqual(expect.any(String));
   });
 
   it("still shares without an expiry on the free plan after the date", async () => {
@@ -222,19 +219,6 @@ describe("POST /api/v3/history/[id]/share", () => {
 
     expect(res.status).toBe(200);
     expect((await res.json()).expiresAt).toBeNull();
-  });
-
-  it("lets the free plan set an expiry before the date: nothing is taken away early", async () => {
-    settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2999-01-01" };
-    mockGetUserPlan.mockResolvedValue("free");
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
-    });
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-
-    const res = await POST(postRequest({ expiresInDays: 30 }), params());
-
-    expect(res.status).toBe(200);
   });
 
   it("does not list a share for an account that still stores share_publicly_listed_by_default = true", async () => {

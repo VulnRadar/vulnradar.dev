@@ -284,10 +284,8 @@ export function normalizePlanId(planId: string): string {
 export const FEATURE_MIN_PLAN = {
   chat_alerts: "pro",
   regression_alerts: "pro",
-  share_expiry: "pro",
   badge_builder: "pro",
   github_issues: "pro",
-  compliance_reports: "team",
 } as const satisfies Record<string, PlanId>;
 
 export type PlanFeature = keyof typeof FEATURE_MIN_PLAN;

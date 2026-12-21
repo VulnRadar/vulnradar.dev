@@ -31,7 +31,7 @@
   "positioning": {
     "free": "Todas as verificações e monitoramento suficiente para vigiar o que você publica.",
     "pro": "Para os sites que importam: verificados em um agendamento, com alertas no Slack, Discord ou Teams.",
-    "team": "Para uma equipe que compartilha os mesmos sites, com papéis e relatórios mapeados para conformidade.",
+    "team": "Para uma equipe que compartilha os mesmos sites, com papéis.",
     "business": "Para uma agência, ou o portfólio que ninguém contou ultimamente: mais sites, verificados com mais frequência."
   },
   "universalEngine": "Todos os planos usam o mesmo mecanismo: as {checks} verificações, todas as categorias, as mesmas gravidades e os mesmos IDs de resultado.",

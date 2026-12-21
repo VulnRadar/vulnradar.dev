@@ -92,7 +92,6 @@
   "benefitMonitored": "監視サイト {count, plural, other {# 件}}、{cadence}チェック",
   "benefitHistory": "スキャン履歴 {span}",
   "benefitChatAlerts": "Slack、Discord、Microsoft Teams への通知",
-  "benefitShareBadge": "カスタムバッジと共有リンクの有効期限",
-  "benefitCompliance": "コンプライアンス対応づけ付きレポート（PCI DSS、SOC 2、ISO 27001、ASVS）",
+  "benefitShareBadge": "カスタムバッジ",
   "benefitAllTeam": "Team のすべての機能"
 }

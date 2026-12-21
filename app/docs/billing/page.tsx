@@ -131,11 +131,10 @@ export default function BillingDocsPage() {
         <p className="text-sm leading-relaxed text-muted-foreground">
           The detection engine is identical on every plan, down to the check
           IDs. Paying does not unlock checks or a better scanner; it raises
-          volume limits and unlocks a short list of features: chat alerts, share
-          and badge options, GitHub issues, teams and compliance-mapped reports.
-          Every export, diffing, the CLI, the GitHub Action, the basic badge and
-          email alerts stay free. That is deliberate, and it is why the free
-          tier is worth using on its own.
+          volume limits and unlocks a short list of features: chat alerts, badge
+          options, GitHub issues and teams. Every export, diffing, the CLI, the
+          GitHub Action, the basic badge and email alerts stay free. That is
+          deliberate, and it is why the free tier is worth using on its own.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Two things are billed separately from your plan. Your{" "}
@@ -293,13 +292,8 @@ export default function BillingDocsPage() {
             <strong className="text-foreground">Pro and up:</strong> Slack,
             Discord and Microsoft Teams webhooks, the{" "}
             <InlineCode>scan.regressed</InlineCode> webhook event (the
-            regression email stays free), a custom share-link expiry, saving
-            custom badge options, and opening GitHub issues from findings.
-          </li>
-          <li>
-            <strong className="text-foreground">Team and up:</strong> the
-            compliance-mapped report export. Every other export format stays
-            free.
+            regression email stays free), saving custom badge options, and
+            opening GitHub issues from findings.
           </li>
           <li>
             <strong className="text-foreground">Lower than before:</strong> Free

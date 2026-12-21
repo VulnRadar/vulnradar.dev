@@ -172,7 +172,7 @@ function buildSections(limits: AllPlanLimits, words: Words): Section[] {
         },
         {
           label: t("rowShareExpiry"),
-          values: PLANS.map((p) => includes(p.id, "share_expiry")),
+          values: PLANS.map(() => true),
         },
         {
           label: t("rowBadgeBuilder"),
@@ -251,7 +251,7 @@ function buildSections(limits: AllPlanLimits, words: Words): Section[] {
         },
         {
           label: t("rowCompliance"),
-          values: PLANS.map((p) => includes(p.id, "compliance_reports")),
+          values: PLANS.map(() => true),
         },
       ],
     },

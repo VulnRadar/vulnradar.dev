@@ -176,6 +176,10 @@ describe("lookups", () => {
     for (const plan of Object.values(FEATURE_MIN_PLAN)) {
       expect(isPaidPlan(plan)).toBe(true);
     }
-    expect(FEATURE_MIN_PLAN.compliance_reports).toBe("team");
+  });
+
+  it("keeps the compliance report and share expiry free on every plan", () => {
+    expect(FEATURE_MIN_PLAN).not.toHaveProperty("compliance_reports");
+    expect(FEATURE_MIN_PLAN).not.toHaveProperty("share_expiry");
   });
 });

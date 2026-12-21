@@ -1,8 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  planFeatureMessage,
-  userHasPlanFeature,
-} from "@/lib/billing/plan-limits";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { versioned } from "@/lib/api/v4/wrap";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
@@ -165,23 +161,6 @@ async function handleReport(
   if (!authenticated.ok) return authenticated.response;
   const { caller } = authenticated;
   const authedUserId = caller.userId;
-
-  // Compliance-mapped reports are a Team feature from the 4.0 plan-changes
-  // date on. Every other format stays on every plan.
-  if (
-    format === "compliance" &&
-    !(await userHasPlanFeature(authedUserId, "compliance_reports"))
-  ) {
-    return ApiResponse.fail({
-      code: "FORBIDDEN",
-      message: planFeatureMessage(
-        "The compliance-mapped report",
-        "compliance_reports",
-      ),
-      status: 403,
-      request,
-    });
-  }
 
   if (caller.apiKeyId === null) {
     // abuse: the API-key branch above is metered, the session branch was not.

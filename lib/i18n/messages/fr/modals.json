@@ -92,7 +92,6 @@
   "benefitMonitored": "{count, plural, one {# site surveillé} other {# sites surveillés}}, vérifiés {cadence}",
   "benefitHistory": "{span} d'historique d'analyses",
   "benefitChatAlerts": "Alertes Slack, Discord et Microsoft Teams",
-  "benefitShareBadge": "Badges personnalisés et expiration des liens de partage",
-  "benefitCompliance": "Rapports mis en correspondance avec la conformité (PCI DSS, SOC 2, ISO 27001, ASVS)",
+  "benefitShareBadge": "Badges personnalisés",
   "benefitAllTeam": "Toutes les fonctions Team"
 }

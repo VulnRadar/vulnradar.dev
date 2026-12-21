@@ -31,7 +31,7 @@
   "positioning": {
     "free": "Alle Prüfungen, und genug Überwachung, um im Blick zu behalten, was du ausrollst.",
     "pro": "Für die Websites, auf die es ankommt: nach Zeitplan geprüft, mit Benachrichtigungen in Slack, Discord oder Teams.",
-    "team": "Für ein Team, das sich dieselben Websites teilt, mit Rollen und Berichten mit Compliance-Zuordnung.",
+    "team": "Für ein Team, das sich dieselben Websites teilt, mit Rollen.",
     "business": "Für eine Agentur oder das Portfolio, das schon länger keiner mehr gezählt hat: die meisten Websites, am häufigsten geprüft."
   },
   "universalEngine": "Jeder Tarif nutzt dieselbe Engine: alle {checks} Prüfungen, jede Kategorie, dieselben Schweregrade und dieselben Fund-IDs.",
