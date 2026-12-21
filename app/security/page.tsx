@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { APP_NAME, ROUTES, SEO_GITHUB_URL } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
@@ -12,6 +13,7 @@ import {
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
+import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 
 // Section ids are the anchors and stay put; the label is security.toc.<key>.
 const SECTIONS = [
@@ -48,6 +50,7 @@ export default async function SecurityPage() {
   const securityEmail = await getSetting("SECURITY_EMAIL");
   const reportSubject = "%5BSECURITY%5D%20";
   const t = await getTranslations("marketing.security");
+  const nonce = (await headers()).get("x-nonce") ?? "";
 
   // The response times we actually commit to. The acknowledgement window is
   // the same constant the contact form and the confirmation email read, so the
@@ -76,6 +79,13 @@ export default async function SecurityPage() {
 
   return (
     <PublicPageShell maxWidth="max-w-4xl" padding="py-8 sm:py-10">
+      <BreadcrumbStructuredData
+        items={[
+          { name: "Home", path: "/" },
+          { name: "Security", path: "/security" },
+        ]}
+        nonce={nonce}
+      />
       <article className="space-y-10">
         {/* Header. Matches the legal pages' header rhythm but carries a
             security kicker rather than reusing LegalPageHeader's legal one. */}
