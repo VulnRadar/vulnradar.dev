@@ -1,92 +1,61 @@
 /**
- * A stored result.apiQuality as the API quality pass writes it, for the
- * grade, the panel and the result tab. Fourteen items: seven pass, two warn,
- * two fail, two not checked and one not applicable, so five or more are
- * checked and the grade is shown.
+ * A stored result.apiQuality exactly as the API quality pass writes it: the
+ * pass's own report (buildApiQuality) over the weak-open-api corpus case, its
+ * scanned answer and its answer to a path that does not exist, with the stack
+ * trace finding the case names. Real item ids, and the grade and score the
+ * grader gives them: eleven of fourteen items checked, at least one in every
+ * state.
  */
-export const ITEMS = [
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { buildApiQuality } from "@/lib/scanner/api-quality";
+import type { ApiAnswer } from "@/lib/scanner/api-quality/items";
+
+const CASE = path.resolve(
+  __dirname,
+  "../../fixtures/scanner-corpus/api-quality/weak-open-api",
+);
+
+function answer(file: string): ApiAnswer {
+  const raw = JSON.parse(readFileSync(path.join(CASE, file), "utf8")) as {
+    url: string;
+    status: number;
+    headers: Record<string, string>;
+    body: string;
+  };
+  // The not-found answer is a template the corpus fills with the asked path.
+  const fill = (text: string) => text.replaceAll("{{path}}", "vr-not-found");
+  return {
+    url: fill(raw.url),
+    status: raw.status,
+    headers: new Headers(raw.headers),
+    body: fill(raw.body),
+  };
+}
+
+const main = answer("response.json");
+
+const REPORT = buildApiQuality(
   {
-    id: "api-auth",
-    title: "Authentication",
-    status: "pass",
-    evidence: ["401 with WWW-Authenticate: Bearer on /v1/orders"],
+    url: main.url,
+    targetType: "rest-api",
+    main,
+    notFound: answer("not-found.json"),
+    openapi: {
+      document: null,
+      asked: ["/openapi.json", "/swagger.json"],
+      matches: [],
+      answers: [],
+    },
+    methods: { selected: false },
+    graphqlDepth: { selected: false },
+    introspectionProbed: false,
   },
-  {
-    id: "api-rate-limit",
-    title: "Rate limits",
-    status: "warn",
-    evidence: ["RateLimit headers appear only on a 429"],
-    explanation: "Clients cannot see their budget before they hit it.",
-    fixSteps: ["Send RateLimit and RateLimit-Policy on every response."],
-  },
-  {
-    id: "api-cors",
-    title: "CORS policy",
-    status: "fail",
-    evidence: [
-      "Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true",
-    ],
-    explanation: "Any website can read a signed-in user's responses.",
-    fixSteps: [
-      "Answer with the exact origin, not a wildcard.",
-      "Keep credentials off for origins you do not control.",
-    ],
-  },
-  {
-    id: "api-openapi",
-    title: "OpenAPI document",
-    status: "pass",
-    evidence: [],
-  },
-  { id: "api-versioning", title: "Versioning", status: "pass", evidence: [] },
-  {
-    id: "api-errors",
-    title: "Consistent error format",
-    status: "pass",
-    evidence: [],
-  },
-  { id: "api-status", title: "Status codes", status: "pass", evidence: [] },
-  {
-    id: "api-content-type",
-    title: "Content types",
-    status: "warn",
-    evidence: ["application/json without a charset"],
-    explanation: "",
-    fixSteps: [],
-  },
-  { id: "api-pagination", title: "Pagination", status: "pass", evidence: [] },
-  { id: "api-https", title: "HTTPS only", status: "pass", evidence: [] },
-  {
-    id: "api-verbose",
-    title: "Verbose errors",
-    status: "fail",
-    evidence: ["Stack trace in the body of a 500 on /v1/orders/0"],
-    explanation: "A trace tells an attacker which framework and paths you run.",
-    fixSteps: ["Return a short error body and log the trace server-side."],
-  },
-  {
-    id: "api-methods",
-    title: "Allowed methods",
-    status: "not_checked",
-    evidence: [],
-    why: "Needs active probes on a verified domain",
-  },
-  {
-    id: "api-graphql-depth",
-    title: "GraphQL query depth",
-    status: "not_checked",
-    evidence: [],
-    why: "The scan ran out of time before this item.",
-  },
-  {
-    id: "api-hsts",
-    title: "HSTS",
-    status: "not_applicable",
-    evidence: [],
-    why: "The API is only reachable over a private network.",
-  },
-] as const;
+  new Set(["exposed-stack-trace"]),
+);
+
+export const ITEMS = REPORT.items;
 
 export function apiQuality(overrides: Record<string, unknown> = {}) {
-  return { grade: "C", score: 61, version: 1, items: ITEMS, ...overrides };
+  return { ...REPORT, ...overrides };
 }

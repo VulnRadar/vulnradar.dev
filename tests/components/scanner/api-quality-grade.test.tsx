@@ -42,8 +42,9 @@ describe("ApiQualityGrade", () => {
       </Intl>,
     );
     const tile = container.querySelector("[data-api-grade-tile]")!;
-    expect(tile.textContent).toContain("C");
-    expect(tile.textContent).toContain("API quality grade C");
+    const { grade } = apiQuality();
+    expect(tile.textContent).toContain(grade);
+    expect(tile.textContent).toContain(`API quality grade ${grade}`);
     expect(screen.getByText("Separate from the security grade")).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "See the 14 API checks" }),

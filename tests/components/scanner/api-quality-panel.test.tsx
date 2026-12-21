@@ -46,11 +46,11 @@ describe("ApiQualityPanel", () => {
     );
     const word = (id: string) =>
       rowOf(container, id).querySelector("[data-api-item-state]")!.textContent;
-    expect(word("api-auth")).toBe("Pass");
-    expect(word("api-rate-limit")).toBe("Warning");
-    expect(word("api-cors")).toBe("Fail");
-    expect(word("api-methods")).toBe("Not checked");
-    expect(word("api-hsts")).toBe("Not applicable");
+    expect(word("api-quality-error-format")).toBe("Pass");
+    expect(word("api-quality-rate-limits")).toBe("Warning");
+    expect(word("api-quality-cors")).toBe("Fail");
+    expect(word("api-quality-methods")).toBe("Not checked");
+    expect(word("api-quality-graphql-depth")).toBe("Not applicable");
     // An icon alongside the word, drawn for the eye only.
     for (const row of container.querySelectorAll("[data-api-item]")) {
       const state = row.querySelector("[data-api-item-state]")!;
@@ -85,36 +85,53 @@ describe("ApiQualityPanel", () => {
 
   it("puts the fix steps behind a disclosure on a warning or a fail only", () => {
     const { container } = panel();
-    const fix = rowOf(container, "api-cors").querySelector<HTMLDetailsElement>(
-      "[data-api-item-fix]",
-    )!;
+    const cors = ITEMS.find((i) => i.id === "api-quality-cors")!;
+    const fix = rowOf(
+      container,
+      "api-quality-cors",
+    ).querySelector<HTMLDetailsElement>("[data-api-item-fix]")!;
     expect(fix.open).toBe(false);
     expect(within(fix).getByText("How to fix")).toBeTruthy();
-    expect(fix.querySelectorAll("ol li").length).toBe(2);
-    expect(fix.textContent).toContain("Answer with the exact origin");
+    expect(fix.querySelectorAll("ol li").length).toBe(cors.fixSteps.length);
+    expect(fix.textContent).toContain(cors.fixSteps[0]);
     // Nothing to fix on a pass, and nothing to say on a warning with no steps.
-    expect(rowOf(container, "api-auth").querySelector("details")).toBeNull();
     expect(
-      rowOf(container, "api-content-type").querySelector("details"),
+      rowOf(container, "api-quality-error-format").querySelector("details"),
     ).toBeNull();
+    const { container: bare } = panel([
+      { id: "x", title: "Pagination", status: "warn", evidence: [] },
+    ]);
+    expect(rowOf(bare, "x").querySelector("details")).toBeNull();
   });
 
   it("says why an item was not checked, and links the one a person can fix", () => {
-    const { container } = panel();
-    const probes = rowOf(container, "api-methods");
+    // A probe that could not run, as the pass words it.
+    const { container } = panel(
+      ITEMS.map((i) =>
+        i.id === "api-quality-error-format"
+          ? {
+              ...i,
+              status: "not_checked",
+              evidence: [],
+              why: "The random path the scan asked for did not answer, or the probe runner was stopped.",
+            }
+          : i,
+      ),
+    );
+    const probes = rowOf(container, "api-quality-methods");
     expect(probes.textContent).toContain(
       "Needs active probes on a verified domain",
     );
     const link = within(probes).getByRole("link", { name: "Verify a domain" });
     expect(link.getAttribute("href")).toBe("/attack-surface");
 
-    const budget = rowOf(container, "api-graphql-depth");
-    expect(budget.textContent).toContain("ran out of time");
-    expect(budget.querySelector("a")).toBeNull();
+    const stopped = rowOf(container, "api-quality-error-format");
+    expect(stopped.textContent).toContain("probe runner was stopped");
+    expect(stopped.querySelector("a")).toBeNull();
 
-    expect(rowOf(container, "api-hsts").textContent).toContain(
-      "private network",
-    );
+    expect(
+      rowOf(container, "api-quality-graphql-introspection").textContent,
+    ).toContain("Only a GraphQL API has introspection.");
   });
 
   it("opens the scan form with the item's probe named, beside verifying a domain", () => {

@@ -32,67 +32,10 @@ import {
   launcherPlacement,
 } from "./lib/measure.mjs";
 import { assertLocalDatabase } from "./lib/seed-guard.mjs";
+import { API_QUALITY } from "./lib/api-quality-report.mjs";
 
 const WIDTHS = [375, 390, 320, 768, 1440];
 const WCAG_21_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-
-const CHECK = (id, title, status, extra = {}) => ({
-  id,
-  title,
-  status,
-  evidence: [],
-  ...extra,
-});
-
-/** Fourteen items: eleven checked, so the report is graded. */
-const API_QUALITY = {
-  grade: "C",
-  score: 61,
-  version: 1,
-  items: [
-    CHECK("api-auth", "Authentication", "pass", {
-      evidence: ["401 with WWW-Authenticate: Bearer on /v1/orders"],
-    }),
-    CHECK("api-rate-limit", "Rate limits", "warn", {
-      evidence: ["RateLimit headers appear only on a 429"],
-      explanation: "Clients cannot see their budget before they hit it.",
-      fixSteps: ["Send RateLimit and RateLimit-Policy on every response."],
-    }),
-    CHECK("api-cors", "CORS policy", "fail", {
-      evidence: [
-        "Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true",
-      ],
-      explanation: "Any website can read a signed-in user's responses.",
-      fixSteps: [
-        "Answer with the exact origin, not a wildcard.",
-        "Keep credentials off for origins you do not control.",
-      ],
-    }),
-    CHECK("api-openapi", "OpenAPI document", "pass"),
-    CHECK("api-versioning", "Versioning", "pass"),
-    CHECK("api-errors", "Consistent error format", "pass"),
-    CHECK("api-status", "Status codes", "pass"),
-    CHECK("api-content-type", "Content types", "warn", {
-      evidence: ["application/json without a charset"],
-    }),
-    CHECK("api-pagination", "Pagination", "pass"),
-    CHECK("api-https", "HTTPS only", "pass"),
-    CHECK("api-verbose", "Verbose errors", "fail", {
-      evidence: ["Stack trace in the body of a 500 on /v1/orders/0"],
-      explanation: "A trace tells an attacker which framework and paths run.",
-      fixSteps: ["Return a short error body and log the trace server-side."],
-    }),
-    CHECK("api-methods", "Allowed methods", "not_checked", {
-      why: "Needs active probes on a verified domain",
-    }),
-    CHECK("api-graphql-depth", "GraphQL query depth", "not_checked", {
-      why: "Needs active probes on a verified domain",
-    }),
-    CHECK("api-hsts", "HSTS", "not_applicable", {
-      why: "The API is only reachable over a private network.",
-    }),
-  ],
-};
 
 const FINDINGS = [
   {
