@@ -249,6 +249,12 @@ const CHANGELOG: Release[] = [
         category: "security",
       },
       {
+        icon: Lock,
+        label: "Account Responses Are No Longer Cached",
+        desc: "Responses with account details, such as your profile, sessions and billing, did not tell browsers or proxies whether they could keep a copy, so a shared proxy or the browser's back button could show them again later. Every API response that does not choose otherwise now says not to store it. Public things that are meant to be cached, like badges, avatars and the API reference, keep their own settings.",
+        category: "security",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",

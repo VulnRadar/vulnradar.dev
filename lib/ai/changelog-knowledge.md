@@ -30,6 +30,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Creating the Stripe webhook endpoint and the plan products used to happen by opening an admin web address, which another site could trigger by sending a signed-in admin's browser to it. Both now run from a Stripe setup panel on Admin > Revenue, only for admins, after the admin password and a second factor, and a request from another site is refused. The webhook's signing secret is no longer shown by the app at all, not even when it creates the endpoint. Copy it from Developers > Webhooks > your endpoint > Signing secret in the Stripe dashboard into STRIPE_WEBHOOK_SECRET.
 - [UserCog] **[SECURITY]** **Impersonating Staff Cannot Sign a User Out or Export Their Data**
   While staff are signed in as a user to look into a problem, they can no longer sign that user out of every device or download the user's full data export. Signing out everywhere also forgot the user's trusted devices and emailed them an alert that looked like a break-in. Both are refused with a message saying so. Staff who need either use the admin panel's own actions, which ask for a password and are recorded.
+- [Lock] **[SECURITY]** **Account Responses Are No Longer Cached**
+  Responses with account details, such as your profile, sessions and billing, did not tell browsers or proxies whether they could keep a copy, so a shared proxy or the browser's back button could show them again later. Every API response that does not choose otherwise now says not to store it. Public things that are meant to be cached, like badges, avatars and the API reference, keep their own settings.
 - [Bot] **[IMPROVED]** **Vera's Chat Bubble on Phones**
   Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.
 - [Bot] **[FIXED]** **Vera's Replies Keep Their Spaces**
@@ -4993,6 +4995,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2166
+- **Total changes documented:** 2167
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
