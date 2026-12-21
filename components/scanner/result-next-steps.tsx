@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Award, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { inlineLinkClass } from "@/components/shared/inline-link";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { formatDate } from "@/lib/ui/format-date";
 import { cn } from "@/lib/ui/utils";
