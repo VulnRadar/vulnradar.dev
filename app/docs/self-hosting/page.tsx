@@ -706,8 +706,15 @@ NEXT_PUBLIC_APP_URL=https://scanner.yourdomain.com
             their scans and settings; when email is configured, each gets one
             email with a link to set a password, and Forgot password on the
             sign-in page sends the same link. Without SMTP nothing is sent, so
-            see the upgrade notes before you upgrade. Once nothing else uses it,
-            the OAuth client in Google Cloud can be deleted too.
+            see the{" "}
+            <Link
+              href="/docs/self-hosting/upgrades#breaking-4-0"
+              className={LINK}
+            >
+              breaking changes
+            </Link>{" "}
+            before you upgrade. Once nothing else uses it, the OAuth client in
+            Google Cloud can be deleted too.
           </p>
         </DocsCallout>
       </DocsSection>
@@ -978,7 +985,15 @@ docker compose logs -f app   # watch startup`}
             <Link href="/docs/self-hosting/upgrades#upgrade" className={LINK}>
               Upgrade
             </Link>
-            .
+            . From 3.9, start with{" "}
+            <Link
+              href="/docs/self-hosting/upgrades#upgrade-3-9"
+              className={LINK}
+            >
+              Upgrading from 3.9 to 4.0
+            </Link>
+            , which covers the in-place and the side-by-side path and every
+            change you have to act on.
           </p>
         </DocsSubSection>
       </DocsSection>
