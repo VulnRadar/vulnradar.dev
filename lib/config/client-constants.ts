@@ -496,7 +496,6 @@ export const API = {
   ACCOUNT_NOTIFICATIONS: int("/account/notifications"),
   ACCOUNT_PRIVACY: int("/account/privacy"),
   ACCOUNT_LANGUAGE: int("/account/language"),
-  /** Account-level "list new shares in Public Scans by default" setting. */
   /** Account-level posture-digest email opt-in. */
   ACCOUNT_POSTURE_DIGEST: int("/account/posture-digest"),
   ACCOUNT_AI_CONFIG: int("/account/ai-config"),

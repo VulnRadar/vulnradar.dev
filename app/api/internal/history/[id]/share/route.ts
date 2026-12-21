@@ -119,10 +119,9 @@ export async function POST(
     // Apply it, so a caller that sends it on an existing live share gets what
     // it asked for instead of a success response reporting the old value.
     //
-    // Only an explicit boolean counts. An omitted field must NOT be re-resolved
-    // through the account default the way a brand-new share is below: that
-    // would clobber a per-share choice the owner made through
-    // PUT .../share/publicly-listed just by pressing Share again.
+    // Only an explicit boolean counts. An omitted field keeps the share's
+    // current listing, so pressing Share again never changes a per-share
+    // choice the owner made through PUT .../share/publicly-listed.
     const nextPubliclyListed =
       typeof requestedPubliclyListed === "boolean"
         ? requestedPubliclyListed
