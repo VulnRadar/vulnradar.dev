@@ -245,6 +245,7 @@ import {
 } from "../../../lib/database/schema/02-features.mjs";
 import { GOOGLE_REMOVAL_SQL } from "../../../lib/database/schema/google-removal.mjs";
 import { PLAN_ID_MIGRATION_STATEMENTS } from "../../../lib/database/schema/plan-id-migration.mjs";
+import { LEGACY_VALUE_MIGRATION_STATEMENTS } from "../../../lib/database/schema/legacy-value-migration.mjs";
 import { FINDING_TRANSLATIONS_SQL } from "../../../lib/database/schema/03-integrations.mjs";
 import {
   BILLING_EVENTS_BACKFILL_SQL,
@@ -2663,6 +2664,11 @@ export const upgrade = {
     ...PLAN_ID_MIGRATION_STATEMENTS.map((sql) => ({
       sql,
       label: `Move pre-4.0 plan ids to the 4.0 plans: ${sql.split("SET")[0].replace("UPDATE", "").trim()}`,
+      destructive: false,
+    })),
+    ...LEGACY_VALUE_MIGRATION_STATEMENTS.map((sql) => ({
+      sql,
+      label: `Move a pre-4.0 value the 4.0 CHECKs refuse: ${sql}`,
       destructive: false,
     })),
     // lifecycle_emails' inline CHECK only reaches a table created by this

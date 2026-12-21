@@ -35,6 +35,7 @@ import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
 import { GOOGLE_REMOVAL_SQL } from "@/lib/database/schema/google-removal.mjs";
 import { PLAN_ID_MIGRATION_STATEMENTS } from "@/lib/database/schema/plan-id-migration.mjs";
+import { LEGACY_VALUE_MIGRATION_STATEMENTS } from "@/lib/database/schema/legacy-value-migration.mjs";
 import { logError } from "@/lib/logging/log";
 import { parsedFormOf } from "@/lib/scanner/canonical-url";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
@@ -75,6 +76,7 @@ export async function runBootBackfills(
   await bootstrapSuperAdmin(pool, appName);
   // Before the staff reconcile, which reads plan ids.
   await migratePlanIds(pool);
+  await migrateLegacyValues(pool);
   await reconcileStaffPlans(appName);
   await seedDefaultBadges(pool, appName);
   await backfillWebhookSecrets(appName);
@@ -304,6 +306,25 @@ export async function migratePlanIds(pool: BackfillExecutor): Promise<void> {
     recordBackfill("plan_ids_migrated", changed);
   } catch (err) {
     logError("db", "Failed to move the pre-4.0 plan ids (non-fatal)", err);
+  }
+}
+
+/**
+ * Move stored values a 4.0 CHECK rule refuses to the value that replaced
+ * them (lib/database/schema/legacy-value-migration.mjs), so the app can
+ * still UPDATE those rows. Idempotent: a second boot matches no row.
+ */
+export async function migrateLegacyValues(
+  pool: BackfillExecutor,
+): Promise<void> {
+  let changed = 0;
+  try {
+    for (const sql of LEGACY_VALUE_MIGRATION_STATEMENTS) {
+      changed += (await pool.query(sql)).rowCount ?? 0;
+    }
+    recordBackfill("legacy_values_migrated", changed);
+  } catch (err) {
+    logError("db", "Failed to move the pre-4.0 stored values (non-fatal)", err);
   }
 }
 
