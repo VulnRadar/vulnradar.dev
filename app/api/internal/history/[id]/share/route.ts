@@ -80,8 +80,8 @@ export async function POST(
     return NextResponse.json({ error: "Scan not found" }, { status: 404 });
   }
 
-  // Publishing a share link puts the scan on the internet (and, by the
-  // account default, in the public directory) under its owner's name, so it
+  // Publishing a share link puts the scan on the internet (and, when the
+  // owner ticks it, in the public directory) under its owner's name, so it
   // is the owner's call alone. A teammate who can manage the scan used to be
   // able to do it (sec-authz-2). Anyone without write access still gets the
   // same 404 as a missing id; only a teammate who already manages the scan
