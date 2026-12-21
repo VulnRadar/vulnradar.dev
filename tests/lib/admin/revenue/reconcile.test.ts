@@ -58,7 +58,7 @@ describe("compareWithStripe (F4)", () => {
     });
     expect(
       result.drift.find((d) => d.kind === "amount_mismatch"),
-    ).toMatchObject({ userId: 3, stripe: "720", local: "900" });
+    ).toMatchObject({ userId: 3, stripe: "750", local: "900" });
     expect(result.drift.find((d) => d.kind === "local_only")).toMatchObject({
       userId: 5,
       stripeCustomerId: "cus_5",
@@ -67,7 +67,7 @@ describe("compareWithStripe (F4)", () => {
   });
 
   it("totals Stripe's MRR from active and past-due subscriptions, a yearly one at a twelfth", () => {
-    expect(result.stripeMrrCents).toBe(5420);
+    expect(result.stripeMrrCents).toBe(5450);
     expect(result.localMrrCents).toBe(5600);
     expect(result.subscriptionsChecked).toBe(5);
   });

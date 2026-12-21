@@ -292,8 +292,8 @@ export type PlanFeature = keyof typeof FEATURE_MIN_PLAN;
 
 // Stripe-facing Products (derived from PLANS)
 
-// Each paid plan generates two products: one monthly, one yearly with
-// a 20% discount. Free has no product.
+// Each paid plan generates two products: one monthly, one yearly that
+// costs ten monthly payments (two months free). Free has no product.
 
 export interface Product {
   id: string;
@@ -305,7 +305,8 @@ export interface Product {
   scansPerDay: number;
 }
 
-const YEARLY_DISCOUNT = 0.2;
+/** A yearly plan is charged this many monthly payments: two months free. */
+const YEARLY_MONTHS_CHARGED = 10;
 
 export const PRODUCTS: readonly Product[] = PLANS.flatMap((plan) => {
   if (plan.priceInCents === 0) return [];
@@ -318,9 +319,7 @@ export const PRODUCTS: readonly Product[] = PLANS.flatMap((plan) => {
     interval: "month",
     scansPerDay: plan.limits.dailyScans,
   };
-  const yearlyPrice = Math.round(
-    plan.priceInCents * 12 * (1 - YEARLY_DISCOUNT),
-  );
+  const yearlyPrice = plan.priceInCents * YEARLY_MONTHS_CHARGED;
   const yearly: Product = {
     id: `${plan.id}_yearly`,
     planId: plan.id,
@@ -338,7 +337,7 @@ export const PRODUCTS: readonly Product[] = PLANS.flatMap((plan) => {
  * A yearly plan is charged its discounted annual price up front, so its MRR
  * contribution is that annual price spread over 12 months, NOT the full monthly
  * list price -- counting a yearly subscriber at the monthly price overstates
- * MRR by the annual discount. Anything other than "year" (including a null
+ * MRR by the two free months. Anything other than "year" (including a null
  * interval) is treated as monthly. Used by the admin billing overview.
  */
 export function monthlyEquivalentCents(
@@ -346,7 +345,7 @@ export function monthlyEquivalentCents(
   interval: string | null | undefined,
 ): number {
   if (interval === "year") {
-    return Math.round((monthlyPriceInCents * 12 * (1 - YEARLY_DISCOUNT)) / 12);
+    return Math.round((monthlyPriceInCents * YEARLY_MONTHS_CHARGED) / 12);
   }
   return monthlyPriceInCents;
 }

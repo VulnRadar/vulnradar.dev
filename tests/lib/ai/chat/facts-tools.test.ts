@@ -49,7 +49,7 @@ describe("get_plans", () => {
     expect(free.yearlyPrice).toBeUndefined();
     expect(free.limits["scans per day"]).toBe(PLANS[0].limits.dailyScans);
     expect(out.plans[1].price).toBe("$9/mo");
-    expect(out.plans[1].yearlyPrice).toBe("$86.40/yr");
+    expect(out.plans[1].yearlyPrice).toBe("$90/yr");
   });
 
   it("follows a setting an admin changed", async () => {

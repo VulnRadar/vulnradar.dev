@@ -80,10 +80,6 @@ export default function CheckoutPage({
   const monthlyPrice = product ? product.priceInCents / 100 : 0;
   const isYearly = product?.interval === "year";
   const effectiveMonthly = isYearly ? monthlyPrice / 12 : monthlyPrice;
-  // The yearly discount is whatever the catalog's yearly price works out to,
-  // so the percentage in the copy cannot drift from the amount charged.
-  const yearlyDiscount =
-    isYearly && plan ? 1 - monthlyPrice / (plan.priceInCents / 100) / 12 : 0;
   const planNameOf = (id: string) => PLANS.find((p) => p.id === id)?.name ?? id;
   // The server only ever offers a referral discount on a new subscription, so
   // it never applies to the switch panel an active subscriber sees.
@@ -319,11 +315,7 @@ export default function CheckoutPage({
                   </div>
                   {isYearly && (
                     <div className="flex justify-between text-[hsl(var(--success))]">
-                      <span>
-                        {t("checkout.discount", {
-                          percent: fmt.percent(yearlyDiscount) ?? "",
-                        })}
-                      </span>
+                      <span>{t("checkout.discount")}</span>
                       <span>{t("checkout.discountIncluded")}</span>
                     </div>
                   )}

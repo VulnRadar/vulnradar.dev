@@ -1,5 +1,5 @@
 {
-  "description": "F4: one page of stripe.subscriptions.list against the local users it is compared with. Expected drift: stripe_only sub_4 (no account holds cus_4), local_only cus_5 (live locally, absent in Stripe), status_mismatch cus_2 (past_due in Stripe, active here), amount_mismatch cus_3 (Stripe bills 8640 a year, 720 a month; the account stores 900 a month). Stripe MRR 900 + 2900 + 720 + 900 = 5420; local MRR 900 + 2900 + 900 + 900 = 5600.",
+  "description": "F4: one page of stripe.subscriptions.list against the local users it is compared with. Expected drift: stripe_only sub_4 (no account holds cus_4), local_only cus_5 (live locally, absent in Stripe), status_mismatch cus_2 (past_due in Stripe, active here), amount_mismatch cus_3 (Stripe bills 9000 a year, 750 a month; the account stores 900 a month). Stripe MRR 900 + 2900 + 750 + 900 = 5450; local MRR 900 + 2900 + 900 + 900 = 5600.",
   "stripe": {
     "object": "list",
     "has_more": false,
@@ -60,7 +60,7 @@
             {
               "quantity": 1,
               "price": {
-                "unit_amount": 8640,
+                "unit_amount": 9000,
                 "recurring": {
                   "interval": "year",
                   "interval_count": 1

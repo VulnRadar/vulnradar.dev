@@ -92,7 +92,7 @@ describe("checkout referral discount", () => {
     preview.mockResolvedValue({ discountCents: 450 });
     open("pro_yearly");
     await waitFor(() =>
-      expect(screen.getByTestId("form-amount").textContent).toBe("8190"),
+      expect(screen.getByTestId("form-amount").textContent).toBe("8550"),
     );
     expect(screen.getByText("-$4.50")).toBeTruthy();
   });

@@ -1,5 +1,5 @@
 {
-  "description": "F1: fourteen accounts covering every status the revenue page sorts. Catalog prices Pro 900, Team 2900, Business 7900 cents a month; yearly is round(price * 12 * 0.8), so 720, 2320, 6320 a month. Nothing is stamped, so every counted row is priced from the catalog.",
+  "description": "F1: fourteen accounts covering every status the revenue page sorts. Catalog prices Pro 900, Team 2900, Business 7900 cents a month; yearly is price * 10, so 750, 2417, 6583 a month. Nothing is stamped, so every counted row is priced from the catalog.",
   "users": [
     {
       "key": "u1",
@@ -115,24 +115,24 @@
     }
   ],
   "expected": {
-    "mrrCents": 18540,
-    "healthyCents": 13320,
+    "mrrCents": 18667,
+    "healthyCents": 13350,
     "atRiskCents": 2900,
-    "leavingCents": 2320,
+    "leavingCents": 2417,
     "subscribers": 7,
     "pastDue": 1,
     "canceling": 1,
-    "arpaCents": 2649,
+    "arpaCents": 2667,
     "trialing": 1,
     "estimatedRows": 7,
     "byPlan": {
       "pro": {
         "subscribers": 3,
-        "mrrCents": 2520
+        "mrrCents": 2550
       },
       "team": {
         "subscribers": 3,
-        "mrrCents": 8120
+        "mrrCents": 8217
       },
       "business": {
         "subscribers": 1,
@@ -155,7 +155,7 @@
       "subscription_amount_cents": 700
     },
     "expected": {
-      "mrrCents": 18340,
+      "mrrCents": 18467,
       "estimatedRows": 6
     }
   }

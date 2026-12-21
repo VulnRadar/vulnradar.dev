@@ -124,7 +124,7 @@
     "monthlySubscription": "Abonnement mensuel",
     "perYear": "{price}/an",
     "perMonth": "{price}/mois",
-    "discount": "Remise annuelle ({percent})",
+    "discount": "Facturation annuelle : 2 mois offerts",
     "discountIncluded": "Incluse",
     "referralDiscount": "Remise de parrainage, sur ce premier paiement uniquement",
     "referralDiscountAmount": "-{price}",

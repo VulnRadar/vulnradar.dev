@@ -32,18 +32,6 @@ import {
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
-/**
- * Read off the catalog rather than restated, because the discount constant
- * itself is module-private: a yearly product's price against twelve of its
- * plan's monthly price is the same number, and it cannot go stale.
- */
-function yearlyDiscountPercent(): number {
-  const yearly = PRODUCTS.find((product) => product.interval === "year");
-  const plan = PLANS.find((p) => p.id === yearly?.planId);
-  if (!yearly || !plan || plan.priceInCents === 0) return 0;
-  return Math.round((1 - yearly.priceInCents / (plan.priceInCents * 12)) * 100);
-}
-
 function priceLabel(cents: number): string {
   if (cents === 0) return "Free";
   return `$${(cents / 100).toLocaleString(undefined, {
@@ -111,8 +99,6 @@ const LIMIT_ROWS: DocsLimitsRow[] = [
 ];
 
 export default function BillingDocsPage() {
-  const yearlyPercent = yearlyDiscountPercent();
-
   return (
     <div className="space-y-12 sm:space-y-16">
       <DocsTocSpy />
@@ -122,7 +108,7 @@ export default function BillingDocsPage() {
         description={`What each plan raises, how to change plan, how the three credit balances work, and exactly what happens when you cancel or a payment fails. Every number below is read from ${APP_NAME}'s own plan catalog at build time, so this page cannot drift from what the app enforces.`}
         stats={[
           { value: String(PLANS.length), label: "Plans" },
-          { value: `${yearlyPercent}%`, label: "Off when billed yearly" },
+          { value: "2", label: "Months free when billed yearly" },
           { value: String(CREDIT_KIND_ORDER.length), label: "Credit balances" },
         ]}
       />
@@ -222,10 +208,9 @@ export default function BillingDocsPage() {
         <DocsSubSection title="Monthly or yearly">
           <p className="text-sm leading-relaxed text-muted-foreground">
             Every paid plan is sold on both intervals: {PRODUCTS.length}{" "}
-            purchasable products in total. Yearly is {yearlyPercent}% cheaper
-            than twelve monthly payments of the same plan. The limits are
-            identical either way; the interval only changes when you are
-            charged.
+            purchasable products in total. Yearly costs ten monthly payments
+            instead of twelve, so two months are free. The limits are identical
+            either way; the interval only changes when you are charged.
           </p>
         </DocsSubSection>
 

@@ -108,7 +108,7 @@ describe("PLANS", () => {
 });
 
 describe("PRODUCTS", () => {
-  it("has a monthly and a yearly product per paid plan, yearly 20% off", () => {
+  it("has a monthly and a yearly product per paid plan, yearly is ten monthly payments", () => {
     expect(PRODUCTS.map((p) => p.id)).toEqual([
       "pro_monthly",
       "pro_yearly",
@@ -119,9 +119,7 @@ describe("PRODUCTS", () => {
     ]);
     for (const plan of getPaidPlans()) {
       const yearly = PRODUCTS.find((p) => p.id === `${plan.id}_yearly`)!;
-      expect(yearly.priceInCents).toBe(
-        Math.round(plan.priceInCents * 12 * 0.8),
-      );
+      expect(yearly.priceInCents).toBe(plan.priceInCents * 10);
       expect(yearly.interval).toBe("year");
     }
   });

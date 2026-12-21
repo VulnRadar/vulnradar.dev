@@ -124,7 +124,7 @@
     "monthlySubscription": "Monatsabo",
     "perYear": "{price}/Jahr",
     "perMonth": "{price}/Monat",
-    "discount": "Jahresrabatt ({percent})",
+    "discount": "Jahresabrechnung: 2 Monate gratis",
     "discountIncluded": "Inklusive",
     "referralDiscount": "Empfehlungsrabatt, nur auf diese erste Zahlung",
     "referralDiscountAmount": "-{price}",
