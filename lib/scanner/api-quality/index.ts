@@ -11,7 +11,9 @@
  * the OpenAPI document (the one the API names, else at most four well-known
  * paths) and at most five of the document's operations. Nothing sends a body,
  * a write method or a credential. The two active items run only when the scan
- * names them, which the scan routes allow only on a verified domain.
+ * names them, and like every active probe only inside the server proof
+ * (lib/domains/target-proof.ts): without one for the host nothing is sent
+ * and the item reports as not checked.
  *
  * The requests start with the scan's checks and the report is built after
  * them, from the findings' check ids. Fail-open: an error leaves the report
@@ -40,6 +42,7 @@ import { probeApiMethods, type RawSend } from "../active-probes/api-methods";
 import { probeGraphqlDepth } from "../active-probes/graphql-depth";
 import type { PathProbeCheck, ProbeResponse } from "../packs/types";
 import type { ScanTarget, TargetType, Vulnerability } from "../types";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 import {
   API_QUALITY_VERSION,
   API_TARGET_TYPES,
@@ -246,6 +249,8 @@ export interface CollectOptions {
   fetch?: ProbeFetch;
   /** How the active items send; the default is the pinned dispatcher. */
   send?: RawSend;
+  /** The server proof the active items need, as for every active probe. */
+  provenTarget?: ProvenTarget;
 }
 
 /** Every request the pass makes, and what came back. */
@@ -267,17 +272,33 @@ export async function collectApiEvidence(
   };
   const selected = new Set(resolveSelectedActiveProbes(options.scanners));
   const wantsDocument = targetType !== "graphql" && targetType !== "grpc-web";
+  const wantsMethods = selected.has("api-methods");
+  const wantsDepth = targetType === "graphql" && selected.has("graphql-depth");
+  // The active items reach only the proven server, at the address that served
+  // the proof, as the active-probes branch does. Without a proof for the host
+  // they send nothing and report as not asked for. Imported lazily for the
+  // same reason as there: target-proof reaches the database.
+  const proof =
+    wantsMethods || wantsDepth || selected.has("graphql")
+      ? await import("@/lib/domains/target-proof")
+      : null;
+  const onProof = <T>(target: string, fn: () => Promise<T>) =>
+    proof?.onProvenTarget(options.provenTarget, target, fn) ?? undefined;
 
   const [baseline, found, methods, graphqlDepth] = await Promise.all([
     readBaseline(scannedUrl, run),
     wantsDocument
       ? findDocument(main, scannedUrl, run)
       : Promise.resolve({ document: null, asked: [] as string[] }),
-    selected.has("api-methods")
-      ? probeApiMethods(scannedUrl, { send: options.send, signal })
+    wantsMethods
+      ? onProof(scannedUrl, () =>
+          probeApiMethods(scannedUrl, { send: options.send, signal }),
+        )
       : undefined,
-    targetType === "graphql" && selected.has("graphql-depth")
-      ? probeGraphqlDepth(scannedUrl, { send: options.send, signal })
+    wantsDepth
+      ? onProof(scannedUrl, () =>
+          probeGraphqlDepth(scannedUrl, { send: options.send, signal }),
+        )
       : undefined,
   ]);
 
@@ -319,7 +340,11 @@ export async function collectApiEvidence(
       graphqlDepth === undefined
         ? { selected: false }
         : { selected: true, result: graphqlDepth },
-    introspectionProbed: selected.has("graphql"),
+    // The introspection query is the active-probes branch's, which runs it
+    // only inside a proof for the scanned URL's host.
+    introspectionProbed:
+      selected.has("graphql") &&
+      onProof(url, () => Promise.resolve()) !== undefined,
   };
 }
 

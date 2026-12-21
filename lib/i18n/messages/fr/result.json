@@ -570,7 +570,7 @@
   "apiQualityStateNotApplicable": "Sans objet",
   "apiQualityEvidence": "Ce que le scan a vu",
   "apiQualityHowToFix": "Comment corriger",
-  "apiQualityNeedsProbes": "Demande des sondes actives sur un domaine vérifié",
+  "apiQualityNeedsProbes": "Demande des sondes actives sur un domaine vérifié dont le serveur sert le fichier de jeton",
   "apiQualityScanWithProbe": "Relancer le scan avec cette sonde",
   "apiQualityVerifyDomain": "Vérifier un domaine",
   "apiQualityNotCheckedNoReason": "Cet élément n'a pas été vérifié dans ce scan.",

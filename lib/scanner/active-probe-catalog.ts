@@ -124,7 +124,8 @@ export const ACTIVE_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
  * The API quality report's two active items (lib/scanner/api-quality). They
  * write no finding, only answers for the report, so they are not rows in the
  * scan form's probe list: a scan names them as active-probes:<id>, and the
- * verified-domain gate holds them like every probe above.
+ * server proof (lib/domains/target-proof.ts) holds them like every probe
+ * above.
  */
 export const API_QUALITY_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
   {

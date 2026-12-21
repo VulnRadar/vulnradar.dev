@@ -926,6 +926,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       tier: "quick",
       signal: cancelSignal,
       timeoutMs: asyncBranchTimeoutMs,
+      provenTarget,
     });
 
     // General software inventory + version-to-CVE correlation, built from the

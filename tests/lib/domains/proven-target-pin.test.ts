@@ -102,14 +102,71 @@ vi.stubGlobal("fetch", fetchMock);
 const { proveTargetControl, proveUrlTarget, onProvenTarget } =
   await import("@/lib/domains/target-proof");
 const { runAsyncChecksDetailed } = await import("@/lib/scanner/async-checks");
-const { safeFetch, validateScanTarget } =
+const { safeFetch, validateScanTarget, PinnedDispatcher } =
   await import("@/lib/scanner/safe-fetch");
+const { collectApiEvidence, buildApiQuality } =
+  await import("@/lib/scanner/api-quality");
+const { ACTIVE_PROBE_IDS, API_QUALITY_PROBE_OPTIONS, activeProbeScanner } =
+  await import("@/lib/scanner/active-probe-catalog");
+
+/**
+ * The API quality items send OPTIONS, TRACE and a POST straight through
+ * safe-fetch's PinnedDispatcher (fetch refuses TRACE), so their requests are
+ * recorded here, with the address the dispatcher would dial, and answered
+ * without a socket.
+ */
+const dispatched: Array<{ method: string; ip: string }> = [];
+vi.spyOn(PinnedDispatcher.prototype, "dispatch").mockImplementation(function (
+  this: InstanceType<typeof PinnedDispatcher>,
+  opts,
+  handler,
+) {
+  dispatched.push({ method: String(opts.method), ip: this.address });
+  queueMicrotask(() => {
+    handler.onConnect?.(() => {});
+    handler.onHeaders?.(
+      204,
+      [Buffer.from("allow"), Buffer.from("GET, OPTIONS")],
+      () => {},
+      "",
+    );
+    handler.onComplete?.(null);
+  });
+  return true;
+});
+
+/** The pass's own GETs go through the probe runner; they are not probes. */
+const runnerFetch = async (spec: { url: string }) => ({
+  url: spec.url,
+  status: 404,
+  headers: new Headers(),
+  bytes: new Uint8Array(),
+  body: "",
+});
+
+function apiEvidence(scanners: string[], provenTarget?: unknown, url = URL_) {
+  return collectApiEvidence({
+    url,
+    targetType: "graphql",
+    main: null,
+    scanners,
+    tier: "quick",
+    deadlineAt: Date.now() + 5000,
+    fetch: runnerFetch,
+    provenTarget: provenTarget as never,
+  });
+}
+
+const API_PROBES = API_QUALITY_PROBE_OPTIONS.map((o) =>
+  activeProbeScanner(o.id),
+);
 
 beforeEach(() => {
   h.aRecords.clear();
   h.cnames.clear();
   h.lookups.length = 0;
   requests.length = 0;
+  dispatched.length = 0;
   fetchMock.mockClear();
   h.aRecords.set(HOST, [OWNER_IP]);
 });
@@ -207,6 +264,72 @@ describe("probes without a proof", () => {
 
     expect(requests).toEqual([]);
     expect(result.incomplete).toContain("active-probes");
+  });
+});
+
+describe("every active probe", () => {
+  // Both lists: the nine the scan form offers and the API quality report's
+  // two, which run outside the active-probes branch.
+  it.each(ACTIVE_PROBE_IDS.map((id) => [id]))(
+    "%s sends nothing without a proof",
+    async (id) => {
+      const scanner = activeProbeScanner(id);
+
+      await runAsyncChecksDetailed(URL_, [scanner]);
+      const evidence = await apiEvidence([scanner]);
+
+      expect(requests).toEqual([]);
+      expect(dispatched).toEqual([]);
+      expect(evidence.methods).toEqual({ selected: false });
+      expect(evidence.graphqlDepth).toEqual({ selected: false });
+      expect(evidence.introspectionProbed).toBe(false);
+    },
+  );
+});
+
+describe("the API quality probes", () => {
+  it("send nothing without a proof, and report as not checked", async () => {
+    const evidence = await apiEvidence(API_PROBES);
+
+    expect(dispatched).toEqual([]);
+    const items = buildApiQuality(evidence, new Set()).items;
+    for (const id of ["api-quality-methods", "api-quality-graphql-depth"]) {
+      expect(items.find((i) => i.id === id)?.status, id).toBe("not_checked");
+    }
+  });
+
+  it("send nothing with a proof for a different host", async () => {
+    const proof = await prove();
+    h.aRecords.set("www.owner.example", [OTHER_IP]);
+
+    const evidence = await apiEvidence(
+      API_PROBES,
+      proof,
+      "https://www.owner.example/",
+    );
+
+    expect(dispatched).toEqual([]);
+    expect(evidence.methods).toEqual({ selected: false });
+  });
+
+  it("reach only the proven address after DNS moves, without a new lookup", async () => {
+    const proof = await prove();
+    h.aRecords.set(HOST, [OTHER_IP]);
+    h.lookups.length = 0;
+
+    const evidence = await apiEvidence(API_PROBES, proof);
+
+    expect(dispatched.map((d) => d.method).sort()).toEqual([
+      "OPTIONS",
+      "POST",
+      "TRACE",
+    ]);
+    expect(dispatched.every((d) => d.ip === OWNER_IP)).toBe(true);
+    expect(h.lookups).not.toContain(HOST);
+    expect(evidence.methods).toMatchObject({
+      selected: true,
+      result: { allow: "GET, OPTIONS" },
+    });
   });
 });
 

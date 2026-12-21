@@ -570,7 +570,7 @@
   "apiQualityStateNotApplicable": "No aplica",
   "apiQualityEvidence": "Lo que vio el escaneo",
   "apiQualityHowToFix": "Cómo corregirlo",
-  "apiQualityNeedsProbes": "Necesita sondas activas en un dominio verificado",
+  "apiQualityNeedsProbes": "Necesita sondas activas en un dominio verificado cuyo servidor sirva el archivo de token",
   "apiQualityScanWithProbe": "Escanear de nuevo con esta sonda",
   "apiQualityVerifyDomain": "Verificar un dominio",
   "apiQualityNotCheckedNoReason": "Este elemento no se comprobó en este escaneo.",

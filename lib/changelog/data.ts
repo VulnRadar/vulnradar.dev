@@ -8090,7 +8090,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Zap,
         label: "Two Opt-In API Probes",
-        desc: "On a verified domain, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: a not-checked item on the result opens the form with its probe named, or name them through the API. The bare active-probes selector still runs only the original nine probes.",
+        desc: "On a verified domain whose server serves the token file, like every other active probe, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: a not-checked item on the result opens the form with its probe named, or name them through the API. The bare active-probes selector still runs only the original nine probes.",
         category: "engine",
       },
       {

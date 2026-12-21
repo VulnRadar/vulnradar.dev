@@ -570,7 +570,7 @@
   "apiQualityStateNotApplicable": "Nicht anwendbar",
   "apiQualityEvidence": "Was der Scan gesehen hat",
   "apiQualityHowToFix": "So wird es behoben",
-  "apiQualityNeedsProbes": "Braucht aktive Proben auf einer verifizierten Domain",
+  "apiQualityNeedsProbes": "Braucht aktive Proben auf einer verifizierten Domain, deren Server die Token-Datei ausliefert",
   "apiQualityScanWithProbe": "Mit dieser Probe erneut scannen",
   "apiQualityVerifyDomain": "Domain verifizieren",
   "apiQualityNotCheckedNoReason": "Dieser Punkt wurde in diesem Scan nicht geprüft.",

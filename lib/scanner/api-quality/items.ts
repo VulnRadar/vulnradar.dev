@@ -99,7 +99,8 @@ export interface ApiQualityItemResult extends ItemVerdict {
   label: ConfidenceLabel;
 }
 
-export const NEEDS_ACTIVE_PROBES = "Needs active probes on a verified domain";
+export const NEEDS_ACTIVE_PROBES =
+  "Needs active probes on a verified domain whose server serves the token file";
 
 const MAX_EVIDENCE_LINE = 200;
 

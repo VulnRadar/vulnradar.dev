@@ -418,6 +418,7 @@ async function scanSingleUrl(
           tier: "deep",
           signal: cancelSignal,
           timeoutMs: asyncBranchTimeoutMs,
+          provenTarget,
         })
       : undefined;
 

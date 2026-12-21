@@ -15,6 +15,15 @@ vi.mock("@/lib/scanner/safe-fetch", async (importOriginal) => ({
   },
 }));
 
+// The active items run only inside a server proof, whose own suite is
+// tests/lib/domains/proven-target-pin.test.ts. Here a proof is one object and
+// anything else is no proof.
+const h = vi.hoisted(() => ({ proof: { host: "api.example.test" } }));
+vi.mock("@/lib/domains/target-proof", () => ({
+  onProvenTarget: (proof: unknown, _url: string, fn: () => unknown) =>
+    proof === h.proof ? fn() : null,
+}));
+
 const {
   buildApiQuality,
   collectApiEvidence,
@@ -267,6 +276,7 @@ describe("the active items", () => {
   async function run(
     scanners: string[] | null,
     targetType: "rest-api" | "graphql" = "graphql",
+    provenTarget: unknown = h.proof,
   ) {
     send.mockClear();
     const { fetch } = recorder();
@@ -279,6 +289,7 @@ describe("the active items", () => {
       deadlineAt: Date.now() + 5000,
       fetch,
       send,
+      provenTarget: provenTarget as never,
     });
     return evidence;
   }
@@ -314,6 +325,30 @@ describe("the active items", () => {
       selected: true,
       result: { verdict: "refused" },
     });
+  });
+
+  it("send nothing without a server proof, and report as not checked", async () => {
+    const e = await run(
+      [
+        "active-probes:api-methods",
+        "active-probes:graphql-depth",
+        "active-probes:graphql",
+      ],
+      "graphql",
+      null,
+    );
+    expect(send).not.toHaveBeenCalled();
+    expect(e.methods).toEqual({ selected: false });
+    expect(e.graphqlDepth).toEqual({ selected: false });
+    expect(e.introspectionProbed).toBe(false);
+    const items = buildApiQuality(e, new Set()).items;
+    for (const id of [
+      "api-quality-methods",
+      "api-quality-graphql-depth",
+      "api-quality-graphql-introspection",
+    ]) {
+      expect(items.find((i) => i.id === id)?.status, id).toBe("not_checked");
+    }
   });
 
   it("sends the depth query only to a GraphQL endpoint", async () => {

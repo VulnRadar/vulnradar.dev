@@ -4,9 +4,9 @@
  * the Allow header, the CORS answer to that Origin, and whether TRACE echoes
  * the request back.
  *
- * Active, so it runs only when the scan names active-probes:api-methods,
- * which the scan routes allow only on a verified domain (shared.ts). It
- * produces no finding: the answers go into the report. The existing
+ * Active, so it runs only when the scan names active-probes:api-methods, and
+ * only inside the server proof the API quality pass enters
+ * (lib/domains/target-proof.ts onProvenTarget). It produces no finding: the answers go into the report. The existing
  * http-methods probe keeps reporting TRACE as a finding.
  *
  * fetch refuses TRACE outright ("'TRACE' HTTP method is unsupported"), so the
