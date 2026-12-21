@@ -1,6 +1,10 @@
 // Billing Catalog (Source of Truth)
 
 import { AI_USAGE_WINDOW_HOURS } from "@/lib/config/client-constants";
+import {
+  approxJobs,
+  TOKENS_PER_VERIFICATION,
+} from "@/lib/billing/ai-estimates";
 
 // O4: Previously split across plans.ts and products.ts. Two divergent
 // source-of-truth declarations for the same billing tiers led to
@@ -134,7 +138,7 @@ export const PLANS: readonly Plan[] = [
     features: [
       "Every check on every plan, nothing held back behind a tier",
       "2 monitored sites, checked weekly",
-      "PDF, JSON, SARIF, CSV and Markdown export",
+      "PDF, JSON, SARIF, CSV, Markdown and compliance-mapped export",
       "Diff any two runs of the same URL",
       "CLI, GitHub Action and a status badge",
       "Email alerts and 1 webhook",
@@ -168,11 +172,10 @@ export const PLANS: readonly Plan[] = [
       "10 monitored sites, checked daily",
       "Slack, Discord and Microsoft Teams alerts",
       "An alert when a scan comes back worse than the last one",
-      "Custom share-link expiry",
       "Custom badge builder",
       "Open GitHub issues from findings",
       "Priority live-browser queue",
-      `More AI: 2M tokens per ${AI_USAGE_WINDOW_HOURS}-hour window`,
+      `More AI: about ${approxJobs(2_000_000, TOKENS_PER_VERIFICATION)} finding verifications per ${AI_USAGE_WINDOW_HOURS} hours`,
     ],
     limits: {
       dailyScans: 200,
@@ -203,7 +206,6 @@ export const PLANS: readonly Plan[] = [
       "Everything in Pro",
       "30 monitored sites, every 6 hours",
       "Teams of up to 10, with roles",
-      "Compliance-mapped reports (PCI DSS, SOC 2, ISO 27001, ASVS)",
     ],
     limits: {
       dailyScans: 750,
