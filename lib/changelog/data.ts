@@ -7944,14 +7944,14 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: ScanSearch,
-        label: "API Quality Report",
-        desc: "Scans of a REST, GraphQL, OpenAPI-described or gRPC-web API now include an API quality report with 14 items: authentication, rate limit headers, CORS, whether the OpenAPI document matches what is served, versioning, error format, status codes, content type, pagination, HTTPS and HSTS, verbose errors, allowed methods, GraphQL introspection and query depth. It has an A to F API grade of its own that never changes the security grade, the badge, alerts or a CI gate.",
+        label: "API Quality Report and Grade",
+        desc: "A scan of a REST, GraphQL, OpenAPI-described or gRPC-web API, one that answers the scanner with 401 or 403 included, now comes with an API quality report of 14 items: authentication, rate limit headers, CORS, whether the OpenAPI document matches what is served, versioning, error format, status codes, content type, pagination, HTTPS and HSTS, verbose errors, allowed methods, GraphQL introspection and query depth. The result shows its own A to F API quality grade beside the security grade, on your report and on a shared link, and an API quality tab lists each item as pass, warning, fail, not checked or not applicable, with the evidence, how to fix it and why an item was left out. With fewer than 5 checked items it says Not enough to grade. It never changes the security grade, the badge, alerts or a CI gate, and the scoring docs explain how it is worked out.",
         category: "added",
       },
       {
         icon: Zap,
         label: "Two Opt-In API Probes",
-        desc: "On a verified domain, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: name them through the API or the active_probes link parameter. The bare active-probes selector still runs only the original nine probes.",
+        desc: "On a verified domain, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: a not-checked item on the result opens the form with its probe named, or name them through the API. The bare active-probes selector still runs only the original nine probes.",
         category: "engine",
       },
       {
@@ -7963,20 +7963,8 @@ const CHANGELOG: Release[] = [
       {
         icon: ShieldAlert,
         label: "New API Security Checks",
-        desc: "Scans of API targets now read the OpenAPI document and the links the API returns. They report credentials sent in the URL, write operations left open next to secured ones, the OAuth2 password flow, pagination links that carry a credential or drop from https to http, and JSONP served on an API endpoint. Where an older check reports the same document or endpoint, the two are merged into one finding.",
+        desc: "When the scanned address is an OpenAPI or Swagger document, a scan now reports credentials sent in the URL, write operations left open next to secured ones, and the OAuth2 password flow. On an API answer it reports pagination links that carry a credential or drop from https to http, and a deep scan asks whether the API serves JSONP. Where an older check reports the same document or endpoint, the two are merged into one finding.",
         category: "engine",
-      },
-      {
-        icon: Gauge,
-        label: "API Quality Grade in Scan Results",
-        desc: "A scan of an API now shows a separate API quality grade beside the security grade, on your own report and on a shared link, with an explanation behind an info icon. It never changes the security grade used by badges, shares and the CI gate. With fewer than 5 checked items it says Not enough to grade.",
-        category: "added",
-      },
-      {
-        icon: Layout,
-        label: "API Quality Checks Tab",
-        desc: "A new API quality tab lists each check as pass, warning, fail, not checked or not applicable, with the evidence the scan saw, how to fix it, and the reason when a check was left out.",
-        category: "added",
       },
     ],
   },

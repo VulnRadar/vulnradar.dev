@@ -2586,18 +2586,14 @@ The largest release since 3.0, and a pass over the whole product rather than one
   A new Check Research tab in the admin panel lists the version checks drafted from public advisories. Each draft shows the advisories it came from and the result of its false-positive gate, and can be approved, edited, enabled, rejected or deleted by an admin. The tab also lists proposals to send upstream, the advisories behind them and a log of each run.
 - [Tag] **[ADDED]** **Findings From Instance Checks Are Labelled**
   A finding that comes from a check added by this server's admins now says "Added by this server" in the findings list and on the finding page, so it is not mistaken for one of VulnRadar's built-in checks. The label is available in all six languages.
-- [ScanSearch] **[ADDED]** **API Quality Report**
-  Scans of a REST, GraphQL, OpenAPI-described or gRPC-web API now include an API quality report with 14 items: authentication, rate limit headers, CORS, whether the OpenAPI document matches what is served, versioning, error format, status codes, content type, pagination, HTTPS and HSTS, verbose errors, allowed methods, GraphQL introspection and query depth. It has an A to F API grade of its own that never changes the security grade, the badge, alerts or a CI gate.
+- [ScanSearch] **[ADDED]** **API Quality Report and Grade**
+  A scan of a REST, GraphQL, OpenAPI-described or gRPC-web API, one that answers the scanner with 401 or 403 included, now comes with an API quality report of 14 items: authentication, rate limit headers, CORS, whether the OpenAPI document matches what is served, versioning, error format, status codes, content type, pagination, HTTPS and HSTS, verbose errors, allowed methods, GraphQL introspection and query depth. The result shows its own A to F API quality grade beside the security grade, on your report and on a shared link, and an API quality tab lists each item as pass, warning, fail, not checked or not applicable, with the evidence, how to fix it and why an item was left out. With fewer than 5 checked items it says Not enough to grade. It never changes the security grade, the badge, alerts or a CI gate, and the scoring docs explain how it is worked out.
 - [Zap] **[ENGINE]** **Two Opt-In API Probes**
-  On a verified domain, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: name them through the API or the active_probes link parameter. The bare active-probes selector still runs only the original nine probes.
+  On a verified domain, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: a not-checked item on the result opens the form with its probe named, or name them through the API. The bare active-probes selector still runs only the original nine probes.
 - [Layers] **[API]** **apiQuality on Scan Results**
   v4 scan results document an apiQuality object (grade, score, version and items, each with its evidence and fix steps) next to the findings. It does not affect siteGrade or dangerScore. v3 results carry the same key, added without changing anything else.
 - [ShieldAlert] **[ENGINE]** **New API Security Checks**
-  Scans of API targets now read the OpenAPI document and the links the API returns. They report credentials sent in the URL, write operations left open next to secured ones, the OAuth2 password flow, pagination links that carry a credential or drop from https to http, and JSONP served on an API endpoint. Where an older check reports the same document or endpoint, the two are merged into one finding.
-- [Gauge] **[ADDED]** **API Quality Grade in Scan Results**
-  A scan of an API now shows a separate API quality grade beside the security grade, on your own report and on a shared link, with an explanation behind an info icon. It never changes the security grade used by badges, shares and the CI gate. With fewer than 5 checked items it says Not enough to grade.
-- [Layout] **[ADDED]** **API Quality Checks Tab**
-  A new API quality tab lists each check as pass, warning, fail, not checked or not applicable, with the evidence the scan saw, how to fix it, and the reason when a check was left out.
+  When the scanned address is an OpenAPI or Swagger document, a scan now reports credentials sent in the URL, write operations left open next to secured ones, and the OAuth2 password flow. On an API answer it reports pagination links that carry a credential or drop from https to http, and a deep scan asks whether the API serves JSONP. Where an older check reports the same document or endpoint, the two are merged into one finding.
 
 ---
 
@@ -4987,6 +4983,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2163
+- **Total changes documented:** 2161
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
