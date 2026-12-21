@@ -15,8 +15,8 @@
  * says publiclyListed: true. The account column
  * users.share_publicly_listed_by_default is deliberately NOT read here:
  * accounts created before the default flipped still store true, and a stored
- * value nobody chose must never publish a scan. The column is kept only so
- * old rows and the profile setting keep working; it has no effect on listing.
+ * value nobody chose must never publish a scan. The column is kept, unused,
+ * so existing rows stay as they are; nothing in the app sets or reads it.
  */
 export function resolveSharePubliclyListed(
   requestedPubliclyListed: boolean | undefined,

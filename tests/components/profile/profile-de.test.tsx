@@ -194,7 +194,6 @@ describe("the profile in German", () => {
       <ProfilePrivacyTab
         {...tabProps({
           preloadedScansPrivateByDefault: true,
-          preloadedSharePubliclyListedByDefault: false,
         })}
       />,
     );
@@ -202,8 +201,6 @@ describe("the profile in German", () => {
       "defaultsTitle",
       "defaultsDescription",
       "scansTitle",
-      "listTitle",
-      "unlistedNow",
     ]);
   });
 
