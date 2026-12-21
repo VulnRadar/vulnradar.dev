@@ -270,14 +270,23 @@ describe("the QA route list for wave 8g", () => {
   it("opens every state with a control the source really has", () => {
     for (const route of routes.routes) {
       for (const state of route.states) {
-        const qa = state.open
-          ? state.open.match(/data-qa="([^"]+)"/)?.[1]
-          : undefined;
-        if (!qa) continue;
-        expect(
-          sources.some((src) => src.includes(`data-qa="${qa}"`)),
-          qa,
-        ).toBe(true);
+        // `open` is a selector, a list of them, or a step object.
+        const strings = (v: unknown): string[] =>
+          typeof v === "string"
+            ? [v]
+            : Array.isArray(v)
+              ? v.flatMap(strings)
+              : v && typeof v === "object"
+                ? Object.values(v).flatMap(strings)
+                : [];
+        for (const selector of strings(state.open)) {
+          const qa = selector.match(/data-qa="([^"]+)"/)?.[1];
+          if (!qa) continue;
+          expect(
+            sources.some((src) => src.includes(`data-qa="${qa}"`)),
+            qa,
+          ).toBe(true);
+        }
       }
     }
   });

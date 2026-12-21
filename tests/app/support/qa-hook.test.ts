@@ -45,7 +45,8 @@ describe("the QA hook for the support, contact and notification pages", () => {
       expect(route.states.length).toBeGreaterThan(0);
       for (const state of route.states) {
         expect(state.name).toBeTruthy();
-        expect(state.open).toBeTruthy();
+        // A state opens by its `open` selectors, or (open: null) by its steps.
+        expect(state.open ?? state.steps).toBeTruthy();
         expect(state.mockup).toMatch(/\.html$/);
       }
     }

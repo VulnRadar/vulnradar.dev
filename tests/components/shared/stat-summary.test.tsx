@@ -141,7 +141,9 @@ describe("StatSummary markup", () => {
 describe("StatSummary strip layout (the severity strip)", () => {
   it("is five equal columns on a phone and a wrapping row from sm, one entry per part", () => {
     const out = html(SEVERITIES, { layout: "strip" });
-    expect(out).toContain("grid grid-cols-5 gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-4");
+    expect(out).toContain(
+      "grid grid-cols-5 gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-4",
+    );
     expect(out.match(/<li /g)).toHaveLength(5);
   });
 
