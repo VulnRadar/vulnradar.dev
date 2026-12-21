@@ -1,25 +1,17 @@
 import {
   API_QUALITY_WEIGHTS,
-  CAPPED_GRADE,
-  GRADE_CAPPING_ITEMS,
   GRADE_THRESHOLDS,
-  MIN_CHECKED_ITEMS,
-  STATUS_VALUE,
   type ApiQualityItemId,
 } from "@/lib/scanner/api-quality/grade";
-import {
-  ACTIVE_PROBE_OPTIONS,
-  activeProbeScanner,
-  type ActiveProbeId,
-} from "@/lib/scanner/active-probe-catalog";
+import type { ActiveProbeId } from "@/lib/scanner/active-probe-catalog";
 import { GRAPHQL_PROBE_DEPTH } from "@/lib/scanner/active-probes/graphql-depth";
 
 /**
- * The API quality part of /docs/results. The weights, the cap, the floor and
- * the letters are read from lib/scanner/api-quality/grade.ts; the words are
- * here, and tests/app/docs/results-claims.test.ts holds every row to the
- * items in lib/scanner/api-quality/items.ts, so an item that changes changes
- * the page or fails the test.
+ * The API quality part of /docs/results: the item table and the letter table,
+ * with the weights and the letters read from lib/scanner/api-quality/grade.ts.
+ * tests/app/docs/results-claims.test.ts holds every row to the items in
+ * lib/scanner/api-quality/items.ts, and the prose around them to the grader,
+ * so an item or a rule that changes changes the page or fails the test.
  */
 
 interface ItemDoc {
@@ -143,53 +135,10 @@ export function apiQualityRows() {
   );
 }
 
-/** The items that need an active probe, with the selector that names it. */
-export function activeItems() {
-  return (Object.keys(API_QUALITY_ITEM_DOCS) as ApiQualityItemId[]).flatMap(
-    (id) => {
-      const { name, probe } = API_QUALITY_ITEM_DOCS[id];
-      return probe ? [{ id, name, selector: activeProbeScanner(probe) }] : [];
-    },
-  );
+/** Each letter and the lowest score that earns it, from the grader. */
+export function apiLetterRows() {
+  return GRADE_THRESHOLDS.map(([grade, min]) => ({
+    grade,
+    from: String(min),
+  }));
 }
-
-/**
- * The active items whose probe came after the original set, so the bare
- * active-probes selector does not run them: "Allowed methods and GraphQL
- * query depth limit".
- */
-export function laterProbeItems(): string {
-  const names = activeItems()
-    .filter(
-      (item) =>
-        !ACTIVE_PROBE_OPTIONS.some(
-          (o) => activeProbeScanner(o.id) === item.selector,
-        ),
-    )
-    .map((item) => item.name);
-  return names.length < 2
-    ? names.join("")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-}
-
-const listed = (words: readonly string[]) =>
-  words.length < 2
-    ? words.join("")
-    : `${words.slice(0, -1).join(", ")} or ${words.at(-1)}`;
-
-/** "Authentication, CORS policy, HTTPS only or Verbose errors". */
-export const CAPPING_NAMES = listed(
-  GRADE_CAPPING_ITEMS.map((id) => API_QUALITY_ITEM_DOCS[id].name),
-);
-
-/** "A from 90, B from 80, ...", from the grader's thresholds. */
-export const LETTER_STARTS = GRADE_THRESHOLDS.filter(([, min]) => min > 0)
-  .map(([grade, min]) => `${grade} from ${min}`)
-  .join(", ");
-
-export const LOWEST_GRADE = GRADE_THRESHOLDS.at(-1)![0];
-
-/** What a warning earns, as a share of the item's weight: "50%". */
-export const WARN_SHARE = `${STATUS_VALUE.warn * 100}%`;
-
-export { CAPPED_GRADE, MIN_CHECKED_ITEMS };

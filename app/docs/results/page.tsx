@@ -35,19 +35,12 @@ import {
   labelRange,
   labelWeight,
 } from "./confidence-data";
-import { runsText, targetTypeRows, typeName } from "./target-type-data";
+import { targetTypeRows } from "./target-type-data";
+import { apiLetterRows, apiQualityRows } from "./api-quality-data";
 import {
   CAPPED_GRADE,
-  CAPPING_NAMES,
-  LETTER_STARTS,
-  LOWEST_GRADE,
   MIN_CHECKED_ITEMS,
-  WARN_SHARE,
-  activeItems,
-  apiQualityRows,
-  laterProbeItems,
-} from "./api-quality-data";
-import { API_TARGET_TYPES } from "@/lib/scanner/api-quality/grade";
+} from "@/lib/scanner/api-quality/grade";
 import {
   MAX_MATCHED_OPERATIONS,
   OPENAPI_WELL_KNOWN_PATHS,
@@ -558,18 +551,12 @@ export default function ResultsDocsPage() {
       <DocsSection id="api-quality" title="API quality">
         <p>
           A scan of an API gets a second grade beside the security grade: API
-          quality, from A to {LOWEST_GRADE}. The security grade says how exposed
-          the API is. This one says how well it is built: whether it asks for a
-          credential, tells clients their limits, answers errors in one shape
-          and matches its own description. It appears only when the target type
-          is{" "}
-          {[...API_TARGET_TYPES].map((type, i, all) => (
-            <span key={type}>
-              {i > 0 && (i === all.length - 1 ? " or " : ", ")}
-              {typeName(type)}
-            </span>
-          ))}
-          , detected at high confidence or chosen by you (see{" "}
+          quality, from A to F. The security grade says how exposed the API is.
+          This one says how well it is built: whether it asks for a credential,
+          tells clients their limits, answers errors in one shape and matches
+          its own description. It appears only when the target type is REST API,
+          GraphQL API, API with an OpenAPI description or gRPC-web API, detected
+          at high confidence or chosen by you (see{" "}
           <a href="#target-type" className={LINK}>
             Target type
           </a>
@@ -577,9 +564,9 @@ export default function ResultsDocsPage() {
         </p>
         <DocsSubSection id="api-quality-runs" title="What an API scan runs">
           <p>
-            {runsText("rest-api")} runs on an API: the categories left out read
-            a page&rsquo;s HTML and scripts, which an API never serves, and the
-            browser-only header checks are set aside. The API category runs in
+            An API type skips the categories that read a page&rsquo;s HTML and
+            scripts, which an API never serves, and sets the browser-only header
+            checks aside, as the table above shows. The API category runs in
             full, with the API exposure and API security packs. Then the quality
             pass reads the answers the scan already has and asks for a few more,
             all GET, through the same request budget and stops as every other
@@ -615,17 +602,26 @@ export default function ResultsDocsPage() {
           <p>
             Each item passes, warns or fails, or is left out because it was not
             checked or does not apply. A pass earns the item&rsquo;s weight, a
-            warning {WARN_SHARE} of it and a fail nothing. The score is what the
-            checked items earned out of what they could have, from 0 to 100, and
-            the letter follows from it: {LETTER_STARTS}, and {LOWEST_GRADE}{" "}
-            below that. An item left out costs nothing and earns nothing.
+            warning half of it and a fail nothing. The score is what the checked
+            items earned out of what they could have, from 0 to 100, and the
+            letter is the highest one whose lowest score it reaches. An item
+            left out costs nothing and earns nothing.
           </p>
+          <DocsTable
+            caption="Each API quality letter and the lowest score that earns it"
+            columns={[
+              { key: "grade", header: "Letter" },
+              { key: "from", header: "From score" },
+            ]}
+            data={apiLetterRows()}
+          />
           <p>
-            A fail on {CAPPING_NAMES} caps the grade at {CAPPED_GRADE}, however
-            well the rest scored: an API anyone can read, or one that hands its
-            stack traces out, is not well built. Fewer than {MIN_CHECKED_ITEMS}{" "}
-            checked items give no grade, and the result says Not enough to grade
-            instead of a letter built on a handful of answers.
+            A fail on Authentication, CORS policy, HTTPS only or Verbose errors
+            caps the grade at {CAPPED_GRADE}, however well the rest scored: an
+            API anyone can read, or one that hands its stack traces out, is not
+            well built. Fewer than {MIN_CHECKED_ITEMS} checked items give no
+            grade, and the result says Not enough to grade instead of a letter
+            built on a handful of answers.
           </p>
           <p>
             The report never changes the security grade. It is kept apart as{" "}
@@ -641,29 +637,26 @@ export default function ResultsDocsPage() {
           title="Items that need active probes"
         >
           <p>
-            {activeItems().length} items send requests that go further than a
-            GET, so they run only on a domain you have{" "}
+            Allowed methods (<InlineCode>active-probes:api-methods</InlineCode>
+            ), GraphQL query depth limit (
+            <InlineCode>active-probes:graphql-depth</InlineCode>) and GraphQL
+            introspection (<InlineCode>active-probes:graphql</InlineCode>) send
+            requests that go further than a GET, so they run only on a domain
+            you have{" "}
             <Link href={ROUTES.ATTACK_SURFACE} className={LINK}>
               verified
             </Link>
-            , and only when the scan names their probe:
+            , and only when the scan names their probe. Without it the item is
+            Not checked and left out of the score.
           </p>
-          <ul className="list-disc space-y-1 pl-5">
-            {activeItems().map((item) => (
-              <li key={item.id}>
-                {item.name}: <InlineCode>{item.selector}</InlineCode>
-              </li>
-            ))}
-          </ul>
           <p>
             The bare <InlineCode>active-probes</InlineCode> selector runs the
-            original {ACTIVE_PROBE_OPTIONS.length} probes, the one GraphQL
-            introspection reads among them, but not the probes for{" "}
-            {laterProbeItems()}: a schedule saved before those existed does not
-            start sending them. Without the probe the item is Not checked and
-            left out of the score. On the result, a Not checked row opens the
-            scan form with its probe already named; through the API, add the
-            selector to <InlineCode>scanners</InlineCode>.
+            original {ACTIVE_PROBE_OPTIONS.length} probes, the introspection one
+            among them, but not the probes for Allowed methods and GraphQL query
+            depth limit: a schedule saved before those existed does not start
+            sending them. On the result, a Not checked row opens the scan form
+            with its probe already named; through the API, add the selector to{" "}
+            <InlineCode>scanners</InlineCode>.
           </p>
         </DocsSubSection>
       </DocsSection>

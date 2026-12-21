@@ -3266,6 +3266,36 @@
       ]
     },
     {
+      "route": "/docs/results",
+      "caption": "Each API quality letter and the lowest score that earns it",
+      "headers": [
+        "Letter",
+        "From score"
+      ],
+      "rows": [
+        [
+          "A",
+          "90"
+        ],
+        [
+          "B",
+          "80"
+        ],
+        [
+          "C",
+          "70"
+        ],
+        [
+          "D",
+          "60"
+        ],
+        [
+          "F",
+          "0"
+        ]
+      ]
+    },
+    {
       "route": "/docs/scanning",
       "caption": "Each result panel, what it shows, and where its data comes from",
       "headers": [
