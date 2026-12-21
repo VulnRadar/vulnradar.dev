@@ -32,80 +32,80 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "b0902b3a68b11314",
-    "lastModified": "2026-12-20"
+    "hash": "627af1f620e26a1c",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/active-probes": {
-    "hash": "eecc2a9a2b2f7725",
-    "lastModified": "2026-12-20"
+    "hash": "3689549e45558acb",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/api": {
-    "hash": "2ef543052b680cb8",
-    "lastModified": "2026-12-20"
+    "hash": "0cff5fe48d211a24",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/client-side": {
-    "hash": "9ae0fb87048f35bf",
-    "lastModified": "2026-12-20"
+    "hash": "fba953926da2fc51",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/code": {
-    "hash": "4a50161576aba691",
-    "lastModified": "2026-12-20"
+    "hash": "c767c2b395a0c8df",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/configuration": {
-    "hash": "43f154dd0bb77628",
-    "lastModified": "2026-12-20"
+    "hash": "749a6b9d86f9192c",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/content": {
-    "hash": "430cc867e900fffa",
-    "lastModified": "2026-12-20"
+    "hash": "ca2942c543681b63",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/cookies": {
-    "hash": "cb7da264d1cd7db0",
-    "lastModified": "2026-12-20"
+    "hash": "cbec8d0061c5d9ea",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/dns": {
-    "hash": "aeed190dd0738e6f",
-    "lastModified": "2026-12-20"
+    "hash": "d0b2eba85b6b9179",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/email": {
-    "hash": "13d23974692e7461",
-    "lastModified": "2026-12-20"
+    "hash": "189bcba795b474e1",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/headers": {
-    "hash": "3851103257b246e3",
-    "lastModified": "2026-12-20"
+    "hash": "571adace7f0f2500",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/host-validation": {
-    "hash": "fbec4d67bd87c8c6",
-    "lastModified": "2026-12-20"
+    "hash": "f8f9e805b84ab435",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/information-disclosure": {
-    "hash": "a29f50e1dce6e7cb",
-    "lastModified": "2026-12-20"
+    "hash": "d5e7acc1c035536e",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/reputation": {
-    "hash": "b33772229a3c00e4",
-    "lastModified": "2026-12-20"
+    "hash": "fb7486db6955181a",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/secrets-extended": {
-    "hash": "a4fd1c14084552b5",
-    "lastModified": "2026-12-20"
+    "hash": "e3907a20b1f626d1",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/ssl": {
-    "hash": "ebcdd10f81915c64",
-    "lastModified": "2026-12-20"
+    "hash": "a079559584a10b47",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/supply-chain": {
-    "hash": "6cbbd65f8f1da43b",
-    "lastModified": "2026-12-20"
+    "hash": "744205a32f552263",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/tls": {
-    "hash": "b40dc338e0423d73",
-    "lastModified": "2026-12-20"
+    "hash": "79f67f6ad2f1a491",
+    "lastModified": "2026-12-21"
   },
   "/checks/category/vibe-code": {
-    "hash": "9a4993c9437406f1",
-    "lastModified": "2026-12-20"
+    "hash": "f25a59ef40c00bb9",
+    "lastModified": "2026-12-21"
   },
   "access-control-allow-headers-wildcard": {
     "hash": "ef4337d7cc6591f2",
@@ -320,8 +320,8 @@
     "lastModified": "2026-12-09"
   },
   "api-openapi-credential-sent-in-url": {
-    "hash": "09e1d6090dedd01b",
-    "lastModified": "2026-12-20"
+    "hash": "c2948841fadd63a7",
+    "lastModified": "2026-12-21"
   },
   "api-openapi-default-values-sensitive": {
     "hash": "f79811a990ba2174",
@@ -348,8 +348,8 @@
     "lastModified": "2026-12-09"
   },
   "api-openapi-oauth2-password-flow-declared": {
-    "hash": "7e08b90388591a09",
-    "lastModified": "2026-12-20"
+    "hash": "cce6337dc635c8e9",
+    "lastModified": "2026-12-21"
   },
   "api-openapi-security-scheme-weak": {
     "hash": "3ded315ee179817b",
@@ -368,8 +368,8 @@
     "lastModified": "2026-12-09"
   },
   "api-openapi-write-operations-bypass-security": {
-    "hash": "d05842971c98b339",
-    "lastModified": "2026-12-20"
+    "hash": "7c1852560ae41185",
+    "lastModified": "2026-12-21"
   },
   "api-pagination-links-downgrade-to-http": {
     "hash": "dd9bf9439dfabd10",

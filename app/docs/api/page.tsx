@@ -26,6 +26,7 @@ import {
   InlineCode,
 } from "@/components/docs";
 import { DOCS_ANCHOR_OFFSET } from "@/components/docs/docs-prose";
+import { API_QUALITY_WEIGHTS } from "@/lib/scanner/api-quality/grade";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { v3Window } from "./versioning/versioning-data";
 import {
@@ -308,6 +309,20 @@ export default function APIDocsPage() {
             </p>
           </div>
         </div>
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          A scan of an API also carries <InlineCode>apiQuality</InlineCode>{" "}
+          beside its findings: the API quality report, with a grade of its own
+          from A to F, a score out of 100, and one entry for each of its{" "}
+          {Object.keys(API_QUALITY_WEIGHTS).length} items with a status, the
+          evidence and the fix. It never changes{" "}
+          <InlineCode>siteGrade</InlineCode>,{" "}
+          <InlineCode>dangerScore</InlineCode>, the badge or a CI gate, and it
+          is absent on any target that is not an API. How it is worked out is in{" "}
+          <Link href="/docs/results#api-quality" className={LINK}>
+            API quality
+          </Link>
+          .
+        </p>
       </DocsSection>
 
       <DocsSection id="endpoints" title="Endpoints">

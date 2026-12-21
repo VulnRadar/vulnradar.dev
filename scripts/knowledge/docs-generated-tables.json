@@ -3114,7 +3114,7 @@
         [
           "REST API",
           "rest-api",
-          "An answer labelled as JSON whose body parses as JSON.",
+          "An answer labelled as JSON whose body parses as JSON, or a 401 or 403 that names its scheme in WWW-Authenticate with a JSON body.",
           "Every category but Client-side, Supply chain and AI code",
           "133 browser-only checks"
         ],
@@ -3166,6 +3166,102 @@
           "None of the above: an empty answer, an error, a refusal or a file that is neither a page nor an API answer.",
           "Every category",
           "None"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Each API quality item, what it reads, what passes, and its weight in the score",
+      "headers": [
+        "Item",
+        "What it reads",
+        "What passes",
+        "Weight"
+      ],
+      "rows": [
+        [
+          "Authentication",
+          "The scanned answer, asked for with no credential, and the OpenAPI document's security schemes.",
+          "A 401 or 403 that names its scheme in WWW-Authenticate. A list of records handed to an anonymous caller fails, or warns when the API's own document says it is public.",
+          "3"
+        ],
+        [
+          "HTTPS only",
+          "The scanned address, its Strict-Transport-Security header, and the transport check that asks for http://.",
+          "HTTPS with HSTS. Plain HTTP, or http:// answering without a redirect, fails.",
+          "3"
+        ],
+        [
+          "CORS policy",
+          "Access-Control-Allow-Origin on the answers, and the CORS findings by id.",
+          "No header, or a wildcard without credentials. Any origin allowed with credentials fails.",
+          "2"
+        ],
+        [
+          "Verbose errors",
+          "The scan's error-disclosure and stack-trace findings, by id. It never detects anything a second time.",
+          "None of them fired.",
+          "2"
+        ],
+        [
+          "Rate limit headers",
+          "The headers of every answer the scan holds.",
+          "RateLimit or RateLimit-Policy, X-RateLimit-*, or Retry-After on a 429. None is a warning, never a fail.",
+          "2"
+        ],
+        [
+          "Error format",
+          "The answer to a path that cannot exist.",
+          "application/problem+json, or JSON with an error field. HTML from a JSON API fails.",
+          "2"
+        ],
+        [
+          "Status codes",
+          "The scanned answer and the answer to a path that cannot exist.",
+          "Errors with an error status and an unknown path with 404. An error body sent with 200 fails.",
+          "2"
+        ],
+        [
+          "Content type",
+          "The scanned answer's headers and body.",
+          "JSON served as application/json or a +json type, with X-Content-Type-Options: nosniff.",
+          "1"
+        ],
+        [
+          "Versioning",
+          "The address, the OpenAPI document's servers, and version headers and media types.",
+          "A version in the path (/v1), a header or the media type.",
+          "1"
+        ],
+        [
+          "Pagination",
+          "Every list of records the scan holds.",
+          "A Link header with rel=next, or a next, cursor or page field. Not applicable when no answer is a list.",
+          "1"
+        ],
+        [
+          "OpenAPI document",
+          "The document the API links to, else the usual paths, and a few of its GET operations that need no input and no credential.",
+          "A document whose operations answer with the status and content type it declares.",
+          "1"
+        ],
+        [
+          "Allowed methods",
+          "One OPTIONS and one TRACE request to the scanned address.",
+          "An Allow header without TRACE or CONNECT. TRACE echoing the request back fails.",
+          "1"
+        ],
+        [
+          "GraphQL introspection",
+          "The scan's introspection findings, by id.",
+          "No schema back. A schema is a warning: some public APIs keep it on deliberately.",
+          "1"
+        ],
+        [
+          "GraphQL query depth limit",
+          "One query nested 12 levels deep, with made-up field names.",
+          "A refusal that names depth or cost. Data coming back fails. Not applicable when only persisted queries run.",
+          "2"
         ]
       ]
     },

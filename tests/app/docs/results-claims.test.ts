@@ -54,6 +54,30 @@ import { TARGET_TYPES } from "@/lib/scanner/target-type";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { ALL_CATEGORIES, type Vulnerability } from "@/lib/scanner/types";
 import { toc } from "@/components/docs/toc/results";
+import {
+  API_QUALITY_ITEM_DOCS,
+  CAPPING_NAMES,
+  LETTER_STARTS,
+  activeItems,
+  apiQualityRows,
+  laterProbeItems,
+} from "@/app/docs/results/api-quality-data";
+import {
+  API_QUALITY_WEIGHTS,
+  API_TARGET_TYPES,
+  CAPPED_GRADE,
+  GRADE_CAPPING_ITEMS,
+  GRADE_THRESHOLDS as API_GRADE_THRESHOLDS,
+  MIN_CHECKED_ITEMS,
+  gradeApiQuality,
+} from "@/lib/scanner/api-quality/grade";
+import { API_QUALITY_ITEMS } from "@/lib/scanner/api-quality/items";
+import { API_QUALITY_DOCS_ANCHOR } from "@/components/scanner/api-quality";
+import {
+  ACTIVE_PROBE_OPTIONS,
+  activeProbeScanner,
+  resolveSelectedActiveProbes,
+} from "@/lib/scanner/active-probe-catalog";
 import enResult from "@/lib/i18n/messages/en/result.json";
 
 vi.mock("next/navigation", () => ({
@@ -108,6 +132,7 @@ describe("/docs/results renders the thresholds, it does not restate them", () =>
       "ai",
       "feedback",
       "target-type",
+      "api-quality",
       "example",
       "for-you",
       "next",
@@ -304,6 +329,108 @@ describe("the target type section", () => {
       /only moves findings into a list you can see, never deletes them/,
     );
     expect(flat).toMatch(/last scan that graded the whole site/);
+  });
+});
+
+describe("the API quality section", () => {
+  it("is the anchor the API grade links to, and is in the contents", () => {
+    expect(API_QUALITY_DOCS_ANCHOR).toBe("api-quality");
+    expect(code).toContain(`id="${API_QUALITY_DOCS_ANCHOR}"`);
+    expect(toc.map((item) => item.id)).toContain(API_QUALITY_DOCS_ANCHOR);
+    expect(read("app/docs/api/page.tsx")).toContain(
+      `/docs/results#${API_QUALITY_DOCS_ANCHOR}`,
+    );
+  });
+
+  it("has one row per item, named as the result names it, with its weight", () => {
+    const rows = apiQualityRows();
+    expect(rows.map((r) => r.id)).toEqual(API_QUALITY_ITEMS.map((i) => i.id));
+    for (const row of rows) {
+      const item = API_QUALITY_ITEMS.find((i) => i.id === row.id)!;
+      expect(row.name, row.id).toBe(item.title);
+      expect(row.weight, row.id).toBe(String(API_QUALITY_WEIGHTS[row.id]));
+    }
+  });
+
+  it("states the caps, the letters and the floor from the grader", () => {
+    expect(code).toContain("{CAPPED_GRADE}");
+    expect(code).toContain("{MIN_CHECKED_ITEMS}");
+    expect(code).toContain("{CAPPING_NAMES}");
+    expect(CAPPING_NAMES.split(/, | or /)).toEqual(
+      GRADE_CAPPING_ITEMS.map((id) => API_QUALITY_ITEM_DOCS[id].name),
+    );
+    for (const [grade, min] of API_GRADE_THRESHOLDS.filter(([, m]) => m > 0))
+      expect(LETTER_STARTS).toContain(`${grade} from ${min}`);
+    // The grader does what the page says: a capping fail holds an otherwise
+    // perfect report at the cap, and too few checked items give no grade.
+    const all = Object.keys(
+      API_QUALITY_WEIGHTS,
+    ) as (keyof typeof API_QUALITY_WEIGHTS)[];
+    const capped = gradeApiQuality(
+      all.map((id) => ({
+        id,
+        status: id === GRADE_CAPPING_ITEMS[0] ? "fail" : "pass",
+      })),
+    );
+    expect(capped.grade).toBe(CAPPED_GRADE);
+    expect(
+      gradeApiQuality(
+        all
+          .slice(0, MIN_CHECKED_ITEMS - 1)
+          .map((id) => ({ id, status: "pass" })),
+      ).grade,
+    ).toBeNull();
+  });
+
+  it("names the selector of every item that needs an active probe", () => {
+    const needs = API_QUALITY_ITEMS.filter((i) =>
+      /active probes/i.test(
+        JSON.stringify(
+          i.evaluate({
+            url: "https://api.example.test/",
+            targetType: "graphql",
+            main: null,
+            notFound: null,
+            openapi: { document: null, asked: [], matches: [], answers: [] },
+            methods: { selected: false },
+            graphqlDepth: { selected: false },
+            introspectionProbed: false,
+            findingIds: new Set(),
+          }),
+        ),
+      ),
+    ).map((i) => i.id);
+    expect(activeItems().map((i) => i.id)).toEqual(needs);
+    // The bare selector runs the original probes, and the page names the
+    // items it leaves out.
+    const bare = resolveSelectedActiveProbes(["active-probes"]);
+    expect(bare).toHaveLength(ACTIVE_PROBE_OPTIONS.length);
+    for (const item of activeItems()) {
+      const legacy = bare.some(
+        (id) => activeProbeScanner(id) === item.selector,
+      );
+      expect(laterProbeItems().includes(item.name), item.id).toBe(!legacy);
+    }
+  });
+
+  it("names every API type, and says the report never moves the security grade", async () => {
+    const mod = await import("@/app/docs/results/page");
+    const html = renderToStaticMarkup(createElement(mod.default)).replace(
+      /<[^>]+>/g,
+      "",
+    );
+    for (const type of API_TARGET_TYPES) {
+      const key = type
+        .split("-")
+        .map((p) => p[0].toUpperCase() + p.slice(1))
+        .join("");
+      expect(html, type).toContain(
+        (enResult as Record<string, string>)[`targetType${key}`],
+      );
+    }
+    expect(html).toContain(`caps the grade at ${CAPPED_GRADE}`);
+    expect(html).toContain(`Fewer than ${MIN_CHECKED_ITEMS} checked items`);
+    expect(html).toMatch(/The report never changes the security grade/);
   });
 });
 

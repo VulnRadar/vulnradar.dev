@@ -97,6 +97,7 @@ Route: /docs/results
 - **What Verify with AI changes** (`#ai`)
 - **What marking a false positive does** (`#feedback`)
 - **Target type** (`#target-type`)
+- **API quality** (`#api-quality`)
 - **A worked example** (`#example`)
 - **What this means for you** (`#for-you`)
 - **Next** (`#next`)
@@ -192,7 +193,7 @@ Route: /docs/results
 | Website | website | An HTML page that is none of the kinds below. | Every category | None |
 | Single-page app | spa | An HTML page whose body is an empty mount node, or a notice asking for JavaScript, filled in by script bundles. | Every category | None |
 | Static site | static-site | An HTML page from a host that only serves files (GitHub Pages, Netlify, Cloudflare Pages and the like), with no cookie and no form posting back. | Every category | None |
-| REST API | rest-api | An answer labelled as JSON whose body parses as JSON. | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
+| REST API | rest-api | An answer labelled as JSON whose body parses as JSON, or a 401 or 403 that names its scheme in WWW-Authenticate with a JSON body. | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
 | GraphQL endpoint | graphql | A /graphql address that answers with a GraphQL errors or data envelope. | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
 | OpenAPI-described API | openapi-api | An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby). | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
 | gRPC-web | grpc-web | An application/grpc-web content type, or a grpc-status header on an answer that is not a page. | Every category but Client-side, Supply chain and AI code | 133 browser-only checks |
@@ -200,6 +201,25 @@ Route: /docs/results
 | DNS only | dns-only | Nothing serves HTTP and the name has no MX record either. | Only SSL, TLS, DNS, Email and Reputation | None |
 | Redirect only | redirect-only | The address sends every visitor to another site. | Every category but Content, Code, Secrets, Client-side, Supply chain and AI code | None |
 | Not classified | unknown | None of the above: an empty answer, an error, a refusal or a file that is neither a page nor an API answer. | Every category | None |
+
+**Table: Each API quality item, what it reads, what passes, and its weight in the score**
+
+| Item | What it reads | What passes | Weight |
+|---|---|---|---|
+| Authentication | The scanned answer, asked for with no credential, and the OpenAPI document's security schemes. | A 401 or 403 that names its scheme in WWW-Authenticate. A list of records handed to an anonymous caller fails, or warns when the API's own document says it is public. | 3 |
+| HTTPS only | The scanned address, its Strict-Transport-Security header, and the transport check that asks for http://. | HTTPS with HSTS. Plain HTTP, or http:// answering without a redirect, fails. | 3 |
+| CORS policy | Access-Control-Allow-Origin on the answers, and the CORS findings by id. | No header, or a wildcard without credentials. Any origin allowed with credentials fails. | 2 |
+| Verbose errors | The scan's error-disclosure and stack-trace findings, by id. It never detects anything a second time. | None of them fired. | 2 |
+| Rate limit headers | The headers of every answer the scan holds. | RateLimit or RateLimit-Policy, X-RateLimit-*, or Retry-After on a 429. None is a warning, never a fail. | 2 |
+| Error format | The answer to a path that cannot exist. | application/problem+json, or JSON with an error field. HTML from a JSON API fails. | 2 |
+| Status codes | The scanned answer and the answer to a path that cannot exist. | Errors with an error status and an unknown path with 404. An error body sent with 200 fails. | 2 |
+| Content type | The scanned answer's headers and body. | JSON served as application/json or a +json type, with X-Content-Type-Options: nosniff. | 1 |
+| Versioning | The address, the OpenAPI document's servers, and version headers and media types. | A version in the path (/v1), a header or the media type. | 1 |
+| Pagination | Every list of records the scan holds. | A Link header with rel=next, or a next, cursor or page field. Not applicable when no answer is a list. | 1 |
+| OpenAPI document | The document the API links to, else the usual paths, and a few of its GET operations that need no input and no credential. | A document whose operations answer with the status and content type it declares. | 1 |
+| Allowed methods | One OPTIONS and one TRACE request to the scanned address. | An Allow header without TRACE or CONNECT. TRACE echoing the request back fails. | 1 |
+| GraphQL introspection | The scan's introspection findings, by id. | No schema back. A schema is a warning: some public APIs keep it on deliberately. | 1 |
+| GraphQL query depth limit | One query nested 12 levels deep, with made-up field names. | A refusal that names depth or cost. Data coming back fails. Not applicable when only persisted queries run. | 2 |
 
 ### Notes
 - Five levels, worst first. The level comes from the check's catalogue entry, so the same check reports the same severity on every site; what changes between sites is which checks fire. The fix-by column is a rule of thumb for planning, not something the scanner enforces.
@@ -228,6 +248,15 @@ Route: /docs/results
 - After a scan, Change type on the result grades the same findings again under the new type, with no new scan and no quota. Categories the first type skipped never ran, so nothing can be graded for them: the result names them and offers to scan again as the new type. The scanner's own answer stays on the result beside yours.
 - A scan whose type you chose, or whose check families you picked, stays your own view. The public host report, the browser extension's verdict and a badge that follows anyone's scans keep using the last scan that graded the whole site.
 - Not beyond what it already could. The type is read from the same answer every check reads, so a site that shows the scanner something other than what browsers get can already hide anything from any check. The type only moves findings into a list you can see, never deletes them, and you can change it.
+- A scan of an API gets a second grade beside the security grade: API quality, from A to . The security grade says how exposed the API is. This one says how well it is built: whether it asks for a credential, tells clients their limits, answers errors in one shape and matches its own description. It appears only when the target type is , detected at high confidence or chosen by you (see Target type ).
+- runs on an API: the categories left out read a page's HTML and scripts, which an API never serves, and the browser-only header checks are set aside. The API category runs in full, with the API exposure and API security packs. Then the quality pass reads the answers the scan already has and asks for a few more, all GET, through the same request budget and stops as every other probe: a path that cannot exist, the OpenAPI document (where the API's Link header points, else at most 4 usual paths such as /openapi.json), and at most 5 of the document's operations that need no input and no credential.
+- It never sends a body, a write method or a credential.
+- An API that wants a credential answers the scanner with 401 or 403. The page checks skip that answer, as they skip any refusal, but the quality pass reads it: it is exactly what the authentication item grades.
+- Each item passes, warns or fails, or is left out because it was not checked or does not apply. A pass earns the item's weight, a warning of it and a fail nothing. The score is what the checked items earned out of what they could have, from 0 to 100, and the letter follows from it: , and below that. An item left out costs nothing and earns nothing.
+- A fail on caps the grade at , however well the rest scored: an API anyone can read, or one that hands its stack traces out, is not well built. Fewer than checked items give no grade, and the result says Not enough to grade instead of a letter built on a handful of answers.
+- The report never changes the security grade. It is kept apart as apiQuality, and the grade, the verdict, the danger score, the badge, the benchmark, alerts and a CI gate all read the security findings only. Change the scan's type to anything but an API and the report is hidden, not deleted: change it back and it returns.
+- items send requests that go further than a GET, so they run only on a domain you have verified , and only when the scan names their probe:
+- The bare active-probes selector runs the original 9 probes, the one GraphQL introspection reads among them, but not the probes for : a schedule saved before those existed does not start sending them. Without the probe the item is Not checked and left out of the score. On the result, a Not checked row opens the scan form with its probe already named; through the API, add the selector to scanners.
 - A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps, and the scanner is sure of all five. The redirect is exploitable, so a single one is enough for , and a sure high exploitable finding holds the score at , grade . Fix the redirect and the same scan becomes , score , grade , because what is left is hardening only.
 - Now suppose the scanner is only fairly sure of the redirect, at . It then counts as a hardening gap in the verdict and at half weight in the score, and the scan reads , score , grade . The finding is still on the list, with its reasons.
 - Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
@@ -3015,6 +3044,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
 - , most serious first. A summary counts one of each.
+- A scan of an API also carries apiQuality beside its findings: the API quality report, with a grade of its own from A to F, a score out of 100, and one entry for each of its 14 items with a status, the evidence and the fix. It never changes siteGrade, dangerScore, the badge or a CI gate, and it is absent on any target that is not an API. How it is worked out is in API quality .
 - The API Playground loads the same document and sends real requests: pick an operation, paste a key, and read the live answer. Your key stays in the browser and is never stored.
 - Every error is the same object: { error, code, requestId, details? }. Branch on code, never on the sentence, and treat a code you do not know as the generic one for its status. The full list is on API Errors , and the numbers behind each limit are on Rate Limits .
 - Everything the web app calls for itself, such as sign-in, API keys, domains, webhooks, teams, billing and settings, lives under . Those routes carry no contract: they can change shape or disappear in any release without notice, and nothing on this page covers them. Do the same things in the app. If you need one as a public operation, ask on the issue tracker. A link to one of these routes still lands on its line below, and the list goes when the internal aliases do.
