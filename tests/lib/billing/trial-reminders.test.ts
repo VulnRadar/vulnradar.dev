@@ -109,7 +109,7 @@ beforeEach(() => {
     {
       id: "41",
       user_id: 7,
-      plan: "pro_supporter",
+      plan: "pro",
       stripe_subscription_id: "sub_trial",
       email: "member@example.com",
     },
@@ -127,7 +127,7 @@ beforeEach(() => {
       data: [
         {
           price: {
-            metadata: { planId: "pro_supporter" },
+            metadata: { planId: "pro" },
             recurring: { interval: "month" },
           },
         },
@@ -165,7 +165,7 @@ describe("runTrialReminderPass", () => {
     expect(mockAudit.mock.calls[0][0]).toMatchObject({
       event: "billing.trial_reminded",
       targetUserId: 7,
-      metadata: { claimId: 41, plan: "pro_supporter" },
+      metadata: { claimId: 41, plan: "pro" },
     });
     expect([...ledger]).toEqual(["7|trial_ending|sub_trial"]);
   });

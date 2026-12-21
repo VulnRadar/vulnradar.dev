@@ -5,12 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  PLANS,
-  PRODUCTS,
-  getPlanFromProductId,
-  shortPlanName,
-} from "@/lib/billing/catalog";
+import { PLANS, PRODUCTS, getPlanFromProductId } from "@/lib/billing/catalog";
 import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 import { ACTIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-status";
 import { isStaffRole } from "@/lib/auth/permissions-client";
@@ -44,6 +39,7 @@ export default function CheckoutPage({
 }) {
   const { productId } = use(params);
   const t = useTranslations("billing");
+  const tp = useTranslations("pricing");
   const fmt = useFormatters();
   const price = (cents: number) => formatUsd(cents, fmt);
   const router = useRouter();
@@ -64,23 +60,22 @@ export default function CheckoutPage({
   const product = PRODUCTS.find((p) => p.id === productId);
   const planId = product ? getPlanFromProductId(product.id) : null;
   const plan = planId ? PLANS.find((p) => p.id === planId) : null;
-  // The scan-a-day figure quoted on this page is the number the buyer is about
-  // to pay for, so it is read from the settings the API enforces rather than
-  // from the catalog copy compiled into the bundle (AUDIT-011#drift-10).
+  // The monitored-site count quoted on this page is the number the buyer is
+  // about to pay for, so it is read from the settings the API enforces rather
+  // than from the catalog copy compiled into the bundle (AUDIT-011#drift-10).
   const planLimits = usePlanLimits();
-  const dailyScans = planId
-    ? planLimits[planId].dailyScans
-    : (plan?.limits.dailyScans ?? 0);
+  const monitoredSites = planId
+    ? planLimits[planId].scheduledScans
+    : (plan?.limits.scheduledScans ?? 0);
 
-  // billing: PLANS is already ordered lowest-to-highest tier (free, core,
-  // pro, elite) -- see components/pricing/pricing-cards.tsx's identical
+  // billing: PLANS is already ordered lowest-to-highest tier (free, pro,
+  // team, business) -- see components/pricing/pricing-cards.tsx's identical
   // comment. Staff (lib/billing/staff-plan.ts) already hold a real,
-  // granted pro_supporter floor and cannot self-downgrade below it by
-  // checking out for a cheaper plan, but CAN pay for Elite on top of it.
-  const proSupporterRank = PLANS.findIndex((p) => p.id === "pro_supporter");
+  // granted Pro floor and cannot self-downgrade below it by checking out
+  // for a cheaper plan, but CAN pay for Team or Business on top of it.
+  const proRank = PLANS.findIndex((p) => p.id === "pro");
   const isBelowStaffFloor =
-    planId != null &&
-    PLANS.findIndex((p) => p.id === planId) < proSupporterRank;
+    planId != null && PLANS.findIndex((p) => p.id === planId) < proRank;
 
   const monthlyPrice = product ? product.priceInCents / 100 : 0;
   const isYearly = product?.interval === "year";
@@ -167,8 +162,8 @@ export default function CheckoutPage({
       <CheckoutMessage
         title={t("checkout.nothingToPay")}
         description={t("checkout.staffFloor", {
-          pro: planNameOf("pro_supporter"),
-          elite: planNameOf("elite_supporter"),
+          pro: planNameOf("pro"),
+          team: planNameOf("team"),
         })}
         action={
           <Button size="lg" className="h-11 px-6 gap-2" asChild>
@@ -265,7 +260,7 @@ export default function CheckoutPage({
                 : t("checkout.headingNew")}
           </h1>
           <p className="text-muted-foreground">
-            {t("checkout.lead", { product: product.name, count: dailyScans })}
+            {t("checkout.lead", { product: product.name })}
           </p>
         </div>
 
@@ -278,8 +273,8 @@ export default function CheckoutPage({
               className="relative overflow-hidden rounded-xl border border-border bg-card p-5"
             >
               {/* Not dead code and not a token bypass to remove: badge.color
-                    is real catalog data (lib/billing/catalog.ts gives core,
-                    pro and elite their own value) and it is the SAME per-plan
+                    is real catalog data (lib/billing/catalog.ts gives pro,
+                    team and business their own value) and it is the SAME per-plan
                     accent the profile, admin and shared-report pages paint, so
                     a plan reads as one colour everywhere. Only the free plan
                     has no badge, and the free plan is never checked out, which
@@ -300,7 +295,7 @@ export default function CheckoutPage({
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-semibold text-lg">{product.name}</p>
                   <p className="text-sm font-medium tabular-nums text-muted-foreground">
-                    {t("checkout.scansPerDay", { count: dailyScans })}
+                    {tp("monitoredSitesUnit", { count: monitoredSites })}
                   </p>
                 </div>
                 <p className="text-sm text-muted-foreground mt-0.5">
@@ -368,7 +363,7 @@ export default function CheckoutPage({
                 {trialMode ? (
                   <TrialSummary
                     days={trialDays}
-                    planName={shortPlanName(planNameOf(planId!))}
+                    planName={planNameOf(planId!)}
                     interval={product.interval}
                     firstChargeCents={firstChargeCents}
                     className="text-xs text-muted-foreground mt-3"

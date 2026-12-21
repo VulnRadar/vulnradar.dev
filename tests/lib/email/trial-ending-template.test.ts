@@ -24,7 +24,7 @@ beforeEach(async () => {
 });
 
 const input = {
-  planName: "Pro Supporter",
+  planName: "Team",
   days: 7,
   trialEnd: new Date("2026-09-08T00:00:00Z"),
   amountCents: 1000,
@@ -38,12 +38,10 @@ describe("trialEndingEmail", () => {
   it("says when, which card and how much, for the first month", async () => {
     const mail = await e.trialEndingEmail("en", input);
     const lead =
-      "Your 7-day trial of Pro Supporter ends on Sep 8, 2026. On that day your card ending 4242 is charged $10.00 for the first month, unless you cancel before then.";
+      "Your 7-day trial of Team ends on Sep 8, 2026. On that day your card ending 4242 is charged $10.00 for the first month, unless you cancel before then.";
     expect(mail.text).toContain(lead);
     expect(mail.html).toContain(lead);
-    expect(mail.subject).toBe(
-      "Your VulnRadar Pro Supporter trial ends on Sep 8, 2026",
-    );
+    expect(mail.subject).toBe("Your VulnRadar Team trial ends on Sep 8, 2026");
     expect(mail.preheader).toBe(
       "$10.00 is charged on Sep 8, 2026 unless you cancel before then.",
     );

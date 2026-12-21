@@ -1330,14 +1330,14 @@ export const CONFIG_AI_USAGE_WINDOW_HOURS = 5;
 // apply independently of this token cap). These are starting defaults
 // sized so no existing free-tier user regresses to zero, not a final
 // product decision -- tune via the admin Settings UI like every other
-// Billing group value here. Like githubReviewTokensPerWindow, elite
+// Billing group value here. Like githubReviewTokensPerWindow, Business
 // still gets a real finite number rather than -1 (unlimited): VulnRadar's
 // AI usage runs through subsidized/free-tier provider capacity here too,
 // so the same "no tier is ever an unbounded budget" reasoning applies.
 export const CONFIG_BILLING_FREE_AI_TOKENS_PER_WINDOW = 80_000;
-export const CONFIG_BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW = 400_000;
-export const CONFIG_BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW = 2_000_000;
-export const CONFIG_BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW = 8_000_000;
+export const CONFIG_BILLING_PRO_AI_TOKENS_PER_WINDOW = 2_000_000;
+export const CONFIG_BILLING_TEAM_AI_TOKENS_PER_WINDOW = 8_000_000;
+export const CONFIG_BILLING_BUSINESS_AI_TOKENS_PER_WINDOW = 16_000_000;
 
 // GitHub repo AI code review (lib/ai/review-source.ts). Separate from the
 // AI_VERIFY_* settings above: verify sends one small finding + a live HTTP
@@ -1729,21 +1729,29 @@ export const CONFIG_SCHEDULED_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24h
 // all users unlimited access (or the unlimited_mode_limit if set)
 export const CONFIG_BILLING_ENABLED = true;
 
-export const CONFIG_BILLING_FREE_LIMIT = 25;
-export const CONFIG_BILLING_CORE_SUPPORTER_LIMIT = 100;
-export const CONFIG_BILLING_PRO_SUPPORTER_LIMIT = 150;
-export const CONFIG_BILLING_ELITE_SUPPORTER_LIMIT = 500;
+export const CONFIG_BILLING_FREE_LIMIT = 20;
+export const CONFIG_BILLING_PRO_LIMIT = 200;
+export const CONFIG_BILLING_TEAM_LIMIT = 750;
+export const CONFIG_BILLING_BUSINESS_LIMIT = 2_000;
 
-// -1 means keep forever on every plan: a scan result's JSON payload is small
-// enough that automatic age-based deletion isn't worth the data loss. Still
-// admin-configurable per plan (lib/config/registry.ts) if a self-hoster
-// wants to reintroduce a retention window.
-export const CONFIG_BILLING_FREE_RETENTION = -1;
-export const CONFIG_BILLING_CORE_SUPPORTER_RETENTION = -1;
-export const CONFIG_BILLING_PRO_SUPPORTER_RETENTION = -1;
-export const CONFIG_BILLING_ELITE_SUPPORTER_RETENTION = -1;
+// Days of scan history each plan keeps: 6 months, 2 years, 3 years, 7 years
+// (owner pricing spec, 2026-12-20). Nothing is deleted before
+// BILLING_PLAN_CHANGES_EFFECTIVE_DATE below, and nothing is deleted at all
+// while billing is disabled, so a self-hosted install keeps everything.
+export const CONFIG_BILLING_FREE_RETENTION = 183;
+export const CONFIG_BILLING_PRO_RETENTION = 730;
+export const CONFIG_BILLING_TEAM_RETENTION = 1_095;
+export const CONFIG_BILLING_BUSINESS_RETENTION = 2_555;
 
 export const CONFIG_BILLING_UNLIMITED_MODE_LIMIT = -1;
+
+// The day the 4.0 plan changes start to bite (YYYY-MM-DD, UTC). Before it,
+// every account keeps what its plan included under the old plans: the higher
+// of the old and new limits, the old schedule frequencies, every feature that
+// used to be on every plan, and no history deletion. Owner-editable in
+// Admin > Settings > Billing. Set it to the 4.0.0 release date plus 60 days
+// when the release is cut: the spec promises 60 days of notice.
+export const CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE = "2027-03-02";
 
 // How long the 6-digit billing verification code (POST
 // /api/v3/billing/verify/send) stays valid before it must be re-sent. Keep
@@ -1781,48 +1789,60 @@ export const CONFIG_TRIALS_ENABLED = false;
 export const CONFIG_TRIAL_DAYS = 7;
 export const CONFIG_TRIAL_REMINDER_HOURS = 48;
 
-// Per-resource plan limits. -1 means unlimited, 0 means the plan does not
-// include the resource at all. Mirrors lib/billing/catalog.ts's PLANS at
+// Per-resource plan limits. 0 means the plan does not include the resource
+// at all. No plan ships an unlimited (-1) value. Mirrors lib/billing/catalog.ts's PLANS at
 // the moment these were split out into the registry; catalog.ts keeps its
 // own copy for Stripe product descriptions and marketing copy, this copy
 // is what lib/billing/plan-limits.ts actually enforces against.
 
 export const CONFIG_BILLING_FREE_API_KEYS = 1;
-export const CONFIG_BILLING_CORE_SUPPORTER_API_KEYS = 3;
-export const CONFIG_BILLING_PRO_SUPPORTER_API_KEYS = 10;
-export const CONFIG_BILLING_ELITE_SUPPORTER_API_KEYS = -1;
+export const CONFIG_BILLING_PRO_API_KEYS = 10;
+export const CONFIG_BILLING_TEAM_API_KEYS = 25;
+export const CONFIG_BILLING_BUSINESS_API_KEYS = 100;
 
-export const CONFIG_BILLING_FREE_API_REQUESTS_PER_DAY = 25;
-export const CONFIG_BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY = 100;
-export const CONFIG_BILLING_PRO_SUPPORTER_API_REQUESTS_PER_DAY = 5000;
-export const CONFIG_BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY = 20_000;
+export const CONFIG_BILLING_FREE_API_REQUESTS_PER_DAY = 100;
+export const CONFIG_BILLING_PRO_API_REQUESTS_PER_DAY = 5_000;
+export const CONFIG_BILLING_TEAM_API_REQUESTS_PER_DAY = 20_000;
+export const CONFIG_BILLING_BUSINESS_API_REQUESTS_PER_DAY = 50_000;
 
 export const CONFIG_BILLING_FREE_TEAMS = 0;
-export const CONFIG_BILLING_CORE_SUPPORTER_TEAMS = 0;
-export const CONFIG_BILLING_PRO_SUPPORTER_TEAMS = 1;
-export const CONFIG_BILLING_ELITE_SUPPORTER_TEAMS = 3;
+export const CONFIG_BILLING_PRO_TEAMS = 0;
+export const CONFIG_BILLING_TEAM_TEAMS = 3;
+export const CONFIG_BILLING_BUSINESS_TEAMS = 10;
 
-export const CONFIG_BILLING_FREE_TEAM_MEMBERS = 0;
-export const CONFIG_BILLING_CORE_SUPPORTER_TEAM_MEMBERS = 0;
-export const CONFIG_BILLING_PRO_SUPPORTER_TEAM_MEMBERS = 3;
-export const CONFIG_BILLING_ELITE_SUPPORTER_TEAM_MEMBERS = 10;
+export const CONFIG_BILLING_FREE_TEAM_MEMBERS = 1;
+export const CONFIG_BILLING_PRO_TEAM_MEMBERS = 1;
+export const CONFIG_BILLING_TEAM_TEAM_MEMBERS = 10;
+export const CONFIG_BILLING_BUSINESS_TEAM_MEMBERS = 50;
 
 export const CONFIG_BILLING_FREE_WEBHOOKS = 1;
-export const CONFIG_BILLING_CORE_SUPPORTER_WEBHOOKS = 1;
-export const CONFIG_BILLING_PRO_SUPPORTER_WEBHOOKS = 5;
-export const CONFIG_BILLING_ELITE_SUPPORTER_WEBHOOKS = -1;
+export const CONFIG_BILLING_PRO_WEBHOOKS = 5;
+export const CONFIG_BILLING_TEAM_WEBHOOKS = 25;
+export const CONFIG_BILLING_BUSINESS_WEBHOOKS = 100;
 
-// 3 / 5 / 10 / unlimited -- free gets a real, if modest, allowance instead
-// of the feature being paid-only.
-export const CONFIG_BILLING_FREE_SCHEDULED_SCANS = 3;
-export const CONFIG_BILLING_CORE_SUPPORTER_SCHEDULED_SCANS = 5;
-export const CONFIG_BILLING_PRO_SUPPORTER_SCHEDULED_SCANS = 10;
-export const CONFIG_BILLING_ELITE_SUPPORTER_SCHEDULED_SCANS = -1;
+// Monitored sites: scheduled scans a plan may keep active, and the fastest
+// cadence each may run at (weekly / daily / every 6 hours / hourly, as the
+// shortest interval in hours).
+export const CONFIG_BILLING_FREE_SCHEDULED_SCANS = 2;
+export const CONFIG_BILLING_PRO_SCHEDULED_SCANS = 10;
+export const CONFIG_BILLING_TEAM_SCHEDULED_SCANS = 30;
+export const CONFIG_BILLING_BUSINESS_SCHEDULED_SCANS = 100;
+
+export const CONFIG_BILLING_FREE_SCHEDULE_MIN_INTERVAL_HOURS = 168;
+export const CONFIG_BILLING_PRO_SCHEDULE_MIN_INTERVAL_HOURS = 24;
+export const CONFIG_BILLING_TEAM_SCHEDULE_MIN_INTERVAL_HOURS = 6;
+export const CONFIG_BILLING_BUSINESS_SCHEDULE_MIN_INTERVAL_HOURS = 1;
+
+// Domains a plan may have added for ownership verification at once.
+export const CONFIG_BILLING_FREE_VERIFIED_DOMAINS = 3;
+export const CONFIG_BILLING_PRO_VERIFIED_DOMAINS = 10;
+export const CONFIG_BILLING_TEAM_VERIFIED_DOMAINS = 50;
+export const CONFIG_BILLING_BUSINESS_VERIFIED_DOMAINS = 200;
 
 export const CONFIG_BILLING_FREE_BULK_SCAN_URLS = 5;
-export const CONFIG_BILLING_CORE_SUPPORTER_BULK_SCAN_URLS = 10;
-export const CONFIG_BILLING_PRO_SUPPORTER_BULK_SCAN_URLS = 25;
-export const CONFIG_BILLING_ELITE_SUPPORTER_BULK_SCAN_URLS = 100;
+export const CONFIG_BILLING_PRO_BULK_SCAN_URLS = 25;
+export const CONFIG_BILLING_TEAM_BULK_SCAN_URLS = 100;
+export const CONFIG_BILLING_BUSINESS_BULK_SCAN_URLS = 250;
 
 // Pages one crawl may actually SELECT to scan, per plan. Distinct from the
 // deployment-wide discovery cap (CRAWL_DISCOVER_MAX_PAGES): the picker can
@@ -1833,9 +1853,9 @@ export const CONFIG_BILLING_ELITE_SUPPORTER_BULK_SCAN_URLS = 100;
 // than as a plan difference. -1 (unlimited) is not meaningful here: a crawl of
 // unbounded width is a denial-of-service against our own scan pipeline.
 export const CONFIG_BILLING_FREE_CRAWL_PAGES = 25;
-export const CONFIG_BILLING_CORE_SUPPORTER_CRAWL_PAGES = 50;
-export const CONFIG_BILLING_PRO_SUPPORTER_CRAWL_PAGES = 100;
-export const CONFIG_BILLING_ELITE_SUPPORTER_CRAWL_PAGES = 250;
+export const CONFIG_BILLING_PRO_CRAWL_PAGES = 100;
+export const CONFIG_BILLING_TEAM_CRAWL_PAGES = 250;
+export const CONFIG_BILLING_BUSINESS_CRAWL_PAGES = 500;
 
 // GitHub repo review: AI TOKENS allowed per fixed AI_USAGE_WINDOW_HOURS
 // window (the same window CONFIG_BILLING_*_AI_TOKENS_PER_WINDOW below
@@ -1847,7 +1867,7 @@ export const CONFIG_BILLING_ELITE_SUPPORTER_CRAWL_PAGES = 250;
 // token cap does. VulnRadar's own AI usage runs through a subsidized/
 // free-tier provider capacity, not an unlimited budget, so unlike
 // dailyScans or apiRequestsPerDay this field is NEVER -1 (unlimited) at
-// any tier, even elite: every plan gets a real finite number. Bringing
+// any tier, even Business: every plan gets a real finite number. Bringing
 // your own AI provider key bypasses this cap entirely (see
 // lib/billing/github-review-usage.ts) since those calls cost VulnRadar
 // nothing. These are starting defaults for the repo owner to tune via the
@@ -1856,9 +1876,9 @@ export const CONFIG_BILLING_ELITE_SUPPORTER_CRAWL_PAGES = 250;
 // AMOUNTS are unchanged from that era, only the reset cadence and these
 // constant/setting names changed.
 export const CONFIG_BILLING_FREE_GITHUB_REVIEW_TOKENS_PER_WINDOW = 0;
-export const CONFIG_BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW = 200_000;
-export const CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW = 1_000_000;
-export const CONFIG_BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW = 5_000_000;
+export const CONFIG_BILLING_PRO_GITHUB_REVIEW_TOKENS_PER_WINDOW = 1_000_000;
+export const CONFIG_BILLING_TEAM_GITHUB_REVIEW_TOKENS_PER_WINDOW = 5_000_000;
+export const CONFIG_BILLING_BUSINESS_GITHUB_REVIEW_TOKENS_PER_WINDOW = 10_000_000;
 
 // Browserbase live-browser session minutes allowed per calendar month (see
 // lib/billing/browserbase-usage.ts). Browserbase is a real paid third-party
@@ -1879,10 +1899,10 @@ export const CONFIG_BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW = 5_
 // is the real-time backstop against simultaneous cost; this number is
 // about not letting a handful of accounts monopolize a month's worth of
 // capacity, not the primary safety mechanism.
-export const CONFIG_BILLING_FREE_BROWSERBASE_MINUTES_PER_MONTH = 30;
-export const CONFIG_BILLING_CORE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 60;
-export const CONFIG_BILLING_PRO_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 150;
-export const CONFIG_BILLING_ELITE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 400;
+export const CONFIG_BILLING_FREE_BROWSERBASE_MINUTES_PER_MONTH = 10;
+export const CONFIG_BILLING_PRO_BROWSERBASE_MINUTES_PER_MONTH = 60;
+export const CONFIG_BILLING_TEAM_BROWSERBASE_MINUTES_PER_MONTH = 300;
+export const CONFIG_BILLING_BUSINESS_BROWSERBASE_MINUTES_PER_MONTH = 1_000;
 
 // Max scans a user may have in status 'pending'/'running' at once (see
 // lib/rate-limiting/concurrent-scans.ts; a bulk batch's rows still waiting
@@ -1890,9 +1910,9 @@ export const CONFIG_BILLING_ELITE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 400;
 // Node process with no job queue, so this is a real shared-capacity limit,
 // not just a monetization tier -- keep these modest even at the top plan.
 export const CONFIG_BILLING_FREE_CONCURRENT_SCANS = 1;
-export const CONFIG_BILLING_CORE_SUPPORTER_CONCURRENT_SCANS = 2;
-export const CONFIG_BILLING_PRO_SUPPORTER_CONCURRENT_SCANS = 3;
-export const CONFIG_BILLING_ELITE_SUPPORTER_CONCURRENT_SCANS = 5;
+export const CONFIG_BILLING_PRO_CONCURRENT_SCANS = 3;
+export const CONFIG_BILLING_TEAM_CONCURRENT_SCANS = 5;
+export const CONFIG_BILLING_BUSINESS_CONCURRENT_SCANS = 10;
 
 // DATABASE CLEANUP RETENTION - UPDATE IF NEEDED
 //

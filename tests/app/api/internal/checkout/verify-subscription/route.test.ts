@@ -58,7 +58,7 @@ describe("GET /api/v3/checkout/verify-subscription", () => {
 
   it("skips Stripe verification entirely when no session_id is given", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", stripe_subscription_id: "sub_1" }],
+      rows: [{ plan: "pro", stripe_subscription_id: "sub_1" }],
     });
 
     const res = await GET(req());
@@ -67,7 +67,7 @@ describe("GET /api/v3/checkout/verify-subscription", () => {
     expect(json).toEqual({
       success: true,
       data: {
-        plan: "pro_supporter",
+        plan: "pro",
         subscriptionActive: true,
         sessionVerified: false,
       },
@@ -99,7 +99,7 @@ describe("GET /api/v3/checkout/verify-subscription", () => {
 
   it("returns sessionVerified: false without throwing when Stripe is not configured", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", stripe_subscription_id: "sub_1" }],
+      rows: [{ plan: "pro", stripe_subscription_id: "sub_1" }],
     });
     mockGetStripe.mockReturnValue(null);
 
@@ -111,7 +111,7 @@ describe("GET /api/v3/checkout/verify-subscription", () => {
 
   it("verifies the checkout session when its subscription matches the user's", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", stripe_subscription_id: "sub_1" }],
+      rows: [{ plan: "pro", stripe_subscription_id: "sub_1" }],
     });
     const mockRetrieve = vi.fn(async () => ({ subscription: "sub_1" }));
     mockGetStripe.mockReturnValue({
@@ -126,7 +126,7 @@ describe("GET /api/v3/checkout/verify-subscription", () => {
 
   it("does not verify when the checkout session's subscription does not match", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", stripe_subscription_id: "sub_1" }],
+      rows: [{ plan: "pro", stripe_subscription_id: "sub_1" }],
     });
     mockGetStripe.mockReturnValue({
       checkout: {
@@ -143,7 +143,7 @@ describe("GET /api/v3/checkout/verify-subscription", () => {
 
   it("swallows a Stripe retrieval failure and still returns 200 with sessionVerified: false", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", stripe_subscription_id: "sub_1" }],
+      rows: [{ plan: "pro", stripe_subscription_id: "sub_1" }],
     });
     mockGetStripe.mockReturnValue({
       checkout: {

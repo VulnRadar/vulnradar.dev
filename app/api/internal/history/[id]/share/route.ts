@@ -55,7 +55,6 @@ export async function POST(
       { status: 400 },
     );
   }
-
   // Optional per-share override for the Public Scans directory listing,
   // resolved below (only for a genuinely new share) via
   // resolveSharePubliclyListed. Absent means not listed.

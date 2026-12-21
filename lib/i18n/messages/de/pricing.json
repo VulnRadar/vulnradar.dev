@@ -5,16 +5,14 @@
   "goToScanner": "Zum Scanner",
   "createAccount": "Konto erstellen",
   "offPricedTitle": "Wie {app} berechnet wird",
-  "offPricedBody": "Zur Orientierung: Der gehostete {app}-Dienst wird nach Scan-Volumen abgerechnet, nicht pro Ziel. Die Preise für die Schwachstellenanalyse bleiben einfach: ein kostenloser Tarif, dann Bezahltarife, die {buys} kaufen. Auf jedem Tarif läuft dieselbe Erkennungs-Engine.",
-  "buysCapacity": "mehr Scans pro Tag, mehr gleichzeitig laufende Scans und höhere API- und Team-Limits",
-  "buysCapacityHistory": "mehr Scans pro Tag und einen längeren Scan-Verlauf",
+  "offPricedBody": "Zur Orientierung: Der gehostete {app}-Dienst wird danach abgerechnet, wie viele Websites er überwacht und wie oft, nicht pro Scan. Die Preise für die Schwachstellenanalyse bleiben einfach: ein kostenloser Tarif, dann Bezahltarife, die {buys} kaufen. Auf jedem Tarif läuft dieselbe Erkennungs-Engine.",
+  "buysCapacity": "mehr überwachte Websites, häufiger geprüft, und höhere API- und Team-Limits",
+  "buysCapacityHistory": "mehr überwachte Websites, häufiger geprüft, Chat-Benachrichtigungen und einen längeren Scan-Verlauf",
   "perMonth": "{price}/Monat",
   "unitMonth": "/Monat",
   "unitYear": "/Jahr",
   "free": "Kostenlos",
-  "offPlanLine": "{price}, {scans}",
-  "scansPerDayUnit": "{count, plural, one {# Scan/Tag} other {# Scans/Tag}}",
-  "scansPerDayUnlimited": "unbegrenzte Scans pro Tag",
+  "offPlanLine": "{price}, {sites}",
   "offFaqTitle": "Fragen zu den Preisen",
   "offFaq": {
     "free": {
@@ -23,7 +21,7 @@
     },
     "cost": {
       "q": "Was kostet die gehostete Schwachstellenanalyse von {app}?",
-      "a": "Der gehostete Dienst wird nach Scan-Volumen abgerechnet, nicht pro Ziel: ein kostenloser Tarif, dann Bezahltarife, die nur {buys} kaufen. Die Erkennungs-Engine ist in jedem Tarif identisch."
+      "a": "Der gehostete Dienst wird nach überwachten Websites abgerechnet, nicht pro Scan oder pro Ziel: ein kostenloser Tarif, dann Bezahltarife, die nur {buys} kaufen. Die Erkennungs-Engine ist in jedem Tarif identisch."
     },
     "more": {
       "q": "Erkennen Bezahltarife mehr Schwachstellen?",
@@ -31,21 +29,16 @@
     }
   },
   "positioning": {
-    "free": "Genug, um alles im Blick zu behalten, was du ausrollst.",
-    "core_supporter": "Für mehr als eine Website. Davon wird auch das Hosting bezahlt.",
-    "pro_supporter": "Genug, um eine Pipeline abzusichern, mit einem Team, das die Ergebnisse liest.",
-    "elite_supporter": "Für eine Agentur oder das Portfolio, das schon länger keiner mehr gezählt hat."
+    "free": "Alle Prüfungen, und genug Überwachung, um im Blick zu behalten, was du ausrollst.",
+    "pro": "Für die Websites, auf die es ankommt: nach Zeitplan geprüft, mit Benachrichtigungen in Slack, Discord oder Teams.",
+    "team": "Für ein Team, das sich dieselben Websites teilt, mit Rollen.",
+    "business": "Für eine Agentur oder das Portfolio, das schon länger keiner mehr gezählt hat: die meisten Websites, am häufigsten geprüft."
   },
   "universalEngine": "Jeder Tarif nutzt dieselbe Engine: alle {checks} Prüfungen, jede Kategorie, dieselben Schweregrade und dieselben Fund-IDs.",
-  "universalFeatures": "KI-Chat und KI-Zusammenfassungen von Scans, die REST-API und Bearer-Tokens, Export als PDF, JSON, SARIF und Markdown, der Vergleich zweier Läufe einer URL und unbegrenzt viele verifizierte Domains sind auch im kostenlosen Tarif enthalten.",
+  "universalFeatures": "KI-Chat und KI-Zusammenfassungen von Scans, die REST-API und Bearer-Tokens, Export als PDF, JSON, SARIF, CSV, Markdown und mit Compliance-Zuordnung, Freigabelinks mit selbst gewähltem Ablaufdatum, der Vergleich zweier Läufe einer URL, die CLI, die GitHub Action, ein einfaches Abzeichen und E-Mail-Benachrichtigungen sind auch im kostenlosen Tarif enthalten, und deine eigenen Daten kannst du in jedem Tarif löschen.",
   "universalHistory": "Der Scan-Verlauf bleibt in allen vier Tarifen für immer erhalten, und das Ganze lässt sich unter GPL-3.0 ohne jedes Tariflimit selbst betreiben.",
   "universalSelfHost": "Das Ganze lässt sich unter GPL-3.0 ohne jedes Tariflimit selbst betreiben.",
-  "universalClose": "Zahlen erhöht die Kontingente, es schaltet keine Funde frei.",
-  "specScans": "Scans pro Tag",
-  "specRunning": "Gleichzeitig laufend",
-  "specApi": "API-Anfragen pro Tag",
-  "specTeam": "Teammitglieder",
-  "specBadge": "Profilabzeichen",
+  "universalClose": "Zahlen erhöht die Limits und bringt Benachrichtigungen und Team-Funktionen, es schaltet keine Funde frei.",
   "unlimited": "Unbegrenzt",
   "none": "Keine",
   "plansHeading": "Tarife",
@@ -66,7 +59,7 @@
   "usdNote": "Die Preise sind in USD. Kündige jederzeit: Der Zugang läuft bis zum Ende des bereits bezahlten Zeitraums.",
   "lineByLineLink": "Jedes Limit, Zeile für Zeile",
   "heroTitle": "Kostenlos, bis der kostenlose Tarif aufgebraucht ist.",
-  "heroBody": "Jeder Tarif nutzt dieselbe Erkennungs-Engine mit denselben Prüfungen. Zahle nur, wenn du {buys} willst. Hinter einem Tarif wird nichts zurückgehalten.",
+  "heroBody": "Jeder Tarif nutzt dieselbe Erkennungs-Engine mit denselben Prüfungen. Zahle nur, wenn du {buys} willst. Keine Prüfung wird hinter einem Tarif zurückgehalten.",
   "billingPeriod": "Abrechnungszeitraum",
   "monthly": "Monatlich",
   "yearly": "Jährlich",
@@ -83,7 +76,6 @@
   "cellNotIncluded": "{label}: nicht enthalten",
   "aiWindow": "{count, number} / {hours} Std.",
   "freeReview": "1 kostenlose Prüfung / {hours} Std.",
-  "days": "{count, plural, one {# Tag} other {# Tage}}",
   "secScanning": "Scannen",
   "secAi": "KI",
   "secBrowser": "Live-Browser",
@@ -93,7 +85,6 @@
   "rowRunning": "Gleichzeitig laufende Scans",
   "rowBulk": "URLs pro Sammelanfrage",
   "rowCrawl": "Seiten pro Crawl",
-  "rowScheduled": "Geplante Scans",
   "rowHistory": "Aufbewahrter Scan-Verlauf",
   "rowAiVerify": "KI-Prüfung von Funden",
   "rowGithubReview": "KI-Code-Review für GitHub",
@@ -103,7 +94,7 @@
   "rowApiKeys": "API-Schlüssel",
   "rowWebhooks": "Webhook-Endpunkte",
   "rowTeams": "Teams, die du erstellen kannst",
-  "rowTeamMembers": "Teammitglieder pro Team",
+  "rowTeamMembers": "Personen pro eigenem Team",
   "faqTitle": "Bevor du eine Karte eingibst",
   "faqCount": "Es sind {count}. Tippe auf eine, um sie zu öffnen.",
   "faq": {
@@ -113,17 +104,17 @@
     },
     "trial": {
       "q": "Gibt es eine Testphase für die Bezahltarife?",
-      "a": "Nein, denn der kostenlose Tarif ist die Testphase. {scans} Scans pro Tag mit unbegrenztem Verlauf, ohne Karte, so lange du willst. Upgrade, wenn du an die Grenze stößt.",
-      "aDays": "Nein, denn der kostenlose Tarif ist die Testphase. {scans} Scans pro Tag mit {days} Tagen Verlauf, ohne Karte, so lange du willst. Upgrade, wenn du an die Grenze stößt.",
-      "aOn": "Ja: {trialDays} Tage kostenlos auf jedem Bezahltarif, einmal pro Person. Zum Start ist eine Karte nötig, und wenn du vor dem Ende kündigst, wird nichts abgebucht. Der kostenlose Tarif bleibt außerdem kostenlos, mit {scans} Scans pro Tag und ohne Karte."
+      "a": "Nein, denn der kostenlose Tarif ist die Testphase. Alle Prüfungen, ohne Karte, so lange du willst. Upgrade, wenn du mehr Websites überwachen willst.",
+      "aDays": "Nein, denn der kostenlose Tarif ist die Testphase. Alle Prüfungen, wöchentliche Überwachung und {retention} Scan-Verlauf, ohne Karte, so lange du willst. Upgrade, wenn du an die Grenze stößt.",
+      "aOn": "Ja: {trialDays} Tage kostenlos auf jedem Bezahltarif, einmal pro Person. Zum Start ist eine Karte nötig, und wenn du vor dem Ende kündigst, wird nichts abgebucht. Der kostenlose Tarif bleibt außerdem kostenlos, mit allen Prüfungen und ohne Karte."
     },
     "switching": {
       "q": "Was passiert, wenn ich mitten im Monat den Tarif wechsle?",
-      "a": "Die Änderung gilt sofort, und Stripe rechnet die Differenz anteilig ab. Ein Upgrade erhöht dein Tageslimit auf der Stelle, nicht erst bei der nächsten Verlängerung."
+      "a": "Die Änderung gilt sofort, und Stripe rechnet die Differenz anteilig ab. Ein Upgrade erhöht deine Limits auf der Stelle, nicht erst bei der nächsten Verlängerung."
     },
     "detectMore": {
       "q": "Erkennen Bezahltarife mehr als der kostenlose?",
-      "a": "Nein. Die Erkennungs-Engine ist in jedem Tarif identisch, bis hin zu den Prüf-IDs. Zahlen erhöht die täglichen Scan-Kontingente, es schaltet keine Funde frei."
+      "a": "Nein. Die Erkennungs-Engine ist in jedem Tarif identisch, bis hin zu den Prüf-IDs. Zahlen erhöht die Limits und bringt Benachrichtigungen und Team-Funktionen, es schaltet keine Funde frei."
     },
     "concurrency": {
       "q": "Warum gibt es ein Limit für gleichzeitig laufende Scans?",
@@ -144,16 +135,20 @@
     "downgrade": {
       "q": "Was passiert mit meinem Scan-Verlauf, wenn ich downgrade?",
       "a": "Nichts. Jeder Tarif behält den Scan-Verlauf standardmäßig für immer; ein Downgrade verkürzt ihn nicht.",
-      "aDays": "Scans außerhalb deines neuen Aufbewahrungszeitraums werden nicht mehr aufgelistet. Im kostenlosen Tarif betrifft das alles, was älter als {days} Tage ist."
+      "aDays": "Scans, die älter sind als der Verlaufszeitraum deines neuen Tarifs, werden nicht mehr aufgelistet und danach gelöscht. Exportiere also vorher, was du behalten willst, unter Profil > Daten. Im kostenlosen Tarif betrifft das alles, was älter als {retention} ist."
     },
     "selfHost": {
       "q": "Kann ich es stattdessen einfach selbst betreiben?",
       "a": "Ja. Es steht unter GPL-3.0, die Erkennungs-Engine liegt im selben Repository, und eine selbst betriebene Instanz hat überhaupt keine Tariflimits."
+    },
+    "monitored": {
+      "q": "Was zählt als überwachte Website?",
+      "a": "Eine URL, die du auf einen Zeitplan setzt, damit sie von selbst erneut gescannt wird und du erfährst, wenn sich etwas ändert. Die Tarife unterscheiden sich darin, wie viele du haben kannst und wie oft jede läuft. Scans, die du von Hand startest, sind keine überwachten Websites: Sie zählen nur gegen deine Scans pro Tag."
     }
   },
   "ctaTitle": "URL einfügen. Bericht bekommen. Später entscheiden.",
-  "ctaBody": "{free} Scans pro Tag im kostenlosen Tarif, ohne Karte, ohne Agent zum Installieren.",
-  "ctaBodyPaid": "{free} Scans pro Tag im kostenlosen Tarif, ohne Karte, ohne Agent zum Installieren. {plan} beginnt bei {price} im Monat, wenn du mehr brauchst.",
+  "ctaBody": "Alle Prüfungen im kostenlosen Tarif, ohne Karte, ohne Agent zum Installieren.",
+  "ctaBodyPaid": "Alle Prüfungen im kostenlosen Tarif, ohne Karte, ohne Agent zum Installieren. {plan} beginnt bei {price} im Monat, wenn du mehr Websites überwachen willst.",
   "ctaStart": "Kostenlos mit dem Scannen starten",
   "ctaDocs": "Dokumentation lesen",
   "loading": "Preise werden geladen",
@@ -161,5 +156,29 @@
   "startTrial": "{days}-Tage-Test starten",
   "trialLine": "{days} Tage kostenlos testen, Karte erforderlich. Bis zum Ende jederzeit kündbar, dann wird nichts abgebucht",
   "fairUseNote": "Das API-Limit ist eine Fair-Use-Grenze und wird anhand der tatsächlichen Nutzung überprüft.",
-  "refundPolicyLink": "Rückerstattungsrichtlinie"
+  "refundPolicyLink": "Rückerstattungsrichtlinie",
+  "monitoredSitesUnit": "{count, plural, one {# überwachte Website} other {# überwachte Websites}}",
+  "specSites": "Überwachte Websites",
+  "specHistory": "Scan-Verlauf",
+  "specBrowser": "Live-Browser-Minuten pro Monat",
+  "specWebhooks": "Webhooks",
+  "specTeams": "Teams",
+  "teamsJoinOnly": "Nur beitreten",
+  "teamsValue": "{teams}, je bis zu {seats} Personen",
+  "monitoredValue": "{count}, {cadence}",
+  "cadenceWeekly": "wöchentlich",
+  "cadenceDaily": "täglich",
+  "cadenceHourly": "stündlich",
+  "cadenceEvery": "alle {hours} Stunden",
+  "historyMonths": "{count, plural, one {# Monat} other {# Monate}}",
+  "historyYears": "{count, plural, one {# Jahr} other {# Jahre}}",
+  "changesNote": "Bestehende Konten behalten alles, was sie heute haben, bis die Tarifänderungen in Kraft treten. Davor bekommst du eine Mitteilung in der App und die Möglichkeit, deinen Scan-Verlauf vorher zu exportieren.",
+  "secMonitoring": "Überwachung",
+  "secAlerts": "Benachrichtigungen und Teilen",
+  "rowMonitored": "Überwachte Websites (geplante Scans)",
+  "rowDomains": "Verifizierte Domains",
+  "rowChatAlerts": "Benachrichtigungen in Slack, Discord und Microsoft Teams",
+  "rowRegressionAlerts": "Webhook-Ereignis, wenn ein Scan schlechter ausfällt",
+  "rowBadgeBuilder": "Abzeichen-Baukasten",
+  "rowGithubIssues": "GitHub-Issues aus Funden öffnen"
 }

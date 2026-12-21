@@ -28,7 +28,7 @@ async function claimFor(over: Partial<TrialClaimInput> = {}) {
     userId: user.id,
     email: `${unique("trial")}@example.test`,
     cardFingerprint: unique("fp"),
-    plan: "pro_supporter",
+    plan: "pro",
     billingInterval: "month",
     ...over,
   });
@@ -195,7 +195,7 @@ describeIntegration("trial claims", () => {
     await expect(
       pool.query(
         `INSERT INTO trial_claims (user_id, email_hash, card_fp_hash, plan, billing_interval, state)
-         VALUES ($1, $2, $2, 'pro_supporter', 'month', 'pending')`,
+         VALUES ($1, $2, $2, 'pro', 'month', 'pending')`,
         [user.id, trialHash(unique("x"))],
       ),
     ).rejects.toMatchObject({ code: "23514" });

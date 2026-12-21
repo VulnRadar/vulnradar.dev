@@ -164,7 +164,7 @@ describe("DocsUiPath", () => {
 });
 
 describe("plan and credit values", () => {
-  const pro = PLANS.find((plan) => plan.id === "pro_supporter")!;
+  const pro = PLANS.find((plan) => plan.id === "pro")!;
 
   it("reads a limit from the catalog", () => {
     expect(text(html(<DocsPlanValue plan="pro" limit="dailyScans" />))).toBe(
@@ -172,10 +172,11 @@ describe("plan and credit values", () => {
     );
   });
 
-  it("accepts the real plan id as well", () => {
-    expect(
-      text(html(<DocsPlanValue plan="pro_supporter" limit="dailyScans" />)),
-    ).toBe(limitLabel(pro.limits.dailyScans));
+  it("reads another plan's limit", () => {
+    const team = PLANS.find((plan) => plan.id === "team")!;
+    expect(text(html(<DocsPlanValue plan="team" limit="webhooks" />))).toBe(
+      limitLabel(team.limits.webhooks),
+    );
   });
 
   it("tags the cheapest plan with a feature, in the control radius", () => {

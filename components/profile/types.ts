@@ -62,7 +62,7 @@ export interface DataRequestInfo {
 export interface BillingInfo {
   billingEnabled: boolean;
   /**
-   * The plan id (`free`, `core_supporter`, ...). Deliberately the only plan
+   * The plan id (`free`, `pro`, ...). Deliberately the only plan
    * field here: this type describes GET /api/v3/billing, which returns an id
    * and no display name. A `planName` used to sit beside it, and the Billing
    * tab rendered it as its headline, so the top line of the paid-account
@@ -112,9 +112,9 @@ export interface BillingInfo {
   };
   limits: {
     free: number;
-    core_supporter: number;
-    pro_supporter: number;
-    elite_supporter: number;
+    pro: number;
+    team: number;
+    business: number;
   };
   /**
    * AI finding verification only -- chat and AI scan summaries are
@@ -125,7 +125,7 @@ export interface BillingInfo {
    */
   aiUsage: {
     used: number;
-    /** -1 means unlimited (billing disabled or the user's own AI key -- a staff caller resolves to at least the Pro Supporter cap, keeping a higher paid or gifted plan, never -1). */
+    /** -1 means unlimited (billing disabled or the user's own AI key -- a staff caller resolves to at least the Pro cap, keeping a higher paid or gifted plan, never -1). */
     limit: number;
     resetsAt: string;
     windowHours: number;
@@ -145,7 +145,7 @@ export interface BillingInfo {
    */
   githubReviewUsage: {
     used: number;
-    /** -1 means unlimited (billing disabled or the user's own AI key -- a staff caller resolves to at least the Pro Supporter cap, keeping a higher paid or gifted plan, never -1). 0 means the plan doesn't include the feature at all (see the free-plan daily trial in lib/billing/github-review-usage.ts). */
+    /** -1 means unlimited (billing disabled or the user's own AI key -- a staff caller resolves to at least the Pro cap, keeping a higher paid or gifted plan, never -1). 0 means the plan doesn't include the feature at all (see the free-plan daily trial in lib/billing/github-review-usage.ts). */
     limit: number;
     resetsAt: string;
     windowHours: number;

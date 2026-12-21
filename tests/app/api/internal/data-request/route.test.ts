@@ -965,7 +965,7 @@ describe("POST /api/v3/data-request", () => {
     routeQueries();
     const base = mockQuery.getMockImplementation()!;
     const trial = {
-      plan: "pro_supporter",
+      plan: "pro",
       billing_interval: "month",
       state: "trialing",
       extra: false,

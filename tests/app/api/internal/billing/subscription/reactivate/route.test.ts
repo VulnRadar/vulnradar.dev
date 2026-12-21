@@ -62,7 +62,7 @@ describe("POST /api/v3/billing/subscription/reactivate", () => {
   it("downgrades a stuck-on-paid account to free when there's no subscription ID to reactivate, even though it still 404s", async () => {
     mockGetStripe.mockReturnValue({ subscriptions: { update: vi.fn() } });
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", stripe_subscription_id: null }],
+      rows: [{ plan: "pro", stripe_subscription_id: null }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -78,9 +78,7 @@ describe("POST /api/v3/billing/subscription/reactivate", () => {
   it("skips the free-downgrade correction for a staff account -- a granted plan with no subscription ID is intentional, not stale", async () => {
     mockGetStripe.mockReturnValue({ subscriptions: { update: vi.fn() } });
     mockQuery.mockResolvedValueOnce({
-      rows: [
-        { plan: "pro_supporter", role: "admin", stripe_subscription_id: null },
-      ],
+      rows: [{ plan: "pro", role: "admin", stripe_subscription_id: null }],
     });
 
     const res = await POST();

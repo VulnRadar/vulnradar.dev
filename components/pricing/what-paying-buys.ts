@@ -5,14 +5,11 @@ import { PLANS } from "@/lib/billing/catalog";
  * What a paid plan actually gets you, as a noun phrase, derived from the
  * retention config the server enforces rather than typed in.
  *
- * Three separate places on /pricing told the reader that paying buys "a longer
- * history": the hero paragraph, the billing-off explainer, and the
- * pricing-model FAQ (which is also published as FAQPage JSON-LD). Every
- * CONFIG_BILLING_*_RETENTION is -1, meaning unlimited, on every plan including
- * free, so none of the three was true. It is the same defect AUDIT-014#mkt-08
- * removed from the plan cards and the same one that shipped "keeps results for
- * -1 days" to the live FAQ: retention is a config value, and copy that names it
- * has to read it.
+ * A longer history is only something paying buys while the plans really do
+ * keep different amounts. Retention is a config value (it was -1, forever, on
+ * every plan before 4.0 and is a fixed window per plan now), and a deployment
+ * can still set every plan to -1, so copy that sells history has to read it
+ * rather than assume it.
  *
  * A plain .ts module, not a const inside one of the "use client" section
  * components, so every place that states the claim shares the one answer.

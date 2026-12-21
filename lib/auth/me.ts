@@ -5,7 +5,11 @@ import { authenticateApiKey, type ApiKeyAuth } from "@/lib/api/api-key-auth";
 import { buildQuotaBlock, type QuotaBlock } from "@/lib/api/quota";
 import { ERROR_MESSAGES, STAFF_ROLES } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
-import { getPlanLimitsForPlan, planRank } from "@/lib/billing/plan-limits";
+import {
+  getPlanLimitsForPlan,
+  planChangeNotice,
+  planRank,
+} from "@/lib/billing/plan-limits";
 import { resolveEffectivePlan } from "@/lib/rate-limiting/daily-limits";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { logError } from "@/lib/logging/log";
@@ -231,13 +235,15 @@ export async function meForSession() {
   // users row joined against the same gifted_subscriptions row (a third read
   // of that users row, counting getSession's) to compute an answer both rows
   // were already in hand for.
-  const planLimits = await getPlanLimitsForPlan(
-    resolveEffectivePlan({
-      plan: user?.plan,
-      role: user?.role,
-      gifted_plan: giftedSubscription?.plan,
-    }),
-  );
+  const resolvedPlan = resolveEffectivePlan({
+    plan: user?.plan,
+    role: user?.role,
+    gifted_plan: giftedSubscription?.plan,
+  });
+  const [planLimits, planNotice] = await Promise.all([
+    getPlanLimitsForPlan(resolvedPlan),
+    planChangeNotice(resolvedPlan),
+  ]);
 
   // Detect if backup codes are old plaintext format (not hashed)
   // Hashed codes contain ":" separator from scrypt format, plaintext codes are like "XXXX-XXXX"
@@ -334,6 +340,13 @@ export async function meForSession() {
     // POST /keys enforces after an admin edits the limit, a gift, or a staff
     // role. The plan catalog the tab used to read is the shipped default.
     apiKeys: planLimits?.apiKeys ?? -1,
+    // The fastest schedule frequency the plan allows, in hours between runs,
+    // so the schedule form offers what POST /schedules accepts. 1 (hourly)
+    // when billing is off.
+    scheduleMinIntervalHours: planLimits?.scheduleMinIntervalHours ?? 1,
+    // Set only in the notice period before the 4.0 plan changes apply: the
+    // date, and the scan history this plan keeps from then on.
+    planChangeNotice: planNotice,
     // Badges (last for cleaner JSON structure)
     badges,
   });

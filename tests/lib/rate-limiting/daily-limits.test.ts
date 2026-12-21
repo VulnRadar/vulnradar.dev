@@ -31,6 +31,14 @@ const {
 const { BILLING_PLAN_LIMITS } = await import("@/lib/config/constants");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 
+// Shipped, BILLING_PLAN_CHANGES_EFFECTIVE_DATE is still ahead and
+// getDailyLimit applies the pre-4.0 floor. Cases about the new numbers say they
+// are past it by answering the settings query with this row.
+const PLAN_CHANGES_IN_EFFECT = {
+  key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE",
+  value: "2026-01-01",
+};
+
 beforeEach(() => {
   mockQuery.mockReset();
   // The settings resolver caches its DB read for 30s at module scope, which
@@ -74,42 +82,40 @@ describe("getUserPlan", () => {
 
   it("prefers an active gifted plan when it is an upgrade on the user's own plan", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "free", role: "user", gifted_plan: "pro_supporter" }],
+      rows: [{ plan: "free", role: "user", gifted_plan: "pro" }],
     });
-    expect(await getUserPlan(4)).toBe("pro_supporter");
+    expect(await getUserPlan(4)).toBe("pro");
   });
 
   it("keeps the user's own paid plan when the gift is a LOWER tier", async () => {
     // A gift used to win outright with no rank comparison, so an admin
-    // gifting Core Supporter to a paying Elite customer silently dropped them
+    // gifting Pro to a paying Team customer silently dropped them
     // to the lower tier's limits while Stripe kept charging the Elite price.
     // A gift may only ever be an upgrade.
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
-          plan: "elite_supporter",
+          plan: "team",
           role: "user",
-          gifted_plan: "core_supporter",
+          gifted_plan: "pro",
         },
       ],
     });
-    expect(await getUserPlan(4)).toBe("elite_supporter");
+    expect(await getUserPlan(4)).toBe("team");
   });
 
   it("keeps the gift when it matches the user's own tier exactly", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [
-        { plan: "pro_supporter", role: "user", gifted_plan: "pro_supporter" },
-      ],
+      rows: [{ plan: "pro", role: "user", gifted_plan: "pro" }],
     });
-    expect(await getUserPlan(4)).toBe("pro_supporter");
+    expect(await getUserPlan(4)).toBe("pro");
   });
 
   it("falls back to the user's own paid plan when there is no gift", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "core_supporter", role: "user", gifted_plan: null }],
+      rows: [{ plan: "pro", role: "user", gifted_plan: null }],
     });
-    expect(await getUserPlan(5)).toBe("core_supporter");
+    expect(await getUserPlan(5)).toBe("pro");
   });
 
   it("returns 'free' for a free-plan user", async () => {
@@ -134,7 +140,7 @@ describe("getUserPlan", () => {
 });
 
 describe("resolveEffectivePlan", () => {
-  it.each(["free", "core_supporter", "pro_supporter", null, undefined])(
+  it.each(["free", "pro", null, undefined])(
     "tags staff on %s as 'staff', the Pro floor",
     (plan) => {
       expect(resolveEffectivePlan({ plan, role: "moderator" })).toBe("staff");
@@ -144,36 +150,32 @@ describe("resolveEffectivePlan", () => {
   it("treats every role in STAFF_ROLES the same way", () => {
     for (const role of STAFF_ROLES) {
       expect(resolveEffectivePlan({ plan: "free", role })).toBe("staff");
-      expect(resolveEffectivePlan({ plan: "elite_supporter", role })).toBe(
-        "elite_supporter",
-      );
+      expect(resolveEffectivePlan({ plan: "team", role })).toBe("team");
     }
   });
 
   it("keeps a higher paid plan for staff", () => {
-    expect(
-      resolveEffectivePlan({ plan: "elite_supporter", role: "admin" }),
-    ).toBe("elite_supporter");
+    expect(resolveEffectivePlan({ plan: "team", role: "admin" })).toBe("team");
   });
 
   it("keeps a higher gifted plan for staff", () => {
     expect(
       resolveEffectivePlan({
-        plan: "core_supporter",
+        plan: "pro",
         role: "support",
-        gifted_plan: "elite_supporter",
+        gifted_plan: "team",
       }),
-    ).toBe("elite_supporter");
+    ).toBe("team");
   });
 
   it("does not let a lower gift pull a paying staff member back to the floor", () => {
     expect(
       resolveEffectivePlan({
-        plan: "elite_supporter",
+        plan: "team",
         role: "support",
-        gifted_plan: "core_supporter",
+        gifted_plan: "pro",
       }),
-    ).toBe("elite_supporter");
+    ).toBe("team");
   });
 
   it("falls back to 'staff' on a plan id the catalog does not know", () => {
@@ -183,9 +185,7 @@ describe("resolveEffectivePlan", () => {
   });
 
   it("leaves a non-staff account on its own plan", () => {
-    expect(resolveEffectivePlan({ plan: "core_supporter", role: "user" })).toBe(
-      "core_supporter",
-    );
+    expect(resolveEffectivePlan({ plan: "pro", role: "user" })).toBe("pro");
     expect(resolveEffectivePlan({ plan: null, role: "user" })).toBe("free");
   });
 });
@@ -200,7 +200,7 @@ describe("getDailyLimit (billing enabled — shipped config)", () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [] };
+        return { rows: [PLAN_CHANGES_IN_EFFECT] };
       }
       return { rows: [row] };
     });
@@ -211,9 +211,9 @@ describe("getDailyLimit (billing enabled — shipped config)", () => {
     expect(await getDailyLimit(1)).toBe(BILLING_PLAN_LIMITS.free);
   });
 
-  it("resolves the Pro Supporter daily limit for staff, not Infinity", async () => {
+  it("resolves the Pro daily limit for staff, not Infinity", async () => {
     mockPlanRow({ plan: "free", role: "admin", gifted_plan: null });
-    expect(await getDailyLimit(1)).toBe(BILLING_PLAN_LIMITS.pro_supporter);
+    expect(await getDailyLimit(1)).toBe(BILLING_PLAN_LIMITS.pro);
   });
 
   it("falls back to the free limit for an unrecognized plan string", async () => {
@@ -225,30 +225,36 @@ describe("getDailyLimit (billing enabled — shipped config)", () => {
     expect(await getDailyLimit(1)).toBe(PLAN_LIMITS.free);
   });
 
-  it("maps a plan limit of -1 to Infinity (the documented 'unlimited' sentinel)", async () => {
-    // An admin sets a plan's daily cap to -1, which the admin UI documents
-    // as "unlimited". The billing-disabled branch already maps -1 ->
-    // Infinity; the billing-enabled branch must too. Otherwise
-    // checkAndRecordRequest sees limit === -1 (not Infinity), hits its
-    // `limit <= 0` guard, and denies every scan on the entire tier -- the
-    // exact opposite of "unlimited".
+  it("rejects a stored -1: no plan is unlimited any more, so the shipped cap applies", async () => {
+    // The registry's minimum for BILLING_FREE_LIMIT is 0, so a -1 left in
+    // system_settings from before 4.0 does not resolve and the plan's shipped
+    // cap applies. It must not turn into Infinity (the old "unlimited"
+    // sentinel) or into a cap of 0 that denies every scan on the tier.
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [{ key: "BILLING_FREE_LIMIT", value: "-1" }] };
+        return {
+          rows: [
+            PLAN_CHANGES_IN_EFFECT,
+            { key: "BILLING_FREE_LIMIT", value: "-1" },
+          ],
+        };
       }
       return { rows: [{ plan: "free", role: "user", gifted_plan: null }] };
     });
-    expect(await getDailyLimit(1)).toBe(Infinity);
+    expect(await getDailyLimit(1)).toBe(BILLING_PLAN_LIMITS.free);
   });
 
-  it("allows a scan (does not deny) when the plan's cap is the -1 unlimited sentinel", async () => {
-    // The user-facing consequence of the bug above: with limit -1,
-    // checkAndRecordRequest must take the unlimited path, not reject.
+  it("charges and caps a scan at the shipped number when the stored limit is -1", async () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [{ key: "BILLING_FREE_LIMIT", value: "-1" }] };
+        return {
+          rows: [
+            PLAN_CHANGES_IN_EFFECT,
+            { key: "BILLING_FREE_LIMIT", value: "-1" },
+          ],
+        };
       }
       if (s.startsWith("INSERT INTO rate_limits")) {
         return { rows: [{ new_count: "1" }] };
@@ -257,10 +263,61 @@ describe("getDailyLimit (billing enabled — shipped config)", () => {
     });
     const result = await checkAndRecordRequest(1);
     expect(result.allowed).toBe(true);
-    // The unlimited path reports the caller-facing -1 sentinel (not the
-    // internal Infinity) for limit/remaining.
-    expect(result.limit).toBe(-1);
-    expect(result.remaining).toBe(-1);
+    expect(result.limit).toBe(BILLING_PLAN_LIMITS.free);
+  });
+});
+
+describe("getDailyLimit around BILLING_PLAN_CHANGES_EFFECTIVE_DATE", () => {
+  function mockPlanAndDate(
+    row: Record<string, unknown>,
+    settings: { key: string; value: string }[],
+  ) {
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (
+        String(sql).trim().startsWith("SELECT key, value FROM system_settings")
+      ) {
+        return { rows: settings };
+      }
+      return { rows: [row] };
+    });
+  }
+  const free = { plan: "free", role: "user", gifted_plan: null };
+
+  it("before the date never goes below the pre-4.0 cap: free keeps 25, not the new 20", async () => {
+    mockPlanAndDate(free, [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2999-01-01" },
+    ]);
+    expect(await getDailyLimit(1)).toBe(25);
+  });
+
+  it("before the date a plan whose new cap is higher gets the new cap (the floor is a max)", async () => {
+    mockPlanAndDate({ plan: "pro", role: "user", gifted_plan: null }, [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2999-01-01" },
+    ]);
+    expect(await getDailyLimit(1)).toBe(BILLING_PLAN_LIMITS.pro);
+  });
+
+  it("before the date a team account keeps its pre-4.0 500 only if the new cap is lower", async () => {
+    mockPlanAndDate({ plan: "team", role: "user", gifted_plan: null }, [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2999-01-01" },
+      { key: "BILLING_TEAM_LIMIT", value: "300" },
+    ]);
+    expect(await getDailyLimit(1)).toBe(500);
+  });
+
+  it("from the date on the plan's own cap applies, even below the pre-4.0 one", async () => {
+    mockPlanAndDate(free, [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+    ]);
+    expect(await getDailyLimit(1)).toBe(BILLING_PLAN_LIMITS.free);
+    expect(BILLING_PLAN_LIMITS.free).toBeLessThan(25);
+  });
+
+  it("an unreadable date counts as not yet, so the floor stays on", async () => {
+    mockPlanAndDate(free, [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "soon" },
+    ]);
+    expect(await getDailyLimit(1)).toBe(25);
   });
 });
 
@@ -359,7 +416,7 @@ describe("canMakeRequest", () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [] };
+        return { rows: [PLAN_CHANGES_IN_EFFECT] };
       }
       if (s.includes("LEFT JOIN gifted_subscriptions gs")) {
         return { rows: [planRow] };
@@ -393,25 +450,25 @@ describe("canMakeRequest", () => {
     expect(result.remaining).toBe(0);
   });
 
-  it("caps a staff account at the Pro Supporter daily limit, not unlimited", async () => {
+  it("caps a staff account at the Pro daily limit, not unlimited", async () => {
     mockPlanAndCount(
       { plan: "free", role: "admin", gifted_plan: null },
-      String(BILLING_PLAN_LIMITS.pro_supporter + 1),
+      String(BILLING_PLAN_LIMITS.pro + 1),
     );
 
     const result = await canMakeRequest(1);
     expect(result.allowed).toBe(false);
-    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro_supporter);
+    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro);
     expect(result.remaining).toBe(0);
   });
 
-  it("allows a staff account under the Pro Supporter daily limit", async () => {
+  it("allows a staff account under the Pro daily limit", async () => {
     mockPlanAndCount({ plan: "free", role: "admin", gifted_plan: null }, "5");
 
     const result = await canMakeRequest(1);
     expect(result.allowed).toBe(true);
-    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro_supporter);
-    expect(result.remaining).toBe(BILLING_PLAN_LIMITS.pro_supporter - 5);
+    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro);
+    expect(result.remaining).toBe(BILLING_PLAN_LIMITS.pro - 5);
   });
 });
 
@@ -426,7 +483,7 @@ describe("checkAndRecordRequest", () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [] };
+        return { rows: [PLAN_CHANGES_IN_EFFECT] };
       }
       if (s.includes("LEFT JOIN gifted_subscriptions gs")) {
         return { rows: [planRow] };
@@ -455,7 +512,7 @@ describe("checkAndRecordRequest", () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [] };
+        return { rows: [PLAN_CHANGES_IN_EFFECT] };
       }
       if (s.includes("LEFT JOIN gifted_subscriptions gs")) {
         return { rows: [{ plan: "free", role: "user", gifted_plan: null }] };
@@ -475,21 +532,21 @@ describe("checkAndRecordRequest", () => {
     expect(result.remaining).toBe(0);
   });
 
-  it("caps staff at the Pro Supporter daily limit and still records the increment", async () => {
+  it("caps staff at the Pro daily limit and still records the increment", async () => {
     mockPlanAndUpsert({ plan: "free", role: "admin", gifted_plan: null }, "50");
 
     const result = await checkAndRecordRequest(1);
     expect(result.allowed).toBe(true);
-    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro_supporter);
-    expect(result.remaining).toBe(BILLING_PLAN_LIMITS.pro_supporter - 50);
+    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro);
+    expect(result.remaining).toBe(BILLING_PLAN_LIMITS.pro - 50);
     expect(result.used).toBe(50);
   });
 
-  it("denies a staff account without incrementing once already at the Pro Supporter limit", async () => {
+  it("denies a staff account without incrementing once already at the Pro limit", async () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [] };
+        return { rows: [PLAN_CHANGES_IN_EFFECT] };
       }
       if (s.includes("LEFT JOIN gifted_subscriptions gs")) {
         return { rows: [{ plan: "free", role: "admin", gifted_plan: null }] };
@@ -498,15 +555,15 @@ describe("checkAndRecordRequest", () => {
         return { rows: [] };
       }
       if (s.startsWith('SELECT "count" FROM rate_limits')) {
-        return { rows: [{ count: BILLING_PLAN_LIMITS.pro_supporter }] };
+        return { rows: [{ count: BILLING_PLAN_LIMITS.pro }] };
       }
       return { rows: [] };
     });
 
     const result = await checkAndRecordRequest(1);
     expect(result.allowed).toBe(false);
-    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro_supporter);
-    expect(result.used).toBe(BILLING_PLAN_LIMITS.pro_supporter);
+    expect(result.limit).toBe(BILLING_PLAN_LIMITS.pro);
+    expect(result.used).toBe(BILLING_PLAN_LIMITS.pro);
     expect(result.remaining).toBe(0);
   });
 
@@ -522,7 +579,7 @@ describe("checkAndRecordRequest", () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [] };
+        return { rows: [PLAN_CHANGES_IN_EFFECT] };
       }
       if (s.includes("LEFT JOIN gifted_subscriptions gs")) {
         return { rows: [{ plan: "free", role: "user", gifted_plan: null }] };
@@ -566,7 +623,7 @@ describe("checkAndRecordRequest", () => {
     mockQuery.mockImplementation(async (sql: string) => {
       const s = String(sql).trim();
       if (s.startsWith("SELECT key, value FROM system_settings")) {
-        return { rows: [] };
+        return { rows: [PLAN_CHANGES_IN_EFFECT] };
       }
       if (s.includes("LEFT JOIN gifted_subscriptions gs")) {
         return { rows: [{ plan: "free", role: "user", gifted_plan: null }] };

@@ -51,7 +51,7 @@ vi.mock("@/hooks/use-verify-subscription", () => ({
   useVerifySubscription: () => ({
     verifying: false,
     pending: false,
-    planName: "Pro Supporter",
+    planName: "Team",
   }),
 }));
 
@@ -194,13 +194,10 @@ describe("a top-up page in German", () => {
 });
 
 describe("the checkout page in German", () => {
-  const params = Object.assign(
-    Promise.resolve({ productId: "pro_supporter_yearly" }),
-    {
-      status: "fulfilled" as const,
-      value: { productId: "pro_supporter_yearly" },
-    },
-  );
+  const params = Object.assign(Promise.resolve({ productId: "team_yearly" }), {
+    status: "fulfilled" as const,
+    value: { productId: "team_yearly" },
+  });
   const html = render("de", <CheckoutPage params={params} />);
 
   it("reads the heading, the order summary and the terms from the catalog", () => {
@@ -234,8 +231,8 @@ describe("the checkout page in German", () => {
     expect(html).not.toContain("Loading payment form");
   });
 
-  it("states the scans a day as a German plural", () => {
-    expect(textOf(html)).toMatch(/erlaubt \d+ Scans pro Tag/);
+  it("states the monitored sites as a German plural", () => {
+    expect(textOf(html)).toMatch(/\d+ überwachte Websites/);
   });
 });
 
@@ -243,8 +240,8 @@ describe("the plan switch panel in German", () => {
   const html = render(
     "de",
     <StripeCheckout
-      productId="pro_supporter_monthly"
-      planName="Pro Supporter"
+      productId="team_monthly"
+      planName="Team"
       amountCents={1000}
       hasActiveSubscription
     />,
@@ -253,7 +250,7 @@ describe("the plan switch panel in German", () => {
   it("reads the explanation and the button from the catalog", () => {
     expectGerman(
       html,
-      [de.subscription.switchBody, "Zu Pro Supporter wechseln"],
+      [de.subscription.switchBody, "Zu Team wechseln"],
       ["You already have a subscription", "Switch to"],
     );
   });
@@ -285,7 +282,7 @@ describe("the success page in German", () => {
     const html = render("de", <CheckoutSuccessContent />);
     expectGerman(
       html,
-      ["Du bist jetzt im Tarif Pro Supporter", de.startScanning],
+      ["Du bist jetzt im Tarif Team", de.startScanning],
       ["You are on", "Start scanning"],
     );
   });
@@ -379,7 +376,7 @@ describe("every billing message formats in every language", () => {
     plan: "Pro",
     product: "Pro",
     pro: "Pro",
-    elite: "Elite",
+    team: "Team",
     percent: "20%",
     rate: "4",
     days: 7,

@@ -68,7 +68,7 @@ function setupIntent(over: Record<string, unknown> = {}) {
     id: "seti_1",
     status: "succeeded",
     customer: "cus_1",
-    metadata: { userId: "7", productId: "pro_supporter_monthly" },
+    metadata: { userId: "7", productId: "pro_monthly" },
     payment_method: { id: "pm_1", card: { fingerprint: "fp_card" } },
     ...over,
   };
@@ -100,7 +100,7 @@ beforeEach(() => {
 
 describe("setupTrial", () => {
   it("creates an off-session card SetupIntent on the account's customer and claims nothing", async () => {
-    await expect(setupTrial(7, "pro_supporter_monthly")).resolves.toEqual({
+    await expect(setupTrial(7, "pro_monthly")).resolves.toEqual({
       ok: true,
       clientSecret: "seti_1_secret",
       setupIntentId: "seti_1",
@@ -110,14 +110,14 @@ describe("setupTrial", () => {
       customer: "cus_1",
       usage: "off_session",
       allowed_payment_method_types: ["card"],
-      metadata: { userId: "7", productId: "pro_supporter_monthly" },
+      metadata: { userId: "7", productId: "pro_monthly" },
     });
     expect(claims.claimTrial).not.toHaveBeenCalled();
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
   });
 
   it("puts the billing address on the customer before the card step", async () => {
-    await setupTrial(7, "pro_supporter_monthly", BILLING);
+    await setupTrial(7, "pro_monthly", BILLING);
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", BILLING);
     expect(stripe.customers.update.mock.invocationCallOrder[0]).toBeLessThan(
       stripe.setupIntents.create.mock.invocationCallOrder[0],
@@ -129,7 +129,7 @@ describe("setupTrial", () => {
       rows: [{ email: "a@example.com", name: null, stripe_customer_id: null }],
     });
     stripe.customers.create.mockResolvedValue({ id: "cus_new" });
-    await setupTrial(7, "pro_supporter_monthly");
+    await setupTrial(7, "pro_monthly");
     expect(stripe.setupIntents.create).toHaveBeenCalledWith(
       expect.objectContaining({ customer: "cus_new" }),
     );
@@ -142,16 +142,14 @@ describe("setupTrial", () => {
       message: "Trials are for accounts that have not paid before.",
     };
     eligibility.check.mockResolvedValue(paid);
-    await expect(setupTrial(7, "pro_supporter_monthly")).resolves.toEqual(paid);
+    await expect(setupTrial(7, "pro_monthly")).resolves.toEqual(paid);
     expect(stripe.setupIntents.create).not.toHaveBeenCalled();
   });
 });
 
 describe("startTrial", () => {
   it("checks the verified card, claims, then creates a 7 day trial on that card", async () => {
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toEqual({
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toEqual({
       ok: true,
       subscriptionId: "sub_trial",
       trialEnd: 1_800_000_000,
@@ -164,7 +162,7 @@ describe("startTrial", () => {
       userId: 7,
       email: "a@example.com",
       cardFingerprint: "fp_card",
-      plan: "pro_supporter",
+      plan: "pro",
       billingInterval: "month",
     });
     const [params, options] = stripe.subscriptions.create.mock.calls[0];
@@ -175,8 +173,8 @@ describe("startTrial", () => {
       default_payment_method: "pm_1",
       trial_settings: { end_behavior: { missing_payment_method: "cancel" } },
       metadata: {
-        planId: "pro_supporter",
-        productId: "pro_supporter_monthly",
+        planId: "pro",
+        productId: "pro_monthly",
         userId: "7",
         scansPerDay: expect.any(String),
         trialClaimId: "42",
@@ -200,9 +198,9 @@ describe("startTrial", () => {
     ["missing a card", setupIntent({ payment_method: "pm_1" })],
   ])("refuses a SetupIntent that is %s", async (_label, intent) => {
     stripe.setupIntents.retrieve.mockResolvedValue(intent);
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toMatchObject({ ok: false, reason: "card_not_confirmed" });
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toMatchObject(
+      { ok: false, reason: "card_not_confirmed" },
+    );
     expect(eligibility.check).not.toHaveBeenCalled();
     expect(claims.claimTrial).not.toHaveBeenCalled();
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
@@ -210,24 +208,24 @@ describe("startTrial", () => {
 
   it("refuses a card that already held a trial, with its sentence", async () => {
     eligibility.check.mockResolvedValue(USED_CARD);
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toEqual(USED_CARD);
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toEqual(
+      USED_CARD,
+    );
     expect(claims.claimTrial).not.toHaveBeenCalled();
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
     expect(audit.emit).toHaveBeenCalledWith({
       event: "billing.trial_refused",
       adminId: 7,
       targetUserId: 7,
-      metadata: { reason: "used_card", plan: "pro_supporter" },
+      metadata: { reason: "used_card", plan: "pro" },
     });
   });
 
   it("refuses when the claim loses to another one at the same moment", async () => {
     claims.claimTrial.mockResolvedValue({ ok: false, reason: "used_card" });
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toEqual(USED_CARD);
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toEqual(
+      USED_CARD,
+    );
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
     expect(audit.emit).toHaveBeenCalledTimes(1);
   });
@@ -235,9 +233,9 @@ describe("startTrial", () => {
   it("gives the claim back when Stripe refuses the subscription", async () => {
     stripe.subscriptions.create.mockRejectedValue(new Error("stripe down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toMatchObject({ ok: false, reason: "stripe_failed" });
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toMatchObject(
+      { ok: false, reason: "stripe_failed" },
+    );
     expect(claims.releaseClaim).toHaveBeenCalledWith(42);
     expect(claims.markTrialing).not.toHaveBeenCalled();
   });
@@ -245,9 +243,9 @@ describe("startTrial", () => {
   it("keeps the claim as failed with the subscription when only the database write fails", async () => {
     claims.markTrialing.mockRejectedValue(new Error("db down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toMatchObject({ ok: true, subscriptionId: "sub_trial" });
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toMatchObject(
+      { ok: true, subscriptionId: "sub_trial" },
+    );
     expect(claims.markFailed).toHaveBeenCalledWith(42, "sub_trial");
     expect(claims.releaseClaim).not.toHaveBeenCalled();
   });
@@ -255,18 +253,18 @@ describe("startTrial", () => {
   it("puts the repeating referral coupon on a trial so the first paid invoice gets it", async () => {
     referral.discountFor.mockResolvedValue({
       referralId: "41",
-      couponId: "vr_referral_trial_pro_supporter_500",
+      couponId: "vr_referral_trial_pro_500",
       amountCents: 500,
     });
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toMatchObject({ ok: true, discountCents: 500 });
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toMatchObject(
+      { ok: true, discountCents: 500 },
+    );
     expect(referral.discountFor).toHaveBeenCalledWith(
       7,
       expect.objectContaining({ customerId: "cus_1", trial: true }),
     );
     expect(stripe.subscriptions.create.mock.calls[0][0]).toMatchObject({
-      discounts: [{ coupon: "vr_referral_trial_pro_supporter_500" }],
+      discounts: [{ coupon: "vr_referral_trial_pro_500" }],
       metadata: expect.objectContaining({ referral_id: "41" }),
     });
   });
@@ -274,9 +272,9 @@ describe("startTrial", () => {
   it("starts the trial without a discount when the referral lookup fails", async () => {
     referral.discountFor.mockRejectedValue(new Error("stripe timeout"));
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(
-      startTrial(7, "pro_supporter_monthly", "seti_1"),
-    ).resolves.toMatchObject({ ok: true });
+    await expect(startTrial(7, "pro_monthly", "seti_1")).resolves.toMatchObject(
+      { ok: true },
+    );
     expect(stripe.subscriptions.create.mock.calls[0][0]).not.toHaveProperty(
       "discounts",
     );

@@ -23,9 +23,9 @@ import { AI_MODEL_CATALOG } from "@/lib/ai/model-catalog";
 import { AI_CREDIT_TIERS } from "@/lib/billing/ai-credit-catalog";
 import {
   CONFIG_BILLING_FREE_AI_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_PRO_AI_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_TEAM_AI_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_BUSINESS_AI_TOKENS_PER_WINDOW,
   CONFIG_AI_USAGE_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 
@@ -459,19 +459,17 @@ export default function AiDocsPage() {
               tokens: CONFIG_BILLING_FREE_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
             {
-              plan: "Core Supporter",
-              tokens:
-                CONFIG_BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW.toLocaleString(),
+              plan: "Pro",
+              tokens: CONFIG_BILLING_PRO_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
             {
-              plan: "Pro Supporter",
-              tokens:
-                CONFIG_BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW.toLocaleString(),
+              plan: "Team",
+              tokens: CONFIG_BILLING_TEAM_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
             {
-              plan: "Elite Supporter",
+              plan: "Business",
               tokens:
-                CONFIG_BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW.toLocaleString(),
+                CONFIG_BILLING_BUSINESS_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
           ]}
         />

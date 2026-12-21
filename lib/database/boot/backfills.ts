@@ -34,6 +34,7 @@ import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
 import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
 import { GOOGLE_REMOVAL_SQL } from "@/lib/database/schema/google-removal.mjs";
+import { PLAN_ID_MIGRATION_STATEMENTS } from "@/lib/database/schema/plan-id-migration.mjs";
 import { logError } from "@/lib/logging/log";
 import { parsedFormOf } from "@/lib/scanner/canonical-url";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
@@ -72,6 +73,8 @@ export async function runBootBackfills(
   // already had rather than an account this boot has just promoted.
   await decideStaffTwoFactorDefault(pool, appName);
   await bootstrapSuperAdmin(pool, appName);
+  // Before the staff reconcile, which reads plan ids.
+  await migratePlanIds(pool);
   await reconcileStaffPlans(appName);
   await seedDefaultBadges(pool, appName);
   await backfillWebhookSecrets(appName);
@@ -283,6 +286,24 @@ export async function clearGoogleSignIn(pool: BackfillExecutor): Promise<void> {
       "Failed to clear the stored Google sign-in data (non-fatal)",
       err,
     );
+  }
+}
+
+/**
+ * Move every stored pre-4.0 plan id to the plan that replaced it, on a
+ * database that boots 4.0 without running db:migrate first. The statements
+ * and the mapping are in lib/database/schema/plan-id-migration.mjs; the
+ * migration runs the same ones. Idempotent: a second boot matches no row.
+ */
+export async function migratePlanIds(pool: BackfillExecutor): Promise<void> {
+  let changed = 0;
+  try {
+    for (const sql of PLAN_ID_MIGRATION_STATEMENTS) {
+      changed += (await pool.query(sql)).rowCount ?? 0;
+    }
+    recordBackfill("plan_ids_migrated", changed);
+  } catch (err) {
+    logError("db", "Failed to move the pre-4.0 plan ids (non-fatal)", err);
   }
 }
 
@@ -671,7 +692,7 @@ function recordBackfill(name: string, count: number): void {
  * NOT NULL, which read as the account promoting itself.
  *
  * lib/billing/staff-plan.ts's syncPlanForRoleChange also grants the promoted
- * account elite_supporter (super_admin's plan tier, above the pro_supporter
+ * account the Team plan (super_admin's plan tier, above the Pro plan
  * the rest of staff get), the same real, non-Stripe grant/revoke bookkeeping
  * (pre_staff_plan) every other staff promotion uses. After the commit: it
  * writes on the app pool and would wait on this transaction's row lock.

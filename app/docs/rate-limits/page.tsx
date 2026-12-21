@@ -8,7 +8,7 @@ import {
   CONFIG_DEMO_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 import { STAFF_ROLES } from "@/lib/rate-limiting/daily-limits";
-import { PLANS, shortPlanName } from "@/lib/billing/catalog";
+import { PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -41,13 +41,13 @@ function quota(value: number): string {
 // below, never from this table.
 const QUOTA_TONE: Record<string, string> = {
   free: "text-muted-foreground",
-  core_supporter: "text-[hsl(var(--severity-low))]",
-  pro_supporter: "text-[hsl(var(--warning))]",
-  elite_supporter: "text-primary",
+  pro: "text-[hsl(var(--severity-low))]",
+  team: "text-[hsl(var(--warning))]",
+  business: "text-primary",
 };
 
 const plans = PLANS.map((plan, i) => ({
-  plan: shortPlanName(plan.name),
+  plan: plan.name,
   scans: quota(plan.limits.dailyScans),
   api: quota(plan.limits.apiRequestsPerDay),
   concurrent: quota(plan.limits.concurrentScans),
@@ -232,11 +232,11 @@ export default function RateLimitsPage() {
               </span>
             ))}{" "}
             is resolved to the <InlineCode>staff</InlineCode> plan tag, which
-            carries the same daily allowance as Pro Supporter, unless a paid or
-            gifted plan on the account ranks higher, in which case that plan
-            applies. That is a plan, not an exemption: staff still spend against
-            a quota and can still run out. Only running {APP_NAME} with billing
-            turned off makes a daily limit unlimited.
+            carries the same daily allowance as Pro, unless a paid or gifted
+            plan on the account ranks higher, in which case that plan applies.
+            That is a plan, not an exemption: staff still spend against a quota
+            and can still run out. Only running {APP_NAME} with billing turned
+            off makes a daily limit unlimited.
           </p>
         </DocsCallout>
       </DocsSection>

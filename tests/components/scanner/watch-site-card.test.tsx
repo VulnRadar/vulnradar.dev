@@ -182,10 +182,11 @@ describe("when the card shows", () => {
     env.billing = false;
     expect(atScheduleLimit("free", false, 99)).toBe(false);
     env.billing = true;
-    expect(atScheduleLimit("free", false, 3)).toBe(true);
-    expect(atScheduleLimit("free", false, 2)).toBe(false);
+    expect(atScheduleLimit("free", false, 2)).toBe(true);
+    expect(atScheduleLimit("free", false, 1)).toBe(false);
     expect(atScheduleLimit("free", true, 3)).toBe(false);
-    expect(atScheduleLimit("elite_supporter", false, 500)).toBe(false);
+    expect(atScheduleLimit("business", false, 99)).toBe(false);
+    expect(atScheduleLimit("business", false, 100)).toBe(true);
   });
 });
 

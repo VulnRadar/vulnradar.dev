@@ -73,8 +73,8 @@ const CHECKOUTS = [
     button: "Subscribe",
     ui: (
       <StripeCheckout
-        productId="core_supporter_monthly"
-        planName="Core"
+        productId="pro_monthly"
+        planName="Pro"
         amountCents={500}
         hasActiveSubscription={false}
       />
@@ -98,7 +98,7 @@ const CHECKOUTS = [
     button: "Start 7-day trial",
     ui: (
       <TrialCheckout
-        productId="pro_supporter_monthly"
+        productId="team_monthly"
         days={7}
         onStarted={vi.fn()}
         onRefused={vi.fn()}

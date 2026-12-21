@@ -277,6 +277,14 @@ export default function WebhooksPage() {
           which is what makes a Slack, Discord or Teams alert diff-driven rather
           than count-driven.
         </p>
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          Subscribing a webhook to <InlineCode>scan.regressed</InlineCode> is a
+          Pro feature, from the plan-changes date on{" "}
+          <Link href="/docs/billing#plan-changes" className={LINK}>
+            Plans and Billing
+          </Link>
+          . The regression email stays free on every plan.
+        </p>
       </DocsSection>
 
       <DocsSection id="payloads" title="Webhook Payloads">

@@ -315,9 +315,9 @@ describeIntegration("transferring a team's ownership", () => {
 
   it("writes nothing when the team is over the new owner's seat cap", async () => {
     await setSettings({ BILLING_ENABLED: true });
-    const owner = await createUser({ plan: "elite_supporter" });
-    // pro_supporter: 3 seats, and the team below has 4 members.
-    const next = await createUser({ plan: "pro_supporter" });
+    const owner = await createUser({ plan: "team" });
+    // pro: 3 seats, and the team below has 4 members.
+    const next = await createUser({ plan: "pro" });
     const teamId = await createTeam(owner.id);
     await addMember(teamId, owner.id, "owner");
     await addMember(teamId, next.id, "admin");

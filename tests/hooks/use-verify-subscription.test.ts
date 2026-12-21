@@ -76,7 +76,7 @@ describe("useVerifySubscription", () => {
   });
 
   it("verifies on the poll that first reports a paid plan", async () => {
-    answers("free", "free", "free", "pro_supporter");
+    answers("free", "free", "free", "team");
     const { result } = renderHook(() => useVerifySubscription());
     expect(result.current.verifying).toBe(true);
 
@@ -91,8 +91,8 @@ describe("useVerifySubscription", () => {
       verified: true,
       verifying: false,
       pending: false,
-      planId: "pro_supporter",
-      planName: "Pro Supporter",
+      planId: "team",
+      planName: "Team",
     });
 
     await advance(LADDER_TOTAL_MS);
@@ -120,9 +120,9 @@ describe("useVerifySubscription", () => {
   });
 
   it("keeps polling past a paid plan that is not the one bought", async () => {
-    answers("core_supporter", "core_supporter", "pro_supporter");
+    answers("pro", "pro", "team");
     const { result } = renderHook(() =>
-      useVerifySubscription({ expectedPlanId: "pro_supporter" }),
+      useVerifySubscription({ expectedPlanId: "team" }),
     );
 
     await advance(999);
@@ -132,13 +132,13 @@ describe("useVerifySubscription", () => {
     await advance(1);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(result.current.verified).toBe(true);
-    expect(result.current.planId).toBe("pro_supporter");
+    expect(result.current.planId).toBe("team");
   });
 
   it("ends pending when only the wrong plan ever comes back", async () => {
-    answers("core_supporter");
+    answers("pro");
     const { result } = renderHook(() =>
-      useVerifySubscription({ expectedPlanId: "pro_supporter" }),
+      useVerifySubscription({ expectedPlanId: "team" }),
     );
     await advance(LADDER_TOTAL_MS);
     expect(fetchMock).toHaveBeenCalledTimes(LADDER_POLLS);
@@ -162,7 +162,7 @@ describe("useVerifySubscription", () => {
     answers(
       new Error("offline"),
       new Response("nope", { status: 502 }),
-      "pro_supporter",
+      "team",
     );
     const { result } = renderHook(() => useVerifySubscription());
     await advance(1_000);
@@ -216,7 +216,7 @@ describe("useVerifySubscription", () => {
 
       unmount();
       const writes = state.writes;
-      answer(okPlan("pro_supporter"));
+      answer(okPlan("team"));
       await advance(LADDER_TOTAL_MS);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(state.writes).toBe(writes);
@@ -237,7 +237,7 @@ describe("useVerifySubscription", () => {
 
   describe("autoStart: false", () => {
     it("does nothing until startVerification is called", async () => {
-      answers("pro_supporter");
+      answers("team");
       const { result } = renderHook(() =>
         useVerifySubscription({ autoStart: false }),
       );
@@ -270,7 +270,7 @@ describe("useVerifySubscription", () => {
 
   describe("the request", () => {
     it("asks the checkout verification endpoint with the Stripe session id", async () => {
-      answers("pro_supporter");
+      answers("team");
       renderHook(() => useVerifySubscription({ sessionId: "cs_test_123" }));
       await advance(0);
       expect(fetchMock.mock.calls[0][0]).toBe(
@@ -279,14 +279,14 @@ describe("useVerifySubscription", () => {
     });
 
     it("asks the bare endpoint when there is no session id", async () => {
-      answers("pro_supporter");
+      answers("team");
       renderHook(() => useVerifySubscription());
       await advance(0);
       expect(fetchMock.mock.calls[0][0]).toBe(API.CHECKOUT_VERIFY_SUBSCRIPTION);
     });
 
     it("encodes a session id that is not URL safe", async () => {
-      answers("pro_supporter");
+      answers("team");
       renderHook(() => useVerifySubscription({ sessionId: "a b&c=d" }));
       await advance(0);
       expect(fetchMock.mock.calls[0][0]).toBe(

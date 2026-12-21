@@ -84,7 +84,9 @@ describe("/docs/scheduled-scans as a guide", () => {
   it("renders the cadences and their plans from the schedule table", () => {
     expect(page).toContain("FREQUENCIES");
     expect(page).not.toContain('value: "6hourly"');
-    expect(FREQUENCIES.hourly.minPlan).toBeDefined();
+    expect(FREQUENCIES.hourly.hours).toBe(1);
+    expect(page).toContain("scheduleMinIntervalHours");
+    expect(page).not.toContain("].minPlan");
     expect(page).toContain("scheduledScans");
   });
 });

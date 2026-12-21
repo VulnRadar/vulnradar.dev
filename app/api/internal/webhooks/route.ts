@@ -26,6 +26,8 @@ import {
   getUserPlanLimits,
   withinPlanLimit,
   planLimitMessage,
+  planFeatureMessage,
+  userHasPlanFeature,
 } from "@/lib/billing/plan-limits";
 import {
   deliveryFormat,
@@ -279,6 +281,20 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const webhookType = resolveWebhookType(userType, url);
   if (webhookType === null) {
     return NextResponse.json({ error: WEBHOOK_TYPE_ERROR }, { status: 400 });
+  }
+  if (
+    webhookType !== "generic" &&
+    !(await userHasPlanFeature(session.userId, "chat_alerts"))
+  ) {
+    return NextResponse.json(
+      {
+        error: planFeatureMessage(
+          "Slack, Discord and Microsoft Teams alerts",
+          "chat_alerts",
+        ),
+      },
+      { status: 403 },
+    );
   }
 
   let parsedUrl: URL;

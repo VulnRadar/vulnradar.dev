@@ -99,7 +99,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
       // Update database - set subscription status to canceled and clear
       // subscription ID. billing: a staff account (lib/billing/staff-plan.ts)
-      // already holds a real, granted pro_supporter floor -- canceling a
+      // already holds a real, granted Pro floor -- canceling a
       // real paid subscription on top of that (e.g. Elite they bought
       // themselves) lands back on that floor, not all the way to free.
       await pool.query(

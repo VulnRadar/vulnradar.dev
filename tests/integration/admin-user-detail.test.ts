@@ -36,7 +36,7 @@ async function ledger(
     `INSERT INTO billing_events (stripe_event_id, occurred_at, kind, user_id,
        stripe_invoice_id, amount_cents, currency, plan, attempt_count, detail)
      VALUES ($1, NOW() - make_interval(mins => $2::int), $3, $4, $5, $6, 'usd',
-       'core_supporter', $7, $8)`,
+       'pro', $7, $8)`,
     [
       unique("evt"),
       minutesAgo,
@@ -170,7 +170,7 @@ describeIntegration("the admin user detail statement", () => {
   });
 
   it("reads the dunning line of a past-due account and its last five payments", async () => {
-    const user = await createUser({ plan: "core_supporter" });
+    const user = await createUser({ plan: "pro" });
     const other = await createUser();
     await pool.query(
       `UPDATE users SET subscription_status = 'past_due', billing_interval = 'month',

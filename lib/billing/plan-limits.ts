@@ -2,7 +2,7 @@
 // team members) — distinct from the daily scan quota check in
 // lib/rate-limiting/daily-limits.ts, but following the same rules: billing
 // disabled means unlimited; a staff role with no higher paid or gifted plan
-// gets the Pro Supporter plan's limits (not unlimited); otherwise the caller's
+// gets the Pro plan's limits (not unlimited); otherwise the caller's
 // real plan decides.
 //
 // The actual numbers live in the admin settings registry (lib/config/
@@ -15,7 +15,16 @@
 import { getUserPlan } from "@/lib/rate-limiting/daily-limits";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import type { SettingKey } from "@/lib/config/registry";
-import { PLANS, type PlanLimits, type PlanId } from "./catalog";
+import {
+  FEATURE_MIN_PLAN,
+  PLANS,
+  getPlanById,
+  normalizePlanId,
+  type PlanFeature,
+  type PlanId,
+  type PlanLimits,
+} from "./catalog";
+import { planChangesInEffectOn, withPre40Floor } from "./plan-transition";
 
 const PLAN_LIMIT_KEYS: Record<PlanId, Record<keyof PlanLimits, SettingKey>> = {
   free: {
@@ -32,66 +41,108 @@ const PLAN_LIMIT_KEYS: Record<PlanId, Record<keyof PlanLimits, SettingKey>> = {
     aiTokensPerWindow: "BILLING_FREE_AI_TOKENS_PER_WINDOW",
     browserbaseMinutesPerMonth: "BILLING_FREE_BROWSERBASE_MINUTES_PER_MONTH",
     concurrentScans: "BILLING_FREE_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_FREE_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_FREE_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_FREE_RETENTION",
   },
-  core_supporter: {
-    dailyScans: "BILLING_CORE_SUPPORTER_LIMIT",
-    apiKeys: "BILLING_CORE_SUPPORTER_API_KEYS",
-    apiRequestsPerDay: "BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY",
-    teams: "BILLING_CORE_SUPPORTER_TEAMS",
-    teamMembers: "BILLING_CORE_SUPPORTER_TEAM_MEMBERS",
-    webhooks: "BILLING_CORE_SUPPORTER_WEBHOOKS",
-    scheduledScans: "BILLING_CORE_SUPPORTER_SCHEDULED_SCANS",
-    bulkScanUrls: "BILLING_CORE_SUPPORTER_BULK_SCAN_URLS",
-    crawlPages: "BILLING_CORE_SUPPORTER_CRAWL_PAGES",
-    githubReviewTokensPerWindow:
-      "BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
-    aiTokensPerWindow: "BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW",
-    browserbaseMinutesPerMonth:
-      "BILLING_CORE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH",
-    concurrentScans: "BILLING_CORE_SUPPORTER_CONCURRENT_SCANS",
+  pro: {
+    dailyScans: "BILLING_PRO_LIMIT",
+    apiKeys: "BILLING_PRO_API_KEYS",
+    apiRequestsPerDay: "BILLING_PRO_API_REQUESTS_PER_DAY",
+    teams: "BILLING_PRO_TEAMS",
+    teamMembers: "BILLING_PRO_TEAM_MEMBERS",
+    webhooks: "BILLING_PRO_WEBHOOKS",
+    scheduledScans: "BILLING_PRO_SCHEDULED_SCANS",
+    bulkScanUrls: "BILLING_PRO_BULK_SCAN_URLS",
+    crawlPages: "BILLING_PRO_CRAWL_PAGES",
+    githubReviewTokensPerWindow: "BILLING_PRO_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    aiTokensPerWindow: "BILLING_PRO_AI_TOKENS_PER_WINDOW",
+    browserbaseMinutesPerMonth: "BILLING_PRO_BROWSERBASE_MINUTES_PER_MONTH",
+    concurrentScans: "BILLING_PRO_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_PRO_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_PRO_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_PRO_RETENTION",
   },
-  pro_supporter: {
-    dailyScans: "BILLING_PRO_SUPPORTER_LIMIT",
-    apiKeys: "BILLING_PRO_SUPPORTER_API_KEYS",
-    apiRequestsPerDay: "BILLING_PRO_SUPPORTER_API_REQUESTS_PER_DAY",
-    teams: "BILLING_PRO_SUPPORTER_TEAMS",
-    teamMembers: "BILLING_PRO_SUPPORTER_TEAM_MEMBERS",
-    webhooks: "BILLING_PRO_SUPPORTER_WEBHOOKS",
-    scheduledScans: "BILLING_PRO_SUPPORTER_SCHEDULED_SCANS",
-    bulkScanUrls: "BILLING_PRO_SUPPORTER_BULK_SCAN_URLS",
-    crawlPages: "BILLING_PRO_SUPPORTER_CRAWL_PAGES",
-    githubReviewTokensPerWindow:
-      "BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
-    aiTokensPerWindow: "BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW",
-    browserbaseMinutesPerMonth:
-      "BILLING_PRO_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH",
-    concurrentScans: "BILLING_PRO_SUPPORTER_CONCURRENT_SCANS",
+  team: {
+    dailyScans: "BILLING_TEAM_LIMIT",
+    apiKeys: "BILLING_TEAM_API_KEYS",
+    apiRequestsPerDay: "BILLING_TEAM_API_REQUESTS_PER_DAY",
+    teams: "BILLING_TEAM_TEAMS",
+    teamMembers: "BILLING_TEAM_TEAM_MEMBERS",
+    webhooks: "BILLING_TEAM_WEBHOOKS",
+    scheduledScans: "BILLING_TEAM_SCHEDULED_SCANS",
+    bulkScanUrls: "BILLING_TEAM_BULK_SCAN_URLS",
+    crawlPages: "BILLING_TEAM_CRAWL_PAGES",
+    githubReviewTokensPerWindow: "BILLING_TEAM_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    aiTokensPerWindow: "BILLING_TEAM_AI_TOKENS_PER_WINDOW",
+    browserbaseMinutesPerMonth: "BILLING_TEAM_BROWSERBASE_MINUTES_PER_MONTH",
+    concurrentScans: "BILLING_TEAM_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_TEAM_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_TEAM_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_TEAM_RETENTION",
   },
-  elite_supporter: {
-    dailyScans: "BILLING_ELITE_SUPPORTER_LIMIT",
-    apiKeys: "BILLING_ELITE_SUPPORTER_API_KEYS",
-    apiRequestsPerDay: "BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY",
-    teams: "BILLING_ELITE_SUPPORTER_TEAMS",
-    teamMembers: "BILLING_ELITE_SUPPORTER_TEAM_MEMBERS",
-    webhooks: "BILLING_ELITE_SUPPORTER_WEBHOOKS",
-    scheduledScans: "BILLING_ELITE_SUPPORTER_SCHEDULED_SCANS",
-    bulkScanUrls: "BILLING_ELITE_SUPPORTER_BULK_SCAN_URLS",
-    crawlPages: "BILLING_ELITE_SUPPORTER_CRAWL_PAGES",
+  business: {
+    dailyScans: "BILLING_BUSINESS_LIMIT",
+    apiKeys: "BILLING_BUSINESS_API_KEYS",
+    apiRequestsPerDay: "BILLING_BUSINESS_API_REQUESTS_PER_DAY",
+    teams: "BILLING_BUSINESS_TEAMS",
+    teamMembers: "BILLING_BUSINESS_TEAM_MEMBERS",
+    webhooks: "BILLING_BUSINESS_WEBHOOKS",
+    scheduledScans: "BILLING_BUSINESS_SCHEDULED_SCANS",
+    bulkScanUrls: "BILLING_BUSINESS_BULK_SCAN_URLS",
+    crawlPages: "BILLING_BUSINESS_CRAWL_PAGES",
     githubReviewTokensPerWindow:
-      "BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
-    aiTokensPerWindow: "BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW",
+      "BILLING_BUSINESS_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    aiTokensPerWindow: "BILLING_BUSINESS_AI_TOKENS_PER_WINDOW",
     browserbaseMinutesPerMonth:
-      "BILLING_ELITE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH",
-    concurrentScans: "BILLING_ELITE_SUPPORTER_CONCURRENT_SCANS",
+      "BILLING_BUSINESS_BROWSERBASE_MINUTES_PER_MONTH",
+    concurrentScans: "BILLING_BUSINESS_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_BUSINESS_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_BUSINESS_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_BUSINESS_RETENTION",
   },
 };
 
+/** Read every limit a plan has from one resolved settings map. */
+function limitsFrom(
+  keys: Record<keyof PlanLimits, SettingKey>,
+  resolved: Record<string, unknown>,
+  fallback?: PlanLimits,
+): PlanLimits {
+  const out = {} as PlanLimits;
+  for (const field of Object.keys(keys) as (keyof PlanLimits)[]) {
+    // typeof, not Number(): Number(null) and Number("") are both 0, and 0 is
+    // the "this tier does not get the feature at all" sentinel, so coercing
+    // would turn a setting that failed to resolve into a withheld feature.
+    const value = resolved[keys[field]];
+    out[field] =
+      typeof value === "number" && Number.isFinite(value)
+        ? value
+        : (fallback?.[field] ?? Number(value));
+  }
+  return out;
+}
+
+/**
+ * Whether the 4.0 plan changes apply yet (BILLING_PLAN_CHANGES_EFFECTIVE_DATE).
+ * Before that date every account keeps what its old plan included: see
+ * lib/billing/plan-transition.ts.
+ */
+export async function planChangesInEffect(
+  now: Date = new Date(),
+): Promise<boolean> {
+  return planChangesInEffectOn(
+    await getSetting("BILLING_PLAN_CHANGES_EFFECTIVE_DATE"),
+    now,
+  );
+}
+
 /**
  * Null means billing is disabled entirely (unlimited). The "staff" plan tag
- * is NOT null here: it resolves to the Pro Supporter plan's real PlanLimits,
- * the same substitution getDailyLimit (lib/rate-limiting/daily-limits.ts)
- * makes for the daily scan cap. A staff account with a higher paid or gifted
- * plan never carries that tag.
+ * is NOT null here: it resolves to the Pro plan's real PlanLimits, the same
+ * substitution getDailyLimit (lib/rate-limiting/daily-limits.ts) makes for the
+ * daily scan cap. A staff account with a higher paid or gifted plan never
+ * carries that tag.
  */
 export async function getUserPlanLimits(
   userId: number,
@@ -106,11 +157,12 @@ export async function getUserPlanLimits(
  * resolved. GET /api/v3/auth/me runs on every page load and already reads
  * both the users row and the gifted_subscriptions row it would take to
  * resolve the plan; going through getUserPlanLimits made it read both a
- * second time (a third time counting getSession's own users read) purely to
- * arrive at the same answer.
+ * second time purely to arrive at the same answer.
  *
  * Returns null when billing is disabled, the same convention
- * getUserPlanLimits uses, so a caller can treat the two identically.
+ * getUserPlanLimits uses, so a caller can treat the two identically. Before
+ * the plan-changes date each field is the more generous of the plan's limit
+ * and what its accounts had before 4.0.
  */
 export async function getPlanLimitsForPlan(
   plan: Awaited<ReturnType<typeof getUserPlan>>,
@@ -118,36 +170,22 @@ export async function getPlanLimitsForPlan(
   const billingEnabled = await getSetting("BILLING_ENABLED");
   if (!billingEnabled) return null;
 
-  // The staff tag means the Pro Supporter plan's limits, not unlimited --
-  // substitute the real plan id and resolve it like a real account.
-  const effectivePlan: PlanId = plan === "staff" ? "pro_supporter" : plan;
+  // The staff tag means the Pro plan's limits, not unlimited -- substitute
+  // the real plan id and resolve it like a real account. getUserPlan casts
+  // the raw column with no validation, so a stale or removed plan id can reach
+  // here: it fails closed to the free plan.
+  const effectivePlan = (
+    plan === "staff" ? "pro" : normalizePlanId(plan)
+  ) as PlanId;
+  const planId: PlanId = PLAN_LIMIT_KEYS[effectivePlan]
+    ? effectivePlan
+    : "free";
+  const keys = PLAN_LIMIT_KEYS[planId];
+  const limits = limitsFrom(keys, await getSettings(Object.values(keys)));
 
-  // getUserPlan casts the raw users.plan / gifted_subscriptions.plan value with
-  // no validation, so a stale or removed plan id can reach here. Fall back to
-  // the free plan's keys rather than letting Object.values(undefined) throw a
-  // 500 -- fail closed to the most restrictive real plan.
-  const keys = PLAN_LIMIT_KEYS[effectivePlan] ?? PLAN_LIMIT_KEYS.free;
-  const resolved = await getSettings(Object.values(keys));
-
-  return {
-    dailyScans: Number(resolved[keys.dailyScans]),
-    apiKeys: Number(resolved[keys.apiKeys]),
-    apiRequestsPerDay: Number(resolved[keys.apiRequestsPerDay]),
-    teams: Number(resolved[keys.teams]),
-    teamMembers: Number(resolved[keys.teamMembers]),
-    webhooks: Number(resolved[keys.webhooks]),
-    scheduledScans: Number(resolved[keys.scheduledScans]),
-    bulkScanUrls: Number(resolved[keys.bulkScanUrls]),
-    crawlPages: Number(resolved[keys.crawlPages]),
-    githubReviewTokensPerWindow: Number(
-      resolved[keys.githubReviewTokensPerWindow],
-    ),
-    aiTokensPerWindow: Number(resolved[keys.aiTokensPerWindow]),
-    browserbaseMinutesPerMonth: Number(
-      resolved[keys.browserbaseMinutesPerMonth],
-    ),
-    concurrentScans: Number(resolved[keys.concurrentScans]),
-  };
+  return (await planChangesInEffect())
+    ? limits
+    : withPre40Floor(planId, limits);
 }
 
 /** Every plan's limits, keyed by plan id. What the pricing table advertises. */
@@ -156,67 +194,29 @@ export type AllPlanLimits = Record<PlanId, PlanLimits>;
 /**
  * Resolve every plan's limits in one settings read, for the surfaces that
  * advertise them rather than enforce them (the pricing comparison table, the
- * upgrade modal, the checkout summary).
- *
- * Those surfaces used to render lib/billing/catalog.ts's hardcoded PLANS[]
- * copy while enforcement resolved these 48 admin-editable settings, so any
- * one edit in /admin silently desynchronised what was advertised from what
- * was charged, and the table carried a comment asserting that could not
- * happen (AUDIT-011#drift-10). Reading the same resolver both halves use is
- * what actually makes that true.
+ * upgrade modal, the checkout summary). Reading the same settings enforcement
+ * reads is what keeps an admin edit from desynchronising the two
+ * (AUDIT-011#drift-10).
  *
  * Unlike getPlanLimitsForPlan this does NOT collapse to null when billing is
- * disabled: a plan comparison still has to state each tier's numbers, and
- * "billing is off so everything is unlimited" is a fact about the deployment,
- * not about the plans.
+ * disabled, and it never applies the pre-4.0 floor: a plan comparison states
+ * each plan's own numbers. A setting that fails to resolve falls back to the
+ * shipped catalog value rather than rendering NaN.
  */
 export async function getAllPlanLimits(): Promise<AllPlanLimits> {
   const everyKey = Object.values(PLAN_LIMIT_KEYS).flatMap(
     (keys) => Object.values(keys) as SettingKey[],
   );
   const resolved = await getSettings(everyKey);
-
-  const forPlan = (planId: PlanId): PlanLimits => {
-    const keys = PLAN_LIMIT_KEYS[planId];
-    const shipped = PLANS.find((p) => p.id === planId)?.limits;
-    // A setting that fails to resolve falls back to the shipped catalog value
-    // rather than rendering NaN in a price comparison. typeof, not Number():
-    // Number(null) and Number("") are both 0, and 0 is the "this tier does not
-    // get the feature at all" sentinel, so coercing would advertise a missing
-    // setting as a withheld feature. Every int setting resolves through
-    // coerceSettingValue's zod schema, so a real value is always a number.
-    const read = (field: keyof PlanLimits): number => {
-      const value = resolved[keys[field]];
-      return typeof value === "number" && Number.isFinite(value)
-        ? value
-        : (shipped?.[field] ?? 0);
-    };
-    return {
-      dailyScans: read("dailyScans"),
-      apiKeys: read("apiKeys"),
-      apiRequestsPerDay: read("apiRequestsPerDay"),
-      teams: read("teams"),
-      teamMembers: read("teamMembers"),
-      webhooks: read("webhooks"),
-      scheduledScans: read("scheduledScans"),
-      bulkScanUrls: read("bulkScanUrls"),
-      crawlPages: read("crawlPages"),
-      githubReviewTokensPerWindow: read("githubReviewTokensPerWindow"),
-      aiTokensPerWindow: read("aiTokensPerWindow"),
-      browserbaseMinutesPerMonth: read("browserbaseMinutesPerMonth"),
-      concurrentScans: read("concurrentScans"),
-    };
-  };
-
-  return {
-    free: forPlan("free"),
-    core_supporter: forPlan("core_supporter"),
-    pro_supporter: forPlan("pro_supporter"),
-    elite_supporter: forPlan("elite_supporter"),
-  };
+  const out = {} as AllPlanLimits;
+  for (const plan of PLANS) {
+    out[plan.id] = limitsFrom(PLAN_LIMIT_KEYS[plan.id], resolved, plan.limits);
+  }
+  return out;
 }
 
-/** -1 means unlimited, 0 means the plan does not include this at all. */
+/** -1 means unlimited, 0 means the plan does not include this at all. No plan
+ *  ships -1 any more, but the pre-4.0 floor can still produce it. */
 export function withinPlanLimit(current: number, limit: number): boolean {
   if (limit === -1) return true;
   return current < limit;
@@ -230,61 +230,41 @@ export function planLimitMessage(resource: string, limit: number): string {
   return `Your plan allows up to ${limit} ${resource}. Upgrade for more.`;
 }
 
-/** Index into PLANS (free=0 .. elite_supporter=highest). Unknown plan ids
- *  (a stale/custom value) rank below every real plan, same fail-safe as
- *  getDailyLimitForUser's fallback-to-free lookup above. Exported for
- *  lib/billing/staff-plan.ts, which needs a raw rank comparison (not just
- *  planMeetsMinimum's boolean threshold check) to tell whether a staff
- *  account's plan was upgraded past its granted floor by a real purchase. */
+/** Index into PLANS (free=0 .. business=highest), after mapping a pre-4.0 id.
+ *  Unknown plan ids rank below every real plan. Exported for
+ *  lib/billing/staff-plan.ts, which needs a raw rank comparison. */
 export function planRank(planId: string): number {
-  const idx = PLANS.findIndex((p) => p.id === planId);
-  return idx === -1 ? -1 : idx;
+  const id = normalizePlanId(planId);
+  return PLANS.findIndex((p) => p.id === id);
 }
 
 /** True if `planId` is at or above `minPlan` in the plan hierarchy declared
- *  by catalog.ts's PLANS array order (free < core < pro < elite). */
+ *  by catalog.ts's PLANS array order (free < pro < team < business). */
 export function planMeetsMinimum(planId: string, minPlan: PlanId): boolean {
   return planRank(planId) >= planRank(minPlan);
 }
 
 /**
- * Does this user's plan unlock a schedule frequency that requires
- * `minPlan` (see lib/scanner/schedule-timing.ts's FREQUENCIES)? Mirrors
- * getUserPlanLimits' "billing off = unlimited" rule so a self-hosted
- * deployment (BILLING_ENABLED=false) never hits a plan-tier wall that only
- * makes sense for the hosted SaaS. A staff caller is NOT auto-passed here:
- * it's substituted with "pro_supporter" and evaluated by planMeetsMinimum
- * like a real Pro Supporter account, the same substitution getUserPlanLimits
- * and getDailyLimit make.
- *
- * `minPlan` undefined (a frequency with no extra gate, e.g. daily/weekly/
- * monthly) always passes -- the base "can schedule at all" limit is
- * enforced separately via `scheduledScans` in getUserPlanLimits.
+ * May this user's schedules run as often as every `intervalHours` hours (see
+ * lib/scanner/schedule-timing.ts's FREQUENCIES)? Read from the plan's
+ * scheduleMinIntervalHours, so billing off allows everything and the pre-4.0
+ * floor keeps the old frequencies until the plan-changes date.
  */
 export async function userMeetsScheduleFrequency(
   userId: number,
-  minPlan: PlanId | undefined,
+  intervalHours: number,
 ): Promise<boolean> {
-  if (!minPlan) return true;
-
-  const billingEnabled = await getSetting("BILLING_ENABLED");
-  if (!billingEnabled) return true;
-
-  const plan = await getUserPlan(userId);
-  const effectivePlan: PlanId = plan === "staff" ? "pro_supporter" : plan;
-
-  return planMeetsMinimum(effectivePlan, minPlan);
+  const limits = await getUserPlanLimits(userId);
+  return !limits || intervalHours >= limits.scheduleMinIntervalHours;
 }
 
 /**
- * True when the user's plan is at or above `minPlan`. Applies the same
- * "billing off = allowed" (self-host) and staff = pro_supporter substitution
- * as userMeetsScheduleFrequency, so a self-hosted deployment
- * (BILLING_ENABLED=false) never hits a plan wall.
+ * True when the user's plan is at or above `minPlan`. Billing off allows it
+ * (a self-hosted deployment never hits a plan wall), and a staff caller is
+ * evaluated as Pro, the same substitution getUserPlanLimits makes.
  *
  * Used to gate the premium result-panel refreshes (DNS / ports / screenshot)
- * on the server, mirroring the client's PREMIUM_FEATURES.dns_refetch gate
- * (whose requiredPlan is "pro_supporter").
+ * on the server, mirroring the client's PREMIUM_FEATURES gate.
  */
 export async function userMeetsMinimumPlan(
   userId: number,
@@ -294,7 +274,63 @@ export async function userMeetsMinimumPlan(
   if (!billingEnabled) return true;
 
   const plan = await getUserPlan(userId);
-  const effectivePlan: PlanId = plan === "staff" ? "pro_supporter" : plan;
+  return planMeetsMinimum(plan === "staff" ? "pro" : plan, minPlan);
+}
 
-  return planMeetsMinimum(effectivePlan, minPlan);
+/**
+ * May this user use a feature the 4.0 plans put behind a tier
+ * (FEATURE_MIN_PLAN)? Every one of them used to be on every plan, so before
+ * the plan-changes date the answer is yes for everybody.
+ */
+export async function userHasPlanFeature(
+  userId: number,
+  feature: PlanFeature,
+): Promise<boolean> {
+  if (!(await planChangesInEffect())) return true;
+  return userMeetsMinimumPlan(userId, FEATURE_MIN_PLAN[feature]);
+}
+
+/** The refusal a route returns for a gated feature, naming the plan. */
+export function planFeatureMessage(what: string, feature: PlanFeature): string {
+  const plan = getPlanById(FEATURE_MIN_PLAN[feature])?.name ?? "a paid";
+  return `${what} is included from the ${plan} plan. Upgrade to use it.`;
+}
+
+/**
+ * What the in-app notice before the 4.0 plan changes tells an account on
+ * `plan`, or null once they apply (or with billing off, where they never
+ * do). The retention is the plan's own, without the pre-4.0 floor, since it
+ * is what the account keeps after the date.
+ */
+export async function planChangeNotice(
+  plan: Awaited<ReturnType<typeof getUserPlan>>,
+): Promise<{ effectiveDate: string; historyRetentionDays: number } | null> {
+  const settings = await getSettings([
+    "BILLING_ENABLED",
+    "BILLING_PLAN_CHANGES_EFFECTIVE_DATE",
+  ] as const);
+  const effectiveDate = String(settings.BILLING_PLAN_CHANGES_EFFECTIVE_DATE);
+  if (
+    !settings.BILLING_ENABLED ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) ||
+    planChangesInEffectOn(effectiveDate, new Date())
+  ) {
+    return null;
+  }
+  const id = (plan === "staff" ? "pro" : normalizePlanId(plan)) as PlanId;
+  const keys = PLAN_LIMIT_KEYS[id] ?? PLAN_LIMIT_KEYS.free;
+  return {
+    effectiveDate,
+    historyRetentionDays: Number(await getSetting(keys.historyRetentionDays)),
+  };
+}
+
+/**
+ * How many days back a history list may show for this user, or -1 for all
+ * of it. The same window lib/database/cleanup.ts deletes outside of, so a
+ * list never hides a scan that still exists: -1 with billing off and, through
+ * the pre-4.0 floor, before the plan-changes date.
+ */
+export async function visibleHistoryDays(userId: number): Promise<number> {
+  return (await getUserPlanLimits(userId))?.historyRetentionDays ?? -1;
 }

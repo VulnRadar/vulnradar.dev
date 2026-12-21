@@ -2234,7 +2234,7 @@ describe("PATCH /api/v3/admin — spot checks across other actions (audit loggin
     queueTarget({
       email: "t@example.com",
       role: "user",
-      plan: "core_supporter",
+      plan: "pro",
       unsubscribe_token: null,
     });
     mockWriteAdminPlan.mockResolvedValueOnce(false);
@@ -2257,28 +2257,24 @@ describe("PATCH /api/v3/admin — spot checks across other actions (audit loggin
     queueTarget({
       email: "t@example.com",
       role: "support",
-      plan: "pro_supporter",
+      plan: "pro",
       unsubscribe_token: null,
     });
     const res = await PATCH(
       patchRequest({
         action: "update_plan",
         userId: 5,
-        plan: "elite_supporter",
+        plan: "team",
       }),
     );
     expect(res.status).toBe(200);
-    expect(mockWriteAdminPlan).toHaveBeenCalledWith(5, "elite_supporter");
-    expect(mockSyncPreStaffPlan).toHaveBeenCalledWith(
-      5,
-      "support",
-      "elite_supporter",
-    );
+    expect(mockWriteAdminPlan).toHaveBeenCalledWith(5, "team");
+    expect(mockSyncPreStaffPlan).toHaveBeenCalledWith(5, "support", "team");
     expect(mockLogAction).toHaveBeenCalledWith(
       2,
       5,
       "update_plan",
-      expect.stringContaining('to "elite_supporter"'),
+      expect.stringContaining('to "team"'),
       expect.anything(),
     );
   });
@@ -4557,7 +4553,7 @@ describe("PATCH /api/v3/admin, gift_subscription refuses an expiry that has pass
         patchRequest({
           action: "gift_subscription",
           userId: 5,
-          giftPlan: "pro_supporter",
+          giftPlan: "pro",
           giftEndDate: when(),
         }),
       );
@@ -4585,7 +4581,7 @@ describe("PATCH /api/v3/admin, gift_subscription refuses an expiry that has pass
       patchRequest({
         action: "gift_subscription",
         userId: 5,
-        giftPlan: "pro_supporter",
+        giftPlan: "pro",
         giftEndDate: expiry,
       }),
     );
@@ -4594,13 +4590,13 @@ describe("PATCH /api/v3/admin, gift_subscription refuses an expiry that has pass
       ranStatement(/^UPDATE gifted_subscriptions SET revoked_at/).params,
     ).toEqual([5, 2]);
     const insert = ranStatement(/^INSERT INTO gifted_subscriptions/);
-    expect(insert.params.slice(0, 2)).toEqual([5, "pro_supporter"]);
+    expect(insert.params.slice(0, 2)).toEqual([5, "pro"]);
     expect(ranStatement(/^INSERT INTO user_badges/).params).toEqual([5, 42, 2]);
     expect(mockLogAction).toHaveBeenCalledWith(
       2,
       5,
       "gift_subscription",
-      expect.stringContaining("pro_supporter"),
+      expect.stringContaining("pro"),
       "127.0.0.1",
     );
   });
@@ -4614,7 +4610,7 @@ describe("PATCH /api/v3/admin, gift_subscription refuses an expiry that has pass
       patchRequest({
         action: "gift_subscription",
         userId: 5,
-        giftPlan: "pro_supporter",
+        giftPlan: "pro",
         giftEndDate: new Date(Date.now() + 5_000).toISOString(),
       }),
     );
@@ -5111,7 +5107,7 @@ describe("PATCH /api/v3/admin, allowed paths", () => {
   describe("billing and verification", () => {
     it.each([
       ["free", true],
-      ["pro_supporter", false],
+      ["pro", false],
     ])(
       "revoke_gift on a %s account ends the gift (badge removed: %s)",
       async (plan, removesBadge) => {
@@ -5350,7 +5346,7 @@ describe("PATCH /api/v3/admin, staff changes are told to the account", () => {
       patchRequest({
         action: "gift_subscription",
         userId: 5,
-        giftPlan: "pro_supporter",
+        giftPlan: "pro",
         giftEndDate: "2099-03-04T12:00:00.000Z",
       }),
     );
@@ -5366,7 +5362,7 @@ describe("PATCH /api/v3/admin, staff changes are told to the account", () => {
 
   it.each([
     ["set_role", { role: "moderator" }, true, ["role", { value: "Moderator" }]],
-    ["update_plan", { plan: "pro_supporter" }, false, ["plan", {}]],
+    ["update_plan", { plan: "pro" }, false, ["plan", {}]],
     [
       "update_name",
       { name: "New Name" },

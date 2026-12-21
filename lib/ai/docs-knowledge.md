@@ -472,25 +472,25 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 > A run that fails for a transient reason (a database hiccup, the scan engine erroring) is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
 
 > **INFO: Self-hosted with billing off**
-> When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro Supporter, not unlimited.
+> When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro, not unlimited.
 
 ### Tables
 **Table: Schedule frequency and the minimum plan it needs**
 
 | Frequency | Minimum plan | Notes |
 |---|---|---|
-| Hourly | Elite Supporter | Fires at the top of every hour, so the time of day has no effect. The heaviest option. |
-| Every 6 hours | Pro Supporter | Four runs a day, anchored to your time of day plus the interval. |
-| Daily | Any plan that can schedule | Once a day at your time of day. |
-| Weekly | Any plan that can schedule | Once a week on your day and time. |
-| Monthly | Any plan that can schedule | Once a month on your day (1 to 28) and time. Every month has a 28th, so February never needs a guess. |
+| Hourly | Business | Fires at the top of every hour, so the time of day has no effect. The heaviest option. |
+| Every 6 hours | Team | Four runs a day, anchored to your time of day plus the interval. |
+| Daily | Pro | Once a day at your time of day. |
+| Weekly | Free | Once a week on your day and time. |
+| Monthly | Free | Once a month on your day (1 to 28) and time. Every month has a 28th, so February never needs a guess. |
 
 **Table: Scheduled scan limits, their values and what happens when you reach one**
 
 | Limit | Value | What happens |
 |---|---|---|
-| Schedules you can keep | 3 on Free, 5 on Core Supporter, 10 on Pro Supporter, Unlimited on Elite Supporter | Adding another is refused. 0 would mean your plan cannot schedule at all, and an admin can retune these numbers. |
-| Cadences | Hourly and every 6 hours need a higher plan | The lock and an Upgrade link show in the add form. A run on a plan that dropped below it is deferred, not deleted. |
+| Schedules you can keep | 2 on Free, 10 on Pro, 30 on Team, 100 on Business | Adding another is refused. 0 would mean your plan cannot schedule at all, and an admin can retune these numbers. |
+| Cadences | weekly on Free, daily on Pro, every 6 hours on Team, hourly on Business | The lock and an Upgrade link show in the add form. A schedule on a plan that dropped below its cadence is slowed down, not deleted. |
 | Daily scans | Shared with your manual scans | A run over your quota is skipped, and the first skip in a row is emailed. |
 | Day of month | 1 to 28 | A later day is not offered. |
 
@@ -500,10 +500,10 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - Who can see the results starts at Private, only you and your team. How much of the site is Start page only or Crawl the site. You can also capture a screenshot, scan common ports (that needs a verified domain) and narrow the scanners.
 - The URL is checked first, the same way a live scan checks it: a private, loopback or cloud-metadata address is refused. The new row shows the next run and, later, the last one.
 - To change a schedule afterwards, press the pencil on its row. Pause and resume are the pause button, and delete asks before it removes anything. A team picker sits on each row, for handing the schedule to a team.
-- Five cadences. The two sub-daily ones are gated by plan, because an hourly schedule is up to 24 times the scan volume of a daily one.
+- Five cadences, and each plan has a fastest one: weekly on Free, daily on Pro, every 6 hours on Team, hourly on Business. Faster cadences are gated by plan because an hourly schedule is up to 24 times the scan volume of a daily one. Every plan can also run the slower ones.
 - Every scheduled run spends one scan from your daily allowance (resets 00:00 UTC) and needs a free concurrent-scan slot. A schedule set to Crawl the site spends one scan per page the crawl scans, instead of one. Rule of thumb: runs per day = sum over schedules of (24 hourly, 4 for every 6 hours, 1 daily); keep it under your plan's scans per day, with headroom for manual scans.
 - If you are over quota, that run is skipped and the schedule tries again at its next slot. If all your slots are busy, the run is retried a few times, 2 minutes apart, before it counts as skipped. The reason shows on the schedule's row as Not running, and the first skip in a row is emailed to you.
-- The frequency gate is re-checked at run time, not just at creation. If your plan drops below what a sub-daily schedule needs, that run is deferred and the schedule moves to its normal cadence instead of being deleted or disabled. Re-upgrade and the next occurrence simply runs again.
+- The frequency gate is re-checked at run time, not just at creation. If your plan drops below what a schedule's cadence needs, the schedule is rewritten to the fastest cadence your plan allows and keeps running, instead of being deleted or disabled. A schedule past your plan's count is skipped and its owner is emailed once. Until the plan-changes date on Plans and Billing , every account keeps the higher of its old and new schedule limits. Re-upgrade and you can set the faster cadence again.
 - Schedules are stored in UTC, and the app never asks you to think in it: the pickers hold your local selection and convert once, at save.
 - Each schedule gets a small, fixed per-schedule offset added to its next run: up to 25% of the interval, capped at 59 minutes, and capped at 15 minutes for hourly. That is what keeps a wave of same-cadence schedules from all firing in the same tick. Combined with the polling interval, expect a run close to its slot rather than to the exact minute.
 - A scheduled run is a normal scan. It shows up in your history, in reports, and in the diff against the previous scan of that URL. Nobody is watching a run, so it is private unless you set Who can see the results to Public on that schedule. Your account default does not apply, and making a schedule public asks you to confirm first.
@@ -511,7 +511,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - The safe-target check runs before every scan, not just when you add the schedule. If a target that was public later resolves to a private or blocked address (an infrastructure change, DNS rebinding), the schedule is switched off and you are emailed why. That is deliberate: unlike a transient network blip, this describes the target itself and will not clear on its own. Point the URL back at a public host and resume it.
 - A run that fails for a transient reason (a database hiccup, the scan engine erroring) is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
 - A schedule can be given to a team so a co-member can manage it and the team's webhooks fire for its runs. Each row on the Scheduled Scans page carries the same picker the webhooks have: pick a team, or none to stop sharing. Only the owner can change the team, but pausing and resuming is open to any team member whose role grants scan management. The list shows your own schedules plus every schedule on a team you belong to.
-- When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro Supporter, not unlimited.
+- When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro, not unlimited.
 - Adding a schedule does not run a scan. A background worker does, on a poll, and it is built to stay safe under a backlog or a crash rather than to fire on the exact second.
 - The poll interval, how many are claimed per tick and the batch concurrency are admin settings, so an operator can dial the worker up or down without a code change. Bulk scanning, the other way to scan many URLs, is on Scanning a Site .
 
@@ -621,14 +621,14 @@ Get told when a scan finishes or a new critical or high finding turns up, in the
 
 | Limit | Value | What happens |
 |---|---|---|
-| Webhooks per account | 1 on Free, 1 on Core Supporter, 5 on Pro Supporter, Unlimited on Elite Supporter | Adding another is refused until you delete one or move to a plan with more. |
+| Webhooks per account | 1 on Free, 5 on Pro, 25 on Team, 100 on Business | Adding another is refused until you delete one or move to a plan with more. |
 | Answer deadline | 10 seconds | A timeout, a 408, a 429 or a 5xx is tried once more after 5 seconds. Any other answer is final. |
 | Failed events in a row | 5 | The webhook pauses itself, or at once if the endpoint answers 410 Gone. The first failure of a streak emails you, and a good delivery resets the count. Resume it from its row. |
 | Test sends | 10 per 10 minutes per account, 30 per 60 minutes per destination | The test is refused for a while. Discord, Slack and Teams count per webhook, since every webhook there shares one domain. |
 | Who can see the address | Teams | A webhook can be handed to a team. Members who manage scans see the full address. Others see its host only, because the address is what lets someone post to your channel. |
 
 ### Notes
-- The add form asks what to send, with two boxes: Every completed scan, and Only new critical or high findings. Discord, Slack and Microsoft Teams start with only the second, so a schedule that runs every hour does not post twenty-four times a day. Tick the first box as well to hear about every scan.
+- The add form asks what to send, with two boxes: Every completed scan, and Only new critical or high findings. Discord, Slack and Microsoft Teams start with only the second, so a schedule that runs every hour does not post twenty-four times a day. Tick the first box as well to hear about every scan. Discord, Slack and Teams addresses are a Pro feature (email alerts and plain webhooks stay on every plan), and they stay open to every plan until the plan-changes date on Plans and Billing.
 - Press the paper plane, Send test webhook, on its row. A short test message lands in the channel within a few seconds. If nothing arrives, open Recent deliveries on the same row to see what the destination answered.
 - In Discord, open the channel's settings, then Integrations, Webhooks, New Webhook, and press Copy Webhook URL. It starts with https://discord.com/api/webhooks/. Treat it like a password: anyone with it can post to that channel.
 - Open Alerts. Give it a name, such as Discord Alerts, paste the address into the URL field and press Add. The service is recognised from the address. Your plan sets how many you can add: .
@@ -679,10 +679,10 @@ A team lets several accounts share scan reports and the things attached to them.
 
 **Table: Team ownership and seat limits per plan**
 
-| Limit | Free | Core Supporter | Pro Supporter | Elite Supporter |
+| Limit | Free | Pro | Team | Business |
 |---|---|---|---|---|
-| Teams you can own | Not included | Not included | 1 | 3 |
-| Seats per team | Not included | Not included | 3 | 10 |
+| Teams you can own | Not included | Not included | 3 | 10 |
+| Seats per team | 1 | 1 | 10 | 50 |
 
 **Table: Team role capability matrix**
 
@@ -808,7 +808,7 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
 - Only the person who ran a scan can publish it. The scan has to be finished: one that has not completed cannot be shared.
 - List in Public Scans starts on, from your account setting. Turn it off and only someone with this exact link can open the report. Leave it on and the scan is also browsable in the directory below.
-- Link expires offers . A link made without choosing never expires. Press Copy and send it. Anyone with it reads the report without logging in.
+- Link expires offers . A link made without choosing never expires, and choosing an expiry is free on every plan. Press Copy and send it. Anyone with it reads the report without logging in.
 - Open Shared and use Revoke in the row menu. The link stops working at once for everyone who has it, and the scan leaves the directory with it.
 - An expired link behaves exactly like a revoked one: its findings never reach a response. Sharing again a scan that still has a live link gives you the same link, so one you already handed out stays valid. Only once a link has lapsed does the next share replace it with a fresh one.
 - A teammate with write access on a scan can still revoke its link and edit its notes, but cannot create the link, list it or make the scan public: that stays with the person who ran it. Anyone without write access, including a team admin looking for a teammate's private personal scan, gets a plain not found, so nothing confirms the scan exists.
@@ -939,7 +939,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 - The same SARIF file imports into the two open-source vulnerability managers without any VulnRadar-specific plumbing. DefectDojo parses it under the built-in SARIF scan type, so findings land beside whatever else you already aggregate there. Point DD_URL at your instance and use an API v2 token.
 - Faraday reads SARIF too, through faraday-cli: faraday-cli tool report vulnradar.sarif --plugin-id sarif . Use --workspace to pick the target workspace.
 - Both tools key on the SARIF partialFingerprints described above, so importing a later scan of the same target updates the existing findings and closes the ones that are gone, rather than piling up duplicates. Import on a schedule and the manager shows the trend on its own.
-- The compliance format expresses each finding as the framework controls it touches, so an engineer or a GRC reviewer can see "these findings are relevant to PCI requirement 6.2.4" without hand-mapping every result. The output is Markdown: a disclaimer, an overview, one section per framework grouped by control, an explicit list of findings that did not map to anything, and a short note on how the mapping is derived.
+- The compliance format expresses each finding as the framework controls it touches, so an engineer or a GRC reviewer can see "these findings are relevant to PCI requirement 6.2.4" without hand-mapping every result. The output is Markdown: a disclaimer, an overview, one section per framework grouped by control, an explicit list of findings that did not map to anything, and a short note on how the mapping is derived. Every format, this one included, is free on every plan.
 - Every finding is routed through its OWASP Top 10 (2021) category first, then to the controls each framework uses to govern that class of weakness. That routing is the vetted backbone; the frameworks all hang off it. The OWASP Top 10 routing carries the same note as every framework: A mapping of findings to controls, not an assessment, audit or certification.
 - A finding that resolves to no category is not dropped: it lands in the report's Unmapped findings section. DNS, email, and reputation findings live there by design, because those classes do not map cleanly onto these web-application frameworks and force-fitting them would be dishonest.
 - The crosswalk is indicative. It points an engineer or a reviewer at the requirements a finding is relevant to; it does not make a site compliant and it is not an audit, certification, or attestation. The report says exactly this in a disclaimer at the top of its output.
@@ -1037,9 +1037,9 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 | Plan | Tokens per 5h window | Notes |
 |---|---|---|
 | Free | 0 | No standing budget, but one trial review every 24 hours so you can see the feature. |
-| Core Supporter | 200,000 | Enough for a few small-to-medium repos per window. |
-| Pro Supporter | 1,000,000 | Staff callers resolve to this cap. |
-| Elite Supporter | 5,000,000 | Never unlimited: AI runs on subsidized provider capacity. |
+| Pro | 1,000,000 | Enough for a few small-to-medium repos per window. Staff callers resolve to this cap. |
+| Team | 5,000,000 | Room for large repos, or several in one window. |
+| Business | 10,000,000 | Never unlimited: AI runs on subsidized provider capacity. |
 
 **Table: One-time GitHub review credit tiers**
 
@@ -1081,6 +1081,7 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 - When billing is on, a one-time top-up at /github-credits adds to a purchased balance that never expires and is spent only after the window allowance runs out. Credits and the plan window are separate balances. How credits work across all three kinds is on Plans and Billing . Tiers:
 - In the app, open a saved URL scan, choose File as GitHub issue from its actions menu, enter the repo and press Create issue. The menu item appears once GitHub is connected. A repo scan has the same File as GitHub issue button above its findings on the repo's page, with the scanned repo filled in.
 - Filing is owner-initiated only: you must own the scan (a teammate who can view it cannot file it), and you must have a GitHub connection. The scan can be any scan you own, a URL scan as much as a repo scan, so this doubles as a way to open a tracked issue from any VulnRadar result. If you track fixes in VulnRadar instead, see Fixing and tracking findings .
+- Filing an issue is a Pro feature. It stays on for every plan until the plan-changes date on Plans and Billing , and is never gated on a self-hosted instance with billing off.
 - On success you get the created issue's link. If the token lacks write access or the repo has issues disabled, the app says so and points at those two causes. If GitHub does not answer in time, the issue may still have been created, so check the repo before filing again.
 
 ## AI Features
@@ -1127,9 +1128,9 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 | Plan | AI tokens per window |
 |---|---|
 | Free | 80,000 |
-| Core Supporter | 400,000 |
-| Pro Supporter | 2,000,000 |
-| Elite Supporter | 8,000,000 |
+| Pro | 2,000,000 |
+| Team | 8,000,000 |
+| Business | 16,000,000 |
 
 **Table: What each AI feature sends to the model**
 
@@ -1639,6 +1640,7 @@ Each finished scan can be posted to your own endpoint as signed JSON. This page 
 - A generic endpoint receives this for test. Discord, Slack and Teams get a short message in their own format.
 - Both go to the same registered webhooks, and scan.regressed is sent after that scan's scan.completed, never instead of it. It is the same diff the critical-findings email is built from: a finding you have marked a false positive, accepted the risk of, or decided not to fix does not count as new, so a persistent finding on an hourly schedule does not re-alert every run.
 - It exists because scan.completed carries counts and not findings, so routing an alert to a person meant a second API call to work out what actually changed. scan.regressed carries the findings inline, which is what makes a Slack, Discord or Teams alert diff-driven rather than count-driven.
+- Subscribing a webhook to scan.regressed is a Pro feature, from the plan-changes date on Plans and Billing . The regression email stays free on every plan.
 - The shape follows the address. Discord addresses (discord.com or discordapp.com, and their subdomains) get embeds, except one ending in /slack, which gets the Slack payload, or /github, which gets the generic one. hooks.slack.com gets Block Kit. An address on logic.azure.com or api.powerplatform.com, or a subdomain of either, gets a Microsoft Teams message with an Adaptive Card. Any other HTTPS address gets the generic body, which is the one to write a receiver against. Adding an address is on Alerts .
 - The add and edit forms always work the format out from the address, and have no way to pick one. So an Azure Logic App or a Power Platform flow that you built as a plain receiver of the generic body is sent the Teams card instead. To keep the generic body for such an address, create or edit the webhook with type set to generic in a request from a signed-in session (Bearer keys cannot manage webhooks). Changing the address in the app afterwards works the format out again.
 - Each platform receives a tailored payload. The summary counts are the same in all four: critical, high, medium, low, info, total.
@@ -1896,7 +1898,7 @@ Run a VulnRadar scan from a terminal or a CI job and fail the build when finding
 | --api-key <key> | API token. Falls back to VULNRADAR_TOKEN. | env |
 | --api-base <url> | API base URL, for a self-hosted instance. Falls back to VULNRADAR_API_BASE. | https://vulnradar.dev/api/v4 |
 | --allow-insecure | Allow a plain http:// --api-base to a host that is not this machine. The key is sent unencrypted, so the CLI refuses without it. localhost is always allowed. | off |
-| --crawl | Crawl and scan multiple pages instead of a single URL. The cap depends on your plan (Free 25, Core 50, Pro 100, Elite 250). | off |
+| --crawl | Crawl and scan multiple pages instead of a single URL. The cap depends on your plan (Free 25, Pro 100, Team 250, Business 500). | off |
 | --max-critical <n> | Exit 1 if criticals exceed n. 0 or more. | 0 |
 | --max-high <n> | Exit 1 if highs exceed n. 0 or more. | 0 |
 | --max-medium <n> | Exit 1 if mediums exceed n. -1 disables the check; only this flag takes -1. | -1 |
@@ -2056,8 +2058,8 @@ Write a client library for the VulnRadar API in the language your team uses. Thi
 |---|---|
 | POST /api/v4/scan | Start a scan. Answers 202 with an id. |
 | GET /api/v4/scan/status/{id} | Poll a scan. The finished result is on the completed status. Costs no quota. |
-| POST /api/v4/scan/bulk | Queue 5/10/25/100 URLs by plan in one request, then poll each id. |
-| POST /api/v4/scan/crawl | Crawl and scan up to 25/50/100/250 pages by plan. |
+| POST /api/v4/scan/bulk | Queue 5/25/100/250 URLs by plan in one request, then poll each id. |
+| POST /api/v4/scan/crawl | Crawl and scan up to 25/100/250/500 pages by plan. |
 | GET /api/v4/history | List scans, newest first, paged with limit and offset. Read maxLimit and truncated off the response. |
 | GET /api/v4/history/{id} | One scan with its findings and response headers. |
 | GET /api/v4/finding-types | The catalogue of checks. No key needed. |
@@ -2180,8 +2182,8 @@ Start a scan of one page in the background. Each page scanned counts against the
   "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
   "status": "pending",
   "quota": {
-    "scans": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T00:00:00.000Z" },
-    "requests": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T09:30:00.000Z" }
+    "scans": { "limit": 20, "used": 1, "remaining": 19, "resetsAt": "2026-12-09T00:00:00.000Z" },
+    "requests": { "limit": 100, "used": 1, "remaining": 99, "resetsAt": "2026-12-09T09:30:00.000Z" }
   }
 }
 ```
@@ -2419,8 +2421,8 @@ Scan several pages of one site, up to the plan's crawl page limit: the pages in 
   "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
   "status": "pending",
   "quota": {
-    "scans": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T00:00:00.000Z" },
-    "requests": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T09:30:00.000Z" }
+    "scans": { "limit": 20, "used": 1, "remaining": 19, "resetsAt": "2026-12-09T00:00:00.000Z" },
+    "requests": { "limit": 100, "used": 1, "remaining": 99, "resetsAt": "2026-12-09T09:30:00.000Z" }
   }
 }
 ```
@@ -2980,8 +2982,8 @@ Who the key belongs to, the key itself and its scopes, and where the account sta
   "bulkScanUrls": 5,
   "key": { "id": 7, "name": "CI", "scopes": ["scan:read", "scan:write"] },
   "quota": {
-    "scans": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T00:00:00.000Z" },
-    "requests": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T09:30:00.000Z" }
+    "scans": { "limit": 20, "used": 1, "remaining": 19, "resetsAt": "2026-12-09T00:00:00.000Z" },
+    "requests": { "limit": 100, "used": 1, "remaining": 99, "resetsAt": "2026-12-09T09:30:00.000Z" }
   }
 }
 ```
@@ -4333,7 +4335,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - The /demo page lets unauthenticated visitors run scans. Rate-limited per IP.
 - Disable demo mode entirely with CONFIG_FEATURE_DEMO_MODE = false.
 - Plan catalogs (limits per plan) live in lib/billing/catalog.ts. The values below only configure the upper bounds and the retention window.
-- 331 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there () and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
+- 340 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there () and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
 - Every setting on the page is one of two tiers:
 - This page used to say build-tier changes "show up after the next build and deploy". That is false and it is worth being blunt about, because it is the kind of thing an operator only finds out after a deploy that changed nothing. No build step reads system_settings: prebuild only compiles the knowledge files, and next build compiles the literals in lib/config/config-values.ts. So a rebuild reads the source constant again and the saved row stays ignored, forever.
 - To change a build-tier value for real, edit config-values.ts (or set the NEXT_PUBLIC_* variable named in that field's help text) and rebuild.
@@ -4477,66 +4479,75 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 
 ### Settings: Billing
 - `BILLING_ENABLED` (runtime tier; bool; default true): Billing enabled. Turning this off gives every user the unlimited-mode limit and unlocks the plan-gated scan features. That half is live within the resolver TTL. The UI half is not: the pricing page and its nav link, the auth-page plan panel, the upgrade prompts and the /checkout guards all read the compiled CONFIG_BILLING_ENABLED, so they stay up until you set that to false in lib/config/config-values.ts and rebuild.
-- `BILLING_FREE_LIMIT` (runtime tier; int; default 25; min -1; max 100000): Free plan daily scans. Scans per day on the free plan. Use -1 for unlimited.
-- `BILLING_CORE_SUPPORTER_LIMIT` (runtime tier; int; default 100; min -1; max 100000): Core supporter daily scans. Scans per day on the core supporter plan. Use -1 for unlimited.
-- `BILLING_PRO_SUPPORTER_LIMIT` (runtime tier; int; default 150; min -1; max 100000): Pro supporter daily scans. Scans per day on the pro supporter plan. Use -1 for unlimited.
-- `BILLING_ELITE_SUPPORTER_LIMIT` (runtime tier; int; default 500; min -1; max 100000): Elite supporter daily scans. Scans per day on the elite supporter plan. Use -1 for unlimited.
-- `BILLING_FREE_RETENTION` (runtime tier; int; default -1; min -1; max 3650): Free plan history retention. Days of scan history kept on the free plan. Use -1 to keep it forever. Lowering this deletes older scans on the next cleanup.
-- `BILLING_CORE_SUPPORTER_RETENTION` (runtime tier; int; default -1; min -1; max 3650): Core supporter history retention. Days of scan history kept on the core supporter plan. Use -1 to keep it forever.
-- `BILLING_PRO_SUPPORTER_RETENTION` (runtime tier; int; default -1; min -1; max 3650): Pro supporter history retention. Days of scan history kept on the pro supporter plan. Use -1 to keep it forever.
-- `BILLING_ELITE_SUPPORTER_RETENTION` (runtime tier; int; default -1; min -1; max 3650): Elite supporter history retention. Days of scan history kept on the elite supporter plan. Use -1 to keep it forever.
+- `BILLING_FREE_LIMIT` (runtime tier; int; default 20; min 0; max 100000): Free plan daily scans. Scans per day on the free plan.
+- `BILLING_PRO_LIMIT` (runtime tier; int; default 200; min 0; max 100000): Pro plan daily scans. Scans per day on the Pro plan.
+- `BILLING_TEAM_LIMIT` (runtime tier; int; default 750; min 0; max 100000): Team plan daily scans. Scans per day on the Team plan.
+- `BILLING_BUSINESS_LIMIT` (runtime tier; int; default 2000; min 0; max 100000): Business plan daily scans. Scans per day on the Business plan.
+- `BILLING_FREE_RETENTION` (runtime tier; int; default 183; min 1; max 3650): Free plan history retention. Days of scan history kept on the free plan. Older scans are deleted on the next cleanup, but never before the plan-changes date and never while billing is off.
+- `BILLING_PRO_RETENTION` (runtime tier; int; default 730; min 1; max 3650): Pro plan history retention. Days of scan history kept on the Pro plan. Older scans are deleted on the next cleanup, but never before the plan-changes date and never while billing is off.
+- `BILLING_TEAM_RETENTION` (runtime tier; int; default 1095; min 1; max 3650): Team plan history retention. Days of scan history kept on the Team plan. Older scans are deleted on the next cleanup, but never before the plan-changes date and never while billing is off.
+- `BILLING_BUSINESS_RETENTION` (runtime tier; int; default 2555; min 1; max 3650): Business plan history retention. Days of scan history kept on the Business plan. Older scans are deleted on the next cleanup, but never before the plan-changes date and never while billing is off.
 - `BILLING_UNLIMITED_MODE_LIMIT` (runtime tier; int; default -1; min -1; max 100000): Unlimited mode daily scans. Daily cap applied to everyone when billing is disabled. Use -1 for no cap.
 - `BILLING_VERIFY_CODE_EXPIRY_MINUTES` (runtime tier; int; default 5; min 1; max 60): Billing verification code lifetime (minutes). How long the emailed 6-digit billing verification code stays valid. Keep it at or below the billing verify rate-limit window.
 - `GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS` (runtime tier; int; default 24; min 1; max 168): GitHub review free trial window (hours). How often the hidden free-plan GitHub AI code review trial renews. Only consulted for a plan whose GitHub review tokens/window is 0.
 - `BILLING_STRIPE_WEBHOOK_LOOKUP_LIMIT` (runtime tier; int; default 100; min 1; max 1000): Stripe webhook lookup limit. How many existing Stripe webhook endpoints ensureStripeWebhook scans when checking whether this deployment's webhook already exists. Raise this if your Stripe account has more endpoints than the default covers.
-- `BILLING_FREE_API_KEYS` (runtime tier; int; default 1; min -1; max 1000): Free plan API keys. Active API keys a free-plan user may have at once. Use -1 for unlimited, 0 to disable API keys on this plan.
-- `BILLING_CORE_SUPPORTER_API_KEYS` (runtime tier; int; default 3; min -1; max 1000): Core supporter API keys. Active API keys a core supporter may have at once. Use -1 for unlimited, 0 to disable API keys on this plan.
-- `BILLING_PRO_SUPPORTER_API_KEYS` (runtime tier; int; default 10; min -1; max 1000): Pro supporter API keys. Active API keys a pro supporter may have at once. Use -1 for unlimited, 0 to disable API keys on this plan.
-- `BILLING_ELITE_SUPPORTER_API_KEYS` (runtime tier; int; default -1; min -1; max 1000): Elite supporter API keys. Active API keys an elite supporter may have at once. Use -1 for unlimited, 0 to disable API keys on this plan.
-- `BILLING_FREE_API_REQUESTS_PER_DAY` (runtime tier; int; default 25; min -1; max 10000000): Free plan API requests per day. Daily request quota assigned to a new API key on the free plan. Use -1 for unlimited.
-- `BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY` (runtime tier; int; default 100; min -1; max 10000000): Core supporter API requests per day. Daily request quota assigned to a new API key on the core supporter plan. Use -1 for unlimited.
-- `BILLING_PRO_SUPPORTER_API_REQUESTS_PER_DAY` (runtime tier; int; default 5000; min -1; max 10000000): Pro supporter API requests per day. Daily request quota assigned to a new API key on the pro supporter plan. Use -1 for unlimited.
-- `BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY` (runtime tier; int; default 20000; min -1; max 10000000): Elite supporter API requests per day. Daily request quota assigned to a new API key on the elite supporter plan. Use -1 for unlimited.
-- `BILLING_FREE_TEAMS` (runtime tier; int; default 0; min -1; max 1000): Free plan teams owned. Teams a free-plan user may own at once. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_CORE_SUPPORTER_TEAMS` (runtime tier; int; default 0; min -1; max 1000): Core supporter teams owned. Teams a core supporter may own at once. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_PRO_SUPPORTER_TEAMS` (runtime tier; int; default 1; min -1; max 1000): Pro supporter teams owned. Teams a pro supporter may own at once. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_ELITE_SUPPORTER_TEAMS` (runtime tier; int; default 3; min -1; max 1000): Elite supporter teams owned. Teams an elite supporter may own at once. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_FREE_TEAM_MEMBERS` (runtime tier; int; default 0; min -1; max 10000): Free plan team seats. Members plus pending invites allowed on a team owned by a free-plan user. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_CORE_SUPPORTER_TEAM_MEMBERS` (runtime tier; int; default 0; min -1; max 10000): Core supporter team seats. Members plus pending invites allowed on a team owned by a core supporter. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_PRO_SUPPORTER_TEAM_MEMBERS` (runtime tier; int; default 3; min -1; max 10000): Pro supporter team seats. Members plus pending invites allowed on a team owned by a pro supporter. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_ELITE_SUPPORTER_TEAM_MEMBERS` (runtime tier; int; default 10; min -1; max 10000): Elite supporter team seats. Members plus pending invites allowed on a team owned by an elite supporter. Use -1 for unlimited, 0 to disable teams on this plan.
-- `BILLING_FREE_WEBHOOKS` (runtime tier; int; default 1; min -1; max 1000): Free plan webhooks. Webhook endpoints a free-plan user may register. Use -1 for unlimited, 0 to disable webhooks on this plan.
-- `BILLING_CORE_SUPPORTER_WEBHOOKS` (runtime tier; int; default 1; min -1; max 1000): Core supporter webhooks. Webhook endpoints a core supporter may register. Use -1 for unlimited, 0 to disable webhooks on this plan.
-- `BILLING_PRO_SUPPORTER_WEBHOOKS` (runtime tier; int; default 5; min -1; max 1000): Pro supporter webhooks. Webhook endpoints a pro supporter may register. Use -1 for unlimited, 0 to disable webhooks on this plan.
-- `BILLING_ELITE_SUPPORTER_WEBHOOKS` (runtime tier; int; default -1; min -1; max 1000): Elite supporter webhooks. Webhook endpoints an elite supporter may register. Use -1 for unlimited, 0 to disable webhooks on this plan.
-- `BILLING_FREE_SCHEDULED_SCANS` (runtime tier; int; default 3; min -1; max 1000): Free plan scheduled scans. Recurring scan schedules a free-plan user may keep active. Use -1 for unlimited, 0 to disable scheduled scans on this plan.
-- `BILLING_CORE_SUPPORTER_SCHEDULED_SCANS` (runtime tier; int; default 5; min -1; max 1000): Core supporter scheduled scans. Recurring scan schedules a core supporter may keep active. Use -1 for unlimited, 0 to disable scheduled scans on this plan.
-- `BILLING_PRO_SUPPORTER_SCHEDULED_SCANS` (runtime tier; int; default 10; min -1; max 1000): Pro supporter scheduled scans. Recurring scan schedules a pro supporter may keep active. Use -1 for unlimited, 0 to disable scheduled scans on this plan.
-- `BILLING_ELITE_SUPPORTER_SCHEDULED_SCANS` (runtime tier; int; default -1; min -1; max 1000): Elite supporter scheduled scans. Recurring scan schedules an elite supporter may keep active. Use -1 for unlimited, 0 to disable scheduled scans on this plan.
-- `BILLING_FREE_BULK_SCAN_URLS` (runtime tier; int; default 5; min -1; max 100000): Free plan bulk scan URLs. URLs allowed in one bulk scan submission on the free plan. Use -1 for unlimited, 0 to disable bulk scans on this plan.
-- `BILLING_CORE_SUPPORTER_BULK_SCAN_URLS` (runtime tier; int; default 10; min -1; max 100000): Core supporter bulk scan URLs. URLs allowed in one bulk scan submission for a core supporter. Use -1 for unlimited, 0 to disable bulk scans on this plan.
-- `BILLING_PRO_SUPPORTER_BULK_SCAN_URLS` (runtime tier; int; default 25; min -1; max 100000): Pro supporter bulk scan URLs. URLs allowed in one bulk scan submission for a pro supporter. Use -1 for unlimited, 0 to disable bulk scans on this plan.
-- `BILLING_ELITE_SUPPORTER_BULK_SCAN_URLS` (runtime tier; int; default 100; min -1; max 100000): Elite supporter bulk scan URLs. URLs allowed in one bulk scan submission for an elite supporter. Use -1 for unlimited, 0 to disable bulk scans on this plan.
+- `BILLING_FREE_API_KEYS` (runtime tier; int; default 1; min 0; max 1000): Free plan API keys. Active API keys a free-plan user may have at once. Use 0 to disable API keys on this plan.
+- `BILLING_PRO_API_KEYS` (runtime tier; int; default 10; min 0; max 1000): Pro plan API keys. Active API keys a Pro-plan user may have at once. Use 0 to disable API keys on this plan.
+- `BILLING_TEAM_API_KEYS` (runtime tier; int; default 25; min 0; max 1000): Team plan API keys. Active API keys a Team-plan user may have at once. Use 0 to disable API keys on this plan.
+- `BILLING_BUSINESS_API_KEYS` (runtime tier; int; default 100; min 0; max 1000): Business plan API keys. Active API keys a Business-plan user may have at once. Use 0 to disable API keys on this plan.
+- `BILLING_FREE_API_REQUESTS_PER_DAY` (runtime tier; int; default 100; min 0; max 10000000): Free plan API requests per day. Daily request quota assigned to a new API key on the free plan.
+- `BILLING_PRO_API_REQUESTS_PER_DAY` (runtime tier; int; default 5000; min 0; max 10000000): Pro plan API requests per day. Daily request quota assigned to a new API key on the Pro plan.
+- `BILLING_TEAM_API_REQUESTS_PER_DAY` (runtime tier; int; default 20000; min 0; max 10000000): Team plan API requests per day. Daily request quota assigned to a new API key on the Team plan.
+- `BILLING_BUSINESS_API_REQUESTS_PER_DAY` (runtime tier; int; default 50000; min 0; max 10000000): Business plan API requests per day. Daily request quota assigned to a new API key on the Business plan.
+- `BILLING_FREE_TEAMS` (runtime tier; int; default 0; min 0; max 1000): Free plan teams owned. Teams a free-plan user may own at once. Use 0 to disable teams on this plan.
+- `BILLING_PRO_TEAMS` (runtime tier; int; default 0; min 0; max 1000): Pro plan teams owned. Teams a Pro-plan user may own at once. Use 0 to disable teams on this plan.
+- `BILLING_TEAM_TEAMS` (runtime tier; int; default 3; min 0; max 1000): Team plan teams owned. Teams a Team-plan user may own at once. Use 0 to disable teams on this plan.
+- `BILLING_BUSINESS_TEAMS` (runtime tier; int; default 10; min 0; max 1000): Business plan teams owned. Teams a Business-plan user may own at once. Use 0 to disable teams on this plan.
+- `BILLING_FREE_TEAM_MEMBERS` (runtime tier; int; default 1; min 0; max 10000): Free plan team seats. Members plus pending invites allowed on a team owned by a free-plan user. Use 0 to disable teams on this plan.
+- `BILLING_PRO_TEAM_MEMBERS` (runtime tier; int; default 1; min 0; max 10000): Pro plan team seats. Members plus pending invites allowed on a team owned by a Pro-plan user. Use 0 to disable teams on this plan.
+- `BILLING_TEAM_TEAM_MEMBERS` (runtime tier; int; default 10; min 0; max 10000): Team plan team seats. Members plus pending invites allowed on a team owned by a Team-plan user. Use 0 to disable teams on this plan.
+- `BILLING_BUSINESS_TEAM_MEMBERS` (runtime tier; int; default 50; min 0; max 10000): Business plan team seats. Members plus pending invites allowed on a team owned by a Business-plan user. Use 0 to disable teams on this plan.
+- `BILLING_FREE_WEBHOOKS` (runtime tier; int; default 1; min 0; max 1000): Free plan webhooks. Webhook endpoints a free-plan user may register. Use 0 to disable webhooks on this plan.
+- `BILLING_PRO_WEBHOOKS` (runtime tier; int; default 5; min 0; max 1000): Pro plan webhooks. Webhook endpoints a Pro-plan user may register. Use 0 to disable webhooks on this plan.
+- `BILLING_TEAM_WEBHOOKS` (runtime tier; int; default 25; min 0; max 1000): Team plan webhooks. Webhook endpoints a Team-plan user may register. Use 0 to disable webhooks on this plan.
+- `BILLING_BUSINESS_WEBHOOKS` (runtime tier; int; default 100; min 0; max 1000): Business plan webhooks. Webhook endpoints a Business-plan user may register. Use 0 to disable webhooks on this plan.
+- `BILLING_FREE_SCHEDULED_SCANS` (runtime tier; int; default 2; min 0; max 1000): Free plan scheduled scans. Recurring scan schedules a free-plan user may keep active. Use 0 to disable scheduled scans on this plan.
+- `BILLING_PRO_SCHEDULED_SCANS` (runtime tier; int; default 10; min 0; max 1000): Pro plan scheduled scans. Recurring scan schedules a Pro-plan user may keep active. Use 0 to disable scheduled scans on this plan.
+- `BILLING_TEAM_SCHEDULED_SCANS` (runtime tier; int; default 30; min 0; max 1000): Team plan scheduled scans. Recurring scan schedules a Team-plan user may keep active. Use 0 to disable scheduled scans on this plan.
+- `BILLING_BUSINESS_SCHEDULED_SCANS` (runtime tier; int; default 100; min 0; max 1000): Business plan scheduled scans. Recurring scan schedules a Business-plan user may keep active. Use 0 to disable scheduled scans on this plan.
+- `BILLING_FREE_BULK_SCAN_URLS` (runtime tier; int; default 5; min 0; max 100000): Free plan bulk scan URLs. URLs allowed in one bulk scan submission on the free plan. Use 0 to disable bulk scans on this plan.
+- `BILLING_PRO_BULK_SCAN_URLS` (runtime tier; int; default 25; min 0; max 100000): Pro plan bulk scan URLs. URLs allowed in one bulk scan submission on the Pro plan. Use 0 to disable bulk scans on this plan.
+- `BILLING_TEAM_BULK_SCAN_URLS` (runtime tier; int; default 100; min 0; max 100000): Team plan bulk scan URLs. URLs allowed in one bulk scan submission on the Team plan. Use 0 to disable bulk scans on this plan.
+- `BILLING_BUSINESS_BULK_SCAN_URLS` (runtime tier; int; default 250; min 0; max 100000): Business plan bulk scan URLs. URLs allowed in one bulk scan submission on the Business plan. Use 0 to disable bulk scans on this plan.
 - `BILLING_FREE_CRAWL_PAGES` (runtime tier; int; default 25; min 1; max 500): Free plan pages per crawl. Pages a free user may select to scan in one crawl. Crawl discovery can surface far more than this; the extras are listed but not selectable.
-- `BILLING_CORE_SUPPORTER_CRAWL_PAGES` (runtime tier; int; default 50; min 1; max 500): Core supporter pages per crawl. Pages a core supporter may select to scan in one crawl.
-- `BILLING_PRO_SUPPORTER_CRAWL_PAGES` (runtime tier; int; default 100; min 1; max 500): Pro supporter pages per crawl. Pages a pro supporter may select to scan in one crawl.
-- `BILLING_ELITE_SUPPORTER_CRAWL_PAGES` (runtime tier; int; default 250; min 1; max 500): Elite supporter pages per crawl. Pages an elite supporter may select to scan in one crawl. Capped by the deployment-wide crawl scan page ceiling regardless of this value.
+- `BILLING_PRO_CRAWL_PAGES` (runtime tier; int; default 100; min 1; max 500): Pro plan pages per crawl. Pages a Pro-plan user may select to scan in one crawl.
+- `BILLING_TEAM_CRAWL_PAGES` (runtime tier; int; default 250; min 1; max 500): Team plan pages per crawl. Pages a Team-plan user may select to scan in one crawl.
+- `BILLING_BUSINESS_CRAWL_PAGES` (runtime tier; int; default 500; min 1; max 500): Business plan pages per crawl. Pages a Business-plan user may select to scan in one crawl. Capped by the deployment-wide crawl scan page ceiling regardless of this value.
 - `BILLING_FREE_GITHUB_REVIEW_TOKENS_PER_WINDOW` (runtime tier; int; default 0; min 0; max 100000000): Free plan GitHub review tokens/window. AI tokens (prompt + completion) a free-plan user may spend on GitHub repo AI code review per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. 0 disables the feature on this plan. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
-- `BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW` (runtime tier; int; default 200000; min 0; max 100000000): Core supporter GitHub review tokens/window. AI tokens a core supporter may spend on GitHub repo AI code review per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
-- `BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW` (runtime tier; int; default 1000000; min 0; max 100000000): Pro supporter GitHub review tokens/window. AI tokens a pro supporter may spend on GitHub repo AI code review per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
-- `BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW` (runtime tier; int; default 5000000; min 0; max 100000000): Elite supporter GitHub review tokens/window. AI tokens an elite supporter may spend on GitHub repo AI code review per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. A real finite cap: VulnRadar's AI usage runs through subsidized provider capacity, not an unlimited budget, so even the top tier is never -1 (unlimited) for this field. Bringing your own AI key bypasses this cap entirely instead.
+- `BILLING_PRO_GITHUB_REVIEW_TOKENS_PER_WINDOW` (runtime tier; int; default 1000000; min 0; max 100000000): Pro plan GitHub review tokens/window. AI tokens a Pro-plan user may spend on GitHub repo AI code review per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
+- `BILLING_TEAM_GITHUB_REVIEW_TOKENS_PER_WINDOW` (runtime tier; int; default 5000000; min 0; max 100000000): Team plan GitHub review tokens/window. AI tokens a Team-plan user may spend on GitHub repo AI code review per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
+- `BILLING_BUSINESS_GITHUB_REVIEW_TOKENS_PER_WINDOW` (runtime tier; int; default 10000000; min 0; max 100000000): Business plan GitHub review tokens/window. AI tokens a Business-plan user may spend on GitHub repo AI code review per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. A real finite cap: VulnRadar's AI usage runs through subsidized provider capacity, not an unlimited budget, so even the top tier is never -1 (unlimited) for this field. Bringing your own AI key bypasses this cap entirely instead.
 - `BILLING_FREE_AI_TOKENS_PER_WINDOW` (runtime tier; int; default 80000; min 0; max 100000000): Free plan AI tokens/window. AI tokens (prompt + completion) a free-plan user may spend on AI chat, AI finding verification, and AI scan summaries combined per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. 0 disables these AI features on this plan. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
-- `BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW` (runtime tier; int; default 400000; min 0; max 100000000): Core supporter AI tokens/window. AI tokens a core supporter may spend on AI chat, AI finding verification, and AI scan summaries combined per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
-- `BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW` (runtime tier; int; default 2000000; min 0; max 100000000): Pro supporter AI tokens/window. AI tokens a pro supporter may spend on AI chat, AI finding verification, and AI scan summaries combined per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
-- `BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW` (runtime tier; int; default 8000000; min 0; max 100000000): Elite supporter AI tokens/window. AI tokens an elite supporter may spend on AI chat, AI finding verification, and AI scan summaries combined per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. A real finite cap: VulnRadar's AI usage runs through subsidized provider capacity, not an unlimited budget, so even the top tier is never -1 (unlimited) for this field. Bringing your own AI key bypasses this cap entirely instead.
-- `BILLING_FREE_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 30; min 0; max 100000): Free plan Browserbase minutes/month. Live-browser session minutes a free-plan user may use per calendar month (see lib/billing/browserbase-usage.ts). 0 disables the feature on this plan. Never -1 (unlimited): Browserbase is a real paid third-party API.
-- `BILLING_CORE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 60; min 0; max 100000): Core supporter Browserbase minutes/month. Live-browser session minutes a core supporter may use per calendar month.
-- `BILLING_PRO_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 150; min 0; max 100000): Pro supporter Browserbase minutes/month. Live-browser session minutes a pro supporter may use per calendar month.
-- `BILLING_ELITE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 400; min 0; max 100000): Elite supporter Browserbase minutes/month. Live-browser session minutes an elite supporter may use per calendar month. A real finite cap: Browserbase is a real paid third-party API, not subsidized capacity, so even the top tier is never -1 (unlimited) for this field.
-- `BILLING_FREE_CONCURRENT_SCANS` (runtime tier; int; default 1; min -1; max 1000): Free plan concurrent scans. Max scans a free-plan user may have running (status pending/running) at once. VulnRadar runs as one persistent process with no job queue, so this is a real shared-capacity limit. Use -1 for unlimited.
-- `BILLING_CORE_SUPPORTER_CONCURRENT_SCANS` (runtime tier; int; default 2; min -1; max 1000): Core supporter concurrent scans. Max scans a core supporter may have running at once.
-- `BILLING_PRO_SUPPORTER_CONCURRENT_SCANS` (runtime tier; int; default 3; min -1; max 1000): Pro supporter concurrent scans. Max scans a pro supporter may have running at once.
-- `BILLING_ELITE_SUPPORTER_CONCURRENT_SCANS` (runtime tier; int; default 5; min -1; max 1000): Elite supporter concurrent scans. Max scans an elite supporter may have running at once. Kept modest even at the top tier -- this shares one process's resources with every other scan currently running, for every user.
+- `BILLING_PRO_AI_TOKENS_PER_WINDOW` (runtime tier; int; default 2000000; min 0; max 100000000): Pro plan AI tokens/window. AI tokens a Pro-plan user may spend on AI chat, AI finding verification, and AI scan summaries combined per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
+- `BILLING_TEAM_AI_TOKENS_PER_WINDOW` (runtime tier; int; default 8000000; min 0; max 100000000): Team plan AI tokens/window. AI tokens a Team-plan user may spend on AI chat, AI finding verification, and AI scan summaries combined per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. Never -1 (unlimited): bringing your own AI key bypasses this cap entirely instead.
+- `BILLING_BUSINESS_AI_TOKENS_PER_WINDOW` (runtime tier; int; default 16000000; min 0; max 100000000): Business plan AI tokens/window. AI tokens a Business-plan user may spend on AI chat, AI finding verification, and AI scan summaries combined per AI_USAGE_WINDOW_HOURS window, using VulnRadar's own AI. A real finite cap: VulnRadar's AI usage runs through subsidized provider capacity, not an unlimited budget, so even the top tier is never -1 (unlimited) for this field. Bringing your own AI key bypasses this cap entirely instead.
+- `BILLING_FREE_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 10; min 0; max 100000): Free plan Browserbase minutes/month. Live-browser session minutes a free-plan user may use per calendar month (see lib/billing/browserbase-usage.ts). 0 disables the feature on this plan. Never -1 (unlimited): Browserbase is a real paid third-party API.
+- `BILLING_PRO_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 60; min 0; max 100000): Pro plan Browserbase minutes/month. Live-browser session minutes a Pro-plan user may use per calendar month.
+- `BILLING_TEAM_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 300; min 0; max 100000): Team plan Browserbase minutes/month. Live-browser session minutes a Team-plan user may use per calendar month.
+- `BILLING_BUSINESS_BROWSERBASE_MINUTES_PER_MONTH` (runtime tier; int; default 1000; min 0; max 100000): Business plan Browserbase minutes/month. Live-browser session minutes a Business-plan user may use per calendar month. A real finite cap: Browserbase is a real paid third-party API, not subsidized capacity, so even the top tier is never -1 (unlimited) for this field.
+- `BILLING_FREE_CONCURRENT_SCANS` (runtime tier; int; default 1; min 0; max 1000): Free plan concurrent scans. Max scans a free-plan user may have running (status pending/running) at once. VulnRadar runs as one persistent process with no job queue, so this is a real shared-capacity limit.
+- `BILLING_PRO_CONCURRENT_SCANS` (runtime tier; int; default 3; min 0; max 1000): Pro plan concurrent scans. Max scans a Pro-plan user may have running at once.
+- `BILLING_TEAM_CONCURRENT_SCANS` (runtime tier; int; default 5; min 0; max 1000): Team plan concurrent scans. Max scans a Team-plan user may have running at once.
+- `BILLING_BUSINESS_CONCURRENT_SCANS` (runtime tier; int; default 10; min 0; max 1000): Business plan concurrent scans. Max scans a Business-plan user may have running at once. Kept modest even at the top tier -- this shares one process's resources with every other scan currently running, for every user.
+- `BILLING_FREE_SCHEDULE_MIN_INTERVAL_HOURS` (runtime tier; int; default 168; min 1; max 720): Free plan fastest schedule (hours). Shortest interval, in hours, between two runs of one of a free-plan user's scheduled scans: 168 is weekly, 24 daily, 6 every six hours, 1 hourly. A faster schedule is slowed to this pace at run time.
+- `BILLING_PRO_SCHEDULE_MIN_INTERVAL_HOURS` (runtime tier; int; default 24; min 1; max 720): Pro plan fastest schedule (hours). Shortest interval, in hours, between two runs of one of a Pro-plan user's scheduled scans: 168 is weekly, 24 daily, 6 every six hours, 1 hourly. A faster schedule is slowed to this pace at run time.
+- `BILLING_TEAM_SCHEDULE_MIN_INTERVAL_HOURS` (runtime tier; int; default 6; min 1; max 720): Team plan fastest schedule (hours). Shortest interval, in hours, between two runs of one of a Team-plan user's scheduled scans: 168 is weekly, 24 daily, 6 every six hours, 1 hourly. A faster schedule is slowed to this pace at run time.
+- `BILLING_BUSINESS_SCHEDULE_MIN_INTERVAL_HOURS` (runtime tier; int; default 1; min 1; max 720): Business plan fastest schedule (hours). Shortest interval, in hours, between two runs of one of a Business-plan user's scheduled scans: 168 is weekly, 24 daily, 6 every six hours, 1 hourly. A faster schedule is slowed to this pace at run time.
+- `BILLING_FREE_VERIFIED_DOMAINS` (runtime tier; int; default 3; min 0; max 100000): Free plan verified domains. Domains a free-plan user may have added for ownership verification at once, verified or pending. Domains already added stay when this is lowered; only adding another is refused.
+- `BILLING_PRO_VERIFIED_DOMAINS` (runtime tier; int; default 10; min 0; max 100000): Pro plan verified domains. Domains a Pro-plan user may have added for ownership verification at once, verified or pending. Domains already added stay when this is lowered; only adding another is refused.
+- `BILLING_TEAM_VERIFIED_DOMAINS` (runtime tier; int; default 50; min 0; max 100000): Team plan verified domains. Domains a Team-plan user may have added for ownership verification at once, verified or pending. Domains already added stay when this is lowered; only adding another is refused.
+- `BILLING_BUSINESS_VERIFIED_DOMAINS` (runtime tier; int; default 200; min 0; max 100000): Business plan verified domains. Domains a Business-plan user may have added for ownership verification at once, verified or pending. Domains already added stay when this is lowered; only adding another is refused.
+- `BILLING_PLAN_CHANGES_EFFECTIVE_DATE` (runtime tier; string; default "2027-03-02"; min 10; max 10): Plan changes take effect on. The day (YYYY-MM-DD, UTC) the 4.0 plan changes start to apply. Until then every account keeps what its old plan included: the higher of the old and new limits, the old schedule frequencies, the features every plan used to have, and no scan history is deleted. Signed-in users see a notice with a link to export their data. Set it at least 60 days after the release. A value that is not a date is read as not yet.
 - `TRIALS_ENABLED` (runtime tier; bool; default false): Free trials. Lets an account that has never paid start a free trial of any paid plan, once per person: an account, email address or card that has had a trial before is refused, deleted accounts included. A card is required up front, and the plan charges at the end of the trial unless it is cancelled. Needs billing on as well. Turning it off stops new trials only; trials already running carry on.
 - `TRIAL_DAYS` (runtime tier; int; default 7; min 1; max 28): Free trial length (days). How long a new trial lasts before the first charge, up to 28 days. A change applies to trials started after it, never to one already running.
 - `TRIAL_REMINDER_HOURS` (runtime tier; int; default 48; min 24; max 96): Trial ending reminder (hours before). How long before a trial ends the member gets the reminder email and the notice in the app, with a link to cancel. It is billing mail, so it goes out whatever their email preferences say.
@@ -5440,7 +5451,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 > The quotas are one entry per plan in lib/billing/catalog.ts. A new key's request budget is your plan's apiRequestsPerDay, not a separate default, and every key is checked against your live plan on each call, so a change of plan applies to keys you already hold with nothing to rotate.
 
 > **INFO: Staff accounts scan on a plan**
-> A user whose role is one of is resolved to the staff plan tag, which carries the same daily allowance as Pro Supporter, unless a paid or gifted plan on the account ranks higher, in which case that plan applies. That is a plan, not an exemption: staff still spend against a quota and can still run out. Only running VulnRadar with billing turned off makes a daily limit unlimited.
+> A user whose role is one of is resolved to the staff plan tag, which carries the same daily allowance as Pro, unless a paid or gifted plan on the account ranks higher, in which case that plan applies. That is a plan, not an exemption: staff still spend against a quota and can still run out. Only running VulnRadar with billing turned off makes a daily limit unlimited.
 
 > **WARNING: Read every number as up to double**
 > Because the window is fixed, a caller who spends the whole allowance in the last moments of one window and the whole allowance again in the first moments of the next gets two allowances close together: ten sign-in attempts in a few minutes on a limit of five per 15. Do not size a client to burst against the edge. The Retry-After on a refusal is the time to the next boundary.
@@ -5459,10 +5470,10 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 
 | Plan | Scans per day (account) | API requests per day (each key) | Scans at once | API keys |
 |---|---|---|---|---|
-| Free | 25 | 25 | 1 | 1 |
-| Core | 100 | 100 | 2 | 3 |
-| Pro | 150 | 5,000 | 3 | 10 |
-| Elite | 500 | Unlimited | 5 | Unlimited |
+| Free | 20 | 100 | 1 | 1 |
+| Pro | 200 | 5,000 | 3 | 10 |
+| Team | 750 | 20,000 | 5 | 25 |
+| Business | 2,000 | 50,000 | 10 | 100 |
 
 **Table: What each call takes from the account's daily scans and from the key's request budget**
 
@@ -5518,7 +5529,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 - Scans per day reset at 00:00 UTC, for every account and every kind of caller. The request budget of a key is a rolling 24 hours: a request frees its slot 24 hours after it was made. Both report the moment they next free up as an ISO 8601 timestamp in X-RateLimit-Reset, and a 429 from either one carries it.
 - The key budget is charged when a call is accepted for processing, before the body is checked. A scan is charged to the account only once it is accepted, so a URL that is refused as invalid, blocked or unsafe never costs one. Polling GET /scan/status/{id} and cancelling a scan cost nothing from either counter, so a client can wait on a long crawl as often as it needs to.
 - The quotas are one entry per plan in lib/billing/catalog.ts. A new key's request budget is your plan's apiRequestsPerDay, not a separate default, and every key is checked against your live plan on each call, so a change of plan applies to keys you already hold with nothing to rotate.
-- A user whose role is one of is resolved to the staff plan tag, which carries the same daily allowance as Pro Supporter, unless a paid or gifted plan on the account ranks higher, in which case that plan applies. That is a plan, not an exemption: staff still spend against a quota and can still run out. Only running VulnRadar with billing turned off makes a daily limit unlimited.
+- A user whose role is one of is resolved to the staff plan tag, which carries the same daily allowance as Pro, unless a paid or gifted plan on the account ranks higher, in which case that plan applies. That is a plan, not an exemption: staff still spend against a quota and can still run out. Only running VulnRadar with billing turned off makes a daily limit unlimited.
 - VulnRadar runs scans in one process with no queue, so the number of scans running at once is capped by plan: . A single scan and a crawl each hold one slot while they run, and a crawl's individual pages do not hold one of their own. A bulk batch is admitted as one unit and runs its URLs one at a time, so it needs one free slot however many URLs it holds, and keeps the account's slots taken until it drains.
 - Over the cap you get a 429 with CONCURRENT_SCAN_LIMIT and a fixed Retry-After: 10. Nothing knows when a running scan will end, so the number is a polling interval, not a promise. Poll the scans you started, and start the next one when a slot frees.
 - Each limit below counts calls to one action inside a fixed window. Windows are aligned to the clock, not to your first call: a 60 minute limit rolls over on the hour and a 15 minute one on the quarter hour, and the count goes back to zero all at once.
@@ -5552,6 +5563,7 @@ What each plan raises, how to change plan, how the three credit balances work, a
 ### Sections
 - **Overview** (`#overview`)
 - **What each plan includes** (`#plans`)
+- **The 4.0 plan changes** (`#plan-changes`)
 - **Upgrading and downgrading** (`#upgrading`)
 - **Free trial** (`#free-trial`)
 - **Credits** (`#credits`)
@@ -5563,11 +5575,14 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - **See also** (`#see-also`)
 
 ### Callouts
-> **INFO: Nothing is deleted when you downgrade**
-> Scan history retention is unlimited on every plan, including free. Dropping to a lower plan does not delete scans, keys, webhooks, or schedules you already have: it stops you creating new ones past the lower plan's limit. The over-limit check runs at creation time, not as a sweep over what exists.
+> **INFO: Dropping a plan does not delete your keys, webhooks or schedules**
+> Moving to a lower plan stops you creating new keys, webhooks or schedules past the lower plan's limit. The over-limit check runs at creation time, not as a sweep over what exists. Scan history is the one thing with a time limit, covered under The 4.0 plan changes .
 
 > **INFO: An operator can change these numbers**
 > On a self-hosted instance every limit above is an admin setting, not a hard-coded constant. The values shown here are the shipped defaults; the running instance reads its own settings, so a self-hosted deployment can raise or lower any of them without touching the code. See the Administration page.
+
+> **INFO: Nothing changes until 2027-03-02**
+> Until that date every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. The date is about 60 days after release, and signed-in users see a notice with it and a link to their data export under Profile > Data. On a self-hosted instance with billing off, none of this ever applies.
 
 > **INFO: One trial per person, across all plans**
 > You get one trial, ever. Whichever plan you trial, you cannot trial it again or trial a different one. It is checked against the account, its email address (normalised, so plus-addressing and dots do not make a new one) and the card, and an earlier trial on an account that was later deleted still counts. A refunded or disputed first charge does not make you eligible again. A trial is for an account that has never paid for VulnRadar: verified, not disabled, not staff, with no gifted plan, and not on a disposable email address. Someone who has paid before, then cancelled, does not get a trial on the way back.
@@ -5585,6 +5600,14 @@ What each plan raises, how to change plan, how the three credit balances work, a
 > The admin toggle takes effect for limit enforcement within the settings cache window, with no redeploy. The user-interface half (the pricing page, the nav link, upgrade prompts, the checkout guards) and the Stripe client itself read the value compiled into the build, so a deployment that should never show billing at all wants CONFIG_BILLING_ENABLED=false set before the build, not just the admin toggle flipped afterwards.
 
 ### Tables
+**Table: Where each pre-4.0 plan went**
+
+| Before 4.0 | Now |
+|---|---|
+| Core Supporter | Pro |
+| Pro Supporter | Pro |
+| Elite Supporter | Team |
+
 **Table: The three credit balances, what each one pays for, and when it is spent**
 
 | Credit | Pays for | Included allowance |
@@ -5602,21 +5625,23 @@ What each plan raises, how to change plan, how the three credit balances work, a
 
 **Table: Every per-plan limit the application enforces**
 
-| Limit | Free | Core Supporter | Pro Supporter | Elite Supporter |
+| Limit | Free | Pro | Team | Business |
 |---|---|---|---|---|
-| Scans per day | 25 | 100 | 150 | 500 |
-| Scans running at once | 1 | 2 | 3 | 5 |
-| URLs per bulk scan | 5 | 10 | 25 | 100 |
-| Pages one crawl may scan | 25 | 50 | 100 | 250 |
-| Scheduled scans | 3 | 5 | 10 | Unlimited |
-| API keys | 1 | 3 | 10 | Unlimited |
-| API requests per day | 25 | 100 | 5,000 | Unlimited |
-| Webhooks | 1 | 1 | 5 | Unlimited |
-| Teams | Not included | Not included | 1 | 3 |
-| Members per team | Not included | Not included | 3 | 10 |
-| AI tokens per window | 80,000 | 400,000 | 2,000,000 | 8,000,000 |
-| Repo-review tokens per window | One trial review per 24 hours | 200,000 | 1,000,000 | 5,000,000 |
-| Live-browser minutes per month | 30 | 60 | 150 | 400 |
+| Scans per day | 20 | 200 | 750 | 2,000 |
+| Scans running at once | 1 | 3 | 5 | 10 |
+| URLs per bulk scan | 5 | 25 | 100 | 250 |
+| Pages one crawl may scan | 25 | 100 | 250 | 500 |
+| Monitored sites (scheduled scans) | 2, weekly | 10, daily | 30, every 6 hours | 100, hourly |
+| Verified domains | 3 | 10 | 50 | 200 |
+| Scan history kept | 6 months | 2 years | 3 years | 7 years |
+| API keys | 1 | 10 | 25 | 100 |
+| API requests per day | 100 | 5,000 | 20,000 | 50,000 |
+| Webhooks | 1 | 5 | 25 | 100 |
+| Teams | Not included | Not included | 3 | 10 |
+| Members per team | 1 | 1 | 10 | 50 |
+| AI tokens per window | 80,000 | 2,000,000 | 8,000,000 | 16,000,000 |
+| Repo-review tokens per window | One trial review per 24 hours | 1,000,000 | 5,000,000 | 10,000,000 |
+| Live-browser minutes per month | 10 | 60 | 300 | 1,000 |
 
 **Table: Credit top-up tiers currently sold**
 
@@ -5636,12 +5661,15 @@ What each plan raises, how to change plan, how the three credit balances work, a
 | Live-browser minutes | 500 minutes | $60 |
 
 ### Notes
-- The detection engine is identical on every plan, down to the check IDs. Paying does not unlock checks or a better scanner; it raises volume limits and unlocks the collaboration and automation features in the table below. That is deliberate, and it is why the free tier is worth using on its own.
+- The detection engine is identical on every plan, down to the check IDs. Paying does not unlock checks or a better scanner; it raises volume limits and unlocks a short list of features: chat alerts, badge options, GitHub issues and teams. Every export, diffing, the CLI, the GitHub Action, the basic badge and email alerts stay free. That is deliberate, and it is why the free tier is worth using on its own.
 - Two things are billed separately from your plan. Your plan is a monthly or yearly subscription. Credits are one-off purchases that top up three specific metered features (AI, repo review, live browser sessions) once that plan's included allowance for the period is spent. You never need credits to scan.
-- Scan history retention is unlimited on every plan, including free. Dropping to a lower plan does not delete scans, keys, webhooks, or schedules you already have: it stops you creating new ones past the lower plan's limit. The over-limit check runs at creation time, not as a sweep over what exists.
-- "Unlimited" in that table is the -1 sentinel the code uses, and "Not included" is 0. The AI, repo-review and live-browser rows are deliberately finite on every plan, including the top one: those three run on metered third-party capacity rather than our own compute, so no tier is an unbounded budget. Bringing your own AI key bypasses the two token caps entirely instead of raising them, which is covered on the AI Features page.
+- Moving to a lower plan stops you creating new keys, webhooks or schedules past the lower plan's limit. The over-limit check runs at creation time, not as a sweep over what exists. Scan history is the one thing with a time limit, covered under The 4.0 plan changes .
+- Nothing in that table is unlimited, on any plan. "Not included" is 0. The AI, repo-review and live-browser rows run on metered third-party capacity rather than our own compute, so no tier is an unbounded budget. Bringing your own AI key bypasses the two token caps entirely instead of raising them, which is covered on the AI Features page.
 - Every paid plan is sold on both intervals: purchasable products in total. Yearly is % cheaper than twelve monthly payments of the same plan. The limits are identical either way; the interval only changes when you are charged.
 - On a self-hosted instance every limit above is an admin setting, not a hard-coded constant. The values shown here are the shipped defaults; the running instance reads its own settings, so a self-hosted deployment can raise or lower any of them without touching the code. See the Administration page.
+- Before 4.0 the plans were Free, Core Supporter ($5), Pro Supporter ($10) and Elite Supporter ($20). They are now Free, Pro, Team and Business, and several limits that used to be unlimited have a number. An account on a pre-4.0 plan moves like this:
+- Until that date every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. The date is about 60 days after release, and signed-in users see a notice with it and a link to their data export under Profile > Data. On a self-hosted instance with billing off, none of this ever applies.
+- From that date these move behind a plan. Existing things keep working; only creating or switching to them is refused.
 - Pick a plan on /pricing and choose monthly or yearly. That takes you to a checkout page which collects payment through Stripe; card details are entered in Stripe's own hosted fields and never reach our servers. The new limits apply as soon as Stripe confirms the payment.
 - Moving between paid plans switches the subscription you already have, on the card already on file. A higher plan, or a different billing period, charges the prorated difference to that card straight away, and the new plan starts once that charge goes through; if it is declined, you stay on the plan you had. A lower plan on the same billing period charges nothing at the time: the unused part of the period comes off your next invoice. Invoices, receipts, and your saved payment method live in the Stripe billing portal, reachable from Profile > Billing under "Manage billing".
 - Where free trials are switched on, any paid plan can be tried first, monthly or yearly. A card is required before the trial starts: it is collected and checked through the same Stripe fields as a purchase, and nothing is switched on until that check has passed. The trial runs for the TRIAL_DAYS setting, 7 days as it ships, with the full limits of the plan you picked. When it ends, the subscription charges that plan's price to the card by itself. You get an email and an in-app notice shortly before that happens, whatever your marketing preferences say.

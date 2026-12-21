@@ -162,7 +162,7 @@ staffInvite
   Eingeladen von Priya als Security Analyst. Läuft in 7 Tagen ab.
 paymentReceipt
   Deine VulnRadar-Zahlungsbestätigung
-  12,00 $ für Pro Supporter am 1 September 2026.
+  12,00 $ für Team am 1 September 2026.
 referralWelcome
   2,50 $ Rabatt auf deine erste VulnRadar-Zahlung
   Du hast dich über einen Empfehlungslink angemeldet. Der Rabatt wird bis zum 1. Dez. 2026 an der Kasse angerechnet.
@@ -176,26 +176,26 @@ referralCreditReversed
   2,50 $ Empfehlungsguthaben wurden entfernt
   Die Zahlung, die es verdient hat, wurde erstattet.
 trialEnding
-  Deine Pro Supporter-Testphase bei VulnRadar endet am 8. Sept. 2026
+  Deine Team-Testphase bei VulnRadar endet am 8. Sept. 2026
   Am 8. Sept. 2026 werden 5,00 $ abgebucht, wenn du nicht vorher kündigst.
 paymentFailed
   VulnRadar konnte deine Zahlung nicht verarbeiten
-  12,00 $ für Pro Supporter wurde abgelehnt. Wir versuchen es erneut, aktualisiere die Karte also vorher.
+  12,00 $ für Team wurde abgelehnt. Wir versuchen es erneut, aktualisiere die Karte also vorher.
 planCancelled
-  Dein Pro Supporter-Abo wurde gekündigt
+  Dein Team-Abo wurde gekündigt
   Die Verlängerung über 12,00 $ ist zweimal fehlgeschlagen. Das Konto ist jetzt im kostenlosen Tarif.
 subscriptionUpgraded
-  Du nutzt jetzt Elite Supporter
-  Tarif ist jetzt Elite Supporter. Status: Hochgestuft.
+  Du nutzt jetzt Business
+  Tarif ist jetzt Business. Status: Hochgestuft.
 subscriptionDowngraded
-  Dein Tarif wurde auf Core Supporter geändert
-  Tarif ist jetzt Core Supporter. Status: Herabgestuft.
+  Dein Tarif wurde auf Pro geändert
+  Tarif ist jetzt Pro. Status: Herabgestuft.
 subscriptionCanceled
   Dein VulnRadar-Abo wurde gekündigt
-  Tarif ist jetzt Pro Supporter. Status: Gekündigt.
+  Tarif ist jetzt Team. Status: Gekündigt.
 subscriptionRenewed
   Dein VulnRadar-Abo wurde verlängert
-  Tarif ist jetzt Core Supporter. Status: Aktiv.
+  Tarif ist jetzt Pro. Status: Aktiv.
 billingVerificationCode
   Dein VulnRadar-Zugangscode für die Abrechnung
   Der Code läuft in 10 Minuten ab und entsperrt die Abrechnung einmal.
@@ -399,7 +399,7 @@ staffInvite
   Invited by Priya as Security Analyst. Expires in 7 days.
 paymentReceipt
   Your VulnRadar payment receipt
-  $12.00 for Pro Supporter on 1 September 2026.
+  $12.00 for Team on 1 September 2026.
 referralWelcome
   $2.50 off your first VulnRadar payment
   You signed up with a referral link. The discount is applied at checkout until Dec 1, 2026.
@@ -413,26 +413,26 @@ referralCreditReversed
   $2.50 of referral credit was removed
   The payment that earned it was refunded.
 trialEnding
-  Your VulnRadar Pro Supporter trial ends on Sep 8, 2026
+  Your VulnRadar Team trial ends on Sep 8, 2026
   $5.00 is charged on Sep 8, 2026 unless you cancel before then.
 paymentFailed
   VulnRadar couldn't process your payment
-  $12.00 for Pro Supporter was declined. We'll retry it, so update the card before then.
+  $12.00 for Team was declined. We'll retry it, so update the card before then.
 planCancelled
-  Your Pro Supporter subscription was canceled
+  Your Team subscription was canceled
   The $12.00 renewal failed twice. The account is on the free plan now.
 subscriptionUpgraded
-  You're now on Elite Supporter
-  Plan is now Elite Supporter. Status: Upgraded.
+  You're now on Business
+  Plan is now Business. Status: Upgraded.
 subscriptionDowngraded
-  Your plan changed to Core Supporter
-  Plan is now Core Supporter. Status: Downgraded.
+  Your plan changed to Pro
+  Plan is now Pro. Status: Downgraded.
 subscriptionCanceled
   Your VulnRadar subscription was canceled
-  Plan is now Pro Supporter. Status: Canceled.
+  Plan is now Team. Status: Canceled.
 subscriptionRenewed
   Your VulnRadar subscription renewed
-  Plan is now Core Supporter. Status: Active.
+  Plan is now Pro. Status: Active.
 billingVerificationCode
   Your VulnRadar billing access code
   The code expires in 10 minutes and unlocks billing once.
@@ -636,7 +636,7 @@ staffInvite
   Invitación de Priya como Security Analyst. Caduca en 7 días.
 paymentReceipt
   Tu recibo de pago de VulnRadar
-  12,00 US$ por Pro Supporter el 1 September 2026.
+  12,00 US$ por Team el 1 September 2026.
 referralWelcome
   2,50 US$ de descuento en tu primer pago de VulnRadar
   Te registraste con un enlace de referido. El descuento se aplica al pagar hasta el 1 dic 2026.
@@ -650,26 +650,26 @@ referralCreditReversed
   Se quitaron 2,50 US$ de crédito de referido
   El pago que lo generó fue reembolsado.
 trialEnding
-  Tu prueba de Pro Supporter en VulnRadar termina el 8 sept 2026
+  Tu prueba de Team en VulnRadar termina el 8 sept 2026
   El 8 sept 2026 se cobran 5,00 US$ si no cancelas antes.
 paymentFailed
   VulnRadar no pudo procesar tu pago
-  Se rechazó el cargo de 12,00 US$ por Pro Supporter. Lo reintentaremos, así que actualiza la tarjeta antes.
+  Se rechazó el cargo de 12,00 US$ por Team. Lo reintentaremos, así que actualiza la tarjeta antes.
 planCancelled
-  Se canceló tu suscripción Pro Supporter
+  Se canceló tu suscripción Team
   La renovación de 12,00 US$ falló dos veces. La cuenta está ahora en el plan gratuito.
 subscriptionUpgraded
-  Ahora tienes Elite Supporter
-  Ahora el plan es Elite Supporter. Estado: Mejorada.
+  Ahora tienes Business
+  Ahora el plan es Business. Estado: Mejorada.
 subscriptionDowngraded
-  Tu plan cambió a Core Supporter
-  Ahora el plan es Core Supporter. Estado: Reducida.
+  Tu plan cambió a Pro
+  Ahora el plan es Pro. Estado: Reducida.
 subscriptionCanceled
   Se canceló tu suscripción de VulnRadar
-  Ahora el plan es Pro Supporter. Estado: Cancelada.
+  Ahora el plan es Team. Estado: Cancelada.
 subscriptionRenewed
   Se renovó tu suscripción de VulnRadar
-  Ahora el plan es Core Supporter. Estado: Activa.
+  Ahora el plan es Pro. Estado: Activa.
 billingVerificationCode
   Tu código de acceso a la facturación de VulnRadar
   El código caduca en 10 minutos y desbloquea la facturación una vez.
@@ -873,7 +873,7 @@ staffInvite
   Invitation de Priya en tant que Security Analyst. Expire dans 7 jours.
 paymentReceipt
   Votre reçu de paiement VulnRadar
-  12,00 $US pour Pro Supporter le 1 September 2026.
+  12,00 $US pour Team le 1 September 2026.
 referralWelcome
   2,50 $US de remise sur votre premier paiement VulnRadar
   Vous vous êtes inscrit avec un lien de parrainage. La remise est appliquée au paiement jusqu'au 1 déc. 2026.
@@ -887,26 +887,26 @@ referralCreditReversed
   2,50 $US de crédit de parrainage ont été retirés
   Le paiement qui l'avait généré a été remboursé.
 trialEnding
-  Votre essai Pro Supporter de VulnRadar se termine le 8 sept. 2026
+  Votre essai Team de VulnRadar se termine le 8 sept. 2026
   Le 8 sept. 2026, 5,00 $US seront débités si vous n'annulez pas avant.
 paymentFailed
   VulnRadar n'a pas pu traiter votre paiement
-  Le paiement de 12,00 $US pour Pro Supporter a été refusé. Nous réessaierons, mettez donc la carte à jour d'ici là.
+  Le paiement de 12,00 $US pour Team a été refusé. Nous réessaierons, mettez donc la carte à jour d'ici là.
 planCancelled
-  Votre abonnement Pro Supporter a été résilié
+  Votre abonnement Team a été résilié
   Le renouvellement de 12,00 $US a échoué deux fois. Le compte est maintenant sur l'offre gratuite.
 subscriptionUpgraded
-  Vous êtes maintenant sur Elite Supporter
-  L'offre est désormais Elite Supporter. Statut : Montée en gamme.
+  Vous êtes maintenant sur Business
+  L'offre est désormais Business. Statut : Montée en gamme.
 subscriptionDowngraded
-  Votre offre est passée à Core Supporter
-  L'offre est désormais Core Supporter. Statut : Rétrogradé.
+  Votre offre est passée à Pro
+  L'offre est désormais Pro. Statut : Rétrogradé.
 subscriptionCanceled
   Votre abonnement VulnRadar a été résilié
-  L'offre est désormais Pro Supporter. Statut : Résilié.
+  L'offre est désormais Team. Statut : Résilié.
 subscriptionRenewed
   Votre abonnement VulnRadar a été renouvelé
-  L'offre est désormais Core Supporter. Statut : Actif.
+  L'offre est désormais Pro. Statut : Actif.
 billingVerificationCode
   Votre code d'accès à la facturation VulnRadar
   Le code expire dans 10 minutes et déverrouille la facturation une fois.
@@ -1110,7 +1110,7 @@ staffInvite
   Priya から Security Analyst として招待されました。有効期限は7日です。
 paymentReceipt
   VulnRadar のお支払い領収書
-  1 September 2026 に Pro Supporter の $12.00 をお支払いいただきました。
+  1 September 2026 に Team の $12.00 をお支払いいただきました。
 referralWelcome
   VulnRadarの初回のお支払いが$2.50引きになります
   紹介リンクから登録されました。割引は2026年12月1日まで、お支払い時に適用されます。
@@ -1124,26 +1124,26 @@ referralCreditReversed
   紹介クレジット$2.50を取り消しました
   クレジットの元になったお支払いが返金されました。
 trialEnding
-  VulnRadarのPro Supporterトライアルは2026年9月8日に終了します
+  VulnRadarのTeamトライアルは2026年9月8日に終了します
   キャンセルしない場合、2026年9月8日に$5.00が請求されます。
 paymentFailed
   VulnRadar はお支払いを処理できませんでした
-  Pro Supporter の $12.00 の請求が拒否されました。再試行しますので、それまでにカードを更新してください。
+  Team の $12.00 の請求が拒否されました。再試行しますので、それまでにカードを更新してください。
 planCancelled
-  Pro Supporter サブスクリプションが解約されました
+  Team サブスクリプションが解約されました
   $12.00 の更新が2回失敗しました。アカウントは無料プランになりました。
 subscriptionUpgraded
-  Elite Supporter になりました
-  プランは Elite Supporter になりました。ステータス: アップグレード済み。
+  Business になりました
+  プランは Business になりました。ステータス: アップグレード済み。
 subscriptionDowngraded
-  プランが Core Supporter に変更されました
-  プランは Core Supporter になりました。ステータス: ダウングレード済み。
+  プランが Pro に変更されました
+  プランは Pro になりました。ステータス: ダウングレード済み。
 subscriptionCanceled
   VulnRadar のサブスクリプションが解約されました
-  プランは Pro Supporter になりました。ステータス: 解約済み。
+  プランは Team になりました。ステータス: 解約済み。
 subscriptionRenewed
   VulnRadar のサブスクリプションが更新されました
-  プランは Core Supporter になりました。ステータス: 有効。
+  プランは Pro になりました。ステータス: 有効。
 billingVerificationCode
   VulnRadar の請求情報アクセスコード
   コードの有効期限は10分で、請求情報を1回だけ開けます。
@@ -1347,7 +1347,7 @@ staffInvite
   Convite de Priya como Security Analyst. Expira em 7 dias.
 paymentReceipt
   Seu recibo de pagamento do VulnRadar
-  US$ 12,00 pelo Pro Supporter em 1 September 2026.
+  US$ 12,00 pelo Team em 1 September 2026.
 referralWelcome
   US$ 2,50 de desconto no seu primeiro pagamento do VulnRadar
   Você se cadastrou com um link de indicação. O desconto é aplicado no checkout até 1 de dez. de 2026.
@@ -1361,26 +1361,26 @@ referralCreditReversed
   US$ 2,50 de crédito de indicação foram removidos
   O pagamento que o gerou foi reembolsado.
 trialEnding
-  Seu teste do Pro Supporter no VulnRadar termina em 8 de set. de 2026
+  Seu teste do Team no VulnRadar termina em 8 de set. de 2026
   Em 8 de set. de 2026, US$ 5,00 será cobrado se você não cancelar antes.
 paymentFailed
   O VulnRadar não conseguiu processar seu pagamento
-  A cobrança de US$ 12,00 pelo Pro Supporter foi recusada. Vamos tentar de novo, então atualize o cartão antes disso.
+  A cobrança de US$ 12,00 pelo Team foi recusada. Vamos tentar de novo, então atualize o cartão antes disso.
 planCancelled
-  Sua assinatura Pro Supporter foi cancelada
+  Sua assinatura Team foi cancelada
   A renovação de US$ 12,00 falhou duas vezes. A conta agora está no plano gratuito.
 subscriptionUpgraded
-  Agora você está no Elite Supporter
-  O plano agora é Elite Supporter. Status: Upgrade feito.
+  Agora você está no Business
+  O plano agora é Business. Status: Upgrade feito.
 subscriptionDowngraded
-  Seu plano mudou para Core Supporter
-  O plano agora é Core Supporter. Status: Downgrade feito.
+  Seu plano mudou para Pro
+  O plano agora é Pro. Status: Downgrade feito.
 subscriptionCanceled
   Sua assinatura do VulnRadar foi cancelada
-  O plano agora é Pro Supporter. Status: Cancelado.
+  O plano agora é Team. Status: Cancelado.
 subscriptionRenewed
   Sua assinatura do VulnRadar foi renovada
-  O plano agora é Core Supporter. Status: Ativo.
+  O plano agora é Pro. Status: Ativo.
 billingVerificationCode
   Seu código de acesso à cobrança do VulnRadar
   O código expira em 10 minutos e libera a cobrança uma vez.

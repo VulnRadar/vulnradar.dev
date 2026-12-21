@@ -23,9 +23,10 @@ import {
   CONFIG_API_CURRENT_VERSION,
   CONFIG_API_SUPPORTED_VERSIONS,
   CONFIG_BILLING_FREE_RETENTION,
-  CONFIG_BILLING_CORE_SUPPORTER_RETENTION,
-  CONFIG_BILLING_PRO_SUPPORTER_RETENTION,
-  CONFIG_BILLING_ELITE_SUPPORTER_RETENTION,
+  CONFIG_BILLING_PRO_RETENTION,
+  CONFIG_BILLING_TEAM_RETENTION,
+  CONFIG_BILLING_BUSINESS_RETENTION,
+  CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
   CONFIG_CRAWL_SCAN_TIMEOUT_SECONDS,
 } from "@/lib/config/config-values";
 import { BUILD_TIME_VARIABLES } from "./build-time-variables";
@@ -607,33 +608,35 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>CONFIG_BILLING_FREE_LIMIT</InlineCode> (default:{" "}
-              <InlineCode>25</InlineCode>)
+              <InlineCode>20</InlineCode>)
             </li>
             <li>
-              <InlineCode>CONFIG_BILLING_CORE_SUPPORTER_LIMIT</InlineCode>{" "}
-              (default: <InlineCode>100</InlineCode>)
+              <InlineCode>CONFIG_BILLING_PRO_LIMIT</InlineCode> (default:{" "}
+              <InlineCode>200</InlineCode>)
             </li>
             <li>
-              <InlineCode>CONFIG_BILLING_PRO_SUPPORTER_LIMIT</InlineCode>{" "}
-              (default: <InlineCode>150</InlineCode>)
+              <InlineCode>CONFIG_BILLING_TEAM_LIMIT</InlineCode> (default:{" "}
+              <InlineCode>750</InlineCode>)
             </li>
             <li>
-              <InlineCode>CONFIG_BILLING_ELITE_SUPPORTER_LIMIT</InlineCode>{" "}
-              (default: <InlineCode>500</InlineCode>)
+              <InlineCode>CONFIG_BILLING_BUSINESS_LIMIT</InlineCode> (default:{" "}
+              <InlineCode>2000</InlineCode>)
             </li>
             <li>
               <InlineCode>CONFIG_BILLING_FREE_RETENTION</InlineCode> (
               {CONFIG_BILLING_FREE_RETENTION}),{" "}
-              <InlineCode>CONFIG_BILLING_CORE_SUPPORTER_RETENTION</InlineCode> (
-              {CONFIG_BILLING_CORE_SUPPORTER_RETENTION}),{" "}
-              <InlineCode>CONFIG_BILLING_PRO_SUPPORTER_RETENTION</InlineCode> (
-              {CONFIG_BILLING_PRO_SUPPORTER_RETENTION}),{" "}
-              <InlineCode>CONFIG_BILLING_ELITE_SUPPORTER_RETENTION</InlineCode>{" "}
-              ({CONFIG_BILLING_ELITE_SUPPORTER_RETENTION}): scan-history
-              retention in days per plan. <InlineCode>-1</InlineCode>, the
-              shipped value on every plan, means keep forever. A stored result
-              is small enough that age-based deletion is not worth the data
-              loss; set a positive number per plan if you want a window back.
+              <InlineCode>CONFIG_BILLING_PRO_RETENTION</InlineCode> (
+              {CONFIG_BILLING_PRO_RETENTION}),{" "}
+              <InlineCode>CONFIG_BILLING_TEAM_RETENTION</InlineCode> (
+              {CONFIG_BILLING_TEAM_RETENTION}),{" "}
+              <InlineCode>CONFIG_BILLING_BUSINESS_RETENTION</InlineCode> (
+              {CONFIG_BILLING_BUSINESS_RETENTION}): scan-history retention in
+              days per plan, about 6 months, 2, 3 and 7 years. It is only
+              enforced from{" "}
+              <InlineCode>BILLING_PLAN_CHANGES_EFFECTIVE_DATE</InlineCode> (
+              {CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE} as shipped), and
+              never with billing off, so a self-hosted instance keeps every
+              scan.
             </li>
             <li>
               <InlineCode>CONFIG_BILLING_UNLIMITED_MODE_LIMIT</InlineCode>{" "}

@@ -244,6 +244,7 @@ import {
   OLD_ADDRESS_USE_SQL,
 } from "../../../lib/database/schema/02-features.mjs";
 import { GOOGLE_REMOVAL_SQL } from "../../../lib/database/schema/google-removal.mjs";
+import { PLAN_ID_MIGRATION_STATEMENTS } from "../../../lib/database/schema/plan-id-migration.mjs";
 import { FINDING_TRANSLATIONS_SQL } from "../../../lib/database/schema/03-integrations.mjs";
 import {
   BILLING_EVENTS_BACKFILL_SQL,
@@ -2646,6 +2647,24 @@ export const upgrade = {
         "Clear the stored Google sign-in data and mark Google-only accounts google_removed",
       destructive: true,
     },
+    // The 4.0 plans replaced the pre-4.0 plan ids. Same statements as the
+    // boot backfill; plan-id-migration.mjs has the mapping and the reasoning.
+    // The plan CHECKs are widened first so the new ids are accepted.
+    {
+      sql: "ALTER TABLE users DROP CONSTRAINT IF EXISTS users_plan_check, ADD CONSTRAINT users_plan_check CHECK (plan IN ('free', 'pro', 'team', 'business')) NOT VALID",
+      label: "Replace users_plan_check with the 4.0 plan ids",
+      destructive: false,
+    },
+    {
+      sql: "ALTER TABLE gifted_subscriptions DROP CONSTRAINT IF EXISTS gifted_subscriptions_plan_check, ADD CONSTRAINT gifted_subscriptions_plan_check CHECK (plan IN ('free', 'pro', 'team', 'business')) NOT VALID",
+      label: "Replace gifted_subscriptions_plan_check with the 4.0 plan ids",
+      destructive: false,
+    },
+    ...PLAN_ID_MIGRATION_STATEMENTS.map((sql) => ({
+      sql,
+      label: `Move pre-4.0 plan ids to the 4.0 plans: ${sql.split("SET")[0].replace("UPDATE", "").trim()}`,
+      destructive: false,
+    })),
     // lifecycle_emails' inline CHECK only reaches a table created by this
     // step; one created before 'google_removed', the referral kinds and
     // 'trial_ending' were kinds is widened here, as the boot path's

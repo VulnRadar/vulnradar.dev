@@ -36,12 +36,12 @@ const {
 
 const zero = { plan: null, billingInterval: null, mrrCents: 0 };
 const core = {
-  plan: "core_supporter",
+  plan: "pro",
   billingInterval: "month",
   mrrCents: 500,
 };
 const elite = {
-  plan: "elite_supporter",
+  plan: "team",
   billingInterval: "month",
   mrrCents: 2000,
 };
@@ -151,7 +151,7 @@ describe("recordSubscriptionMovement", () => {
       7,
       "cus_1",
       "sub_1",
-      "elite_supporter",
+      "team",
       "month",
       2000,
       2000,
@@ -163,7 +163,7 @@ describe("recordSubscriptionMovement", () => {
 
   it("measures the change against the subscription's last row, not the fallback", async () => {
     lastRow({
-      plan: "core_supporter",
+      plan: "pro",
       billing_interval: "month",
       mrr_cents: 500,
     });
@@ -176,7 +176,7 @@ describe("recordSubscriptionMovement", () => {
 
   it("records a cancellation under the plan that ended, at zero, with its reason", async () => {
     lastRow({
-      plan: "core_supporter",
+      plan: "pro",
       billing_interval: "year",
       mrr_cents: 400,
     });
@@ -193,7 +193,7 @@ describe("recordSubscriptionMovement", () => {
       7,
       "cus_1",
       "sub_1",
-      "core_supporter",
+      "pro",
       "year",
       0,
       -400,
@@ -203,7 +203,7 @@ describe("recordSubscriptionMovement", () => {
 
   it("writes no row for a cancellation already recorded, and still refreshes the snapshot", async () => {
     lastRow({
-      plan: "core_supporter",
+      plan: "pro",
       billing_interval: "month",
       mrr_cents: 0,
     });

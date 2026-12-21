@@ -120,7 +120,7 @@ const CORE_ENDPOINTS = [
   },
   {
     endpoint: <InlineCode>POST {apiPath("/scan/crawl")}</InlineCode>,
-    use: `Crawl and scan up to ${CRAWL_PAGE_SELECTION_LIMITS.free}/${CRAWL_PAGE_SELECTION_LIMITS.core_supporter}/${CRAWL_PAGE_SELECTION_LIMITS.pro_supporter}/${CRAWL_PAGE_SELECTION_LIMITS.elite_supporter} pages by plan.`,
+    use: `Crawl and scan up to ${CRAWL_PAGE_SELECTION_LIMITS.free}/${CRAWL_PAGE_SELECTION_LIMITS.pro}/${CRAWL_PAGE_SELECTION_LIMITS.team}/${CRAWL_PAGE_SELECTION_LIMITS.business} pages by plan.`,
   },
   {
     endpoint: <InlineCode>GET {apiPath("/history")}</InlineCode>,

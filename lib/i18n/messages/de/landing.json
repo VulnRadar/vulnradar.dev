@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "Ist die Nutzung kostenlos?",
-      "aLimited": "Ja. Der kostenlose Tarif erlaubt {scans, plural, one {# Scan} other {# Scans}} pro Tag ohne Karte und bewahrt Ergebnisse {days, plural, one {# Tag} other {# Tage}} auf. Bezahlte Tarife erhöhen das Tageslimit und verlängern die Aufbewahrung. Die Erkennungs-Engine ist in jedem Tarif identisch.",
+      "aLimited": "Ja. Der kostenlose Tarif erlaubt {scans, plural, one {# Scan} other {# Scans}} pro Tag ohne Karte und bewahrt Ergebnisse {months, plural, one {# Monat} other {# Monate}} auf. Bezahlte Tarife überwachen mehr Websites häufiger, bringen Chat-Benachrichtigungen und Team-Funktionen mit und bewahren den Verlauf länger auf. Die Erkennungs-Engine ist in jedem Tarif identisch.",
       "aUnlimitedHistory": "Ja. Der kostenlose Tarif erlaubt {scans, plural, one {# Scan} other {# Scans}} pro Tag ohne Karte und bewahrt jedes Ergebnis ohne Verlaufsgrenze auf. Bezahlte Tarife erhöhen das Tageslimit. Die Erkennungs-Engine ist in jedem Tarif identisch.",
       "aNoBilling": "Ja. Die Abrechnung ist in dieser Installation deaktiviert, daher hat jedes Konto vollen Zugriff auf den Scanner und die API."
     },

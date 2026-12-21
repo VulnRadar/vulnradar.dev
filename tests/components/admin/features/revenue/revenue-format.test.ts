@@ -97,7 +97,7 @@ describe("accountLabel and accountHref", () => {
 
 describe("planName", () => {
   it("reads the catalog name and falls back to the stored id", () => {
-    expect(planName("pro_supporter")).not.toBe("pro_supporter");
+    expect(planName("team")).not.toBe("team");
     expect(planName("mystery_plan")).toBe("mystery_plan");
     expect(planName(null)).toBe("No plan");
   });

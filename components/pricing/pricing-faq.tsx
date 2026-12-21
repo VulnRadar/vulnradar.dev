@@ -4,18 +4,18 @@ import { useTranslations } from "next-intl";
 import {
   APP_NAME,
   BILLING_HISTORY_RETENTION,
-  BILLING_PLAN_LIMITS,
   LEGAL_ENTITY,
   ROUTES,
 } from "@/lib/config/client-constants";
+import { historyLabel } from "./plan-words";
 
-const FREE_SCANS = BILLING_PLAN_LIMITS.free;
 const FREE_RETENTION = BILLING_HISTORY_RETENTION.free;
 
 /** The questions, in order. The words are the pricing catalog's `faq.<id>`. */
 export const PRICING_FAQ_IDS = [
   "cancel",
   "trial",
+  "monitored",
   "switching",
   "detectMore",
   "concurrency",
@@ -89,8 +89,7 @@ export function PricingFaq({ trialDays }: { trialDays?: number } = {}) {
                 <p className="max-w-[68ch] pb-4 text-sm leading-relaxed text-muted-foreground">
                   {t(answerKey(id, trialDays), {
                     app: APP_NAME,
-                    scans: FREE_SCANS,
-                    days: FREE_RETENTION,
+                    retention: historyLabel(FREE_RETENTION, t),
                     trialDays: trialDays ?? 0,
                   })}
                 </p>

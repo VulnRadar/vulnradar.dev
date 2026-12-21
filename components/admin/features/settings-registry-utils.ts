@@ -231,12 +231,7 @@ export function settingHelpPlacement(def: {
 }
 
 /** Registry key token for each plan, in the order plans are sold. */
-export const PLAN_KEY_TOKENS = [
-  "FREE",
-  "CORE_SUPPORTER",
-  "PRO_SUPPORTER",
-  "ELITE_SUPPORTER",
-] as const;
+export const PLAN_KEY_TOKENS = ["FREE", "PRO", "TEAM", "BUSINESS"] as const;
 export type PlanKeyToken = (typeof PLAN_KEY_TOKENS)[number];
 
 const PLAN_KEY_PATTERN = new RegExp(
@@ -276,7 +271,7 @@ export type SettingBlock =
  *
  * - Per-plan billing limits, BILLING_<PLAN>_<METRIC> for all four plans,
  *   become one matrix: fifteen rows with a column per plan instead of sixty
- *   rows reading "Free plan daily scans", "Core supporter daily scans"...
+ *   rows reading "Free plan daily scans", "Pro plan daily scans"...
  * - A rate limit's count and its window (RATE_LIMIT_X_ATTEMPTS or _REQUESTS
  *   beside RATE_LIMIT_X_WINDOW_MINUTES) become one row, "10 per 15 minutes",
  *   since neither number means anything without the other.

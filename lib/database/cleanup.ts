@@ -6,6 +6,7 @@ import pool from "@/lib/database/db";
 import { DB_CLEANUP_INTERVAL } from "@/lib/config/constants";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { RATE_LIMIT_MAX_WINDOW_SECONDS } from "@/lib/config/registry";
+import { planChangesInEffectOn } from "@/lib/billing/plan-transition";
 import {
   purgeExpiredAdminAuditLog,
   pruneExpiredAuditEvents,
@@ -314,10 +315,12 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
   // A cached read against system_settings, resolved once so no prune below
   // pays for it.
   const retention = await getSettings([
+    "BILLING_ENABLED",
+    "BILLING_PLAN_CHANGES_EFFECTIVE_DATE",
     "BILLING_FREE_RETENTION",
-    "BILLING_CORE_SUPPORTER_RETENTION",
-    "BILLING_PRO_SUPPORTER_RETENTION",
-    "BILLING_ELITE_SUPPORTER_RETENTION",
+    "BILLING_PRO_RETENTION",
+    "BILLING_TEAM_RETENTION",
+    "BILLING_BUSINESS_RETENTION",
   ] as const);
   const aiChatHistoryDays = await getSetting("AI_CHAT_HISTORY_DAYS");
   const cleanupRetention = await getSettings([
@@ -398,35 +401,47 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
   });
 
   // Delete old scan history based on the admin-configured per-plan retention
-  // (BILLING_*_RETENTION in the settings registry). -1 means keep forever, so
-  // that plan is skipped entirely. Pro and elite ship at -1, but an admin may
-  // configure a positive value.
-  await pruneScanHistory(
-    [
-      {
-        name: "free",
-        days: retention.BILLING_FREE_RETENTION,
-        userFilter: "plan = 'free' OR plan IS NULL",
-      },
-      {
-        name: "core_supporter",
-        days: retention.BILLING_CORE_SUPPORTER_RETENTION,
-        userFilter: "plan = 'core_supporter'",
-      },
-      {
-        name: "pro_supporter",
-        days: retention.BILLING_PRO_SUPPORTER_RETENTION,
-        userFilter: "plan = 'pro_supporter'",
-      },
-      {
-        name: "elite_supporter",
-        days: retention.BILLING_ELITE_SUPPORTER_RETENTION,
-        userFilter: "plan = 'elite_supporter'",
-      },
-    ],
-    stats,
-    recordFailure,
-  );
+  // (BILLING_*_RETENTION). Never while billing is off: a self-hosted install
+  // keeps everything. Never before the 4.0 plan-changes date either, because
+  // every plan kept history forever until 4.0 and users were promised 60 days
+  // of notice and an export first. An account with a live gift is left alone,
+  // since users.plan alone does not say which plan it is on.
+  if (
+    retention.BILLING_ENABLED &&
+    planChangesInEffectOn(
+      retention.BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
+      new Date(),
+    )
+  ) {
+    const noGift =
+      "NOT EXISTS (SELECT 1 FROM gifted_subscriptions gs WHERE gs.user_id = users.id AND gs.revoked_at IS NULL AND gs.expires_at > NOW())";
+    await pruneScanHistory(
+      [
+        {
+          name: "free",
+          days: Number(retention.BILLING_FREE_RETENTION),
+          userFilter: `(plan = 'free' OR plan IS NULL) AND ${noGift}`,
+        },
+        {
+          name: "pro",
+          days: Number(retention.BILLING_PRO_RETENTION),
+          userFilter: `plan = 'pro' AND ${noGift}`,
+        },
+        {
+          name: "team",
+          days: Number(retention.BILLING_TEAM_RETENTION),
+          userFilter: `plan = 'team' AND ${noGift}`,
+        },
+        {
+          name: "business",
+          days: Number(retention.BILLING_BUSINESS_RETENTION),
+          userFilter: `plan = 'business' AND ${noGift}`,
+        },
+      ],
+      stats,
+      recordFailure,
+    );
+  }
 
   // host_reputation is intentionally NOT touched anywhere in this
   // function. It is a host-keyed cache (no user_id column at all) of the

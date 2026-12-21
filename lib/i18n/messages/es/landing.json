@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "¿Es gratis?",
-      "aLimited": "Sí. El plan gratuito permite {scans, plural, one {# análisis} other {# análisis}} al día sin tarjeta y conserva los resultados {days, plural, one {# día} other {# días}}. Los planes de pago suben el límite diario y amplían la retención. El motor de detección es idéntico en todos los planes.",
+      "aLimited": "Sí. El plan gratuito permite {scans, plural, one {# análisis} other {# análisis}} al día sin tarjeta y conserva los resultados {months, plural, one {# mes} other {# meses}}. Los planes de pago vigilan más sitios con más frecuencia, añaden alertas en el chat y funciones de equipo, y conservan el historial más tiempo. El motor de detección es idéntico en todos los planes.",
       "aUnlimitedHistory": "Sí. El plan gratuito permite {scans, plural, one {# análisis} other {# análisis}} al día sin tarjeta y conserva todos los resultados, sin límite de historial. Los planes de pago suben el límite diario. El motor de detección es idéntico en todos los planes.",
       "aNoBilling": "Sí. La facturación está desactivada en este despliegue, así que cada cuenta tiene acceso completo al analizador y a la API."
     },

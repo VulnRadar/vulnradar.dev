@@ -45,7 +45,7 @@ const pricing = loadLocale("en").pricing as unknown as Pricing;
 const escaped = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/'/g, "&#x27;");
 
-const planName = (p: { name: string }) => p.name.replace(" Supporter", "");
+const planName = (p: { name: string }) => p.name;
 
 function plainText(fragment: string): string {
   return fragment
@@ -179,9 +179,11 @@ describe("the plan rail on a phone", () => {
     positioning: "",
     price: p.priceInCents / 100,
     interval: "month",
-    scansPerDay: p.limits.dailyScans,
+    monitoredSites: p.limits.scheduledScans,
     popular: p.id === DEFAULT_PHONE_PLAN_ID,
-    specs: [{ label: "Scans a day", value: String(p.limits.dailyScans) }],
+    specs: [
+      { label: "Monitored sites", value: String(p.limits.scheduledScans) },
+    ],
   }));
 
   function rail(selectedPlanId: string): string {
@@ -209,7 +211,7 @@ describe("the plan rail on a phone", () => {
       const blocks = html.split(/(?=<div class="flex flex-col gap-5)/).slice(1);
       expect(blocks).toHaveLength(PLANS.length);
       for (const block of blocks) {
-        const id = /id="plan-([a-z_]+)"/.exec(block)![1];
+        const id = /id="plan-([a-z]+)"/.exec(block)![1];
         const hiddenOnPhone = /^<div class="[^"]*\bmax-sm:hidden\b/.test(block);
         expect(hiddenOnPhone, `${id} with ${picked.id} picked`).toBe(
           id !== picked.id,

@@ -2,7 +2,7 @@
 // of a staff role transition. Distinct from (and layered on top of) the
 // dynamic-limits safety net in lib/rate-limiting/daily-limits.ts and
 // lib/billing/plan-limits.ts, which still give a staff caller at least the
-// Pro Supporter plan's numeric limits whatever `users.plan` literally says at
+// Pro plan's numeric limits whatever `users.plan` literally says at
 // any given moment (e.g. covers the instant before this module's UPDATE has
 // run, or a self-hosted deployment with billing off). A higher paid or gifted
 // plan is kept.
@@ -10,12 +10,12 @@
 // Policy (see scripts/migrate/versions/2.0.0-to-3.0.0.mjs's header comment
 // on users.pre_staff_plan for the schema side of this):
 //   - Promoted INTO a staff role (admin/moderator/support) while on
-//     free/core_supporter/pro_supporter: bumped to pro_supporter for real,
+//     free/pro: bumped to pro for real,
 //     for free, no Stripe subscription/customer/charge involved. The prior
 //     plan is saved in pre_staff_plan, but only the first time (repeated
 //     promote/demote cycles, or a change between two staff roles, never
 //     clobber the true original value).
-//   - Promoted INTO a staff role while already on elite_supporter (above
+//   - Promoted INTO a staff role while already on team (above
 //     Pro): left untouched. They keep what they have; pre_staff_plan stays
 //     NULL, since nothing was granted.
 //   - Demoted OUT of every staff role back to a regular user: if
@@ -24,17 +24,17 @@
 //     an active gift needs nothing written, see revokeStaffPlan), and
 //     pre_staff_plan is cleared -- UNLESS the current plan
 //     already ranks higher than pre_staff_plan, meaning a real purchase
-//     (e.g. upgrading to elite_supporter via checkout) moved them past the
+//     (e.g. upgrading to team via checkout) moved them past the
 //     granted floor while they were still staff. In that case the real,
 //     paid plan is kept as-is (only pre_staff_plan is cleared) -- losing
 //     staff should never cost someone a subscription they're actively
 //     paying for. If pre_staff_plan is NULL (they were already
-//     elite_supporter when promoted, so nothing was ever granted), nothing
+//     team when promoted, so nothing was ever granted), nothing
 //     happens to plan either way.
 //   - A change between two staff roles (e.g. admin -> moderator) never
 //     touches plan at all -- the staff/non-staff boundary was never
 //     crossed, so there is nothing to grant or revoke. EXCEPT super_admin,
-//     which grants elite_supporter instead of pro_supporter (a real tier
+//     which grants team instead of pro (a real tier
 //     change even though both ends are "staff") -- see grantedPlanForRole.
 //     admin <-> super_admin therefore DOES re-grant, stepping the literal
 //     plan column up or down between the two tiers.
@@ -48,20 +48,16 @@ import { STAFF_ROLES } from "@/lib/rate-limiting/daily-limits";
 import { planRank } from "@/lib/billing/plan-limits";
 import { isLiveSubscriptionStatus } from "@/lib/billing/subscription-status";
 
-const GRANTED_PLAN = "pro_supporter";
+const GRANTED_PLAN = "pro";
 /** super_admin gets a tier above the rest of staff -- see this file's header. */
-const SUPER_ADMIN_GRANTED_PLAN = "elite_supporter";
+const SUPER_ADMIN_GRANTED_PLAN = "team";
 
 /**
  * Plans below the granted tier that get bumped up on promotion. Reused for
- * both grant tiers: everything below Pro Supporter is also everything below
- * Elite Supporter, since no plan sits between the two.
+ * both grant tiers: everything below Pro is also everything below
+ * Team, since no plan sits between the two.
  */
-const GRANT_ELIGIBLE_PLANS = new Set([
-  "free",
-  "core_supporter",
-  "pro_supporter",
-]);
+const GRANT_ELIGIBLE_PLANS = new Set(["free", "pro"]);
 
 function grantedPlanForRole(role: string | null | undefined): string {
   return role === "super_admin" ? SUPER_ADMIN_GRANTED_PLAN : GRANTED_PLAN;
@@ -80,8 +76,8 @@ function isStaffRoleForPlanGrant(role: string | null | undefined): boolean {
  * and the POST /api/v3/billing cancel_immediately since removed) each
  * hand-wrote `role IN ('admin', 'moderator', 'support')`. That covered three of the
  * seven roles in STAFF_ROLES, so a billing/security_analyst/content_manager/
- * ops account dropped to free instead of the pro_supporter floor its role
- * grants, and super_admin -- whose floor is elite_supporter -- was in none of
+ * ops account dropped to free instead of the pro floor its role
+ * grants, and super_admin -- whose floor is team -- was in none of
  * the lists at all. Deriving the CASE from the same constants
  * grantStaffPlan uses means the policy cannot drift again when a role is
  * added.
@@ -129,7 +125,7 @@ export async function grantStaffPlan(
     // promoted; once pre_staff_plan is tracking that true original, `plan`
     // itself is ours to move between tiers freely -- checking it against
     // GRANT_ELIGIBLE_PLANS here would wrongly treat the PREVIOUS grant's
-    // own tier (e.g. elite_supporter, from having been super_admin) as an
+    // own tier (e.g. team, from having been super_admin) as an
     // untouchable real purchase and refuse to step it back down.
     await pool.query(
       "UPDATE users SET plan = $1, updated_at = NOW() WHERE id = $2",
@@ -140,7 +136,7 @@ export async function grantStaffPlan(
 
   const currentPlan = row.plan || "free";
   if (!GRANT_ELIGIBLE_PLANS.has(currentPlan)) {
-    // Already above Pro (elite_supporter) -- they keep it, nothing to grant.
+    // Already above Pro (team or business) -- they keep it, nothing to grant.
     return;
   }
 
@@ -169,19 +165,19 @@ async function revokeStaffPlan(
   );
   const row = result.rows[0];
   const preStaffPlan = row?.pre_staff_plan;
-  if (!preStaffPlan) return; // never granted -- they were already elite_supporter
+  if (!preStaffPlan) return; // never granted -- they were already team
 
   const currentPlan = row?.plan || "free";
   const grantedPlan = grantedPlanForRole(role);
   if (planRank(currentPlan) > planRank(grantedPlan)) {
-    // Compare against the plan THIS role's grant would have set (pro_supporter,
-    // or elite_supporter for super_admin), not preStaffPlan: preStaffPlan is
+    // Compare against the plan THIS role's grant would have set (pro,
+    // or team for super_admin), not preStaffPlan: preStaffPlan is
     // always at or below that rank by construction (GRANT_ELIGIBLE_PLANS caps
     // it there), so comparing against it directly would fire on almost every
     // ordinary demotion, not just a real upgrade. This module only ever sets
     // `plan` to exactly the granted tier, so the current plan ranking ABOVE
     // that can only mean something else (a real purchase/upgrade, e.g.
-    // checkout to elite_supporter) moved them past the grant while they were
+    // checkout to team) moved them past the grant while they were
     // staff. Don't revert past a purchase they're actively paying for: keep
     // the current plan, just clear the bookkeeping column since there's
     // nothing left to restore.
@@ -220,7 +216,7 @@ async function revokeStaffPlan(
  * (app/api/v3/admin/route.ts), which writes users.plan directly and knows
  * nothing about this module's bookkeeping. Left alone, two bugs follow
  * once the user eventually leaves staff and revokeStaffPlan runs:
- *   - Manual bump ABOVE the grant (e.g. free -> elite_supporter): treated
+ *   - Manual bump ABOVE the grant (e.g. free -> team): treated
  *     like a real purchase, so revokeStaffPlan just clears pre_staff_plan
  *     and keeps the plan -- but pre_staff_plan still held the user's real
  *     original plan (e.g. "free"), permanently discarded, even though the
@@ -232,7 +228,7 @@ async function revokeStaffPlan(
  *
  * No-ops for a non-staff target (pre_staff_plan has nothing to do there)
  * or a staff target with no grant on record (pre_staff_plan already
- * NULL -- they were elite_supporter when promoted, nothing was granted,
+ * NULL -- they were team when promoted, nothing was granted,
  * this manual change is exactly as real as any other admin plan edit).
  */
 export async function syncPreStaffPlanForManualPlanChange(
@@ -260,9 +256,9 @@ export async function syncPreStaffPlanForManualPlanChange(
     // At or below the grant: this IS the new "true" plan to restore once
     // they leave staff -- same shape grantStaffPlan itself writes on a
     // first promotion. users.plan showing this (rather than
-    // pro_supporter) while still staff doesn't under-provision them: the
+    // pro) while still staff doesn't under-provision them: the
     // dynamic-limits safety net this file's header comment describes
-    // still resolves a staff caller to at least Pro Supporter's numeric limits
+    // still resolves a staff caller to at least Pro's numeric limits
     // regardless of the literal plan column.
     await pool.query(
       "UPDATE users SET pre_staff_plan = $1, updated_at = NOW() WHERE id = $2",
@@ -275,7 +271,7 @@ export async function syncPreStaffPlanForManualPlanChange(
  * Reacts to a users.role change by granting or revoking the real staff
  * plan floor. No-ops entirely unless the change actually crosses the
  * staff/non-staff boundary, OR crosses the super_admin/other-staff boundary
- * (a real tier change, pro_supporter <-> elite_supporter, even though both
+ * (a real tier change, pro <-> team, even though both
  * ends count as "staff") -- pass the row's role from BEFORE the UPDATE
  * (oldRole) and the role it was just changed to (newRole).
  */

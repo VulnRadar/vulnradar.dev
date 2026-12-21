@@ -55,7 +55,7 @@ vi.mock("@/lib/notifications/notifications", () => ({
 
 // getUserPlanLimits (lib/billing/plan-limits.ts) is real: only its two DB
 // touch points are mocked, matching how the rest of the config-resolver
-// wiring in this codebase is tested. Default plan is core_supporter
+// wiring in this codebase is tested. Default plan is pro
 // (apiKeys: 3), which reproduces every existing test's original flat-3
 // assumption without changing them.
 const mockGetSetting = vi.fn();
@@ -149,9 +149,13 @@ beforeEach(() => {
   mockSendNotificationEmail.mockReset();
   mockSendNotificationEmail.mockResolvedValue(undefined);
   mockGetSetting.mockReset();
-  mockGetSetting.mockResolvedValue(true);
+  // Every feature switch on, and the 4.0 plan-changes date behind us: the
+  // numbers below are the new plans' own, not the pre-4.0 floor's.
+  mockGetSetting.mockImplementation(async (key: string) =>
+    key === "BILLING_PLAN_CHANGES_EFFECTIVE_DATE" ? "2026-01-01" : true,
+  );
   mockGetUserPlan.mockReset();
-  mockGetUserPlan.mockResolvedValue("core_supporter");
+  mockGetUserPlan.mockResolvedValue("pro");
   process.env.API_KEY_ENCRYPTION_KEY = "a".repeat(64);
 });
 
@@ -171,7 +175,7 @@ describe("GET /api/v3/keys", () => {
     // enforcement resolves the owner's current plan instead -- and this
     // listing has to report the same number, or the profile's "12 of 25
     // today" meter contradicts the limit the API is applying. The stored 25
-    // here is the stale free-plan value; the caller is on core_supporter.
+    // here is the stale free-plan value; the caller is on pro.
     const row = existingKeyRow({ daily_limit: 25 });
     mockQuery.mockResolvedValueOnce({ rows: [row] });
 
@@ -179,10 +183,8 @@ describe("GET /api/v3/keys", () => {
     const json = await res.json();
 
     expect(res.status).toBe(200);
-    const { BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY: liveLimit } =
-      await resolveFromRegistry([
-        "BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY",
-      ]);
+    const { BILLING_PRO_API_REQUESTS_PER_DAY: liveLimit } =
+      await resolveFromRegistry(["BILLING_PRO_API_REQUESTS_PER_DAY"]);
     expect(json.keys).toEqual([{ ...row, daily_limit: liveLimit }]);
     expect(liveLimit).not.toBe(25);
 
@@ -283,7 +285,7 @@ describe("POST /api/v3/keys", () => {
 
     const insertParams = mockQuery.mock.calls[1][1];
     expect(insertParams[4]).toBe("CI"); // name
-    expect(insertParams[5]).toBe(25); // free plan's daily limit
+    expect(insertParams[5]).toBe(100); // free plan's daily limit
 
     await flushSetImmediate();
     expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
@@ -376,8 +378,13 @@ describe("POST /api/v3/keys", () => {
     expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
 
-  it("binds a null cap when the plan is unlimited, so the guard always holds", async () => {
-    mockGetUserPlan.mockResolvedValue("elite_supporter"); // apiKeys: -1
+  it("binds a null cap when billing is off, so the guard always holds", async () => {
+    // No plan is unlimited any more (Team caps at 25); the cap is only absent
+    // with billing off, or before the plan-changes date for a plan whose
+    // pre-4.0 floor was -1.
+    mockGetSetting.mockImplementation(async (key: string) =>
+      key === "BILLING_ENABLED" ? false : true,
+    );
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({
       rows: [
@@ -396,8 +403,51 @@ describe("POST /api/v3/keys", () => {
     expect(mockQuery.mock.calls[1][1][8]).toBeNull();
   });
 
-  it("maps an unlimited plan (-1) to the 999999 sentinel", async () => {
-    mockGetUserPlan.mockResolvedValue("elite_supporter");
+  it("binds a team account's own cap of 25 while the pre-4.0 floor is off", async () => {
+    mockGetUserPlan.mockResolvedValue("team");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 9,
+          key_prefix: "vr_live_dddddddd",
+          name: "CI",
+          daily_limit: 20000,
+          created_at: new Date().toISOString(),
+        },
+      ],
+    });
+
+    await POST(postRequest({ name: "CI" }));
+
+    expect(mockQuery.mock.calls[1][1][8]).toBe(25);
+  });
+
+  it("binds no cap for a team account before the plan-changes date, when its pre-4.0 floor was unlimited", async () => {
+    mockGetSetting.mockImplementation(async (key: string) =>
+      key === "BILLING_PLAN_CHANGES_EFFECTIVE_DATE" ? "2999-01-01" : true,
+    );
+    mockGetUserPlan.mockResolvedValue("team");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 9,
+          key_prefix: "vr_live_dddddddd",
+          name: "CI",
+          daily_limit: 20000,
+          created_at: new Date().toISOString(),
+        },
+      ],
+    });
+
+    await POST(postRequest({ name: "CI" }));
+
+    expect(mockQuery.mock.calls[1][1][8]).toBeNull();
+  });
+
+  it("gives a team account its own daily limit", async () => {
+    mockGetUserPlan.mockResolvedValue("team");
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({
       rows: [
@@ -415,23 +465,19 @@ describe("POST /api/v3/keys", () => {
 
     const insertParams = mockQuery.mock.calls[1][1];
     expect(insertParams[4]).toBe("Default"); // no name supplied
-    expect(insertParams[5]).toBe(999999);
+    expect(insertParams[5]).toBe(20000);
   });
 
-  it("blocks creation once the caller already has 3 active keys", async () => {
+  it("blocks creation once the caller already has the 10 active keys Pro allows", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [
-        existingKeyRow({ id: 1 }),
-        existingKeyRow({ id: 2 }),
-        existingKeyRow({ id: 3 }),
-      ],
+      rows: Array.from({ length: 10 }, (_, i) => existingKeyRow({ id: i + 1 })),
     });
 
-    const res = await POST(postRequest({ name: "Fourth" }));
+    const res = await POST(postRequest({ name: "Eleventh" }));
     const json = await res.json();
 
     expect(res.status).toBe(400);
-    expect(json.error).toContain("up to 3 API keys");
+    expect(json.error).toContain("up to 10 API keys");
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
@@ -485,7 +531,7 @@ describe("POST /api/v3/keys", () => {
     expect(insertParams[5]).toBe(999999); // billing off -> unlimited sentinel
   });
 
-  it("does not count revoked keys toward the 3-active-key cap", async () => {
+  it("does not count revoked keys toward the active-key cap", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [
         existingKeyRow({ id: 1, revoked_at: new Date().toISOString() }),

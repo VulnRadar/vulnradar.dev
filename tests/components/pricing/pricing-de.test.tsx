@@ -40,15 +40,15 @@ const escaped = (text: string) =>
 const plans: Plan[] = PLANS.map((p) => ({
   id: p.id,
   stripeId: p.id === "free" ? null : p.id,
-  name: p.name.replace(" Supporter", ""),
+  name: p.name,
   positioning: "",
   price: p.priceInCents / 100,
   interval: "month",
-  scansPerDay: p.limits.dailyScans,
+  monitoredSites: p.limits.scheduledScans,
   popular: p.id === DEFAULT_PHONE_PLAN_ID,
   specs: [
-    { label: de.specScans, value: de.unlimited, tone: "unlimited" },
-    { label: de.specBadge, value: de.none, tone: "none" },
+    { label: de.specSites, value: de.unlimited, tone: "unlimited" },
+    { label: de.specHistory, value: de.none, tone: "none" },
   ],
 }));
 

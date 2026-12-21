@@ -48,7 +48,7 @@ import { sendEmailVerification } from "@/lib/auth/email-verification";
 import type { Locale } from "@/lib/i18n/config";
 import { normalizeLocale } from "@/lib/i18n/recipient-locale";
 import { resolveCurrentWindow } from "@/lib/billing/ai-usage";
-import { getPaidPlans, getPlanById } from "@/lib/billing/catalog";
+import { PLANS, getPaidPlans, getPlanById } from "@/lib/billing/catalog";
 import {
   validateGrantCreditsInput,
   validateAdjustCreditsInput,
@@ -2619,12 +2619,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       if (!plan || typeof plan !== "string") {
         return NextResponse.json({ error: "plan required" }, { status: 400 });
       }
-      const validPlans = [
-        "free",
-        "core_supporter",
-        "pro_supporter",
-        "elite_supporter",
-      ];
+      const validPlans = PLANS.map((p) => p.id as string);
       if (!validPlans.includes(plan)) {
         return NextResponse.json(
           { error: "Invalid plan. Must be one of: " + validPlans.join(", ") },

@@ -14,7 +14,7 @@ const user = {
   id: 7,
   email: "ada@example.com",
   name: "Ada",
-  plan: "core_supporter",
+  plan: "pro",
   subscription_status: "active",
   billing_interval: "month",
   current_period_end: "2027-01-09T12:00:00Z",
@@ -31,7 +31,7 @@ const billing: UserBilling = {
       at: "2026-12-09T12:00:00Z",
       amountCents: 500,
       currency: "usd",
-      plan: "core_supporter",
+      plan: "pro",
       stripeInvoiceId: "in_1",
     },
   ],
@@ -59,7 +59,7 @@ const last = (
   dates: Partial<NonNullable<UserBilling["trial"]["last"]>> = {},
 ) => ({
   state,
-  plan: "core_supporter",
+  plan: "pro",
   trialEnd: null,
   convertedAt: null,
   canceledAt: null,
@@ -150,7 +150,7 @@ describe("BillingCard", () => {
         {},
         trial({ last: last("trialing", { trialEnd: "2027-01-09T12:00:00Z" }) }),
       ),
-    ).toContain("Core Supporter: trialing until Jan 9, 2027");
+    ).toContain("Pro: trialing until Jan 9, 2027");
     expect(
       render(
         {},
@@ -158,13 +158,11 @@ describe("BillingCard", () => {
           last: last("converted", { convertedAt: "2026-12-09T12:00:00Z" }),
         }),
       ),
-    ).toContain("Core Supporter: converted on Dec 9, 2026");
+    ).toContain("Pro: converted on Dec 9, 2026");
     expect(render({}, trial({ last: last("canceled") }))).toContain(
-      "Core Supporter: cancelled<",
+      "Pro: cancelled<",
     );
-    expect(render({}, trial({ last: last("ended") }))).toContain(
-      "Core Supporter: ended",
-    );
+    expect(render({}, trial({ last: last("ended") }))).toContain("Pro: ended");
   });
 
   it("offers one more trial only to GRANT_PREMIUM, only once", () => {

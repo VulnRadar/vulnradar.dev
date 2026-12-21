@@ -31,7 +31,7 @@ function allParts(t: {
 
 describe("paymentFailedEmail: the first failed renewal", async () => {
   const email = await paymentFailedEmail("en", {
-    planName: "Pro Supporter",
+    planName: "Team",
     amountCents: 1000,
     currency: "usd",
     nextAttempt: "November 15, 2026",
@@ -52,7 +52,7 @@ describe("paymentFailedEmail: the first failed renewal", async () => {
 
   it("still says it will be retried when Stripe gave no date", async () => {
     const undated = await paymentFailedEmail("en", {
-      planName: "Pro Supporter",
+      planName: "Team",
       amountCents: 1000,
       currency: "usd",
     });
@@ -69,7 +69,7 @@ describe("paymentFailedEmail: the first failed renewal", async () => {
     // two-strike rule never cancels those, so the email must not promise it.
     for (const nextAttempt of ["November 15, 2026", null]) {
       const exempt = await paymentFailedEmail("en", {
-        planName: "Pro Supporter",
+        planName: "Team",
         amountCents: 1000,
         currency: "usd",
         nextAttempt,
@@ -86,18 +86,18 @@ describe("paymentFailedEmail: the first failed renewal", async () => {
 
 describe("planCancelledEmail: the second failed renewal", async () => {
   const email = await planCancelledEmail("en", {
-    planName: "Elite Supporter",
+    planName: "Business",
     amountCents: 2500,
     currency: "usd",
   });
 
   it("says the plan was cancelled because the payment failed twice, and that the account is on free", () => {
     expect(email.template).toBe("planCancelled");
-    expect(email.subject).toContain("Elite Supporter");
+    expect(email.subject).toContain("Business");
     expect(email.text).toContain("$25.00");
     expect(email.text).toMatch(/twice/);
     expect(email.text).toContain("free plan");
-    expect(email.html).toContain("Elite Supporter");
+    expect(email.html).toContain("Business");
   });
 
   it("says how to resubscribe, and that nothing else will be charged", () => {

@@ -107,7 +107,7 @@ const CREDIT_INTENTS = [
 describe("a new subscription", () => {
   it("puts the address on the Stripe customer before the first invoice exists", async () => {
     await expect(
-      createSubscription("core_supporter_monthly", BILLING),
+      createSubscription("pro_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "new" });
 
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", BILLING);
@@ -118,9 +118,9 @@ describe("a new subscription", () => {
   });
 
   it("is not created without an address", async () => {
-    await expect(createSubscription("core_supporter_monthly")).resolves.toEqual(
-      { kind: "address_required" },
-    );
+    await expect(createSubscription("pro_monthly")).resolves.toEqual({
+      kind: "address_required",
+    });
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
     expect(stripe.customers.update).not.toHaveBeenCalled();
   });
@@ -132,9 +132,9 @@ describe("a new subscription", () => {
       { ...BILLING, address: { ...BILLING.address, country: "" } },
       { ...BILLING, address: { ...BILLING.address, country: "USA" } },
     ]) {
-      await expect(
-        createSubscription("core_supporter_monthly", broken),
-      ).rejects.toThrow(/billing name and address are required/);
+      await expect(createSubscription("pro_monthly", broken)).rejects.toThrow(
+        /billing name and address are required/,
+      );
     }
     expect(mockQuery).not.toHaveBeenCalled();
     expect(stripe.customers.update).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe("a new subscription", () => {
             id: "si_existing",
             price: {
               id: "price_old",
-              metadata: { vulnradar_id: "elite_supporter_monthly" },
+              metadata: { vulnradar_id: "team_monthly" },
               recurring: { interval: "month", interval_count: 1 },
             },
           },
@@ -169,9 +169,10 @@ describe("a new subscription", () => {
     });
     stripe.subscriptions.update.mockResolvedValue({ id: "sub_existing" });
 
-    await expect(createSubscription("core_supporter_monthly")).resolves.toEqual(
-      { kind: "switched", subscriptionId: "sub_existing" },
-    );
+    await expect(createSubscription("pro_monthly")).resolves.toEqual({
+      kind: "switched",
+      subscriptionId: "sub_existing",
+    });
     expect(stripe.customers.update).not.toHaveBeenCalled();
   });
 });

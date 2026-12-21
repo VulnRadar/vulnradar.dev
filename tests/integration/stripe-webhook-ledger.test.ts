@@ -178,7 +178,7 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
     const user = await payingCustomer();
     const subId = unique("sub");
     const core = subscription(subId, user.customerId, user.id, {
-      planId: "core_supporter",
+      planId: "pro",
       unitAmount: 500,
     });
 
@@ -194,7 +194,7 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
       [user.id],
     );
     expect(stamped.rows[0]).toEqual({
-      plan: "core_supporter",
+      plan: "pro",
       subscription_amount_cents: 500,
       current_period_end: new Date(1_802_000_000 * 1000),
       cancel_at_period_end: false,
@@ -204,7 +204,7 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
     const renewed = {
       ...core,
       items: subscription(subId, user.customerId, user.id, {
-        planId: "core_supporter",
+        planId: "pro",
         unitAmount: 500,
         periodEnd: 1_804_600_000,
       }).items,
@@ -224,7 +224,7 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
 
     // An upgrade.
     const elite = subscription(subId, user.customerId, user.id, {
-      planId: "elite_supporter",
+      planId: "team",
       unitAmount: 2000,
     });
     live.set(subId, elite);
@@ -263,9 +263,9 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
         r.reason,
       ]),
     ).toEqual([
-      ["subscription_started", "core_supporter", 500, 500, null],
-      ["subscription_changed", "elite_supporter", 2000, 1500, null],
-      ["subscription_canceled", "elite_supporter", 0, -2000, "customer"],
+      ["subscription_started", "pro", 500, 500, null],
+      ["subscription_changed", "team", 2000, 1500, null],
+      ["subscription_canceled", "team", 0, -2000, "customer"],
     ]);
     expect(rows.every((r) => r.user_id === user.id)).toBe(true);
     expect(rows.reduce((sum, r) => sum + (r.mrr_delta_cents ?? 0), 0)).toBe(0);
@@ -280,7 +280,7 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
     const user = await payingCustomer();
     const subId = unique("sub");
     const sub = subscription(subId, user.customerId, user.id, {
-      planId: "pro_supporter",
+      planId: "pro",
       unitAmount: 1000,
     });
     live.set(subId, sub);
@@ -343,7 +343,7 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
     const other = await payingCustomer();
     const otherSub = unique("sub");
     const otherObject = subscription(otherSub, other.customerId, other.id, {
-      planId: "pro_supporter",
+      planId: "pro",
       unitAmount: 1000,
     });
     live.set(otherSub, otherObject);
@@ -370,7 +370,7 @@ describeIntegration("Stripe webhook: the billing ledger", () => {
       expect.objectContaining({
         kind: "payment_succeeded",
         user_id: other.id,
-        plan: "pro_supporter",
+        plan: "pro",
         amount_cents: 1000,
         mrr_cents: 1000,
         detail: { billingReason: "subscription_cycle" },

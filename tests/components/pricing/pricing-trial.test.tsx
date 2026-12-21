@@ -30,11 +30,11 @@ function html(ui: ReactElement, locale: Locale = "en"): string {
 const plans: Plan[] = PLANS.map((p) => ({
   id: p.id,
   stripeId: p.id === "free" ? null : p.id,
-  name: p.name.replace(" Supporter", ""),
+  name: p.name,
   positioning: "",
   price: p.priceInCents / 100,
   interval: "month",
-  scansPerDay: p.limits.dailyScans,
+  monitoredSites: p.limits.scheduledScans,
   popular: p.id === DEFAULT_PHONE_PLAN_ID,
   specs: [],
 }));
@@ -73,9 +73,7 @@ describe("the trial on /pricing", () => {
     // The free plan keeps its own button.
     expect(out).toContain("Start Free");
     // Signed out goes to sign-up and comes back to the plan's checkout.
-    expect(out).toContain(
-      "/signup?redirect=%2Fcheckout%2Fpro_supporter_monthly",
-    );
+    expect(out).toContain("/signup?redirect=%2Fcheckout%2Fpro_monthly");
     expect(out).not.toContain("Start free, upgrade later");
   });
 
@@ -89,8 +87,8 @@ describe("the trial on /pricing", () => {
   it("shows an eligible member the trial call to action on the checkout link", () => {
     const out = rail({ isLoggedIn: true, trial: { days: 7 } });
     expect(count(out, "Start 7-day trial")).toBe(3);
-    expect(out).toContain('href="/checkout/pro_supporter_monthly"');
-    expect(out).toContain('href="/checkout/core_supporter_monthly"');
+    expect(out).toContain('href="/checkout/pro_monthly"');
+    expect(out).toContain('href="/checkout/team_monthly"');
     expect(out).not.toContain("Upgrade to");
   });
 
@@ -100,7 +98,7 @@ describe("the trial on /pricing", () => {
       billing: "yearly",
       trial: { days: 7 },
     });
-    expect(out).toContain('href="/checkout/pro_supporter_yearly"');
+    expect(out).toContain('href="/checkout/pro_yearly"');
   });
 
   it("shows an ineligible member the normal Subscribe flow with no trial copy", () => {
@@ -119,7 +117,7 @@ describe("the trial on /pricing", () => {
   it("does not offer a trial on the plan the member is already on", () => {
     const out = rail({
       isLoggedIn: true,
-      currentPlan: "core_supporter",
+      currentPlan: "pro",
       trial: { days: 7 },
     });
     expect(count(out, "Start 7-day trial")).toBe(2);
@@ -130,11 +128,11 @@ describe("the trial on /pricing", () => {
     const out = rail({
       isLoggedIn: true,
       isStaff: true,
-      currentPlan: "pro_supporter",
+      currentPlan: "team",
       trial: { days: 7 },
     });
     expect(out).toContain("Included in staff access");
-    // Only Elite is above the staff floor and still buyable.
+    // Only Business is above a super admin's Team floor and still buyable.
     expect(count(out, "Start 7-day trial")).toBe(1);
   });
 

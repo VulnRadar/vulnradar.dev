@@ -50,7 +50,7 @@ describe("syncPlanForRoleChange — no-ops when the staff/non-staff boundary is 
 });
 
 describe("syncPlanForRoleChange — promotion into staff (grant)", () => {
-  it("bumps a free-plan user to pro_supporter and records the original plan", async () => {
+  it("bumps a free-plan user to pro and records the original plan", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ plan: "free", pre_staff_plan: null }],
     });
@@ -61,36 +61,34 @@ describe("syncPlanForRoleChange — promotion into staff (grant)", () => {
     expect(mockQuery).toHaveBeenCalledTimes(2);
     const [updateSql, updateParams] = mockQuery.mock.calls[1];
     expect(updateSql).toMatch(/UPDATE users SET plan = \$1, pre_staff_plan/);
-    expect(updateParams).toEqual(["pro_supporter", "free", 5]);
+    expect(updateParams).toEqual(["pro", "free", 5]);
   });
 
-  it("bumps a core_supporter user to pro_supporter", async () => {
+  it("leaves a business user's plan untouched -- Business is above the Pro floor", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "core_supporter", pre_staff_plan: null }],
+      rows: [{ plan: "business", pre_staff_plan: null }],
     });
-    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await syncPlanForRoleChange(5, "user", "moderator");
 
-    const [, updateParams] = mockQuery.mock.calls[1];
-    expect(updateParams).toEqual(["pro_supporter", "core_supporter", 5]);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
-  it("re-applies pro_supporter for an already-pro_supporter user (still eligible, still a grant)", async () => {
+  it("re-applies pro for an already-pro user (still eligible, still a grant)", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", pre_staff_plan: null }],
+      rows: [{ plan: "pro", pre_staff_plan: null }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await syncPlanForRoleChange(5, "user", "support");
 
     const [, updateParams] = mockQuery.mock.calls[1];
-    expect(updateParams).toEqual(["pro_supporter", "pro_supporter", 5]);
+    expect(updateParams).toEqual(["pro", "pro", 5]);
   });
 
-  it("leaves an elite_supporter user's plan untouched -- they keep what they have", async () => {
+  it("leaves a team user's plan untouched -- they keep what they have", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "elite_supporter", pre_staff_plan: null }],
+      rows: [{ plan: "team", pre_staff_plan: null }],
     });
 
     await syncPlanForRoleChange(5, "user", "admin");
@@ -101,7 +99,7 @@ describe("syncPlanForRoleChange — promotion into staff (grant)", () => {
 
   it("never overwrites an already-recorded pre_staff_plan on a repeated promote/demote cycle", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", pre_staff_plan: "free" }],
+      rows: [{ plan: "pro", pre_staff_plan: "free" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -110,7 +108,7 @@ describe("syncPlanForRoleChange — promotion into staff (grant)", () => {
     const [updateSql, updateParams] = mockQuery.mock.calls[1];
     // Only plan is set -- pre_staff_plan is not part of this statement at all.
     expect(updateSql).not.toContain("pre_staff_plan");
-    expect(updateParams).toEqual(["pro_supporter", 5]);
+    expect(updateParams).toEqual(["pro", 5]);
   });
 
   it("does nothing further when the target user row does not exist", async () => {
@@ -127,8 +125,8 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
-          plan: "pro_supporter",
-          pre_staff_plan: "core_supporter",
+          plan: "pro",
+          pre_staff_plan: "pro",
           stripe_subscription_id: "sub_core",
           subscription_status: "active",
         },
@@ -143,15 +141,15 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
     expect(updateSql).toMatch(
       /UPDATE users SET plan = \$1, pre_staff_plan = NULL/,
     );
-    expect(updateParams).toEqual(["core_supporter", 5]);
+    expect(updateParams).toEqual(["pro", 5]);
   });
 
-  it("keeps a real purchase made while staff instead of reverting past it (upgraded to elite_supporter)", async () => {
-    // Granted pro_supporter, but then bought elite_supporter for real
+  it("keeps a real purchase made while staff instead of reverting past it (upgraded to team)", async () => {
+    // Granted pro, but then bought team for real
     // (e.g. via checkout) while still staff -- plan now ranks above the
     // grant itself, not just above pre_staff_plan.
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "elite_supporter", pre_staff_plan: "free" }],
+      rows: [{ plan: "team", pre_staff_plan: "free" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -160,7 +158,7 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
     expect(mockQuery).toHaveBeenCalledTimes(2);
     const [updateSql, updateParams] = mockQuery.mock.calls[1];
     // Only pre_staff_plan is cleared -- plan itself is untouched, still
-    // elite_supporter.
+    // team.
     expect(updateSql).toMatch(
       /UPDATE users SET pre_staff_plan = NULL, updated_at = NOW\(\) WHERE id = \$1/,
     );
@@ -169,10 +167,10 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
   });
 
   it("still restores pre_staff_plan when current plan exactly equals the granted floor (the ordinary case)", async () => {
-    // pro_supporter (the grant) ranks above pre_staff_plan="free" -- this
+    // pro (the grant) ranks above pre_staff_plan="free" -- this
     // must NOT be mistaken for an upgrade past the grant itself.
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", pre_staff_plan: "free" }],
+      rows: [{ plan: "pro", pre_staff_plan: "free" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -188,13 +186,13 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
   it("demotes to free when the subscription behind the saved plan was cancelled while they were staff", async () => {
     // Promoted while paying for Core, cancelled the subscription while staff
     // (the cancel landed them on the staff floor, so nothing looked wrong),
-    // then demoted. pre_staff_plan still said core_supporter and was restored,
+    // then demoted. pre_staff_plan still said pro and was restored,
     // so a former staff member kept a paid tier with nothing paying for it.
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
-          plan: "pro_supporter",
-          pre_staff_plan: "core_supporter",
+          plan: "pro",
+          pre_staff_plan: "pro",
           stripe_subscription_id: null,
           subscription_status: "canceled",
         },
@@ -217,8 +215,8 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
-          plan: "pro_supporter",
-          pre_staff_plan: "core_supporter",
+          plan: "pro",
+          pre_staff_plan: "pro",
           stripe_subscription_id: "sub_expired",
           subscription_status: "incomplete_expired",
         },
@@ -233,17 +231,17 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
 
   it("writes free under an active gift too, so the saved plan cannot outlast the gift", async () => {
     // A gift is never written to users.plan: plan reads take the higher of
-    // the column and the live gift. Writing core_supporter here kept it on the
+    // the column and the live gift. Writing pro here kept it on the
     // row after the gift expired, a paid tier with nothing paying for it.
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
-          plan: "pro_supporter",
-          pre_staff_plan: "core_supporter",
+          plan: "pro",
+          pre_staff_plan: "pro",
           stripe_subscription_id: null,
           subscription_status: null,
           // What a query that also read the live gift would hand back.
-          gift_plan: "pro_supporter",
+          gift_plan: "pro",
         },
       ],
     });
@@ -254,9 +252,9 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
     expect(mockQuery.mock.calls[1][1]).toEqual(["free", 5]);
   });
 
-  it("does nothing to plan when pre_staff_plan is NULL (was already elite_supporter when promoted)", async () => {
+  it("does nothing to plan when pre_staff_plan is NULL (was already team when promoted)", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "elite_supporter", pre_staff_plan: null }],
+      rows: [{ plan: "team", pre_staff_plan: null }],
     });
 
     await syncPlanForRoleChange(5, "moderator", "user");
@@ -274,8 +272,8 @@ describe("syncPlanForRoleChange — demotion out of staff (revoke)", () => {
   });
 });
 
-describe("syncPlanForRoleChange — super_admin grants elite_supporter, not pro_supporter", () => {
-  it("bumps a free-plan user straight to elite_supporter on promotion to super_admin", async () => {
+describe("syncPlanForRoleChange — super_admin grants team, not pro", () => {
+  it("bumps a free-plan user straight to team on promotion to super_admin", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ plan: "free", pre_staff_plan: null }],
     });
@@ -284,12 +282,12 @@ describe("syncPlanForRoleChange — super_admin grants elite_supporter, not pro_
     await syncPlanForRoleChange(5, "user", "super_admin");
 
     const [, updateParams] = mockQuery.mock.calls[1];
-    expect(updateParams).toEqual(["elite_supporter", "free", 5]);
+    expect(updateParams).toEqual(["team", "free", 5]);
   });
 
-  it("leaves an elite_supporter user's plan untouched on promotion to super_admin", async () => {
+  it("leaves a team user's plan untouched on promotion to super_admin", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "elite_supporter", pre_staff_plan: null }],
+      rows: [{ plan: "team", pre_staff_plan: null }],
     });
 
     await syncPlanForRoleChange(5, "user", "super_admin");
@@ -299,7 +297,7 @@ describe("syncPlanForRoleChange — super_admin grants elite_supporter, not pro_
 
   it("restores the original plan on demotion from super_admin back to a regular user", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "elite_supporter", pre_staff_plan: "free" }],
+      rows: [{ plan: "team", pre_staff_plan: "free" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -312,13 +310,13 @@ describe("syncPlanForRoleChange — super_admin grants elite_supporter, not pro_
     expect(updateParams).toEqual(["free", 5]);
   });
 
-  it("compares against elite_supporter (super_admin's own grant), not pro_supporter, when deciding whether a demotion outranks the grant", async () => {
-    // current plan (elite_supporter) exactly equals super_admin's granted
+  it("compares against team (super_admin's own grant), not pro, when deciding whether a demotion outranks the grant", async () => {
+    // current plan (team) exactly equals super_admin's granted
     // tier -- NOT above it -- so this must take the ordinary restore path.
-    // Using the wrong (pro_supporter) baseline here would incorrectly
+    // Using the wrong (pro) baseline here would incorrectly
     // treat this as "a real purchase past the grant" and skip the restore.
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "elite_supporter", pre_staff_plan: "free" }],
+      rows: [{ plan: "team", pre_staff_plan: "free" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -331,9 +329,9 @@ describe("syncPlanForRoleChange — super_admin grants elite_supporter, not pro_
     expect(updateParams).toEqual(["free", 5]);
   });
 
-  it("steps a user UP from pro_supporter to elite_supporter when admin is promoted to super_admin (staff-to-staff tier change)", async () => {
+  it("steps a user UP from pro to team when admin is promoted to super_admin (staff-to-staff tier change)", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", pre_staff_plan: "free" }],
+      rows: [{ plan: "pro", pre_staff_plan: "free" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -344,12 +342,12 @@ describe("syncPlanForRoleChange — super_admin grants elite_supporter, not pro_
     // Re-grant path: pre_staff_plan (the true original) is left alone,
     // only plan itself steps up to the new tier.
     expect(updateSql).not.toContain("pre_staff_plan");
-    expect(updateParams).toEqual(["elite_supporter", 5]);
+    expect(updateParams).toEqual(["team", 5]);
   });
 
-  it("steps a user DOWN from elite_supporter to pro_supporter when super_admin is demoted to admin (still staff)", async () => {
+  it("steps a user DOWN from team to pro when super_admin is demoted to admin (still staff)", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "elite_supporter", pre_staff_plan: "free" }],
+      rows: [{ plan: "team", pre_staff_plan: "free" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -357,13 +355,13 @@ describe("syncPlanForRoleChange — super_admin grants elite_supporter, not pro_
 
     const [updateSql, updateParams] = mockQuery.mock.calls[1];
     expect(updateSql).not.toContain("pre_staff_plan");
-    expect(updateParams).toEqual(["pro_supporter", 5]);
+    expect(updateParams).toEqual(["pro", 5]);
   });
 });
 
 describe("syncPreStaffPlanForManualPlanChange — admin's manual update_plan action on a staff target", () => {
   it("does nothing for a non-staff target", async () => {
-    await syncPreStaffPlanForManualPlanChange(5, "user", "elite_supporter");
+    await syncPreStaffPlanForManualPlanChange(5, "user", "team");
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
@@ -379,7 +377,7 @@ describe("syncPreStaffPlanForManualPlanChange — admin's manual update_plan act
     mockQuery.mockResolvedValueOnce({ rows: [{ pre_staff_plan: "free" }] });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
-    await syncPreStaffPlanForManualPlanChange(5, "admin", "elite_supporter");
+    await syncPreStaffPlanForManualPlanChange(5, "admin", "team");
 
     const [updateSql, updateParams] = mockQuery.mock.calls[1];
     expect(updateSql).toMatch(/UPDATE users SET pre_staff_plan = NULL/);
@@ -388,7 +386,7 @@ describe("syncPreStaffPlanForManualPlanChange — admin's manual update_plan act
 
   it("updates pre_staff_plan to the admin's new choice when it's at/below the grant, instead of leaving the old value to silently overwrite the correction later", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ pre_staff_plan: "core_supporter" }],
+      rows: [{ pre_staff_plan: "pro" }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -399,20 +397,20 @@ describe("syncPreStaffPlanForManualPlanChange — admin's manual update_plan act
     expect(updateParams).toEqual(["free", 5]);
   });
 
-  it("treats a bump to exactly pro_supporter (the grant itself) as at-or-below, not above", async () => {
+  it("treats a bump to exactly pro (the grant itself) as at-or-below, not above", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ pre_staff_plan: "free" }] });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
-    await syncPreStaffPlanForManualPlanChange(5, "support", "pro_supporter");
+    await syncPreStaffPlanForManualPlanChange(5, "support", "pro");
 
     const [updateSql, updateParams] = mockQuery.mock.calls[1];
     expect(updateSql).toMatch(/UPDATE users SET pre_staff_plan = \$1/);
-    expect(updateParams).toEqual(["pro_supporter", 5]);
+    expect(updateParams).toEqual(["pro", 5]);
   });
 });
 
 describe("reconcileStaffPlans — self-heals a staff role set directly via SQL", () => {
-  it("grants elite_supporter to a super_admin row that was never grant-managed", async () => {
+  it("grants team to a super_admin row that was never grant-managed", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 5, role: "super_admin", plan: "free" }],
     });
@@ -443,12 +441,12 @@ describe("reconcileStaffPlans — self-heals a staff role set directly via SQL",
     ]);
     const [grantSql, grantParams] = mockQuery.mock.calls[2];
     expect(grantSql).toMatch(/UPDATE users SET plan = \$1, pre_staff_plan/);
-    expect(grantParams).toEqual(["elite_supporter", "free", 5]);
+    expect(grantParams).toEqual(["team", "free", 5]);
   });
 
-  it("skips a row whose plan is already elite_supporter or above (a real purchase, nothing to grant)", async () => {
+  it("skips a row whose plan is already team or above (a real purchase, nothing to grant)", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 5, role: "admin", plan: "elite_supporter" }],
+      rows: [{ id: 5, role: "admin", plan: "team" }],
     });
 
     const count = await reconcileStaffPlans();
@@ -461,7 +459,7 @@ describe("reconcileStaffPlans — self-heals a staff role set directly via SQL",
     mockQuery.mockResolvedValueOnce({
       rows: [
         { id: 5, role: "admin", plan: "free" },
-        { id: 6, role: "moderator", plan: "core_supporter" },
+        { id: 6, role: "moderator", plan: "pro" },
       ],
     });
     mockQuery.mockResolvedValueOnce({
@@ -469,7 +467,7 @@ describe("reconcileStaffPlans — self-heals a staff role set directly via SQL",
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "core_supporter", pre_staff_plan: null }],
+      rows: [{ plan: "pro", pre_staff_plan: null }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -489,15 +487,15 @@ describe("reconcileStaffPlans — self-heals a staff role set directly via SQL",
 });
 
 describe("staffPlanFloor", () => {
-  it("gives every plain staff role the pro_supporter floor", () => {
+  it("gives every plain staff role the pro floor", () => {
     expect(STAFF_PLAN_FLOOR_ROLES.length).toBeGreaterThan(0);
     for (const role of STAFF_PLAN_FLOOR_ROLES) {
-      expect(staffPlanFloor(role)).toBe("pro_supporter");
+      expect(staffPlanFloor(role)).toBe("pro");
     }
   });
 
   it("gives super_admin the tier above the rest of staff", () => {
-    expect(staffPlanFloor("super_admin")).toBe("elite_supporter");
+    expect(staffPlanFloor("super_admin")).toBe("team");
   });
 
   it.each([["user"], [null], [undefined], ["no_such_role"]])(

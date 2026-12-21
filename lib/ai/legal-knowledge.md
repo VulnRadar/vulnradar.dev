@@ -1400,7 +1400,7 @@ account that already exists.
 ### 3. What the New Member Gets
 The new member gets 50% of the plan's monthly
 price off the first invoice of their first paid subscription, once. On
-the current prices that is Core $2.50, Pro $5, Elite $10. On a monthly plan that
+the current prices that is Pro $4.50, Team $14.50, Business $39.50. On a monthly plan that
 is 50% off the first month. On a yearly plan it is the
 same amount off the first year, so a yearly sign-up never costs more
 than a monthly one.
@@ -1415,7 +1415,7 @@ account is created.
 When the new member's first payment succeeds, the referrer earns
 credit of 50% of that plan's monthly price, and
 never more than the new member actually paid on that first invoice
-before tax. On the current prices that is Core $2.50, Pro $5, Elite $10. The credit
+before tax. On the current prices that is Pro $4.50, Team $14.50, Business $39.50. The credit
 is paid 30 days after the payment clears, and only if the
 payment was not refunded or disputed in the meantime.
 

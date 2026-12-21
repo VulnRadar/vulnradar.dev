@@ -37,7 +37,7 @@ describe("computeMrr", () => {
     expect(
       computeMrr([
         {
-          plan: "pro_supporter",
+          plan: "pro",
           subscription_status: "active",
           billing_interval: "year",
           subscription_amount_cents: 9000,
@@ -64,7 +64,7 @@ describe("upsertTodaySnapshot", () => {
     await expect(upsertTodaySnapshot()).resolves.toBe(true);
     const [sql, params] = mockQuery.mock.calls[1];
     expect(String(sql)).toContain("ON CONFLICT (snapshot_date) DO UPDATE");
-    expect(params.slice(0, 2)).toEqual([1000, 2]);
+    expect(params.slice(0, 2)).toEqual([1800, 2]);
   });
 
   it("never throws when the read fails", async () => {

@@ -151,12 +151,12 @@ describe("GET /api/internal/admin/billing-overview", () => {
     respond({
       mrrRows: {
         rows: [
-          subscriber("core_supporter", "active"),
-          subscriber("core_supporter", "active", "year"),
-          subscriber("pro_supporter", "past_due"),
-          subscriber("pro_supporter", "canceling", "year"),
-          subscriber("elite_supporter", "trialing"),
-          subscriber("core_supporter", "active", "month", 400),
+          subscriber("pro", "active"),
+          subscriber("pro", "active", "year"),
+          subscriber("team", "past_due"),
+          subscriber("team", "canceling", "year"),
+          subscriber("business", "trialing"),
+          subscriber("pro", "active", "month", 400),
         ],
       },
     });
@@ -166,9 +166,9 @@ describe("GET /api/internal/admin/billing-overview", () => {
 
     expect(res.status).toBe(200);
     expect(json.mrr).toMatchObject({
-      cents: 500 + 400 + 1000 + 800 + 400,
-      atRiskCents: 1000,
-      leavingCents: 800,
+      cents: 900 + 720 + 2900 + 2320 + 400,
+      atRiskCents: 2900,
+      leavingCents: 2320,
       subscribers: 5,
       pastDue: 1,
       canceling: 1,
@@ -187,13 +187,13 @@ describe("GET /api/internal/admin/billing-overview", () => {
     });
     expect(json.planMix.map((p: { planId: string }) => p.planId)).toEqual([
       "free",
-      "core_supporter",
-      "pro_supporter",
-      "elite_supporter",
+      "pro",
+      "team",
+      "business",
     ]);
     expect(json.planMix[1]).toMatchObject({
       stripeSubscribers: 3,
-      mrrCents: 1300,
+      mrrCents: 2020,
     });
     // The keys the old page read are gone with it.
     expect(json).not.toHaveProperty("totals");
@@ -206,7 +206,7 @@ describe("GET /api/internal/admin/billing-overview", () => {
       user_id: userId,
       email: `u${userId}@example.test`,
       name: null,
-      plan: "pro_supporter",
+      plan: "pro",
       stripe_customer_id: `cus_${userId}`,
       stripe_invoice_id: `in_${userId}`,
       attempt_count: attempts,
@@ -251,7 +251,7 @@ describe("GET /api/internal/admin/billing-overview", () => {
   it("degrades one unreadable ledger section instead of failing the page", async () => {
     signInAs("admin");
     respond({
-      mrrRows: { rows: [subscriber("pro_supporter", "active")] },
+      mrrRows: { rows: [subscriber("pro", "active")] },
       disputes: new Error('relation "billing_events" does not exist'),
       payments: new Error("statement timeout"),
     });
@@ -260,7 +260,7 @@ describe("GET /api/internal/admin/billing-overview", () => {
     const json = await res.json();
 
     expect(res.status).toBe(200);
-    expect(json.mrr.cents).toBe(1000);
+    expect(json.mrr.cents).toBe(900);
     expect(json.unavailable).toEqual(["disputes", "payments"]);
     expect(json.payments).toBeNull();
     expect(json.renewals).toEqual([]);

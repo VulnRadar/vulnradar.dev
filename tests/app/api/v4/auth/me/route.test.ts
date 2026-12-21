@@ -235,7 +235,7 @@ describe("GET /api/v4/auth/me, and /api/v3/auth/me with a key", () => {
         two_factor_method: null,
         role: "user",
         avatar_url: null,
-        plan: "core_supporter",
+        plan: "pro",
       };
       giftedRow = null;
 
@@ -246,7 +246,7 @@ describe("GET /api/v4/auth/me, and /api/v3/auth/me with a key", () => {
       expect(json.userId).toBe(5);
       expect(json.email).toBe("api@example.com");
       expect(json.name).toBe("API User");
-      expect(json.plan).toBe("core_supporter");
+      expect(json.plan).toBe("pro");
       // getSession must never run on the bearer path.
       expect(queries.some((q) => q.sql.includes("SELECT s.user_id"))).toBe(
         false,
@@ -262,13 +262,13 @@ describe("GET /api/v4/auth/me, and /api/v3/auth/me with a key", () => {
         avatar_url: null,
         plan: "free",
       };
-      giftedRow = { plan: "elite_supporter" };
+      giftedRow = { plan: "team" };
 
       const res = await GET(meRequest({ authorization: "Bearer vr_good_key" }));
       const json = await res.json();
 
       expect(res.status).toBe(200);
-      expect(json.plan).toBe("elite_supporter");
+      expect(json.plan).toBe("team");
     });
   });
 });

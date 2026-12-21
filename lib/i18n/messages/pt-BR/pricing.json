@@ -5,16 +5,14 @@
   "goToScanner": "Ir para o scanner",
   "createAccount": "Criar uma conta",
   "offPricedTitle": "Como o {app} é cobrado",
-  "offPricedBody": "Como referência, o serviço hospedado do {app} é cobrado por volume de escaneamentos, não por alvo. O preço da avaliação de vulnerabilidades continua simples: um plano gratuito e planos pagos que compram {buys}. O mesmo mecanismo de detecção roda em todos os planos.",
-  "buysCapacity": "mais escaneamentos por dia, mais execuções simultâneas e limites maiores de API e de equipe",
-  "buysCapacityHistory": "mais escaneamentos por dia e um histórico de escaneamentos mais longo",
+  "offPricedBody": "Como referência, o serviço hospedado do {app} é cobrado conforme quantos sites ele vigia e com que frequência, não por escaneamento. O preço da avaliação de vulnerabilidades continua simples: um plano gratuito e planos pagos que compram {buys}. O mesmo mecanismo de detecção roda em todos os planos.",
+  "buysCapacity": "mais sites monitorados, verificados com mais frequência, e limites maiores de API e de equipe",
+  "buysCapacityHistory": "mais sites monitorados com mais frequência, alertas no chat e um histórico de escaneamentos mais longo",
   "perMonth": "{price}/mês",
   "unitMonth": "/mês",
   "unitYear": "/ano",
   "free": "Grátis",
-  "offPlanLine": "{price}, {scans}",
-  "scansPerDayUnit": "{count, plural, one {# escaneamento/dia} other {# escaneamentos/dia}}",
-  "scansPerDayUnlimited": "escaneamentos ilimitados por dia",
+  "offPlanLine": "{price}, {sites}",
   "offFaqTitle": "Perguntas sobre preços",
   "offFaq": {
     "free": {
@@ -23,7 +21,7 @@
     },
     "cost": {
       "q": "Quanto custa a avaliação de vulnerabilidades hospedada do {app}?",
-      "a": "O serviço hospedado é cobrado por volume de escaneamentos, não por alvo: um plano gratuito e planos pagos que só compram {buys}. O mecanismo de detecção é idêntico em todos os planos."
+      "a": "O serviço hospedado é cobrado por sites monitorados, não por escaneamento nem por alvo: um plano gratuito e planos pagos que só compram {buys}. O mecanismo de detecção é idêntico em todos os planos."
     },
     "more": {
       "q": "Os planos pagos detectam mais vulnerabilidades?",
@@ -31,21 +29,16 @@
     }
   },
   "positioning": {
-    "free": "O bastante para vigiar tudo o que você publica.",
-    "core_supporter": "Para mais de um site. Também é o que paga a hospedagem.",
-    "pro_supporter": "O bastante para barrar um pipeline, com uma equipe lendo os resultados.",
-    "elite_supporter": "Para uma agência, ou para o portfólio que ninguém conta há tempos."
+    "free": "Todas as verificações e monitoramento suficiente para vigiar o que você publica.",
+    "pro": "Para os sites que importam: verificados em um agendamento, com alertas no Slack, Discord ou Teams.",
+    "team": "Para uma equipe que compartilha os mesmos sites, com papéis.",
+    "business": "Para uma agência, ou o portfólio que ninguém contou ultimamente: mais sites, verificados com mais frequência."
   },
   "universalEngine": "Todos os planos usam o mesmo mecanismo: as {checks} verificações, todas as categorias, as mesmas gravidades e os mesmos IDs de resultado.",
-  "universalFeatures": "O chat com IA e os resumos de escaneamento com IA, a API REST e os tokens bearer, a exportação em PDF, JSON, SARIF e Markdown, a comparação de duas execuções de uma URL e os domínios verificados ilimitados também estão no plano gratuito.",
+  "universalFeatures": "O chat com IA e os resumos de escaneamento com IA, a API REST e os tokens bearer, a exportação em PDF, JSON, SARIF, CSV, Markdown e com mapeamento de conformidade, os links de compartilhamento que expiram quando você escolher, a comparação de duas execuções de uma URL, a CLI, a GitHub Action, um selo básico e os alertas por e-mail também estão no plano gratuito, e você pode apagar seus próprios dados em qualquer plano.",
   "universalHistory": "O histórico de escaneamentos é mantido para sempre nos quatro planos, e tudo pode ser hospedado por você sob GPL-3.0, sem nenhum limite de plano.",
   "universalSelfHost": "Tudo pode ser hospedado por você sob GPL-3.0, sem nenhum limite de plano.",
-  "universalClose": "Pagar aumenta as cotas, não libera resultados.",
-  "specScans": "Escaneamentos por dia",
-  "specRunning": "Em paralelo",
-  "specApi": "Requisições de API por dia",
-  "specTeam": "Membros da equipe",
-  "specBadge": "Selo de perfil",
+  "universalClose": "Pagar aumenta os limites e acrescenta alertas e recursos de equipe, não libera resultados.",
   "unlimited": "Ilimitado",
   "none": "Nenhum",
   "plansHeading": "Planos",
@@ -66,7 +59,7 @@
   "usdNote": "Os preços são em USD. Cancele quando quiser: o acesso vai até o fim do período que você já pagou.",
   "lineByLineLink": "Cada limite, linha por linha",
   "heroTitle": "Grátis até o plano gratuito acabar.",
-  "heroBody": "Todos os planos usam o mesmo mecanismo de detecção com as mesmas verificações. Pague só quando quiser {buys}. Nada fica reservado atrás de um plano.",
+  "heroBody": "Todos os planos usam o mesmo mecanismo de detecção com as mesmas verificações. Pague só quando quiser {buys}. Nenhuma verificação fica reservada atrás de um plano.",
   "billingPeriod": "Período de cobrança",
   "monthly": "Mensal",
   "yearly": "Anual",
@@ -83,7 +76,6 @@
   "cellNotIncluded": "{label}: não incluído",
   "aiWindow": "{count, number} / {hours} h",
   "freeReview": "1 revisão grátis / {hours} h",
-  "days": "{count, plural, one {# dia} other {# dias}}",
   "secScanning": "Escaneamento",
   "secAi": "IA",
   "secBrowser": "Navegador ao vivo",
@@ -93,7 +85,6 @@
   "rowRunning": "Escaneamentos em paralelo",
   "rowBulk": "URLs por requisição em lote",
   "rowCrawl": "Páginas por rastreamento",
-  "rowScheduled": "Escaneamentos agendados",
   "rowHistory": "Histórico de escaneamentos mantido",
   "rowAiVerify": "Verificação de resultados com IA",
   "rowGithubReview": "Revisão de código do GitHub com IA",
@@ -103,7 +94,7 @@
   "rowApiKeys": "Chaves de API",
   "rowWebhooks": "Endpoints de webhook",
   "rowTeams": "Equipes que você pode criar",
-  "rowTeamMembers": "Membros por equipe",
+  "rowTeamMembers": "Pessoas por equipe que você criou",
   "faqTitle": "Antes de colocar um cartão",
   "faqCount": "São {count}. Toque em uma para abri-la.",
   "faq": {
@@ -113,17 +104,17 @@
     },
     "trial": {
       "q": "Há período de teste nos planos pagos?",
-      "a": "Não, porque o plano grátis é o teste. {scans} escaneamentos por dia com histórico ilimitado, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite.",
-      "aDays": "Não, porque o plano grátis é o teste. {scans} escaneamentos por dia com {days} dias de histórico, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite.",
-      "aOn": "Sim: um teste grátis de {trialDays} dias em qualquer plano pago, um por pessoa. É preciso um cartão para começar, e nada é cobrado se você cancelar antes do fim. O plano grátis continua grátis, com {scans} escaneamentos por dia e sem cartão."
+      "a": "Não, porque o plano grátis é o teste. Todas as verificações, sem cartão, pelo tempo que quiser. Faça upgrade quando quiser vigiar mais sites.",
+      "aDays": "Não, porque o plano grátis é o teste. Todas as verificações, monitoramento semanal e {retention} de histórico de escaneamentos, sem cartão, pelo tempo que quiser. Faça upgrade quando bater no limite.",
+      "aOn": "Sim: um teste grátis de {trialDays} dias em qualquer plano pago, um por pessoa. É preciso um cartão para começar, e nada é cobrado se você cancelar antes do fim. O plano grátis continua grátis, com todas as verificações e sem cartão."
     },
     "switching": {
       "q": "O que acontece se eu trocar de plano no meio do mês?",
-      "a": "A mudança vale imediatamente e o Stripe calcula a diferença proporcional. O upgrade aumenta seu limite diário na hora, e não só na próxima renovação."
+      "a": "A mudança vale imediatamente e o Stripe calcula a diferença proporcional. O upgrade aumenta seus limites na hora, e não só na próxima renovação."
     },
     "detectMore": {
       "q": "Os planos pagos detectam mais do que o grátis?",
-      "a": "Não. O mecanismo de detecção é idêntico em todos os planos, até os IDs de verificação. Pagar aumenta as cotas diárias de escaneamento, não libera resultados."
+      "a": "Não. O mecanismo de detecção é idêntico em todos os planos, até os IDs de verificação. Pagar aumenta os limites e acrescenta alertas e recursos de equipe, não libera resultados."
     },
     "concurrency": {
       "q": "Por que existe um limite de escaneamentos simultâneos?",
@@ -144,16 +135,20 @@
     "downgrade": {
       "q": "O que acontece com meu histórico de escaneamentos se eu fizer downgrade?",
       "a": "Nada. Todos os planos mantêm o histórico de escaneamentos para sempre por padrão; o downgrade não o reduz.",
-      "aDays": "Escaneamentos fora da sua nova janela de retenção deixam de ser listados. No plano grátis, isso significa tudo o que tem mais de {days} dias."
+      "aDays": "Escaneamentos mais antigos que a janela de histórico do seu novo plano deixam de ser listados e depois são apagados, então exporte antes o que quiser guardar, em Perfil > Dados. No plano grátis, isso significa tudo o que tem mais de {retention}."
     },
     "selfHost": {
       "q": "Posso simplesmente hospedar por conta própria?",
       "a": "Sim. É GPL-3.0, o mecanismo de detecção está no mesmo repositório e uma instância hospedada por você não tem nenhum limite de plano."
+    },
+    "monitored": {
+      "q": "O que conta como site monitorado?",
+      "a": "Uma URL que você coloca em um agendamento, para que seja escaneada de novo sozinha e você seja avisado quando algo mudar. Os planos diferem em quantos você pode ter e com que frequência cada um roda. Escaneamentos que você inicia à mão não são sites monitorados: eles só contam nos seus escaneamentos por dia."
     }
   },
   "ctaTitle": "Cole uma URL. Receba um relatório. Decida depois.",
-  "ctaBody": "{free} escaneamentos por dia no plano grátis, sem cartão, sem agente para instalar.",
-  "ctaBodyPaid": "{free} escaneamentos por dia no plano grátis, sem cartão, sem agente para instalar. O {plan} começa em {price} por mês quando você precisar de mais.",
+  "ctaBody": "Todas as verificações no plano grátis, sem cartão, sem agente para instalar.",
+  "ctaBodyPaid": "Todas as verificações no plano grátis, sem cartão, sem agente para instalar. O {plan} começa em {price} por mês quando você precisar vigiar mais sites.",
   "ctaStart": "Comece a escanear grátis",
   "ctaDocs": "Leia a documentação",
   "loading": "Carregando os preços",
@@ -161,5 +156,29 @@
   "startTrial": "Começar teste de {days} dias",
   "trialLine": "Teste grátis de {days} dias, cartão obrigatório. Cancele quando quiser antes do fim e você não paga nada",
   "fairUseNote": "O limite da API é um limite de uso justo, revisado com base no uso real.",
-  "refundPolicyLink": "Política de reembolso"
+  "refundPolicyLink": "Política de reembolso",
+  "monitoredSitesUnit": "{count, plural, one {# site monitorado} other {# sites monitorados}}",
+  "specSites": "Sites monitorados",
+  "specHistory": "Histórico de escaneamentos",
+  "specBrowser": "Minutos de navegador ao vivo por mês",
+  "specWebhooks": "Webhooks",
+  "specTeams": "Equipes",
+  "teamsJoinOnly": "Só participar",
+  "teamsValue": "{teams}, até {seats} pessoas cada",
+  "monitoredValue": "{count}, {cadence}",
+  "cadenceWeekly": "toda semana",
+  "cadenceDaily": "todo dia",
+  "cadenceHourly": "toda hora",
+  "cadenceEvery": "a cada {hours} horas",
+  "historyMonths": "{count, plural, one {# mês} other {# meses}}",
+  "historyYears": "{count, plural, one {# ano} other {# anos}}",
+  "changesNote": "As contas existentes mantêm tudo o que têm hoje até as mudanças de plano entrarem em vigor. Antes disso, você recebe um aviso no app e a chance de exportar seu histórico de escaneamentos.",
+  "secMonitoring": "Monitoramento",
+  "secAlerts": "Alertas e compartilhamento",
+  "rowMonitored": "Sites monitorados (escaneamentos agendados)",
+  "rowDomains": "Domínios verificados",
+  "rowChatAlerts": "Alertas no Slack, Discord e Microsoft Teams",
+  "rowRegressionAlerts": "Evento de webhook quando um escaneamento piora",
+  "rowBadgeBuilder": "Criador de selo personalizado",
+  "rowGithubIssues": "Abrir issues do GitHub a partir dos resultados"
 }

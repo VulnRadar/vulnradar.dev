@@ -67,7 +67,10 @@ function buildFaq(t: Translate, checks: string, categories: number): FaqItem[] {
     ? t("faq.free.aNoBilling")
     : FREE_RETENTION === -1
       ? t("faq.free.aUnlimitedHistory", { scans: FREE_SCANS })
-      : t("faq.free.aLimited", { scans: FREE_SCANS, days: FREE_RETENTION });
+      : t("faq.free.aLimited", {
+          scans: FREE_SCANS,
+          months: Math.max(1, Math.round(FREE_RETENTION / 30.4)),
+        });
 
   return [
     {

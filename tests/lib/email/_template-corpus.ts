@@ -478,7 +478,7 @@ export async function buildTemplateCorpus(
     {
       name: "paymentReceipt",
       ...(await e.paymentReceiptEmail(locale, {
-        planName: "Pro Supporter",
+        planName: "Team",
         amountCents: 1200,
         currency: "usd",
         date: "1 September 2026",
@@ -488,7 +488,7 @@ export async function buildTemplateCorpus(
     {
       name: "referralWelcome",
       ...(await e.referralWelcomeEmail(locale, {
-        planName: "Core",
+        planName: "Pro",
         discountCents: 250,
         currency: "usd",
         percent: 50,
@@ -522,7 +522,7 @@ export async function buildTemplateCorpus(
     {
       name: "trialEnding",
       ...(await e.trialEndingEmail(locale, {
-        planName: "Pro Supporter",
+        planName: "Team",
         days: 7,
         trialEnd: new Date("2026-09-08T00:00:00Z"),
         amountCents: 500,
@@ -535,7 +535,7 @@ export async function buildTemplateCorpus(
     {
       name: "paymentFailed",
       ...(await e.paymentFailedEmail(locale, {
-        planName: "Pro Supporter",
+        planName: "Team",
         amountCents: 1200,
         currency: "usd",
         nextAttempt: "4 September 2026",
@@ -545,7 +545,7 @@ export async function buildTemplateCorpus(
     {
       name: "planCancelled",
       ...(await e.planCancelledEmail(locale, {
-        planName: "Pro Supporter",
+        planName: "Team",
         amountCents: 1200,
         currency: "usd",
       })),
@@ -554,8 +554,8 @@ export async function buildTemplateCorpus(
       name: "subscriptionUpgraded",
       ...(await e.subscriptionChangedEmail(locale, {
         kind: "upgraded",
-        planName: "Elite Supporter",
-        previousPlanName: "Pro Supporter",
+        planName: "Business",
+        previousPlanName: "Team",
         effectiveDate: "1 September 2026",
       })),
     },
@@ -563,8 +563,8 @@ export async function buildTemplateCorpus(
       name: "subscriptionDowngraded",
       ...(await e.subscriptionChangedEmail(locale, {
         kind: "downgraded",
-        planName: "Core Supporter",
-        previousPlanName: "Pro Supporter",
+        planName: "Pro",
+        previousPlanName: "Team",
         effectiveDate: "1 October 2026",
       })),
     },
@@ -572,7 +572,7 @@ export async function buildTemplateCorpus(
       name: "subscriptionCanceled",
       ...(await e.subscriptionChangedEmail(locale, {
         kind: "canceled",
-        planName: "Pro Supporter",
+        planName: "Team",
         effectiveDate: "1 October 2026",
       })),
     },
@@ -580,7 +580,7 @@ export async function buildTemplateCorpus(
       name: "subscriptionRenewed",
       ...(await e.subscriptionChangedEmail(locale, {
         kind: "renewed",
-        planName: "Core Supporter",
+        planName: "Pro",
       })),
     },
     {
@@ -679,7 +679,7 @@ export async function buildTemplateCorpus(
       ...(await e.adminAccountChangeEmail(locale, {
         userName: "Sam",
         changes: [
-          { field: "Plan", oldValue: "free", newValue: "pro_supporter" },
+          { field: "Plan", oldValue: "free", newValue: "team" },
           { field: "Daily scan limit", oldValue: "25", newValue: "500" },
         ],
         timestamp: WHEN,

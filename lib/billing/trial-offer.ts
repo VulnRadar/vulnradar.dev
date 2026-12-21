@@ -1,7 +1,7 @@
 import pool from "@/lib/database/db";
 import { BILLING_ENABLED } from "@/lib/config/constants";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
-import { PRODUCTS, getPlanById, shortPlanName } from "@/lib/billing/catalog";
+import { PRODUCTS, getPlanById } from "@/lib/billing/catalog";
 import { referralDiscountCents } from "@/lib/billing/referral-coupon";
 import { isReferralProgramOn } from "@/lib/referrals/program";
 import {
@@ -102,7 +102,7 @@ export async function trialNoticeFor(
         )
       : 0;
   return {
-    planName: shortPlanName(plan.name),
+    planName: plan.name,
     endsAt: new Date(row.trial_end).toISOString(),
     amountCents: Math.max(0, product.priceInCents - discountCents),
     interval,
