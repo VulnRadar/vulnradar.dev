@@ -573,14 +573,16 @@ export default function ArchitecturePage() {
               auto-generates monthly + yearly variants (yearly is 20% off).
             </li>
             <li>
-              Stripe products are auto-created on first call to{" "}
+              Stripe products are created by{" "}
               <InlineCode>
-                GET {internalPath("/stripe/setup-products")}
+                POST {internalPath("/stripe/setup-products")}
               </InlineCode>
-              ; webhooks via{" "}
+              , the webhook endpoint by{" "}
               <InlineCode>
-                GET {internalPath("/stripe/setup-webhook")}
+                POST {internalPath("/stripe/setup-webhook")}
               </InlineCode>
+              . Both run from Admin &gt; Revenue and ask for the admin password
+              and a second factor
             </li>
             <li>
               Subscription state lives on the <InlineCode>users</InlineCode>{" "}

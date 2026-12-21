@@ -441,32 +441,47 @@ SMTP_FROM=<an address on your domain>`}
 
         <DocsSubSection
           id="stripe-endpoint"
-          title="Option B: auto-setup endpoint"
+          title="Option B: from the admin panel"
         >
           <p>
-            <InlineCode>GET {internalPath("/stripe/setup-webhook")}</InlineCode>{" "}
-            registers the webhook in Stripe and returns the signing secret, but
-            only when the secret is not yet stored. After first run it returns{" "}
-            <InlineCode>{`{ success: true, configured: true }`}</InlineCode>{" "}
-            with no secret. Every call needs an admin session, including after
-            the webhook is configured, because even that answer tells a caller
-            the instance uses Stripe.
+            Admin &gt; Revenue has a Stripe setup panel until the first webhook
+            event arrives. Its <strong>Create webhook endpoint</strong> button
+            calls{" "}
+            <InlineCode>
+              POST {internalPath("/stripe/setup-webhook")}
+            </InlineCode>
+            , which registers the endpoint in Stripe with the events above. It
+            asks for your admin password and a second factor first, because it
+            writes to your live Stripe account.
           </p>
-          <DocsCallout variant="warning">
-            Using <InlineCode>curl</InlineCode> against this endpoint without an
-            admin session cookie will get 403. Log in as admin in a browser,
-            copy the session cookie, and pass it as{" "}
-            <InlineCode>-b &quot;cookie.txt&quot;</InlineCode> in curl.
-          </DocsCallout>
-          <CodeBlock
-            shell="host"
-            language="bash"
-            code={`# Log in via the web UI as an admin user, then export the cookie:
-curl -b cookies.txt https://scanner.yourdomain.com${internalPath("/stripe/setup-webhook")}
-# First call: returns { success: true, webhookSecret: "whsec_..." }
-# Paste the secret into STRIPE_WEBHOOK_SECRET in .env, then:
-docker compose up -d app`}
-          />
+          <p>
+            It never returns the signing secret, not even on the call that
+            creates the endpoint: a secret in a response ends up in browser
+            history, proxy logs and terminal scrollback. Read it from Stripe
+            instead:
+          </p>
+          <ol>
+            <li>
+              In the Stripe dashboard open Developers &gt; Webhooks and select
+              the endpoint ending in{" "}
+              <InlineCode>{FROZEN.STRIPE_WEBHOOK}</InlineCode>.
+            </li>
+            <li>
+              Reveal its <strong>Signing secret</strong> and copy it into{" "}
+              <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode> in{" "}
+              <InlineCode>.env</InlineCode>.
+            </li>
+            <li>
+              <InlineCode>docker compose up -d app</InlineCode>.
+            </li>
+          </ol>
+          <p>
+            Once the secret is set the route answers{" "}
+            <InlineCode>{`{ success: true, configured: true }`}</InlineCode>{" "}
+            without calling Stripe. <strong>Create products and prices</strong>{" "}
+            beside it does the same for the plan catalog, behind the same
+            confirmation.
+          </p>
           <DocsCallout
             variant="info"
             title="When the event list gets backfilled onto a live endpoint"

@@ -552,6 +552,12 @@ export const API = {
   ACCOUNT_DELETE_BLOCKERS: int("/account/delete"),
   COMPARE: int("/compare"),
   BILLING: int("/billing"),
+  /** Create this deployment's Stripe webhook endpoint (admin POST, password
+   *  and second factor). Never returns the signing secret. */
+  STRIPE_SETUP_WEBHOOK: int("/stripe/setup-webhook"),
+  /** Create the plan products and prices in Stripe (admin POST, password and
+   *  second factor). */
+  STRIPE_SETUP_PRODUCTS: int("/stripe/setup-products"),
   /** Mail the one-time code that unlocks the billing details (POST). */
   BILLING_VERIFY_SEND: int("/billing/verify/send"),
   /** Exchange that code for the billing details (POST { code }). */

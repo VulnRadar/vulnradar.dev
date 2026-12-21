@@ -1214,7 +1214,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
         // in-memory state belonged to a session that was just revoked.
         setTimeout(() => (window.location.href = ROUTES.LOGIN), 2000);
       } else {
-        setLogoutError(t("logoutFailed"));
+        // An impersonation session is refused with a sentence that says why.
+        const data = (await res.json().catch(() => null)) as {
+          error?: unknown;
+        } | null;
+        setLogoutError(
+          typeof data?.error === "string" ? data.error : t("logoutFailed"),
+        );
       }
     } catch {
       setLogoutError(t("networkError"));

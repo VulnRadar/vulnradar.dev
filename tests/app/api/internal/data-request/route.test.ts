@@ -164,6 +164,18 @@ describe("GET /api/v3/data-request", () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
+  // The stored copy is the customer's whole account in one file. Staff who
+  // need it have the admin panel's export, which is audited.
+  it("refuses while staff impersonate the user, reading nothing", async () => {
+    mockGetSession.mockResolvedValue({ ...SESSION, impersonatedBy: 2 });
+    const res = await GET();
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.impersonationBlocked).toBe(true);
+    expect(json).not.toHaveProperty("data");
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
   it("reports no data and an open cooldown when nothing has ever been exported", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
     const res = await GET();
@@ -372,6 +384,17 @@ describe("POST /api/v3/data-request", () => {
     const res = await POST(postRequest());
     expect(res.status).toBe(401);
     expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("refuses while staff impersonate the user, gathering nothing and mailing nobody", async () => {
+    mockGetSession.mockResolvedValue({ ...SESSION, impersonatedBy: 2 });
+    const res = await POST(postRequest());
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.impersonationBlocked).toBe(true);
+    expect(json.error).toMatch(/Exporting your data is not available/);
+    expect(mockQuery).not.toHaveBeenCalled();
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
   });
 
   it("rejects a new request within the 30-day cooldown without gathering any data", async () => {
