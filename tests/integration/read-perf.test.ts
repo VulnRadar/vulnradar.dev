@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import pool from "@/lib/database/db";
+import { CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE } from "@/lib/config/config-values";
 import { GET as trendGET } from "@/app/api/internal/host/[hostname]/trend/route";
 import { GET as hostGET } from "@/app/api/internal/host/[hostname]/route";
 import { GET as assetsGET } from "@/app/api/internal/assets/route";
@@ -396,14 +397,22 @@ describeIntegration("read paths against real SQL", () => {
       });
 
       auth.userId = userId;
-      await setSettings({ BILLING_FREE_RETENTION: 7 });
+      // Retention only applies from the plan-changes date on, so it is past.
+      await setSettings({
+        BILLING_FREE_RETENTION: 7,
+        BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01",
+      });
       try {
         const json = await assets();
         expect(json.assets.map((x: Asset) => x.host)).toEqual([host]);
         expect(json.assets[0].scanCount).toBe(1);
         expect(json.totalScans).toBe(1);
       } finally {
-        await setSettings({ BILLING_FREE_RETENTION: -1 });
+        await setSettings({
+          BILLING_FREE_RETENTION: -1,
+          BILLING_PLAN_CHANGES_EFFECTIVE_DATE:
+            CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
+        });
       }
     });
 
