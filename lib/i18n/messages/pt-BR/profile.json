@@ -231,7 +231,7 @@
   "privacy": {
     "intro": "Seus dados são criptografados em repouso e em trânsito e tratados conforme o GDPR e outras leis de proteção de dados aplicáveis. Exporte ou exclua a qualquer momento na aba <link>Dados</link>.",
     "defaultsTitle": "O que é público por padrão",
-    "defaultsDescription": "Vale para novas análises e novos links de compartilhamento. Qualquer um deles ainda pode ser alterado individualmente depois.",
+    "defaultsDescription": "Vale para novas análises. Qualquer análise ainda pode ser tornada pública ou privada individualmente depois.",
     "scansTitle": "As análises são públicas por padrão",
     "scansHintLabel": "Sobre análises públicas por padrão",
     "scansHintPrivate": "Você ainda pode tornar uma análise pública pelo menu dela, ou marcando “público” antes de executá-la. Análises da extensão do navegador e análises agendadas continuam privadas, qualquer que seja esta configuração.",

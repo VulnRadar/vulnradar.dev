@@ -231,7 +231,7 @@
   "privacy": {
     "intro": "Vos données sont chiffrées au repos et en transit, et traitées conformément au RGPD et aux autres lois applicables en matière de protection des données. Exportez-les ou supprimez-les à tout moment dans l’onglet <link>Données</link>.",
     "defaultsTitle": "Ce qui est public par défaut",
-    "defaultsDescription": "S’applique aux nouvelles analyses et aux nouveaux liens de partage. Chacun peut toujours être modifié individuellement par la suite.",
+    "defaultsDescription": "S’applique aux nouvelles analyses. Chaque analyse peut toujours être rendue publique ou privée individuellement par la suite.",
     "scansTitle": "Les analyses sont publiques par défaut",
     "scansHintLabel": "À propos des analyses publiques par défaut",
     "scansHintPrivate": "Vous pouvez toujours rendre une analyse publique depuis son menu, ou en cochant « public » avant de la lancer. Les analyses de l’extension de navigateur et les analyses planifiées restent privées, quel que soit ce réglage.",

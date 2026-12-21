@@ -19,13 +19,9 @@ export function DocsPublicByDefault() {
         </strong>{" "}
         switches that off for new scans, and{" "}
         <strong className="text-foreground">Keep this scan private</strong> on
-        the scan form does it for one scan. Sharing a scan with a link also
-        lists it in the Public Scans directory by default (
-        <strong className="text-foreground">
-          Profile &gt; Privacy &gt; List new shares in the Public Scans
-          directory
-        </strong>
-        ).
+        the scan form does it for one scan. A share link is different: it is
+        private, and it appears in the Public Scans directory only if you turn
+        on listing for that link.
       </p>
     </DocsCallout>
   );

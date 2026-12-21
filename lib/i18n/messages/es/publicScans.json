@@ -2,7 +2,7 @@
   "badge": "Análisis públicos",
   "title": "Análisis públicos",
   "aboutLabel": "Acerca de los análisis públicos",
-  "aboutBody": "Cada análisis de la lista enlaza al informe completo de solo lectura. Compartir un análisis lo incluye en la lista por defecto, salvo que tú o los ajustes de tu cuenta indiquen lo contrario.",
+  "aboutBody": "Cada análisis de la lista enlaza al informe completo de solo lectura. Un análisis compartido solo aparece aquí si su propietario activa la inclusión en la lista para ese enlace.",
   "subtitle": "Todos los análisis que alguien decidió listar aquí, del más reciente al más antiguo.",
   "listed": "{count, number} en la lista",
   "loadFailed": "No se pudo cargar el directorio de análisis públicos.",

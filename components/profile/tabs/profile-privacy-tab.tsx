@@ -114,11 +114,9 @@ export function ProfilePrivacyTab({
         })}
       </p>
 
-      {/* What is public by default. Both are the same kind of decision -- what
-          a NEW scan or share does before you touch it -- so they share one
-          panel. The mechanisms stay distinct: the first controls whether a
-          scan feeds /host/[hostname], the second whether a share link appears
-          in the /public-scans directory. Saved through the save bar. */}
+      {/* What a NEW scan does before you touch it: whether it feeds
+          /host/[hostname]. Share links have no account default; each one is
+          listed only when its own switch says so. Saved through the save bar. */}
       <SettingsSection
         title={t("defaultsTitle")}
         description={t("defaultsDescription")}
@@ -169,7 +167,7 @@ export function ProfilePrivacyTab({
   );
 }
 
-/** The prose line and the two-row defaults panel, as they arrive. */
+/** The prose line and the one-row defaults panel, as they arrive. */
 export function ProfilePrivacyTabSkeleton() {
   const t = useTranslations("profile.privacy");
   return (
@@ -185,7 +183,7 @@ export function ProfilePrivacyTabSkeleton() {
             <SkeletonBlock width="75%" height={20} />
           </div>
           <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
-            {[0, 1].map((r) => (
+            {[0].map((r) => (
               <div
                 key={r}
                 className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-[18px]"

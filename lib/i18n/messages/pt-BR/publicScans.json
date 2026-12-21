@@ -2,7 +2,7 @@
   "badge": "Escaneamentos públicos",
   "title": "Escaneamentos públicos",
   "aboutLabel": "Sobre os escaneamentos públicos",
-  "aboutBody": "Cada escaneamento listado leva ao relatório completo, somente para leitura. Compartilhar um escaneamento o lista por padrão, a menos que você ou as configurações da sua conta digam o contrário.",
+  "aboutBody": "Cada escaneamento listado leva ao relatório completo, somente para leitura. Um escaneamento compartilhado só aparece aqui quando o dono ativa a listagem para aquele link de compartilhamento.",
   "subtitle": "Todos os escaneamentos que alguém escolheu listar aqui, do mais recente para o mais antigo.",
   "listed": "{count, number} listados",
   "loadFailed": "Não foi possível carregar o diretório de escaneamentos públicos.",

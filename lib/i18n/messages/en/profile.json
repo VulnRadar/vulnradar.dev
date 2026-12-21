@@ -231,7 +231,7 @@
   "privacy": {
     "intro": "Your data is encrypted at rest and in transit, and handled under GDPR and other applicable data protection law. Export or delete it any time on the <link>Data</link> tab.",
     "defaultsTitle": "What is public by default",
-    "defaultsDescription": "Applies to new scans and new share links. Either one can still be flipped individually after the fact.",
+    "defaultsDescription": "Applies to new scans. Any single scan can still be made public or private after the fact.",
     "scansTitle": "Scans are public by default",
     "scansHintLabel": "About public scans by default",
     "scansHintPrivate": "You can still make a single scan public from that scan’s menu, or by checking “public” before you run it. Scans from the browser extension and scheduled scans stay private whichever way this is set.",

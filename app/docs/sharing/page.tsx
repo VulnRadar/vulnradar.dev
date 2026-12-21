@@ -219,13 +219,10 @@ export default function SharingDocsPage() {
           title="What sets the listing switch"
         >
           <p>
-            When a new link is made, List in Public Scans starts at your account
-            setting, List new shares in the Public Scans directory, which is on
-            unless you turned it off. If the setting cannot be read, the link is
-            made unlisted: a database hiccup should never be the reason a scan
-            lands in a public directory its owner never opted into. So in
-            practice, sharing a scan lists it by default unless you say
-            otherwise.
+            A new link starts unlisted. There is no account setting that lists
+            new links for you: a link appears in Public Scans only when the
+            request that makes it asks for listing, or when you turn on List in
+            Public Scans for that link afterwards.
           </p>
           <p>
             After that, the listing only changes through the switch on that

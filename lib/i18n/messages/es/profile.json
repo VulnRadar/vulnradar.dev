@@ -231,7 +231,7 @@
   "privacy": {
     "intro": "Tus datos están cifrados en reposo y en tránsito, y se tratan conforme al RGPD y a otras leyes de protección de datos aplicables. Expórtalos o elimínalos cuando quieras en la pestaña <link>Datos</link>.",
     "defaultsTitle": "Qué es público por defecto",
-    "defaultsDescription": "Se aplica a los nuevos escaneos y a los nuevos enlaces compartidos. Cualquiera de ellos se puede cambiar individualmente después.",
+    "defaultsDescription": "Se aplica a los nuevos escaneos. Cualquier escaneo se puede hacer público o privado individualmente después.",
     "scansTitle": "Los escaneos son públicos por defecto",
     "scansHintLabel": "Acerca de los escaneos públicos por defecto",
     "scansHintPrivate": "Aún puedes hacer público un escaneo concreto desde el menú de ese escaneo, o marcando “público” antes de ejecutarlo. Los escaneos de la extensión del navegador y los programados siguen siendo privados sea cual sea este ajuste.",

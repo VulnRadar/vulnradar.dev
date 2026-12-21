@@ -231,7 +231,7 @@
   "privacy": {
     "intro": "Deine Daten sind im Ruhezustand und bei der Übertragung verschlüsselt und werden gemäß DSGVO und anderem geltenden Datenschutzrecht verarbeitet. Exportiere oder lösche sie jederzeit im Tab <link>Daten</link>.",
     "defaultsTitle": "Was standardmäßig öffentlich ist",
-    "defaultsDescription": "Gilt für neue Scans und neue Freigabelinks. Beides lässt sich nachträglich einzeln ändern.",
+    "defaultsDescription": "Gilt für neue Scans. Jeder einzelne Scan lässt sich nachträglich öffentlich oder privat machen.",
     "scansTitle": "Scans sind standardmäßig öffentlich",
     "scansHintLabel": "Über standardmäßig öffentliche Scans",
     "scansHintPrivate": "Du kannst einen einzelnen Scan weiterhin über dessen Menü öffentlich machen oder indem du vor dem Start „öffentlich“ ankreuzt. Scans der Browser-Erweiterung und geplante Scans bleiben privat, egal wie dies eingestellt ist.",
