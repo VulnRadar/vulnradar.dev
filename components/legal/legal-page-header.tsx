@@ -27,11 +27,18 @@ interface LegalPageHeaderProps {
     | "support";
 }
 
+/** "December 20, 2026" from a YYYY-MM-DD string, read as UTC so no timezone moves the day. */
+export function formatLegalDate(isoDay: string): string {
+  return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function LegalPageHeader({ title, lastUpdated }: LegalPageHeaderProps) {
-  const formatted = new Date(`${lastUpdated}T00:00:00Z`).toLocaleDateString(
-    "en-US",
-    { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" },
-  );
+  const formatted = formatLegalDate(lastUpdated);
 
   return (
     <div>

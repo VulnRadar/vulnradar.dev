@@ -797,8 +797,8 @@
     "optionPeriodEndBody": "Zugriff bis {date} behalten",
     "optionPeriodEndBodyNoDate": "Zugriff behalten, bis dein Abrechnungszeitraum endet",
     "optionImmediate": "Sofort kündigen",
-    "optionImmediateGifted": "Beende das kostenpflichtige Abonnement jetzt. Dein geschenkter Tarif bleibt bis {date} bestehen. Es erfolgt keine Erstattung.",
-    "optionImmediateBody": "Du verlierst den Zugriff sofort und wechselst in den kostenlosen Tarif. Es erfolgt keine Erstattung.",
+    "optionImmediateGifted": "Beende das kostenpflichtige Abonnement jetzt. Dein geschenkter Tarif bleibt bis {date} bestehen. Verlängerungen werden nicht erstattet. Ein erster Kauf kann innerhalb von 14 Tagen erstattet werden, siehe die Rückerstattungsrichtlinie unter /legal/refunds.",
+    "optionImmediateBody": "Du verlierst den Zugriff sofort und wechselst in den kostenlosen Tarif. Verlängerungen werden nicht erstattet. Ein erster Kauf kann innerhalb von 14 Tagen erstattet werden, siehe die Rückerstattungsrichtlinie unter /legal/refunds.",
     "threeDSecure": "3D Secure",
     "interval": {
       "day": "Tag",

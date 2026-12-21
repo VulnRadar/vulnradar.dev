@@ -797,8 +797,8 @@
     "optionPeriodEndBody": "{date}までご利用いただけます",
     "optionPeriodEndBodyNoDate": "請求期間が終わるまでご利用いただけます",
     "optionImmediate": "すぐに解約",
-    "optionImmediateGifted": "有料のサブスクリプションをいま終了します。ギフトのプランは{date}まで続きます。返金は行われません。",
-    "optionImmediateBody": "ただちに利用できなくなり、無料プランに移行します。返金は行われません。",
+    "optionImmediateGifted": "有料のサブスクリプションをいま終了します。ギフトのプランは{date}まで続きます。更新分は返金されません。初回購入は14日以内であれば返金できます。返金ポリシー(/legal/refunds)をご覧ください。",
+    "optionImmediateBody": "ただちに利用できなくなり、無料プランに移行します。更新分は返金されません。初回購入は14日以内であれば返金できます。返金ポリシー(/legal/refunds)をご覧ください。",
     "threeDSecure": "3Dセキュア",
     "interval": {
       "day": "日",
