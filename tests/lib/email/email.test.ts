@@ -1699,14 +1699,14 @@ describe("billing + account transactional templates", () => {
   describe("paymentReceiptEmail", () => {
     it("names the plan and amount and links the invoice when present", async () => {
       const result = await email.paymentReceiptEmail("en", {
-        planName: "Pro Supporter",
+        planName: "Team",
         amountCents: 1000,
         currency: "usd",
         date: "August 18, 2026",
         invoiceUrl: "https://invoice.stripe.com/i/abc123",
       });
       expect(result.subject).toContain("payment receipt");
-      expect(result.text).toContain("Pro Supporter");
+      expect(result.text).toContain("Team");
       expect(result.text).toContain("$10.00");
       expect(result.html).toContain("$10.00");
       expect(result.html).toContain(
@@ -1716,7 +1716,7 @@ describe("billing + account transactional templates", () => {
 
     it("falls back to a manage-subscription CTA when there's no invoice URL", async () => {
       const result = await email.paymentReceiptEmail("en", {
-        planName: "Core Supporter",
+        planName: "Pro",
         amountCents: 500,
         currency: "usd",
         date: "August 18, 2026",
@@ -1740,7 +1740,7 @@ describe("billing + account transactional templates", () => {
   describe("paymentFailedEmail", () => {
     it("states the amount, the retry date, and links the card-update page", async () => {
       const result = await email.paymentFailedEmail("en", {
-        planName: "Pro Supporter",
+        planName: "Team",
         amountCents: 1000,
         currency: "usd",
         nextAttempt: "August 21, 2026",
@@ -1754,7 +1754,7 @@ describe("billing + account transactional templates", () => {
 
     it("still builds without a next-retry date", async () => {
       const result = await email.paymentFailedEmail("en", {
-        planName: "Pro Supporter",
+        planName: "Team",
         amountCents: 1000,
         currency: "usd",
       });
@@ -1766,19 +1766,19 @@ describe("billing + account transactional templates", () => {
     it("reads as an upgrade and names both plans", async () => {
       const result = await email.subscriptionChangedEmail("en", {
         kind: "upgraded",
-        planName: "Elite Supporter",
-        previousPlanName: "Pro Supporter",
+        planName: "Business",
+        previousPlanName: "Team",
       });
-      expect(result.subject).toContain("Elite Supporter");
+      expect(result.subject).toContain("Business");
       expect(result.html).toContain("Your plan was upgraded");
-      expect(result.html).toContain("Pro Supporter");
-      expect(result.html).toContain("Elite Supporter");
+      expect(result.html).toContain("Team");
+      expect(result.html).toContain("Business");
     });
 
     it("reads as a cancellation and offers reactivation", async () => {
       const result = await email.subscriptionChangedEmail("en", {
         kind: "canceled",
-        planName: "Pro Supporter",
+        planName: "Team",
       });
       expect(result.subject).toContain("canceled");
       expect(result.html).toContain("Reactivate subscription");
@@ -1787,7 +1787,7 @@ describe("billing + account transactional templates", () => {
     it("reads as a renewal", async () => {
       const result = await email.subscriptionChangedEmail("en", {
         kind: "renewed",
-        planName: "Core Supporter",
+        planName: "Pro",
       });
       expect(result.subject).toContain("renewed");
     });

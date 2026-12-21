@@ -25,7 +25,7 @@ beforeEach(async () => {
 
 const welcome = (e: Email, locale: (typeof LOCALES)[number] = "en") =>
   e.referralWelcomeEmail(locale, {
-    planName: "Core Supporter",
+    planName: "Pro",
     discountCents: 250,
     currency: "usd",
     percent: 50,
@@ -37,7 +37,7 @@ describe("referralWelcomeEmail", () => {
     const mail = await welcome(e);
     expect(mail.subject).toBe("$2.50 off your first VulnRadar payment");
     expect(mail.text).toContain(
-      "You signed up with a referral link, so your first payment is $2.50 off (50% of a month of Core Supporter).",
+      "You signed up with a referral link, so your first payment is $2.50 off (50% of a month of Pro).",
     );
     expect(mail.text).toContain("It is applied at checkout until");
     expect(mail.text).toContain("Dec 1, 2026");

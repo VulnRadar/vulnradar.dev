@@ -12,7 +12,7 @@ import {
 } from "@/lib/config/client-constants";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
-import { PLANS as LIB_PLANS, shortPlanName } from "@/lib/billing/catalog";
+import { PLANS as LIB_PLANS } from "@/lib/billing/catalog";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { PricingHero } from "@/components/pricing/pricing-hero";
@@ -30,10 +30,10 @@ import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
 import { formatUsd } from "@/components/pricing/format-usd";
-// Retention is a per-plan config value that happens to be -1 (unlimited) on
-// every tier here. Claimed only while that is actually true: the card copy this
-// replaced hard-coded "30-day" and "90-day" retention that had not been real
-// for months (AUDIT-014#mkt-08).
+import { cadenceLabel, historyLabel } from "@/components/pricing/plan-words";
+// Retention is a per-plan config value, and a deployment can still set it to -1
+// (never delete). What the page says about history follows the value, never a
+// number typed here (AUDIT-014#mkt-08).
 import {
   EVERY_PLAN_KEEPS_HISTORY,
   WHAT_PAYING_BUYS_KEY,
@@ -63,19 +63,10 @@ function spec(
   return { label, value: fmt.number(n) ?? String(n) };
 }
 
-// The catalog description for every tier opens by restating that tier's daily
-// scan number, which now has its own labelled row in the spec block directly
-// underneath it. The free column was the worst of it: the subtitle said "25
-// scans a day", the first bullet said "25 scans per day", and a later bullet
-// said "25 scans a day, one at a time". The `positioning` lines say who the
-// tier is FOR, which is the one thing the numbers cannot say. Keyed by id with
-// a fallback to the catalog copy so an added tier still renders something.
-const POSITIONED_PLANS = [
-  "free",
-  "core_supporter",
-  "pro_supporter",
-  "elite_supporter",
-];
+// The `positioning` lines say who the tier is FOR, which is the one thing the
+// numbers under them cannot say. Keyed by id with a fallback to the catalog
+// copy so an added tier still renders something.
+const POSITIONED_PLANS = ["free", "pro", "team", "business"];
 
 // The three questions the billing-off page answers (pricing.offFaq).
 const OFF_FAQ_IDS = ["free", "cost", "more"] as const;
@@ -105,31 +96,38 @@ function universalCopy(t: Translate): string {
 function buildPlans(limits: AllPlanLimits, t: Translate, fmt: Formatters) {
   return LIB_PLANS.map((libPlan) => {
     const planLimits = limits[libPlan.id];
-    const scanLimit = planLimits.dailyScans;
 
     return {
       id: libPlan.id,
       stripeId: libPlan.id === "free" ? null : libPlan.id,
-      name: shortPlanName(libPlan.name),
+      name: libPlan.name,
       positioning: POSITIONED_PLANS.includes(libPlan.id)
         ? t(`positioning.${libPlan.id}`)
         : libPlan.description,
       price: libPlan.priceInCents / 100,
       interval: "month" as const,
-      scansPerDay: scanLimit,
-      popular: libPlan.id === "pro_supporter",
-      // The same five labels in the same order on every plan. Chosen because
-      // each one actually differs between tiers and is something a buyer
-      // decides on; everything that is equal across tiers moved to the strip
-      // under the rail, and the exhaustive list is the table below.
+      monitoredSites: planLimits.scheduledScans,
+      popular: libPlan.id === "pro",
+      // The same five labels in the same order on every plan, led by the
+      // number a buyer is really choosing between: how many sites are watched
+      // and how often. Scans a day are an abuse limit, not a feature, so they
+      // live in the table below and not here. Everything equal across tiers
+      // moved to the strip under the rail.
       specs: [
-        spec(t("specScans"), scanLimit, t, fmt),
-        spec(t("specRunning"), planLimits.concurrentScans, t, fmt),
-        spec(t("specApi"), planLimits.apiRequestsPerDay, t, fmt),
-        spec(t("specTeam"), planLimits.teamMembers, t, fmt),
-        libPlan.badge?.text
-          ? { label: t("specBadge"), value: libPlan.badge.text }
-          : { label: t("specBadge"), value: t("none"), tone: "none" as const },
+        {
+          label: t("specSites"),
+          value: t("monitoredValue", {
+            count: fmt.number(planLimits.scheduledScans) ?? "",
+            cadence: cadenceLabel(planLimits.scheduleMinIntervalHours, t),
+          }),
+        },
+        {
+          label: t("specHistory"),
+          value: historyLabel(planLimits.historyRetentionDays, t),
+        },
+        spec(t("specBrowser"), planLimits.browserbaseMinutesPerMonth, t, fmt),
+        spec(t("specWebhooks"), planLimits.webhooks, t, fmt),
+        spec(t("specSeats"), planLimits.teamMembers, t, fmt),
       ],
     };
   });
@@ -258,10 +256,9 @@ export default function PricingPage() {
                       plan.price === 0
                         ? t("free")
                         : t("perMonth", { price: money(plan.price) }),
-                    scans:
-                      plan.scansPerDay === -1
-                        ? t("scansPerDayUnlimited")
-                        : t("scansPerDayUnit", { count: plan.scansPerDay }),
+                    sites: t("monitoredSitesUnit", {
+                      count: plan.monitoredSites,
+                    }),
                   })}
                 </span>
               </li>

@@ -49,7 +49,7 @@ const {
 const user = {
   name: "Ada",
   email: "ada@example.com",
-  plan: "core_supporter",
+  plan: "pro",
   role: "support",
   gifted_plan: null,
   gift_end_date: null,
@@ -93,9 +93,7 @@ describe("EditAccountDialog", () => {
     const email = tag(html, "input", 'name="email"');
     expect(email).toContain('type="email"');
     expect(email).toContain('value="ada@example.com"');
-    expect(html).toMatch(
-      /<option value="core_supporter" selected="">Core Supporter<\/option>/,
-    );
+    expect(html).toMatch(/<option value="pro" selected="">Pro<\/option>/);
     expect(html).toContain(">Display name</label>");
     expect(html).toContain(">Email address</label>");
     expect(html).toContain(">Plan</label>");
@@ -141,7 +139,7 @@ describe("EditAccountDialog", () => {
       <EditAccountDialog
         user={{
           ...user,
-          gifted_plan: "elite_supporter",
+          gifted_plan: "business",
           gift_end_date: "2027-03-04T12:00:00Z",
         }}
         canEditEmailAndPlan
@@ -150,7 +148,7 @@ describe("EditAccountDialog", () => {
       />,
     );
     expect(html).not.toMatch(/name="plan"/);
-    expect(html).toContain("Elite Supporter");
+    expect(html).toContain("Business");
     expect(html).toContain(
       "Gifted until Mar 4, 2027. Use the Gift button above to modify.",
     );
@@ -191,7 +189,7 @@ describe("the account draft", () => {
     expect(draft).toEqual({
       name: "Ada",
       email: "ada@example.com",
-      plan: "core_supporter",
+      plan: "pro",
     });
     expect(accountDraftFrom({ ...user, name: null, plan: "" })).toMatchObject({
       name: "",
@@ -244,7 +242,7 @@ describe("the account draft", () => {
   it("never sends a plan over a gifted one", () => {
     expect(
       accountChanges(
-        { ...user, gifted_plan: "elite_supporter" },
+        { ...user, gifted_plan: "business" },
         { ...draft, plan: "free" },
         true,
       ),

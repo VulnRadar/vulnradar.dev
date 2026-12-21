@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "Is it free to use?",
-      "aLimited": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps results for {days, plural, one {# day} other {# days}}. Paid plans raise the daily limit and extend retention. The detection engine is identical on every plan.",
+      "aLimited": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps results for {months, plural, one {# month} other {# months}}. Paid plans watch more sites more often, add chat alerts and team features, and keep history longer. The detection engine is identical on every plan.",
       "aUnlimitedHistory": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps every result, with no history limit. Paid plans raise the daily limit. The detection engine is identical on every plan.",
       "aNoBilling": "Yes. Billing is disabled on this deployment, so every account has full access to the scanner and the API."
     },

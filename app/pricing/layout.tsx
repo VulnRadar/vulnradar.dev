@@ -5,12 +5,8 @@ import {
   SoftwareStructuredData,
   WebPageStructuredData,
 } from "@/components/seo/structured-data";
-import {
-  APP_NAME,
-  BILLING_ENABLED,
-  BILLING_PLAN_LIMITS,
-} from "@/lib/config/constants";
-import { getPaidPlans } from "@/lib/billing/catalog";
+import { APP_NAME, BILLING_ENABLED } from "@/lib/config/constants";
+import { getFreePlan, getPaidPlans } from "@/lib/billing/catalog";
 
 // Cheapest paid plan, derived so the copy never drifts from the catalog.
 const CHEAPEST_PAID =
@@ -22,7 +18,7 @@ const CHEAPEST_PAID =
 // it computed the same figure from the catalog. Two renderings of one number,
 // one of which cannot follow a price change.
 const TITLE = `Pricing: Free Tier and Plans From $${CHEAPEST_PAID}/mo`;
-const DESCRIPTION = `${APP_NAME} pricing: a free tier with ${BILLING_PLAN_LIMITS.free} scans a day and no card, then paid plans from $${CHEAPEST_PAID} a month. The same detection engine on every plan.`;
+const DESCRIPTION = `${APP_NAME} pricing: a free tier that watches ${getFreePlan().limits.scheduledScans} sites every week with no card, then paid plans from $${CHEAPEST_PAID} a month. Every check runs on every plan.`;
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,

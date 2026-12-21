@@ -30,7 +30,8 @@ export interface Plan {
   positioning: string;
   price: number;
   interval: "month";
-  scansPerDay: number;
+  /** Sites the plan can have monitored (scheduled scans). */
+  monitoredSites: number;
   popular: boolean;
   specs: PlanSpec[];
 }
@@ -100,15 +101,15 @@ export function PricingCards({
   const getStripeProductId = (planId: string) =>
     `${planId}_${billing === "yearly" ? "yearly" : "monthly"}`;
 
-  // Plans are already ordered lowest-to-highest tier (free, core, pro,
-  // elite), so a plan's index in this list doubles as its tier rank.
+  // Plans are already ordered lowest-to-highest tier (free, pro, team,
+  // business), so a plan's index in this list doubles as its tier rank.
   const planRank = new Map(plans.map((p, i) => [p.id, i]));
   const currentRank = planRank.get(currentPlan) ?? 0;
   // billing: staff (lib/billing/staff-plan.ts) already hold a real, granted
-  // pro_supporter floor and cannot self-downgrade below it, but CAN pay for
-  // Elite on top of it -- so the "already included" block below only
-  // applies to plans ranked below Pro, not Pro or Elite themselves.
-  const proSupporterRank = planRank.get("pro_supporter") ?? 0;
+  // floor (Pro, or Team for a super admin) and cannot self-downgrade below
+  // it, but CAN pay for a plan above it -- so the "already included" block
+  // below only applies to paid plans ranked below the plan they are on.
+  const staffFloorRank = isStaff ? currentRank : 0;
 
   return (
     <section
@@ -164,7 +165,7 @@ export function PricingCards({
               productId !== null &&
               plan.price > 0 &&
               !isCurrentPlan &&
-              !(isStaff && (planRank.get(plan.id) ?? 0) < proSupporterRank);
+              !(isStaff && (planRank.get(plan.id) ?? 0) < staffFloorRank);
             const trialLabel = showTrial
               ? t("startTrial", { days: trial.days })
               : null;
@@ -256,7 +257,7 @@ export function PricingCards({
                     </Button>
                   ) : isStaff &&
                     plan.price > 0 &&
-                    (planRank.get(plan.id) ?? 0) < proSupporterRank ? (
+                    (planRank.get(plan.id) ?? 0) < staffFloorRank ? (
                     <Button variant="outline" className="w-full h-10" disabled>
                       {t("includedStaff")}
                     </Button>
@@ -375,7 +376,12 @@ export function PricingCards({
       </div>
 
       <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <p className="text-sm text-muted-foreground">{t("usdNote")}</p>
+        <div className="space-y-1.5">
+          <p className="text-sm text-muted-foreground">{t("usdNote")}</p>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            {t("changesNote")}
+          </p>
+        </div>
         <a
           href="#compare"
           className="-my-1 rounded-sm py-1 text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"

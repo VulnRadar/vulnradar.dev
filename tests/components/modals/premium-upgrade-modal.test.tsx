@@ -4,7 +4,7 @@
  * front of the re-runnable result panels.
  *
  * It used to read "you've used all your free scans" to a Pro subscriber and
- * offer them Core, and every closed copy of it on a scan result fetched the
+ * offer them Pro, and every closed copy of it on a scan result fetched the
  * plan limits anyway, so one result sent four to six identical requests.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,24 +53,18 @@ function limitModal(currentPlan: string, open = true) {
 
 describe("upgradeTarget", () => {
   it("offers the plan above the current one for the scan limit", () => {
-    expect(upgradeTarget("free", "core_supporter")).toBe("core_supporter");
-    expect(upgradeTarget("core_supporter", "core_supporter")).toBe(
-      "pro_supporter",
-    );
-    expect(upgradeTarget("pro_supporter", "core_supporter")).toBe(
-      "elite_supporter",
-    );
+    expect(upgradeTarget("free", "pro")).toBe("pro");
+    expect(upgradeTarget("pro", "pro")).toBe("team");
+    expect(upgradeTarget("team", "pro")).toBe("business");
   });
 
-  it("never offers a plan that would not unlock a Pro feature", () => {
-    expect(upgradeTarget("free", "pro_supporter")).toBe("pro_supporter");
-    expect(upgradeTarget("core_supporter", "pro_supporter")).toBe(
-      "pro_supporter",
-    );
+  it("never offers a plan that would not unlock a Team feature", () => {
+    expect(upgradeTarget("free", "team")).toBe("team");
+    expect(upgradeTarget("pro", "team")).toBe("team");
   });
 
   it("offers nothing on the top plan", () => {
-    expect(upgradeTarget("elite_supporter", "core_supporter")).toBeNull();
+    expect(upgradeTarget("business", "pro")).toBeNull();
   });
 });
 
@@ -79,30 +73,30 @@ describe("the scan-limit wording", () => {
     render(limitModal("free"));
     expect(document.body.textContent).toContain("free scans");
     expect(
-      screen.getByText("Upgrade to Core Supporter for more scans a day"),
+      screen.getByText("Upgrade to Pro for more scans a day"),
     ).toBeTruthy();
   });
 
-  it("does not tell a Pro subscriber they used free scans or offer Core", () => {
-    render(limitModal("pro_supporter"));
+  it("does not tell a Team subscriber they used free scans or offer Pro", () => {
+    render(limitModal("team"));
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("free scans");
-    expect(text).not.toContain("Upgrade to Core");
-    expect(text).toContain("Upgrade to Elite Supporter for more scans a day");
+    expect(text).not.toContain("Upgrade to Pro");
+    expect(text).toContain("Upgrade to Business for more scans a day");
     expect(text).toContain("midnight UTC");
   });
 
   it("labels the badge as the daily limit", () => {
-    render(limitModal("core_supporter"));
+    render(limitModal("pro"));
     expect(screen.getByText("Daily limit")).toBeTruthy();
     expect(document.body.textContent).not.toContain("Premium Feature");
   });
 
   it("tells the top plan when the limit resets and sells nothing", () => {
-    render(limitModal("elite_supporter"));
+    render(limitModal("business"));
     const text = document.body.textContent ?? "";
     expect(text).toContain(
-      `You have used today's ${PLANS[3].limits.dailyScans} scans. The limit resets at midnight UTC.`,
+      `You have used today's ${PLANS[3].limits.dailyScans.toLocaleString("en-US")} scans. The limit resets at midnight UTC.`,
     );
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Close" }).length).toBe(2);
@@ -111,16 +105,16 @@ describe("the scan-limit wording", () => {
   it("builds the sentence from the numbers it is given", () => {
     expect(
       scanLimitDescription(
-        "core_supporter",
+        "pro",
         100,
         {
-          name: "Pro Supporter",
+          name: "Team",
           dailyScans: 150,
         },
         modalsT() as never,
       ),
     ).toBe(
-      "You have used today's 100 scans. Pro Supporter allows 150 scans a day, or the limit resets at midnight UTC.",
+      "You have used today's 100 scans. Team allows 150 scans a day, or the limit resets at midnight UTC.",
     );
   });
 
@@ -135,9 +129,7 @@ describe("the scan-limit wording", () => {
     );
     expect(screen.getByText("Premium Feature")).toBeTruthy();
     expect(
-      screen.getByText(
-        "Upgrade to Pro Supporter or higher to unlock this feature",
-      ),
+      screen.getByText("Upgrade to Pro or higher to unlock this feature"),
     ).toBeTruthy();
   });
 });
@@ -145,12 +137,10 @@ describe("the scan-limit wording", () => {
 describe("the words come from the catalog", () => {
   it("reads in German, with the plan name left alone", () => {
     stubFetch();
-    render(limitModal("pro_supporter"), { wrapper: IntlDe });
+    render(limitModal("team"), { wrapper: IntlDe });
     const text = document.body.textContent ?? "";
     expect(text).toContain("Tageslimit");
-    expect(text).toContain(
-      "Wechsle auf Elite Supporter für mehr Scans pro Tag",
-    );
+    expect(text).toContain("Wechsle auf Business für mehr Scans pro Tag");
     expect(text).toContain("Mitternacht UTC");
     expect(text).not.toContain("Upgrade to");
   });
@@ -180,7 +170,7 @@ describe("the words come from the catalog", () => {
           id: "something_new",
           name: "Something New",
           description: "A feature added before its words.",
-          requiredPlan: "pro_supporter",
+          requiredPlan: "pro",
         }}
         currentPlan="free"
       />,

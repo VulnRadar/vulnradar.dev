@@ -72,45 +72,45 @@ beforeEach(() => {
 
 describe("checkout referral discount", () => {
   it("shows the returned discount and the amount due after it before payment", async () => {
-    preview.mockResolvedValue({ discountCents: 250 });
-    open("core_supporter_monthly");
+    preview.mockResolvedValue({ discountCents: 450 });
+    open("pro_monthly");
 
     expect(
       await screen.findByText("Referral discount, this first payment only"),
     ).toBeTruthy();
-    expect(screen.getByText("-$2.50")).toBeTruthy();
-    expect(screen.getByText("$2.50", { selector: "span" })).toBeTruthy();
+    expect(screen.getByText("-$4.50")).toBeTruthy();
+    expect(screen.getByText("$4.50", { selector: "span" })).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByTestId("form-amount").textContent).toBe("250"),
+      expect(screen.getByTestId("form-amount").textContent).toBe("450"),
     );
-    expect(preview).toHaveBeenCalledWith("core_supporter_monthly");
+    expect(preview).toHaveBeenCalledWith("pro_monthly");
     // Renewals are the full price.
-    expect(screen.getByText(/Renews every month at \$5 /)).toBeTruthy();
+    expect(screen.getByText(/Renews every month at \$9 /)).toBeTruthy();
   });
 
   it("takes the discount off the first year on a yearly plan", async () => {
-    preview.mockResolvedValue({ discountCents: 250 });
-    open("core_supporter_yearly");
+    preview.mockResolvedValue({ discountCents: 450 });
+    open("pro_yearly");
     await waitFor(() =>
-      expect(screen.getByTestId("form-amount").textContent).toBe("4550"),
+      expect(screen.getByTestId("form-amount").textContent).toBe("8190"),
     );
-    expect(screen.getByText("-$2.50")).toBeTruthy();
+    expect(screen.getByText("-$4.50")).toBeTruthy();
   });
 
   it("shows no line and the full price when there is no discount", async () => {
     preview.mockResolvedValue(null);
-    open("core_supporter_monthly");
+    open("pro_monthly");
     await waitFor(() =>
-      expect(screen.getByTestId("form-amount").textContent).toBe("500"),
+      expect(screen.getByTestId("form-amount").textContent).toBe("900"),
     );
     expect(screen.queryByText(/Referral discount/)).toBeNull();
   });
 
   it("treats a failed preview as no discount", async () => {
     preview.mockRejectedValue(new Error("offline"));
-    open("core_supporter_monthly");
+    open("pro_monthly");
     await waitFor(() =>
-      expect(screen.getByTestId("form-amount").textContent).toBe("500"),
+      expect(screen.getByTestId("form-amount").textContent).toBe("900"),
     );
     expect(screen.queryByText(/Referral discount/)).toBeNull();
   });

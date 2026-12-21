@@ -337,7 +337,7 @@ describe("a save reloads once", () => {
       ) => Promise<{ ok: boolean }>;
     };
     const result = await dialog.onSave(
-      { name: "Grace", plan: "pro_supporter" },
+      { name: "Grace", plan: "team" },
       { notifyUser: true },
     );
     expect(result.ok).toBe(true);

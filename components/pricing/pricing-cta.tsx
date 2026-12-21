@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { ROUTES, BILLING_PLAN_LIMITS } from "@/lib/config/client-constants";
-import { PLANS, shortPlanName } from "@/lib/billing/catalog";
+import { ROUTES } from "@/lib/config/client-constants";
+import { PLANS } from "@/lib/billing/catalog";
 import Link from "next/link";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { formatUsd } from "./format-usd";
@@ -30,11 +30,10 @@ export function PricingCta({ isLoggedIn }: PricingCtaProps) {
             <p className="text-muted-foreground max-w-xl leading-relaxed">
               {CHEAPEST_PAID
                 ? t("ctaBodyPaid", {
-                    free: BILLING_PLAN_LIMITS.free,
-                    plan: shortPlanName(CHEAPEST_PAID.name),
+                    plan: CHEAPEST_PAID.name,
                     price: formatUsd(fmt, CHEAPEST_PAID.priceInCents / 100),
                   })
-                : t("ctaBody", { free: BILLING_PLAN_LIMITS.free })}
+                : t("ctaBody")}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">

@@ -67,8 +67,8 @@ describe("parsePlanLimits", () => {
   it("falls back to the catalog for a plan the response omits entirely", () => {
     const parsed = parsePlanLimits({ free: { dailyScans: 500 } });
 
-    expect(parsed.elite_supporter).toEqual(
-      PLANS.find((p) => p.id === "elite_supporter")!.limits,
+    expect(parsed.business).toEqual(
+      PLANS.find((p) => p.id === "business")!.limits,
     );
   });
 

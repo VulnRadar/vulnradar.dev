@@ -5,16 +5,14 @@
   "goToScanner": "Ir al analizador",
   "createAccount": "Crear una cuenta",
   "offPricedTitle": "Cómo se cobra {app}",
-  "offPricedBody": "Como referencia, el servicio alojado de {app} se cobra por volumen de análisis y no por objetivo. El precio de la evaluación de vulnerabilidades sigue siendo simple: un nivel gratuito y planes de pago que compran {buys}. El mismo motor de detección funciona en todos los planes.",
-  "buysCapacity": "más análisis al día, más en paralelo y límites de API y de equipo más altos",
-  "buysCapacityHistory": "más análisis al día y un historial de análisis más largo",
+  "offPricedBody": "Como referencia, el servicio alojado de {app} se cobra según cuántos sitios vigila y con qué frecuencia, no por análisis. El precio de la evaluación de vulnerabilidades sigue siendo simple: un nivel gratuito y planes de pago que compran {buys}. El mismo motor de detección funciona en todos los planes.",
+  "buysCapacity": "más sitios monitorizados, revisados con más frecuencia, y límites de API y de equipo más altos",
+  "buysCapacityHistory": "más sitios monitorizados con más frecuencia, alertas en el chat y un historial de análisis más largo",
   "perMonth": "{price}/mes",
   "unitMonth": "/mes",
   "unitYear": "/año",
   "free": "Gratis",
-  "offPlanLine": "{price}, {scans}",
-  "scansPerDayUnit": "{count, plural, one {# análisis/día} other {# análisis/día}}",
-  "scansPerDayUnlimited": "análisis ilimitados al día",
+  "offPlanLine": "{price}, {sites}",
   "offFaqTitle": "Preguntas sobre precios",
   "offFaq": {
     "free": {
@@ -23,7 +21,7 @@
     },
     "cost": {
       "q": "¿Cuánto cuesta la evaluación de vulnerabilidades alojada de {app}?",
-      "a": "El servicio alojado se cobra por volumen de análisis, no por objetivo: un nivel gratuito y niveles de pago que solo compran {buys}. El motor de detección es idéntico en todos los niveles."
+      "a": "El servicio alojado se cobra por sitios monitorizados, no por análisis ni por objetivo: un nivel gratuito y niveles de pago que solo compran {buys}. El motor de detección es idéntico en todos los niveles."
     },
     "more": {
       "q": "¿Los planes de pago detectan más vulnerabilidades?",
@@ -31,21 +29,16 @@
     }
   },
   "positioning": {
-    "free": "Suficiente para vigilar todo lo que publicas.",
-    "core_supporter": "Para más de un sitio. También es lo que paga el alojamiento.",
-    "pro_supporter": "Suficiente para bloquear un pipeline, con un equipo leyendo los resultados.",
-    "elite_supporter": "Para una agencia, o para esa cartera que nadie ha contado últimamente."
+    "free": "Todas las comprobaciones y monitorización suficiente para vigilar lo que publicas.",
+    "pro": "Para los sitios que importan: revisados con un calendario y con alertas en Slack, Discord o Teams.",
+    "team": "Para un equipo que comparte los mismos sitios, con roles e informes con correspondencia de cumplimiento.",
+    "business": "Para una agencia, o el portafolio que nadie ha contado últimamente: la mayor cantidad de sitios, revisados con la mayor frecuencia."
   },
   "universalEngine": "Todos los planes usan el mismo motor: las {checks} comprobaciones, todas las categorías, las mismas gravedades y los mismos IDs de hallazgo.",
-  "universalFeatures": "El chat con IA y los resúmenes de análisis con IA, la API REST y los tokens de portador, la exportación a PDF, JSON, SARIF y Markdown, la comparación de dos ejecuciones cualquiera de una URL y los dominios verificados ilimitados también están en el nivel gratuito.",
+  "universalFeatures": "El chat con IA y los resúmenes de análisis con IA, la API REST y los tokens de portador, la exportación a PDF, JSON, SARIF, CSV y Markdown, la comparación de dos ejecuciones cualquiera de una URL, la CLI, la GitHub Action, una insignia básica y las alertas por correo también están en el nivel gratuito, y puedes borrar tus propios datos en cualquier plan.",
   "universalHistory": "El historial de análisis se conserva para siempre en los cuatro planes, y todo es autoalojable bajo GPL-3.0 sin ningún límite de plan.",
   "universalSelfHost": "Todo es autoalojable bajo GPL-3.0 sin ningún límite de plan.",
-  "universalClose": "Pagar sube las cuotas, no desbloquea hallazgos.",
-  "specScans": "Análisis al día",
-  "specRunning": "En paralelo",
-  "specApi": "Solicitudes de API al día",
-  "specTeam": "Miembros del equipo",
-  "specBadge": "Insignia de perfil",
+  "universalClose": "Pagar sube los límites y añade alertas y funciones de equipo, no desbloquea hallazgos.",
   "unlimited": "Ilimitado",
   "none": "Ninguno",
   "plansHeading": "Planes",
@@ -66,7 +59,7 @@
   "usdNote": "Los precios están en USD. Cancela cuando quieras: el acceso dura hasta el final del periodo que ya pagaste.",
   "lineByLineLink": "Cada límite, línea por línea",
   "heroTitle": "Gratis hasta que se acabe el nivel gratuito.",
-  "heroBody": "Todos los planes usan el mismo motor de detección con las mismas comprobaciones. Paga solo cuando quieras {buys}. Nada queda reservado detrás de un nivel.",
+  "heroBody": "Todos los planes usan el mismo motor de detección con las mismas comprobaciones. Paga solo cuando quieras {buys}. Ninguna comprobación queda reservada detrás de un nivel.",
   "billingPeriod": "Periodo de facturación",
   "monthly": "Mensual",
   "yearly": "Anual",
@@ -83,7 +76,6 @@
   "cellNotIncluded": "{label}: no incluido",
   "aiWindow": "{count, number} / {hours} h",
   "freeReview": "1 revisión gratis / {hours} h",
-  "days": "{count, plural, one {# día} other {# días}}",
   "secScanning": "Análisis",
   "secAi": "IA",
   "secBrowser": "Navegador en vivo",
@@ -93,7 +85,6 @@
   "rowRunning": "Análisis en paralelo",
   "rowBulk": "URLs por solicitud masiva",
   "rowCrawl": "Páginas por rastreo",
-  "rowScheduled": "Análisis programados",
   "rowHistory": "Historial de análisis conservado",
   "rowAiVerify": "Verificación de hallazgos con IA",
   "rowGithubReview": "Revisión de código de GitHub con IA",
@@ -103,7 +94,7 @@
   "rowApiKeys": "Claves de API",
   "rowWebhooks": "Endpoints de webhook",
   "rowTeams": "Equipos que puedes crear",
-  "rowTeamMembers": "Miembros por equipo",
+  "rowTeamMembers": "Plazas por equipo",
   "faqTitle": "Antes de poner una tarjeta",
   "faqCount": "{count} en total. Toca una para abrirla.",
   "faq": {
@@ -113,17 +104,17 @@
     },
     "trial": {
       "q": "¿Hay prueba en los planes de pago?",
-      "a": "No, porque el nivel gratuito es la prueba. {scans} análisis al día con historial ilimitado, sin tarjeta, durante el tiempo que quieras. Mejora cuando llegues al límite.",
-      "aDays": "No, porque el nivel gratuito es la prueba. {scans} análisis al día con {days} días de historial, sin tarjeta, durante el tiempo que quieras. Mejora cuando llegues al límite.",
-      "aOn": "Sí: una prueba gratuita de {trialDays} días en cualquier plan de pago, una por persona. Para empezarla hace falta una tarjeta, y no se cobra nada si cancelas antes de que termine. El nivel gratuito sigue siendo gratis, con {scans} análisis al día y sin tarjeta."
+      "a": "No, porque el nivel gratuito es la prueba. Todas las comprobaciones, sin tarjeta, durante el tiempo que quieras. Mejora cuando quieras vigilar más sitios.",
+      "aDays": "No, porque el nivel gratuito es la prueba. Todas las comprobaciones, monitorización semanal y {retention} de historial de análisis, sin tarjeta, durante el tiempo que quieras. Mejora cuando llegues al límite.",
+      "aOn": "Sí: una prueba gratuita de {trialDays} días en cualquier plan de pago, una por persona. Para empezarla hace falta una tarjeta, y no se cobra nada si cancelas antes de que termine. El nivel gratuito sigue siendo gratis, con todas las comprobaciones y sin tarjeta."
     },
     "switching": {
       "q": "¿Qué pasa si cambio de plan a mitad de mes?",
-      "a": "El cambio se aplica de inmediato y Stripe prorratea la diferencia. Al mejorar, tu límite diario sube al instante y no en la próxima renovación."
+      "a": "El cambio se aplica de inmediato y Stripe prorratea la diferencia. Al mejorar, tus límites suben al instante y no en la próxima renovación."
     },
     "detectMore": {
       "q": "¿Los planes de pago detectan más que el gratuito?",
-      "a": "No. El motor de detección es idéntico en todos los planes, hasta los IDs de comprobación. Pagar sube las cuotas diarias de análisis, no desbloquea hallazgos."
+      "a": "No. El motor de detección es idéntico en todos los planes, hasta los IDs de comprobación. Pagar sube los límites y añade alertas y funciones de equipo, no desbloquea hallazgos."
     },
     "concurrency": {
       "q": "¿Por qué hay un límite de análisis que se ejecutan al mismo tiempo?",
@@ -144,16 +135,20 @@
     "downgrade": {
       "q": "¿Qué pasa con mi historial de análisis si bajo de plan?",
       "a": "Nada. Todos los planes conservan el historial de análisis para siempre por defecto; bajar de plan no lo reduce.",
-      "aDays": "Los análisis fuera de tu nueva ventana de retención dejan de aparecer en la lista. En el nivel gratuito eso significa todo lo anterior a {days} días."
+      "aDays": "Los análisis más antiguos que la ventana de historial de tu nuevo plan dejan de aparecer en la lista y después se borran, así que exporta antes lo que quieras conservar, desde Perfil > Datos. En el nivel gratuito eso significa todo lo anterior a {retention}."
     },
     "selfHost": {
       "q": "¿Puedo simplemente autoalojarlo?",
       "a": "Sí. Es GPL-3.0, el motor de detección está en el mismo repositorio y una instancia autoalojada no tiene ningún límite de plan."
+    },
+    "monitored": {
+      "q": "¿Qué cuenta como sitio monitorizado?",
+      "a": "Una URL que pones en un calendario, de modo que se analiza de nuevo por sí sola y te avisamos cuando algo cambia. Los planes se diferencian en cuántos puedes tener y con qué frecuencia se ejecuta cada uno. Los análisis que lanzas a mano no son sitios monitorizados: solo cuentan para tus análisis al día."
     }
   },
   "ctaTitle": "Pega una URL. Recibe un informe. Decide después.",
-  "ctaBody": "{free} análisis al día en el nivel gratuito, sin tarjeta y sin agente que instalar.",
-  "ctaBodyPaid": "{free} análisis al día en el nivel gratuito, sin tarjeta y sin agente que instalar. {plan} empieza en {price} al mes cuando necesites más.",
+  "ctaBody": "Todas las comprobaciones en el nivel gratuito, sin tarjeta y sin agente que instalar.",
+  "ctaBodyPaid": "Todas las comprobaciones en el nivel gratuito, sin tarjeta y sin agente que instalar. {plan} empieza en {price} al mes cuando necesites vigilar más sitios.",
   "ctaStart": "Empieza a analizar gratis",
   "ctaDocs": "Lee la documentación",
   "loading": "Cargando los precios",
@@ -161,5 +156,29 @@
   "startTrial": "Empezar prueba de {days} días",
   "trialLine": "Prueba gratuita de {days} días, tarjeta obligatoria. Cancela cuando quieras antes de que termine y no se te cobra nada",
   "fairUseNote": "El límite de la API es un límite de uso razonable y se revisa según el uso real.",
-  "refundPolicyLink": "Política de reembolsos"
+  "refundPolicyLink": "Política de reembolsos",
+  "monitoredSitesUnit": "{count, plural, one {# sitio monitorizado} other {# sitios monitorizados}}",
+  "specSites": "Sitios monitorizados",
+  "specHistory": "Historial de análisis",
+  "specBrowser": "Minutos de navegador en vivo al mes",
+  "specWebhooks": "Webhooks",
+  "specSeats": "Plazas",
+  "monitoredValue": "{count}, {cadence}",
+  "cadenceWeekly": "cada semana",
+  "cadenceDaily": "cada día",
+  "cadenceHourly": "cada hora",
+  "cadenceEvery": "cada {hours} horas",
+  "historyMonths": "{count, plural, one {# mes} other {# meses}}",
+  "historyYears": "{count, plural, one {# año} other {# años}}",
+  "changesNote": "Las cuentas existentes conservan todo lo que tienen hoy hasta que los cambios de plan entren en vigor. Antes recibirás un aviso en la app y la posibilidad de exportar tu historial de análisis.",
+  "secMonitoring": "Monitorización",
+  "secAlerts": "Alertas y enlaces compartidos",
+  "rowMonitored": "Sitios monitorizados (análisis programados)",
+  "rowDomains": "Dominios verificados",
+  "rowChatAlerts": "Alertas en Slack, Discord y Microsoft Teams",
+  "rowRegressionAlerts": "Evento de webhook cuando un análisis sale peor",
+  "rowShareExpiry": "Caducidad personalizada de enlaces compartidos",
+  "rowBadgeBuilder": "Constructor de insignias personalizadas",
+  "rowGithubIssues": "Abrir incidencias de GitHub desde los hallazgos",
+  "rowCompliance": "Informes con correspondencia de cumplimiento (PCI DSS, SOC 2, ISO 27001, ASVS)"
 }

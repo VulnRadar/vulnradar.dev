@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "É grátis?",
-      "aLimited": "Sim. O plano grátis roda {scans, plural, one {# scan} other {# scans}} por dia sem cartão e guarda os resultados por {days, plural, one {# dia} other {# dias}}. Os planos pagos aumentam o limite diário e ampliam a retenção. O motor de detecção é idêntico em todos os planos.",
+      "aLimited": "Sim. O plano grátis roda {scans, plural, one {# scan} other {# scans}} por dia sem cartão e guarda os resultados por {months, plural, one {# mês} other {# meses}}. Os planos pagos vigiam mais sites com mais frequência, acrescentam alertas no chat e recursos de equipe, e guardam o histórico por mais tempo. O motor de detecção é idêntico em todos os planos.",
       "aUnlimitedHistory": "Sim. O plano grátis roda {scans, plural, one {# scan} other {# scans}} por dia sem cartão e guarda todos os resultados, sem limite de histórico. Os planos pagos aumentam o limite diário. O motor de detecção é idêntico em todos os planos.",
       "aNoBilling": "Sim. A cobrança está desativada nesta instalação, então toda conta tem acesso completo ao scanner e à API."
     },

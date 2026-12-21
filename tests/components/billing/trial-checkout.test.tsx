@@ -71,7 +71,7 @@ function open() {
   render(
     <Intl>
       <TrialCheckout
-        productId="pro_supporter_monthly"
+        productId="team_monthly"
         days={7}
         onStarted={onStarted}
         onRefused={onRefused}
@@ -186,10 +186,7 @@ describe("starting a trial", () => {
 
     expect(onRefused).not.toHaveBeenCalled();
     expect(submit).toHaveBeenCalledTimes(1);
-    expect(createTrialSetup).toHaveBeenCalledWith(
-      "pro_supporter_monthly",
-      BILLING,
-    );
+    expect(createTrialSetup).toHaveBeenCalledWith("team_monthly", BILLING);
     expect(confirmSetup).toHaveBeenCalledWith(
       expect.objectContaining({
         clientSecret: "seti_1_secret_x",
@@ -198,10 +195,7 @@ describe("starting a trial", () => {
     );
     // No price, no length, no fingerprint, no discount: the server owns those.
     // The address went to the setup step, which puts it on the customer.
-    expect(startTrialCheckout).toHaveBeenCalledWith(
-      "pro_supporter_monthly",
-      "seti_1",
-    );
+    expect(startTrialCheckout).toHaveBeenCalledWith("team_monthly", "seti_1");
   });
 
   it("does not call the server when the card form does not validate", async () => {

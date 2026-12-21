@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "L'utilisation est-elle gratuite ?",
-      "aLimited": "Oui. L'offre gratuite permet {scans, plural, one {# analyse} other {# analyses}} par jour sans carte et conserve les résultats {days, plural, one {# jour} other {# jours}}. Les offres payantes relèvent la limite quotidienne et allongent la conservation. Le moteur de détection est identique dans toutes les offres.",
+      "aLimited": "Oui. L'offre gratuite permet {scans, plural, one {# analyse} other {# analyses}} par jour sans carte et conserve les résultats {months, plural, one {# mois} other {# mois}}. Les offres payantes surveillent plus de sites plus souvent, ajoutent des alertes dans la messagerie et des fonctions d'équipe, et gardent l'historique plus longtemps. Le moteur de détection est identique dans toutes les offres.",
       "aUnlimitedHistory": "Oui. L'offre gratuite permet {scans, plural, one {# analyse} other {# analyses}} par jour sans carte et conserve chaque résultat, sans limite d'historique. Les offres payantes relèvent la limite quotidienne. Le moteur de détection est identique dans toutes les offres.",
       "aNoBilling": "Oui. La facturation est désactivée sur ce déploiement, donc chaque compte a un accès complet à l'analyseur et à l'API."
     },

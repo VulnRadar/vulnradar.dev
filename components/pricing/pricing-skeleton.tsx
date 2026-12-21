@@ -126,7 +126,10 @@ export function PricingSkeleton() {
 
           {/* The row under the panel, which the placeholder omitted entirely. */}
           <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <SkeletonBlock className="h-4 w-full max-w-lg" />
+            <div className="w-full max-w-lg space-y-1.5">
+              <SkeletonBlock className="h-4 w-full" />
+              <SkeletonBlock className="h-4 w-full" />
+            </div>
             <SkeletonBlock className="h-4 w-40" />
           </div>
         </section>

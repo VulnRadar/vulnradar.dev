@@ -6,14 +6,18 @@ import { useTranslations } from "next-intl";
 import { InfoHint } from "@/components/shared/info-hint";
 import { PlanSwitcher } from "./plan-switcher";
 import { DEFAULT_PHONE_PLAN_ID } from "./pricing-sections";
-import { PLANS, shortPlanName } from "@/lib/billing/catalog";
+import {
+  FEATURE_MIN_PLAN,
+  PLANS,
+  type PlanFeature,
+} from "@/lib/billing/catalog";
+import { cadenceLabel, historyLabel } from "./plan-words";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
 import {
   AI_USAGE_WINDOW_HOURS,
-  BILLING_HISTORY_RETENTION,
   GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
 } from "@/lib/config/client-constants";
 
@@ -68,13 +72,18 @@ function githubReviewQuota(n: number, { t }: Words): CellValue {
   return { text: t("aiWindow", { count: n, hours: AI_USAGE_WINDOW_HOURS }) };
 }
 
-function retention(planId: string, { t }: Words): CellValue {
-  const days =
-    BILLING_HISTORY_RETENTION[planId as keyof typeof BILLING_HISTORY_RETENTION];
-  if (days === undefined) return false;
+function retention(days: number, { t }: Words): CellValue {
   return days === -1
     ? { text: t("unlimited"), unlimited: true }
-    : { text: t("days", { count: days }) };
+    : { text: historyLabel(days, t) };
+}
+
+/** A tick when the plan is the feature's cheapest plan or above it. Read from
+ *  the same map the routes gate on, so the table cannot promise a feature to a
+ *  plan the API refuses it. */
+function includes(planId: string, feature: PlanFeature): boolean {
+  const need = PLANS.findIndex((p) => p.id === FEATURE_MIN_PLAN[feature]);
+  return PLANS.findIndex((p) => p.id === planId) >= need;
 }
 
 interface Row {
@@ -99,11 +108,33 @@ interface Section {
  * what to pay (AUDIT-011#drift-10).
  */
 function buildSections(limits: AllPlanLimits, words: Words): Section[] {
-  const { t } = words;
+  const { t, fmt } = words;
   const each = (field: keyof AllPlanLimits[keyof AllPlanLimits]) =>
     PLANS.map((p) => limits[p.id][field]);
 
   return [
+    {
+      title: t("secMonitoring"),
+      rows: [
+        {
+          label: t("rowMonitored"),
+          values: PLANS.map((p) => ({
+            text: t("monitoredValue", {
+              count: fmt.number(limits[p.id].scheduledScans) ?? "",
+              cadence: cadenceLabel(limits[p.id].scheduleMinIntervalHours, t),
+            }),
+          })),
+        },
+        {
+          label: t("rowHistory"),
+          values: each("historyRetentionDays").map((n) => retention(n, words)),
+        },
+        {
+          label: t("rowDomains"),
+          values: each("verifiedDomains").map((n) => quota(n, words)),
+        },
+      ],
+    },
     {
       title: t("secScanning"),
       rows: [
@@ -126,13 +157,30 @@ function buildSections(limits: AllPlanLimits, words: Words): Section[] {
           label: t("rowCrawl"),
           values: each("crawlPages").map((n) => quota(n, words)),
         },
+      ],
+    },
+    {
+      title: t("secAlerts"),
+      rows: [
         {
-          label: t("rowScheduled"),
-          values: each("scheduledScans").map((n) => quota(n, words)),
+          label: t("rowChatAlerts"),
+          values: PLANS.map((p) => includes(p.id, "chat_alerts")),
         },
         {
-          label: t("rowHistory"),
-          values: PLANS.map((p) => retention(p.id, words)),
+          label: t("rowRegressionAlerts"),
+          values: PLANS.map((p) => includes(p.id, "regression_alerts")),
+        },
+        {
+          label: t("rowShareExpiry"),
+          values: PLANS.map((p) => includes(p.id, "share_expiry")),
+        },
+        {
+          label: t("rowBadgeBuilder"),
+          values: PLANS.map((p) => includes(p.id, "badge_builder")),
+        },
+        {
+          label: t("rowGithubIssues"),
+          values: PLANS.map((p) => includes(p.id, "github_issues")),
         },
       ],
     },
@@ -200,6 +248,10 @@ function buildSections(limits: AllPlanLimits, words: Words): Section[] {
         {
           label: t("rowTeamMembers"),
           values: each("teamMembers").map((n) => quota(n, words)),
+        },
+        {
+          label: t("rowCompliance"),
+          values: PLANS.map((p) => includes(p.id, "compliance_reports")),
         },
       ],
     },
@@ -285,7 +337,7 @@ export function PricingFeatures({
   const sections = buildSections(usePlanLimits(), { t, fmt });
   const planNames = PLANS.map((p) => ({
     id: p.id,
-    name: shortPlanName(p.name),
+    name: p.name,
   }));
   const selectedIndex = Math.max(
     0,
