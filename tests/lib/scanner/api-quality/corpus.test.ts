@@ -11,6 +11,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildApiQuality, collectApiEvidence } from "@/lib/scanner/api-quality";
+import { readApiQuality } from "@/components/scanner/api-quality";
 import type { ApiQualityItemId } from "@/lib/scanner/api-quality/grade";
 import type { RawSend } from "@/lib/scanner/active-probes/api-methods";
 import type { TargetType } from "@/lib/scanner/types";
@@ -124,5 +125,15 @@ describe("the API quality corpus", () => {
       expect(report.grade, JSON.stringify(report.items, null, 1)).toBe(
         spec.expect.grade,
       );
+
+    // The result page reads the stored report back: every item the engine
+    // wrote must survive that reader with its status, reason and fix.
+    const shown = readApiQuality(
+      JSON.parse(JSON.stringify({ apiQuality: report })),
+    );
+    expect(shown?.items.map((i) => [i.id, i.state, i.reason])).toEqual(
+      report.items.map((i) => [i.id, i.status, i.why ?? ""]),
+    );
+    expect(shown?.items.every((i) => i.fixSteps.length > 0)).toBe(true);
   });
 });

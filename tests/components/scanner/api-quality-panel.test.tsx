@@ -119,7 +119,7 @@ describe("ApiQualityPanel", () => {
 
   it("gives an unexplained not-checked item a sentence rather than a blank", () => {
     const { container } = panel([
-      { id: "x", title: "Pagination", state: "not_checked", evidence: [] },
+      { id: "x", title: "Pagination", status: "not_checked", evidence: [] },
     ]);
     expect(rowOf(container, "x").textContent).toContain(
       "This item was not checked in this scan.",

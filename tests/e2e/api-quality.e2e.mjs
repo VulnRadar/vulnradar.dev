@@ -36,10 +36,10 @@ import { assertLocalDatabase } from "./lib/seed-guard.mjs";
 const WIDTHS = [375, 390, 320, 768, 1440];
 const WCAG_21_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
-const CHECK = (id, title, state, extra = {}) => ({
+const CHECK = (id, title, status, extra = {}) => ({
   id,
   title,
-  state,
+  status,
   evidence: [],
   ...extra,
 });
@@ -83,13 +83,13 @@ const API_QUALITY = {
       fixSteps: ["Return a short error body and log the trace server-side."],
     }),
     CHECK("api-methods", "Allowed methods", "not_checked", {
-      reason: "Needs active probes on a verified domain",
+      why: "Needs active probes on a verified domain",
     }),
     CHECK("api-graphql-depth", "GraphQL query depth", "not_checked", {
-      reason: "Needs active probes on a verified domain",
+      why: "Needs active probes on a verified domain",
     }),
     CHECK("api-hsts", "HSTS", "not_applicable", {
-      reason: "The API is only reachable over a private network.",
+      why: "The API is only reachable over a private network.",
     }),
   ],
 };

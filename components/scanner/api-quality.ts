@@ -84,12 +84,13 @@ function readItem(raw: unknown): ApiQualityItem | null {
   if (!item || typeof item.id !== "string" || typeof item.title !== "string") {
     return null;
   }
-  if (!isState(item.state)) return null;
-  const reason = item.reason ?? item.why;
+  // The engine stores status and why (lib/scanner/api-quality/items.ts).
+  if (!isState(item.status)) return null;
+  const reason = item.why;
   return {
     id: item.id,
     title: item.title,
-    state: item.state,
+    state: item.status,
     evidence: strings(item.evidence),
     explanation: typeof item.explanation === "string" ? item.explanation : "",
     fixSteps: strings(item.fixSteps),

@@ -1346,6 +1346,11 @@ const API_QUALITY_PROPERTIES: Record<string, Json> = {
               enum: API_QUALITY_ITEM_IDS,
             },
             title: { type: "string" },
+            explanation: {
+              type: "string",
+              description: "What the item measures and why it matters.",
+            },
+            fixSteps: { type: "array", items: { type: "string" } },
             status: { type: "string", enum: API_QUALITY_STATUSES },
             evidence: {
               type: "array",

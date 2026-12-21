@@ -96,6 +96,8 @@ export interface ApiQualityItem extends Pick<
 export interface ApiQualityItemResult extends ItemVerdict {
   id: ApiQualityItemId;
   title: string;
+  explanation: string;
+  fixSteps: string[];
   confidence: number;
   label: ConfidenceLabel;
 }
@@ -901,6 +903,8 @@ export function evaluateItems(ctx: ApiQualityContext): ApiQualityItemResult[] {
     return {
       id: item.id,
       title: item.title,
+      explanation: item.explanation,
+      fixSteps: [...item.fixSteps],
       ...item.evaluate(ctx),
       confidence,
       label: confidenceLabel(confidence),
