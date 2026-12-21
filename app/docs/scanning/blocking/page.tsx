@@ -44,14 +44,7 @@ const NEEDS_PROOF = [
   {
     feature: "Active probes",
     what: "Sends canary payloads through forms and endpoints",
-    proof: (
-      <>
-        A verified domain, and the server the scan connects to has to answer{" "}
-        <InlineCode>{TARGET_PROOF_PATH_PREFIX}&lt;token&gt;</InlineCode> with
-        the domain&apos;s verification value. The scan then talks only to that
-        proven address.
-      </>
-    ),
+    proof: "A verified domain",
   },
   {
     feature: "Port sweep",
@@ -67,14 +60,7 @@ const NEEDS_PROOF = [
   {
     feature: "Form login",
     what: "Submits a username and password to the site's own login page",
-    proof: (
-      <>
-        A verified domain, and the server the scan connects to has to answer{" "}
-        <InlineCode>{TARGET_PROOF_PATH_PREFIX}&lt;token&gt;</InlineCode> with
-        the domain&apos;s verification value. The scan then talks only to that
-        proven address.
-      </>
-    ),
+    proof: "A verified domain",
   },
 ];
 
@@ -230,12 +216,10 @@ export default function BlockingDocsPage() {
           A normal scan reads what any visitor&apos;s browser sees: the page,
           the TLS handshake, the DNS records and a short list of well-known
           paths. The features that send something a site owner may not want are
-          refused with a 403 unless the account has verified the domain and
-          shown it controls the server itself, by serving a token file the scan
-          fetches first:
+          refused with a 403 unless the account has verified the domain:
         </p>
         <DocsTable
-          caption="Scan features that need proof you own the site"
+          caption="Scan features that need a verified domain"
           columns={[
             { key: "feature", header: "Feature" },
             { key: "what", header: "What it does", className: "w-[40%]" },
@@ -244,12 +228,10 @@ export default function BlockingDocsPage() {
           data={NEEDS_PROOF}
         />
         <p>
-          The same gate applies to scheduled scans, which prove the server again
-          on every run, so a schedule cannot turn these on for a server the
-          account does not control. Owning a domain is not enough on its own: a
-          name pointed at someone else&apos;s server fails the token check. A
-          signed-in scan with a header or cookie you already hold needs no
-          verification, since the caller is using a session of their own.
+          The same gate applies to scheduled scans, so a schedule cannot turn
+          these on for a domain the account has not verified. A signed-in scan
+          with a header or cookie you already hold needs no verification, since
+          the caller is using a session of their own.
         </p>
       </DocsSection>
 
