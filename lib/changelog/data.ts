@@ -236,6 +236,12 @@ const CHANGELOG: Release[] = [
       "The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.",
     changes: [
       {
+        icon: CreditCard,
+        label: "Billing Address at Checkout",
+        desc: "Subscribing, starting a trial and buying credits now ask for your billing name and address, using Stripe's own address form, which knows which fields each country needs. It is saved on your Stripe customer record so your invoices show it, and the next checkout opens with it already filled in. VulnRadar does not keep a copy of it.",
+        category: "added",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",
