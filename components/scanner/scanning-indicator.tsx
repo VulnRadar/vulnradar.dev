@@ -16,6 +16,7 @@ import type { PartialFinding } from "@/lib/scanner/partial-findings";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import {
   ACTIVE_PROBES_CATEGORY,
+  branchProbeIds,
   isActiveProbeSelector,
 } from "@/lib/scanner/active-probe-catalog";
 
@@ -160,9 +161,10 @@ export function ScanningIndicator({
     // Every selected active probe (an `active-probes:<id>` selector) collapses
     // to the single "active-probes" step: the engine runs them all under one
     // labeled async branch and reports its progress once, so showing one row
-    // per probe would over-count a stage that finishes together.
+    // per probe would over-count a stage that finishes together. The API
+    // quality probes run in that pass, not the branch, so they add no step.
     const families: Category[] = [];
-    let addedActive = false;
+    let addedActive = branchProbeIds(raw).length === 0;
     for (const c of raw) {
       if (isActiveProbeSelector(c)) {
         if (!addedActive) {

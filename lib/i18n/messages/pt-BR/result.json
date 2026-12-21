@@ -571,6 +571,7 @@
   "apiQualityEvidence": "O que o scan viu",
   "apiQualityHowToFix": "Como corrigir",
   "apiQualityNeedsProbes": "Precisa de sondas ativas em um domínio verificado",
+  "apiQualityScanWithProbe": "Escanear de novo com esta sonda",
   "apiQualityVerifyDomain": "Verificar um domínio",
   "apiQualityNotCheckedNoReason": "Este item não foi verificado neste scan.",
   "apiQualityNotApplicableNoReason": "Este item não se aplica a esta API."

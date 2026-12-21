@@ -199,6 +199,20 @@ export function resolveSelectedActiveProbes(
   );
 }
 
+/**
+ * The probes the active-probes branch runs for a `scanners` array: what it
+ * names, less the API quality report's two, which answer that pass instead.
+ * The branch and the progress list both plan from this, so naming only those
+ * two plans no step that runs nothing.
+ */
+export function branchProbeIds(
+  scanners: readonly string[] | null | undefined,
+): ActiveProbeId[] {
+  return resolveSelectedActiveProbes(scanners).filter(
+    (id) => !API_QUALITY_PROBE_OPTIONS.some((o) => o.id === id),
+  );
+}
+
 /** Parse a comma-separated `active_probes=` URL param into valid ids. */
 export function parseActiveProbeIds(
   raw: string | null | undefined,

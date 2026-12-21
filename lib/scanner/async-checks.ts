@@ -71,10 +71,7 @@ import {
   checkCommandInjectionProbe,
   checkOpenRedirectProbe,
 } from "@/lib/scanner/active-probes";
-import {
-  API_QUALITY_PROBE_OPTIONS,
-  resolveSelectedActiveProbes,
-} from "@/lib/scanner/active-probe-catalog";
+import { branchProbeIds } from "@/lib/scanner/active-probe-catalog";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
   checkNsProviderConcentration,
@@ -4971,11 +4968,7 @@ function buildBranches(
   // stops sending payloads to the target immediately.
   // The API quality probes answer the API quality pass, not this branch, so
   // naming only those must not plan a branch that runs nothing.
-  const selectedProbes = new Set(
-    resolveSelectedActiveProbes(categories).filter(
-      (id) => !API_QUALITY_PROBE_OPTIONS.some((o) => o.id === id),
-    ),
-  );
+  const selectedProbes = new Set(branchProbeIds(categories));
   if (wantsPage && selectedProbes.size > 0) {
     branches.push({
       label: "active-probes",

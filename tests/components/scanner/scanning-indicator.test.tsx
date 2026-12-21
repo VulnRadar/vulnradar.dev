@@ -36,6 +36,23 @@ const t = createTranslator({
   namespace: "scan",
 });
 
+describe("the active probes step", () => {
+  const probes = t("category.active-probes.label");
+
+  it("is listed for a probe the active-probes branch runs", () => {
+    expect(
+      render(0, 0, { categories: ["headers", "active-probes:xss"] }),
+    ).toContain(probes);
+  });
+
+  it("is not listed for the API quality probes, which run in that pass", () => {
+    const html = render(0, 0, {
+      categories: ["headers", "active-probes:api-methods"],
+    });
+    expect(html).not.toContain(probes);
+  });
+});
+
 describe("familiesProgressText", () => {
   it("counts families, never checks", () => {
     expect(familiesProgressText(4, 20, t)).toBe("4 of 20 check families");

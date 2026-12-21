@@ -571,6 +571,7 @@
   "apiQualityEvidence": "スキャンで見えたこと",
   "apiQualityHowToFix": "直し方",
   "apiQualityNeedsProbes": "検証済みドメインでのアクティブプローブが必要です",
+  "apiQualityScanWithProbe": "このプローブで再スキャンする",
   "apiQualityVerifyDomain": "ドメインを検証する",
   "apiQualityNotCheckedNoReason": "このスキャンでは確認していません。",
   "apiQualityNotApplicableNoReason": "この API には当てはまりません。"

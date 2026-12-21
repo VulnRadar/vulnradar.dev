@@ -451,7 +451,7 @@ export function ScanResultDetail({
             data-result-part="api-quality"
             className={cn("min-w-0 max-w-3xl", panelClass)}
           >
-            <ApiQualityPanel report={apiQuality} />
+            <ApiQualityPanel report={apiQuality} url={result.url} />
           </TabsContent>
         )}
 

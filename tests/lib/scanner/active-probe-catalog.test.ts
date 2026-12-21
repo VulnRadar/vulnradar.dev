@@ -6,6 +6,7 @@ import {
   ACTIVE_PROBE_OPTIONS,
   ACTIVE_PROBES_CATEGORY,
   activeProbeScanner,
+  branchProbeIds,
   isActiveProbeSelector,
   requestsActiveProbing,
   resolveSelectedActiveProbes,
@@ -115,6 +116,26 @@ describe("active-probe catalog", () => {
       expect(resolveSelectedActiveProbes(["headers", "ssl"])).toEqual([]);
       expect(resolveSelectedActiveProbes(null)).toEqual([]);
       expect(resolveSelectedActiveProbes([])).toEqual([]);
+    });
+  });
+
+  describe("branchProbeIds", () => {
+    it("leaves out the API quality report's two, which run in that pass", () => {
+      expect(
+        branchProbeIds([
+          activeProbeScanner("api-methods"),
+          activeProbeScanner("graphql-depth"),
+        ]),
+      ).toEqual([]);
+      expect(
+        branchProbeIds([
+          activeProbeScanner("api-methods"),
+          activeProbeScanner("xss"),
+        ]),
+      ).toEqual(["xss"]);
+      expect(branchProbeIds([ACTIVE_PROBES_CATEGORY])).toHaveLength(
+        ACTIVE_PROBE_OPTIONS.length,
+      );
     });
   });
 

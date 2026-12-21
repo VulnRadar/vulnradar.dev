@@ -117,6 +117,40 @@ describe("ApiQualityPanel", () => {
     );
   });
 
+  it("opens the scan form with the item's probe named, beside verifying a domain", () => {
+    const { container } = render(
+      <Intl>
+        <ApiQualityPanel
+          url="https://api.example.test/v1/"
+          report={readApiQuality({
+            apiQuality: apiQuality({
+              items: [
+                {
+                  id: "api-quality-methods",
+                  title: "Allowed methods",
+                  status: "not_checked",
+                  evidence: [],
+                  why: "Needs active probes on a verified domain",
+                },
+              ],
+            }),
+          })!}
+        />
+      </Intl>,
+    );
+    const row = rowOf(container, "api-quality-methods");
+    const scan = within(row).getByRole("link", {
+      name: "Scan again with this probe",
+    });
+    const href = new URL(scan.getAttribute("href")!, "https://x.test");
+    expect(href.pathname).toBe("/dashboard");
+    expect(href.searchParams.get("active_probes")).toBe("api-methods");
+    expect(href.searchParams.get("url")).toBe("https://api.example.test/v1/");
+    expect(
+      within(row).getByRole("link", { name: "Verify a domain" }),
+    ).toBeTruthy();
+  });
+
   it("gives an unexplained not-checked item a sentence rather than a blank", () => {
     const { container } = panel([
       { id: "x", title: "Pagination", status: "not_checked", evidence: [] },

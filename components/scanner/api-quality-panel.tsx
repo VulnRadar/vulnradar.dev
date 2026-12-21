@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
+import type { ActiveProbeId } from "@/lib/scanner/active-probe-catalog";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
 import {
@@ -57,28 +58,48 @@ const STATE: Record<
   },
 };
 
-function Why({ item }: { item: ApiQualityItem }) {
+/** The probe that answers each active item, named as the scan form's active_probes. */
+const PROBE_FOR_ITEM: Readonly<Record<string, ActiveProbeId>> = {
+  "api-quality-methods": "api-methods",
+  "api-quality-graphql-depth": "graphql-depth",
+  "api-quality-graphql-introspection": "graphql",
+};
+
+const WHY_LINK = cn(
+  "-my-1.5 inline-block rounded-sm py-1.5 font-medium text-primary underline-offset-2 hover:underline",
+  focus.ring,
+);
+
+function Why({ item, url }: { item: ApiQualityItem; url?: string }) {
   const t = useTranslations("result");
   if (item.state !== "not_checked" && item.state !== "not_applicable") {
     return null;
   }
   // The reason comes from the scanner; the one a person can act on is the
-  // active-probe gate, so it is worded here and links to where a domain is
-  // verified.
+  // active-probe gate, so it is worded here. Two of these probes are not rows
+  // in the scan form yet, so the form is opened with the item's probe already
+  // named; a domain that is not verified yet is verified first.
+  const probe = PROBE_FOR_ITEM[item.id];
   if (item.state === "not_checked" && needsActiveProbes(item.reason)) {
+    const query = new URLSearchParams({
+      ...(url ? { url } : {}),
+      ...(probe ? { active_probes: probe } : {}),
+    });
     return (
       <p
         data-api-item-why
         className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"
       >
         <span>{t("apiQualityNeedsProbes")}</span>
-        <Link
-          href={ROUTES.ATTACK_SURFACE}
-          className={cn(
-            "-my-1.5 inline-block rounded-sm py-1.5 font-medium text-primary underline-offset-2 hover:underline",
-            focus.ring,
-          )}
-        >
+        {probe && (
+          <Link
+            href={`${ROUTES.DASHBOARD}?${query.toString()}`}
+            className={WHY_LINK}
+          >
+            {t("apiQualityScanWithProbe")}
+          </Link>
+        )}
+        <Link href={ROUTES.ATTACK_SURFACE} className={WHY_LINK}>
           {t("apiQualityVerifyDomain")}
         </Link>
       </p>
@@ -126,7 +147,7 @@ function Fix({ item }: { item: ApiQualityItem }) {
   );
 }
 
-function ItemRow({ item }: { item: ApiQualityItem }) {
+function ItemRow({ item, url }: { item: ApiQualityItem; url?: string }) {
   const t = useTranslations("result");
   const state = STATE[item.state];
   const Icon = state.icon;
@@ -164,7 +185,7 @@ function ItemRow({ item }: { item: ApiQualityItem }) {
           ))}
         </ul>
       )}
-      <Why item={item} />
+      <Why item={item} url={url} />
       <Fix item={item} />
     </li>
   );
@@ -178,9 +199,12 @@ function ItemRow({ item }: { item: ApiQualityItem }) {
  */
 export function ApiQualityPanel({
   report,
+  url,
   className,
 }: {
   report: ApiQualityReport;
+  /** The scanned address, so a not-checked item can offer a scan with its probe. */
+  url?: string;
   className?: string;
 }) {
   const t = useTranslations("result");
@@ -211,7 +235,7 @@ export function ApiQualityPanel({
       </div>
       <ul className="divide-y divide-border/50 border-t border-border/50">
         {report.items.map((item) => (
-          <ItemRow key={item.id} item={item} />
+          <ItemRow key={item.id} item={item} url={url} />
         ))}
       </ul>
     </section>

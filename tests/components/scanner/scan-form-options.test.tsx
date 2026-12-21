@@ -56,8 +56,8 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-async function mount(defaultPrivate?: boolean) {
-  window.history.replaceState(null, "", "/dashboard");
+async function mount(defaultPrivate?: boolean, search = "") {
+  window.history.replaceState(null, "", `/dashboard${search}`);
   const messages = await getMessages("en");
   const onScan = vi.fn();
   render(
@@ -155,6 +155,17 @@ describe("the Options panel", () => {
     for (const { label } of ACTIVE_PROBE_OPTIONS) {
       expect(within(panel).getByText(label)).toBeTruthy();
     }
+  });
+
+  it("counts only the probes it lists, not one named by link", async () => {
+    await mount(false, "?active_probes=api-methods");
+    fireEvent.click(optionsButton());
+    const panel = document.getElementById("scan-options-panel") as HTMLElement;
+    expect(
+      within(panel).getByRole("button", {
+        name: `Active probing, 0 of ${ACTIVE_PROBE_OPTIONS.length} enabled`,
+      }),
+    ).toBeTruthy();
   });
 
   it("keeps Sign in first reachable beside the panel", async () => {
