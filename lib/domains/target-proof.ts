@@ -297,7 +297,7 @@ export async function proveUrlTarget(
 export function onProvenTarget<T>(
   proof: unknown,
   url: string,
-  fn: () => Promise<T>,
+  fn: (target: ProvenTarget) => Promise<T>,
 ): Promise<T> | null {
   let host: string;
   try {
@@ -306,5 +306,5 @@ export function onProvenTarget<T>(
     return null;
   }
   if (!isProvenTarget(proof) || proof.host !== host) return null;
-  return runPinnedToAddress(proof.host, proof.ip, fn);
+  return runPinnedToAddress(proof.host, proof.ip, () => fn(proof));
 }

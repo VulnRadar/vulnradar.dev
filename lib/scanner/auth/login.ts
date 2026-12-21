@@ -107,11 +107,14 @@ export async function establishScanSession(
       // Imported lazily: target-proof reaches the database, and the header
       // and cookie methods never need it.
       const { onProvenTarget } = await import("@/lib/domains/target-proof");
-      const login = async (): Promise<EstablishSessionResult> => {
+      const login = async (
+        target: ProvenTarget,
+      ): Promise<EstablishSessionResult> => {
         const loginResult = await establishBrowserFormSession(
           auth,
           origin,
           userId,
+          target.ip,
         );
         if (!loginResult.ok) return loginResult;
         return finish(loginResult.session, targetUrl);
