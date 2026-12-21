@@ -535,13 +535,13 @@ If you do not want VulnRadar scanning your site, you can say so at four levels: 
 > The hosted service does not publish its scan addresses, so there is no IP allowlist or blocklist to build. Match on the User-Agent.
 
 ### Tables
-**Table: Scan features that need a verified domain**
+**Table: Scan features that need proof you own the site**
 
 | Feature | What it does | What it needs |
 |---|---|---|
-| Active probes | Sends canary payloads through forms and endpoints | A verified domain |
+| Active probes | Sends canary payloads through forms and endpoints | A verified domain, and the server the scan connects to has to answer /.well-known/vulnradar-verify/<token> with the domain's verification value. The scan then talks only to that proven address. |
 | Port sweep | Opens raw TCP connections to a curated list of ports | A verified domain, and the server at the address being swept has to answer /.well-known/vulnradar-verify/<token> with the domain's verification value |
-| Form login | Submits a username and password to the site's own login page | A verified domain |
+| Form login | Submits a username and password to the site's own login page | A verified domain, and the server the scan connects to has to answer /.well-known/vulnradar-verify/<token> with the domain's verification value. The scan then talks only to that proven address. |
 
 ### Notes
 - Every HTTP request the scanner sends to a target carries a User-Agent containing VulnRadar/1.0. The page fetch, the TLS and header probes and the exposed-file checks send this string as the hosted service at https://vulnradar.dev sends it:
@@ -552,8 +552,8 @@ If you do not want VulnRadar scanning your site, you can say so at four levels: 
 - Security, Security rules, Custom rules, Create rule. Choose Edit expression, paste this, and set the action to Block:
 - A rule on your server stops requests reaching you. A block on the hosted service stops the scan from being started at all, and it is enforced on every scan route: single, bulk, crawl and signed-in.
 - A blocked target is refused before the scan starts and costs the person who tried it no daily quota. Results that already exist are not deleted by either route.
-- A normal scan reads what any visitor's browser sees: the page, the TLS handshake, the DNS records and a short list of well-known paths. The features that send something a site owner may not want are refused with a 403 unless the account has verified the domain:
-- The same gate applies to scheduled scans, so a schedule cannot turn these on for a domain the account has not verified. A signed-in scan with a header or cookie you already hold needs no verification, since the caller is using a session of their own.
+- A normal scan reads what any visitor's browser sees: the page, the TLS handshake, the DNS records and a short list of well-known paths. The features that send something a site owner may not want are refused with a 403 unless the account has verified the domain and shown it controls the server itself, by serving a token file the scan fetches first:
+- The same gate applies to scheduled scans, which prove the server again on every run, so a schedule cannot turn these on for a server the account does not control. Owning a domain is not enough on its own: a name pointed at someone else's server fails the token check. A signed-in scan with a header or cookie you already hold needs no verification, since the caller is using a session of their own.
 - VulnRadar is GPL-3.0 open source at its repository . Anyone can run a copy, and a modified copy can change its User-Agent, ignore robots.txt or drop the block list. So:
 - The hosted service does not publish its scan addresses, so there is no IP allowlist or blocklist to build. Match on the User-Agent.
 - The address in the User-Agent tells you whose copy sent the request. If it is https://vulnradar.dev, that is the hosted service: send the time, your domain and a log line to the contact page or support@vulnradar.dev. If it is some other address, that is a self-hosted copy run by somebody else, and its operator is the one to contact. We do not run it and cannot stop it.
