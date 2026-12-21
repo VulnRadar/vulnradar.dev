@@ -168,46 +168,72 @@ const LEGACY_TRIAGE_LOCK_KEY = "vulnradar.legacy-triage-carry-over";
  * the connection, so two processes starting together do not both walk the
  * tables. Never throws.
  */
+/**
+ * Waits before each retry of the carry-over. A first boot opens many
+ * connections at once (the schema, the backfills, the cleanup), and a 4.0
+ * dry run on a production copy saw this pass time out waiting for one and
+ * give up until the next restart, leaving every verdict on its old finding
+ * id meanwhile. The pass is safe to repeat, so it tries again.
+ */
+export const LEGACY_TRIAGE_RETRY_DELAYS_MS = [2_000, 10_000, 30_000] as const;
+
 export async function carryOverLegacyTriage(
   pool: Pool,
   appName: string,
+  retryDelaysMs: readonly number[] = LEGACY_TRIAGE_RETRY_DELAYS_MS,
 ): Promise<void> {
-  try {
-    await withBootClient(pool, async (executor) => {
-      const lock = await executor.query<{ locked: boolean }>(
-        "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
-        [LEGACY_TRIAGE_LOCK_KEY],
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await carryOverLegacyTriageOnce(pool, appName);
+      return;
+    } catch (err) {
+      if (attempt >= retryDelaysMs.length) {
+        logError(
+          "scan",
+          "Failed to carry triage over to the new finding ids (non-fatal)",
+          err,
+        );
+        return;
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, retryDelaysMs[attempt]),
       );
-      if (lock.rows[0]?.locked !== true) return;
+    }
+  }
+}
 
-      const meta = await executor.query<{ done_at: Date | null }>(
-        "SELECT legacy_triage_done_at AS done_at FROM vulnradar_schema_meta WHERE id = 1",
-      );
-      // No meta row means nowhere to record a finished pass, and a pass that
-      // cannot be recorded would run on every boot, which is the bug this
-      // exists to stop. ensureSchemaVersion writes the row before the schema.
-      if (meta.rows.length === 0 || meta.rows[0].done_at !== null) return;
+async function carryOverLegacyTriageOnce(
+  pool: Pool,
+  appName: string,
+): Promise<void> {
+  await withBootClient(pool, async (executor) => {
+    const lock = await executor.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
+      [LEGACY_TRIAGE_LOCK_KEY],
+    );
+    if (lock.rows[0]?.locked !== true) return;
 
-      const counts = await remapLegacyFindingIds(executor);
-      if (!counts.complete) return;
-      await executor.query(
-        `UPDATE vulnradar_schema_meta
+    const meta = await executor.query<{ done_at: Date | null }>(
+      "SELECT legacy_triage_done_at AS done_at FROM vulnradar_schema_meta WHERE id = 1",
+    );
+    // No meta row means nowhere to record a finished pass, and a pass that
+    // cannot be recorded would run on every boot, which is the bug this
+    // exists to stop. ensureSchemaVersion writes the row before the schema.
+    if (meta.rows.length === 0 || meta.rows[0].done_at !== null) return;
+
+    const counts = await remapLegacyFindingIds(executor);
+    if (!counts.complete) return;
+    await executor.query(
+      `UPDATE vulnradar_schema_meta
             SET legacy_triage_done_at = NOW()
           WHERE id = 1 AND legacy_triage_done_at IS NULL`,
-      );
-      if (counts.feedback + counts.remediation > 0) {
-        console.log(
-          `[${appName}] Carried ${counts.feedback} verdict(s) and ${counts.remediation} remediation status(es) over to the new finding ids.`,
-        );
-      }
-    });
-  } catch (err) {
-    logError(
-      "scan",
-      "Failed to carry triage over to the new finding ids (non-fatal)",
-      err,
     );
-  }
+    if (counts.feedback + counts.remediation > 0) {
+      console.log(
+        `[${appName}] Carried ${counts.feedback} verdict(s) and ${counts.remediation} remediation status(es) over to the new finding ids.`,
+      );
+    }
+  });
 }
 
 /** Read from the registry, so a setting marked secret later is covered too. */

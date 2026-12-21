@@ -308,7 +308,26 @@ describe("carryOverLegacyTriage", () => {
         throw new Error("timeout exceeded when trying to connect");
       }),
     } as unknown as Pool;
-    await expect(carryOverLegacyTriage(pool, "App")).resolves.toBeUndefined();
+    await expect(
+      carryOverLegacyTriage(pool, "App", [0, 0]),
+    ).resolves.toBeUndefined();
+    // The first try and one per retry delay, then it gives up.
+    expect(pool.connect).toHaveBeenCalledTimes(3);
+  });
+
+  it("tries again when the first boot has no connection free, and finishes", async () => {
+    const { pool, recorded } = carryPool();
+    const connect = pool.connect as unknown as ReturnType<typeof vi.fn>;
+    const real = connect.getMockImplementation()!;
+    connect
+      .mockImplementationOnce(async () => {
+        throw new Error("Connection terminated due to connection timeout");
+      })
+      .mockImplementation(real);
+    await carryOverLegacyTriage(pool, "App", [0]);
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(mockRemap).toHaveBeenCalledTimes(1);
+    expect(recorded()).toBe(true);
   });
 });
 
