@@ -79,7 +79,12 @@ function NotEligible({
         description={t(`notEligible.${reason}`)}
       >
         {canVerify && (
-          <Button variant="outline" onClick={onGoToGeneral} data-primary-action>
+          <Button
+            variant="outline"
+            className="max-sm:h-11"
+            onClick={onGoToGeneral}
+            data-primary-action
+          >
             {t("notEligible.goToGeneral")}
           </Button>
         )}

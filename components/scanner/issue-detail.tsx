@@ -1527,7 +1527,7 @@ export function IssueDetail({
                   target="_blank"
                   rel="noopener noreferrer"
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-sm text-sm text-primary hover:underline",
+                    "-my-0.5 inline-flex items-center gap-1.5 rounded-sm py-0.5 text-sm text-primary hover:underline",
                     FOCUS_RING,
                   )}
                 >
@@ -1571,7 +1571,7 @@ function TaxonomyChip({
       rel="noopener noreferrer"
       title={title}
       className={cn(
-        "rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-2 transition-colors hover:text-primary hover:decoration-solid",
+        "-my-1 rounded-sm py-1 text-xs text-muted-foreground underline decoration-dotted underline-offset-2 transition-colors hover:text-primary hover:decoration-solid",
         FOCUS_RING,
       )}
     >

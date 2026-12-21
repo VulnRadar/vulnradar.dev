@@ -130,7 +130,9 @@ function CodeBlock({
       <pre
         id={bodyId}
         hidden={!shown}
-        className="p-4 overflow-x-auto text-xs leading-6 font-mono text-foreground/90"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+        tabIndex={0}
+        className="p-4 overflow-x-auto text-xs leading-6 font-mono text-foreground/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <code>{code}</code>
       </pre>

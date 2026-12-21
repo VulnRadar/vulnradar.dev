@@ -240,7 +240,7 @@ export function HistoryScanRow({
               selecting ? onSelectedChange?.(!selected) : onView(scan)
             }
             aria-pressed={selecting ? selected : undefined}
-            className="flex w-full min-w-0 cursor-pointer items-center gap-2 text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            className="-my-1 flex w-full min-w-0 cursor-pointer items-center gap-2 py-1 text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
           >
             <span className="max-w-full shrink-0 truncate font-mono text-sm font-medium text-foreground sm:max-w-[55%]">
               {domain}
