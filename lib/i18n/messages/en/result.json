@@ -570,7 +570,7 @@
   "apiQualityStateNotApplicable": "Not applicable",
   "apiQualityEvidence": "What the scan saw",
   "apiQualityHowToFix": "How to fix",
-  "apiQualityNeedsProbes": "Needs active probes on a verified domain",
+  "apiQualityNeedsProbes": "Needs active probes on a verified domain whose server serves the token file",
   "apiQualityScanWithProbe": "Scan again with this probe",
   "apiQualityVerifyDomain": "Verify a domain",
   "apiQualityNotCheckedNoReason": "This item was not checked in this scan.",

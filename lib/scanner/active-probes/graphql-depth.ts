@@ -12,8 +12,9 @@
  * that lists only the unknown fields reported no limit. Introspection itself
  * stays the existing graphql probe, which the report reads by its finding id.
  *
- * Active, so it runs only when the scan names active-probes:graphql-depth on
- * a verified domain (shared.ts). It produces no finding.
+ * Active, so it runs only when the scan names active-probes:graphql-depth,
+ * and only inside the server proof the API quality pass enters
+ * (lib/domains/target-proof.ts onProvenTarget). It produces no finding.
  */
 
 import { sendPinned, type RawSend } from "./api-methods";

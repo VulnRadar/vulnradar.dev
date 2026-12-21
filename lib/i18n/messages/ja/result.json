@@ -570,7 +570,7 @@
   "apiQualityStateNotApplicable": "対象外",
   "apiQualityEvidence": "スキャンで見えたこと",
   "apiQualityHowToFix": "直し方",
-  "apiQualityNeedsProbes": "検証済みドメインでのアクティブプローブが必要です",
+  "apiQualityNeedsProbes": "サーバーがトークンファイルを配信している検証済みドメインでのアクティブプローブが必要です",
   "apiQualityScanWithProbe": "このプローブで再スキャンする",
   "apiQualityVerifyDomain": "ドメインを検証する",
   "apiQualityNotCheckedNoReason": "このスキャンでは確認していません。",

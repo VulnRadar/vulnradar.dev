@@ -641,13 +641,18 @@ export default function ResultsDocsPage() {
             ), GraphQL query depth limit (
             <InlineCode>active-probes:graphql-depth</InlineCode>) and GraphQL
             introspection (<InlineCode>active-probes:graphql</InlineCode>) send
-            requests that go further than a GET, so they run only on a domain
-            you have{" "}
+            requests that go further than a GET, so like every active probe they
+            run only on a domain you have{" "}
             <Link href={ROUTES.ATTACK_SURFACE} className={LINK}>
               verified
+            </Link>{" "}
+            whose server also serves your{" "}
+            <Link href="/docs/sharing#server-token" className={LINK}>
+              token file
             </Link>
-            , and only when the scan names their probe. Without it the item is
-            Not checked and left out of the score.
+            , only at the address that served it, and only when the scan names
+            their probe. Without that the item is Not checked and left out of
+            the score.
           </p>
           <p>
             The bare <InlineCode>active-probes</InlineCode> selector runs the

@@ -10,7 +10,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildApiQuality,
   collectApiEvidence,
@@ -27,6 +27,14 @@ import {
   type StoredCase,
 } from "../corpus/_probe-fixtures";
 import type { CorpusResponse } from "../corpus/_harness";
+
+// The active items run only inside a server proof, which has its own suite
+// (tests/lib/domains/proven-target-pin.test.ts). This file is about the
+// report the recorded answers make, so the proof is taken as given.
+vi.mock("@/lib/domains/target-proof", () => ({
+  onProvenTarget: (_proof: unknown, _url: string, fn: () => unknown) => fn(),
+  hasProofFor: () => true,
+}));
 
 const ROOT = path.resolve(
   __dirname,

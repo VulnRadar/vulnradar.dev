@@ -53,6 +53,13 @@ vi.mock("@/lib/scanner/active-probes", () => ({
   checkOpenRedirectProbe: vi.fn(async () => []),
 }));
 
+// The branch runs only inside a server proof (lib/domains/target-proof.ts,
+// which has its own suite). This file is about which probes it picks, so the
+// proof is taken as given.
+vi.mock("@/lib/domains/target-proof", () => ({
+  onProvenTarget: (_proof: unknown, _url: string, fn: () => unknown) => fn(),
+}));
+
 import { runAsyncChecksDetailed } from "@/lib/scanner/async-checks";
 import {
   checkActiveProbes,

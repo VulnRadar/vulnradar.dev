@@ -20,6 +20,11 @@ vi.mock("@/lib/audit/record", () => ({
   recordAuditEvent: (...args: unknown[]) => mockRecord(...args),
 }));
 
+// The re-check window reads the re-verify interval; the shipped default.
+vi.mock("@/lib/config/runtime-config", () => ({
+  getSetting: async () => 30,
+}));
+
 const mockClearCache = vi.fn();
 vi.mock("@/lib/scanner/access-rules", () => ({
   clearAccessRulesCache: () => mockClearCache(),
@@ -54,9 +59,9 @@ beforeEach(() => {
 describe("resolveOwnedDomain", () => {
   it("requires the row to be the caller's own AND verified", async () => {
     await resolveOwnedDomain(7, 42);
-    expect(sql()).toContain("user_id = $2");
+    expect(sql()).toContain("id = $2 AND user_id = $3");
     expect(sql()).toContain("status = 'verified'");
-    expect(args()).toEqual([7, 42]);
+    expect(args()).toEqual([30, 7, 42, 24]);
   });
 
   it("does not accept a team-assigned domain", async () => {

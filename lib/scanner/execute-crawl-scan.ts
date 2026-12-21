@@ -25,6 +25,7 @@ import {
   type AsyncCheckResult,
 } from "./async-checks";
 import { startAsyncPhase } from "./async-phase";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
 import { readDnsRecords } from "./dns-records";
@@ -247,6 +248,8 @@ async function scanSingleUrl(
   isStartPage = false,
   /** The type the person chose, applied to the start page only. */
   chosenType?: TargetType,
+  /** The server proof the active probes need: see ExecuteCrawlScanParams. */
+  provenTarget?: ProvenTarget,
 ): Promise<{
   url: string;
   findings: Vulnerability[];
@@ -415,6 +418,7 @@ async function scanSingleUrl(
           tier: "deep",
           signal: cancelSignal,
           timeoutMs: asyncBranchTimeoutMs,
+          provenTarget,
         })
       : undefined;
 
@@ -499,6 +503,7 @@ async function scanSingleUrl(
       parentSignal: cancelSignal,
       checksTimeoutMs: asyncChecksTimeoutMs,
       branchTimeoutMs: asyncBranchTimeoutMs,
+      provenTarget,
     });
 
   // Worst first. SEVERITY_PRIORITY counts UP with severity, so this comparator
@@ -598,6 +603,13 @@ export interface ExecuteCrawlScanParams {
   silenceRoutineEmail?: boolean;
   /** The type the person said the start page is (v4 `targetType`). */
   targetType?: TargetType;
+  /**
+   * The server proof for the crawl's host, obtained by the route (or fresh by
+   * the scheduled worker for each run) before asking for active probes. Every
+   * page is on that host, and the probes on each connect to the proven
+   * address only. Without it they do not run.
+   */
+  provenTarget?: ProvenTarget;
 }
 
 /**
@@ -676,6 +688,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     crawlPageLimit,
     silenceRoutineEmail,
     targetType,
+    provenTarget,
   } = params;
 
   const startTime = Date.now();
@@ -947,6 +960,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
           session,
           pagesToScan[index] === startPage,
           pagesToScan[index] === startPage ? targetType : undefined,
+          provenTarget,
         );
       }
     };

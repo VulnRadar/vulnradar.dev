@@ -176,6 +176,17 @@ const mockIsUrlOwnedByUser = vi.fn();
 vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockIsUrlOwnedByUser(...args),
 }));
+// The server proof active probes and the per-target exemption need
+// (lib/domains/target-proof.ts), which has its own suite.
+const mockProveUrlTarget = vi.fn();
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+const NOT_PROVEN = {
+  ok: false,
+  code: "DOMAIN_NOT_VERIFIED",
+  reason: "Prove the server at 93.184.216.34 is yours.",
+};
 vi.mock("@/lib/rate-limiting/daily-limits", () => ({
   canMakeRequest: (userId: number) => mockCanMakeRequest(userId),
   incrementDailyCountCapped: (userId: number, limit: number) =>
@@ -288,6 +299,8 @@ beforeEach(() => {
   });
   mockIsUrlOwnedByUser.mockReset();
   mockIsUrlOwnedByUser.mockResolvedValue(false);
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockResolvedValue(NOT_PROVEN);
   mockCanMakeRequest.mockReset();
   mockCanMakeRequest.mockResolvedValue({ allowed: true, limit: 100 });
   mockIncrementDailyCountCapped.mockReset();
@@ -1067,7 +1080,7 @@ describe("processSchedule", () => {
     expect(result.id).toBe(33);
     expect(result.outcome).toBe("target_gated");
     expect(result.detail).toMatch(/example\.com is temporarily rate limited/);
-    expect(mockIsUrlOwnedByUser).toHaveBeenCalledWith(
+    expect(mockProveUrlTarget).toHaveBeenCalledWith(
       expect.stringContaining("example.com"),
       79,
     );
@@ -1080,14 +1093,14 @@ describe("processSchedule", () => {
     ]);
   });
 
-  it("lets a verified owner's schedule run past the per-target limit", async () => {
+  it("lets the proven owner of the server run past the per-target limit", async () => {
     const schedule = makeSchedule({ id: 34, user_id: 80 });
     mockCheckTargetScanLimit.mockResolvedValue({
       allowed: false,
       retryAfterSeconds: 900,
       rootDomain: "example.com",
     });
-    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue({ ok: true, target: {} });
 
     const result = await processSchedule(schedule);
 
@@ -1100,6 +1113,7 @@ describe("processSchedule", () => {
 
     expect(mockCheckTargetScanLimit).toHaveBeenCalled();
     expect(mockIsUrlOwnedByUser).not.toHaveBeenCalled();
+    expect(mockProveUrlTarget).not.toHaveBeenCalled();
   });
 
   it("stops scanning a target an admin blocklisted after the schedule was created", async () => {
@@ -2148,6 +2162,36 @@ describe("quota charge and scan settings (sec-money-10, ux-flows-1, ux-flows-10)
         captureScreenshot: true,
       }),
     );
+  });
+
+  it("proves the server again on every run, and never reuses an earlier run's proof", async () => {
+    // Zone ownership holds throughout. What changes between the runs is where
+    // the name points: the first run's server served the token, the second
+    // run's does not. A proof kept from the first run would aim the probes at
+    // whatever the name resolves to now.
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    const firstProof = { host: "example.com", ip: "93.184.216.34" };
+    mockProveUrlTarget
+      .mockResolvedValueOnce({ ok: true, target: firstProof })
+      .mockResolvedValueOnce(NOT_PROVEN);
+    const schedule = () =>
+      makeSchedule({ id: 656, scanners: ["active-probes"] });
+
+    const first = await processSchedule(schedule());
+    expect(first.outcome).toBe("scanned");
+    expect(mockExecuteScan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ provenTarget: firstProof }),
+    );
+
+    mockExecuteScan.mockClear();
+    const second = await processSchedule(schedule());
+
+    expect(mockProveUrlTarget).toHaveBeenCalledTimes(2);
+    expect(second.outcome).toBe("target_gated");
+    expect(second.detail).toBe(NOT_PROVEN.reason);
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    // A server that did not answer may be briefly down: skipped, not switched off.
+    expect(deactivations()).toHaveLength(0);
   });
 
   it("does not port scan a domain the owner no longer has verified", async () => {

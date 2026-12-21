@@ -53,10 +53,12 @@ describeIntegration("domain re-verification rotation", () => {
     });
     userId = (await createUser()).id;
     // The two that never answer are the oldest, so they sort first by
-    // last_checked_at. The one that answers is the newest of the three.
-    await seed(names.deadOldest, 90);
-    await seed(names.deadNext, 80);
-    await seed(names.answers, 70);
+    // last_checked_at. The one that answers is the newest of the three. All
+    // three are inside twice the interval: past it, silence downgrades
+    // (domain-reverify-staleness.test.ts), which is not what this is about.
+    await seed(names.deadOldest, 50);
+    await seed(names.deadNext, 45);
+    await seed(names.answers, 40);
 
     mockCheck.mockImplementation(async (domain: string) =>
       domain === names.answers
