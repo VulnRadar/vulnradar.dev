@@ -16,7 +16,12 @@ interface Hook {
     path: string;
     auth: string;
     seed: string;
-    states: { name: string; open: string; mockup: string }[];
+    states: {
+      name: string;
+      open: unknown;
+      steps?: unknown[];
+      mockup: string;
+    }[];
   }[];
 }
 
