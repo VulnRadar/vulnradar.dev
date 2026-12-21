@@ -155,7 +155,7 @@ describe("backupDatabase", () => {
     expect(text).toContain("$BACKUP_DIR/pre-migration/v3/3.9.1/");
     expect(text).not.toContain(workDir);
     expect(text).toMatch(
-      /npm run db:restore -- --file=\$BACKUP_DIR\/pre-migration\//,
+      /node scripts\/restore-db\.mjs --file=\$BACKUP_DIR\/pre-migration\//,
     );
   });
 
@@ -319,6 +319,8 @@ describe("migrate.mjs", () => {
   });
 
   it("lists the flag in --help", () => {
-    expect(source).toMatch(/npm run db:migrate -- --skip-backup\n\s+# do not/);
+    expect(source).toMatch(
+      /node scripts\/migrate\/migrate\.mjs --skip-backup\n\s+# do not/,
+    );
   });
 });

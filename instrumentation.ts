@@ -258,7 +258,7 @@ export async function register() {
       await sendAdminAlert({
         event: "boot_schema_creation_failed",
         severity: "critical",
-        message: `${APP_NAME} failed to start: schema creation/migration errored partway through. The database may be left partially initialized. Run npm run db:migrate, or npm run db:diagnose to inspect the current state.`,
+        message: `${APP_NAME} failed to start: schema creation/migration errored partway through. The database may be left partially initialized. Run node scripts/migrate/migrate.mjs, or node scripts/maintenance/db-diagnose.mjs to inspect the current state.`,
       });
       process.exit(1);
     } finally {

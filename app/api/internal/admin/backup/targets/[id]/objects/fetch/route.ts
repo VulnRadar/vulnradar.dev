@@ -40,7 +40,7 @@ function restoreCommand(dir: string, name: string): string {
     rel && !rel.startsWith("..") && !isAbsolute(rel)
       ? `./${rel}/${name}`
       : `"$BACKUP_DIR/${name}"`;
-  return `npm run db:restore -- --file=${file}`;
+  return `node scripts/restore-db.mjs --file=${file}`;
 }
 
 /**

@@ -177,8 +177,12 @@ export default function ArchitecturePage() {
               <InlineCode>04-constraints</InlineCode>,{" "}
               <InlineCode>seeds</InlineCode>), applied at boot by{" "}
               <InlineCode>lib/database/boot/apply-boot-schema.ts</InlineCode>{" "}
-              and by <InlineCode>npm run db:create</InlineCode>, so a database
-              built either way gets the same tables and constraints
+              and by{" "}
+              <InlineCode>
+                node scripts/create-fresh-db/create-fresh-db.mjs
+              </InlineCode>
+              , so a database built either way gets the same tables and
+              constraints
             </li>
             <li>
               <strong className="text-foreground">Schema version gate:</strong>{" "}
@@ -189,13 +193,16 @@ export default function ArchitecturePage() {
             </li>
             <li>
               <strong className="text-foreground">Migration:</strong>{" "}
-              <InlineCode>npm run db:migrate</InlineCode> runs{" "}
+              <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> runs{" "}
               <InlineCode>scripts/migrate/migrate.mjs</InlineCode> (interactive,
               with <InlineCode>--dry-run</InlineCode>)
             </li>
             <li>
               <strong className="text-foreground">Side-by-side clone:</strong>{" "}
-              <InlineCode>npm run db:create</InlineCode> runs{" "}
+              <InlineCode>
+                node scripts/create-fresh-db/create-fresh-db.mjs
+              </InlineCode>{" "}
+              runs{" "}
               <InlineCode>
                 scripts/create-fresh-db/create-fresh-db.mjs
               </InlineCode>

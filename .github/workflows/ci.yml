@@ -716,6 +716,25 @@ jobs:
             fi
           '
 
+      - name: Assert the image has no package manager
+        # The runner stage deletes the npm, corepack and yarn the base image
+        # ships. The image scan failed on npm's bundled tar and cross-spawn,
+        # and nothing in the container runs them.
+        run: |
+          docker run --rm --entrypoint sh vulnradar:ci -c '
+            set -e
+            for pm in npm npx corepack yarn yarnpkg; do
+              if command -v "$pm"; then
+                echo "$pm is on PATH in the image"
+                exit 1
+              fi
+            done
+            test ! -e /usr/local/lib/node_modules/npm
+            test ! -e /usr/local/lib/node_modules/corepack
+            node --version
+            node scripts/migrate/migrate.mjs --help > /dev/null
+          '
+
       - name: Boot the documented compose quick start
         # The steps docker-compose.yml's header gives a self-hoster: copy
         # .env.example, set the two variables compose refuses to start

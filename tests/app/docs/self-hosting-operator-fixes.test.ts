@@ -54,7 +54,7 @@ describe("rolling back", () => {
 
   it("stops the app, restores with --replace, then goes back to the code", () => {
     const stop = bundled.indexOf("docker compose stop app");
-    const restore = bundled.indexOf("npm run db:restore");
+    const restore = bundled.indexOf("node scripts/restore-db.mjs");
     const code = bundled.lastIndexOf("git checkout <previous-tag>");
     expect(stop).toBeGreaterThan(-1);
     expect(restore).toBeGreaterThan(stop);
@@ -152,7 +152,9 @@ describe("backups", () => {
 
   it("owns the key rotation whole, under the id the other pages link to", () => {
     expect(upgrades).toContain('id="key-rotation"');
-    expect(upgrades).toContain("npm run db:rotate-key -- --apply");
+    expect(upgrades).toContain(
+      "node scripts/maintenance/db-rotate-key.mjs --apply",
+    );
     expect(page).not.toContain('id="key-rotation"');
     expect(read("app/docs/config/page.tsx")).toContain(
       'href="/docs/self-hosting/upgrades#key-rotation"',
@@ -163,7 +165,9 @@ describe("backups", () => {
   });
 
   it("schedules with cron without a terminal", () => {
-    expect(upgrades).toContain("docker compose exec -T app npm run db:backup");
+    expect(upgrades).toContain(
+      "docker compose exec -T app node scripts/backup-db.mjs",
+    );
   });
 });
 
@@ -384,11 +388,11 @@ describe("the Upgrade section", () => {
   it("gives the image install the five real steps", () => {
     const image = between(updates, 'id: "image"', 'id: "source"');
     const order = [
-      "npm run db:backup",
+      "node scripts/backup-db.mjs",
       "image: ghcr.io/vulnradar/vulnradar:v<new>",
       "docker compose pull app",
-      "npm run db:migrate:dry-run",
-      "docker compose run --rm app npm run db:migrate\n",
+      "node scripts/migrate/migrate.mjs --dry-run",
+      "docker compose run --rm app node scripts/migrate/migrate.mjs\n",
       "docker compose up -d",
     ].map((step) => image.indexOf(step));
     expect(order.every((at) => at > -1)).toBe(true);

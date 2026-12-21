@@ -953,14 +953,17 @@ export default function ConfigPage() {
               during a rotation, in the same 64-hex-character shape. Reads try
               the current key and fall back to this one; writes always use the
               current key. Anything else logs an error and is ignored. Remove it
-              once <InlineCode>npm run db:rotate-key</InlineCode> reports that
-              it is safe to, and leave it unset otherwise.
+              once{" "}
+              <InlineCode>
+                node scripts/maintenance/db-rotate-key.mjs
+              </InlineCode>{" "}
+              reports that it is safe to, and leave it unset otherwise.
             </li>
           </ul>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Values do not move to the new key on their own.{" "}
-            <InlineCode>npm run db:rotate-key</InlineCode> re-encrypts every one
-            still on the old key (a dry run first, then{" "}
+            <InlineCode>node scripts/maintenance/db-rotate-key.mjs</InlineCode>{" "}
+            re-encrypts every one still on the old key (a dry run first, then{" "}
             <InlineCode>--apply</InlineCode>), and says when nothing is left on
             it. API keys are not affected, because they are stored as a one-way
             digest rather than encrypted. The order of steps, what to check, and
@@ -1552,8 +1555,8 @@ export default function ConfigPage() {
         <DocsSubSection id="backups" title="Database backups">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             All optional. Read by the built-in backup/restore scripts (
-            <InlineCode>npm run db:backup</InlineCode> /{" "}
-            <InlineCode>npm run db:restore</InlineCode>) and the{" "}
+            <InlineCode>node scripts/backup-db.mjs</InlineCode> /{" "}
+            <InlineCode>node scripts/restore-db.mjs</InlineCode>) and the{" "}
             <InlineCode>/admin</InlineCode> Backup button. They use{" "}
             <InlineCode>pg_dump</InlineCode> when the{" "}
             <InlineCode>postgresql-client</InlineCode> package is on PATH and a
@@ -1581,9 +1584,10 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>MIGRATION_BACKUP_RETENTION_DAYS</InlineCode>: the same
-              rule for the dumps <InlineCode>npm run db:migrate</InlineCode>{" "}
-              takes by itself before it changes the schema, which are kept apart
-              from the scheduled backups and pruned on their own clock. Default{" "}
+              rule for the dumps{" "}
+              <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> takes by
+              itself before it changes the schema, which are kept apart from the
+              scheduled backups and pruned on their own clock. Default{" "}
               <InlineCode>90</InlineCode>; <InlineCode>0</InlineCode> keeps
               everything.
             </li>

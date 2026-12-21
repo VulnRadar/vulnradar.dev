@@ -3448,7 +3448,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 > On every boot, if no account at all holds super_admin, the app promotes the account with the lowest id that is verified and not disabled, and records it in the audit log. That is normally the first one ever registered. If no account qualifies, nobody is promoted. It is the way back for a first account you demoted by mistake, and it is also why you cannot retire the last super admin by editing the role: the next restart hands the role to whoever qualifies with the lowest id then. While any account holds super_admin the check does nothing.
 
 > **WARNING: db:repair-2fa is not this**
-> npm run db:repair-2fa only touches rows that npm run db:diagnose-2fa proves are corrupt, such as totp_enabled = true with no secret. A healthy row whose email simply cannot be delivered is not corrupt, so the repair script will report nothing to do. Use the SQL above.
+> node scripts/maintenance/db-repair-2fa.mjs only touches rows that node scripts/maintenance/db-diagnose-2fa.mjs proves are corrupt, such as totp_enabled = true with no secret. A healthy row whose email simply cannot be delivered is not corrupt, so the repair script will report nothing to do. Use the SQL above.
 
 ### Tables
 **Table: First-run symptoms, their likely cause, and the fix**
@@ -3456,7 +3456,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Container restarts after Schema version lines | DATABASE_URL or DATABASE_SSL wrong, or Postgres not healthy | docker compose logs postgres. On a provider's database, see Using a managed PostgreSQL . |
-| Schema version mismatch on startup | The database is older than this build requires | docker compose run --rm app npm run db:migrate. Step 4 of Upgrade . |
+| Schema version mismatch on startup | The database is older than this build requires | docker compose run --rm app node scripts/migrate/migrate.mjs . Step 4 of Upgrade . |
 | API_KEY_ENCRYPTION_KEY invalid | Not 64 hex chars, or unset | Generate one with openssl rand -hex 32, then Create .env. |
 | Build fails: TypeScript errors in lib/config | Renamed or removed a CONFIG_* constant that registry.ts or constants.ts still imports by name | Run npm run typecheck; the error points at the exact import site. Clone and Configure lists the constants to edit. |
 | Cannot log in: Please verify your email | SMTP was set when the account was created, and the verification mail never arrived | One UPDATE statement fixes it, see Going to production, Troubleshooting . Then fix or comment out the SMTP lines, see Create .env. |
@@ -3475,7 +3475,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 | status | HTTP | Meaning |
 |---|---|---|
 | ok | 200 | The database answered, its schema is at least v3.0.0 and every required table exists. |
-| degraded | 503 | The database answered, but its schema is older than this build needs or a required table is missing (named in database.missing_tables). Run npm run db:migrate. |
+| degraded | 503 | The database answered, but its schema is older than this build needs or a required table is missing (named in database.missing_tables). Run node scripts/migrate/migrate.mjs. |
 | unhealthy | 503 | The database probe timed out after 3 seconds or failed outright. database.connected is false. The driver's error text is logged, not returned. |
 
 **Table: Everyday docker compose commands**
@@ -3564,7 +3564,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 - Because compose sets DATABASE_URL itself, putting your provider's URL in .env does nothing on its own: the app keeps talking to the bundled database. The repository ships docker-compose.managed-db.yml for this. It hands the app your DATABASE_URL, turns SSL on by default, and moves the bundled Postgres behind a profile so it does not start. Add to .env:
 - With DATABASE_SSL=true the app and the db scripts verify the certificate and ignore any TLS setting in the URL, such as sslmode. A URL that sets sslcert or sslkey is refused at startup. On a source install the database commands read .env.local and then .env, and a variable already set in the shell wins over both. Keep the POSTGRES_* lines from .env.example, since the base file still names them. This needs Docker Compose 2.24 or newer. Check what compose will actually run with docker compose config --services, which should list app and not postgres.
 - --build matters on a source checkout. The compose file names both the published image and a build context, and when both are present a plain docker compose up pulls the published image rather than building yours. That image was built from upstream's config-values.ts with NEXT_PUBLIC_APP_URL empty, so its pages carry upstream's own domain and the edits from the previous steps would silently not be there.
-- On boot, instrumentation.ts checks the schema version, then calls apply-boot-schema ( lib/database/boot/apply-boot-schema.ts), which runs the idempotent CREATE ... IF NOT EXISTS statements in lib/database/schema/ for every table. On an empty database the version check stamps the vulnradar_schema_meta row first, at schema v 3.0.0. A database that has tables but no recorded version is not touched: the app prints a SCHEMA VERSION NOT SET box and exits, and npm run db:migrate is what records one. Look for Database schema verified successfully in the logs.
+- On boot, instrumentation.ts checks the schema version, then calls apply-boot-schema ( lib/database/boot/apply-boot-schema.ts), which runs the idempotent CREATE ... IF NOT EXISTS statements in lib/database/schema/ for every table. On an empty database the version check stamps the vulnradar_schema_meta row first, at schema v 3.0.0. A database that has tables but no recorded version is not touched: the app prints a SCHEMA VERSION NOT SET box and exits, and node scripts/migrate/migrate.mjs is what records one. Look for Database schema verified successfully in the logs.
 - GET /api/health/ready answers one question: can this process serve traffic right now. It needs no credentials. The image's HEALTHCHECK and the compose healthcheck both call it, and it is the address to give a load balancer. Anything but a 200 means take the instance out of rotation. Before 4.0.0 it was /api/v3/health, which still answers until API v3 retires: move a probe you wrote yourself. /api/health is a different thing, the API versions for installed clients, rate limited and cached, so never point a probe at it.
 - A probe must never read a healthy deployment as down, so two things that gate everything else skip this endpoint. Maintenance mode does not cover it, whether you switched it on in the admin panel or with the MAINTENANCE_MODE environment variable, so an orchestrator does not restart the container in a loop for as long as maintenance lasts. And the redirect of plain-HTTP requests to HTTPS does not apply, because a probe connects directly over HTTP and a redirect to a TLS port nothing listens on would fail every check. The answer is never cached; the response carries Cache-Control: no-store.
 - It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/health/ready for anything that restarts or reroutes.
@@ -3582,7 +3582,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 - Behind a proxy, with mail or with Stripe, the symptoms are on Going to production . For a scan that fails rather than an install, see Troubleshooting scans .
 - The app has no self-service escape from a second factor you cannot receive. POST calls getSession() and 401s without one, and an account stopped at the 2FA prompt has no session yet: the interim state is a separate signed token, not a session cookie. The only recovery is from outside the app, against the database.
 - The user can sign in with their password afterwards and re-enrol. Nothing else about the account changes.
-- npm run db:repair-2fa only touches rows that npm run db:diagnose-2fa proves are corrupt, such as totp_enabled = true with no secret. A healthy row whose email simply cannot be delivered is not corrupt, so the repair script will report nothing to do. Use the SQL above.
+- node scripts/maintenance/db-repair-2fa.mjs only touches rows that node scripts/maintenance/db-diagnose-2fa.mjs proves are corrupt, such as totp_enabled = true with no secret. A healthy row whose email simply cannot be delivered is not corrupt, so the repair script will report nothing to do. Use the SQL above.
 
 ### Code examples
 ```bash
@@ -3750,7 +3750,7 @@ Put a working VulnRadar install behind TLS, turn on the services you use, and cl
 - By default a target must resolve to a public address. A MinIO or Nextcloud on your LAN needs the private network allowance, which only a super admin can switch on. The panel asks first, because it lets the server connect to addresses on its own network for that target, and the change is written to the audit log. Link-local and cloud metadata addresses are refused whatever the allowance says, and redirects are not followed.
 - There is no accept-unknown-key option. With no key pinned, Test connects, shows the fingerprint the server offered and uploads nothing. Compare it with the one on the server before you pin it:
 - Pin it, save, and any other key is refused before the login completes.
-- npm run db:backup from cron or the command line still uses BACKUP_OFFSITE_UPLOAD_URL, a single presigned URL. That is a fine stop-gap, but it expires (an S3 presigned URL lasts at most seven days) and every backup overwrites the same object, so it is not a history. Targets apply to backups the app makes itself.
+- node scripts/backup-db.mjs from cron or the command line still uses BACKUP_OFFSITE_UPLOAD_URL, a single presigned URL. That is a fine stop-gap, but it expires (an S3 presigned URL lasts at most seven days) and every backup overwrites the same object, so it is not a history. Targets apply to backups the app makes itself.
 - With the app running, Backups under a target lists what it holds. Download saves the encrypted file in your browser, and Fetch to this server copies it into the backup directory and shows the command to run. No button replaces a live database: the restore stays a terminal command with its own prompts.
 - When the database itself is gone the app cannot start, so there is no panel. Download the object from your provider's console or with its own tool, set the same key the backup was made with ( BACKUP_ENCRYPTION_KEY, or API_KEY_ENCRYPTION_KEY if it was made without one), and run the same command against the file:
 - The flags and what a restore does are on Restore a backup . Try it once on a throwaway database before you need it.
@@ -3815,7 +3815,7 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
 ```bash
-npm run db:restore -- --file=./backups/<the file you downloaded>
+node scripts/restore-db.mjs --file=./backups/<the file you downloaded>
 ```
 
 ```ini
@@ -3853,7 +3853,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 
 ### Callouts
 > **INFO: postgresql-client is preferred, not required**
-> The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with npm run db:restore, psql, pgAdmin, or a managed provider's importer. It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with npm run db:backup -- --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
+> The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with node scripts/restore-db.mjs, psql, pgAdmin, or a managed provider's importer. It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with node scripts/backup-db.mjs --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
 
 > **WARNING: Use a persistent volume**
 > BACKUP_DIR defaults to ./backups at the app root. The compose files mount a backup_data volume there, so a backup survives docker compose up -d. On a container with no mount, such as a plain docker run or a Kubernetes pod, the directory is ephemeral: mount a persistent volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
@@ -3862,13 +3862,13 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 > Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file. Rehearse a restore against a throwaway database before you rely on it.
 
 > **INFO: Migrations take their own backup**
-> npm run db:migrate writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump. If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. npm run db:migrate -- --skip-backup is the explicit way past it, for when you already hold a backup of your own.
+> node scripts/migrate/migrate.mjs writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump. If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. node scripts/migrate/migrate.mjs --skip-backup is the explicit way past it, for when you already hold a backup of your own.
 
 > **WARNING: Keep the old key longer than you expect**
-> Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until npm run db:rotate-key runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
+> Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until node scripts/maintenance/db-rotate-key.mjs runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
 
 > **WARNING: Do not run db:repair mid-rotation**
-> npm run db:diagnose and npm run db:diagnose-2fa try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup. The repairs for it, npm run db:repair and npm run db:repair-2fa, clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup. Finish the rotation first, rule out an older key, and only then apply a repair.
+> node scripts/maintenance/db-diagnose.mjs and node scripts/maintenance/db-diagnose-2fa.mjs try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup. The repairs for it, node scripts/maintenance/db-repair.mjs and node scripts/maintenance/db-repair-2fa.mjs , clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup. Finish the rotation first, rule out an older key, and only then apply a repair.
 
 > **WARNING: Rehearse this before you need it**
 > A restore path you have never run is not a rollback plan. Point a throwaway database at a copy of your dump and bring the app up against it once, so the first time you run these commands is not during an outage.
@@ -3909,14 +3909,14 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 
 | Command | What it does |
 |---|---|
-| npm run db:diagnose | Introspects the live schema and reports data corruption: foreign-key orphans, encrypted columns that will not decrypt, out-of-range enum values, impossible timestamps. |
-| npm run db:repair | Applies the fixes db:diagnose found. Dry run by default; a real write needs --apply --admin-id=<id> and is recorded in admin_audit_log. |
-| npm run db:diagnose-2fa | Reports accounts whose 2FA columns are internally inconsistent. |
-| npm run db:repair-2fa | Fixes only the rows db:diagnose-2fa proved corrupt. It cannot unlock a healthy account. |
-| npm run db:rotate-key | Re-encrypts every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key, as the last step of a key rotation. Dry run by default; --apply asks you to confirm a fresh backup first. |
-| npm run db:repair-sequences | Resets the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore. |
-| npm run db:backup | Writes a full dump. Run this before any upgrade or repair. |
-| npm run db:restore | Restores a dump written by db:backup. |
+| node scripts/maintenance/db-diagnose.mjs | Introspects the live schema and reports data corruption: foreign-key orphans, encrypted columns that will not decrypt, out-of-range enum values, impossible timestamps. |
+| node scripts/maintenance/db-repair.mjs | Applies the fixes db:diagnose found. Dry run by default; a real write needs --apply --admin-id=<id> and is recorded in admin_audit_log. |
+| node scripts/maintenance/db-diagnose-2fa.mjs | Reports accounts whose 2FA columns are internally inconsistent. |
+| node scripts/maintenance/db-repair-2fa.mjs | Fixes only the rows db:diagnose-2fa proved corrupt. It cannot unlock a healthy account. |
+| node scripts/maintenance/db-rotate-key.mjs | Re-encrypts every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key, as the last step of a key rotation. Dry run by default; --apply asks you to confirm a fresh backup first. |
+| node scripts/maintenance/db-repair-sequences.mjs | Resets the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore. |
+| node scripts/backup-db.mjs | Writes a full dump. Run this before any upgrade or repair. |
+| node scripts/restore-db.mjs | Restores a dump written by db:backup. |
 
 **Table: The 10 addresses that moved out of /api/v3**
 
@@ -3939,22 +3939,22 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - Scheduled backups in the admin panel are off by default and run daily when you turn them on. If you would rather own the schedule, a crontab line does the same job. -T turns off the terminal that cron does not have:
 - A backup that stays on the host that failed is not a backup. Set BACKUP_OFFSITE_UPLOAD_URL, or copy the folder out with docker compose cp app:/app/backups ./backups-copy , and test a restore from the copy.
 - A dump holds everything the app stores, uploaded avatars and scan screenshots included, because those live in the database. It does not hold your environment file or any edits you made to lib/config/config-values.ts, so keep those somewhere safe as well, and it is useless without the key that wrote it.
-- The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with npm run db:restore, psql, pgAdmin, or a managed provider's importer.
-- It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with npm run db:backup -- --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
+- The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with node scripts/restore-db.mjs, psql, pgAdmin, or a managed provider's importer.
+- It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with node scripts/backup-db.mjs --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
 - All optional; set them in .env. Full reference on the Configuration page.
 - BACKUP_DIR defaults to ./backups at the app root. The compose files mount a backup_data volume there, so a backup survives docker compose up -d. On a container with no mount, such as a plain docker run or a Kubernetes pod, the directory is ephemeral: mount a persistent volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
 - Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file.
 - Rehearse a restore against a throwaway database before you rely on it.
-- npm run db:migrate writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump.
-- If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. npm run db:migrate -- --skip-backup is the explicit way past it, for when you already hold a backup of your own.
+- node scripts/migrate/migrate.mjs writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump.
+- If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. node scripts/migrate/migrate.mjs --skip-backup is the explicit way past it, for when you already hold a backup of your own.
 - Prefer to manage backups outside the app? A managed Postgres (Neon, Supabase, RDS) with built-in automated backups, or a plain cron job, both work:
 - API_KEY_ENCRYPTION_KEY encrypts two-factor seeds, Discord and GitHub tokens, the AI provider keys users save, webhook signing secrets and webhook addresses, the secret admin settings, the stored copy of each data export, and, while BACKUP_ENCRYPTION_KEY is unset, your backups. Swap it for a new value with nothing else in place and every one of those becomes unreadable at once. API keys are not on that list: they are stored as a one-way digest, so a rotation never touches them.
-- The runbook below keeps the old key readable while npm run db:rotate-key moves every value onto the new one, and then lets you drop the old key for good, which is the point when the old key has leaked.
-- Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until npm run db:rotate-key runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
-- npm run db:diagnose and npm run db:diagnose-2fa try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup. The repairs for it, npm run db:repair and npm run db:repair-2fa, clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup.
-- Finish the rotation first, rule out an older key, and only then apply a repair.
+- The runbook below keeps the old key readable while node scripts/maintenance/db-rotate-key.mjs moves every value onto the new one, and then lets you drop the old key for good, which is the point when the old key has leaked.
+- Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until node scripts/maintenance/db-rotate-key.mjs runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
+- node scripts/maintenance/db-diagnose.mjs and node scripts/maintenance/db-diagnose-2fa.mjs try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup.
+- The repairs for it, node scripts/maintenance/db-repair.mjs and node scripts/maintenance/db-repair-2fa.mjs , clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup. Finish the rotation first, rule out an older key, and only then apply a repair.
 - Restoring puts a backup into a database. It stops without --yes and prints what it would do, it decrypts the whole file and checks its authentication tag before a single byte reaches the database, and afterwards it prints row counts for the main tables so you have evidence the restore landed. The key that wrote the backup has to be in .env, as BACKUP_ENCRYPTION_KEY or, when that is unset, API_KEY_ENCRYPTION_KEY.
-- A restore into a database that still has tables refuses to start unless you pass --replace. Do not reach for --force instead: it only lets the attempt start on a database that already has tables and replaces nothing, so the dump then stops at its first CREATE. Afterwards, if inserts fail with duplicate-key errors, run npm run db:repair-sequences, see Database diagnostics and repair .
+- A restore into a database that still has tables refuses to start unless you pass --replace. Do not reach for --force instead: it only lets the attempt start on a database that already has tables and replaces nothing, so the dump then stops at its first CREATE. Afterwards, if inserts fail with duplicate-key errors, run node scripts/maintenance/db-repair-sequences.mjs , see Database diagnostics and repair .
 - A restore path you have never run is not a rollback plan. Point a throwaway database at a copy of your dump and bring the app up against it once, so the first time you run these commands is not during an outage.
 - There is no deploy pipeline that does this for you, and no automatic rollback. Upgrading is five steps, in this order, and the first one is not optional. Always go to a release tag, never to main. The in-app Updater is disabled in the published image (VULNRADAR_UPDATER_DISABLED), so an image upgrades with the steps below.
 - Take the backup in step 1 and keep it: it is your way back. Four changes in 4.0.0 are one-way. API keys are stored as a digest, so a 3.9.1 binary on the upgraded database accepts no API key. Webhook addresses and the secret admin settings are stored as ciphertext, so 3.9.1 delivers no webhook and loses staff single sign-on and the admin alert webhook. The stored Google sign-in data is deleted, so 3.9.1 on the upgraded database cannot sign an account in with Google. To go back, restore the backup taken just before the upgrade, as in Roll back .
@@ -3979,9 +3979,10 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - The official Docker image sets VULNRADAR_UPDATER_DISABLED=true, so there the panel shows a reason instead of a button: anything the updater wrote into a container would be discarded the next time the container is recreated, so an image updates by being replaced, with the steps above. Vercel gets the same refusal, and so does any install whose app directory the process cannot create files in, since an update that fails part way through leaves the files describing a version that is not installed.
 - Roll back by restoring the backup you took just before the upgrade, then putting the previous release back. Reverting the image alone is only safe when the new version changed nothing in the database. If it did, the old code will not tolerate the new schema, so the database has to go back too, and an upgrade across 4.0.0 changed data that cannot be converted back: API keys, webhook addresses and the secret settings.
 - On a managed database, run docker compose stop app first, then restore into a new empty one and keep the old database until the app is back. If your provider gives you only the one, run DROP DATABASE vulnradar and CREATE DATABASE vulnradar OWNER vulnradar from psql, connected to any other database: Postgres refuses to drop the one you are in, or one the app still holds open. Then point DATABASE_URL at it and restore:
-- The migrator does ship reversible transitions (every version file exports both an upgrade and a downgrade plan, and npm run db:migrate lets you pick an older target), but a downgrade changes the schema and nothing else, and it drops tables and columns and makes you type yes-delete-data to confirm. It cannot turn a digest back into an API key or ciphertext back into a webhook address. Restoring the backup you took in step 1 is the safer route and is the one to reach for unless you know exactly what the downgrade removes.
+- The migrator does ship reversible transitions (every version file exports both an upgrade and a downgrade plan, and node scripts/migrate/migrate.mjs lets you pick an older target), but a downgrade changes the schema and nothing else, and it drops tables and columns and makes you type yes-delete-data to confirm. It cannot turn a digest back into an API key or ciphertext back into a webhook address. Restoring the backup you took in step 1 is the safer route and is the one to reach for unless you know exactly what the downgrade removes.
 - The upgrade steps above run the migrator for you. This is what it does and how to run it by hand. This build requires v3.0.0 , so a database still on v2.0.0 is migrated up with the 2.0.0-to-3.0.0 step . The migrator reads vulnradar_schema_meta to detect the current schema (and fingerprints the tables when there is no row), picks the target version, builds a DDL plan, and applies it in a single transaction. Before it runs any DDL it writes a backup of its own, to <BACKUP_DIR>/pre-migration and pruned after MIGRATION_BACKUP_RETENTION_DAYS (default 90 days).
-- Flags accepted by the CLI: --dry-run, --yes (non-interactive, accept every default) and --help. It also goes non-interactive on its own whenever stdin is not a terminal, which is what makes docker compose run --rm app npm run db:migrate work in a pipeline. The target version is selected interactively; downgrades require typing yes-delete-data.
+- Flags accepted by the CLI: --dry-run, --yes (non-interactive, accept every default) and --help. It also goes non-interactive on its own whenever stdin is not a terminal, which is what makes docker compose run --rm app node scripts/migrate/migrate.mjs work in a pipeline. The target version is selected interactively; downgrades require typing yes-delete-data.
+- The image has no npm, so npm run db:migrate inside the container fails with "npm: not found". Every db:* script in package.json is a node scripts/... command, and that is what to run there. A source install can use either.
 - To create a new database, for example to test an upgrade on a copy of production, use db:create:
 - VulnRadar compares its installed version against the latest GitHub release once per hour.
 - Signed-in staff get this answer, cached for 1 hour upstream of GitHub. Anyone else gets the same keys with current set to the release line, engine and latest null and status unknown, so a script cannot use it to tell whether you are behind. Staff see the same comparison in the admin Updater.
@@ -3990,15 +3991,15 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 ### Code examples
 ```bash
 # Docker: run it in the app container (it writes to BACKUP_DIR, default ./backups)
-docker compose exec app npm run db:backup
+docker compose exec app node scripts/backup-db.mjs
 
 # A Node host, from the checkout
-npm run db:backup
+node scripts/backup-db.mjs
 ```
 
 ```bash
 # crontab -e: every night at 03:00
-0 3 * * * cd /opt/vulnradar.dev && docker compose exec -T app npm run db:backup >> /var/log/vulnradar-backup.log 2>&1
+0 3 * * * cd /opt/vulnradar.dev && docker compose exec -T app node scripts/backup-db.mjs >> /var/log/vulnradar-backup.log 2>&1
 ```
 
 ```bash
@@ -4011,20 +4012,20 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
 # Into an empty database: a new host, or one you just dropped and created.
 # Stop the app first, so nothing writes while the restore runs.
 docker compose stop app
-docker compose run --rm app npm run db:restore -- --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --yes
+docker compose run --rm app node scripts/restore-db.mjs --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --yes
 docker compose up -d app
 
 # Over a database that already has tables: --replace drops what is in the
 # public schema and loads the backup in the same transaction. A backup that
 # does not apply leaves the database as it was.
 docker compose stop app
-docker compose run --rm app npm run db:restore -- --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --replace --yes
+docker compose run --rm app node scripts/restore-db.mjs --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --replace --yes
 docker compose up -d app
 ```
 
 ```bash
 # 1. Back up, and note the tag you are on. This is your way back.
-docker compose exec app npm run db:backup
+docker compose exec app node scripts/backup-db.mjs
 grep 'image: ghcr' docker-compose.yml
 
 # 2. Edit the app service's tag in docker-compose.yml to the new release:
@@ -4036,8 +4037,8 @@ docker compose pull app
 # 4. Run the NEW image's migrator against the database, with the old
 #    container still serving traffic. 'run --rm' starts a throwaway
 #    container and never touches the 'app' service.
-docker compose run --rm app npm run db:migrate:dry-run   # read the plan
-docker compose run --rm app npm run db:migrate
+docker compose run --rm app node scripts/migrate/migrate.mjs --dry-run   # read the plan
+docker compose run --rm app node scripts/migrate/migrate.mjs
 
 # 5. Now swap in the new version
 docker compose up -d
@@ -4048,7 +4049,7 @@ docker compose logs -f app
 cd vulnradar.dev
 
 # 1. Back up, and write down where you are. This is your way back.
-docker compose exec app npm run db:backup
+docker compose exec app node scripts/backup-db.mjs
 git describe --tags
 
 # 2. Move your local-config branch onto the new release tag.
@@ -4061,8 +4062,8 @@ docker compose build app
 #    container still serving traffic. 'run --rm' starts a throwaway
 #    container from the image you just built and never touches the
 #    'app' service, so the schema advances while the old code is live.
-docker compose run --rm app npm run db:migrate:dry-run   # read the plan
-docker compose run --rm app npm run db:migrate
+docker compose run --rm app node scripts/migrate/migrate.mjs --dry-run   # read the plan
+docker compose run --rm app node scripts/migrate/migrate.mjs
 
 # 5. Now swap in the new version
 docker compose up -d
@@ -4076,7 +4077,7 @@ docker compose stop app
 # --replace drops what is in the public schema and loads the backup in one
 # transaction, after --yes confirms it. A backup that does not apply leaves
 # the database as it was.
-docker compose run --rm app npm run db:restore -- \
+docker compose run --rm app node scripts/restore-db.mjs \
   --file=./backups/<the dump from step 1> --replace --yes
 
 # Then the code. <previous-tag> is what git describe printed in step 1. On a
@@ -4090,7 +4091,7 @@ docker compose pull app && docker compose up -d
 ```
 
 ```bash
-docker compose run --rm app npm run db:restore -- \
+docker compose run --rm app node scripts/restore-db.mjs \
   --file=./backups/<the dump from step 1> --yes
 git checkout <previous-tag>
 docker compose build app && docker compose up -d
@@ -4268,7 +4269,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - Next.js copies every NEXT_PUBLIC_* value into the compiled code while it builds, so these are the variables where editing .env and recreating the container changes nothing in the browser. Everything else in .env is read when the process starts, and docker compose up -d app picks it up.
 - The published image is built with every one of these empty, so its pages use CONFIG_APP_URL, upstream's domain. Turnstile, Stripe checkout and your own domain therefore need a source build from a checkout. A Docker build does not see .env as a file: only the names docker-compose.yml lists under build.args reach it, and the table says which those are.
 - All secrets live in .env (or in docker-compose.yml as the environment block). Runtime validation is performed by lib/config/env.ts using Zod and called from instrumentation.ts at server startup. A missing or malformed required variable crashes the process before it accepts any requests.
-- Values do not move to the new key on their own. npm run db:rotate-key re-encrypts every one still on the old key (a dry run first, then --apply), and says when nothing is left on it. API keys are not affected, because they are stored as a one-way digest rather than encrypted. The order of steps, what to check, and the repair command to avoid are in Backups and upgrades, Rotating the encryption key .
+- Values do not move to the new key on their own. node scripts/maintenance/db-rotate-key.mjs re-encrypts every one still on the old key (a dry run first, then --apply), and says when nothing is left on it. API keys are not affected, because they are stored as a one-way digest rather than encrypted. The order of steps, what to check, and the repair command to avoid are in Backups and upgrades, Rotating the encryption key .
 - The mail relay behind password reset, email verification, emailed codes and webhook lifecycle emails. Turning it on changes how sign-up works, so read Going to production, Email before you set it.
 - If Stripe keys are unset, billing endpoints return 503. Registering the webhook and the events it needs are in Going to production, Stripe billing .
 - Both providers (GitHub, Discord) sign in through ; each button appears only when its client id and secret are present.
@@ -4284,7 +4285,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - AI features (chat, finding verification, audit summaries) work against any OpenAI-compatible endpoint or Anthropic's native API, resolved in lib/ai/provider.ts. Without any of these set, AI features stay off.
 - Set DISABLE_CSP=1 in .env.local to ship the app without any CSP, COOP, CORP, X-Frame-Options, or Permissions-Policy headers. Use this when debugging a third-party embed (BrowserBase, Turnstile, embedded videos, etc.) and you want to confirm whether CSP is the blocker. Never set this in production. With NODE_ENV=production the server refuses to start with it set.
 - Environment variables with no admin-panel field, because they have to work when the panel cannot, or because they are about how the process is deployed rather than how it behaves.
-- All optional. Read by the built-in backup/restore scripts ( npm run db:backup / npm run db:restore) and the /admin Backup button. They use pg_dump when the postgresql-client package is on PATH and a built-in dumper when it is not. See Backups, upgrades and rollback .
+- All optional. Read by the built-in backup/restore scripts ( node scripts/backup-db.mjs / node scripts/restore-db.mjs) and the /admin Backup button. They use pg_dump when the postgresql-client package is on PATH and a built-in dumper when it is not. See Backups, upgrades and rollback .
 - Read by docker-compose.yml; not used by the app itself.
 - Under compose, DATABASE_URL and DATABASE_SSL in .env are not used: the compose file builds the URL for its bundled Postgres from the three variables above and sets it on the app service, which takes precedence. To point a compose deployment at a managed database, see Self-Hosting to Using a managed PostgreSQL .
 - An older .env may still carry DB_PORT. Nothing reads it: docker-compose.yml publishes no host port for Postgres at all, so the database is reachable only from inside the compose network at postgres:5432.
@@ -4706,7 +4707,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 > Signing in this way does not ask for this app's second factor: your provider's own MFA is the control. But ENFORCE_STAFF_2FA looks at whether the account has two-factor enabled here, not at how it signed in. With it on, which is the default on a new install, a staff member who only ever uses SSO and never enrolled a second factor lands on /admin and is refused until they turn it on under Profile, Security. They can reach that page, so it is a detour rather than a lockout, but have staff enrol before you switch SSO on. One whose account has no password needs an authenticator app rather than email codes to apply an update or impersonate.
 
 > **WARNING: Older backups need their sidecar**
-> A backup carries the values needed to decrypt it in a header at the start of the file, so that one file is all a restore needs and the only thing an offsite upload sends. A backup written before the header existed, and a dump npm run db:migrate takes before changing the schema, has no header: its values are in a small .json file beside it, and it cannot be restored without that file, so copy the two together.
+> A backup carries the values needed to decrypt it in a header at the start of the file, so that one file is all a restore needs and the only thing an offsite upload sends. A backup written before the header existed, and a dump node scripts/migrate/migrate.mjs takes before changing the schema, has no header: its values are in a small .json file beside it, and it cannot be restored without that file, so copy the two together.
 
 > **WARNING: Sending happens in-process, not in a durable queue**
 > If the process restarts mid-send the broadcast stays a draft and needs re-triggering. Already-delivered recipients are not re-mailed when you do, but the send does not resume on its own. Avoid starting a large broadcast immediately before a deploy.
@@ -4851,7 +4852,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 - Blocked Data is the cleanup half, and it is admin-only because it deletes across every user's account. It finds scans for a domain and its subdomains, deletes them in bulk, and purges the cached public host-reputation row for a host. That last one is the takedown escape hatch: normal retention and user-initiated deletion never touch that table.
 - The Backups tab runs the same script you would run by hand, so a scheduled run and a button press show up in one history. Only one backup runs at a time; a second request while one is in progress is refused rather than queued. Taking, scheduling, restoring and rolling back are described once, in Backups, upgrades and rollback .
 - A backup is a full logical dump of the database, gzipped and then encrypted by default with AES-256-GCM. Old files are pruned past the retention window, and an optional pre-signed upload URL sends each one offsite without the application ever holding long-lived cloud credentials.
-- A backup carries the values needed to decrypt it in a header at the start of the file, so that one file is all a restore needs and the only thing an offsite upload sends. A backup written before the header existed, and a dump npm run db:migrate takes before changing the schema, has no header: its values are in a small .json file beside it, and it cannot be restored without that file, so copy the two together.
+- A backup carries the values needed to decrypt it in a header at the start of the file, so that one file is all a restore needs and the only thing an offsite upload sends. A backup written before the header existed, and a dump node scripts/migrate/migrate.mjs takes before changing the schema, has no header: its values are in a small .json file beside it, and it cannot be restored without that file, so copy the two together.
 - Restore is a command-line operation and it is destructive, so it refuses to do anything without an explicit confirmation flag and refuses to restore into a database that already has tables unless you force it. An encrypted file is fully decrypted and its authentication tag verified before a single byte reaches the database. Afterwards it prints row counts for the main tables so you have evidence the restore actually landed rather than a silent zero-row success. The command and its flags are under Restore a backup .
 - Scheduled backups are off by default and run daily when enabled. A dump holds everything the app stores, uploaded avatars and scan screenshots included, because those live in the database. It does not hold your environment file or any edits you made to lib/config/config-values.ts, so keep those somewhere safe as well. The same goes for the encryption key: an encrypted backup is useless without the key that wrote it.
 - Migrations take their own dump before they change the schema, into a pre-migration folder under the backup directory, and prune those on a separate clock ( MIGRATION_BACKUP_RETENTION_DAYS, 90 days by default). Rotating the encryption key is its own procedure; see Backups, upgrades and rollback, Rotating the encryption key .

@@ -34,6 +34,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   While staff are signed in as a user to look into a problem, they can no longer sign that user out of every device or download the user's full data export. Signing out everywhere also forgot the user's trusted devices and emailed them an alert that looked like a break-in. Both are refused with a message saying so. Staff who need either use the admin panel's own actions, which ask for a password and are recorded.
 - [Lock] **[SECURITY]** **Account Responses Are No Longer Cached**
   Responses with account details, such as your profile, sessions and billing, did not tell browsers or proxies whether they could keep a copy, so a shared proxy or the browser's back button could show them again later. Every API response that does not choose otherwise now says not to store it. Public things that are meant to be cached, like badges, avatars and the API reference, keep their own settings.
+- [Container] **[SELFHOST]** **The Docker Image No Longer Includes npm**
+  The image came with npm, npx, corepack and yarn from its Node base, and the server never used any of them. The copy of npm also carried old versions of tar and cross-spawn with known security problems, which made the image fail vulnerability scans. They are removed, so the image only has Node. If you run VulnRadar from the Docker image, the database commands change: use docker compose run --rm app node scripts/migrate/migrate.mjs instead of npm run db:migrate, and node scripts/backup-db.mjs and node scripts/restore-db.mjs for backups and restores. The docs, the admin panel and the scripts' own help now show these commands. Installs from source can keep using npm run.
 - [Image] **[IMPROVED]** **Share Cards Match the Site**
   The preview card that shows when a link to VulnRadar is pasted into Slack, Discord or a social post was an old hand-made picture of a different design, with a fake sample report. The home page card is now drawn from the same code as the check, host and shared-report cards, and shows the real result summary: a grade tile, the verdict, the findings bar and the risk score, SSL grade and check count. All four cards share one header, type scale and set of grade and severity colours taken from the app, and the check count on the home card is the real one.
 - [ShieldCheck] **[SECURITY]** **A Docs Page for Sites That Want VulnRadar Out**
@@ -5003,6 +5005,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2171
+- **Total changes documented:** 2172
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -203,6 +203,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `npm run db:backup`       | Full dump. `db:restore` puts one back                        |
 | `npm run db:rotate-key`   | Move encrypted data off the previous key. Dry run by default |
 
+The Docker image has no npm. Run the database scripts there with node, for
+example `docker compose run --rm app node scripts/migrate/migrate.mjs`; each
+`db:*` entry in `package.json` names the script it runs.
+
 Tests live in `tests/`, mirroring the source tree. See
 [tests/README.md](tests/README.md) for the layout and conventions.
 

@@ -525,7 +525,7 @@ describe("confirms", () => {
       [`POST ${API.ADMIN_BACKUP_TARGET_FETCH(RAW_TARGET.id)}`]: () => ({
         body: {
           file: REMOTE[0].name,
-          restoreCommand: `npm run db:restore -- --file=./backups/${REMOTE[0].name}`,
+          restoreCommand: `node scripts/restore-db.mjs --file=./backups/${REMOTE[0].name}`,
         },
       }),
     });
@@ -540,7 +540,7 @@ describe("confirms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fetch backup" }));
     expect(
       await screen.findByText(
-        `npm run db:restore -- --file=./backups/${REMOTE[0].name}`,
+        `node scripts/restore-db.mjs --file=./backups/${REMOTE[0].name}`,
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
@@ -565,7 +565,9 @@ describe("confirms", () => {
       await screen.findByRole("button", { name: "Fetch backup" }),
     );
     expect(
-      await screen.findByText(`npm run db:restore -- --file=${REMOTE[0].name}`),
+      await screen.findByText(
+        `node scripts/restore-db.mjs --file=${REMOTE[0].name}`,
+      ),
     ).toBeTruthy();
   });
 });
