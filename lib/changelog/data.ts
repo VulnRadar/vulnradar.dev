@@ -261,6 +261,12 @@ const CHANGELOG: Release[] = [
         category: "security",
       },
       {
+        icon: Image,
+        label: "Share Cards Match the Site",
+        desc: "The preview card that shows when a link to VulnRadar is pasted into Slack, Discord or a social post was an old hand-made picture of a different design, with a fake sample report. The home page card is now drawn from the same code as the check, host and shared-report cards, and shows the real result summary: a grade tile, the verdict, the findings bar and the risk score, SSL grade and check count. All four cards share one header, type scale and set of grade and severity colours taken from the app, and the check count on the home card is the real one.",
+        category: "improved",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",
