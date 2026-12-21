@@ -209,6 +209,20 @@ describe("api-security edge cases", () => {
     expect(run(ctxFor(next("api_key={{key}}")))).toBeNull();
   });
 
+  it("keeps the scanned address's own query, where the key came from, out of the evidence", () => {
+    const run = page("api-response-link-carries-credential").run;
+    const hit = run(
+      ctxFor(
+        JSON.stringify({
+          next: "https://api.example.test/v1/items?api_key=demo0123456789abcdef&page=2",
+        }),
+        "https://api.example.test/v1/items?api_key=demo0123456789abcdef",
+      ),
+    );
+    expect(hit).not.toBeNull();
+    expect(JSON.stringify(hit)).not.toContain("demo0123456789abcdef");
+  });
+
   it("reports a password in the address of a link", () => {
     const run = page("api-response-link-carries-credential").run;
     const hit = run(

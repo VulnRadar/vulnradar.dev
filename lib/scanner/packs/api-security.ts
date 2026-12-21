@@ -497,12 +497,13 @@ const linkCarriesCredential: PackPageCheck = {
       return credential ? [{ link, credential }] : [];
     });
     if (hits.length === 0) return null;
+    // The scanned address is usually where the caller's key came from: keep its query out.
     const lines = hits.map(
       ({ link, credential }) =>
         `${link.from} points at ${link.url.origin}${link.url.pathname} with ${credential.name} (${pluralize(credential.length, "character")})`,
     );
     return {
-      evidence: `${ctx.url} returns ${pluralize(hits.length, "link")} with a credential in the URL: ${listed(lines, 2)}.`,
+      evidence: `${ctx.url.split("?")[0]} returns ${pluralize(hits.length, "link")} with a credential in the URL: ${listed(lines, 2)}.`,
       excerpts: lines.slice(0, 3).map((l) => excerpt("link", l)),
     };
   },
@@ -595,7 +596,7 @@ const pathProbes: readonly PathProbeCheck[] = [
     riskImpact:
       "Any other site can load the endpoint in a script tag and read what it returns for the visitor, which skips the same-origin policy and CORS. If the callback name is not restricted to an identifier, the same parameter is also a way to run script in this origin.",
     explanation:
-      "The scanner requested the scanned address, the root and /api with a callback parameter naming a function that exists nowhere, and required the answer to be exactly that call around a body, not a page that mentions it. The probe sends no credential, so what it received is what an anonymous visitor gets; whether a signed-in visitor's answer is private is the part to check. It goes further than api-jsonp-callback, which only recognises a callback parameter already in the scanned URL. JSONP on an endpoint that returns only public data is a smaller problem, so the rating is low.",
+      "The scanner requested the scanned address, the root, /api and /api/v1 with a callback parameter naming a function that exists nowhere, and required the answer to be exactly that call around a body, not a page that mentions it. The probe sends no credential, so what it received is what an anonymous visitor gets; whether a signed-in visitor's answer is private is the part to check. It goes further than api-jsonp-callback, which only recognises a callback parameter already in the scanned URL. JSONP on an endpoint that returns only public data is a smaller problem, so the rating is low.",
     fixSteps: [
       "Remove JSONP support and serve the data as JSON with CORS headers for the origins that need it.",
       "If a legacy client needs it, restrict the callback to an identifier pattern, send Content-Type: application/javascript and X-Content-Type-Options: nosniff, and never serve a signed-in visitor's data this way.",
