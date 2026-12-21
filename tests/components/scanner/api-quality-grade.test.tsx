@@ -11,10 +11,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Intl } from "../../_helpers/intl";
 import type { ScanResult } from "@/lib/scanner/types";
 import { ApiQualityGrade } from "@/components/scanner/api-quality-grade";
-import {
-  API_QUALITY_MIN_CHECKED,
-  readApiQuality,
-} from "@/components/scanner/api-quality";
+import { readApiQuality } from "@/components/scanner/api-quality";
+import { MIN_CHECKED_ITEMS } from "@/lib/scanner/api-quality/grade";
 import { apiQuality } from "./_api-quality";
 
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
@@ -81,7 +79,7 @@ describe("ApiQualityGrade", () => {
     expect(text).toContain("caps the grade at C");
     expect(text).toContain("left out");
     expect(text).toContain(
-      `fewer than ${API_QUALITY_MIN_CHECKED} checked items give no grade`,
+      `fewer than ${MIN_CHECKED_ITEMS} checked items give no grade`,
     );
     expect(text).toContain("It never changes the security grade");
     const links = [...container.querySelectorAll("a")].map((a) =>

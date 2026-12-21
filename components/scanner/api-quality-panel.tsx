@@ -19,15 +19,15 @@ import {
   needsActiveProbes,
   type ApiQualityItem,
   type ApiQualityReport,
-  type ApiQualityState,
 } from "./api-quality";
+import type { ApiQualityStatus } from "@/lib/scanner/api-quality/grade";
 
 /**
  * Every state is an icon and a word. The tint helps, but a reader who cannot
  * tell green from amber from red still gets "Pass", "Warning" or "Fail".
  */
 const STATE: Record<
-  ApiQualityState,
+  ApiQualityStatus,
   { icon: LucideIcon; tone: string; word: string }
 > = {
   pass: {

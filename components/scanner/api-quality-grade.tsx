@@ -8,16 +8,15 @@ import { InfoHint } from "@/components/shared/info-hint";
 import { ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import {
-  API_QUALITY_DOCS_ANCHOR,
-  API_QUALITY_MIN_CHECKED,
-  type ApiGrade,
-  type ApiQualityReport,
-} from "./api-quality";
+  MIN_CHECKED_ITEMS,
+  type ApiQualityGrade,
+} from "@/lib/scanner/api-quality/grade";
+import { API_QUALITY_DOCS_ANCHOR, type ApiQualityReport } from "./api-quality";
 
 const DOCS_HREF = `${ROUTES.DOCS}/results#${API_QUALITY_DOCS_ANCHOR}`;
 
 /** The same tiers as the security grade's letters, so a B reads as a B on both. */
-function gradeClass(grade: ApiGrade): string {
+function gradeClass(grade: ApiQualityGrade): string {
   if (grade === "A") return "text-[hsl(var(--success))]";
   if (grade === "B") return "text-primary";
   if (grade === "C") return "text-[hsl(var(--severity-medium))]";
@@ -48,7 +47,7 @@ function ApiGradeHint() {
         <span className="mt-1.5 block">{t("apiQualityHintMeasures")}</span>
         <span className="mt-1.5 block">{t("apiQualityHintScale")}</span>
         <span className="mt-1.5 block">
-          {t("apiQualityHintHow", { min: API_QUALITY_MIN_CHECKED })}
+          {t("apiQualityHintHow", { min: MIN_CHECKED_ITEMS })}
         </span>
         <span className="mt-1.5 block">{t("apiQualityHintNever")}</span>
         <PanelDocsLink />
@@ -130,7 +129,7 @@ export function ApiQualityGrade({
               {t("apiQualityNotGradedDetail", {
                 checked: report.checked,
                 total: report.items.length,
-                min: API_QUALITY_MIN_CHECKED,
+                min: MIN_CHECKED_ITEMS,
               })}
             </span>
           </p>

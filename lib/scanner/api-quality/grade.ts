@@ -21,8 +21,15 @@ export const API_TARGET_TYPES: ReadonlySet<TargetType> = new Set([
   "grpc-web",
 ]);
 
-export type ApiQualityStatus =
-  "pass" | "warn" | "fail" | "not_checked" | "not_applicable";
+export const API_QUALITY_STATUSES = [
+  "pass",
+  "warn",
+  "fail",
+  "not_checked",
+  "not_applicable",
+] as const;
+
+export type ApiQualityStatus = (typeof API_QUALITY_STATUSES)[number];
 
 export type ApiQualityItemId =
   | "api-quality-authentication"

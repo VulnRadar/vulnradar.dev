@@ -2,28 +2,18 @@
  * The API quality report as the result shows it: result.apiQuality, written by
  * the scanner's API quality pass beside the findings and never read by the
  * security grade. Read back with checks rather than trusted, because a scan
- * from before the pass has none and the object comes back out of JSON.
+ * from before the pass has none and the object comes back out of JSON. The
+ * statuses, grades and the floor are the grader's own
+ * (lib/scanner/api-quality/grade.ts, which is client-safe).
  */
 
-export const API_QUALITY_STATES = [
-  "pass",
-  "warn",
-  "fail",
-  "not_checked",
-  "not_applicable",
-] as const;
-
-export type ApiQualityState = (typeof API_QUALITY_STATES)[number];
-
-export const API_GRADES = ["A", "B", "C", "D", "F"] as const;
-export type ApiGrade = (typeof API_GRADES)[number];
-
-/**
- * Checked items needed before the report is graded. Fewer than this and the
- * pass says "Not enough to grade" instead of a letter built on a handful of
- * answers (the same floor as lib/scanner/api-quality/grade.ts).
- */
-export const API_QUALITY_MIN_CHECKED = 5;
+import {
+  API_QUALITY_STATUSES,
+  GRADE_THRESHOLDS,
+  MIN_CHECKED_ITEMS,
+  type ApiQualityGrade,
+  type ApiQualityStatus,
+} from "@/lib/scanner/api-quality/grade";
 
 /** Where the grade's own section of the docs lives. */
 export const API_QUALITY_DOCS_ANCHOR = "api-quality";
@@ -34,7 +24,7 @@ export const API_QUALITY_PANEL_ID = "api-quality-checks";
 export interface ApiQualityItem {
   id: string;
   title: string;
-  state: ApiQualityState;
+  state: ApiQualityStatus;
   /** What the pass saw, as plain text lines. Never markup. */
   evidence: string[];
   explanation: string;
@@ -44,8 +34,8 @@ export interface ApiQualityItem {
 }
 
 export interface ApiQualityReport {
-  /** Null when fewer than API_QUALITY_MIN_CHECKED items were checked. */
-  grade: ApiGrade | null;
+  /** Null when fewer than MIN_CHECKED_ITEMS items were checked. */
+  grade: ApiQualityGrade | null;
   version: number;
   items: ApiQualityItem[];
   /** Items that passed, warned or failed: the ones the grade is built from. */
@@ -65,18 +55,15 @@ function strings(value: unknown): string[] {
     .filter((line): line is string => typeof line === "string" && line !== "");
 }
 
-function isState(value: unknown): value is ApiQualityState {
+function isState(value: unknown): value is ApiQualityStatus {
   return (
     typeof value === "string" &&
-    (API_QUALITY_STATES as readonly string[]).includes(value)
+    (API_QUALITY_STATUSES as readonly string[]).includes(value)
   );
 }
 
-export function isApiGrade(value: unknown): value is ApiGrade {
-  return (
-    typeof value === "string" &&
-    (API_GRADES as readonly string[]).includes(value)
-  );
+function isApiGrade(value: unknown): value is ApiQualityGrade {
+  return GRADE_THRESHOLDS.some(([grade]) => grade === value);
 }
 
 function readItem(raw: unknown): ApiQualityItem | null {
@@ -117,9 +104,7 @@ export function readApiQuality(result: unknown): ApiQualityReport | null {
     // The floor is enforced here too, so a stored grade built under an older
     // floor is never shown as a letter.
     grade:
-      isApiGrade(raw.grade) && checked >= API_QUALITY_MIN_CHECKED
-        ? raw.grade
-        : null,
+      isApiGrade(raw.grade) && checked >= MIN_CHECKED_ITEMS ? raw.grade : null,
     version: typeof raw.version === "number" ? raw.version : 1,
     items,
     checked,
