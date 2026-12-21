@@ -7942,6 +7942,42 @@ const CHANGELOG: Release[] = [
         desc: "A finding that comes from a check added by this server's admins now says \"Added by this server\" in the findings list and on the finding page, so it is not mistaken for one of VulnRadar's built-in checks. The label is available in all six languages.",
         category: "added",
       },
+      {
+        icon: ScanSearch,
+        label: "API Quality Report",
+        desc: "Scans of a REST, GraphQL, OpenAPI-described or gRPC-web API now include an API quality report with 14 items: authentication, rate limit headers, CORS, whether the OpenAPI document matches what is served, versioning, error format, status codes, content type, pagination, HTTPS and HSTS, verbose errors, allowed methods, GraphQL introspection and query depth. It has an A to F API grade of its own that never changes the security grade, the badge, alerts or a CI gate.",
+        category: "added",
+      },
+      {
+        icon: Zap,
+        label: "Two Opt-In API Probes",
+        desc: "On a verified domain, a scan can name active-probes:api-methods (one OPTIONS and one TRACE request) and active-probes:graphql-depth (one deeply nested query) to complete the API quality report. They are not in the scan form's probe list yet: name them through the API or the active_probes link parameter. The bare active-probes selector still runs only the original nine probes.",
+        category: "engine",
+      },
+      {
+        icon: Layers,
+        label: "apiQuality on Scan Results",
+        desc: "v4 scan results document an apiQuality object (grade, score, version and items, each with its evidence and fix steps) next to the findings. It does not affect siteGrade or dangerScore. v3 results carry the same key, added without changing anything else.",
+        category: "api",
+      },
+      {
+        icon: ShieldAlert,
+        label: "New API Security Checks",
+        desc: "Scans of API targets now read the OpenAPI document and the links the API returns. They report credentials sent in the URL, write operations left open next to secured ones, the OAuth2 password flow, pagination links that carry a credential or drop from https to http, and JSONP served on an API endpoint. Where an older check reports the same document or endpoint, the two are merged into one finding.",
+        category: "engine",
+      },
+      {
+        icon: Gauge,
+        label: "API Quality Grade in Scan Results",
+        desc: "A scan of an API now shows a separate API quality grade beside the security grade, on your own report and on a shared link, with an explanation behind an info icon. It never changes the security grade used by badges, shares and the CI gate. With fewer than 5 checked items it says Not enough to grade.",
+        category: "added",
+      },
+      {
+        icon: Layout,
+        label: "API Quality Checks Tab",
+        desc: "A new API quality tab lists each check as pass, warning, fail, not checked or not applicable, with the evidence the scan saw, how to fix it, and the reason when a check was left out.",
+        category: "added",
+      },
     ],
   },
   {
