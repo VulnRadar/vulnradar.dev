@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -60,6 +61,23 @@ function initialOf(name: string | null | undefined, email: string | undefined) {
 
 function Initial({ className }: { className?: string }) {
   const { me } = useAuth();
+  // The account's own picture when it has one; the letter only stands in for
+  // a missing picture or one that fails to load.
+  const [failed, setFailed] = useState<string | null>(null);
+  const avatar = me?.avatarUrl;
+  if (avatar && failed !== avatar) {
+    return (
+      <Image
+        src={avatar}
+        alt=""
+        aria-hidden="true"
+        width={44}
+        height={44}
+        onError={() => setFailed(avatar)}
+        className={cn("shrink-0 rounded-full object-cover", className)}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"
