@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BILLING } from "@/tests/_helpers/billing";
 
 /**
  * setupTrial and startTrial (TR3, TR4, TR8) with Stripe, the pool, the
@@ -17,7 +18,7 @@ vi.mock("@/lib/database/db", () => ({
 }));
 
 const stripe = {
-  customers: { create: vi.fn(), retrieve: vi.fn() },
+  customers: { create: vi.fn(), retrieve: vi.fn(), update: vi.fn() },
   setupIntents: { create: vi.fn(), retrieve: vi.fn() },
   subscriptions: { create: vi.fn() },
 };
@@ -113,6 +114,14 @@ describe("setupTrial", () => {
     });
     expect(claims.claimTrial).not.toHaveBeenCalled();
     expect(stripe.subscriptions.create).not.toHaveBeenCalled();
+  });
+
+  it("puts the billing address on the customer before the card step", async () => {
+    await setupTrial(7, "pro_supporter_monthly", BILLING);
+    expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", BILLING);
+    expect(stripe.customers.update.mock.invocationCallOrder[0]).toBeLessThan(
+      stripe.setupIntents.create.mock.invocationCallOrder[0],
+    );
   });
 
   it("creates the customer when the account has none yet", async () => {

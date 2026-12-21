@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "Les informations de votre carte n’ont pas été validées. Vérifiez le numéro, la date d’expiration et le CVC, puis renvoyez le formulaire. Rien n’a été débité.",
     "stripeSilent": "Stripe n’a pas pu prélever le paiement et n’a pas dit pourquoi. Rien n’a été débité. Renvoyez le formulaire ou utilisez une autre carte.",
-    "startFailed": "Impossible de démarrer le paiement. Rien n’a été débité. Réessayez dans un instant."
+    "startFailed": "Impossible de démarrer le paiement. Rien n’a été débité. Réessayez dans un instant.",
+    "addressIncomplete": "Votre adresse de facturation est incomplète. Remplissez les champs signalés, puis renvoyez le formulaire. Rien n’a été débité."
   },
   "skeleton": {
     "checkout": "Chargement du paiement",

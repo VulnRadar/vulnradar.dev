@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "Your card details did not validate. Check the card number, expiry date and CVC, then submit again. Nothing has been charged.",
     "stripeSilent": "Stripe could not take the payment and did not say why. Nothing has been charged. Submit again, or use a different card.",
-    "startFailed": "We could not start checkout. Nothing has been charged. Try again in a moment."
+    "startFailed": "We could not start checkout. Nothing has been charged. Try again in a moment.",
+    "addressIncomplete": "Your billing address is incomplete. Fill in the highlighted fields, then submit again. Nothing has been charged."
   },
   "skeleton": {
     "checkout": "Loading checkout",

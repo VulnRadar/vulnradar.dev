@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useElements, useStripe } from "@stripe/react-stripe-js";
 import { useTranslations } from "next-intl";
+import type { BillingDetails } from "@/lib/billing/billing-details";
 
 /**
  * The submit steps the subscription and credit checkouts share: the busy and
@@ -28,6 +29,14 @@ export function usePaymentSubmit() {
     setIsProcessing(false);
   };
 
+  /** The Address Element's name and address, or null while it is incomplete. */
+  const readBillingAddress = async (): Promise<BillingDetails | null> => {
+    const result = await elements?.getElement("address")?.getValue();
+    if (!result?.complete) return null;
+    const { name, address } = result.value;
+    return { name, address: { ...address, line2: address.line2 ?? "" } };
+  };
+
   return {
     ready: !!stripe && !!elements,
     isProcessing,
@@ -42,12 +51,21 @@ export function usePaymentSubmit() {
       return true;
     },
 
-    /** Validates the card details; false (with the message shown) if not. */
-    async validateCard(): Promise<boolean> {
+    readBillingAddress,
+
+    /**
+     * Validates the card and the billing address. The address once both are
+     * complete; null (with the message shown) if not.
+     */
+    async validateCard(): Promise<BillingDetails | null> {
       const { error: submitError } = await elements!.submit();
-      if (!submitError) return true;
-      fail(submitError.message ?? t("errors.cardInvalid"));
-      return false;
+      if (submitError) {
+        fail(submitError.message ?? t("errors.cardInvalid"));
+        return null;
+      }
+      const billing = await readBillingAddress();
+      if (!billing) fail(t("errors.addressIncomplete"));
+      return billing;
     },
 
     /**

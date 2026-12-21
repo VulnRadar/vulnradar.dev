@@ -5,6 +5,7 @@
  * and never the purchase. Stripe and the pool are faked.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BILLING } from "@/tests/_helpers/billing";
 
 vi.mock("server-only", () => ({}));
 
@@ -28,7 +29,7 @@ const stripe = {
     retrieve: subscriptionsRetrieve,
     update: subscriptionsUpdate,
   },
-  customers: { retrieve: customersRetrieve, create: vi.fn() },
+  customers: { retrieve: customersRetrieve, create: vi.fn(), update: vi.fn() },
   products: { retrieve: vi.fn() },
 };
 vi.mock("@/lib/billing/stripe", () => ({ getStripe: () => stripe }));
@@ -86,14 +87,14 @@ describe("createSubscription with a referral", () => {
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockResolvedValue(discount);
 
-    await expect(createSubscription("core_supporter_monthly")).resolves.toEqual(
-      {
-        kind: "new",
-        clientSecret: "secret_abc",
-        subscriptionId: "sub_new",
-        discountCents: 250,
-      },
-    );
+    await expect(
+      createSubscription("core_supporter_monthly", BILLING),
+    ).resolves.toEqual({
+      kind: "new",
+      clientSecret: "secret_abc",
+      subscriptionId: "sub_new",
+      discountCents: 250,
+    });
     expect(referralDiscountFor).toHaveBeenCalledWith(
       7,
       expect.objectContaining({ customerId: "cus_1" }),
@@ -105,19 +106,19 @@ describe("createSubscription with a referral", () => {
     expect(params.metadata).toMatchObject({ referral_id: "41", userId: "7" });
   });
 
-  it("decides from the session's account only: the action takes nothing but a product id", async () => {
+  it("decides from the session's account only: the action takes a product id and the billing address, nothing naming an account", async () => {
     mockGetSession.mockResolvedValue({ userId: 12 });
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockResolvedValue(null);
-    await createSubscription("core_supporter_monthly");
-    expect(createSubscription.length).toBe(1);
+    await createSubscription("core_supporter_monthly", BILLING);
+    expect(createSubscription.length).toBe(2);
     expect(referralDiscountFor.mock.calls[0][0]).toBe(12);
   });
 
   it("creates the subscription without the discount when there is none", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockResolvedValue(null);
-    const result = await createSubscription("core_supporter_monthly");
+    const result = await createSubscription("core_supporter_monthly", BILLING);
     expect(result).not.toHaveProperty("discountCents");
     const params = subscriptionsCreate.mock.calls[0][0];
     expect(params).not.toHaveProperty("discounts");
@@ -128,7 +129,7 @@ describe("createSubscription with a referral", () => {
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockRejectedValue(new Error("stripe timeout"));
     await expect(
-      createSubscription("core_supporter_monthly"),
+      createSubscription("core_supporter_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "new", subscriptionId: "sub_new" });
     expect(subscriptionsCreate.mock.calls[0][0]).not.toHaveProperty(
       "discounts",
@@ -160,7 +161,7 @@ describe("createSubscription with a referral", () => {
     subscriptionsUpdate.mockResolvedValue({ id: "sub_existing" });
 
     await expect(
-      createSubscription("pro_supporter_monthly"),
+      createSubscription("pro_supporter_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "switched" });
     expect(referralDiscountFor).not.toHaveBeenCalled();
     expect(subscriptionsCreate).not.toHaveBeenCalled();
@@ -173,7 +174,7 @@ describe("createSubscription with a referral", () => {
     mockGetSession.mockResolvedValue({ userId: 7, role: "admin" });
     mockQuery.mockResolvedValue({ rows: [newUser] });
     await expect(
-      createSubscription("pro_supporter_monthly"),
+      createSubscription("pro_supporter_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "db_updated" });
     expect(referralDiscountFor).not.toHaveBeenCalled();
   });

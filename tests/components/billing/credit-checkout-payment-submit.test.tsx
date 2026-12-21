@@ -16,12 +16,33 @@ import { getMessages } from "@/lib/i18n/messages";
 const stripe = vi.hoisted(() => ({
   submit: vi.fn(),
   confirmPayment: vi.fn(),
+  getValue: vi.fn(),
 }));
 
 vi.mock("@stripe/react-stripe-js", () => ({
   useStripe: () => ({ confirmPayment: stripe.confirmPayment }),
-  useElements: () => ({ submit: stripe.submit }),
+  useElements: () => ({
+    submit: stripe.submit,
+    getElement: (type: string) =>
+      type === "address" ? { getValue: stripe.getValue } : null,
+  }),
 }));
+
+/** What the Address Element hands back once every field it asks for is filled. */
+const COMPLETE_ADDRESS = {
+  complete: true,
+  value: {
+    name: "Ada Lovelace",
+    address: {
+      line1: "1 Peachtree St",
+      line2: null,
+      city: "Atlanta",
+      state: "GA",
+      postal_code: "30303",
+      country: "US",
+    },
+  },
+};
 
 const { usePaymentSubmit } =
   await import("@/components/billing/use-payment-submit");
@@ -34,6 +55,8 @@ const NOT_COMPLETED = "Your bank did not complete the payment.";
 beforeEach(() => {
   stripe.submit.mockReset();
   stripe.confirmPayment.mockReset();
+  stripe.getValue.mockReset();
+  stripe.getValue.mockResolvedValue(COMPLETE_ADDRESS);
 });
 
 function started() {
@@ -46,16 +69,30 @@ function started() {
 }
 
 describe("usePaymentSubmit", () => {
-  it("passes valid card details", async () => {
+  it("passes valid card details and hands back the billing address", async () => {
     stripe.submit.mockResolvedValue({});
     const { result } = started();
-    let ok = false;
+    let billing: unknown = null;
     await act(async () => {
-      ok = await result.current.validateCard();
+      billing = await result.current.validateCard();
     });
-    expect(ok).toBe(true);
+    expect(billing).toEqual({
+      name: "Ada Lovelace",
+      address: { ...COMPLETE_ADDRESS.value.address, line2: "" },
+    });
     expect(result.current.error).toBeNull();
     expect(result.current.isProcessing).toBe(true);
+  });
+
+  it("blocks the submit while the billing address is incomplete", async () => {
+    stripe.submit.mockResolvedValue({});
+    stripe.getValue.mockResolvedValue({ ...COMPLETE_ADDRESS, complete: false });
+    const { result } = started();
+    await act(async () => {
+      expect(await result.current.validateCard()).toBeNull();
+    });
+    expect(result.current.error).toBe(CHECKOUT_ERRORS.addressIncomplete);
+    expect(result.current.isProcessing).toBe(false);
   });
 
   it("shows Stripe's own card error, or the shared fallback when it gave none", async () => {
@@ -66,7 +103,7 @@ describe("usePaymentSubmit", () => {
       stripe.submit.mockResolvedValue({ error: { message: given } });
       const { result } = started();
       await act(async () => {
-        expect(await result.current.validateCard()).toBe(false);
+        expect(await result.current.validateCard()).toBeNull();
       });
       expect(result.current.error).toBe(shown);
       expect(result.current.isProcessing).toBe(false);
