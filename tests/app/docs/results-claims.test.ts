@@ -333,10 +333,13 @@ describe("the target type section", () => {
 describe("the API quality section", () => {
   const rendered = async () => {
     const mod = await import("@/app/docs/results/page");
-    return renderToStaticMarkup(createElement(mod.default))
-      .replace(/<[^>]+>/g, "")
-      .replace(/&#x27;|&rsquo;/g, "'")
-      .replace(/\s+/g, " ");
+    let text = renderToStaticMarkup(createElement(mod.default));
+    // Until nothing changes: one pass can leave a tag that two halves form.
+    for (let prev = ""; prev !== text;) {
+      prev = text;
+      text = text.replace(/<[^>]*>/g, "");
+    }
+    return text.replace(/&#x27;|&rsquo;/g, "'").replace(/\s+/g, " ");
   };
 
   it("is the anchor the API grade links to, and is in the contents", () => {

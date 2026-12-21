@@ -238,7 +238,7 @@ export default function BlockingDocsPage() {
       <DocsSection id="limits" title="What blocking cannot do">
         <p>
           {APP_NAME} is GPL-3.0 open source at{" "}
-          <a href={APP_REPO} className={LINK}>
+          <a href={`https://github.com/${APP_REPO}`} className={LINK}>
             its repository
           </a>
           . Anyone can run a copy, and a modified copy can change its

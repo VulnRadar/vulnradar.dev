@@ -6,7 +6,7 @@ import {
   TechArticleStructuredData,
 } from "@/components/seo/structured-data";
 
-const DESCRIPTION = `How a website owner keeps ${APP_NAME} out: the exact User-Agent, a robots.txt group, ready-to-paste Cloudflare, nginx and Apache rules, the block on the hosted service, and what blocking cannot stop.`;
+const DESCRIPTION = `How to keep ${APP_NAME} off your site: its User-Agent, a robots.txt group, Cloudflare, nginx and Apache rules, the hosted block, and what none of them stop.`;
 
 export const metadata: Metadata = pageMetadata({
   title: `Blocking ${APP_NAME}: User-Agent, robots.txt and Firewall Rules`,

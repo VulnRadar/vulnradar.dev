@@ -397,7 +397,9 @@ describe("drafts to review", () => {
       a.getAttribute("href"),
     );
     expect(links).toContain("https://safe.example.test/advisory");
-    expect(links.some((h) => h?.startsWith("javascript:"))).toBe(false);
+    // Only http(s) links survive: javascript:, data:, vbscript: and the rest
+    // are all refused, not just the one scheme.
+    expect(links.every((h) => h !== null && /^https?:\/\//.test(h))).toBe(true);
     expect(links).not.toContain("http://plain.example.test/a");
     const safe = within(dialog).getByRole("link", {
       name: "https://safe.example.test/advisory",
